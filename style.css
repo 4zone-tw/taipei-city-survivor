@@ -3411,7 +3411,8 @@
   @media (max-width:380px){.bmPortrait{width:100px;height:100px}}
   @media (prefers-reduced-motion: reduce){.bmDie.rolling{animation:none}}
 
-  /* ===== v0.1.16 BLACK MARKET SLOT (妮彩拉霸) =====
+  /* ===== BLACK MARKET SLOT (妮彩拉霸, v0.1.16; classic rules v0.1.17;
+     manual stop v0.1.18; auto/manual + graded symbols v0.1.19) =====
      Pure P幣 wager machine in Nicai's pink/purple cabinet. Paytable is
      shown on the machine; the reel weights behind it are not. */
   .slotMachine{margin-top:14px;border:2px solid #ff2e9e;position:relative;
@@ -3443,21 +3444,95 @@
     box-shadow:inset 0 14px 18px rgba(0,0,0,.85),inset 0 -14px 18px rgba(0,0,0,.85),3px 3px 0 rgba(0,0,0,.6)}
   .slotReel .slotSym{font-family:"DotGothic16","Noto Sans TC",sans-serif;font-size:64px;line-height:1;
     color:var(--sc,#fff);text-shadow:0 0 18px var(--sc,#fff),0 0 42px var(--sc,#fff)}
+  /* classic BAR plaque: ivory bar, dark letters, pink neon edge */
+  .slotReel .slotSym.barSym{font-family:"Share Tech Mono",monospace;font-size:34px;font-weight:900;
+    letter-spacing:.1em;color:#1a0a14;text-shadow:none;
+    background:linear-gradient(180deg,#fff8e6,#f3dfae);
+    padding:7px 10px 7px 14px;border:2px solid #ff2e9e;
+    box-shadow:0 0 16px rgba(255,46,158,.65),inset 0 0 0 2px rgba(26,10,20,.18)}
+  /* graded symbol icons (v0.1.19): inline SVG line art in the symbol's
+     neon colour — unicorn / ouroboros / katana / chip / dice / P-coin */
+  .slotReel .slotSym svg{display:block;width:78px;height:78px;color:var(--sc,#fff);
+    filter:drop-shadow(0 0 10px var(--sc,#fff)) drop-shadow(0 0 26px var(--sc,#fff))}
   .slotReel.spinning .slotSym{filter:blur(2.5px) brightness(1.25);animation:slotBlur .09s infinite}
   @keyframes slotBlur{0%{transform:translateY(-7px)}50%{transform:translateY(7px)}100%{transform:translateY(-7px)}}
-  .slotReel.stopped .slotSym{animation:slotStop .28s ease-out}
-  @keyframes slotStop{0%{transform:translateY(-16px) scale(1.18);filter:brightness(2)}
-    60%{transform:translateY(3px) scale(.96)}100%{transform:none;filter:none}}
+  .slotReel.stopped .slotSym{animation:slotStop .34s cubic-bezier(.16,1.6,.36,1)}
+  @keyframes slotStop{0%{transform:translateY(-22px) scale(1.42);filter:brightness(2.6)}
+    55%{transform:translateY(4px) scale(.94)}78%{transform:translateY(-2px) scale(1.06)}
+    100%{transform:none;filter:none}}
+  /* stop flash (v0.1.19): white-hot burst inside the reel the instant it
+     locks, gold/pink and wider when the symbol is 7 or BAR */
+  .slotFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95),rgba(255,255,255,.45) 42%,transparent 72%);
+    animation:slotFlash .38s ease-out forwards}
+  .slotFlash.hot{background:radial-gradient(circle at 50% 50%,#fffbe6,rgba(255,230,0,.75) 38%,rgba(255,46,158,.35) 62%,transparent 78%);
+    animation-duration:.55s}
+  @keyframes slotFlash{0%{opacity:1}100%{opacity:0}}
+  .slotReel.stopped{border-color:#fff;box-shadow:inset 0 14px 18px rgba(0,0,0,.85),
+    inset 0 -14px 18px rgba(0,0,0,.85),0 0 22px rgba(255,255,255,.55),3px 3px 0 rgba(0,0,0,.6)}
+  /* the whole cabinet thunks when a reel locks */
+  .slotMachine.thunk{animation:slotThunk .22s ease-out}
+  @keyframes slotThunk{0%{transform:translateY(0)}30%{transform:translateY(3px)}
+    60%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+  .slotMachine.suspense .slotReel.canStop{animation:slotSuspensePulse .5s ease-in-out infinite alternate}
+  @keyframes slotSuspensePulse{from{box-shadow:inset 0 14px 18px rgba(0,0,0,.85),0 0 10px rgba(255,230,0,.35)}
+    to{box-shadow:inset 0 14px 18px rgba(0,0,0,.85),0 0 30px rgba(255,230,0,.95)}}
   .slotReel.win{border-color:#ffe600;background:linear-gradient(180deg,#171204,#2e2404 50%,#171204);
     box-shadow:inset 0 0 26px rgba(255,230,0,.35),0 0 20px rgba(255,230,0,.65),3px 3px 0 rgba(0,0,0,.6)}
   .slotReel.win .slotSym{animation:slotWinPulse .45s ease-in-out infinite alternate}
   @keyframes slotWinPulse{from{transform:scale(1)}to{transform:scale(1.14)}}
   .slotReel.dim{opacity:.55}
-  .slotPay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+  .slotReel.canStop{cursor:pointer;border-color:#ffe600;
+    box-shadow:inset 0 14px 18px rgba(0,0,0,.85),inset 0 -14px 18px rgba(0,0,0,.85),0 0 16px rgba(255,230,0,.45),3px 3px 0 rgba(0,0,0,.6)}
+  .slotStops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+  .slotStopBtn{font:inherit;font-weight:900;letter-spacing:.26em;cursor:pointer;
+    min-height:54px;padding:10px 6px 10px 12px;font-size:17px;color:#ffd7ee;
+    background:linear-gradient(180deg,rgba(255,46,158,.30),rgba(90,6,52,.55));
+    border:2px solid rgba(255,122,196,.85);box-shadow:3px 3px 0 rgba(0,0,0,.6);
+    transition:transform .08s,filter .08s,background .12s,color .12s}
+  .slotStopBtn small{display:block;font-size:10.5px;letter-spacing:.3em;color:#ff9fd2;margin-top:2px}
+  .slotStopBtn.ready{color:#14030d;background:linear-gradient(180deg,#fff3a6,#ffe600 55%,#d8b400);
+    border-color:#fff8c9;box-shadow:0 0 18px rgba(255,230,0,.65),3px 3px 0 rgba(0,0,0,.65);
+    animation:slotStopReady .55s ease-in-out infinite alternate}
+  .slotStopBtn.ready small{color:#5c4a00}
+  @keyframes slotStopReady{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+  .slotStopBtn:active:not(:disabled){transform:translate(2px,2px);box-shadow:0 0 12px rgba(255,230,0,.5),1px 1px 0 rgba(0,0,0,.65)}
+  .slotStopBtn.done{color:#9dff2e;border-color:rgba(157,255,46,.7);
+    background:rgba(20,40,4,.55);box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+  .slotStopBtn.done small{color:#7ac74f}
+  .slotStopBtn:disabled{cursor:not-allowed}
+  .slotStopBtn:disabled:not(.done){opacity:.42}
+  /* stop-mode switch (v0.1.19): 手動停 = reels wait for your three
+     presses; 自動停 = they lock left-to-right on their own (pressing
+     early still works). Switchable mid-spin. */
+  .slotMode{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .slotModeCap{font-size:11.5px;font-weight:900;letter-spacing:.22em;color:#9d8fb0}
+  .slotModeBtn{font:inherit;font-weight:900;letter-spacing:.14em;cursor:pointer;
+    min-height:44px;padding:8px 16px 8px 20px;font-size:14.5px;color:#ffd7ee;
+    background:rgba(255,46,158,.10);border:2px solid rgba(255,46,158,.65);
+    box-shadow:3px 3px 0 rgba(0,0,0,.6);transition:transform .08s,filter .08s}
+  .slotModeBtn small{display:block;font-size:10px;letter-spacing:.18em;color:#ff9fd2;margin-top:1px}
+  .slotModeBtn.on{color:#14030d;background:linear-gradient(180deg,#fff3a6,#ffe600 55%,#d8b400);
+    border-color:#fff8c9;box-shadow:0 0 16px rgba(255,230,0,.6),3px 3px 0 rgba(0,0,0,.65)}
+  .slotModeBtn.on small{color:#5c4a00}
+  .slotModeBtn:active{transform:translate(2px,2px)}
+  .slotModeHint{font-size:11.5px;color:#9d8fb0;letter-spacing:.06em}
+  .slotPay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
   .slotPay span{border:2px solid rgba(178,107,255,.6);background:rgba(10,2,18,.72);padding:6px 8px;
-    font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#e9d5ff;text-align:center;min-width:0}
+    font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#e9d5ff;text-align:center;min-width:0;
+    display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+  .slotPay .payIco{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;color:var(--sc,#fff)}
+  .slotPay .payIco svg{width:24px;height:24px;display:block;filter:drop-shadow(0 0 5px var(--sc,#fff))}
+  .slotPay .payIco.paySeven{font-family:"DotGothic16",monospace;font-size:21px;line-height:1;
+    color:#ffe600;text-shadow:0 0 9px rgba(255,230,0,.9)}
+  .slotPay .payIco.payBar{width:auto;height:auto;font-family:"Share Tech Mono",monospace;
+    font-size:11px;font-weight:900;letter-spacing:.08em;color:#1a0a14;
+    background:linear-gradient(180deg,#fff8e6,#f3dfae);padding:2px 5px 2px 7px;
+    border:1.5px solid #ff2e9e}
   .slotPay b{font-family:"DotGothic16",monospace;font-size:16px;color:#ffe600;white-space:nowrap}
   .slotPay .slotPay777{border-color:#ffe600;color:#fff;box-shadow:0 0 14px rgba(255,230,0,.4),inset 0 0 12px rgba(255,230,0,.16)}
+  .slotPay .slotPayBar{border-color:#f3dfae;color:#fff;box-shadow:0 0 12px rgba(255,46,158,.45),inset 0 0 12px rgba(243,223,174,.14)}
+  .slotPay .slotPay77{border-color:rgba(255,230,0,.75);color:#fff}
   .slotControls{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
   .slotBets{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
   .slotBetsCap{font-size:11.5px;font-weight:900;letter-spacing:.22em;color:#9d8fb0}
@@ -3469,7 +3544,7 @@
   .slotBetBtn.on{background:#ff2e9e;color:#14030d;border-color:#ffd7ee;box-shadow:0 0 16px rgba(255,46,158,.75),3px 3px 0 rgba(0,0,0,.6)}
   .slotBetBtn.on small{color:#4d0a30}
   .slotBetBtn:disabled{opacity:.42;cursor:not-allowed}
-  .slotSpinBtn{flex:1 1 180px;font:inherit;font-weight:900;letter-spacing:.3em;cursor:pointer;
+  .slotSpinBtn{flex:1 1 180px;font:inherit;font-weight:900;letter-spacing:.16em;cursor:pointer;
     font-size:clamp(19px,3.6vw,24px);min-height:56px;padding:12px 18px 12px 24px;color:#14030d;
     background:linear-gradient(180deg,#ff8ac6,#ff2e9e 55%,#d1157c);border:2px solid #ffd7ee;
     box-shadow:0 0 24px rgba(255,46,158,.55),5px 5px 0 rgba(0,0,0,.7);
@@ -3487,14 +3562,22 @@
     .slotMachine{padding:13px 12px 12px}
     .slotReel{height:96px}
     .slotReel .slotSym{font-size:52px}
+    .slotReel .slotSym svg{width:62px;height:62px}
+    .slotReel .slotSym.barSym{font-size:26px;padding:6px 7px 6px 10px}
+    .slotModeCap{width:100%}
+    .slotModeBtn{flex:1 1 42%;padding:8px 8px 8px 12px}
+    .slotModeHint{width:100%}
     .slotPay{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .slotBetBtn{min-width:48px;flex:1}
+    .slotBetBtn{min-width:48px;flex:1 1 21%}
+    .slotStops{gap:8px}
+    .slotStopBtn{min-height:52px;font-size:15px}
     .slotBets{width:100%}
     .slotBetsCap{width:100%}
   }
   @media (prefers-reduced-motion: reduce){
-    .slotMachine.jackpot,.slotReel.spinning .slotSym,.slotReel.stopped .slotSym,
-    .slotReel.win .slotSym{animation:none}
+    .slotMachine.jackpot,.slotMachine.thunk,.slotReel.spinning .slotSym,.slotReel.stopped .slotSym,
+    .slotReel.win .slotSym,.slotStopBtn.ready,.slotFlash,
+    .slotMachine.suspense .slotReel.canStop{animation:none}
     .slotReel.spinning .slotSym{filter:none}
   }
 
