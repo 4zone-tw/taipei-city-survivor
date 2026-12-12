@@ -3432,9 +3432,17 @@
     text-shadow:0 0 16px rgba(255,46,158,.9),3px 3px 0 rgba(90,6,52,.9)}
   .slotTitle span{font-family:"Share Tech Mono",monospace;font-size:11px;letter-spacing:.34em;
     color:#ff7ac4;margin-left:10px;text-shadow:0 0 10px rgba(255,46,158,.8)}
-  .slotNet{font-size:12px;font-weight:900;letter-spacing:.12em;color:#9d8fb0}
-  .slotNet b{font-family:"DotGothic16",monospace;font-size:15px;color:#e9d5ff}
-  .slotNet b.plus{color:#9dff2e}.slotNet b.minus{color:#ff7ac4}
+  /* session P&L bar (v0.1.20 補回): full-width strip under the control
+     deck, big mono number — win green / loss pink, never buried */
+  .slotNet{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:10px;padding:7px 12px;border:2px solid rgba(255,122,196,.55);
+    background:rgba(10,2,18,.72);font-size:13px;font-weight:900;
+    letter-spacing:.22em;color:#c9a8d8}
+  .slotNet .netVal{font-family:"DotGothic16",monospace;font-size:22px;
+    letter-spacing:.04em;color:#e9d5ff;white-space:nowrap}
+  .slotNet .netVal b{font-weight:400}
+  .slotNet .netVal b.plus{color:#9dff2e;text-shadow:0 0 12px rgba(157,255,46,.7)}
+  .slotNet .netVal b.minus{color:#ff7ac4;text-shadow:0 0 12px rgba(255,46,158,.7)}
   .slotReels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;position:relative}
   .slotReels::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:2px;
     background:linear-gradient(90deg,transparent,rgba(255,230,0,.55),transparent);pointer-events:none}
@@ -3505,7 +3513,7 @@
   /* stop-mode switch (v0.1.19): 手動停 = reels wait for your three
      presses; 自動停 = they lock left-to-right on their own (pressing
      early still works). Switchable mid-spin. */
-  .slotMode{display:flex;align-items:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .slotMode{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
   .slotModeCap{font-size:11.5px;font-weight:900;letter-spacing:.22em;color:#9d8fb0}
   .slotModeBtn{font:inherit;font-weight:900;letter-spacing:.14em;cursor:pointer;
     min-height:44px;padding:8px 16px 8px 20px;font-size:14.5px;color:#ffd7ee;
@@ -3517,12 +3525,19 @@
   .slotModeBtn.on small{color:#5c4a00}
   .slotModeBtn:active{transform:translate(2px,2px)}
   .slotModeHint{font-size:11.5px;color:#9d8fb0;letter-spacing:.06em}
-  .slotPay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
-  .slotPay span{border:2px solid rgba(178,107,255,.6);background:rgba(10,2,18,.72);padding:6px 8px;
+  /* paytable sits BELOW the play deck (v0.1.20): reference only, it no
+     longer wedges between STOP and SPIN */
+  .slotPay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px;
+    padding-top:12px;border-top:1.5px dashed rgba(255,122,196,.45)}
+  /* direct children only (v0.1.20): the bare .slotPay span selector also
+     framed the nested .payIco, squeezing its 24px icon out of the box */
+  .slotPay>span{border:2px solid rgba(178,107,255,.6);background:rgba(10,2,18,.72);padding:6px 8px;
     font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#e9d5ff;text-align:center;min-width:0;
-    display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-  .slotPay .payIco{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;color:var(--sc,#fff)}
-  .slotPay .payIco svg{width:24px;height:24px;display:block;filter:drop-shadow(0 0 5px var(--sc,#fff))}
+    display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow:hidden}
+  .slotPay .payIco{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;
+    overflow:hidden;color:var(--sc,#fff)}
+  .slotPay .payIco svg{width:100%;height:100%;max-width:24px;max-height:24px;display:block;
+    filter:drop-shadow(0 0 5px var(--sc,#fff))}
   .slotPay .payIco.paySeven{font-family:"DotGothic16",monospace;font-size:21px;line-height:1;
     color:#ffe600;text-shadow:0 0 9px rgba(255,230,0,.9)}
   .slotPay .payIco.payBar{width:auto;height:auto;font-family:"Share Tech Mono",monospace;
@@ -3533,7 +3548,11 @@
   .slotPay .slotPay777{border-color:#ffe600;color:#fff;box-shadow:0 0 14px rgba(255,230,0,.4),inset 0 0 12px rgba(255,230,0,.16)}
   .slotPay .slotPayBar{border-color:#f3dfae;color:#fff;box-shadow:0 0 12px rgba(255,46,158,.45),inset 0 0 12px rgba(243,223,174,.14)}
   .slotPay .slotPay77{border-color:rgba(255,230,0,.75);color:#fff}
-  .slotControls{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
+  /* control deck (v0.1.20): SPIN + bets sit directly under the STOP row
+     (8px gap) so starting a spin and stopping reels is one short move
+     on desktop and phone alike */
+  .slotControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,38%);
+    gap:10px;align-items:stretch;margin-top:8px}
   .slotBets{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
   .slotBetsCap{font-size:11.5px;font-weight:900;letter-spacing:.22em;color:#9d8fb0}
   .slotBetBtn{font:inherit;font-weight:900;cursor:pointer;min-width:52px;min-height:46px;padding:8px 10px;
@@ -3544,7 +3563,7 @@
   .slotBetBtn.on{background:#ff2e9e;color:#14030d;border-color:#ffd7ee;box-shadow:0 0 16px rgba(255,46,158,.75),3px 3px 0 rgba(0,0,0,.6)}
   .slotBetBtn.on small{color:#4d0a30}
   .slotBetBtn:disabled{opacity:.42;cursor:not-allowed}
-  .slotSpinBtn{flex:1 1 180px;font:inherit;font-weight:900;letter-spacing:.16em;cursor:pointer;
+  .slotSpinBtn{font:inherit;font-weight:900;letter-spacing:.16em;cursor:pointer;
     font-size:clamp(19px,3.6vw,24px);min-height:56px;padding:12px 18px 12px 24px;color:#14030d;
     background:linear-gradient(180deg,#ff8ac6,#ff2e9e 55%,#d1157c);border:2px solid #ffd7ee;
     box-shadow:0 0 24px rgba(255,46,158,.55),5px 5px 0 rgba(0,0,0,.7);
@@ -3568,11 +3587,13 @@
     .slotModeBtn{flex:1 1 42%;padding:8px 8px 8px 12px}
     .slotModeHint{width:100%}
     .slotPay{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .slotBetBtn{min-width:48px;flex:1 1 21%}
     .slotStops{gap:8px}
     .slotStopBtn{min-height:52px;font-size:15px}
+    .slotControls{grid-template-columns:minmax(0,1fr);gap:8px}
+    .slotSpinBtn{order:-1;min-height:60px}
     .slotBets{width:100%}
     .slotBetsCap{width:100%}
+    .slotBetBtn{min-width:0;flex:1 1 21%;min-height:42px;padding:6px 4px}
   }
   @media (prefers-reduced-motion: reduce){
     .slotMachine.jackpot,.slotMachine.thunk,.slotReel.spinning .slotSym,.slotReel.stopped .slotSym,
