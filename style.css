@@ -3940,3 +3940,42 @@
     .classCard,.weaponCard,.stageCard,.diffChip,.avatarBtn,.card{transition:none}
     .classCard.selected,.weaponCard.selected,.stageCard.selected,
     .card:hover,.card:focus-visible{transform:none}}
+  /* ===== v0.2.0 gear: five tiers, roll bars, codex ===== */
+  .invCell.rarity-rare{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+  .invCell.rarity-epic{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.75),0 0 20px rgba(178,107,255,.45),4px 4px 0 rgba(0,0,0,.6)}
+  .invCell.rarity-immortal{background:linear-gradient(170deg,rgba(43,32,18,.98),rgba(16,12,6,.98));
+    box-shadow:inset 0 0 0 2px rgba(201,151,63,.85),0 0 26px rgba(201,151,63,.5),4px 4px 0 rgba(0,0,0,.65)}
+  .gearCard.rarity-immortal,.slotTile.rarity-immortal{box-shadow:0 0 24px rgba(201,151,63,.55),5px 5px 0 rgba(0,0,0,.7)}
+  .ouroMark{position:absolute;top:26px;right:5px;color:#c9973f;font-size:15px;line-height:1;
+    text-shadow:0 0 8px rgba(201,151,63,.9);pointer-events:none}
+  .qTag.qTop{background:#fcee0a;color:#0a0a0a}
+  .rollBox{margin:10px 0 2px;padding:10px 12px;background:rgba(8,10,14,.72);
+    border:1px solid rgba(255,255,255,.14)}
+  .rollHead{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#ececea;margin-bottom:7px}
+  .rollHead b{color:var(--rc,#fcee0a)}
+  .rollRow{display:grid;grid-template-columns:86px 64px 1fr 44px;gap:8px;align-items:center;
+    font-size:12.5px;color:#c9cbce;padding:2.5px 0}
+  .rollRow .rrVal{color:#fff;font-weight:700;text-align:right}
+  .rollRow .rrRange{color:#8a8f96;font-size:11.5px}
+  .rollBar{height:8px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+  .rollBar i{position:absolute;left:0;top:0;bottom:0;background:var(--rc,#fcee0a)}
+  .rollRow .rrPct{text-align:right;color:#ececea}
+  .fxBox{margin:10px 0 2px;padding:10px 12px;background:rgba(20,16,6,.8);
+    border:1px solid rgba(201,151,63,.55);font-size:13px;line-height:1.75;color:#f3e7cf}
+  .fxBox .fxName{color:#fcee0a;font-weight:900;letter-spacing:.06em}
+  .fxBox.immortal{border-color:rgba(201,151,63,.9);background:rgba(28,21,10,.9)}
+  .fxBox .setLine{color:#c9cbce}
+  .fxBox .setLine.on{color:#7dff6a}
+  .codexGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+  .codexCell{padding:9px 10px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.14);
+    font-size:12.5px;line-height:1.6;color:#c9cbce}
+  .codexCell.gold{border-color:rgba(252,238,10,.5)}
+  .codexCell.immortal{border-color:rgba(201,151,63,.75);background:rgba(28,21,10,.85)}
+  .codexCell.perfect{box-shadow:0 0 14px rgba(252,238,10,.55)}
+  .codexCell .cxName{color:#ececea;font-weight:900;font-size:13.5px}
+  .codexCell .cxMeta{color:#8a8f96}
+  .codexCell button{margin-top:6px;width:100%;padding:7px 6px;background:#c9973f;color:#0a0a0a;
+    border:0;font-weight:900;cursor:pointer;font-size:12.5px}
+  .codexCell button:disabled{background:#3a3f46;color:#8a8f96;cursor:default}
+  @media (max-width:560px){.rollRow{grid-template-columns:72px 56px 1fr 40px;font-size:12px}}

@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.25 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.0 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.25 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.0 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -394,7 +394,7 @@
             <li><span class="dot" style="background:#ff7a1a"></span><b>鋼獸幫重裝</b> — 灰黑巨型重裝甲、黃色電路紋與機械臂，近身會重擊地面</li>
             <li><span class="dot" style="background:#f2f2ea"></span><b>企業保安＋無人機</b> — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位</li>
             <li><span class="dot" style="background:#fcee0a"></span><b>菁英</b> — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備</li>
-            <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒特勤組掉史詩以上裝備</li>
+            <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒特勤組掉紫稀有以上裝備</li>
             <li><span class="dot" style="background:#ff1744"></span><b>亞當・碎骨型</b> — 每關終點 Boss（4:20／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關</li>
           </ul>
         </div>
@@ -432,13 +432,17 @@
             <button type="button" class="sortChip" data-inv-sort="rarity">稀有度</button>
             <button type="button" class="sortChip" data-inv-sort="score">評分</button>
             <button type="button" class="sortChip" data-inv-sort="level">等級</button>
-            <button type="button" class="sortChip" data-inv-sort="quality">品質</button>
+            <button type="button" class="sortChip" data-inv-sort="quality">完整度</button>
             <button type="button" class="sortChip" data-inv-sort="new">最新</button>
           </div>
           <div class="invToolGroup" id="invBulk" aria-label="一鍵分解低稀有度裝備"></div>
         </div>
         <div id="invEmptyNote"></div>
         <div class="invGrid" id="invGrid" aria-label="背包格子"></div>
+      </div>
+      <div class="equipSection" id="codexSection">
+        <h3>圖鑑 · 不朽兌換<small>金傳說與暗金不朽的最高完整度紀錄；60 不朽碎片指定換一件套裝</small></h3>
+        <div id="codexBody"></div>
       </div>
     </div>
   </section>
@@ -494,13 +498,14 @@
         <div class="bmHeroMain">
           <div class="bmName">妮彩<span>NICAI · 黑市商人</span></div>
           <div class="bmLine" id="bmLine">「沒有命運，只有你擲出的結果。」</div>
-          <div class="bmRules">任何稀有度都可能上架，越高等越罕見，傳說更是天價。<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
+          <div class="bmRules">任何稀有度都可能上架，越高等越罕見，金傳說與暗金不朽更是天價。<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
           <div class="bmOdds" aria-label="黑市公開機率表">
             <div class="bmOddsCap">公開機率 · 每件上架獨立判定</div>
-            <span class="bmOdd" style="--rc:#9aa0a8">普通<b>68%</b></span>
-            <span class="bmOdd" style="--rc:#2fb9dd">稀有<b>25%</b></span>
-            <span class="bmOdd" style="--rc:#e5487c">史詩<b>6.76%</b></span>
-            <span class="bmOdd legendary" style="--rc:#fcee0a">傳說<b>0.24%</b></span>
+            <span class="bmOdd" style="--rc:#e8e8e8">白素體<b>68%</b></span>
+            <span class="bmOdd" style="--rc:#3d8bff">藍改裝<b>25%</b></span>
+            <span class="bmOdd" style="--rc:#b26bff">紫稀有<b>6.68%</b></span>
+            <span class="bmOdd legendary" style="--rc:#fcee0a">金傳說<b>0.24%</b></span>
+            <span class="bmOdd legendary" style="--rc:#c9973f">暗金不朽<b>0.08%</b></span>
           </div>
           <div class="bmBar">
             <span class="partsChip"><span id="bmParts">P幣 0</span></span>
@@ -715,8 +720,14 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.25';
+  var GAME_VERSION = '0.2.0';
   var CHANGELOG = [
+    { version:'CBT v0.2.0', date:'2026-12-13', items:[
+      '裝備系統大改版（暗黑二式）：稀有度變五階——白素體（底材）→藍改裝（1–2 條隨機詞綴）→紫稀有（3–5 條詞綴）→金傳說（有名有姓＋特殊效果）→暗金不朽（每職業一套套裝）。舊裝備數值原樣保留、不回收；新倍率壓縮，紫裝極品有機會贏金裝殘次，農裝不再只有換顏色。詞綴共 18 條（傷害／暴擊／暴擊傷害／攻速／菁英傷害／吸血／擊殺回血／移速／生命／護盾／減傷／閃避／拾取／緩時充能／經驗／P幣／掉裝率／暴走充能），前綴後綴會併入裝備名，掉落來源越深（關卡／難度）詞綴等級 T1–T5 越高。',
+      '浮動值全標示：每件裝備詳情逐條顯示目前值、浮動範圍與落點條，整件算「完整度 %」分殘次／良品／精良／極品／完美；同名裝備有殘次與極品之分，蒐集頂裝本身就是內容。極品（85%+）自動上鎖，一鍵分解與清理弱裝不會誤刪；背包可依完整度排序。裝備頁新增圖鑑：記錄每件金傳說與不朽套裝件曾擁有的最高完整度，完美件點亮金框。',
+      '金傳說 15 件登場：摺紙獸之角、午夜頻率、牆外來信、電子牧場、義眼淚痕、霓虹葬禮、故障新娘、零號房間、420 號月台、紅色警報、靜默頻道、雨夜自動販賣機、黑市骰子、最後一班車、閉眼銜尾蛇——每件固定名字與改變打法的特殊效果，數值浮動；圖鑑未擁有者掉落權重加倍。保底改階：紫稀有 12 件、金傳說 40 件必出（沿用舊數字）。',
+      '暗金不朽套裝三套：街頭武士《無明雨》、網路行者《牆外回聲》、重裝傭兵《不退的牆》，每套五件對應五欄位、每件有效果，2／3／5 件套裝效果（全屏斬線、改寫致命傷、堡壘形態）。武器件是「核心」，跟隨你選的流派、切換免費。取得：黑牆邊界噩夢 Boss 6% 掉落、黑牆之外每存活 3 分鐘 2% 結算、黑市 0.08% 天價上架（公開機率同步更新）；重複金傳說分解得不朽碎片 +3、不朽 +25，60 碎片可在圖鑑指定兌換任一套裝件。分解強化返還提高到 60%，換裝不再心痛。噩夢難度略為上調迎接套裝戰力，舊關卡滿裝割草照舊——那是獎勵。'
+    ]},
     { version:'CBT v0.1.25', date:'2026-12-13', items:[
       '緩時按鈕上移、自動開關縮短：右下緩時圓環以前貼在最底下，會擋到左下技能狀態欄的尾巴；現在整組往上移、浮在狀態欄上方，狀態欄整排都看得到、也不再被按鈕壓住。按鈕上方的自動開關從一長條「自動緩時」縮成短短一顆「自動 ON／OFF」，寬度跟緩時按鈕一樣、上下對齊，右邊那一欄整齊了；ON＝充能充滿立刻開啟緩時，OFF＝充滿後自己按緩時按鈕，功能不變。'
     ]},
