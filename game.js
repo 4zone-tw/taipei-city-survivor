@@ -4830,7 +4830,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function coreLv(id){ return (meta.core && meta.core.nodes && meta.core.nodes[id]) || 0; }
   function coreCost(node, lv){ /* cost to go lv -> lv+1 */
-    return { parts: 15 + lv*30 + (node.max<=3 ? 15 : 0), shards: lv===0 ? 0 : lv*2 };
+    return { parts: cheatFree(15 + lv*30 + (node.max<=3 ? 15 : 0)),
+             shards: cheatFree(lv===0 ? 0 : lv*2) };
   }
   /* total spent on core nodes so far — what 點數返回 refunds in full */
   function coreInvested(){
@@ -5184,10 +5185,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return bm;
   }
   function bmRefreshCost(){
-    return 40 + ensureBlackMarket().refreshCount*30;
+    return cheatFree(40 + ensureBlackMarket().refreshCount*30);
   }
   function bmFinalPrice(item){
-    return Math.max(5, Math.round(item.price*(item.mult || 1)/5)*5);
+    return cheatFree(Math.max(5, Math.round(item.price*(item.mult || 1)/5)*5));
   }
   function bmEvalHand(dice){
     var counts = {};
@@ -5510,18 +5511,35 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       core:{ shards:0, nodes:{} } };
   }
   var meta = defaultMeta(), bestTime = 0;
-  /* 金手指 P幣無限: while cheat is on WITH its pre-cheat snapshot, P幣
-     is pinned to an effectively unspendable amount (re-pinned on every
-     saveMeta, so spending never dents it) and displayed as ∞.
-     Cancelling cheat restores the snapshot, so the original balance
-     returns exactly. Legacy cheat saves without a snapshot are NOT
-     topped up: there is no original balance to restore to. */
+  /* 金手指 P幣無限: whenever cheat is on, P幣 is pinned to an
+     effectively unspendable amount (re-pinned on every saveMeta, so
+     spending never dents it) and displayed as ∞ — including legacy
+     cheat saves from before snapshots existed, which have cheat on
+     but no cheatSnapshot. For those, the balance found at first pin
+     is kept in meta.cheatPartsBackup so cancelling cheat restores
+     it instead of leaking the pinned amount into the normal save.
+     With a snapshot, cancelling restores the snapshot as before. */
   var CHEAT_PARTS = 999999999;
   function pinCheatParts(){
-    if (meta.cheat && meta.cheatSnapshot) meta.parts = CHEAT_PARTS;
+    if (!meta.cheat) return;
+    if (!meta.cheatSnapshot &&
+        !(typeof meta.cheatPartsBackup === 'number' &&
+          isFinite(meta.cheatPartsBackup)))
+      meta.cheatPartsBackup = Math.max(0, Math.floor(meta.parts) || 0);
+    meta.parts = CHEAT_PARTS;
   }
   function partsLabel(){
-    return (meta.cheat && meta.cheatSnapshot) ? '∞' : meta.parts;
+    return meta.cheat ? '∞' : meta.parts;
+  }
+  /* 金手指所有花費0: every cost function routes through here, so
+     prices display as 0 and nothing is deducted while cheat is on
+     (black-market buy/refresh, gear upgrade, core upgrade in P幣 +
+     shards, guild gift, guild-shop tokens). Refund math built on
+     the same cost functions (core 點數返回, dismantle upgrade
+     payback) also reads 0 while cheat is on, so free upgrades
+     cannot be cashed back out. */
+  function cheatFree(amount){
+    return (typeof meta !== 'undefined' && meta && meta.cheat) ? 0 : amount;
   }
   try {
     var saved = window.localStorage.getItem(META_KEY);
@@ -5546,6 +5564,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   ensureGuild(); /* older saves gain the guild system without losing progress */
   ensureStageCore(); /* older saves gain stages + core tree, progress kept */
   pinCheatParts(); /* cheat left on last session: P幣 back to ∞ */
+  if (meta.cheat) saveMeta(); /* persist pin + legacy balance backup */
   /* restore last class + audio prefs (stable across sessions) */
   if (meta.selectedClass && CLASSES[meta.selectedClass]) selectedClass = meta.selectedClass;
   if (meta.audio) {
@@ -5680,7 +5699,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (meta.cheat) return;
     /* snapshot BEFORE any grant: this is the progress OFF restores */
     var snap = JSON.parse(JSON.stringify(meta));
-    delete snap.cheat; delete snap.cheatSnapshot;
+    delete snap.cheat; delete snap.cheatSnapshot; delete snap.cheatPartsBackup;
     snap.selectedClass = selectedClass;
     snap.bestTime = Math.max(snap.bestTime || 0, bestTime || 0);
     if (snap.stage) snap.stage.selected = selectedStage;
@@ -5698,6 +5717,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ensureStageCore();
     CORE_NODES.forEach(function(n){ meta.core.nodes[n.id] = n.max; });
     if (meta.streetLevel < 16){ meta.streetLevel = 16; meta.streetXp = 0; }
+    meta.cheatPartsBackup = snap.parts; /* second restore path for P幣 */
     meta.parts = CHEAT_PARTS; /* P幣無限 while cheat is on */
     meta.cheat = true;
     invSelectedId = null; bulkArm = null;
@@ -5707,7 +5727,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     syncUnicornBtn();
     showToast('金手指模式開啟 — 三職業傳說滿裝已入背包（當前職業已裝備，總評分 ' +
       totalGearScore() + '），核心強化全滿，街頭 Lv.' + meta.streetLevel +
-      '，關卡與難度全解鎖，P幣無限。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
+      '，關卡與難度全解鎖，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
   }
   function deactivateCheat(){
     if (!meta.cheat) return;
@@ -5715,7 +5735,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var keepAudio = meta.audio, keepSettings = meta.settings;
     if (snap && Array.isArray(snap.inventory) && snap.equipped){
       meta = JSON.parse(JSON.stringify(snap));
-      delete meta.cheat; delete meta.cheatSnapshot;
+      delete meta.cheat; delete meta.cheatSnapshot; delete meta.cheatPartsBackup;
       if (keepAudio) meta.audio = keepAudio;
       if (keepSettings) meta.settings = keepSettings;
       ensureGuild();
@@ -5734,14 +5754,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     /* legacy v80 cheat saves have no snapshot: the original progress was
        already overwritten back then, so only strip the cheat gear and
-       keep everything else rather than inventing a restore. */
+       keep everything else rather than inventing a restore. P幣 is the
+       exception: pinCheatParts backed up the pre-pin balance, so put
+       that back instead of leaving the pinned ∞ amount behind. */
     meta.inventory = meta.inventory.filter(function(g){
       return g.id.indexOf('cheat-') !== 0 && g.id.indexOf('test-') !== 0;
     });
     SLOTS.forEach(function(slot){
       if (!gearById(meta.equipped[slot.id])) meta.equipped[slot.id] = null;
     });
-    delete meta.cheat; delete meta.cheatSnapshot;
+    if (typeof meta.cheatPartsBackup === 'number' &&
+        isFinite(meta.cheatPartsBackup))
+      meta.parts = Math.max(0, Math.floor(meta.cheatPartsBackup) || 0);
+    delete meta.cheat; delete meta.cheatSnapshot; delete meta.cheatPartsBackup;
     ensureStageCore();
     invSelectedId = null; bulkArm = null;
     saveMeta();
@@ -6585,7 +6610,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   var UPGRADE_MULT = { common:1, rare:1.5, epic:2.2, legendary:3.2 };
   function upgradeCostAt(rarity, lv){ /* cost lv -> lv+1 */
-    return Math.round((8 + lv*lv*1.6) * UPGRADE_MULT[rarity]);
+    return cheatFree(Math.round((8 + lv*lv*1.6) * UPGRADE_MULT[rarity]));
   }
   function upgradeCost(g){ return upgradeCostAt(g.rarity, g.level); }
   function upgradeCostN(g, n){
@@ -7168,7 +7193,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             (done && !claimed ? '' : ' disabled') + '>' + (claimed ? '已領取' : '領取獎勵') + '</button></div>';
         }).join('') + '</div></div>';
       /* members */
-      html += '<div class="equipSection"><h3>成員 · 好感度（對話 +2/日 · 送禮 15 P幣 +8/日 · 里程碑 30/60/100 有獎勵）</h3><div class="memberGrid">' +
+      html += '<div class="equipSection"><h3>成員 · 好感度（對話 +2/日 · 送禮 ' + cheatFree(15) + ' P幣 +8/日 · 里程碑 30/60/100 有獎勵）</h3><div class="memberGrid">' +
         guild.members.map(function(m){
           var aff = clamp(Math.floor(g.affinity[m.id] || 0), 0, 100);
           var talked = !!g.talked[m.id], gifted = !!g.gifted[m.id];
@@ -7183,8 +7208,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             '<button type="button" class="gearBtn ghost" data-gact="talk" data-id="' + m.id + '"' + (talked ? ' disabled' : '') + '>' +
             (talked ? '今日已聊' : '對話') + '</button>' +
             '<button type="button" class="gearBtn" data-gact="gift" data-id="' + m.id + '"' +
-            (gifted || meta.parts < 15 ? ' disabled' : '') + '>' +
-            (gifted ? '今日已送禮' : '送禮 · 15 P幣') + '</button></div>' +
+            (gifted || meta.parts < cheatFree(15) ? ' disabled' : '') + '>' +
+            (gifted ? '今日已送禮' : '送禮 · ' + cheatFree(15) + ' P幣') + '</button></div>' +
             (guildLines[m.id] ? '<div class="mLine show">' + m.name + '：「' + guildLines[m.id] + '」</div>' : '') +
             '</div>';
         }).join('') + '</div></div>';
@@ -7192,12 +7217,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       html += '<div class="equipSection"><h3>幫派商店 · 代幣 ' + g.tokens + '（每日任務賺取代幣）</h3><div class="shopGrid">' +
         GUILD_SHOP.map(function(item){
           var locked = item.needLv && p.level < item.needLv;
-          var afford = g.tokens >= item.price;
+          var afford = g.tokens >= cheatFree(item.price);
           var boostBusy = item.boost && g.pendingBoost;
           return '<div class="shopCard' + (locked ? ' locked' : '') + '">' +
             '<canvas class="sIcon" data-gear-icon="' + item.icon + '" width="52" height="52" aria-hidden="true"></canvas>' +
             '<h4>' + item.name + '</h4><p>' + item.desc + '</p>' +
-            '<div class="sFoot"><span class="sPrice">代幣 ' + item.price + '</span>' +
+            '<div class="sFoot"><span class="sPrice">代幣 ' + cheatFree(item.price) + '</span>' +
             '<button type="button" class="gearBtn" data-gact="buy" data-id="' + item.id + '"' +
             (locked || !afford || boostBusy ? ' disabled' : '') + '>' +
             (locked ? 'Lv.' + item.needLv + ' 解鎖' : boostBusy ? '已有增益待用' : afford ? '兌換' : '代幣不足') +
@@ -7280,12 +7305,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         saveMeta(); sfx('gem');
         renderGuild('與' + member.name + '聊了一會，好感 +2（' + g.affinity[id] + ' / 100）。' + bonus);
       } else {
-        if (g.gifted[id] || meta.parts < 15) return;
-        g.gifted[id] = true; meta.parts -= 15;
+        if (g.gifted[id] || meta.parts < cheatFree(15)) return;
+        g.gifted[id] = true; meta.parts -= cheatFree(15);
         guildLines[id] = member.giftLine;
         var bonus2 = addAffinity(member, 8);
         saveMeta(); sfx('levelup'); updateStreetUI();
-        renderGuild('送禮給' + member.name + '（P幣 -15），好感 +8（' + g.affinity[id] + ' / 100）。' + bonus2);
+        renderGuild('送禮給' + member.name + '（P幣 -' + cheatFree(15) + '），好感 +8（' + g.affinity[id] + ' / 100）。' + bonus2);
       }
       return;
     }
@@ -7293,9 +7318,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var item = GUILD_SHOP.filter(function(x){ return x.id === id; })[0];
       if (!item || !g.id) return;
       var lv = guildProg(g.id).level;
-      if ((item.needLv && lv < item.needLv) || g.tokens < item.price) return;
+      if ((item.needLv && lv < item.needLv) || g.tokens < cheatFree(item.price)) return;
       if (item.boost && g.pendingBoost) return;
-      g.tokens -= item.price;
+      g.tokens -= cheatFree(item.price);
       var msg = '';
       if (item.id === 'partsPack'){ meta.parts += 60; msg = '兌換P幣補給包：P幣 +60（目前 ' + partsLabel() + '）。'; }
       else if (item.id === 'rareGear' || item.id === 'epicGear'){
@@ -14835,11 +14860,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!CLASSES[m.selectedClass]) m.selectedClass = 'samurai';
     if (!m.audio || typeof m.audio !== 'object') m.audio = null;
     if (!m.guild || typeof m.guild !== 'object') m.guild = defaultGuildState();
-    if (isSnapshot){ delete m.cheat; delete m.cheatSnapshot; }
+    if (isSnapshot){ delete m.cheat; delete m.cheatSnapshot; delete m.cheatPartsBackup; }
     else {
       m.cheat = !!parsed.cheat;
       m.cheatSnapshot = (m.cheat && parsed.cheatSnapshot)
         ? sanitizeImportedMeta(parsed.cheatSnapshot, true) : null;
+      if (m.cheat && typeof parsed.cheatPartsBackup === 'number' &&
+          isFinite(parsed.cheatPartsBackup))
+        m.cheatPartsBackup = Math.max(0, Math.floor(parsed.cheatPartsBackup) || 0);
+      else delete m.cheatPartsBackup;
       if (!m.cheat) delete m.cheatSnapshot;
     }
     sanitizeStageCore(m);
@@ -14893,7 +14922,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var when = ts ? new Date(ts).toLocaleString('zh-TW') : '未知時間';
     return '存檔產生時間：<b>' + when + '</b><br>' +
       '街頭等級 <b>Lv.' + m.streetLevel + '</b> · P幣 <b>' +
-      ((m.cheat && m.cheatSnapshot) ? '∞（金手指）' : m.parts) + '</b> · 出戰 <b>' +
+      (m.cheat ? '∞（金手指）' : m.parts) + '</b> · 出戰 <b>' +
       m.runs + '</b> 局 · 最佳存活 <b>' + fmtTime(m.bestTime) + '</b><br>' +
       '背包裝備 <b>' + m.inventory.length + '</b> 件 · 已穿戴 <b>' + equippedN + ' / 5</b> · ' +
       '職業 <b>' + CLASSES[m.selectedClass].name + '</b><br>幫派：<b>' + guildLine + '</b><br>' +
