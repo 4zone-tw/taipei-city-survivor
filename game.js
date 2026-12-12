@@ -10,6 +10,9 @@
      browsers). */
   function assetCandidates(src){
     var list = [src];
+    /* data: URIs are already absolute — a pathname-prefixed copy is a
+       garbage candidate that only delays the error fallback */
+    if (/^data:/i.test(src)) return list;
     try {
       var p = window.location.pathname || '';
       if (p && p.charAt(p.length - 1) !== '/' && !/\.html?$/i.test(p))
@@ -1087,13 +1090,27 @@
      longer applies to these two tracks (playbackRate still follows
      game speed). If a file cannot load at all (404 / decode), the
      scene falls back to its synth track instead of silence.
-     Announced in v0.1.13. */
+     Announced in v0.1.13; still silent for Black after that, so
+     v0.1.14 hardens the two holes that version left:
+     (1) single-file exports inline the mp3s as
+     data:application/octet-stream;base64 — several mobile browsers
+     refuse to decode a media element whose data URI is not an audio
+     MIME type, and the element then stalls without ever firing
+     'error', so the synth fallback never engaged and the scene was
+     simply silent. The MIME is rewritten to audio/mpeg at runtime.
+     (2) a watchdog: if the wanted track is still not actually
+     playing a few seconds after the first gesture (stalled load,
+     rejected play(), undecodable source), the scene drops to its
+     synth track instead of silence, and switches back to the file
+     track if it later becomes playable. */
   var FILE_BGM = {
-    menu:    { src:window.__BGM[0]+window.__BGM[1],    comp:1.15, el:null, lastTry:0, failed:false },
-    endless: { src:window.__BGM[2]+window.__BGM[3], comp:1.7,  el:null, lastTry:0, failed:false }
+    menu:    { src:window.__BGM[0]+window.__BGM[1],    comp:1.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    endless: { src:window.__BGM[2]+window.__BGM[3], comp:1.7,  el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
+    f.src = f.src.replace(/^data:application\/octet-stream;/i,
+      'data:audio/mpeg;');
     f.cands = assetCandidates(f.src); f.candIdx = 0;
     f.el = new Audio();
     f.el.loop = true; f.el.preload = 'auto';
@@ -1115,6 +1132,15 @@
         document.documentElement.dataset.bgmFile = 'synth-fallback';
       }
     });
+    /* a watchdog-failed track that later becomes playable (slow
+       network finally buffered) takes its scene back from the synth */
+    f.el.addEventListener('canplay', function(){
+      if (f.failed && f.watchdogFailed) {
+        f.failed = false; f.watchdogFailed = false; f.wantSince = 0;
+        if (audio.gestureSeen) kickFileBgm();
+      }
+    });
+    f.el.addEventListener('playing', function(){ f.wantSince = 0; });
     f.el.src = f.cands[0];
     if (document.body) document.body.appendChild(f.el);
   });
@@ -1122,11 +1148,15 @@
     var cur = FILE_BGM[scene] || null;
     Object.keys(FILE_BGM).forEach(function(k){
       var f = FILE_BGM[k];
-      if (f !== cur && !f.el.paused) { f.el.pause(); f.el.currentTime = 0; }
+      if (f !== cur) {
+        f.wantSince = 0;
+        if (!f.el.paused) { f.el.pause(); f.el.currentTime = 0; }
+      }
     });
     if (!cur) return false;
     if (cur.failed) return false; /* synth track takes over, never silence */
     if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
+      cur.wantSince = 0;
       if (!cur.el.paused) cur.el.pause();
       document.documentElement.dataset.bgmFile = scene;
       return true;
@@ -1144,7 +1174,34 @@
         Date.now() - cur.lastTry > 500) {
       cur.lastTry = Date.now();
       var pr = cur.el.play();
-      if (pr && pr.catch) pr.catch(function(){});
+      if (pr && pr.catch) pr.catch(function(err){
+        /* undecodable source (wrong-MIME data URI, corrupt file):
+           drop to the synth track now instead of retrying silence.
+           NotAllowedError just means "wait for the next gesture" —
+           unlockAudio re-kicks inside every tap. */
+        if (err && err.name === 'NotSupportedError') {
+          cur.failed = true; cur.watchdogFailed = true;
+          document.documentElement.dataset.bgmFile = 'synth-fallback';
+        }
+      });
+    }
+    /* watchdog (v0.1.14): a stalled / undecodable element may never
+       fire 'error' and its play() promise may never settle — without
+       this, syncFileBgm keeps returning true, the synth scheduler
+       stays suppressed, and the scene is silent forever. If the
+       wanted track is not actually playing 4s after the gesture,
+       hand the scene to the synth track; 'canplay' hands it back. */
+    if (audio.gestureSeen) {
+      if (!cur.el.paused && cur.el.readyState >= 2) {
+        cur.wantSince = 0;
+      } else if (!cur.wantSince) {
+        cur.wantSince = Date.now();
+      } else if (Date.now() - cur.wantSince > 4000 &&
+                 cur.el.readyState < 2) {
+        cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
+        document.documentElement.dataset.bgmFile = 'synth-fallback';
+        return false; /* synth track plays this scene, never silence */
+      }
     }
     document.documentElement.dataset.bgmFile = scene;
     return true;
@@ -12117,7 +12174,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjEuMTMiLCAidmVyc2lvbiI6ICIwLjEuMTMifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjEuMTQiLCAidmVyc2lvbiI6ICIwLjEuMTQifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
