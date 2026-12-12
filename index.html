@@ -18,13 +18,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.0 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.1 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-
 <link rel="stylesheet" href="style.css">
 <script src="assets/a0.js"></script>
 <script src="assets/a1.js"></script>
@@ -135,6 +134,25 @@
     <button class="ghostBtn" id="muteAllBtn" type="button">全部靜音</button>
   </div>
 
+  <!-- new-version alert: shown when assets/version.json is newer than
+       the running build; tapping reloads into the fresh version -->
+  <div id="updateBanner" role="alert" aria-hidden="true">
+    <div class="ubText">有新版本 <b id="updateVerText"></b> 已上線<br>重整就能更新到最新版</div>
+    <button id="updateReloadBtn" type="button">立即重整</button>
+    <button id="updateDismissBtn" type="button" aria-label="先不要">✕</button>
+  </div>
+
+  <!-- patch notes -->
+  <div id="changelogOverlay" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
+    <div class="changelogPanel">
+      <div class="changelogHead">
+        <h2 id="changelogTitle">更新公告<span>PATCH NOTES</span></h2>
+        <button id="changelogCloseBtn" type="button" aria-label="關閉更新公告">✕</button>
+      </div>
+      <div class="changelogBody" id="changelogBody"></div>
+    </div>
+  </div>
+
   <!-- Start -->
   <section class="overlay open" id="startOverlay">
     <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.getElementById("homeBg").src=window.__A[0];</script>
@@ -199,11 +217,14 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.0 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.1 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
           <a class="utilBtn" id="feedbackBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSepkMiGlYa9KuH1bplYp_lUmL6iAndT9G0YSKoa_1772HIXlA/viewform" target="_blank" rel="noopener noreferrer">✎ 試玩回饋</a>
+          <button class="utilBtn" id="fullscreenBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="fullscreenLabel">全螢幕</span></button>
+          <button class="utilBtn" id="reloadBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg><span id="reloadLabel">重整更新</span></button>
+          <button class="utilBtn" id="changelogBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span>更新公告</span></button>
         </div>
         <div id="installHint" role="status" aria-live="polite" hidden></div>
         <div class="titleRule" aria-hidden="true"></div>
@@ -524,8 +545,6 @@
   </section>
 </div>
 
-
-
 <script src="game.js"></script>
 <script>
 /* PWA install: capture Chrome's install prompt for the home-screen
@@ -571,6 +590,207 @@
     else
       showHint('<b>安裝方式：</b>用 Chrome 開這個網址，點右上角選單 ⋮ →「安裝應用程式」或「加入主畫面」，桌面就會出現 4ZONE 銜尾蛇圖示。若選單沒有這個選項，先重新整理一次再看。');
   });
+})();
+</script>
+<script>
+/* Fullscreen + reload/update check + patch notes.
+   RELEASE CHECKLIST for every future update:
+   1. Bump GAME_VERSION below and the .verCredit label in the title.
+   2. Bump assets/version.json to the same version (this is what
+      already-open copies poll; a newer number there pops the
+      "有新版本" banner and lights up the reload button).
+   3. Add a new entry at the TOP of CHANGELOG. */
+(function(){
+  var GAME_VERSION = '0.1.1';
+  var CHANGELOG = [
+    { version:'CBT v0.1.1', date:'2026-12-12', items:[
+      '新增「全螢幕」按鈕：點一下進全螢幕，再點一次退出（手機會嘗試鎖定橫向）。',
+      '新增「重整更新」按鈕：有新版本上線時會自動跳出提醒並亮起按鈕，點下立即重整到最新版，不用再猜自己是不是舊版。',
+      '新增「更新公告」：每次更新內容都記在這裡，更新後第一次進遊戲會自動打開給你看。',
+      '新增「安裝到桌面」：可把遊戲裝成桌面捷徑（4ZONE 銜尾蛇圖示），點圖示直接進遊戲。',
+      '新增「試玩回饋」入口：玩到 bug、平衡問題或想法，直接填表單告訴我們。'
+    ]},
+    { version:'CBT v0.1.0', date:'2026-12-12', items:[
+      '首次公開測試：像素雨夜的臺北街頭，三種身分進場——街頭武士、網路行者、重裝傭兵。',
+      '三個關卡加「黑牆之外」無盡模式，撐到終點、擊敗 Boss 解鎖下一關。',
+      '技能配裝主動 5＋被動 5，配對覺醒；神經緩時靠擊殺充能，精神病滿格暴走，鎮靜組隨後進場。',
+      '局外養成：裝備掉落與強化、核心強化、幫派公會、街頭聲望與稱號。',
+      '繁體中文／English 切換，手機觸控搖桿與鍵盤 WASD 都能玩。'
+    ]}
+  ];
+
+  var hint = document.getElementById('installHint');
+  function showHint(html){ if (!hint) return; hint.innerHTML = html; hint.hidden = false; }
+
+  /* ---------- fullscreen ---------- */
+  var fsBtn = document.getElementById('fullscreenBtn');
+  var fsLabel = document.getElementById('fullscreenLabel');
+  function fsElement(){
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function syncFsBtn(){
+    var on = !!fsElement();
+    if (fsLabel) fsLabel.textContent = on ? '退出全螢幕' : '全螢幕';
+    if (fsBtn) fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  document.addEventListener('fullscreenchange', syncFsBtn);
+  document.addEventListener('webkitfullscreenchange', syncFsBtn);
+  if (fsBtn) fsBtn.addEventListener('click', function(){
+    if (fsElement()) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) { var p = exit.call(document); if (p && p.catch) p.catch(function(){}); }
+      return;
+    }
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) {
+      showHint('<b>這個瀏覽器不支援全螢幕</b>（iPhone Safari 限制）— 先點「安裝到桌面」，從桌面圖示開啟就是全螢幕；或把手機橫放，畫面會自動放大。');
+      return;
+    }
+    var done = function(){
+      syncFsBtn();
+      /* best-effort landscape lock on phones; desktop rejects silently */
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          var lp = screen.orientation.lock('landscape');
+          if (lp && lp.catch) lp.catch(function(){});
+        }
+      } catch (e) {}
+    };
+    try {
+      var r = req.call(el);
+      if (r && r.then) r.then(done).catch(function(){
+        showHint('<b>全螢幕被瀏覽器擋下</b> — 再點一次試試，或先「安裝到桌面」從圖示開啟。');
+      });
+      else done();
+    } catch (e) {
+      showHint('<b>全螢幕被瀏覽器擋下</b> — 再點一次試試，或先「安裝到桌面」從圖示開啟。');
+    }
+  });
+  syncFsBtn();
+
+  /* ---------- reload + update detection ---------- */
+  var reloadBtn = document.getElementById('reloadBtn');
+  var reloadLabel = document.getElementById('reloadLabel');
+  var banner = document.getElementById('updateBanner');
+  var bannerVer = document.getElementById('updateVerText');
+  var updateFound = false;
+  function doReload(){
+    if (reloadLabel) reloadLabel.textContent = '重整中…';
+    if (reloadBtn) reloadBtn.disabled = true;
+    window.location.reload();
+  }
+  if (reloadBtn) reloadBtn.addEventListener('click', doReload);
+  var bannerReload = document.getElementById('updateReloadBtn');
+  if (bannerReload) bannerReload.addEventListener('click', doReload);
+  var bannerDismiss = document.getElementById('updateDismissBtn');
+  if (bannerDismiss) bannerDismiss.addEventListener('click', function(){
+    if (banner) { banner.classList.remove('on'); banner.setAttribute('aria-hidden','true'); }
+  });
+  function isNewer(remote, local){
+    var a = String(remote).split('.'), b = String(local).split('.');
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = parseInt(a[i], 10) || 0, y = parseInt(b[i], 10) || 0;
+      if (x !== y) return x > y;
+    }
+    return false;
+  }
+  function flagUpdate(remoteVersion, remoteLabel){
+    if (updateFound) return;
+    updateFound = true;
+    if (reloadBtn) reloadBtn.classList.add('hasUpdate');
+    if (reloadLabel) reloadLabel.textContent = '有新版 · 重整更新';
+    if (bannerVer) bannerVer.textContent = remoteLabel || ('v' + remoteVersion);
+    if (banner) { banner.classList.add('on'); banner.setAttribute('aria-hidden','false'); }
+  }
+  var lastCheck = 0;
+  function checkForUpdate(){
+    if (updateFound || !window.fetch) return;
+    var now = Date.now();
+    if (now - lastCheck < 60000) return;
+    lastCheck = now;
+    fetch('assets/version.json?t=' + now, { cache:'no-store' })
+      .then(function(res){ return res.ok ? res.json() : null; })
+      .then(function(data){
+        if (data && data.version && isNewer(data.version, GAME_VERSION))
+          flagUpdate(data.version, data.label);
+      })
+      .catch(function(){ /* offline or local file: stay quiet */ });
+  }
+  setTimeout(checkForUpdate, 4000);
+  setInterval(checkForUpdate, 180000);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) checkForUpdate();
+  });
+  window.addEventListener('focus', checkForUpdate);
+
+  /* ---------- patch notes ---------- */
+  var clBtn = document.getElementById('changelogBtn');
+  var clOverlay = document.getElementById('changelogOverlay');
+  var clBody = document.getElementById('changelogBody');
+  var clClose = document.getElementById('changelogCloseBtn');
+  var SEEN_KEY = 'tcs_seen_version';
+  function seenVersion(){
+    try { return window.localStorage.getItem(SEEN_KEY); } catch (e) { return null; }
+  }
+  function markSeen(){
+    try { window.localStorage.setItem(SEEN_KEY, GAME_VERSION); } catch (e) {}
+    if (clBtn) clBtn.classList.remove('hasNew');
+  }
+  function renderChangelog(){
+    if (!clBody) return;
+    clBody.innerHTML = '';
+    CHANGELOG.forEach(function(entry, idx){
+      var box = document.createElement('section');
+      box.className = 'clEntry';
+      var head = document.createElement('div');
+      head.className = 'clVer';
+      var v = document.createElement('b'); v.textContent = entry.version;
+      head.appendChild(v);
+      if (idx === 0) {
+        var tag = document.createElement('span');
+        tag.className = 'clLatest'; tag.textContent = '最新';
+        head.appendChild(tag);
+      }
+      var t = document.createElement('time'); t.textContent = entry.date;
+      head.appendChild(t);
+      box.appendChild(head);
+      var ul = document.createElement('ul');
+      entry.items.forEach(function(text){
+        var li = document.createElement('li');
+        li.textContent = text;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      clBody.appendChild(box);
+    });
+  }
+  function openChangelog(){
+    renderChangelog();
+    if (clOverlay) clOverlay.classList.add('open');
+    markSeen();
+    if (clClose) clClose.focus();
+  }
+  function closeChangelog(){
+    if (clOverlay) clOverlay.classList.remove('open');
+    if (clBtn) clBtn.focus();
+  }
+  if (clBtn) clBtn.addEventListener('click', openChangelog);
+  if (clClose) clClose.addEventListener('click', closeChangelog);
+  if (clOverlay) clOverlay.addEventListener('click', function(ev){
+    if (ev.target === clOverlay) closeChangelog();
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape' && clOverlay && clOverlay.classList.contains('open'))
+      closeChangelog();
+  });
+  /* returning player on a fresh build: show what's new once.
+     First-ever visit just gets the NEW badge on the button. */
+  var seen = seenVersion();
+  if (seen !== GAME_VERSION) {
+    if (clBtn) clBtn.classList.add('hasNew');
+    if (seen) setTimeout(openChangelog, 900);
+  }
 })();
 </script>
 <script>

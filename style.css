@@ -283,6 +283,69 @@
   #installHint{margin-top:10px;max-width:560px;padding:10px 13px;font-size:13px;line-height:1.7;
     color:#eaffd8;background:rgba(5,12,4,.82);border:1.5px solid rgba(157,255,46,.55);border-radius:6px}
   #installHint b{color:#9dff2e}
+  /* fullscreen / reload-update / patch notes, same util row */
+  .utilBtn svg{width:18px;height:18px;flex:none}
+  #fullscreenBtn{color:#fff3a6;border-color:rgba(252,238,10,.75)}
+  #fullscreenBtn:hover{border-color:#fcee0a;background:rgba(42,38,2,.85)}
+  #reloadBtn{color:#ffc4d6;border-color:rgba(255,0,60,.7);position:relative}
+  #reloadBtn:hover{border-color:#ff003c;background:rgba(46,2,16,.85)}
+  #reloadBtn.hasUpdate{color:#0a0a0a;background:#ff003c;border-color:#ffb3c8;
+    animation:updatePulse 1s ease-in-out infinite alternate}
+  @keyframes updatePulse{from{box-shadow:3px 3px 0 rgba(0,0,0,.65),0 0 4px rgba(255,0,60,.5)}
+    to{box-shadow:3px 3px 0 rgba(0,0,0,.65),0 0 22px rgba(255,0,60,.95)}}
+  #changelogBtn{color:#e3d4ff;border-color:rgba(167,139,250,.75);position:relative}
+  #changelogBtn:hover{border-color:#a78bfa;background:rgba(30,16,58,.85)}
+  #changelogBtn.hasNew::after{content:"NEW";position:absolute;top:-9px;right:-6px;
+    font-size:9px;font-weight:900;letter-spacing:.08em;color:#0a0a0a;background:#fcee0a;
+    padding:2px 5px;border-radius:3px;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
+  /* new-version banner: fixed, above menu chrome, below nothing */
+  #updateBanner{position:fixed;left:50%;transform:translate(-50%,-140%);z-index:140;
+    top:calc(10px + env(safe-area-inset-top,0px));width:min(560px,calc(100vw - 24px));
+    display:flex;align-items:center;gap:10px;padding:11px 12px;
+    background:linear-gradient(100deg,rgba(58,2,20,.96),rgba(20,4,34,.96));
+    border:1.5px solid #ff003c;border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.7),0 0 22px rgba(255,0,60,.45);
+    transition:transform .35s cubic-bezier(.22,1,.36,1)}
+  #updateBanner.on{transform:translate(-50%,0)}
+  #updateBanner .ubText{flex:1;min-width:0;font-size:13.5px;font-weight:900;
+    letter-spacing:.06em;line-height:1.55;color:#ffe3ec}
+  #updateBanner .ubText b{color:#fcee0a}
+  #updateReloadBtn{flex:none;min-height:44px;padding:8px 16px;font:inherit;font-size:14px;
+    font-weight:900;letter-spacing:.12em;color:#0a0a0a;background:#fcee0a;border:0;
+    border-radius:6px;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  #updateReloadBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.65)}
+  #updateDismissBtn{flex:none;width:36px;height:44px;font:inherit;font-size:16px;
+    color:#ffb3c8;background:transparent;border:0;cursor:pointer}
+  /* patch-notes modal */
+  #changelogOverlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;
+    justify-content:center;padding:16px;
+    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(2,3,8,.78)}
+  #changelogOverlay.open{display:flex}
+  .changelogPanel{width:min(620px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;
+    background:linear-gradient(165deg,rgba(14,10,30,.98),rgba(4,6,12,.98));
+    border:1.5px solid rgba(167,139,250,.8);border-radius:10px;
+    box-shadow:0 18px 50px rgba(0,0,0,.75),0 0 26px rgba(167,139,250,.35)}
+  .changelogHead{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;
+    border-bottom:1px solid rgba(167,139,250,.35)}
+  .changelogHead h2{margin:0;flex:1;font-size:21px;font-weight:900;letter-spacing:.18em;color:#fff}
+  .changelogHead h2 span{color:#a78bfa;font-family:"Share Tech Mono",monospace;
+    font-size:11px;letter-spacing:.3em;display:block;margin-top:3px}
+  #changelogCloseBtn{min-width:44px;min-height:44px;font:inherit;font-size:17px;font-weight:900;
+    color:#e3d4ff;background:rgba(30,16,58,.7);border:1.5px solid rgba(167,139,250,.7);
+    border-radius:6px;cursor:pointer}
+  .changelogBody{overflow-y:auto;padding:6px 18px 18px;-webkit-overflow-scrolling:touch}
+  .clEntry{padding:14px 0 4px;border-bottom:1px dashed rgba(255,255,255,.14)}
+  .clEntry:last-child{border-bottom:0}
+  .clVer{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .clVer b{font-size:17px;font-weight:900;letter-spacing:.1em;color:#fcee0a}
+  .clVer time{font-family:"Share Tech Mono",monospace;font-size:12px;color:#9fb4c4}
+  .clVer .clLatest{font-size:10px;font-weight:900;letter-spacing:.14em;color:#0a0a0a;
+    background:#9dff2e;padding:2px 7px;border-radius:3px}
+  .clEntry ul{margin:9px 0 8px;padding:0;list-style:none;display:grid;gap:7px}
+  .clEntry li{position:relative;padding-left:18px;font-size:14px;line-height:1.65;color:#e6e8ea}
+  .clEntry li::before{content:"▸";position:absolute;left:0;color:#a78bfa;font-weight:900}
+  @media(prefers-reduced-motion:reduce){#reloadBtn.hasUpdate{animation:none}
+    #updateBanner{transition:none}}
   @media(max-width:640px){#unicornBtn svg{width:62px}.verCredit{font-size:11px;letter-spacing:.16em}
     .utilBtn{font-size:12.5px;padding:7px 12px;min-height:42px}}
   @media(prefers-reduced-motion:reduce){#unicornBtn{transition:none}}
