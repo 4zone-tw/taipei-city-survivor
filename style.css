@@ -3722,6 +3722,35 @@
   @media(prefers-reduced-motion:reduce){
     #sandeAutoBtn .saTrack,#sandeAutoBtn .saKnob{transition:none}}
 
+  /* ===== v0.1.25 SANDE LIFT + SHORT AUTO SWITCH =====
+     The enlarged ring sat in the bottom corner and covered the end of
+     the bottom skill/status dock; the auto pill was far wider than the
+     ring and broke the column. Now the whole cluster floats above the
+     dock (dock top = 10px offset + 46px/42px chips, so 66px/62px
+     leaves a clear gap), the dock reclaims the full bottom width, and
+     the switch is a short 自動 + ON/OFF pill exactly as wide as the
+     ring under it, so the right column lines up edge to edge. */
+  #sandeWrap{gap:8px;
+    bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #sandeAutoBtn{width:116px;min-height:38px;padding:4px 8px;gap:5px;
+    justify-content:space-between;font-size:13px;letter-spacing:.04em}
+  #sandeAutoBtn .saTrack{width:32px;height:20px}
+  #sandeAutoBtn .saKnob{width:14px;height:14px}
+  #sandeAutoBtn.on .saKnob{transform:translateX(12px)}
+  #sandeAutoBtn .saState{min-width:1.9em;font-size:12px;text-align:right}
+  #skillsRow{max-width:min(680px,calc(100vw - 72px))}
+  @media(max-width:640px){
+    #sandeWrap{bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #sandeAutoBtn{width:110px;min-height:38px;font-size:13px}
+    #skillsRow{max-width:calc(100vw - 66px)}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    /* short landscape: ring shrinks to 90px, switch follows and drops
+       the track so 自動 + ON/OFF still fits the same width */
+    #sandeAutoBtn{width:90px;min-height:34px}
+    #sandeAutoBtn .saTrack{display:none}
+  }
+
   /* ===== pick confirm modal: character / avatar / frame / bg / stage
      selections ask first; cancel (or backdrop / Esc) keeps the current
      pick untouched ===== */

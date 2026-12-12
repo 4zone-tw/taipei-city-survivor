@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.24 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.25 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -113,7 +113,7 @@
     <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
     <div id="skillsRow" aria-label="目前技能"></div>
     <div id="sandeWrap">
-    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動緩時</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">關</span></button>
+    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">OFF</span></button>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
         <defs><linearGradient id="sandeGrad" x1="0" y1="0" x2="1" y2="1">
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.24 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.25 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -715,8 +715,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.24';
+  var GAME_VERSION = '0.1.25';
   var CHANGELOG = [
+    { version:'CBT v0.1.25', date:'2026-12-13', items:[
+      '緩時按鈕上移、自動開關縮短：右下緩時圓環以前貼在最底下，會擋到左下技能狀態欄的尾巴；現在整組往上移、浮在狀態欄上方，狀態欄整排都看得到、也不再被按鈕壓住。按鈕上方的自動開關從一長條「自動緩時」縮成短短一顆「自動 ON／OFF」，寬度跟緩時按鈕一樣、上下對齊，右邊那一欄整齊了；ON＝充能充滿立刻開啟緩時，OFF＝充滿後自己按緩時按鈕，功能不變。'
+    ]},
     { version:'CBT v0.1.24', date:'2026-12-13', items:[
       '選中的卡片／角色一眼就看得出來：以前被選的那張只差一條細邊框跟一個小標籤，角色卡跟升級卡的切角還把外框光暈裁掉，幾乎看不出選了誰。現在選人物、出戰武器、關卡、難度、頭貼／邊框／背景、稱號、幫派、背包裝備全部同一套醒目樣式——粗雙框＋職業色底色＋大勾選徽章＋「已選擇」大標籤，沒被選的同組卡片會壓暗退到後面；把滑鼠或手指移到沒選的那張上，它會立刻恢復亮度方便比較。升級三選一也一樣：指到或用鍵盤選到的那張會放大亮框、掛上「▶ 選這張」，另外兩張壓暗，不會再選錯張。'
     ]},
