@@ -383,6 +383,11 @@
     text-shadow:0 0 22px rgba(252,238,10,.7), 3px 0 0 rgba(255,0,60,.6); }
   .levelHead p { margin:6px 0 0; color:#dcdedd; font-size:13px; letter-spacing:.22em; }
   .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .rerollBtn { margin-top:12px; min-height:46px; padding:10px 22px; font:inherit; font-weight:900;
+    letter-spacing:.12em; cursor:pointer; color:#0a0a0a; background:#ff2e9e; border:2px solid #fff;
+    box-shadow:4px 4px 0 rgba(0,0,0,.65); }
+  .rerollBtn:disabled { background:rgba(20,22,28,.85); color:#9aa3ad; border-color:rgba(255,255,255,.3);
+    box-shadow:none; cursor:not-allowed; }
   @media (max-width:680px) { .cards { grid-template-columns:1fr; gap:10px; } }
   .card { pointer-events:auto; cursor:pointer; text-align:left; font-family:inherit; color:#ececea;
     background:linear-gradient(160deg, rgba(6,26,20,.95), rgba(10,4,22,.95));
@@ -2185,7 +2190,7 @@
   .coreIcon .pxIcon{width:42px;height:42px;display:block}
   .coreCard h3{margin:0;font-size:17.5px;font-weight:900;letter-spacing:.06em;color:#fff;line-height:1.35}
   .coreCard .coreKind{font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--cc)}
-  .corePips{margin-top:5px;font-size:15px;letter-spacing:.3em;color:var(--yel,#fcee0a)}
+  .corePips{margin-top:5px;font-size:15px;letter-spacing:.16em;color:var(--yel,#fcee0a)}
   .corePips .off{color:rgba(255,255,255,.25)}
   .coreFx{margin-top:9px;font-size:13px;line-height:1.75;color:#dcdedd}
   .coreFx b{color:#fff}.coreFx .next{color:#00c8d8;font-weight:900}
