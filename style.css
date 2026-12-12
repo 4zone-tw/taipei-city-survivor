@@ -2478,6 +2478,10 @@
   .titleCard .tBar i{display:block;height:100%;background:var(--yel,#fcee0a)}
   .titleCard .tProg{font-size:11.5px;color:#9fb4c4}
   .titleCard button{margin-top:7px}
+  .achSummary{font-size:12.5px;line-height:1.7;color:#9fb4c4;margin:0 0 8px}
+  .achSummary b{color:var(--yel,#fcee0a)}
+  .achCard .tReward{font-size:12px;color:#7df9ff;margin-top:2px;line-height:1.55}
+  .achCard.unlocked .tProg{color:var(--yel,#fcee0a);font-weight:700}
   .wtypeTag{display:inline-block;padding:1px 7px;border:1px solid #00c8d8;color:#a8e6ee;
     font-size:11px;letter-spacing:.08em;margin-left:6px;vertical-align:1px}
   .wtypeTag.classWeapon{border-color:var(--yel,#fcee0a);color:#141002;background:var(--yel,#fcee0a);font-weight:900}

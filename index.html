@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.14 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.15 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,7 +226,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.14 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.15 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -672,8 +672,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.14';
+  var GAME_VERSION = '0.1.15';
   var CHANGELOG = [
+    { version:'CBT v0.1.15', date:'2026-12-13', items:[
+      '檔案頁新增「成就」區：以前只有頭貼、背景、邊框與稱號，拿到什麼成就看不到。現在檔案頁最上方就有成就列表（共 23 個），已達成的排在前面並標★，未達成的顯示進度條與完成後拿到的獎勵（稱號／頭貼／邊框／背景）；上方同時顯示出戰局數、累積擊殺、菁英/Boss、通關、暴走與神經緩時次數。像「暴走紅眼」要暴走 20 次、「碎骨型」要擊敗菁英與 Boss 30 名，都能在成就區直接查到自己差多少。'
+    ]},
     { version:'CBT v0.1.14', date:'2026-12-13', items:[
       '再修首頁與黑牆之外沒音樂：上一版修完還是沒聲音，這次找到真正的卡點——A「Neon Rain」、B「2077 Opening Industrial」兩首檔案 BGM 在部分手機瀏覽器上被當成無法解碼的檔案，播放器卡住又不報錯，整段靜音。現在播放前會修正檔案格式標記讓瀏覽器認得；萬一還是播不出來，4 秒內會自動切回合成器 BGM，首頁與黑牆之外不會再整段沒音樂。點一下畫面就會開始播，音樂開關與音量滑桿照常控制。'
     ]},
