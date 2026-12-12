@@ -5191,7 +5191,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     else if (groups[0].c === 2) rank = 1;
     else rank = 0;
     var key = straight ? [uniq[4]] : groups.map(function(g){ return g.v; });
-    return { rank:rank, name:BM_HANDS[rank], key:key };
+    /* v0.1.7 readable hands: dice sorted with pairs/triples together,
+       matched values flagged for the yellow frame, plus a plain-language
+       breakdown of what the hand is made of. */
+    var sorted = straight ? uniq.slice() : groups.reduce(function(out, g){
+      for (var i=0;i<g.c;i++) out.push(g.v);
+      return out;
+    }, []);
+    var matched = straight ? uniq.slice()
+      : groups.filter(function(g){ return g.c >= 2; })
+          .map(function(g){ return g.v; });
+    var kickers = groups.filter(function(g){ return g.c === 1; })
+      .map(function(g){ return g.v; });
+    var detail;
+    if (rank === 7) detail = groups[0].v + ' ×5 · 五顆全同';
+    else if (rank === 6) detail = groups[0].v + ' ×4 ＋ 踢腳 ' + kickers[0];
+    else if (rank === 5) detail = groups[0].v + ' ×3 ＋ ' + groups[1].v + ' ×2';
+    else if (rank === 4) detail = uniq.join('－') + ' · 連號';
+    else if (rank === 3) detail = groups[0].v + ' ×3 ＋ 踢腳 ' + kickers.join('、');
+    else if (rank === 2) detail = groups[0].v + '對 ＋ ' + groups[1].v +
+      '對 · 踢腳 ' + kickers[0];
+    else if (rank === 1) detail = '對子 ' + groups[0].v + '・' + groups[0].v +
+      ' ＋ 踢腳 ' + kickers.join('、');
+    else detail = '沒有對子 · 最高 ' + Math.max.apply(null, dice);
+    return { rank:rank, name:BM_HANDS[rank], key:key, sorted:sorted,
+      matched:matched, detail:detail };
   }
   function bmCompareHand(a, b){
     if (a.rank !== b.rank) return a.rank > b.rank ? 1 : -1;
@@ -5207,15 +5231,32 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     5:[[26,26],[74,26],[50,50],[26,74],[74,74]],
     6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
   };
-  function bmDieHTML(v, dealer, rolling){
+  function bmDieHTML(v, dealer, rolling, state){
+    /* state: '' plain · 'matched' forms the hand · 'kicker' leftover ·
+       'reveal' just flipped open (combines as 'matched reveal' etc.) */
     return '<span class="bmDie' + (dealer ? ' dealer' : '') +
-      (rolling ? ' rolling' : '') + '" role="img" aria-label="骰子 ' + v + '">' +
+      (rolling ? ' rolling' : '') + (state ? ' ' + state : '') +
+      '" role="img" aria-label="骰子 ' + v + '">' +
       BM_PIPS[v].map(function(pt){
         return '<i style="left:' + pt[0] + '%;top:' + pt[1] + '%"></i>';
-      }).join('') + '</span>';
+      }).join('') + '<b class="bmDieNum">' + v + '</b></span>';
   }
-  function bmDiceHTML(dice, dealer, rolling){
-    return dice.map(function(v){ return bmDieHTML(v, dealer, rolling); }).join('');
+  function bmDiceHTML(dice, dealer, rolling, hand, revealCount){
+    /* hand: evaluated hand for matched/kicker framing once fully open.
+       revealCount: during the staggered flip, dice past it stay covered. */
+    return dice.map(function(v, i){
+      if (revealCount != null && i >= revealCount)
+        return '<span class="bmDie covered' + (dealer ? ' dealer' : '') +
+          '" role="img" aria-label="未開的骰子"></span>';
+      var state = '';
+      if (hand) state = hand.matched.indexOf(v) >= 0 ? 'matched' : 'kicker';
+      if (revealCount != null && i === revealCount - 1)
+        state = (state ? state + ' ' : '') + 'reveal';
+      return bmDieHTML(v, dealer, rolling, state);
+    }).join('');
+  }
+  function bmCoveredHTML(dealer){
+    return bmDiceHTML([1,1,1,1,1], dealer, false, null, 0);
   }
   function bmRollDice(){
     var out = [];
@@ -5282,55 +5323,125 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var bm = ensureBlackMarket(), item = bm.items[idx];
     if (!item || item.sold || item.gambled || bmRolling) return;
     bmRolling = true;
-    var arena = $('bmArena');
+    var arena = $('bmArena'), result = $('bmResult');
     arena.hidden = false;
+    arena.classList.remove('suspense');
+    $('bmPlayerSide').className = 'bmSide';
+    $('bmDealerSide').className = 'bmSide dealerSide';
     $('bmArenaTitle').innerHTML = '霓虹骰局 · 賭「<b>' + escHtml(item.gear.name) +
       '</b>」的折扣';
     $('bmPlayerHand').textContent = '擲骰中…';
     $('bmDealerHand').textContent = '擲骰中…';
-    $('bmResult').textContent = '';
+    $('bmPlayerDetail').textContent = '';
+    $('bmDealerDetail').textContent = '';
+    result.className = 'bmResult';
+    result.textContent = '';
     renderBlackMarket('骰子在妮彩指尖發光——命運自己擲。');
-    arena.scrollIntoView({ behavior:'smooth', block:'nearest' });
-    var ticks = 0;
-    var timer = setInterval(function(){
+    arena.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block:'nearest' });
+
+    /* The result is decided up front; everything below is theatre:
+       decelerating shuffle -> covered hold -> your dice flip one by one
+       -> a held breath -> 妮彩's dice flip one by one -> verdict. */
+    var playerDice = bmRollDice(), dealerDice = bmRollDice();
+    var player = bmEvalHand(playerDice), dealer = bmEvalHand(dealerDice);
+    var fast = REDUCED;
+    function after(ms, fn){ setTimeout(fn, fast ? Math.min(ms, 60) : ms); }
+    function suspenseText(t){
+      result.className = 'bmResult suspenseText';
+      result.textContent = t;
+    }
+
+    function settle(){
+      arena.classList.remove('suspense');
+      result.className = 'bmResult';
+      var cmp = bmCompareHand(player, dealer);
+      bmRolling = false;
+      if (cmp !== 0){
+        $(cmp > 0 ? 'bmPlayerSide' : 'bmDealerSide').classList.add('winner');
+        $(cmp > 0 ? 'bmDealerSide' : 'bmPlayerSide').classList.add('loser');
+      }
+      if (cmp > 0){
+        item.gambled = true;
+        item.mult = BM_DISCOUNT[player.rank];
+        item.deal = player.name + '贏 · ' + BM_DISCOUNT_LABEL[player.rank];
+        saveMeta(); sfx('evo');
+        result.innerHTML = '<span class="win">你贏了——' + player.name +
+          ' 壓過 ' + dealer.name + '。</span>「' + escHtml(item.gear.name) + '」' +
+          BM_DISCOUNT_LABEL[player.rank] + '，P幣 ' + bmFinalPrice(item) + '。';
+        renderBlackMarket('妮彩把骰子收回袖口：「這局算你的。」');
+      } else if (cmp < 0){
+        item.gambled = true;
+        item.mult = 1.1;
+        item.deal = '賭輸 · 加價一成';
+        saveMeta(); sfx('hurt');
+        result.innerHTML = '<span class="lose">妮彩贏了——' + dealer.name +
+          ' 壓過 ' + player.name + '。</span>「' + escHtml(item.gear.name) +
+          '」加價一成，P幣 ' + bmFinalPrice(item) + '。';
+        renderBlackMarket('妮彩笑了：「輸了別怪骰子，怪你那隻手。」');
+      } else {
+        sfx('gem');
+        result.innerHTML = '<span class="tie">平手——雙方都是' + player.name +
+          '。</span>價格不變，可以再擲一次。';
+        renderBlackMarket('平手。妮彩挑眉：「再擲一次，命運還沒說完。」');
+      }
+    }
+
+    function revealSide(dealerSide, hand, done){
+      var diceEl = $(dealerSide ? 'bmDealerDice' : 'bmPlayerDice');
+      var handEl = $(dealerSide ? 'bmDealerHand' : 'bmPlayerHand');
+      var detailEl = $(dealerSide ? 'bmDealerDetail' : 'bmPlayerDetail');
+      var shown = 0;
+      (function flip(){
+        shown++;
+        var last = shown >= 5;
+        /* matched/kicker framing lands only once the whole hand is open,
+           so the pattern reads in one glance instead of leaking early */
+        diceEl.innerHTML = bmDiceHTML(hand.sorted, dealerSide, false,
+          last ? hand : null, shown);
+        sfx('mark', 0.85 + shown * 0.13);
+        if (!last){ after(120, flip); return; }
+        handEl.textContent = hand.name;
+        detailEl.textContent = hand.detail;
+        sfx('gem', dealerSide ? 0.9 : 1.15);
+        after(300, done);
+      })();
+    }
+
+    function coveredHold(){
+      arena.classList.add('suspense');
+      $('bmPlayerDice').innerHTML = bmCoveredHTML(false);
+      $('bmDealerDice').innerHTML = bmCoveredHTML(true);
+      $('bmPlayerHand').textContent = '？？？';
+      $('bmDealerHand').textContent = '？？？';
+      suspenseText('妮彩按住骰子，不讓你看——');
+      sfx('mark', 0.6);
+      after(380, function(){
+        suspenseText('……開你的。');
+        sfx('mark', 0.75);
+        after(300, function(){
+          revealSide(false, player, function(){
+            suspenseText('你的牌定了。妮彩的呢——');
+            sfx('mark', 0.65);
+            after(400, function(){
+              suspenseText('……開妮彩的。');
+              after(280, function(){ revealSide(true, dealer, settle); });
+            });
+          });
+        });
+      });
+    }
+
+    /* decelerating shuffle: ticks stretch out as the dice lose energy */
+    var delays = fast ? [50, 50, 60]
+      : [50, 50, 55, 60, 75, 95, 125, 165];
+    var tick = 0;
+    (function shuffle(){
       $('bmPlayerDice').innerHTML = bmDiceHTML(bmRollDice(), false, true);
       $('bmDealerDice').innerHTML = bmDiceHTML(bmRollDice(), true, true);
-      if (++ticks >= 9){
-        clearInterval(timer);
-        var playerDice = bmRollDice(), dealerDice = bmRollDice();
-        var player = bmEvalHand(playerDice), dealer = bmEvalHand(dealerDice);
-        $('bmPlayerDice').innerHTML = bmDiceHTML(playerDice, false, false);
-        $('bmDealerDice').innerHTML = bmDiceHTML(dealerDice, true, false);
-        $('bmPlayerHand').textContent = player.name;
-        $('bmDealerHand').textContent = dealer.name;
-        var cmp = bmCompareHand(player, dealer);
-        bmRolling = false;
-        if (cmp > 0){
-          item.gambled = true;
-          item.mult = BM_DISCOUNT[player.rank];
-          item.deal = player.name + '贏 · ' + BM_DISCOUNT_LABEL[player.rank];
-          saveMeta(); sfx('evo');
-          $('bmResult').innerHTML = '<span class="win">你贏了——' + player.name +
-            ' 壓過 ' + dealer.name + '。</span>「' + escHtml(item.gear.name) + '」' +
-            BM_DISCOUNT_LABEL[player.rank] + '，P幣 ' + bmFinalPrice(item) + '。';
-          renderBlackMarket('妮彩把骰子收回袖口：「這局算你的。」');
-        } else if (cmp < 0){
-          item.gambled = true;
-          item.mult = 1.1;
-          item.deal = '賭輸 · 加價一成';
-          saveMeta(); sfx('hurt');
-          $('bmResult').innerHTML = '<span class="lose">妮彩贏了——' + dealer.name +
-            ' 壓過 ' + player.name + '。</span>「' + escHtml(item.gear.name) +
-            '」加價一成，P幣 ' + bmFinalPrice(item) + '。';
-          renderBlackMarket('妮彩笑了：「輸了別怪骰子，怪你那隻手。」');
-        } else {
-          sfx('gem');
-          $('bmResult').innerHTML = '<span class="tie">平手——雙方都是' + player.name +
-            '。</span>價格不變，可以再擲一次。';
-          renderBlackMarket('平手。妮彩挑眉：「再擲一次，命運還沒說完。」');
-        }
-      }
-    }, 85);
+      if (tick % 2 === 0) sfx('mark', 0.8 + tick * 0.06);
+      if (tick < delays.length){ setTimeout(shuffle, delays[tick++]); }
+      else coveredHold();
+    })();
   }
   function bmBuy(idx){
     var bm = ensureBlackMarket(), item = bm.items[idx];
