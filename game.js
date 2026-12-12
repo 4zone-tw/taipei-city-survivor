@@ -5000,7 +5000,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','crit','critDmg','xp'] },
       arms:{ name:'牆外回聲・鎌線義臂', fx:'echoArm', fxText:'擊殺有 12% 機率放出黑牆電弧打擊周圍敵人',
         affixes:['atk','eliteDmg','sande','crit'] },
-      nervous:{ name:'牆外回聲・神經網', fx:'echoNerve', fxText:'經驗 +25%',
+      nervous:{ name:'牆外回聲・神經網', fx:'echoNerve', fxText:'經驗 +25% · 升級三選一變四選一',
         affixes:['xp','sande','psychRes','speed'] },
       armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵',
         affixes:['shield','armor','dodge','hp'] },
@@ -13438,7 +13438,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (s.kind === 'active' && skillLv(s.id) === 4 && skillLv(s.pair) >= 3) w += 3;
       for (var i=0;i<w;i++) weighted.push(s);
     });
-    var pickN = 3; /* v0.2.3: always 三選一 — echoNerve no longer adds a 4th card */
+    var pickN = hasFx('echoNerve') ? 4 : 3; /* 牆外回聲・神經網: 升級四選一 */
     var picks = [];
     while (picks.length < pickN && weighted.length){
       var idx = Math.floor(rand(0,weighted.length));
@@ -13858,7 +13858,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMyIsICJ2ZXJzaW9uIjogIjAuMi4zIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMiIsICJ2ZXJzaW9uIjogIjAuMi4yIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
