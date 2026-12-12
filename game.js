@@ -92,15 +92,30 @@
     var q = QUALITY_LEVELS[lv];
     perf.partCap = q.partCap; perf.textCap = q.textCap; perf.fxCap = q.fxCap;
     perf.rainN = q.rainN; perf.spawn = q.spawn;
-    if (perf.dprCap !== q.dprCap){ perf.dprCap = q.dprCap; resize(); }
+    if (document.body) document.body.classList.toggle('perfLow', lv === 0);
+    if (perf.dprCap !== q.dprCap){
+      perf.dprCap = q.dprCap;
+      /* v0.2.1: reallocating the canvas backing store mid-fight (the
+         auto-downgrade fires exactly when the boss swarm already
+         dips FPS) is a fat hitch and can make the browser cancel
+         the held joystick pointer. Caps apply now; the resize
+         waits until the thumb lifts or combat pauses (frame()). */
+      if (typeof G !== 'undefined' && G && G.state === 'playing' &&
+          typeof joy !== 'undefined' && joy && joy.active)
+        perf.pendingResize = true;
+      else resize();
+    }
     if (typeof G !== 'undefined' && G){
       while (G.parts.length > perf.partCap) releasePart(G.parts.pop());
       while (G.texts.length > perf.textCap) releaseText(G.texts.shift());
       while (G.fx.length > perf.fxCap) G.fx.shift();
     }
-    /* never let a quality toast stomp the first-wave tutorial toast */
+    /* v0.2.1: no quality toast during combat at all — it popped up
+       bottom-centre in the boss swarm, right where the thumb works,
+       and read as the message that broke touch. Silent downgrade in
+       a fight; the toast still shows in menus / manual changes. */
     if (announce && changed &&
-        !(typeof G !== 'undefined' && G && G.state === 'playing' && G.t < 18))
+        !(typeof G !== 'undefined' && G && G.state === 'playing'))
       showToast('畫質自動調整為「' + q.name + '」' +
       (lv === 0 ? ' — 優先保順暢' : ''));
   }
@@ -185,16 +200,22 @@
     if (perf.checkAcc < 0.5) return;
     perf.checkAcc = 0;
     var fps = 1000 / Math.max(1, perf.frameMs);
-    if (fps < 52 && perf.level > 0){
-      perf.upStreak = 0;
+    /* v0.2.1: one auto change per cooldown. Before, a dip could
+       downgrade every 0.5s check and each step resized the canvas,
+       so the cure kept re-triggering the disease (hitch -> lower
+       FPS -> downgrade again) right through the boss fight. */
+    var nowMs = performance.now();
+    var sinceQ = nowMs - (perf.lastQChange || 0);
+    if (fps < 50 && perf.level > 0 && (sinceQ > 3500 || (fps < 34 && sinceQ > 1200))){
+      perf.upStreak = 0; perf.lastQChange = nowMs;
       /* severe dip (swarm + awakened fx): drop straight to 流暢 */
-      applyQualityLevel(perf.level - (fps < 38 ? 2 : 1), true);
-    } else if (fps > 59 && perf.level < 2){
+      applyQualityLevel(perf.level - (fps < 36 ? 2 : 1), true);
+    } else if (fps > 59 && perf.level < 2 && sinceQ > 6000){
       if (++perf.upStreak >= 6){ /* ~3s of headroom before stepping up */
-        perf.upStreak = 0;
+        perf.upStreak = 0; perf.lastQChange = nowMs;
         applyQualityLevel(perf.level + 1, true);
       }
-    } else perf.upStreak = 0;
+    } else if (fps <= 59) perf.upStreak = 0;
   }
   function resize() {
     var nw = window.innerWidth, nh = window.innerHeight;
@@ -5300,13 +5321,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var freedParts = dismantleValue(victim);
         meta.inventory = meta.inventory.filter(function(x){ return x.id !== victim.id; });
         meta.parts += freedParts;
-        meta.inventory.push(g); saveMeta();
+        meta.inventory.push(g); saveMetaSoon();
         return { gear:g, autoParts:0, freed:victim.name, freedParts:freedParts };
       }
-      meta.parts += dismantleValue(g); saveMeta();
+      meta.parts += dismantleValue(g); saveMetaSoon();
       return { gear:g, autoParts:dismantleValue(g) };
     }
-    meta.inventory.push(g); saveMeta();
+    meta.inventory.push(g); saveMetaSoon();
     return { gear:g, autoParts:0 };
   }
   /* random immortal piece; unowned pieces weigh triple */
@@ -6919,10 +6940,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   if (meta.bestTime) bestTime = meta.bestTime;
   restoreSettings(); /* game speed + quality preference, progress untouched */
+  var saveTimer = null;
   function saveMeta(){
+    if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
     pinCheatParts();
     meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
     try { window.localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e) {}
+  }
+  /* v0.2.1: gear picked up mid-fight used to JSON-stringify the
+     whole save (big inventory included) + a synchronous
+     localStorage write in the middle of the boss swarm. Defer a
+     beat; any overlay, pause, settle or tab-hide flushes at once
+     because those paths all call saveMeta() directly. */
+  function saveMetaSoon(){
+    if (typeof G !== 'undefined' && G && G.state === 'playing'){
+      if (!saveTimer) saveTimer = setTimeout(function(){
+        saveTimer = null; saveMeta();
+      }, 1200);
+    } else saveMeta();
   }
   function gearById(id){ for (var i=0;i<meta.inventory.length;i++) if (meta.inventory[i].id===id) return meta.inventory[i]; return null; }
   /* upgrade growth: +18% per level, milestone jumps at Lv.5 (+10%)
@@ -8584,13 +8619,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var freedParts = dismantleValue(victim);
         meta.inventory = meta.inventory.filter(function(x){ return x.id !== victim.id; });
         meta.parts += freedParts;
-        meta.inventory.push(g); saveMeta();
+        meta.inventory.push(g); saveMetaSoon();
         return { gear:g, autoParts:0, freed:victim.name, freedParts:freedParts };
       }
-      meta.parts += dismantleValue(g); saveMeta();
+      meta.parts += dismantleValue(g); saveMetaSoon();
       return { gear:g, autoParts:dismantleValue(g) };
     }
-    meta.inventory.push(g); saveMeta();
+    meta.inventory.push(g); saveMetaSoon();
     return { gear:g, autoParts:0 };
   }
   function updateStreetUI(){
@@ -9534,7 +9569,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      should be fighting for survival through 5-8 minutes. */
   var G = null;
   var keys = {};
-  var joy = { active:false, id:null, ox:0, oy:0, dx:0, dy:0 };
+  var joy = { active:false, id:null, ox:0, oy:0, dx:0, dy:0, kx:0, ky:0,
+    lastDx:0, lastDy:0, recoverMoveUntil:0, recoverDownUntil:0 };
   var bannerTimer = 0, toastTimer = 0;
 
   function xpNeed(level){ return Math.round(4 + level*2.2 + Math.pow(level,1.55)*0.92); } /* L1 needs 8 xp: first upgrade inside ~20s even on shotgun */
@@ -10104,6 +10140,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var cap = Math.min(perf.level===0 ? 64 : (perf.level===1 ? 82 : 100),
       (7 + t*0.145 + Math.max(0,t-90)*0.04 + Math.max(0,t-300)*0.065 + (overdriveOn(t) ? 16 : 0)) * spawnMult);
     if (crowdLoad() >= 2) cap = Math.min(cap, 72); /* stop feeding a swarm */
+    /* v0.2.1: frame time already slipping = hard-stop new spawns
+       lower, so a boss + ring + elite stack thins out instead of
+       spiralling. Existing enemies (and difficulty) are untouched. */
+    if (perf.frameMs > 24) cap = Math.min(cap, 56);
+    else if (perf.frameMs > 20.5) cap = Math.min(cap, 66);
     G.spawnAt -= dt;
     if (G.spawnAt <= 0 && G.enemies.length < cap){
       var interval = clamp(1.0 - t*0.0026 - Math.max(0,t-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.18*(G.fresh||0)) * (t < 90 ? 1.14 - 0.14*t/90 : 1); /* opening pressure, denser while 白手起家 */
@@ -11547,21 +11588,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
 
     /* ===== expanded actives: each has its own shape / colour / verb ===== */
+    var densestAng = G._densestAng || (G._densestAng = []);
+    var densestDist = G._densestDist || (G._densestDist = []);
     function densestDir(range){
-      var best = null, bestScore = -1;
-      for (var di = 0; di < G.enemies.length; di++){
+      /* v0.2.1: angle/distance precomputed once per enemy. The old
+         pairwise loop ran sqrt+atan2 twice per pair — at 90 enemies
+         that is ~16k trig calls in one cast, a visible hitch. */
+      var best = null, bestScore = -1, n = G.enemies.length;
+      for (var di = 0; di < n; di++){
         var de = G.enemies[di];
-        if (de.dead || (de.puppetT || 0) > 0) continue;
-        var dd = Math.sqrt(dist2(p.x, p.y, de.x, de.y));
-        if (dd > range || dd < 30) continue;
-        var da = Math.atan2(de.y - p.y, de.x - p.x), score = 0;
-        for (var dj = 0; dj < G.enemies.length; dj++){
-          var oe = G.enemies[dj];
-          if (oe.dead || (oe.puppetT || 0) > 0) continue;
-          var od = Math.sqrt(dist2(p.x, p.y, oe.x, oe.y));
-          if (od < range && angDiff(Math.atan2(oe.y - p.y, oe.x - p.x), da) < 0.42) score++;
+        if (de.dead || (de.puppetT || 0) > 0){ densestDist[di] = -1; continue; }
+        densestDist[di] = Math.sqrt(dist2(p.x, p.y, de.x, de.y));
+        densestAng[di] = Math.atan2(de.y - p.y, de.x - p.x);
+      }
+      for (var di2 = 0; di2 < n; di2++){
+        var dd = densestDist[di2];
+        if (dd < 30 || dd > range) continue;
+        var da = densestAng[di2], score = 0;
+        for (var dj = 0; dj < n; dj++){
+          var od = densestDist[dj];
+          if (od >= 0 && od < range && angDiff(densestAng[dj], da) < 0.42) score++;
         }
-        if (score > bestScore){ bestScore = score; best = de; }
+        if (score > bestScore){ bestScore = score; best = G.enemies[di2]; }
       }
       return best;
     }
@@ -13211,7 +13259,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ---------- level up ---------- */
   function openLevelUp(){
     G.state = 'levelup';
-    resetJoy(); /* thumb may still be down: no stale run after choosing */
+    suspendJoy(); /* v0.2.1: thumb may still be down — keep tracking it through the pick, zeroed, so choosing a card never disconnects movement */
     stopSandeHum();
     triggerGlitch(false);
     sfx('level');
@@ -13415,7 +13463,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     G.levelQueue--;
     $('levelOverlay').classList.remove('open');
     if (G.levelQueue > 0){ openLevelUp(); }
-    else { G.state = 'playing'; resetJoy(); }
+    else { G.state = 'playing'; resumeJoy(); }
     /* dock rebuild + HUD after the tap has painted, so choosing a card
        never waits on DOM work before combat resumes */
     deferAfterPaint(function(){ if (G){ renderSkillsRow(); updateHud(true); } });
@@ -13530,7 +13578,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var updateSettle = reason === 'update';
     if (G.state==='over') return;
     G.state = 'over';
-    stopSandeHum(); resetJoy();
+    stopSandeHum(); resetJoy(true);
     if (cleared){ sfx('levelup'); }
     else if (retreated){ sfx('mark'); }
     else { sfx('die'); addShake(10); G.flash = 0.25;
@@ -13650,7 +13698,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMCIsICJ2ZXJzaW9uIjogIjAuMi4wIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMSIsICJ2ZXJzaW9uIjogIjAuMi4xIn0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17083,14 +17131,32 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (G && G.state==='playing') tryDash();
   });
 
-  /* Touch joystick — following origin. The base is dragged along once
-     the thumb travels past the radius, so the knob never separates
-     from the finger ("觸控跑掉": with a fixed origin the thumb slides
-     out of the base, direction sticks at full tilt, and reversing
-     means dragging all the way back across the origin). A second
-     finger can never steal/teleport the stick, and any interruption
-     (level-up, pause, tab hidden, browser gesture) resets it so the
-     character never keeps running on a stale direction. */
+  /* Touch joystick — following origin, window-tracked (v0.2.1).
+     The base is dragged along once the thumb travels past the
+     radius, so the knob never separates from the finger ("觸控跑掉":
+     with a fixed origin the thumb slides out of the base, direction
+     sticks at full tilt, and reversing means dragging all the way
+     back across the origin).
+     Why it used to "disconnect" late in a run, and what changed:
+     - It listened on the canvas only, and pointercancel /
+       lostpointercapture reset it permanently: the thumb was still
+       down but no new pointerdown would ever come, so movement
+       died until the player lifted and re-touched. Boss arrival is
+       exactly when this bites — swarm FPS dip triggers the auto
+       quality downgrade (canvas resize + bottom toast), a second
+       finger taps slow-time, a level-up overlay opens.
+     - Now tracking lives on window by pointerId: sliding over the
+       toast / banner / HUD / buttons cannot lose the stick, and
+       lostpointercapture is ignored (moves keep arriving).
+     - Level-up / pause suspend instead of reset: the held thumb
+       keeps being tracked (zeroed) and movement resumes the moment
+       combat does, no lift-and-retouch.
+     - If the browser still cancels the pointer, the last direction
+       is remembered: a re-touch (or resumed moves) inside the
+       recovery window re-acquires with that direction already
+       applied, so the character never stops dead.
+     - A second finger can never steal/teleport the stick, and
+       touches starting on buttons are never joystick touches. */
   var JOY_MAX = 52, JOY_DEAD = 0.12;
   function placeJoy(){
     $('joyBase').style.transform =
@@ -17099,26 +17165,65 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       'translate3d(' + (joy.ox + (joy.kx||0)) + 'px,' +
       (joy.oy + (joy.ky||0)) + 'px,0) translate(-50%,-50%)';
   }
-  function resetJoy(){
-    joy.active=false; joy.id=null; joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
-    $('joyBase').style.display='none'; $('joyKnob').style.display='none';
-  }
-  canvas.addEventListener('pointerdown',function(ev){
-    ensureAudio();
-    if (!G || G.state!=='playing') return;
-    if (ev.pointerType==='mouse') return;
-    if (joy.active) return; /* second finger: dash button has its own handler */
-    ev.preventDefault();
-    joy.active=true; joy.id=ev.pointerId;
-    joy.ox=ev.clientX; joy.oy=ev.clientY; joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
+  function showJoy(){
     $('joyBase').style.display='block'; $('joyKnob').style.display='block';
     placeJoy();
+  }
+  function hideJoy(){
+    $('joyBase').style.display='none'; $('joyKnob').style.display='none';
+  }
+  /* hard reset. suppressRecovery=true for run start / death / tab
+     hidden, where a still-down finger must not resurrect the stick. */
+  function resetJoy(suppressRecovery){
+    if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08){
+      joy.lastDx = joy.dx; joy.lastDy = joy.dy;
+    }
+    joy.active=false; joy.id=null; joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
+    hideJoy();
+    if (suppressRecovery){
+      joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
+    } else {
+      /* finger may still be down: its next move re-acquires */
+      joy.recoverMoveUntil = performance.now() + 20000;
+    }
+  }
+  /* overlay opened (level-up / pause) while the thumb is down:
+     keep the pointer, zero the direction, hide the stick. Moves
+     during the overlay just follow the finger (see pointermove),
+     so resume starts from wherever the thumb actually is. */
+  function suspendJoy(){
+    if (!joy.active) return;
+    if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08){
+      joy.lastDx = joy.dx; joy.lastDy = joy.dy;
+    }
+    joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
+    hideJoy();
+  }
+  function resumeJoy(){
+    if (joy.active){ joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0; showJoy(); }
+  }
+  function joyInteractiveTarget(ev){
+    var t = ev.target;
+    return !!(t && t.closest &&
+      t.closest('button,input,select,textarea,a,label,[role="button"]'));
+  }
+  function joyStart(ev, recover){
+    joy.active=true; joy.id=ev.pointerId;
+    var rx = 0, ry = 0;
+    if (recover && (Math.abs(joy.lastDx) > 0.08 || Math.abs(joy.lastDy) > 0.08)){
+      rx = joy.lastDx; ry = joy.lastDy;
+    }
+    /* recovered stick: origin sits behind the thumb so the previous
+       direction is already applied — no dead stop, no re-drag */
+    joy.ox = ev.clientX - rx * JOY_MAX;
+    joy.oy = ev.clientY - ry * JOY_MAX;
+    joy.dx = rx; joy.dy = ry;
+    joy.kx = rx * JOY_MAX; joy.ky = ry * JOY_MAX;
+    joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
+    showJoy();
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
-  });
-  canvas.addEventListener('pointermove',function(ev){
-    if (!joy.active || ev.pointerId!==joy.id) return;
-    if (!G || G.state!=='playing'){ resetJoy(); return; }
-    ev.preventDefault();
+  }
+  function joyMove(ev){
     var dx=ev.clientX-joy.ox, dy=ev.clientY-joy.oy;
     var d=Math.sqrt(dx*dx+dy*dy);
     if (d>JOY_MAX){
@@ -17131,30 +17236,81 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var m=d/JOY_MAX;
     if (m<JOY_DEAD){ joy.dx=0; joy.dy=0; }
     else {
-      var s=(m-JOY_DEAD)/(1-JOY_DEAD)/m; /* rescale past the deadzone */
-      joy.dx=dx/JOY_MAX*s; joy.dy=dy/JOY_MAX*s;
+      var sc=(m-JOY_DEAD)/(1-JOY_DEAD)/m; /* rescale past the deadzone */
+      joy.dx=dx/JOY_MAX*sc; joy.dy=dy/JOY_MAX*sc;
+      joy.lastDx=joy.dx; joy.lastDy=joy.dy;
     }
     placeJoy();
-  });
-  function endJoy(ev){
-    if (ev.pointerId!==joy.id) return;
-    resetJoy();
   }
-  canvas.addEventListener('pointerup',endJoy);
-  canvas.addEventListener('pointercancel',endJoy);
-  canvas.addEventListener('lostpointercapture',endJoy);
+  window.addEventListener('pointerdown',function(ev){
+    if (!G || G.state!=='playing') return;
+    if (ev.pointerType==='mouse') return;
+    if (joy.active) return; /* second finger: dash button has its own handler */
+    if (joyInteractiveTarget(ev)) return; /* buttons are never the stick */
+    ensureAudio();
+    ev.preventDefault();
+    joyStart(ev, performance.now() < joy.recoverDownUntil);
+  },{passive:false});
+  window.addEventListener('pointermove',function(ev){
+    if (ev.pointerType==='mouse') return;
+    if (joy.active && ev.pointerId===joy.id){
+      if (!G || G.state!=='playing'){
+        /* suspended under an overlay: follow the thumb, stay zeroed */
+        joy.ox=ev.clientX; joy.oy=ev.clientY;
+        joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
+        return;
+      }
+      ev.preventDefault();
+      joyMove(ev);
+      return;
+    }
+    /* recovery: a finger that never lifted (reset by an overlay, a
+       blur, a browser cancel) re-acquires the stick by moving —
+       no lift-and-retouch in the middle of the boss swarm */
+    if (!joy.active && G && G.state==='playing' && ev.buttons > 0 &&
+        performance.now() < Math.max(joy.recoverMoveUntil, joy.recoverDownUntil) &&
+        !joyInteractiveTarget(ev)){
+      ev.preventDefault();
+      joyStart(ev, true);
+      joyMove(ev);
+    }
+  },{passive:false});
+  function endJoy(ev){
+    if (!joy.active || ev.pointerId!==joy.id) return;
+    /* genuine lift: no recovery — the next touch starts clean */
+    joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
+    resetJoy(true);
+  }
+  function cancelJoy(ev){
+    if (!joy.active || ev.pointerId!==joy.id) return;
+    /* browser took the pointer (gesture / system UI / resize):
+       remember direction so the re-touch continues seamlessly */
+    if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08){
+      joy.lastDx = joy.dx; joy.lastDy = joy.dy;
+    }
+    joy.active=false; joy.id=null; joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0;
+    hideJoy();
+    var until = performance.now() + 3000;
+    joy.recoverMoveUntil = until; joy.recoverDownUntil = until;
+  }
+  window.addEventListener('pointerup',endJoy);
+  window.addEventListener('pointercancel',cancelJoy);
+  /* lostpointercapture deliberately NOT handled: with window
+     tracking the moves keep arriving by pointerId, so a spurious
+     capture loss (canvas resize, overlay churn) no longer kills
+     movement while the thumb is still down. */
   /* long-press callout / context menu and iOS pinch must not hijack play */
   canvas.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
   document.addEventListener('gesturestart',function(ev){ ev.preventDefault(); });
-  window.addEventListener('blur',resetJoy);
+  window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); });
   document.addEventListener('visibilitychange',function(){
-    if (document.hidden) resetJoy();
+    if (document.hidden){ resetJoy(true); saveMeta(); }
   });
 
   /* ================= flow / wiring ================= */
   var equipReturnTo='startOverlay', guildReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
-    if (id) triggerGlitch(false);
+    if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
     ['startOverlay','equipOverlay','guildOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
     });
@@ -17183,7 +17339,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* a fresh run must never be yanked by a pending update countdown;
        the update script cancels it and re-checks for a new version */
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
-    ensureAudio(); stopSandeHum(); resetJoy();
+    ensureAudio(); stopSandeHum(); resetJoy(true);
     newGame(selectedClass);
     showOverlay(null);
     $('hud').classList.remove('hidden');
@@ -17204,7 +17360,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
-    G.state='paused'; stopSandeHum(); resetJoy();
+    G.state='paused'; stopSandeHum(); suspendJoy();
     var p = G.player;
     $('pauseSummary').innerHTML =
       '<span>' + p.cls.name + '</span><span>' + G.stage.name +
@@ -17219,7 +17375,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function resumeGame(){
     if (!G || G.state!=='paused') return;
-    G.state='playing'; showOverlay(null); resetJoy();
+    G.state='playing'; showOverlay(null); resumeJoy();
   }
   /* ===== pick confirm modal =====
      Character / avatar / frame / background / stage picks ask first;
@@ -17894,6 +18050,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function frame(ts){
     requestAnimationFrame(frame);
+    if (perf.pendingResize &&
+        !(G && G.state === 'playing' && joy.active)){
+      perf.pendingResize = false; resize();
+    }
     var realDt=Math.min(0.05,Math.max(0,(ts-lastTs)/1000));
     lastTs=ts;
     /* smooth the frame time: a single long frame (GC, audio, image
