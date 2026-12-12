@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.9 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.10 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.9 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.10 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -656,8 +656,18 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.9';
+  var GAME_VERSION = '0.1.10';
   var CHANGELOG = [
+    { version:'CBT v0.1.10', date:'2026-12-13', items:[
+      '待機持武器姿勢重做：沒攻擊時武器不再朝外平舉懸浮在身旁——武士刀刀尖垂下貼著腿邊、衝鋒槍與散彈槍改低姿勢攜行（槍口下垂、槍托靠身），八個方向都像真的握在手上。',
+      '握把貼回手邊與腰際，手掌手指直接畫在握把上包住武器；站著不動會跟呼吸輕輕起伏，走路時武器像有重量一樣跟步伐擺盪，收招後平滑沉回攜行姿勢。',
+      '居合刀待機時刀收在鞘裡，不再同時出現一把刀加一個鞘；拔刀斬擊後收刀入鞘的過渡也更完整。待機時武器光暈與故障閃爍減弱，不再像全息投影浮在空中。',
+      '角色其他動作全面平滑：待機呼吸與跑步依速度混合，起步、停步、轉向不再跳格；衝刺與突進身體前傾拉伸後平滑收回，受傷依受擊方向後仰推移再站穩，暴走結束的虛弱改為駝背下沉、武器垂下，暴走變身與虛弱的體型大小也漸變不再瞬間跳。',
+      '武器握點跟隨身體傾斜與轉動，八方向切換時手與武器平滑移動不再跳位；槍械加上支撐手握住前護木、武士刀加上第二隻手疊握刀柄，待機、移動、攻擊、受傷、虛弱、衝刺時武器都像真的被握著。',
+      '修正「暴走紅眼」大頭貼：紅眼對齊墨鏡鏡片中心，不再落在墨鏡下方的臉頰上。',
+      '大頭貼新增邊框與背景可換：14 款大頭貼（新增妮彩、鎮靜組，成就解鎖）、14 種邊框、8 種背景，共 20 件邊框＋背景成就造型獎勵（預設霓虹框＋暗夜底，其餘靠出戰局數、擊殺、菁英擊敗、神經緩時、暴走次數、通關、傳說裝備、持有P幣、街頭等級與傳奇傭兵階級等成就解鎖），在檔案頁即時預覽更換，未解鎖會顯示成就進度。',
+      '主畫面與各關卡不同 BGM，同曲風越後關越熱血：主畫面另編 84 BPM 黑膠爵士（新和弦與旋律）、目前 BGM 定為第一關三重街區 122 夜市花車、企業園區 128 冷硬金屬打擊、黑牆邊界 134 故障警報、黑牆之外 142 高速警報驅動，後關鼓組更密——調性、貝斯線與標誌音色各不同，進出關卡在小節線上平滑切換，暫停與升級保留該關音樂的放鬆版。'
+    ]},
     { version:'CBT v0.1.9', date:'2026-12-12', items:[
       '返回按鈕全面改版：每個子頁面左上角固定一顆醒目的黃色大按鈕——主選單子頁與暫停／結算是「⌂ 回首頁」，裝備／幫派／核心強化／黑市是「← 返回上一頁」。位置統一、夠大，頁面捲再長也一直看得到，不用再找返回在哪。',
       '更新公告與裝備詳細的關閉鈕改成「✕ 關閉」文字按鈕，不再只有一個小叉。',
