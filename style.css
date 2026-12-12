@@ -3747,3 +3747,167 @@
   #pickConfirmNo{background:rgba(3,16,22,.94);color:#bfeef5;
     border:2.5px solid rgba(0,229,238,.7)}
   .pcBtns button:active{transform:scale(.96)}
+
+  /* ===== v0.1.24 SELECTED CARD: unmistakable at a glance =====
+     Before: selected = 1px border-color change + a small tag, and the
+     cut-corner clip-path on class/level cards clipped the outer glow
+     shadow away entirely, so the pick barely read. Now every pick
+     surface (character / weapon / stage / difficulty / avatar-frame-bg /
+     title / gang / backpack cell, plus the level-up card under the
+     cursor) gets the same language: thick double frame drawn INSIDE
+     the card (inset rings survive clip-path), an accent-tinted wash,
+     a big check badge, and the unselected siblings dimmed back.
+     Hovering/focusing a dimmed sibling restores it so browsing stays
+     readable; locked/disabled cards keep their own dimming. */
+  .classCard,.weaponCard,.stageCard,.diffChip,.avatarBtn,.card{
+    transition:transform .13s,border-color .13s,box-shadow .13s,
+      background-color .13s,opacity .13s,filter .13s}
+
+  /* --- character card --- */
+  .classCard.selected{z-index:2;border-color:var(--cc);
+    background:linear-gradient(170deg,rgba(252,238,10,.16),rgba(10,10,12,.98));
+    background:linear-gradient(170deg,
+      color-mix(in srgb,var(--cc) 24%,#101014),
+      color-mix(in srgb,var(--cc) 9%,#070709));
+    box-shadow:inset 0 0 0 4px var(--cc),inset 0 0 0 7px #000,
+      inset 0 0 0 9px var(--cc),inset 0 0 46px rgba(0,0,0,.55),
+      6px 6px 0 rgba(0,0,0,.65)}
+  .classCard.selected::before{content:"✓";position:absolute;top:8px;left:8px;z-index:3;
+    width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+    font-size:20px;font-weight:900;color:#0a0a0a;background:var(--cc);
+    border:3px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .classCard.selected::after{top:10px;right:20px;font-size:13px;
+    letter-spacing:.16em;padding:5px 11px;border:2.5px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .classCard.selected canvas{border-color:var(--cc);
+    box-shadow:inset 0 0 0 2px #000,0 0 18px rgba(252,238,10,.35)}
+  .classGrid:has(.classCard.selected) .classCard:not(.selected){
+    opacity:.66;filter:saturate(.45) brightness(.82)}
+  .classGrid:has(.classCard.selected) .classCard:not(.selected):hover,
+  .classGrid:has(.classCard.selected) .classCard:not(.selected):focus-visible{
+    opacity:1;filter:none}
+  /* phone layout puts the English class name in the badge's row */
+  @media(max-width:680px){.classCard.selected .clsEn{margin-top:42px}}
+  @media(min-width:681px){
+    .classCard.selected{transform:translateY(-5px) scale(1.02)}
+    .classCard.selected:hover{transform:translateY(-5px) scale(1.02)}}
+
+  /* --- weapon / stage cards --- */
+  .weaponCard.selected,.stageCard.selected{z-index:2;
+    box-shadow:0 0 0 3px var(--cc,var(--yel,#fcee0a)),
+      inset 0 0 0 2px #000,inset 0 0 0 4px var(--cc,var(--yel,#fcee0a)),
+      0 0 30px rgba(252,238,10,.40),6px 6px 0 rgba(0,0,0,.7)}
+  .weaponCard.selected{
+    background:linear-gradient(170deg,rgba(252,238,10,.18),rgba(8,8,10,.98));
+    background:linear-gradient(170deg,
+      color-mix(in srgb,var(--cc,#fcee0a) 26%,#101014),
+      color-mix(in srgb,var(--cc,#fcee0a) 10%,#070709))}
+  .stageCard.selected{
+    background:linear-gradient(170deg,rgba(252,238,10,.30),rgba(20,17,2,.98))}
+  .weaponCard.selected::before,.stageCard.selected::before{content:"✓";
+    position:absolute;top:8px;left:8px;z-index:3;width:28px;height:28px;
+    display:grid;place-items:center;border-radius:50%;font-size:17px;
+    font-weight:900;color:#0a0a0a;background:var(--cc,var(--yel,#fcee0a));
+    border:2.5px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
+  /* stage number sits top-left, so its check goes bottom-right and
+     the number wraps clear of the 出戰目標 badge */
+  .stageCard.selected::before{top:auto;left:auto;right:8px;bottom:8px}
+  .stageCard.selected .stNo{padding-right:82px}
+  .weaponCard.selected::after,.stageCard.selected::after{font-size:12px;
+    padding:4px 10px;border:2.5px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .weaponGrid:has(.weaponCard.selected) .weaponCard:not(.selected),
+  .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled){
+    opacity:.66;filter:saturate(.45) brightness(.82)}
+  .weaponGrid:has(.weaponCard.selected) .weaponCard:not(.selected):hover,
+  .weaponGrid:has(.weaponCard.selected) .weaponCard:not(.selected):focus-visible,
+  .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled):hover,
+  .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled):focus-visible{
+    opacity:1;filter:none}
+  @media(min-width:681px){
+    .weaponCard.selected,.stageCard.selected{transform:translateY(-4px) scale(1.02)}
+    .weaponCard.selected:hover,.stageCard.selected:hover{
+      transform:translateY(-4px) scale(1.02)}}
+
+  /* --- difficulty chips --- */
+  .diffChip.selected{z-index:2;border-color:var(--dc);
+    background:linear-gradient(170deg,rgba(252,238,10,.26),rgba(18,15,2,.98));
+    box-shadow:0 0 0 3px var(--dc),inset 0 0 0 2px #000,
+      inset 0 0 0 4px var(--dc),0 0 26px rgba(252,238,10,.38),
+      5px 5px 0 rgba(0,0,0,.7)}
+  .diffChip.selected .dfName::before{content:"✓ "}
+  .diffRow:has(.diffChip.selected) .diffChip:not(.selected):not(:disabled){
+    opacity:.66;filter:saturate(.45) brightness(.82)}
+  .diffRow:has(.diffChip.selected) .diffChip:not(.selected):not(:disabled):hover,
+  .diffRow:has(.diffChip.selected) .diffChip:not(.selected):not(:disabled):focus-visible{
+    opacity:1;filter:none}
+
+  /* --- avatar / frame / background picks --- */
+  .avatarBtn{position:relative}
+  .avatarBtn.on{z-index:2;border-color:var(--yel,#fcee0a);color:#fff;
+    font-weight:900;background:linear-gradient(170deg,rgba(252,238,10,.28),rgba(20,17,2,.98));
+    box-shadow:0 0 0 3px var(--yel,#fcee0a),inset 0 0 0 2px #000,
+      0 0 24px rgba(252,238,10,.50),4px 4px 0 rgba(0,0,0,.65)}
+  .avatarBtn.on::after{content:"✓";position:absolute;top:-9px;right:-9px;z-index:3;
+    width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+    font-size:16px;font-weight:900;color:#0a0a0a;background:var(--yel,#fcee0a);
+    border:2.5px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
+  .avatarGrid:has(.avatarBtn.on) .avatarBtn:not(.on):not(.locked){
+    opacity:.62;filter:saturate(.45) brightness(.85)}
+  .avatarGrid:has(.avatarBtn.on) .avatarBtn:not(.on):not(.locked):hover,
+  .avatarGrid:has(.avatarBtn.on) .avatarBtn:not(.on):not(.locked):focus-visible{
+    opacity:1;filter:none}
+
+  /* --- equipped title / my gang --- */
+  .titleCard{position:relative}
+  .titleCard.equipped{border-color:var(--yel,#fcee0a);
+    background:linear-gradient(170deg,rgba(252,238,10,.20),rgba(14,12,2,.96));
+    box-shadow:0 0 0 2px var(--yel,#fcee0a),inset 0 0 0 2px #000,
+      0 0 22px rgba(252,238,10,.40),4px 4px 0 rgba(0,0,0,.65)}
+  .titleCard.equipped::after{content:"✓ 使用中";position:absolute;
+    right:8px;bottom:8px;font-size:11.5px;font-weight:900;letter-spacing:.1em;
+    color:#0a0a0a;background:var(--yel,#fcee0a);padding:3px 9px;
+    border:2px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
+  .gangCard.mine{box-shadow:0 0 0 3px var(--gc),inset 0 0 0 2px #000,
+      inset 0 0 0 4px var(--gc),0 0 30px rgba(252,238,10,.35),
+      6px 6px 0 rgba(0,0,0,.7)}
+  .gangCard.mine::after{content:"✓ 我的幫派";position:absolute;top:10px;right:10px;
+    z-index:3;font-size:12px;font-weight:900;letter-spacing:.12em;color:#0a0a0a;
+    background:var(--gc);padding:4px 10px;border:2.5px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+
+  /* --- backpack cell --- */
+  .invCell.selected{outline:3px solid var(--yel,#fcee0a);outline-offset:3px;
+    box-shadow:inset 0 0 0 3px var(--yel,#fcee0a),inset 0 0 0 5px #000,
+      0 0 26px rgba(252,238,10,.60),4px 4px 0 rgba(0,0,0,.6)}
+  .invCell.selected::after{content:"✓";position:absolute;top:-9px;right:-9px;z-index:3;
+    width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+    font-size:16px;font-weight:900;color:#0a0a0a;background:var(--yel,#fcee0a);
+    border:2.5px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
+
+  /* --- level-up choice card under cursor / keyboard focus ---
+     Picking is instant on tap, so the "selected" read is hover/focus/
+     press: same double frame + badge, siblings dimmed. */
+  .card:hover,.card:focus-visible,.card:active{z-index:2;border-color:var(--tier);
+    background:linear-gradient(170deg,rgba(252,238,10,.16),rgba(10,10,12,.98));
+    background:linear-gradient(170deg,
+      color-mix(in srgb,var(--tier) 24%,#101014),
+      color-mix(in srgb,var(--tier) 9%,#070709));
+    box-shadow:inset 0 0 0 4px var(--tier),inset 0 0 0 7px #000,
+      inset 0 0 0 9px var(--tier),6px 6px 0 rgba(0,0,0,.65)}
+  .card:hover::after,.card:focus-visible::after,.card:active::after{
+    content:"▶ 選這張";position:absolute;top:10px;right:20px;z-index:3;
+    font-size:12.5px;font-weight:900;letter-spacing:.14em;color:#0a0a0a;
+    background:var(--tier);padding:4px 10px;border:2.5px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  html[lang="en"] .card:hover::after,html[lang="en"] .card:focus-visible::after,
+  html[lang="en"] .card:active::after{content:"▶ PICK THIS"}
+  .cards:has(.card:hover) .card:not(:hover),
+  .cards:has(.card:focus-visible) .card:not(:focus-visible){
+    opacity:.55;filter:saturate(.4) brightness(.8)}
+  @media(min-width:681px){
+    .card:hover,.card:focus-visible{transform:translateY(-6px) scale(1.025)}}
+  @media(prefers-reduced-motion:reduce){
+    .classCard,.weaponCard,.stageCard,.diffChip,.avatarBtn,.card{transition:none}
+    .classCard.selected,.weaponCard.selected,.stageCard.selected,
+    .card:hover,.card:focus-visible{transform:none}}

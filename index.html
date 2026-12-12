@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.23 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.24 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.23 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.24 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -715,8 +715,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.23';
+  var GAME_VERSION = '0.1.24';
   var CHANGELOG = [
+    { version:'CBT v0.1.24', date:'2026-12-13', items:[
+      '選中的卡片／角色一眼就看得出來：以前被選的那張只差一條細邊框跟一個小標籤，角色卡跟升級卡的切角還把外框光暈裁掉，幾乎看不出選了誰。現在選人物、出戰武器、關卡、難度、頭貼／邊框／背景、稱號、幫派、背包裝備全部同一套醒目樣式——粗雙框＋職業色底色＋大勾選徽章＋「已選擇」大標籤，沒被選的同組卡片會壓暗退到後面；把滑鼠或手指移到沒選的那張上，它會立刻恢復亮度方便比較。升級三選一也一樣：指到或用鍵盤選到的那張會放大亮框、掛上「▶ 選這張」，另外兩張壓暗，不會再選錯張。'
+    ]},
     { version:'CBT v0.1.23', date:'2026-12-13', items:[
       '神經緩時按鈕再放大、自動開關更醒目：上一版放大後實機還是太小、開關不容易看到，這版右下緩時圓環再加大一圈（手機與電腦版都加大），充能中也不再變暗，圖示與充能數字同步放大；按鈕正上方的開關改成亮青邊框的「自動緩時」撥動開關，字與撥桿都加大，戰鬥中一眼就看得到、隨手就能切自動／手動。',
       '結算畫面新增「確認 · 回首頁」主按鈕：打完看完結算，按確認就直接回首頁，不用再找左上角的回首頁；再來一局、下一關、核心強化、裝備背包與幫派都還在原位。',
