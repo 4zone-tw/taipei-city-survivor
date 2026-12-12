@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.8 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.9 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,7 +148,7 @@
     <div class="changelogPanel">
       <div class="changelogHead">
         <h2 id="changelogTitle">更新公告<span>PATCH NOTES</span></h2>
-        <button id="changelogCloseBtn" type="button" aria-label="關閉更新公告">✕</button>
+        <button id="changelogCloseBtn" type="button" aria-label="關閉更新公告">✕ <span>關閉</span></button>
       </div>
       <div class="changelogBody" id="changelogBody"></div>
     </div>
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.8 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.9 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -407,7 +407,7 @@
         </div>
         <div class="equipHeadActions">
           <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="equipParts">P幣 0</span></span>
-          <button class="bigBtn" id="equipCloseBtn" type="button">← 返回</button>
+          <button class="navBackBtn" id="equipCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
         </div>
       </div>
       <div class="equipMsg" id="equipMsg" role="status"></div>
@@ -447,7 +447,7 @@
           <div class="kicker">STREET GANG // NPC GANGS</div>
           <h2>幫派</h2>
         </div>
-        <button class="bigBtn" id="guildCloseBtn" type="button">← 返回</button>
+        <button class="navBackBtn" id="guildCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
       <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>幫派貢獻</b>與<b>每日任務</b>進度，幫派升級後專屬加成變強；任務獎勵的<b>幫派代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>30 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。</p>
       <div class="equipMsg" id="guildMsg" role="status"></div>
@@ -463,7 +463,7 @@
           <div class="kicker">CORE // 局外永久強化</div>
           <h2>核心強化</h2>
         </div>
-        <button class="bigBtn" id="coreCloseBtn" type="button">← 返回</button>
+        <button class="navBackBtn" id="coreCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
       <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心加成<b>永久生效、所有職業共用</b>，進場自動套用。想換流派可用「點數返回」重置全部節點，P幣與碎片全額退回。</p>
       <div class="coreRes" id="coreRes"></div>
@@ -480,7 +480,7 @@
           <div class="kicker">BLACK MARKET // NO RECEIPTS</div>
           <h2>黑市</h2>
         </div>
-        <button class="bigBtn" id="blackMarketCloseBtn" type="button">← 返回</button>
+        <button class="navBackBtn" id="blackMarketCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
       <div class="bmHero">
         <img class="bmPortrait" src="" alt="黑市商人妮彩：粉紫色哥特 Alt girl 像素角色" decoding="async"><script>document.querySelector(".bmPortrait").src=window.__A[15];</script>
@@ -548,7 +548,7 @@
       <div class="btnRow" style="margin-top:28px">
         <button class="bigBtn" id="resumeBtn" type="button">▶ 繼續戰鬥</button>
         <button class="ghostBtn" id="restartBtn1" type="button">↻ 重新開始</button>
-        <button class="ghostBtn" id="changeClassBtn1" type="button">⌂ 回首頁</button>
+        <button class="navBackBtn" id="changeClassBtn1" type="button" title="回首頁"><span class="navArrow" aria-hidden="true">⌂</span><span>回首頁</span></button>
         <button class="ghostBtn" id="musicBtnPause" type="button">音樂 開</button>
         <button class="ghostBtn" id="soundBtnPause" type="button">音效 開</button>
       </div>
@@ -593,7 +593,7 @@
         <button class="ghostBtn" id="coreBtnOver" type="button">⬢ 核心強化</button>
         <button class="ghostBtn" id="equipBtnOver" type="button">⚙ 裝備背包</button>
         <button class="ghostBtn" id="guildBtnOver" type="button">◆ 幫派</button>
-        <button class="ghostBtn" id="changeClassBtn2" type="button">⌂ 回首頁</button>
+        <button class="navBackBtn" id="changeClassBtn2" type="button" title="回首頁"><span class="navArrow" aria-hidden="true">⌂</span><span>回首頁</span></button>
       </div>
       <div class="controls" id="bestLine"></div>
     </div>
@@ -656,8 +656,15 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.8';
+  var GAME_VERSION = '0.1.9';
   var CHANGELOG = [
+    { version:'CBT v0.1.9', date:'2026-12-12', items:[
+      '返回按鈕全面改版：每個子頁面左上角固定一顆醒目的黃色大按鈕——主選單子頁與暫停／結算是「⌂ 回首頁」，裝備／幫派／核心強化／黑市是「← 返回上一頁」。位置統一、夠大，頁面捲再長也一直看得到，不用再找返回在哪。',
+      '更新公告與裝備詳細的關閉鈕改成「✕ 關閉」文字按鈕，不再只有一個小叉。',
+      '電腦版按 Esc 就能返回上一頁（裝備詳細、更新公告、音量面板開啟時，Esc 先關閉它們）。',
+      '三角色武器攻擊動作重做：武士刀揮砍改為蓄勢後快速斬過目標、跟隨收刀回待機姿勢，手部跟著刀弧同步移動並帶刀身殘影，雙刀副手慢半拍跟斬，居合收刀時刀鞘淡入；不再等速轉刀、收招跳回。',
+      '槍械後座同步：開槍時手與槍一起沿瞄準線後退、槍口上跳再落回，身體跟著後座下沉；泵動散彈槍射後會拉泵上膛，衝鋒槍連射帶細微震動，瞄準與收槍都平滑過渡。'
+    ]},
     { version:'CBT v0.1.8', date:'2026-12-12', items:[
       '黑市機率公開定案：每件上架裝備獨立判定——普通 68%、稀有 25%、史詩 6.76%、傳說 0.24%，機率表直接顯示在黑市頁面。任何稀有度都可能上架，越高等越罕見。',
       '黑市維持高價：史詩、傳說也會出現在貨架上，但價格跟著稀有度往上跳，傳說是天價。黑市是驚喜，不是農錢買頂裝的捷徑——頂級裝備還是要靠打。',

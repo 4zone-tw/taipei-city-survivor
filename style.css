@@ -3385,3 +3385,65 @@
   }
   @media (max-width:380px){.bmPortrait{width:100px;height:100px}}
   @media (prefers-reduced-motion: reduce){.bmDie.rolling{animation:none}}
+
+  /* ===== v0.1.9 NAVIGATION: one obvious way back =====
+     Every non-home screen gets the same solid-yellow back/home button,
+     fixed at the top-left and always visible, even after scrolling a
+     long page. Before: the menu back was a thin dark chip blending
+     into the background, equip/guild/core/black-market returns sat
+     top-right and scrolled away, and pause/results home hid among
+     identical ghost buttons. Panel clip-path / will-change / a filled
+     transform animation would trap fixed children inside the scrolling
+     panel (button scrolls away), so those go on panels that hold one. */
+  .overlay.open>.panel,.overlay.open>.equipPanel,.overlay.open>.centerPanel{will-change:auto}
+  .equipPanel,.centerPanel{clip-path:none}
+  .overlay.open>.equipPanel,.overlay.open>.centerPanel{animation-fill-mode:backwards}
+  #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
+  #changeClassBtn1,#changeClassBtn2{
+    position:fixed;left:calc(12px + env(safe-area-inset-left,0px));
+    top:calc(10px + env(safe-area-inset-top,0px));z-index:90;
+    display:inline-flex;align-items:center;gap:10px;
+    min-height:54px;padding:9px 20px 9px 11px;margin:0;
+    font-family:var(--tech);font-size:17px;font-weight:900;letter-spacing:.12em;
+    color:#0a0a0a;background:linear-gradient(180deg,#fff35c,var(--yel) 55%,#e6cf00);
+    border:2px solid #000;cursor:pointer;white-space:nowrap;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.72)) drop-shadow(0 0 14px rgba(252,238,10,.45));
+    transition:transform .1s,filter .1s}
+  #menuBack{display:none}
+  #menuBack.on{display:inline-flex}
+  .navArrow{display:grid;place-items:center;width:34px;height:34px;flex:none;
+    background:#0a0a0a;color:var(--yel);font-size:20px;line-height:1}
+  @media(hover:hover){
+    #menuBack:hover,#equipCloseBtn:hover,#guildCloseBtn:hover,#coreCloseBtn:hover,
+    #blackMarketCloseBtn:hover,#changeClassBtn1:hover,#changeClassBtn2:hover{
+      transform:translate(-1px,-1px);filter:brightness(1.07)
+      drop-shadow(5px 5px 0 rgba(0,0,0,.72)) drop-shadow(0 0 20px rgba(252,238,10,.65))}}
+  #menuBack:active,#equipCloseBtn:active,#guildCloseBtn:active,#coreCloseBtn:active,
+  #blackMarketCloseBtn:active,#changeClassBtn1:active,#changeClassBtn2:active{
+    transform:translate(2px,2px);
+    filter:drop-shadow(2px 2px 0 rgba(0,0,0,.72)) drop-shadow(0 0 10px rgba(252,238,10,.4))}
+  /* panel titles never slide under the fixed button */
+  #startOverlay .panel.wide:not(.homePage) .netStrip{margin-top:58px}
+  @media(max-width:1120px){
+    #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,
+    #blackMarketOverlay .equipPanel{padding-top:76px}}
+  @media(max-width:760px){
+    #pauseOverlay .centerPanel,#overOverlay .centerPanel{padding-top:76px}}
+  @media(max-width:640px){
+    #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
+    #changeClassBtn1,#changeClassBtn2{min-height:52px;font-size:16px;
+      padding:8px 16px 8px 10px;gap:8px}
+    .navArrow{width:32px;height:32px;font-size:19px}}
+  /* close buttons say what they do, not just an x */
+  #changelogCloseBtn{min-width:98px;min-height:48px;padding:8px 14px;font-size:15px;
+    letter-spacing:.12em;color:#0a0a0a;background:var(--yel);border:2px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .detailClose{width:auto;min-width:94px;height:48px;padding:8px 14px;font-size:15px;
+    letter-spacing:.1em;color:#0a0a0a;background:var(--yel);border:2px solid #000}
+  @media(max-width:640px){.detailClose{min-width:80px;height:46px;padding:7px 10px;font-size:14px}}
+  #updateDismissBtn{width:44px;border:1.5px solid rgba(255,179,200,.75);
+    border-radius:6px;background:rgba(0,0,0,.35)}
+  @media(prefers-reduced-motion:reduce){
+    #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
+    #changeClassBtn1,#changeClassBtn2{transition:none}}
