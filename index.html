@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.3 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.2 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.3 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.2 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -720,11 +720,8 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.3';
+  var GAME_VERSION = '0.2.2';
   var CHANGELOG = [
-    { version:'CBT v0.2.3', date:'2026-12-13', items:[
-      '升級選卡修回三選一：之前裝上駭客不朽套裝的神經件「牆外回聲・神經網」後，升級會變成四張卡可選（該件效果原本就寫著三選一變四選一，穿全套就常駐）。現在不管穿什麼裝備，升級一律三選一；神經網效果改為只保留經驗 +25%，裝備說明同步更新。'
-    ]},
     { version:'CBT v0.2.2', date:'2026-12-13', items:[
       '黑牆深層塔開放：台灣101八節塔身被黑牆吞成深層塔，街頭 Lv.10 就能進——不用先打完噩夢，進度不用拖那麼久。從第1樓開始逐樓往上攻、無上限，每樓 4:00 擊敗守門型「亞當・碎骨型・101守門型」通關，解鎖上一樓；選關畫面可切換已解鎖的樓層重打刷掉落，結算畫面直接攻上新樓。塔的形象就是101：選關卡片有101塔身標誌，戰鬥背景整座101剪影立在街後，塔底標著你正在打第幾樓。',
       '越往上越硬：每上一樓敵人血量 ×1.35、傷害 ×1.12（傷害有軟上限，深樓拚的是輸出不是被秒）、數量與菁英頻率跟著漲；菁英帶隨機詞綴——加速／狂暴／巨化／分裂（死後碎成三隻）／召喚（定期叫小怪），出現時橫幅會寫明。回報也跟著漲：掉落倍率、通關P幣與核心碎片逐樓上升，詞綴等級直接 T4 起跳（第3樓起 T5），Boss 暗金不朽掉率第1樓 2%、每樓 +0.4% 上限 10%。每樓首通另有獎勵（第5樓起首通保證金傳說）。滿裝割草留在舊關卡，塔是給神裝的新牆。'
