@@ -3907,19 +3907,39 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     };
     im.decoding = 'async'; loadAssetImg(im, hw.src);
   });
-  function drawWeaponArt(c, clsId, styleId, x, y, len, angle, t, alpha, calm){
+  /* all three classes: weapons pointing into the left half-plane are
+     MIRRORED, not rotated 180° — plain rotation put the gun sight
+     under the barrel / mag on top (upside-down gun) and the katana
+     edge on the wrong side. scale(1,-1) inside the rotation keeps
+     sight up / mag down / edge mirrored at every leftward angle.
+     flipRef is the facing/attack direction, NOT the blade's instant
+     sweep angle, so a slash crossing vertical never pops mid-cut;
+     hysteresis band around vertical so carry sway crossing
+     straight-down/up never flickers the flip. flipKey separates the
+     dual off-hand (always the opposite mirror) from the main hand. */
+  var WEAPON_FLIP = {};
+  function weaponFlipY(clsId, angle, key){
+    var k = key || clsId;
+    var ca = Math.cos(angle), cur = WEAPON_FLIP[k] || 1;
+    if (ca < -0.10) cur = -1;
+    else if (ca > 0.10) cur = 1;
+    WEAPON_FLIP[k] = cur;
+    return cur;
+  }
+  function drawWeaponArt(c, clsId, styleId, x, y, len, angle, t, alpha, calm, flipRef, flipKey){
     alpha = alpha == null ? 1 : alpha;
     var hw = HOLO_WEAPONS[clsId];
     if (!hw || !hw.ready){
       c.save(); c.globalAlpha *= alpha;
-      drawWeaponArtVector(c, clsId, styleId, x, y, len, angle, t);
+      drawWeaponArtVector(c, clsId, styleId, x, y, len, angle, t, flipRef, flipKey);
       c.restore();
       return;
     }
     var u = len / 100, fx = weaponFxColor(clsId, styleId);
     var pulse = 0.72 + Math.sin((t || 0) * 9) * 0.28;
     c.save();
-    c.translate(x, y); c.rotate(angle); c.scale(u, u);
+    c.translate(x, y); c.rotate(angle);
+    c.scale(u, u * weaponFlipY(clsId, flipRef == null ? angle : flipRef, flipKey));
     var W = hw.w, H = W * hw.img.naturalHeight / hw.img.naturalWidth;
     var dx = -hw.grip[0] * W, dy = -hw.grip[1] * H;
     /* style energy halo in the family colour */
@@ -3979,10 +3999,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     c.restore();
     c.restore();
   }
-  function drawWeaponArtVector(c, clsId, styleId, x, y, len, angle, t){
+  function drawWeaponArtVector(c, clsId, styleId, x, y, len, angle, t, flipRef, flipKey){
     var u = len / 100;
     c.save();
-    c.translate(x, y); c.rotate(angle); c.scale(u, u);
+    c.translate(x, y); c.rotate(angle);
+    c.scale(u, u * weaponFlipY(clsId, flipRef == null ? angle : flipRef, flipKey));
     c.lineJoin = 'round'; c.lineCap = 'round';
     function R(rx, ry, rw, rh, col){ c.fillStyle = col; c.fillRect(rx, ry, rw, rh); }
     function P(pts, col, stroke){
@@ -14634,6 +14655,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                Attack recovery already blends back to idleAng, so the
                weapon settles into the carry instead of snapping. */
             var faceAng = DIR_ANG[ps2.frame];
+            /* mirror reference: attack direction while attacking,
+               facing at rest — stable through the whole swing/aim */
+            var flipRef = attacking ? (p.atkDir || 0) : faceAng;
+            var mainFlip = weaponFlipY(p.cls.id, flipRef, p.cls.id + ':main');
             var carryF = p.cls.id === 'samurai' ? 0.38
               : p.cls.id === 'merc' ? 0.62 : 0.68;
             var carryD = p.cls.id === 'samurai' ? 1.0
@@ -14682,7 +14707,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                the fingers visibly close around the handle — this is
                what sells "held" at combat size. Skin tone matches
                the sprite hands; grooves run across the grip axis. */
-            function drawGripHand(hx3, hy3, hang, halpha, hScale){
+            function drawGripHand(hx3, hy3, hang, halpha, hScale, hFlip){
               if (halpha <= 0.02) return;
               var skin = p.cls.id === 'merc' ? '#eec39e' : '#f4cfa8';
               var rx = hh2 * 0.078 * (hScale || 1),
@@ -14690,6 +14715,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               ctx.save();
               ctx.globalAlpha = halpha;
               ctx.translate(hx3, hy3); ctx.rotate(hang);
+              ctx.scale(1, hFlip || 1); /* thumb mirrors with the weapon */
               ctx.fillStyle = '#05070a';
               ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.3, ry + 1.3, 0, 0, 6.2832); ctx.fill();
               ctx.fillStyle = skin;
@@ -14770,7 +14796,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                       gy2 - dirY * hh2 * 0.02 * gh, len2,
                       (p.atkDir || 0) + side *
                         swingU(gq, snapQ, idleU, startU, peakU),
-                      t, gh === 1 ? 0.30 : 0.16);
+                      t, gh === 1 ? 0.30 : 0.16, 0, flipRef, p.cls.id + ':main');
                   }
                 }
               }
@@ -14789,9 +14815,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                   gxL += Math.cos(p.atkDir || 0) * hh2 * 0.10 * extL;
                   gyL += Math.sin(p.atkDir || 0) * hh2 * 0.06 * extL;
                 }
-                drawWeaponArt(ctx, p.cls.id, styleId, gxL, gyL, len2, angL, t, 1, restBlend);
+                /* off-hand blade is always the opposite mirror */
+                var offFlip = weaponFlipY(p.cls.id, Math.PI - flipRef, p.cls.id + ':off');
+                drawWeaponArt(ctx, p.cls.id, styleId, gxL, gyL, len2, angL, t, 1, restBlend,
+                  Math.PI - flipRef, p.cls.id + ':off');
                 drawGripHand(gxL - Math.cos(angL) * len2 * 0.05,
-                  gyL - Math.sin(angL) * len2 * 0.05, angL, 1);
+                  gyL - Math.sin(angL) * len2 * 0.05, angL, 1, 1, offFlip);
               }
             } else if (attacking && p.atkKind === 'gun'){
               /* gun sync: hand + weapon kick back together along the aim
@@ -14844,32 +14873,39 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             }
             ang2 = wSm.a;
             if (bladeAlpha > 0.02){
+              /* guns flip exactly when the smoothed barrel crosses
+                 vertical; katana keeps the attack/facing reference */
+              if (p.cls.id !== 'samurai'){
+                flipRef = ang2;
+                mainFlip = weaponFlipY(p.cls.id, flipRef, p.cls.id + ':main');
+              }
               drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
-                bladeAlpha, restBlend);
+                bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
               /* fist sits on the handle: just behind the tsuba for the
-                 katana, dropped onto the pistol grip for guns */
+                 katana, dropped onto the pistol grip for guns — the
+                 drop side mirrors with the weapon */
               var fistOff = p.cls.id === 'samurai' ? -len2 * 0.055 : 0;
-              var fistDrop = p.cls.id === 'samurai' ? 0 : len2 * 0.055;
+              var fistDrop = p.cls.id === 'samurai' ? 0 : len2 * 0.055 * mainFlip;
               drawGripHand(
                 gx2 + Math.cos(ang2) * fistOff - Math.sin(ang2) * fistDrop,
                 gy2 + Math.sin(ang2) * fistOff + Math.cos(ang2) * fistDrop,
-                ang2, bladeAlpha);
+                ang2, bladeAlpha, 1, mainFlip);
               if (p.cls.id === 'samurai'){
                 /* second hand stacked behind the first on the tsuka,
                    firm through the cut, loose at rest */
                 drawGripHand(
                   gx2 + Math.cos(ang2) * (fistOff - len2 * 0.1),
                   gy2 + Math.sin(ang2) * (fistOff - len2 * 0.1),
-                  ang2, bladeAlpha * (attacking ? 0.95 : 0.4), 0.88);
+                  ang2, bladeAlpha * (attacking ? 0.95 : 0.4), 0.88, mainFlip);
               } else {
                 /* support hand on the fore-end: two-handed carry and
                    aim, riding recoil/pump with the gun itself */
                 var supOff = len2 * (p.cls.id === 'merc' ? 0.4 : 0.36);
-                var supDrop = len2 * 0.045;
+                var supDrop = len2 * 0.045 * mainFlip;
                 drawGripHand(
                   gx2 + Math.cos(ang2) * supOff - Math.sin(ang2) * supDrop,
                   gy2 + Math.sin(ang2) * supOff + Math.cos(ang2) * supDrop,
-                  ang2, bladeAlpha * (attacking ? 0.95 : 0.85), 0.9);
+                  ang2, bladeAlpha * (attacking ? 0.95 : 0.85), 0.9, mainFlip);
               }
             }
           }
