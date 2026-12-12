@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.1 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.2 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -217,7 +217,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.1 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.2 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -601,8 +601,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.1';
+  var GAME_VERSION = '0.1.2';
   var CHANGELOG = [
+    { version:'CBT v0.1.2', date:'2026-12-12', items:[
+      '修正全螢幕：手機點「全螢幕」不再翻轉成橫向，保持直向全螢幕遊玩；退出全螢幕會解除方向鎖定。'
+    ]},
     { version:'CBT v0.1.1', date:'2026-12-12', items:[
       '新增「全螢幕」按鈕：點一下進全螢幕，再點一次退出（手機會嘗試鎖定橫向）。',
       '新增「重整更新」按鈕：有新版本上線時會自動跳出提醒並亮起按鈕，點下立即重整到最新版，不用再猜自己是不是舊版。',
@@ -630,6 +633,11 @@
   }
   function syncFsBtn(){
     var on = !!fsElement();
+    if (!on) {
+      try {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      } catch (e) {}
+    }
     if (fsLabel) fsLabel.textContent = on ? '退出全螢幕' : '全螢幕';
     if (fsBtn) fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
@@ -644,15 +652,16 @@
     var el = document.documentElement;
     var req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!req) {
-      showHint('<b>這個瀏覽器不支援全螢幕</b>（iPhone Safari 限制）— 先點「安裝到桌面」，從桌面圖示開啟就是全螢幕；或把手機橫放，畫面會自動放大。');
+      showHint('<b>這個瀏覽器不支援全螢幕</b>（iPhone Safari 限制）— 先點「安裝到桌面」，從桌面圖示開啟就是直向全螢幕。');
       return;
     }
     var done = function(){
       syncFsBtn();
-      /* best-effort landscape lock on phones; desktop rejects silently */
+      /* keep portrait on touch devices; never force it on desktop */
       try {
-        if (screen.orientation && screen.orientation.lock) {
-          var lp = screen.orientation.lock('landscape');
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+            screen.orientation && screen.orientation.lock) {
+          var lp = screen.orientation.lock('portrait');
           if (lp && lp.catch) lp.catch(function(){});
         }
       } catch (e) {}
