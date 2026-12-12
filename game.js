@@ -1006,6 +1006,47 @@
     if (G.player.berserk > 0 || (G.boss && !G.boss.dead) || G.t >= 600) return 2; /* 10:00+ taskforce hunt = full drive */
     return 1;
   }
+  /* per-scene BGM (v0.1.10): menu + each stage gets its own track —
+     key, tempo, swing, bass line, drum pattern and signature layer
+     all differ, sharing only the chord/hook DNA so the game still
+     sounds like one world. Pause / level-up keep the stage track at
+     the relaxed arrangement; leaving to the menu returns to menu. */
+  var MUSIC_TRACKS = {
+    /* menu is its own composition (Am9-Fmaj9-Cmaj9-G9, slower hook);
+       the current combat score becomes stage 1, later stages keep
+       that style and get hotter */
+    menu:      { bpm:84,  tr:0,  swing:0.16, layer:'vinyl',
+      bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
+      kick:[0,10], snare:[8],
+      chords:[
+        { root:33, tones:[52,55,59,62] },  /* Am9   */
+        { root:29, tones:[53,57,60,64] },  /* Fmaj9 */
+        { root:36, tones:[52,55,59,62] },  /* Cmaj9 */
+        { root:31, tones:[53,57,59,65] },  /* G9    */
+        { root:33, tones:[52,55,59,62] },
+        { root:29, tones:[53,57,60,64] },
+        { root:38, tones:[53,57,60,64] },  /* Dm9   */
+        { root:40, tones:[52,56,59,62] }   /* E7#5  */
+      ],
+      hookA:{ steps:[0,4,8,10,12,14], notes:[21,24,28,26,24,21] },
+      hookB:{ steps:[0,4,7,10,12,15], notes:[19,21,24,23,21,19] } },
+    sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
+      bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
+      kick:[0,7,10], snare:[4,12] },
+    corp:      { bpm:128, tr:3,  swing:0.03, layer:'metal', heat:1,
+      bass:[0,0,-1,0,0,-1,0,0,-1,0,0,-1,3,-1,5,7],
+      kick:[0,4,8,12], snare:[4,12] },
+    blackwall: { bpm:134, tr:-2, swing:0.12, layer:'glitch', heat:2,
+      bass:[0,-1,-1,0,-1,6,-1,-1,0,-1,-1,10,-1,3,-1,1],
+      kick:[0,10,14], snare:[8] },
+    endless:   { bpm:142, tr:-4, swing:0.06, layer:'alarm', heat:3,
+      bass:[0,0,12,0,0,10,0,0,12,0,0,10,7,5,3,1],
+      kick:[0,6,8,14], snare:[4,12] }
+  };
+  function musicScene(){
+    if (!G || G.state === 'over' || !G.stage) return 'menu';
+    return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
+  }
   function kick(t, vol) {
     tone(152, 0.24, 'sine', vol, 38, t, audio.musicGain, 0);
     tone(58, 0.2, 'sine', vol * 0.55, 34, t, audio.musicGain, 0);
@@ -1152,11 +1193,16 @@
     noiseHit(dur * 0.7, 2100, vol * 0.5, 900,
       'bandpass', t + dur * 0.2, audio.musicGain, 2.2);
   }
-  function scheduleStep(step, t, inten, stepDur) {
-    var bar = Math.floor(step / 16) % 8, s16 = step % 16, ch = CHORDS[bar];
+  function scheduleStep(step, t, inten, stepDur, track) {
+    track = track || MUSIC_TRACKS.menu;
+    var bar = Math.floor(step / 16) % 8, s16 = step % 16;
+    var ch0 = (track.chords || CHORDS)[bar];
+    var ch = { root:ch0.root + track.tr,
+      tones:ch0.tones.map(function(n){ return n + track.tr; }) };
+    var hookBase = 38 + track.tr;
     var lite = perf.level === 0, mid = perf.level <= 1;
     var barDur = stepDur * 16;
-    if (s16 % 2 === 1) t += stepDur * (inten === 0 ? 0.16 : 0.09);
+    if (s16 % 2 === 1) t += stepDur * track.swing;
     if (s16 === 0) {
       for (var i = 0; i < ch.tones.length; i++) {
         var f = mtof(ch.tones[i] - 12);
@@ -1171,64 +1217,86 @@
       if (s16 === 0) bassNote(ch.root, t, stepDur * 6.5, 0.2);
       if (s16 === 10) bassNote(ch.root + 7, t, stepDur * 3.4, 0.13);
       if (s16 === 14 && bar % 2 === 1) bassNote(ch.root + 10, t, stepDur * 1.8, 0.1);
-      if (s16 === 0 || s16 === 10) kick(t, 0.3);
-      if (s16 === 8) snare(t, 0.09);
+      if (track.kick.indexOf(s16) >= 0) kick(t, 0.3);
+      if (track.snare.indexOf(s16) >= 0) snare(t, 0.09);
       if (s16 % 4 === 2) hat(t, 0.022, s16 === 14);
       if (!lite && s16 % 2 === 1 && bar % 2 === 1) hat(t, 0.01, false);
-      var hookM = bar % 2 === 0 ? HOOK_A : HOOK_B;
+      var hookM = bar % 2 === 0 ? (track.hookA || HOOK_A) : (track.hookB || HOOK_B);
       var shiftM = (bar === 3 || bar === 7) ? 1 : 0;
       var mi = hookM.steps.indexOf(s16 - shiftM);
       if (mi >= 0)
-        hookNote(38 + hookM.notes[mi], t, stepDur * 3.4, 0.04, 0, stepDur);
-      if (bar === 7 && s16 === 14) chaosStab(38, t, 0.02);
-      if (!lite && bar % 4 === 2 && s16 === 12)
+        hookNote(hookBase + hookM.notes[mi], t, stepDur * 3.4, 0.04, 0, stepDur);
+      if (bar === 7 && s16 === 14) chaosStab(hookBase, t, 0.02);
+      if (!lite && track.layer === 'market' && bar % 4 === 2 && s16 === 12)
         marketNoise(t, stepDur * 6, 0.012, step);
       return;
     }
-    var bassPat = (bar === 7)
+    var bassPat = (bar === 7 && track.layer === 'market')
       ? [0,-1,0,-1, 0,-1,10,-1, 12,-1,10,7, 5,3,1,0]
-      : [0,-1,0,0, -1,0,-1,7, 0,-1,3,-1, 0,5,-1,10];
+      : track.bass;
     if (bassPat[s16] >= 0)
       bassNote(ch.root + bassPat[s16], t, stepDur * 1.5,
         (s16 % 4 === 0 ? 0.3 : 0.21) + (inten === 2 ? 0.04 : 0));
     if (s16 === 0 || s16 === 7 || (inten === 2 && s16 === 10))
       epStab(ch.tones, t, inten === 2 ? 0.05 : 0.042, stepDur * 3.2);
-    if (s16 === 0 || s16 === 7 || s16 === 10 || (inten === 2 && (s16 === 4 || s16 === 14)))
+    if (track.kick.indexOf(s16) >= 0 || (inten === 2 && (s16 === 4 || s16 === 14)))
       kick(t, inten === 2 ? 0.58 : 0.52);
-    if (s16 === 4 || s16 === 12) snare(t, inten === 2 ? 0.23 : 0.2);
+    if (track.snare.indexOf(s16) >= 0) snare(t, inten === 2 ? 0.23 : 0.2);
     if (bar === 7 && s16 >= 12 && inten === 2)
       snare(t, 0.08 + (s16 - 12) * 0.04);
     if (!lite || s16 % 2 === 0)
-      hat(t, s16 % 4 === 2 ? 0.055 : (s16 % 2 === 0 ? 0.036 : 0.02), s16 === 14);
+      hat(t, (s16 % 4 === 2 ? 0.055 : (s16 % 2 === 0 ? 0.036 : 0.02)) *
+        (1 + (track.heat || 0) * 0.16), s16 === 14);
+    if ((track.heat || 0) >= 1 && s16 === 14) kick(t, 0.42);
+    if ((track.heat || 0) >= 2 && s16 === 15) snare(t, 0.1);
+    if ((track.heat || 0) >= 3 && s16 === 6) snare(t, 0.12);
     if (s16 === 0 && bar % 2 === 0) hat(t, 0.09, true);
-    var hook = bar % 2 === 0 ? HOOK_A : HOOK_B;
+    var hook = bar % 2 === 0 ? (track.hookA || HOOK_A) : (track.hookB || HOOK_B);
     var shift = (bar === 3 || bar === 7) ? 1 : 0;
     var li = hook.steps.indexOf(s16 - shift);
     if (li >= 0){
-      hookNote(38 + hook.notes[li] + (inten === 2 && bar >= 6 ? 12 : 0),
+      hookNote(hookBase + hook.notes[li] + (inten === 2 && bar >= 6 ? 12 : 0),
         t, stepDur * 2.8, inten === 2 ? 0.062 : 0.052, inten, lite ? 0 : stepDur);
       /* 花車 ornament: quick grace-note flick before the downbeat notes */
       if (!lite && (li === 2 || li === 5))
-        hookNote(38 + hook.notes[li] + 3, t - stepDur * 0.5, stepDur * 0.5,
+        hookNote(hookBase + hook.notes[li] + 3, t - stepDur * 0.5, stepDur * 0.5,
           0.026, inten, 0);
     }
     if ((bar === 3 || bar === 7) && s16 === 14)
-      chaosStab(38, t, inten === 2 ? 0.045 : 0.034);
-    if (!lite && inten === 2 && bar % 4 === 2 && s16 === 12)
-      marketNoise(t, stepDur * 6, 0.016, step);
-    if (!lite && inten === 2 && bar === 7 && s16 === 8)
-      noiseHit(stepDur * 8, 620, 0.045, 4800, 'bandpass', t, audio.musicGain, 2.4);
+      chaosStab(hookBase, t, inten === 2 ? 0.045 : 0.034);
+    /* signature layer per stage */
+    if (!lite && track.layer === 'market'){
+      if (inten === 2 && bar % 4 === 2 && s16 === 12)
+        marketNoise(t, stepDur * 6, 0.016, step);
+      if (inten === 2 && bar === 7 && s16 === 8)
+        noiseHit(stepDur * 8, 620, 0.045, 4800, 'bandpass', t, audio.musicGain, 2.4);
+    } else if (!lite && track.layer === 'metal'){
+      /* corporate glass/metal percussion on the offbeats */
+      if (s16 === 6 || s16 === 14) metalHit(t, 0.05, bar % 2 ? 1180 : 880);
+      if (bar % 4 === 3 && s16 === 12) metalHit(t, 0.07, 660);
+    } else if (!lite && track.layer === 'glitch'){
+      if (s16 === 3 || s16 === 11) glitchTick(t, 0.035, step);
+      if (bar % 2 === 1 && s16 === 0) alarmStab(ch.root, t, 0.028, stepDur);
+    } else if (!lite && track.layer === 'alarm'){
+      if (bar % 2 === 0 && s16 === 0) alarmStab(ch.root, t, 0.04, stepDur);
+      if (s16 === 7 || s16 === 15) glitchTick(t, 0.03, step);
+    }
   }
   function musicScheduler() {
     if (!audio.ctx) return;
     var nowT = audio.ctx.currentTime;
     if (!audio.musicOn || document.hidden) { audio.nextStep = nowT + 0.08; return; }
     var inten = musicIntensity();
+    var scene = musicScene();
+    if (!audio.scene) audio.scene = scene;
+    if (scene !== audio.scene) audio.scenePending = scene;
     /* tempo follows game speed in combat; menus / pause / level-up stay put.
        At 1.5x/2x notes arrive denser, so music gain is compensated down
        (1/sqrt(speed)) to keep loudness flat instead of stacking up. */
     var speedMul = inten > 0 ? perf.speed : 1;
-    var bpm = (inten === 0 ? 84 : (inten === 2 ? 132 : 122)) * speedMul;
+    var track = MUSIC_TRACKS[audio.scene] || MUSIC_TRACKS.menu;
+    var bpm = (inten === 0 ? Math.min(track.bpm, 92)
+      : track.bpm + (inten === 2 ? 10 : 0)) * speedMul;
     var stepDur = 60 / bpm / 4;
     var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34) / Math.sqrt(speedMul);
     if (Math.abs(wantGain - audio.appliedMusicGain) > 0.004) {
@@ -1243,7 +1311,13 @@
     if (audio.nextStep < nowT - 0.25) audio.nextStep = nowT + 0.05;
     var guard = 0;
     while (audio.nextStep < nowT + 0.22 && guard++ < 8) {
-      scheduleStep(audio.step, audio.nextStep, inten, stepDur);
+      /* scene switch lands on a bar line, never mid-phrase */
+      if (audio.scenePending && audio.step % 16 === 0){
+        audio.scene = audio.scenePending; audio.scenePending = null;
+        audio.step = 0;
+        track = MUSIC_TRACKS[audio.scene] || MUSIC_TRACKS.menu;
+      }
+      scheduleStep(audio.step, audio.nextStep, inten, stepDur, track);
       audio.step = (audio.step + 1) % 256;
       audio.nextStep += stepDur;
     }
@@ -3639,7 +3713,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     };
     im.decoding = 'async'; loadAssetImg(im, hw.src);
   });
-  function drawWeaponArt(c, clsId, styleId, x, y, len, angle, t, alpha){
+  function drawWeaponArt(c, clsId, styleId, x, y, len, angle, t, alpha, calm){
     alpha = alpha == null ? 1 : alpha;
     var hw = HOLO_WEAPONS[clsId];
     if (!hw || !hw.ready){
@@ -3657,7 +3731,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* style energy halo in the family colour */
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = (0.20 + pulse * 0.12) * alpha;
+    c.globalAlpha = (0.20 + pulse * 0.12) * alpha * (1 - (calm||0) * 0.62);
     try { c.shadowColor = fx; c.shadowBlur = 16; } catch (e) {}
     c.drawImage(hw.img, dx, dy, W, H);
     c.restore();
@@ -3665,7 +3739,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     c.drawImage(hw.img, dx, dy, W, H);
     /* glitch scanline slice: a thin band shears sideways in bursts */
     var bucket = Math.floor((t || 0) * 9);
-    if (hash2(bucket * 0.731, clsId.length * 3.7) < 0.34){
+    if ((calm||0) < 0.5 && hash2(bucket * 0.731, clsId.length * 3.7) < 0.34){
       var bandY = hash2(bucket * 1.37, 4.2) * 0.8 + 0.08;
       var bandH = 0.05 + hash2(bucket * 2.11, 9.1) * 0.07;
       var shear = (hash2(bucket * 3.3, 1.7) > 0.5 ? 1 : -1) * (2.5 + pulse * 2);
@@ -5854,7 +5928,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'gangEye',   name:'深網教團' },
     { id:'gangClaw',  name:'鋼獸幫' },
     { id:'heart',     name:'暴走紅眼', title:'berserker' },
-    { id:'boss',      name:'碎骨型',   title:'gangbane' }
+    { id:'boss',      name:'碎骨型',   title:'gangbane' },
+    { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
+      prog:function(){ return [meta.parts || 0, 1000]; } },
+    { id:'maxtac',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
+      prog:function(){ return [meta.stats.berserk, 5]; } }
   ];
   var TITLES = [
     { id:'rookie',    name:'初入臺北城', bonus:{ hp:10 }, bonusText:'生命上限 +10',
@@ -5884,6 +5962,53 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return [got, 3];
       } }
   ];
+  /* avatar frame / background: cosmetic layers over any 大頭貼,
+     unlocked by lifetime achievements (same stats the titles read).
+     Defaults are always available; locked picks fall back cleanly. */
+  var AVATAR_FRAMES = [
+    { id:'neon',     name:'霓虹框' },
+    { id:'chrome',   name:'鍍鉻框',   cond:'出戰 5 局', prog:function(){ return [meta.runs || 0, 5]; } },
+    { id:'sakura',   name:'夜櫻框',   cond:'累積擊殺 500 名', prog:function(){ return [meta.stats.kills, 500]; } },
+    { id:'circuit',  name:'電路框',   cond:'開啟神經緩時 15 次', prog:function(){ return [meta.stats.sande, 15]; } },
+    { id:'berserk',  name:'暴走框',   cond:'賽博精神病暴走 10 次', prog:function(){ return [meta.stats.berserk, 10]; } },
+    { id:'gold',     name:'傳說金框', cond:'累積獲得傳說裝備 3 件', prog:function(){ return [meta.stats.legendaryGot, 3]; } },
+    { id:'blackwall',name:'黑牆框',   cond:'通關「黑牆邊界」', prog:function(){
+        return [(meta.stage && meta.stage.stars && meta.stage.stars.blackwall) ? 1 : 0, 1]; } },
+    { id:'street',   name:'街頭框',   cond:'出戰 10 局', prog:function(){ return [meta.runs || 0, 10]; } },
+    { id:'punk',     name:'龐克框',   cond:'累積擊殺 2,000 名', prog:function(){ return [meta.stats.kills, 2000]; } },
+    { id:'hunter',   name:'獵手框',   cond:'累積擊敗菁英與 Boss 30 名', prog:function(){ return [meta.stats.eliteKills, 30]; } },
+    { id:'slow',     name:'緩時框',   cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.sande, 30]; } },
+    { id:'rich',     name:'富豪框',   cond:'持有 P幣 2,000', prog:function(){ return [meta.parts || 0, 2000]; } },
+    { id:'collector',name:'收藏框',   cond:'累積獲得傳說裝備 5 件', prog:function(){ return [meta.stats.legendaryGot, 5]; } },
+    { id:'legend',   name:'傳奇框',   cond:'達成最高階級「傳奇傭兵」', prog:function(){
+        var r = RANKS[RANKS.length - 1];
+        var got = (meta.streetLevel >= r.lv ? 1 : 0) +
+          (legendaryOwned() >= r.legend ? 1 : 0) + (totalGearScore() >= r.score ? 1 : 0);
+        return [got, 3]; } }
+  ];
+  var AVATAR_BGS = [
+    { id:'void',     name:'暗夜底' },
+    { id:'skyline',  name:'霓虹天際', cond:'出戰 1 局', prog:function(){ return [meta.runs || 0, 1]; } },
+    { id:'rain',     name:'雨夜街道', cond:'街頭等級 Lv.5', prog:function(){ return [meta.streetLevel || 1, 5]; } },
+    { id:'sakura',   name:'櫻花夜',   cond:'累積擊敗菁英與 Boss 15 名', prog:function(){ return [meta.stats.eliteKills, 15]; } },
+    { id:'deepnet',  name:'深網格',   cond:'通關任意關卡 1 次', prog:function(){ return [meta.stats.clears, 1]; } },
+    { id:'blackwall',name:'黑牆裂',   cond:'賽博精神病暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
+    { id:'legend',   name:'傳奇金光', cond:'持有傳說裝備 4 件', prog:function(){ return [legendaryOwned(), 4]; } },
+    { id:'dawn',     name:'黎明街道', cond:'街頭等級 Lv.10', prog:function(){ return [meta.streetLevel || 1, 10]; } }
+  ];
+  function frameById(id){
+    for (var i = 0; i < AVATAR_FRAMES.length; i++) if (AVATAR_FRAMES[i].id === id) return AVATAR_FRAMES[i];
+    return AVATAR_FRAMES[0];
+  }
+  function bgById(id){
+    for (var i = 0; i < AVATAR_BGS.length; i++) if (AVATAR_BGS[i].id === id) return AVATAR_BGS[i];
+    return AVATAR_BGS[0];
+  }
+  function cosmeticUnlocked(item){
+    if (!item || !item.prog) return true;
+    var pr = item.prog();
+    return pr[0] >= pr[1];
+  }
   function ensureProfile(){
     if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
     ['kills','eliteKills','bossKills','clears','berserk','sande','legendaryGot'].forEach(function(k){
@@ -5897,7 +6022,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* a locked title/avatar (e.g. after import) falls back cleanly */
     if (pf.title && !titleUnlocked(titleById(pf.title))) pf.title = null;
     var av = AVATARS.filter(function(a){ return a.id === pf.avatar; })[0];
-    if (av && av.title && !titleUnlocked(titleById(av.title))) pf.avatar = 'samurai';
+    if (av && ((av.title && !titleUnlocked(titleById(av.title))) ||
+        (av.prog && !cosmeticUnlocked(av)))) pf.avatar = 'samurai';
+    if (!cosmeticUnlocked(frameById(pf.frame))) pf.frame = 'neon';
+    if (!cosmeticUnlocked(bgById(pf.bg))) pf.bg = 'void';
+    pf.frame = frameById(pf.frame).id;
+    pf.bg = bgById(pf.bg).id;
     return pf;
   }
   function titleById(id){
@@ -5930,7 +6060,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var AVATAR_ENEMY = { /* id -> [sheetKey, head centre xFrac] */
     punk:['enemy-punk',0.5], sakura:['enemy-katana',0.5],
     eye:['enemy-hacker',0.5], claw:['enemy-heavy',0.5],
-    boss:['boss-heavy',0.55] };
+    boss:['boss-heavy',0.55], maxtac:['enemy-maxtac',0.5] };
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
@@ -5938,6 +6068,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     netrunner:window.__A[5],
     merc:window.__A[6]
   };
+  var NICAI_IMG = { img:null };
+  (function(){
+    var im = new Image();
+    im.onload = function(){
+      NICAI_IMG.img = im;
+      deferAfterPaint(function(){
+        document.querySelectorAll('canvas[data-pavatar="nicai"]').forEach(function(cv){
+          paintPlayerAvatar(cv, 'nicai');
+        });
+      });
+    };
+    im.decoding = 'async'; loadAssetImg(im, window.__A[15]);
+  })();
   var portraitImgs = {};
   Object.keys(HOLO_PORTRAITS).forEach(function(k){
     var im = new Image();
@@ -5962,8 +6105,95 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
-    heart:'#ff1744', boss:'#ff1744' };
-  function paintAvatarBg(c, W, accent){
+    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a' };
+  function paintAvatarBg(c, W, accent, bgId){
+    bgId = bgId || 'skyline';
+    if (bgId === 'void'){
+      c.fillStyle = '#05070a'; c.fillRect(0, 0, W, W);
+      var vg = c.createRadialGradient(W/2, W*0.42, 0, W/2, W*0.42, W*0.62);
+      vg.addColorStop(0, accent + '33'); vg.addColorStop(1, accent + '00');
+      c.fillStyle = vg; c.fillRect(0, 0, W, W);
+      return;
+    }
+    if (bgId === 'rain' || bgId === 'sakura' || bgId === 'deepnet' ||
+        bgId === 'blackwall' || bgId === 'legend' || bgId === 'dawn'){
+      var base = { rain:['#0d1b2e','#060b14'], sakura:['#2a0f26','#12061a'],
+        deepnet:['#04222b','#020d14'], blackwall:['#160308','#050102'],
+        legend:['#2e2205','#120d02'], dawn:['#3a1650','#160a24'] }[bgId];
+      var bg2 = c.createLinearGradient(0, 0, 0, W);
+      bg2.addColorStop(0, base[0]); bg2.addColorStop(1, base[1]);
+      c.fillStyle = bg2; c.fillRect(0, 0, W, W);
+      var i2, x2, y2;
+      if (bgId === 'rain'){
+        c.strokeStyle = 'rgba(155,234,255,.55)'; c.lineWidth = Math.max(1, W*0.008);
+        for (i2 = 0; i2 < 42; i2++){
+          x2 = ((i2 * 53) % 100) / 100 * W; y2 = ((i2 * 37) % 100) / 100 * W;
+          c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - W*0.03, y2 + W*0.09); c.stroke();
+        }
+        c.fillStyle = 'rgba(255,46,158,.35)'; c.fillRect(0, W*0.86, W, W*0.03);
+        c.fillStyle = 'rgba(0,229,238,.35)'; c.fillRect(0, W*0.92, W, W*0.03);
+      } else if (bgId === 'sakura'){
+        for (i2 = 0; i2 < 26; i2++){
+          x2 = ((i2 * 61) % 100) / 100 * W; y2 = ((i2 * 43) % 100) / 100 * W;
+          c.save(); c.translate(x2, y2); c.rotate(i2 * 0.7);
+          c.fillStyle = i2 % 3 ? 'rgba(255,122,200,.75)' : 'rgba(232,200,212,.9)';
+          c.beginPath(); c.ellipse(0, 0, W*0.035, W*0.02, 0, 0, 6.2832); c.fill();
+          c.restore();
+        }
+      } else if (bgId === 'deepnet'){
+        c.strokeStyle = 'rgba(0,200,216,.4)'; c.lineWidth = Math.max(1, W*0.007);
+        for (i2 = 0; i2 <= 6; i2++){
+          c.beginPath(); c.moveTo(W*i2/6, 0); c.lineTo(W*i2/6, W); c.stroke();
+          c.beginPath(); c.moveTo(0, W*i2/6); c.lineTo(W, W*i2/6); c.stroke();
+        }
+        for (i2 = 0; i2 < 14; i2++){
+          x2 = ((i2 * 47) % 100) / 100 * W; y2 = ((i2 * 71) % 100) / 100 * W;
+          c.fillStyle = i2 % 2 ? '#00e5ee' : '#fcee0a';
+          c.fillRect(x2 - W*0.012, y2 - W*0.012, W*0.024, W*0.024);
+        }
+      } else if (bgId === 'blackwall'){
+        var rg2 = c.createRadialGradient(W/2, W/2, 0, W/2, W/2, W*0.7);
+        rg2.addColorStop(0, 'rgba(255,23,68,.34)'); rg2.addColorStop(1, 'rgba(255,23,68,0)');
+        c.fillStyle = rg2; c.fillRect(0, 0, W, W);
+        c.strokeStyle = '#ff1744'; c.lineWidth = Math.max(1.5, W*0.014);
+        for (i2 = 0; i2 < 7; i2++){
+          x2 = W * (0.12 + (i2 % 3) * 0.36); y2 = W * (i2 / 7);
+          c.beginPath(); c.moveTo(x2, y2);
+          c.lineTo(x2 + W*0.09, y2 + W*0.1); c.lineTo(x2 + W*0.02, y2 + W*0.19);
+          c.lineTo(x2 + W*0.12, y2 + W*0.3); c.stroke();
+        }
+      } else if (bgId === 'dawn'){
+        var dg = c.createRadialGradient(W/2, W*0.78, 0, W/2, W*0.78, W*0.62);
+        dg.addColorStop(0, 'rgba(255,150,60,.95)');
+        dg.addColorStop(0.35, 'rgba(255,80,120,.55)');
+        dg.addColorStop(1, 'rgba(255,80,120,0)');
+        c.fillStyle = dg; c.fillRect(0, 0, W, W);
+        c.fillStyle = '#ffd9a0';
+        c.beginPath(); c.arc(W/2, W*0.78, W*0.17, 0, 6.2832); c.fill();
+        c.fillStyle = 'rgba(8,4,18,.92)';
+        for (i2 = 0; i2 < 7; i2++){
+          var bw2 = W * 0.16, bh2 = W * (0.16 + ((i2 * 37) % 20) / 100);
+          c.fillRect(i2 * W * 0.145, W - bh2, bw2, bh2);
+        }
+        c.fillStyle = 'rgba(0,229,238,.8)';
+        for (i2 = 0; i2 < 18; i2++)
+          c.fillRect(((i2 * 53) % 100) / 100 * W, W * (0.82 + (i2 % 3) * 0.05),
+            Math.max(2, W*0.02), Math.max(2, W*0.02));
+      } else { /* legend */
+        var lg = c.createRadialGradient(W/2, W*0.45, 0, W/2, W*0.45, W*0.72);
+        lg.addColorStop(0, 'rgba(252,238,10,.5)'); lg.addColorStop(1, 'rgba(252,238,10,0)');
+        c.fillStyle = lg; c.fillRect(0, 0, W, W);
+        c.strokeStyle = 'rgba(252,238,10,.5)'; c.lineWidth = Math.max(1, W*0.01);
+        for (i2 = 0; i2 < 12; i2++){
+          var la = i2 / 12 * Math.PI * 2;
+          c.beginPath();
+          c.moveTo(W/2 + Math.cos(la)*W*0.3, W*0.45 + Math.sin(la)*W*0.3);
+          c.lineTo(W/2 + Math.cos(la)*W*0.52, W*0.45 + Math.sin(la)*W*0.52);
+          c.stroke();
+        }
+      }
+      return;
+    }
     var g = c.createLinearGradient(0,0,0,W);
     g.addColorStop(0,'#2a1160'); g.addColorStop(0.55,'#1b0f4e'); g.addColorStop(1,'#07031c');
     c.fillStyle = g; c.fillRect(0,0,W,W);
@@ -5988,11 +6218,96 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     glow.addColorStop(0, accent + '55'); glow.addColorStop(1, accent + '00');
     c.fillStyle = glow; c.fillRect(0,0,W,W);
   }
-  function paintAvatarFrame(c, W, accent){
-    c.strokeStyle = accent; c.lineWidth = Math.max(3, W*0.045);
+  function paintAvatarFrame(c, W, accent, frameId){
+    frameId = frameId || 'neon';
+    var cols = { neon:accent, chrome:'#c9d4de', sakura:'#ff7ac8',
+      circuit:'#00e5ee', berserk:'#ff1744', gold:'#fcee0a',
+      blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
+      hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
+      collector:'#b388ff', legend:'#ffffff' };
+    var col = cols[frameId] || accent;
+    c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
     c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
-    c.fillStyle = '#ff2e9e'; c.fillRect(0,0,W,Math.max(2,W*0.03));
-    c.fillStyle = '#00e5ee'; c.fillRect(0,W-Math.max(2,W*0.03),W,Math.max(2,W*0.03));
+    if (frameId === 'neon'){
+      c.fillStyle = '#ff2e9e'; c.fillRect(0,0,W,Math.max(2,W*0.03));
+      c.fillStyle = '#00e5ee'; c.fillRect(0,W-Math.max(2,W*0.03),W,Math.max(2,W*0.03));
+      return;
+    }
+    /* inner hairline shared by the achievement frames */
+    c.strokeStyle = frameId === 'blackwall' ? '#05070a' : 'rgba(255,255,255,.75)';
+    c.lineWidth = Math.max(1, W*0.012);
+    c.strokeRect(W*0.075, W*0.075, W*0.85, W*0.85);
+    var i3, cx3, cy3;
+    if (frameId === 'chrome' || frameId === 'gold' || frameId === 'collector'){
+      [[0,0],[1,0],[0,1],[1,1]].forEach(function(cn){
+        cx3 = cn[0] ? W*0.93 : W*0.07; cy3 = cn[1] ? W*0.93 : W*0.07;
+        c.save(); c.translate(cx3, cy3); c.rotate(Math.PI/4);
+        c.fillStyle = frameId === 'gold' ? '#fcee0a'
+          : frameId === 'collector' ? '#b388ff' : '#e8f2f8';
+        c.fillRect(-W*0.032, -W*0.032, W*0.064, W*0.064);
+        c.fillStyle = '#05070a';
+        c.fillRect(-W*0.014, -W*0.014, W*0.028, W*0.028);
+        c.restore();
+      });
+    } else if (frameId === 'sakura'){
+      [[0.07,0.07],[0.93,0.07],[0.07,0.93],[0.93,0.93]].forEach(function(cn){
+        for (i3 = 0; i3 < 5; i3++){
+          var pa = i3 / 5 * Math.PI * 2;
+          c.fillStyle = '#ffb7dd';
+          c.beginPath();
+          c.arc(W*cn[0] + Math.cos(pa)*W*0.032, W*cn[1] + Math.sin(pa)*W*0.032,
+            W*0.026, 0, 6.2832); c.fill();
+        }
+        c.fillStyle = '#ff003c';
+        c.beginPath(); c.arc(W*cn[0], W*cn[1], W*0.02, 0, 6.2832); c.fill();
+      });
+    } else if (frameId === 'circuit' || frameId === 'slow'){
+      c.fillStyle = col;
+      for (i3 = 0; i3 < 8; i3++){
+        var tp = W * (0.14 + i3 * 0.103);
+        c.fillRect(tp, 0, W*0.02, W*0.055);
+        c.fillRect(tp, W*0.945, W*0.02, W*0.055);
+        c.fillRect(0, tp, W*0.055, W*0.02);
+        c.fillRect(W*0.945, tp, W*0.055, W*0.02);
+      }
+    } else if (frameId === 'street' || frameId === 'hunter' ||
+               frameId === 'rich' || frameId === 'legend'){
+      /* corner brackets; legend adds a gold inner line */
+      if (frameId === 'legend'){
+        c.strokeStyle = '#fcee0a'; c.lineWidth = Math.max(2, W*0.028);
+        c.strokeRect(W*0.045, W*0.045, W*0.91, W*0.91);
+      }
+      c.fillStyle = col;
+      var bl3 = W * 0.2, bt3 = Math.max(3, W * 0.05);
+      [[0,0,1,1],[W,0,-1,1],[0,W,1,-1],[W,W,-1,-1]].forEach(function(cn){
+        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bl3,
+          cn[3] > 0 ? cn[1] : cn[1] - bt3, bl3, bt3);
+        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bt3,
+          cn[3] > 0 ? cn[1] : cn[1] - bl3, bt3, bl3);
+      });
+      if (frameId === 'rich'){
+        c.fillStyle = '#fcee0a';
+        c.font = '900 ' + Math.round(W * 0.11) + 'px "Share Tech Mono",monospace';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('P', W / 2, W * 0.055);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      }
+    } else { /* berserk / blackwall / punk: jagged teeth pointing in */
+      c.fillStyle = col;
+      for (i3 = 0; i3 < 9; i3++){
+        var jp = W * (0.1 + i3 * 0.1), jw = W*0.035, jh = W*(i3 % 2 ? 0.05 : 0.085);
+        [[jp,0,0,1],[jp,W,0,-1]].forEach(function(j){
+          c.beginPath();
+          c.moveTo(j[0]-jw, j[1]); c.lineTo(j[0]+jw, j[1]);
+          c.lineTo(j[0], j[1] + j[3]*jh); c.closePath(); c.fill();
+        });
+        [[0,jp,1],[W,jp,-1]].forEach(function(j){
+          c.beginPath();
+          c.moveTo(j[0], j[1]-jw); c.lineTo(j[0], j[1]+jw);
+          c.lineTo(j[0] + j[2]*jh, j[1]); c.closePath(); c.fill();
+        });
+      }
+    }
   }
   function paintGangEmblem(c, W, id){
     var cx = W/2, cy = W/2;
@@ -6051,20 +6366,34 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var W = cv.width;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     var accent = AVATAR_ACCENT[id] || '#fcee0a';
-    var drew = false, fromBigArt = false;
+    /* frame/background: explicit preview attrs win, else the saved
+       profile combo, so every 大頭貼 surface shows the same dressing */
+    var pf = (typeof meta !== 'undefined' && meta.profile) ? meta.profile : {};
+    var frameId = cv.getAttribute('data-pframe') || pf.frame || 'neon';
+    var bgId = cv.getAttribute('data-pbg') || pf.bg || 'void';
+    paintAvatarBg(c, W, accent, bgId);
+    /* art sits inset so the chosen background + frame stay visible */
+    var m = W * 0.07, iw = W - m * 2;
+    var drew = false;
     if (id === 'gangSakura' || id === 'gangEye' || id === 'gangClaw'){
-      paintAvatarBg(c, W, accent);
-      paintGangEmblem(c, W, id); drew = true;
+      c.save(); c.translate(m, m); c.scale(iw / W, iw / W);
+      paintGangEmblem(c, W, id); c.restore(); drew = true;
+    } else if (id === 'nicai'){
+      if (NICAI_IMG.img){
+        var nw = NICAI_IMG.img.naturalWidth;
+        c.drawImage(NICAI_IMG.img, nw * 0.22, nw * 0.08, nw * 0.56,
+          nw * 0.56, m, m, iw, iw);
+        drew = true;
+      }
     } else if (AVATAR_ENEMY[id]){
       /* enemy 大頭貼: tight head crop of the new holo8 sheet front frame */
-      c.fillStyle = '#05070a'; c.fillRect(0, 0, W, W);
       var spec = AVATAR_ENEMY[id], sh = SHEETS[spec[0]];
       if (sh && sh.frames){
         var fr = sh.frames[0], side = fr.height * 0.64;
         var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
-        c.drawImage(fr, sx, 0, side, side, 0, 0, W, W);
+        c.drawImage(fr, sx, 0, side, side, m, m, iw, iw);
         if (id === 'boss'){
-          c.fillStyle = 'rgba(255,23,68,.20)'; c.fillRect(0, 0, W, W);
+          c.fillStyle = 'rgba(255,23,68,.20)'; c.fillRect(m, m, iw, iw);
         }
         drew = true;
       }
@@ -6074,61 +6403,58 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (pimg && crop){
         /* 大頭貼 straight from the approved big art, face filling frame */
         var pw = pimg.naturalWidth;
-        c.fillStyle = '#000'; c.fillRect(0, 0, W, W);
         c.drawImage(pimg, crop[0] * pw, crop[1] * pw, crop[2] * pw,
-          crop[2] * pw, 0, 0, W, W);
-        drew = true; fromBigArt = true;
+          crop[2] * pw, m, m, iw, iw);
+        drew = true;
         if (id === 'heart'){
-          /* berserk red eyes over the samurai lenses in the head crop */
-          c.fillStyle = 'rgba(120,0,16,.26)'; c.fillRect(0, 0, W, W);
+          /* berserk red eyes ON the samurai lenses: lens centres
+             measured in the head crop at x 0.5±0.129, y 0.654
+             (the old y 0.69 sat on the cheeks below the glasses) */
+          c.fillStyle = 'rgba(120,0,16,.22)'; c.fillRect(m, m, iw, iw);
           [-1, 1].forEach(function(sideS){
-            var gx = W * (0.5 + sideS * 0.131), gy = W * 0.69;
-            var rg = c.createRadialGradient(gx, gy, 0, gx, gy, W * 0.17);
+            var gx = m + iw * (0.5 + sideS * 0.129), gy = m + iw * 0.654;
+            var rg = c.createRadialGradient(gx, gy, 0, gx, gy, iw * 0.11);
             rg.addColorStop(0, 'rgba(255,70,70,.98)');
             rg.addColorStop(0.3, 'rgba(255,23,68,.65)');
             rg.addColorStop(1, 'rgba(255,23,68,0)');
             c.fillStyle = rg;
-            c.beginPath(); c.arc(gx, gy, W * 0.17, 0, 6.2832); c.fill();
+            c.beginPath(); c.arc(gx, gy, iw * 0.11, 0, 6.2832); c.fill();
+            /* lens-shaped hot core, wide and flat like the glasses */
+            c.fillStyle = 'rgba(255,90,90,.85)';
+            c.beginPath();
+            c.ellipse(gx, gy, iw * 0.062, iw * 0.03, 0, 0, 6.2832); c.fill();
             c.fillStyle = '#ffe9e9';
-            c.beginPath(); c.arc(gx, gy, W * 0.028, 0, 6.2832); c.fill();
+            c.beginPath(); c.arc(gx, gy, iw * 0.02, 0, 6.2832); c.fill();
           });
         }
       } else {
         /* big art still loading: head crop of the combat sheet front
            frame (same character), repainted when the portrait lands */
-        c.fillStyle = '#05070a'; c.fillRect(0, 0, W, W);
         var sh2 = SHEETS['hero-' + clsId];
         if (sh2 && sh2.frames){
           var fr2 = sh2.frames[AVATAR_FRAME[clsId] || 0];
           var side2 = fr2.height * 0.64;
           var sx2 = clamp(fr2.width / 2 - side2 / 2, 0, fr2.width - side2);
-          c.drawImage(fr2, sx2, 0, side2, side2, 0, 0, W, W);
+          c.drawImage(fr2, sx2, 0, side2, side2, m, m, iw, iw);
           drew = true;
         }
       }
     }
     if (!drew){
       /* art still loading: accent initial plate, repainted on load */
-      paintAvatarBg(c, W, accent);
       c.fillStyle = accent;
       c.font = '900 ' + Math.round(W * 0.44) + 'px "Noto Sans TC",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText('夜', W / 2, W / 2 + 2);
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     }
-    if (!fromBigArt){
-      /* bottom shade so the frame reads over any crop; the big-art head
-         crop already carries its ring/scanlines, keep the face clean */
-      var shade = c.createLinearGradient(0, W * 0.72, 0, W);
-      shade.addColorStop(0, 'rgba(3,2,15,0)');
-      shade.addColorStop(1, 'rgba(3,2,15,.55)');
-      c.fillStyle = shade; c.fillRect(0, W * 0.72, W, W * 0.28);
-    }
-    paintAvatarFrame(c, W, accent);
+    paintAvatarFrame(c, W, accent, frameId);
   }
   function avatarCanvas(id, size){
     var px = (size || 52) * 2;
-    return '<canvas class="pfAvatar" data-pavatar="' + id + '" width="' + px +
+    var pf = ensureProfile();
+    return '<canvas class="pfAvatar" data-pavatar="' + id +
+      '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg + '" width="' + px +
       '" height="' + px + '" style="border-color:' +
       (AVATAR_ACCENT[id] || '#fcee0a') + '" aria-hidden="true"></canvas>';
   }
@@ -6165,13 +6491,50 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var curAvatar = AVATARS.filter(function(a){ return a.id === pf.avatar; })[0];
     var typedName = $('pfNameInput') ? $('pfNameInput').value : null;
     var avatars = AVATARS.map(function(a){
-      var locked = a.title && !titleUnlocked(titleById(a.title));
+      var locked = (a.title && !titleUnlocked(titleById(a.title))) ||
+        (a.prog && !cosmeticUnlocked(a));
+      var lockWhy = a.title
+        ? '解鎖稱號「' + titleById(a.title).name + '」後可用'
+        : '成就解鎖：' + a.cond;
       return '<button type="button" class="avatarBtn' + (pf.avatar === a.id ? ' on' : '') +
         (locked ? ' locked' : '') + '" data-avatar="' + a.id + '"' + (locked ? ' disabled' : '') +
-        ' title="' + (locked ? '解鎖稱號「' + titleById(a.title).name + '」後可用' : a.name) + '">' +
-        '<canvas data-pavatar="' + a.id + '" width="128" height="128" aria-hidden="true"></canvas>' +
-        (locked ? '🔒 ' : '') + a.name + '</button>';
+        ' title="' + (locked ? lockWhy : a.name) + '">' +
+        '<canvas data-pavatar="' + a.id + '" data-pframe="' + pf.frame +
+        '" data-pbg="' + pf.bg + '" width="128" height="128" aria-hidden="true"></canvas>' +
+        (locked ? '🔒 ' : '') + a.name +
+        (a.cond ? '<span class="pfPickCond">' +
+          (locked ? '成就：' + a.cond + '（' +
+            Math.min(a.prog()[0], a.prog()[1]).toLocaleString() + ' / ' +
+            a.prog()[1].toLocaleString() + '）'
+            : '成就已解鎖：' + a.cond) + '</span>' : '') +
+        '</button>';
     }).join('');
+    function cosmeticGrid(list, curId, attr){
+      return list.map(function(it){
+        var locked = !cosmeticUnlocked(it);
+        var pr = it.prog ? it.prog() : null;
+        return '<button type="button" class="avatarBtn' + (curId === it.id ? ' on' : '') +
+          (locked ? ' locked' : '') + '" ' + attr + '="' + it.id + '"' +
+          (locked ? ' disabled' : '') +
+          ' title="' + (locked ? '成就解鎖：' + it.cond : it.name) + '">' +
+          '<canvas data-pavatar="' + pf.avatar + '"' +
+          (attr === 'data-pframe-pick'
+            ? ' data-pframe="' + it.id + '" data-pbg="' + pf.bg + '"'
+            : ' data-pframe="' + pf.frame + '" data-pbg="' + it.id + '"') +
+          ' width="128" height="128" aria-hidden="true"></canvas>' +
+          (locked ? '🔒 ' : '') + it.name +
+          '<span class="pfPickCond">' +
+          (it.cond
+            ? (locked
+              ? '成就：' + it.cond + '（' + Math.min(pr[0], pr[1]).toLocaleString() +
+                ' / ' + pr[1].toLocaleString() + '）'
+              : '成就已解鎖：' + it.cond)
+            : '預設可用') +
+          '</span></button>';
+      }).join('');
+    }
+    var frames = cosmeticGrid(AVATAR_FRAMES, pf.frame, 'data-pframe-pick');
+    var bgs = cosmeticGrid(AVATAR_BGS, pf.bg, 'data-pbg-pick');
     var titles = TITLES.map(function(t){
       var pr = t.prog(), unlocked = pr[0] >= pr[1], equipped = pf.title === t.id;
       var pct = Math.min(100, Math.round(pr[0] / pr[1] * 100));
@@ -6192,7 +6555,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }).join('');
     panel.innerHTML =
       '<div class="pfPageHead"><span class="pfPageTitle">檔案</span>' +
-      '<span class="pfPageSub">PROFILE · 換頭貼 · 改名 · 稱號</span></div>' +
+      '<span class="pfPageSub">PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號</span></div>' +
       '<div class="pfPreview">' + avatarCanvas(pf.avatar, 96) +
       '<div class="pfPrevMain"><div class="pfPrevName">' + escHtml(pf.name) +
       (equippedT ? '<span class="pfTitle">「' + equippedT.name + '」</span>' : '') + '</div>' +
@@ -6203,6 +6566,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '" aria-label="玩家名稱" placeholder="無名傭兵">' +
       '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
       '<h3>換頭貼（部分由稱號解鎖，點選立即更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
+      '<h3>頭貼邊框（成就解鎖，點選立即更換）</h3><div class="avatarGrid">' + frames + '</div>' +
+      '<h3>頭貼背景（成就解鎖，點選立即更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
       '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
       '<div class="titleList">' + titles + '</div>';
     paintSkillIcons(panel);
@@ -6216,6 +6581,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       b.addEventListener('click', function(){
         if (b.disabled) return;
         meta.profile.avatar = b.getAttribute('data-avatar');
+        saveMeta(); ensureAudio(); sfx('gem');
+        renderProfile();
+      });
+    });
+    panel.querySelectorAll('[data-pframe-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (b.disabled) return;
+        meta.profile.frame = b.getAttribute('data-pframe-pick');
+        saveMeta(); ensureAudio(); sfx('gem');
+        renderProfile();
+      });
+    });
+    panel.querySelectorAll('[data-pbg-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (b.disabled) return;
+        meta.profile.bg = b.getAttribute('data-pbg-pick');
         saveMeta(); ensureAudio(); sfx('gem');
         renderProfile();
       });
@@ -13263,23 +13644,46 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               pulse = -0.30 + 1.30 * (1 - Math.pow(1 - u, 3)); }
             else pulse = Math.cos((q - 0.34) / 0.66 * Math.PI / 2);
           }
-          var bob, sway = 0, lean, sx = 1, sy = 1, rot = 0;
-          if (p.moving || p.dashTime>0 || p.lungeT>0){
-            var wp = p.walkPhase;
-            bob = Math.abs(Math.sin(wp))*3.4;                     /* stride lift */
-            sway = Math.sin(wp)*1.9;                              /* weight shift */
-            sy = 1 + Math.sin(wp*2)*0.022;
-            sx = 1 - Math.sin(wp*2)*0.016;
-            lean = 5 + Math.sin(wp)*2.2;                          /* stride lean rock */
-            rot = Math.sin(wp)*0.032;                             /* shoulder roll */
-          } else {
-            var br = Math.sin(t*2.6);
-            bob = br*1.8;                                         /* breathing rise */
-            sway = Math.sin(t*1.3)*1.2;
-            sy = 1 + br*0.024; sx = 1 - br*0.012;                 /* chest expand */
-            lean = 2.5 + Math.sin(t*1.3)*1.6;
-            rot = Math.sin(t*1.3)*0.011;
+          /* STATE WEIGHTS (v0.1.10): every state fades in/out on its
+             own clock instead of switching in one frame, so fixing
+             one pose can never make another state pop. moveK blends
+             idle breathing into the stride by ground speed; dash /
+             lunge / hurt / weak / berserk each carry a 0..1 weight
+             that also drives height and the weapon layer. */
+          var K = p._poseK;
+          if (!K || t < K.t - 0.001)
+            K = p._poseK = { t:t, move:0, dash:0, lunge:0, hurt:0,
+              weak:0, berserk:0, hh:56 };
+          var pdt = clamp(t - K.t, 0, 0.05); K.t = t;
+          function kToward(cur, target, rateIn, rateOut){
+            var rate = target > cur ? rateIn : rateOut;
+            return cur + (target - cur) * (1 - Math.exp(-rate * pdt));
           }
+          var spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+          K.move = kToward(K.move,
+            (p.moving || p.dashTime > 0 || p.lungeT > 0)
+              ? clamp(spd / 175, 0.3, 1) : 0, 9, 6.5);
+          K.dash = kToward(K.dash, p.dashTime > 0 ? 1 : 0, 16, 7);
+          K.lunge = kToward(K.lunge, p.lungeT > 0 ? 1 : 0, 14, 7);
+          K.hurt = kToward(K.hurt, clamp((p.hurtT || 0) / 0.4, 0, 1), 22, 6);
+          K.weak = kToward(K.weak, p.weak > 0
+            ? clamp(Math.min((WEAK_TIME - p.weak) / 0.45, p.weak / 0.9), 0, 1)
+            : 0, 5, 3.5);
+          K.berserk = kToward(K.berserk, p.berserk > 0
+            ? clamp(Math.min((berserkTime() - p.berserk) / 0.35,
+                p.berserk / 0.6), 0, 1) : 0, 7, 4.5);
+          K.hh = 56 + 8 * K.berserk - 6 * K.weak * (1 - K.berserk);
+          var bob, sway = 0, lean, sx = 1, sy = 1, rot = 0;
+          var wp = p.walkPhase, br = Math.sin(t * (2.6 - K.weak * 0.9));
+          var mk = K.move;
+          bob = (br * 1.8) * (1 - mk) + (Math.abs(Math.sin(wp)) * 3.4) * mk;
+          sway = (Math.sin(t*1.3) * 1.2) * (1 - mk) + (Math.sin(wp) * 1.9) * mk;
+          sy = 1 + (br * 0.024) * (1 - mk) + (Math.sin(wp*2) * 0.022) * mk;
+          sx = 1 - (br * 0.012) * (1 - mk) - (Math.sin(wp*2) * 0.016) * mk;
+          lean = (2.5 + Math.sin(t*1.3) * 1.6) * (1 - mk) +
+            (5 + Math.sin(wp) * 2.2) * mk;
+          rot = (Math.sin(t*1.3) * 0.011) * (1 - mk) +
+            (Math.sin(wp) * 0.032) * mk;
           var dx = sway * p.face, dy = -bob;
           var kind = p.atkKind || '';
           var isSlash = kind==='slash' || kind==='slashHeavy' ||
@@ -13312,10 +13716,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             rot += pulse * 0.11 * (p.atkSide || 1);
             dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 8;
           }
-          lean += (p.dashTime>0 ? 16 : 0) + (p.lungeT>0 ? 13 : 0) +
-            (p.hurtT>0 ? -9 : 0);
-          rot += (p.turnT || 0) * 0.06;
-          if (p.berserk>0){ lean += Math.sin(t*13)*2; rot += Math.sin(t*11)*0.016; }
+          lean += 16 * K.dash + 13 * K.lunge - 9 * K.hurt +
+            6.5 * K.weak * (1 - mk * 0.55);      /* weak: hunched slump */
+          rot += (p.turnT || 0) * 0.06 + K.weak * 0.02 * (1 - mk);
+          sx += 0.045 * K.dash + 0.035 * K.lunge + 0.02 * K.hurt +
+            0.016 * K.weak;
+          sy += -0.032 * K.dash - 0.026 * K.lunge - 0.02 * K.hurt -
+            0.038 * K.weak + 0.02 * K.berserk;
+          /* hurt shove travels away from the hit source, then settles */
+          dx -= Math.cos(p.hurtAng || 0) * 6.5 * K.hurt;
+          dy -= Math.sin(p.hurtAng || 0) * 3.2 * K.hurt;
+          dy += 2.2 * K.weak;                    /* weak sinks lower */
+          if (K.berserk > 0.01){
+            lean += Math.sin(t*13) * 2 * K.berserk;
+            rot += Math.sin(t*11) * 0.016 * K.berserk;
+          }
           /* frame = 8-direction facing: attack direction wins while
              attacking, then movement; idle keeps the last facing */
           if (atkP > 0 && kind) p.dirAng = p.atkDir;
@@ -13325,14 +13740,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           if (p.dirAng == null) p.dirAng = Math.PI/2;
           var frame = dirIndex(p.dirAng);
           _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng,
-            atkP:atkP, q:q, pulse:pulse,
+            atkP:atkP, q:q, pulse:pulse, hh:K.hh,
+            moveK:K.move, dashK:K.dash, lungeK:K.lunge, hurtK:K.hurt,
+            weakK:K.weak, berserkK:K.berserk,
             phase:null,
             opts:{ face:1, lean:lean * Math.cos(p.dirAng), rot:rot, sx:sx, sy:sy } };
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
           dirAng:_poseCore.dirAng, atkP:_poseCore.atkP, q:_poseCore.q,
-          pulse:_poseCore.pulse };
+          pulse:_poseCore.pulse, hh:_poseCore.hh,
+          moveK:_poseCore.moveK, dashK:_poseCore.dashK,
+          lungeK:_poseCore.lungeK, hurtK:_poseCore.hurtK,
+          weakK:_poseCore.weakK, berserkK:_poseCore.berserkK };
       }
       function drawHeroImage(x, feetY, height, alpha, tint, main){
         var ps = heroPose(x, feetY, height);
@@ -13847,7 +14267,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           pxEllipse(ctx, p.x, p.y + 3, 16, 7, '#fcee0a', 4, 0.7, 12);
         }
         if (heroArtReady()){
-          var hh = p.berserk > 0 ? 64 : (p.weak > 0 ? 50 : 56);
+          var hh = heroPose(p.x, p.y + 4, 56).hh;
           /* hair / coat-tail drag: two fading silhouettes trailing the
              move direction while running, dashing or mid-attack */
           if (perf.level>=1 && crowdLoad()<2 && p.lungeT<=0 && (p.moving || p.dashTime>0 || p.atkAnim>0)){
@@ -13878,10 +14298,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          aura ghosts so nothing doubles up. */
       function drawHeroTop() {
         if (G.state === 'over') return;
-        var sHero = p.berserk > 0 ? 1.12 : (p.weak > 0 ? 0.94 : 1.0);
+        var sHero = (p._poseK ? p._poseK.hh : 56) / 56;
         drawHeroMarker(1, 1.02);
         if (heroArtReady()){
-          var hh2 = p.berserk > 0 ? 64 : (p.weak > 0 ? 50 : 56);
+          var hh2 = heroPose(p.x, p.y + 4, 56).hh;
           /* held weapon: the SD body is weaponless, this single layer is
              pinned to the hand anchor of the current 8-direction frame,
              rides the walk bob, sweeps with the slash arc / aims with
@@ -13895,19 +14315,117 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           var attacking = atkP2 > 0 && (isSlash2 || p.atkKind === 'gun');
           var behind = !attacking && (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
           function drawHeldWeapon(){
-            var gp = gripPoint(p.cls.id, ps2.frame, ps2.hx, ps2.feetY, hh2);
-            var gx2 = gp.x, gy2 = gp.y;
-            if (p.moving && !attacking) gy2 += Math.sin(p.walkPhase * 2) * 1.4;
-            var len2 = weaponLen(p.cls.id, styleId, hh2);
-            var idleAng = DIR_ANG[ps2.frame] + (p.cls.id === 'samurai' ? 0.58 : 0.10);
-            if (p.moving && !attacking) idleAng += Math.sin(p.walkPhase) * 0.07;
-            var ang2 = idleAng;
             /* animation helpers: every weapon motion is eased, the hand
                travels with the weapon, and recovery blends back into the
                idle pose instead of snapping to it */
             function sstep(a, b, x){
               var u = clamp((x - a) / (b - a), 0, 1);
               return u * u * (3 - 2 * u);
+            }
+            var gp = gripPoint(p.cls.id, ps2.frame, ps2.hx, ps2.feetY, hh2);
+            /* grip rides the SAME lean shear + hip rotation drawSheet
+               applies to the body, so the hand never drifts off the
+               sprite hand mid-dash / mid-swing / while hurt */
+            var glx = gp.x - ps2.hx, gly = gp.y - ps2.feetY;
+            glx -= ps2.opts.lean / Math.max(1, hh2) * gly;
+            var gHip = -hh2 * 0.42;
+            var gCr = Math.cos(ps2.opts.rot), gSr = Math.sin(ps2.opts.rot);
+            var grx = glx * gCr - (gly - gHip) * gSr;
+            var gry = glx * gSr + (gly - gHip) * gCr + gHip;
+            /* smooth the grip offset across 8-direction frame swaps
+               (measured hand anchors jump up to 8px between frames) */
+            var gSm = p._gripSm;
+            if (!gSm || t < gSm.t - 0.001)
+              gSm = p._gripSm = { x:grx, y:gry, t:t };
+            var gdt = clamp(t - gSm.t, 0, 0.05); gSm.t = t;
+            var gRate = attacking ? 42 : 17;
+            var gK = 1 - Math.exp(-gRate * gdt);
+            gSm.x += (grx - gSm.x) * gK;
+            gSm.y += (gry - gSm.y) * gK;
+            var gx2 = ps2.hx + gSm.x, gy2 = ps2.feetY + gSm.y;
+            var len2 = weaponLen(p.cls.id, styleId, hh2);
+            /* RESTING CARRY (v0.1.10): out of combat the weapon hangs
+               from the hand under gravity instead of pointing out at
+               facing height — blade tip down beside the leg, guns in
+               low-ready with the muzzle dropped. Carry direction =
+               facing pulled toward straight down (katana hangs
+               steepest, shotgun heaviest, SMG lightest), so every
+               facing reads as held, never floating beside the body.
+               Attack recovery already blends back to idleAng, so the
+               weapon settles into the carry instead of snapping. */
+            var faceAng = DIR_ANG[ps2.frame];
+            var carryF = p.cls.id === 'samurai' ? 0.38
+              : p.cls.id === 'merc' ? 0.62 : 0.68;
+            var carryD = p.cls.id === 'samurai' ? 1.0
+              : p.cls.id === 'merc' ? 0.88 : 0.80;
+            var idleAng = Math.atan2(
+              Math.sin(faceAng) * carryF + carryD,
+              Math.cos(faceAng) * carryF);
+            /* state carry: weak droops toward the ground, hurt flinches
+               the weapon up, dash/lunge trail it behind the motion */
+            if (ps2.weakK > 0.01)
+              idleAng += ((Math.PI / 2 - idleAng + Math.PI * 3) %
+                (Math.PI * 2) - Math.PI) * 0.42 * ps2.weakK;
+            idleAng -= 0.24 * (ps2.hurtK || 0);
+            var trailK = Math.max(ps2.dashK || 0, ps2.lungeK || 0);
+            if (trailK > 0.01 && !attacking){
+              var trailAng = Math.atan2(
+                -(p.dashTime > 0 ? p.dashDy : p.lungeDy || 0),
+                -(p.dashTime > 0 ? p.dashDx : p.lungeDx || 1));
+              idleAng += ((trailAng - idleAng + Math.PI * 3) %
+                (Math.PI * 2) - Math.PI) * 0.38 * trailK;
+            }
+            /* restBlend: 1 at rest, 0 mid-attack, easing back in over
+               the recovery tail so grip/breathing never pop */
+            var restBlend = attacking ? sstep(0.72, 1, q2) : 1;
+            if (restBlend > 0){
+              /* grip pulled in against the hip/hand and dropped a
+                 touch — the weapon overlaps the body it hangs from */
+              gx2 += (ps2.hx - gx2) * 0.16 * restBlend;
+              gy2 += hh2 * 0.018 * restBlend +
+                (2.4 * (ps2.weakK || 0) + 1.8 * (ps2.hurtK || 0)) * restBlend;
+              if (p.moving){
+                /* pendulum: weapon swings against the stride and
+                   bobs with the step, lagging the body like weight */
+                idleAng += Math.sin(p.walkPhase) * 0.10 * restBlend;
+                gx2 += Math.sin(p.walkPhase) * 1.1 * restBlend;
+                gy2 += Math.abs(Math.sin(p.walkPhase)) * 1.3 * restBlend;
+              } else {
+                /* breathing: grip rises/falls with the chest (same
+                   clock as heroPose), tip sways a degree or two */
+                gy2 += Math.sin(t * 2.6) * 0.8 * restBlend;
+                idleAng += Math.sin(t * 1.3) * 0.028 * restBlend;
+              }
+            }
+            var ang2 = idleAng;
+            /* fist wrapped over the grip, drawn AFTER the weapon so
+               the fingers visibly close around the handle — this is
+               what sells "held" at combat size. Skin tone matches
+               the sprite hands; grooves run across the grip axis. */
+            function drawGripHand(hx3, hy3, hang, halpha, hScale){
+              if (halpha <= 0.02) return;
+              var skin = p.cls.id === 'merc' ? '#eec39e' : '#f4cfa8';
+              var rx = hh2 * 0.078 * (hScale || 1),
+                  ry = hh2 * 0.062 * (hScale || 1);
+              ctx.save();
+              ctx.globalAlpha = halpha;
+              ctx.translate(hx3, hy3); ctx.rotate(hang);
+              ctx.fillStyle = '#05070a';
+              ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.3, ry + 1.3, 0, 0, 6.2832); ctx.fill();
+              ctx.fillStyle = skin;
+              ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill();
+              /* thumb bump on the near side */
+              ctx.beginPath();
+              ctx.ellipse(-rx * 0.55, -ry * 0.75, rx * 0.52, ry * 0.5, -0.5, 0, 6.2832);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(90,50,30,.75)'; ctx.lineWidth = 1;
+              for (var fi3 = -1; fi3 <= 1; fi3++){
+                ctx.beginPath();
+                ctx.moveTo(fi3 * rx * 0.52, -ry * 0.82);
+                ctx.lineTo(fi3 * rx * 0.52, ry * 0.82);
+                ctx.stroke();
+              }
+              ctx.restore();
             }
             function easeOut(u){ u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); }
             function wrapAng(a){
@@ -13979,8 +14497,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               if (styleId === 'dual'){
                 /* off-hand blade trails the main cut by a beat, mirrored,
                    and also settles back into its idle angle */
-                var idleL = DIR_ANG[ps2.frame] - 0.58 + Math.PI * 0.12;
-                var angL = idleL, gxL = ps2.hx - (gp.x - ps2.hx), gyL = gy2 + 1;
+                var idleL = Math.PI - idleAng; /* mirrored hanging carry */
+                var angL = idleL, gxL = ps2.hx - (gx2 - ps2.hx), gyL = gy2 + 1;
                 if (attacking && isSlash2){
                   var snapQL = 0.35;
                   var idleUL = side * wrapAng((p.atkDir || 0) - idleL);
@@ -13991,7 +14509,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                   gxL += Math.cos(p.atkDir || 0) * hh2 * 0.10 * extL;
                   gyL += Math.sin(p.atkDir || 0) * hh2 * 0.06 * extL;
                 }
-                drawWeaponArt(ctx, p.cls.id, styleId, gxL, gyL, len2, angL, t);
+                drawWeaponArt(ctx, p.cls.id, styleId, gxL, gyL, len2, angL, t, 1, restBlend);
+                drawGripHand(gxL - Math.cos(angL) * len2 * 0.05,
+                  gyL - Math.sin(angL) * len2 * 0.05, angL, 1);
               }
             } else if (attacking && p.atkKind === 'gun'){
               /* gun sync: hand + weapon kick back together along the aim
@@ -14024,7 +14544,54 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                 gy2 -= Math.sin(aim) * bolt * hh2 * 0.035;
               }
             }
-            drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t);
+            /* iaido at rest: blade lives in the sheath — drawing both
+               was a second floating weapon. It fades out through the
+               resheath as the sheath fades in. */
+            var bladeAlpha = 1;
+            if (p.cls.id === 'samurai' && styleId === 'iai')
+              bladeAlpha = attacking ? 1 - sstep(0.7, 0.95, q2) : 0;
+            /* weapon angle never teleports: carry turns ease between
+               facings, attack entry blends in from the carry angle
+               over the first beat, then the swing owns it outright */
+            var wSm = p._wAngSm;
+            if (!wSm || t < wSm.t - 0.001)
+              wSm = p._wAngSm = { a:ang2, t:t };
+            var wdt = clamp(t - wSm.t, 0, 0.05); wSm.t = t;
+            if (attacking && q2 > 0.1) wSm.a = ang2;
+            else {
+              var wRate = attacking ? 30 : 11;
+              wSm.a = angLerp(wSm.a, ang2, 1 - Math.exp(-wRate * wdt));
+            }
+            ang2 = wSm.a;
+            if (bladeAlpha > 0.02){
+              drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
+                bladeAlpha, restBlend);
+              /* fist sits on the handle: just behind the tsuba for the
+                 katana, dropped onto the pistol grip for guns */
+              var fistOff = p.cls.id === 'samurai' ? -len2 * 0.055 : 0;
+              var fistDrop = p.cls.id === 'samurai' ? 0 : len2 * 0.055;
+              drawGripHand(
+                gx2 + Math.cos(ang2) * fistOff - Math.sin(ang2) * fistDrop,
+                gy2 + Math.sin(ang2) * fistOff + Math.cos(ang2) * fistDrop,
+                ang2, bladeAlpha);
+              if (p.cls.id === 'samurai'){
+                /* second hand stacked behind the first on the tsuka,
+                   firm through the cut, loose at rest */
+                drawGripHand(
+                  gx2 + Math.cos(ang2) * (fistOff - len2 * 0.1),
+                  gy2 + Math.sin(ang2) * (fistOff - len2 * 0.1),
+                  ang2, bladeAlpha * (attacking ? 0.95 : 0.4), 0.88);
+              } else {
+                /* support hand on the fore-end: two-handed carry and
+                   aim, riding recoil/pump with the gun itself */
+                var supOff = len2 * (p.cls.id === 'merc' ? 0.4 : 0.36);
+                var supDrop = len2 * 0.045;
+                drawGripHand(
+                  gx2 + Math.cos(ang2) * supOff - Math.sin(ang2) * supDrop,
+                  gy2 + Math.sin(ang2) * supOff + Math.cos(ang2) * supDrop,
+                  ang2, bladeAlpha * (attacking ? 0.95 : 0.85), 0.9);
+              }
+            }
           }
           if (behind) drawHeldWeapon();
           /* hurt: white impact frame, then red silhouette fading out */
@@ -14052,7 +14619,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
            core, bobbing — red while hurt. Hurt-source chevrons last,
            above everything. */
         var mkCol = p.hurtT > 0.16 ? '#ff1744' : (RING_COL[p.cls.id] || p.cls.color);
-        var mkY = p.y + 4 - (heroArtReady() ? (p.berserk>0?64:56) : 62 * sHero)
+        var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
         ctx.save();
         ctx.translate(p.x, mkY);
