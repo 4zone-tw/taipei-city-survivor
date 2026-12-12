@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.5 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.7 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.5 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.7 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -501,14 +501,15 @@
           <div class="bmArenaTitle" id="bmArenaTitle">霓虹骰局</div>
           <div class="bmDaily">五顆骰 · 德州牌型比大小</div>
         </div>
+        <div class="bmLadder">牌型大小 <b>五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌</b> · 黃框是成牌的骰子</div>
         <div class="bmVersus">
-          <div class="bmSide">
-            <div class="bmSideCap">你<b id="bmPlayerHand">—</b></div>
+          <div class="bmSide" id="bmPlayerSide">
+            <div class="bmSideCap">你<b id="bmPlayerHand">—</b><span class="bmHandDetail" id="bmPlayerDetail"></span></div>
             <div class="bmDice" id="bmPlayerDice"></div>
           </div>
           <div class="bmVs">VS</div>
-          <div class="bmSide">
-            <div class="bmSideCap">妮彩<b id="bmDealerHand">—</b></div>
+          <div class="bmSide dealerSide" id="bmDealerSide">
+            <div class="bmSideCap">妮彩<b id="bmDealerHand">—</b><span class="bmHandDetail" id="bmDealerDetail"></span></div>
             <div class="bmDice" id="bmDealerDice"></div>
           </div>
         </div>
@@ -648,8 +649,15 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.5';
+  var GAME_VERSION = '0.1.7';
   var CHANGELOG = [
+    { version:'CBT v0.1.7', date:'2026-12-12', items:[
+      '黑市骰局開牌更有緊張感：骰子越滾越慢、被妮彩按住蓋牌停頓，再一顆一顆開你的、停一拍、再一顆一顆開妮彩的，最後才判輸贏。',
+      '牌型更容易辨識：骰子自動排序（對子、三條排在一起），成牌的骰子亮黃框抬起、踢腳變暗，每顆骰子角落標數字，牌型下方寫明組成（例如「5對 ＋ 2對 · 踢腳 6」），骰局上方附牌型大小順序，贏的那邊牌型會亮起來。'
+    ]},
+    { version:'CBT v0.1.6', date:'2026-12-12', items:[
+      '修正黑市骰局手機版面：你與妮彩的五顆骰改為上下兩排，骰子不再超出畫面，點數看得更清楚。'
+    ]},
     { version:'CBT v0.1.5', date:'2026-12-12', items:[
       '黑市入口搬上主選單正面：角色／裝備／核心強化／幫派下方就是粉紫全寬的「黑市 · 妮彩」，點下去直接進黑市，不用再找。',
       '修正手機全螢幕時頂部殘留紅框：更新提醒橫幅關閉後完全隱藏，不再在畫面上緣露出一條紅邊。'

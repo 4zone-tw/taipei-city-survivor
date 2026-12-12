@@ -3255,8 +3255,8 @@
   .bmSideCap b{display:block;font-size:15px;letter-spacing:.1em;color:#fff;margin-top:3px;min-height:20px}
   .bmVs{font-family:"DotGothic16",monospace;font-size:19px;color:#ff2e9e;
     text-shadow:0 0 12px rgba(255,46,158,.8)}
-  .bmDice{display:flex;gap:7px;justify-content:center;flex-wrap:nowrap}
-  .bmDie{width:46px;height:46px;flex:0 0 auto;position:relative;
+  .bmDice{display:flex;gap:7px;justify-content:center;flex-wrap:nowrap;width:100%;max-width:262px;margin-inline:auto}
+  .bmDie{flex:1 1 0;min-width:0;aspect-ratio:1;position:relative;
     background:linear-gradient(160deg,#1c0530,#0a0218);
     border:2px solid #ff2e9e;box-shadow:0 0 13px rgba(255,46,158,.55),inset 0 0 12px rgba(178,107,255,.35);
     clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
@@ -3269,6 +3269,63 @@
   .bmResult{margin-top:12px;text-align:center;font-size:15.5px;font-weight:900;letter-spacing:.06em;
     color:#fff;line-height:1.7;min-height:26px}
   .bmResult .win{color:#ff7ac4}.bmResult .lose{color:#b26bff}.bmResult .tie{color:#e9d5ff}
+  /* v0.1.7: suspense reveal + readable hands. Dice are sorted so pairs/
+     triples sit together; dice that form the hand get a yellow frame and
+     lift, kickers dim, and each die carries its numeral in the corner. */
+  .bmLadder{margin-top:7px;text-align:center;font-size:11.5px;font-weight:700;
+    letter-spacing:.08em;color:#9d8fb0;line-height:1.7}
+  .bmLadder b{color:#e9d5ff}
+  .bmHandDetail{display:block;min-height:18px;margin-top:2px;font-size:12px;
+    font-weight:900;letter-spacing:.12em;color:#ffd7ee}
+  .bmSide.dealerSide .bmHandDetail{color:#d3a6ff}
+  .bmSideCap b{font-size:19px}
+  .bmDieNum{position:absolute;right:3px;bottom:1px;font-family:"DotGothic16",monospace;
+    font-style:normal;font-size:11px;line-height:1;color:rgba(255,215,238,.85);
+    text-shadow:0 0 6px rgba(255,46,158,.9)}
+  .bmDie.dealer .bmDieNum{color:rgba(227,205,255,.9);text-shadow:0 0 6px rgba(178,107,255,.9)}
+  .bmDie.matched{border-color:#ffe600;transform:translateY(-4px);
+    box-shadow:0 0 18px rgba(255,230,0,.75),0 5px 0 rgba(0,0,0,.55),inset 0 0 14px rgba(255,230,0,.28)}
+  .bmDie.matched i{background:#fff7ae;box-shadow:0 0 9px #ffe600}
+  .bmDie.matched .bmDieNum{color:#ffe600}
+  .bmDie.kicker{opacity:.42;filter:saturate(.35)}
+  .bmDie.covered{background:repeating-linear-gradient(45deg,#17042a 0 7px,#0a0218 7px 14px);
+    border-color:rgba(255,122,196,.75)}
+  .bmDie.covered.dealer{border-color:rgba(211,166,255,.75)}
+  .bmDie.covered::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;
+    font-family:"DotGothic16",monospace;font-size:22px;color:#ff7ac4;
+    text-shadow:0 0 12px rgba(255,46,158,.95)}
+  .bmDie.covered.dealer::after{color:#d3a6ff;text-shadow:0 0 12px rgba(178,107,255,.95)}
+  .bmDie.reveal{animation:bmReveal .3s ease-out}
+  @keyframes bmReveal{0%{transform:scale(1.45) rotate(-7deg);filter:brightness(2.2)}
+    60%{transform:scale(.94) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+  .bmDie.matched.reveal{animation:bmRevealMatched .34s ease-out}
+  @keyframes bmRevealMatched{0%{transform:translateY(-4px) scale(1.45) rotate(-7deg);filter:brightness(2.2)}
+    60%{transform:translateY(-4px) scale(.94) rotate(2deg)}
+    100%{transform:translateY(-4px) scale(1) rotate(0)}}
+  .bmArena.suspense{border-color:#ff2e9e;animation:bmSuspense 0.62s ease-in-out infinite alternate}
+  @keyframes bmSuspense{from{box-shadow:6px 6px 0 rgba(0,0,0,.65),inset 0 0 0 rgba(255,46,158,0)}
+    to{box-shadow:6px 6px 0 rgba(0,0,0,.65),0 0 34px rgba(255,46,158,.55),inset 0 0 42px rgba(255,46,158,.20)}}
+  .bmArena.suspense .bmVs{animation:bmVsPulse .62s ease-in-out infinite alternate}
+  @keyframes bmVsPulse{from{transform:scale(1);opacity:.75}to{transform:scale(1.35);opacity:1}}
+  .bmArena.suspense .bmDie.covered{animation:bmCoveredPulse .62s ease-in-out infinite alternate}
+  @keyframes bmCoveredPulse{from{filter:brightness(.8)}to{filter:brightness(1.45)}}
+  .bmResult.suspenseText{color:#ffd7ee;letter-spacing:.18em;
+    animation:bmSuspenseText .62s ease-in-out infinite alternate}
+  @keyframes bmSuspenseText{from{opacity:.62}to{opacity:1}}
+  .bmSide.winner .bmSideCap b{display:inline-block;background:#ff2e9e;color:#14030d;
+    padding:2px 14px;box-shadow:0 0 18px rgba(255,46,158,.8)}
+  .bmSide.dealerSide.winner .bmSideCap b{background:#b26bff;
+    box-shadow:0 0 18px rgba(178,107,255,.85)}
+  .bmSide.loser{opacity:.72}
+  @media (max-width:640px){
+    .bmSideCap b{font-size:18px}
+    .bmHandDetail{display:inline-block;margin:0 0 0 10px;min-height:0}
+    .bmSide.winner .bmSideCap b{padding:1px 10px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .bmDie.reveal,.bmDie.matched.reveal,.bmArena.suspense,.bmArena.suspense .bmVs,
+    .bmArena.suspense .bmDie.covered,.bmResult.suspenseText{animation:none}
+  }
   .bmGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:14px}
   .bmCard{border:2px solid var(--rc,rgba(255,46,158,.5));position:relative;
     background:linear-gradient(165deg,rgba(20,5,26,.97),rgba(5,3,12,.97));
@@ -3308,11 +3365,14 @@
     .bmHero{gap:12px;padding:12px}
     .bmPortrait{width:118px;height:118px}
     .bmName{font-size:23px}
-    .bmDie{width:38px;height:38px}
     .bmDie i{width:7px;height:7px}
-    .bmDice{gap:5px}
-    .bmVersus{gap:6px}
-    .bmVs{font-size:15px}
+    .bmDice{gap:6px;max-width:288px}
+    .bmVersus{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
+    .bmSideCap{margin-bottom:6px}
+    .bmSideCap b{display:inline;margin:0 0 0 10px}
+    .bmVs{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.2}
+    .bmVs::before,.bmVs::after{content:"";flex:1;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(255,46,158,.65),transparent)}
   }
-  @media (max-width:380px){.bmDie{width:33px;height:33px}.bmPortrait{width:100px;height:100px}}
+  @media (max-width:380px){.bmPortrait{width:100px;height:100px}}
   @media (prefers-reduced-motion: reduce){.bmDie.rolling{animation:none}}
