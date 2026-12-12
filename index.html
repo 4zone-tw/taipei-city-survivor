@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.4 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.5 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.4 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.5 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -721,8 +721,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.4';
+  var GAME_VERSION = '0.2.5';
   var CHANGELOG = [
+    { version:'CBT v0.2.5', date:'2026-12-13', items:[
+      '傳說掉率查修：新角色打塔第一場就掉兩件金傳說、幸運還沒點——查完不是運氣好，是機率表三處疊太鬆。Boss 以前固定 35% 直接保底傳說、塔結算通關獎勵第1樓又 20% 保底傳說（每樓 +4%、上限 60%）、一般掉落的傳說權重在街頭 Lv.10 還有 3.85%/件，三者疊起來塔1樓首通平均一場掉 0.87 件傳說、雙傳說機率約 21%，等於每五場就有一場雙金，傳說根本不傳說。',
+      '現在收緊：Boss 直接傳說改 4% 起、隨關卡加成（塔1樓約 5.5%、噩夢約 9%、塔越深越高）；塔結算傳說第1樓 20% → 3%，每樓 +1%、上限 18%（困難結算 12% → 4%、噩夢 35% → 10%）；一般掉落傳說權重砍到約四分之一（街頭 Lv.10 每件 3.85% → 0.91%，幸運核心點滿也只到 1.27%，MF 是相對加成、不是狂出）；菁英掉裝率加 85% 上限，掉裝詞綴疊再高也不會每隻都掉；傳說保底 40 件 → 60 件。收緊後塔1樓首通平均約 0.16 件傳說、雙傳說機率約 1%，掉金重新變成事件。首通里程碑獎勵不動：塔第5樓起首通、噩夢首通照舊保證一件傳說——那是攻下來的獎勵，不是掉率。'
+    ]},
     { version:'CBT v0.2.4', date:'2026-12-13', items:[
       '核心強化養成拉長：以前全部核心升滿只要 P幣 2,775＋核心碎片 130，打通第一關一局就帶回約 20 碎片，六、七局就全滿，局外養成一下就到頭。現在屬性核心（火力／不死／疾風／弱點／充能）上限從 Lv.5 拉到 Lv.10，職業與神經核心（刀氣／黑牆／堡壘／緩時／狂化）從 Lv.3 拉到 Lv.5，核心總等級 40 → 108（連同下面四顆新核心），核心頁上方直接看得到進度。',
       '前段不設牆、後段才是長路：每個節點第一級照舊免碎片，第一局就能開始點；越往後碎片費用越陡（屬性核心最後一級要 96 碎片），全滿總價變成 P幣 23,685＋核心碎片 2,819，大約是五十局的長期目標。超過舊上限的叫「深層強化」：每級效果是基礎級的一半（火力深層每級 +1.5%，全滿 +22.5%），戰力不會因為拉長就膨脹到打壞關卡平衡；深層還綁街頭等級門檻——屬性 Lv.6 要街頭 Lv.10、Lv.10 要街頭 Lv.20，職業／神經 Lv.4 要街頭 Lv.12、Lv.5 要街頭 Lv.16，卡片上會寫明差多少。黑牆核心升滿 Lv.5 另有獎勵：電擊連鎖從 +1 跳變 +2 跳。',
