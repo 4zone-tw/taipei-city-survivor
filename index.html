@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.15 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.16 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,7 +226,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.15 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.16 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -510,6 +510,28 @@
           </div>
         </div>
       </div>
+      <div class="slotMachine" id="slotMachine" aria-label="妮彩拉霸">
+        <div class="slotBulbs" id="slotBulbs" aria-hidden="true"></div>
+        <div class="slotHead">
+          <div class="slotTitle">妮彩拉霸<span>NICAI SLOTS</span></div>
+          <div class="slotNet">本次淨輸贏 <b id="slotNet">0</b> P幣</div>
+        </div>
+        <div class="slotReels" id="slotReels" role="img" aria-label="拉霸轉輪：7、7、7"></div>
+        <div class="slotPay" aria-label="拉霸賠率表">
+          <span class="slotPay777">777 <b>×100</b></span>
+          <span>三同 <b>×20</b></span>
+          <span>兩同 <b>×2</b></span>
+          <span>單7 <b>×1</b></span>
+        </div>
+        <div class="slotControls">
+          <div class="slotBets" id="slotBets" role="group" aria-label="押注金額">
+            <span class="slotBetsCap">押注</span>
+          </div>
+          <button class="slotSpinBtn" id="slotSpinBtn" type="button">SPIN</button>
+        </div>
+        <div class="slotResult" id="slotResult" role="status">「純賭P幣。777一百倍——敢不敢拉？」</div>
+        <div class="slotNote">倍率含押注：兩同拿回 2 倍、單7（只有一個 7 且不成對）退回押注。押多少、贏多少，買定離手。</div>
+      </div>
       <div class="equipMsg" id="bmMsg" role="status"></div>
       <div class="bmArena" id="bmArena" hidden>
         <div class="bmArenaHead">
@@ -672,8 +694,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.15';
+  var GAME_VERSION = '0.1.16';
   var CHANGELOG = [
+    { version:'CBT v0.1.16', date:'2026-12-13', items:[
+      '黑市新增「妮彩拉霸」：純賭P幣的三轉輪拉霸機就在妮彩旁邊，押注 5／10／25／50／100 P幣，按 SPIN 拉下——777 一百倍、三同二十倍、兩同兩倍、單7退回押注（倍率含押注）。轉輪一顆一顆停，前兩顆成對或雙7時最後一顆會多吊你一下；中獎的符號亮黃框，777 整台機器跟著發光。旁邊即時顯示本次淨輸贏，贏的P幣直接入帳。'
+    ]},
     { version:'CBT v0.1.15', date:'2026-12-13', items:[
       '檔案頁新增「成就」區：以前只有頭貼、背景、邊框與稱號，拿到什麼成就看不到。現在檔案頁最上方就有成就列表（共 23 個），已達成的排在前面並標★，未達成的顯示進度條與完成後拿到的獎勵（稱號／頭貼／邊框／背景）；上方同時顯示出戰局數、累積擊殺、菁英/Boss、通關、暴走與神經緩時次數。像「暴走紅眼」要暴走 20 次、「碎骨型」要擊敗菁英與 Boss 30 名，都能在成就區直接查到自己差多少。'
     ]},

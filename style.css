@@ -3411,6 +3411,93 @@
   @media (max-width:380px){.bmPortrait{width:100px;height:100px}}
   @media (prefers-reduced-motion: reduce){.bmDie.rolling{animation:none}}
 
+  /* ===== v0.1.16 BLACK MARKET SLOT (妮彩拉霸) =====
+     Pure P幣 wager machine in Nicai's pink/purple cabinet. Paytable is
+     shown on the machine; the reel weights behind it are not. */
+  .slotMachine{margin-top:14px;border:2px solid #ff2e9e;position:relative;
+    background:linear-gradient(170deg,rgba(44,4,36,.98),rgba(10,2,20,.98) 55%,rgba(26,2,40,.98));
+    padding:16px 16px 14px;box-shadow:6px 6px 0 rgba(0,0,0,.65),0 0 26px rgba(255,46,158,.28),inset 0 0 34px rgba(255,46,158,.10)}
+  .slotMachine.jackpot{animation:slotJackpot .5s ease-in-out infinite alternate}
+  @keyframes slotJackpot{from{box-shadow:6px 6px 0 rgba(0,0,0,.65),0 0 18px rgba(252,238,10,.5),inset 0 0 24px rgba(252,238,10,.14)}
+    to{box-shadow:6px 6px 0 rgba(0,0,0,.65),0 0 52px rgba(252,238,10,.95),inset 0 0 54px rgba(252,238,10,.30)}}
+  .slotMachine.suspense{border-color:#ffe600}
+  .slotBulbs{display:flex;justify-content:space-between;padding:0 4px;margin-bottom:8px}
+  .slotBulbs i{width:9px;height:9px;border-radius:50%;background:#3a1030;
+    box-shadow:inset 0 0 3px rgba(0,0,0,.8)}
+  .slotBulbs i.on{background:#ffe600;box-shadow:0 0 10px #ffe600,0 0 18px rgba(255,230,0,.7)}
+  .slotBulbs i.on.pink{background:#ff2e9e;box-shadow:0 0 10px #ff2e9e,0 0 18px rgba(255,46,158,.7)}
+  .slotHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .slotTitle{font-size:clamp(22px,4.6vw,30px);font-weight:900;letter-spacing:.24em;color:#fff;
+    text-shadow:0 0 16px rgba(255,46,158,.9),3px 3px 0 rgba(90,6,52,.9)}
+  .slotTitle span{font-family:"Share Tech Mono",monospace;font-size:11px;letter-spacing:.34em;
+    color:#ff7ac4;margin-left:10px;text-shadow:0 0 10px rgba(255,46,158,.8)}
+  .slotNet{font-size:12px;font-weight:900;letter-spacing:.12em;color:#9d8fb0}
+  .slotNet b{font-family:"DotGothic16",monospace;font-size:15px;color:#e9d5ff}
+  .slotNet b.plus{color:#9dff2e}.slotNet b.minus{color:#ff7ac4}
+  .slotReels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;position:relative}
+  .slotReels::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(255,230,0,.55),transparent);pointer-events:none}
+  .slotReel{height:118px;display:grid;place-items:center;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,#05010c,#16042a 22%,#22063e 50%,#16042a 78%,#05010c);
+    border:2px solid rgba(255,122,196,.75);
+    box-shadow:inset 0 14px 18px rgba(0,0,0,.85),inset 0 -14px 18px rgba(0,0,0,.85),3px 3px 0 rgba(0,0,0,.6)}
+  .slotReel .slotSym{font-family:"DotGothic16","Noto Sans TC",sans-serif;font-size:64px;line-height:1;
+    color:var(--sc,#fff);text-shadow:0 0 18px var(--sc,#fff),0 0 42px var(--sc,#fff)}
+  .slotReel.spinning .slotSym{filter:blur(2.5px) brightness(1.25);animation:slotBlur .09s infinite}
+  @keyframes slotBlur{0%{transform:translateY(-7px)}50%{transform:translateY(7px)}100%{transform:translateY(-7px)}}
+  .slotReel.stopped .slotSym{animation:slotStop .28s ease-out}
+  @keyframes slotStop{0%{transform:translateY(-16px) scale(1.18);filter:brightness(2)}
+    60%{transform:translateY(3px) scale(.96)}100%{transform:none;filter:none}}
+  .slotReel.win{border-color:#ffe600;background:linear-gradient(180deg,#171204,#2e2404 50%,#171204);
+    box-shadow:inset 0 0 26px rgba(255,230,0,.35),0 0 20px rgba(255,230,0,.65),3px 3px 0 rgba(0,0,0,.6)}
+  .slotReel.win .slotSym{animation:slotWinPulse .45s ease-in-out infinite alternate}
+  @keyframes slotWinPulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+  .slotReel.dim{opacity:.55}
+  .slotPay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+  .slotPay span{border:2px solid rgba(178,107,255,.6);background:rgba(10,2,18,.72);padding:6px 8px;
+    font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#e9d5ff;text-align:center;min-width:0}
+  .slotPay b{font-family:"DotGothic16",monospace;font-size:16px;color:#ffe600;white-space:nowrap}
+  .slotPay .slotPay777{border-color:#ffe600;color:#fff;box-shadow:0 0 14px rgba(255,230,0,.4),inset 0 0 12px rgba(255,230,0,.16)}
+  .slotControls{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
+  .slotBets{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .slotBetsCap{font-size:11.5px;font-weight:900;letter-spacing:.22em;color:#9d8fb0}
+  .slotBetBtn{font:inherit;font-weight:900;cursor:pointer;min-width:52px;min-height:46px;padding:8px 10px;
+    color:#ffd7ee;background:rgba(255,46,158,.12);border:2px solid rgba(255,46,158,.7);
+    box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+  .slotBetBtn b{font-family:"DotGothic16",monospace;font-size:16px;display:block;line-height:1.15}
+  .slotBetBtn small{font-size:10px;letter-spacing:.14em;color:#ff9fd2}
+  .slotBetBtn.on{background:#ff2e9e;color:#14030d;border-color:#ffd7ee;box-shadow:0 0 16px rgba(255,46,158,.75),3px 3px 0 rgba(0,0,0,.6)}
+  .slotBetBtn.on small{color:#4d0a30}
+  .slotBetBtn:disabled{opacity:.42;cursor:not-allowed}
+  .slotSpinBtn{flex:1 1 180px;font:inherit;font-weight:900;letter-spacing:.3em;cursor:pointer;
+    font-size:clamp(19px,3.6vw,24px);min-height:56px;padding:12px 18px 12px 24px;color:#14030d;
+    background:linear-gradient(180deg,#ff8ac6,#ff2e9e 55%,#d1157c);border:2px solid #ffd7ee;
+    box-shadow:0 0 24px rgba(255,46,158,.55),5px 5px 0 rgba(0,0,0,.7);
+    transition:transform .1s,box-shadow .1s,filter .1s}
+  .slotSpinBtn:hover:not(:disabled){filter:brightness(1.1)}
+  .slotSpinBtn:active:not(:disabled){transform:translate(2px,2px);box-shadow:0 0 24px rgba(255,46,158,.55),2px 2px 0 rgba(0,0,0,.7)}
+  .slotSpinBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .slotResult{margin-top:11px;text-align:center;font-size:15.5px;font-weight:900;letter-spacing:.06em;
+    color:#e9d5ff;line-height:1.7;min-height:27px}
+  .slotResult .win{color:#ffe600;text-shadow:0 0 14px rgba(255,230,0,.75)}
+  .slotResult .back{color:#9dff2e}
+  .slotResult .lose{color:#9d8fb0}
+  .slotNote{margin-top:3px;text-align:center;font-size:11.5px;color:#9d8fb0;letter-spacing:.06em;line-height:1.7}
+  @media (max-width:640px){
+    .slotMachine{padding:13px 12px 12px}
+    .slotReel{height:96px}
+    .slotReel .slotSym{font-size:52px}
+    .slotPay{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .slotBetBtn{min-width:48px;flex:1}
+    .slotBets{width:100%}
+    .slotBetsCap{width:100%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slotMachine.jackpot,.slotReel.spinning .slotSym,.slotReel.stopped .slotSym,
+    .slotReel.win .slotSym{animation:none}
+    .slotReel.spinning .slotSym{filter:none}
+  }
+
   /* ===== v0.1.9 NAVIGATION: one obvious way back =====
      Every non-home screen gets the same solid-yellow back/home button,
      fixed at the top-left and always visible, even after scrolling a
