@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.11 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.12 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.11 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.12 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -656,8 +656,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.11';
+  var GAME_VERSION = '0.1.12';
   var CHANGELOG = [
+    { version:'CBT v0.1.12', date:'2026-12-13', items:[
+      '主畫面全新等待 BGM，跟選技能完全不同：整首重寫——66 BPM、A 大調黎明感，沒有鼓組、沒有貝斯、沒有電鋼琴和弦、沒有主旋律 hook，只有緩慢的低頻 drone、柔和的和弦 swell、雨聲底與稀疏的音樂盒鈴聲旋律帶長回音，像天亮前站在雨裡等出發。選技能與暫停維持該關卡的放鬆 groove，兩邊調性、速度、配器全不一樣，一聽就分得出來。',
+      '修音樂切換時機：以前回主畫面要等到小節線才換曲，舊的關卡音樂會在主畫面多拖好幾秒，聽起來就像沒換。現在一進主畫面立刻從第一小節播等待曲、一進關卡立刻播該關 BGM，不再拖。'
+    ]},
     { version:'CBT v0.1.11', date:'2026-12-13', items:[
       '主畫面專屬等待音樂：不再跟選技能共用同一套放鬆編曲——72 BPM 無鼓組，雨聲與黑膠雜訊底、緩慢的 pad swell、每小節一個柔和的電鋼琴和弦，加上帶回音的稀疏撥弦琶音與遠處偶爾飄過的警笛，像凌晨站在超商外等出發。選技能與暫停維持該關卡音樂的放鬆版，兩邊一聽就分得出來。'
     ]},
