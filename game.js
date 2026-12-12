@@ -1012,25 +1012,28 @@
      sounds like one world. Pause / level-up keep the stage track at
      the relaxed arrangement; leaving to the menu returns to menu. */
   var MUSIC_TRACKS = {
-    /* menu = its own WAITING composition (v0.1.11): not the relaxed
-       stage arrangement. 72 BPM, no drum groove at all — rain wash,
-       vinyl crackle, slow pad swell, one soft EP chord per bar and a
-       sparse echoing pluck arpeggio over a descending
-       Fmaj9-Em9-Dm9-Cmaj9 progression. Level-up / pause keep the
-       stage track's relaxed groove, so the two never sound alike.
+    /* menu = a brand-new WAITING composition (v0.1.12), built to share
+       NOTHING with the level-up / pause relaxed groove: different key
+       (A major lydian dawn vs the stage score's D minor), different
+       tempo (66 vs 92), no drums, no distorted bass, no EP stabs, no
+       hook, no saw pad, no vinyl crackle. Only a slow sine drone, a
+       soft triangle chord swell, rain wash and a sparse music-box
+       bell melody (MENU_BELL below) with long echoes — standing in
+       the rain before dawn, waiting to deploy. Level-up / pause keep
+       the stage track's relaxed groove, so the two cannot be confused.
        The current combat score is stage 1; later stages get hotter. */
-    menu:      { bpm:72,  tr:0,  swing:0, layer:'waiting',
+    menu:      { bpm:66,  tr:0,  swing:0, layer:'dawnbell',
       bass:[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
       kick:[], snare:[],
       chords:[
-        { root:29, tones:[53,57,60,64] },  /* Fmaj9 */
-        { root:28, tones:[55,59,62,66] },  /* Em9   */
-        { root:38, tones:[53,57,60,64] },  /* Dm9   */
-        { root:36, tones:[52,55,59,62] },  /* Cmaj9 */
-        { root:29, tones:[53,57,60,64] },  /* Fmaj9 */
-        { root:28, tones:[55,59,62,66] },  /* Em9   */
-        { root:33, tones:[52,55,59,62] },  /* Am9   */
-        { root:40, tones:[52,56,59,62] }   /* E7#5  */
+        { root:33, tones:[57,61,64,68] },  /* Amaj9  */
+        { root:30, tones:[54,57,61,64] },  /* F#m9   */
+        { root:38, tones:[54,57,61,64] },  /* Dmaj9  */
+        { root:28, tones:[56,59,64,66] },  /* Eadd9  */
+        { root:33, tones:[57,61,64,68] },  /* Amaj9  */
+        { root:30, tones:[54,57,61,64] },  /* F#m9   */
+        { root:35, tones:[54,57,62,66] },  /* Bm9    */
+        { root:28, tones:[52,57,59,62] }   /* E7sus4 */
       ] },
     sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
@@ -1163,6 +1166,42 @@
     noiseHit(0.012, 3800 + hash2(seed, 7) * 3200, 0.016, 2400,
       'highpass', t + hash2(seed, 13) * 0.05, audio.musicGain, 0.7);
   }
+  /* ---- main-screen waiting track voices (v0.1.12) ----
+     Deliberately none of the stage score's instruments: no EP stab,
+     no saw pad, no distorted bass, no drums, no hook. A slow sine
+     drone + triangle chord swell under a music-box bell melody. */
+  var MENU_BELL = [ /* one sparse bell phrase per bar, absolute MIDI */
+    { 0:76, 10:73 },        /* E5 . . C#5        */
+    { 6:71 },               /* . . B4            */
+    { 0:74, 10:73 },        /* D5 . . C#5        */
+    { 6:68, 12:71 },        /* . . G#4 . B4      */
+    { 0:76, 10:74 },        /* E5 . . D5         */
+    { 6:73 },               /* . . C#5           */
+    { 0:71, 8:69, 13:66 },  /* B4 . A4 . F#4     */
+    { 6:68 }                /* . . G#4 -> E5 ... */
+  ];
+  function droneTone(freq, t, dur, vol, type){
+    if (!audio.ctx) return;
+    var o = audio.ctx.createOscillator(), g = acquireGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol),
+      t + Math.min(1.4, dur * 0.38)); /* slow swell in, never a stab */
+    g.gain.setValueAtTime(Math.max(0.0002, vol), t + dur * 0.72);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.musicGain);
+    o.onended = function(){ releaseNodes(g, null); };
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function bellNote(midi, t, stepDur, vol){
+    var f = mtof(midi), dur = stepDur * 11;
+    tone(f, dur, 'sine', vol, null, t, audio.leadIn, 0);
+    tone(f * 2, dur * 0.45, 'sine', vol * 0.22, null, t, audio.leadIn, 0);
+    tone(f * 3, dur * 0.22, 'sine', vol * 0.1, null, t, audio.leadIn, 0);
+    /* two quiet echoes trailing into the rain */
+    tone(f, dur * 0.7, 'sine', vol * 0.28, null, t + stepDur * 3, audio.leadIn, 0);
+    tone(f, dur * 0.45, 'sine', vol * 0.12, null, t + stepDur * 6, audio.leadIn, 0);
+  }
   /* the hook: one simple, hummable motif shared by menu and combat —
      D-F-A-G-F-E-D over two bars, answer phrase ends on the leading tone.
      Bars 3/7 displace it by one 16th (rhythm slips, 失序) and a gaudy
@@ -1208,6 +1247,30 @@
     var hookBase = 38 + track.tr;
     var lite = perf.level === 0, mid = perf.level <= 1;
     var barDur = stepDur * 16;
+    if (track.layer === 'dawnbell') {
+      /* MAIN-SCREEN WAITING TRACK (v0.1.12) — handled before every
+         shared layer and returned early, at ANY intensity, so the
+         menu can never fall through into the stage arrangement that
+         level-up / pause use. 66 BPM A-major dawn: sine drone +
+         triangle chord swell, rain wash, sparse music-box bell.
+         No drums, no bass riff, no EP stab, no hook, no saw pad. */
+      if (s16 === 0) {
+        droneTone(mtof(ch.root + 12), t, barDur * 1.08, 0.085, 'sine');
+        droneTone(mtof(ch.root + 19), t, barDur * 1.08, 0.032, 'sine');
+        for (var ci2 = 0; ci2 < ch.tones.length; ci2++)
+          droneTone(mtof(ch.tones[ci2] - 12), t, barDur * 1.08, 0.02, 'triangle');
+        noiseHit(barDur * 1.05, 720, 0.006, 520, 'bandpass', t,
+          audio.musicGain, 0.55);
+        noiseHit(barDur * 1.05, 4300, 0.0024, 3400, 'highpass', t,
+          audio.musicGain, 0.7);
+      }
+      var bell = MENU_BELL[bar][s16];
+      if (bell) bellNote(bell, t, stepDur, 0.13);
+      /* one distant city hum swell per loop, under the bell phrase */
+      if (bar === 4 && s16 === 8)
+        droneTone(mtof(45), t, stepDur * 9, 0.018, 'triangle');
+      return;
+    }
     if (s16 % 2 === 1) t += stepDur * track.swing;
     if (s16 === 0) {
       for (var i = 0; i < ch.tones.length; i++) {
@@ -1215,47 +1278,6 @@
         padTone(f, t, barDur * 1.06, inten === 0 ? 0.034 : 0.022, -7);
         padTone(f, t, barDur * 1.06, inten === 0 ? 0.034 : 0.022, 7);
       }
-    }
-    if (inten === 0 && track.layer === 'waiting') {
-      /* WAITING arrangement (main screen only): no drums, no groove —
-         rain on the awning, a pad swell, one soft EP chord a bar and
-         a sparse pluck arpeggio with dotted echoes, like standing
-         outside a convenience store at 4:20 waiting for the run. */
-      vinylCrackle(t, step);
-      if (s16 === 0) {
-        /* rain wash + sub swell (root + fifth, slow attack via pad) */
-        noiseHit(barDur * 1.05, 900, 0.009, 620, 'bandpass', t,
-          audio.musicGain, 0.6);
-        noiseHit(barDur * 1.05, 3400, 0.004, 2600, 'highpass', t,
-          audio.musicGain, 0.7);
-        padTone(mtof(ch.root + 12), t, barDur * 1.08, 0.05, 0);
-        padTone(mtof(ch.root + 19), t, barDur * 1.08, 0.022, 5);
-        epStab(ch.tones, t, 0.036, stepDur * 11);
-        if (bar % 2 === 0) kick(t, 0.13); /* slow heartbeat, not a groove */
-      }
-      if (s16 === 11 && bar % 2 === 1)
-        epStab(ch.tones, t, 0.02, stepDur * 4.5);
-      /* pluck arpeggio: chord tones an octave up, off the grid,
-         each note echoing twice into the rain */
-      var arpSteps = [4, 9, 14];
-      var ai = arpSteps.indexOf(s16);
-      if (ai >= 0) {
-        var note = ch.tones[(bar + ai * 2) % ch.tones.length] + 12;
-        var f2 = mtof(note);
-        tone(f2, stepDur * 4, 'triangle', 0.05, null, t, audio.leadIn, 0);
-        tone(f2 * 2, stepDur * 1.6, 'sine', 0.016, null, t, audio.leadIn, 0);
-        tone(f2, stepDur * 3, 'triangle', 0.02, null,
-          t + stepDur * 3, audio.leadIn, 0);
-        tone(f2, stepDur * 2, 'triangle', 0.008, null,
-          t + stepDur * 6, audio.leadIn, 0);
-      }
-      /* distant siren drifting past, once per loop */
-      if (bar === 6 && s16 === 8) {
-        tone(620, stepDur * 5, 'sine', 0.011, 840, t, audio.leadIn, 0);
-        tone(840, stepDur * 5, 'sine', 0.009, 590,
-          t + stepDur * 5, audio.leadIn, 0);
-      }
-      return;
     }
     if (inten === 0) {
       vinylCrackle(t, step);
@@ -1332,11 +1354,24 @@
   function musicScheduler() {
     if (!audio.ctx) return;
     var nowT = audio.ctx.currentTime;
+    /* Scene switch is IMMEDIATE (v0.1.12): the old bar-line switch let
+       the previous track keep playing for up to a whole bar after
+       returning to the main screen — at menu tempo that is seconds of
+       the level-up groove on the home screen, i.e. "主畫面音樂還是一樣".
+       Now entering the menu starts the waiting track from bar 1 at
+       once (only notes already queued inside the 0.22s lookahead ring
+       out), and entering a stage starts that stage's track at once.
+       Tracked even while music is off / tab hidden, so unmuting never
+       resumes the wrong scene's track. */
+    var scene = musicScene();
+    if (scene !== audio.scene) {
+      audio.scene = scene;
+      audio.step = 0;
+      if (audio.nextStep < nowT + 0.05) audio.nextStep = nowT + 0.05;
+      document.documentElement.dataset.bgmScene = scene;
+    }
     if (!audio.musicOn || document.hidden) { audio.nextStep = nowT + 0.08; return; }
     var inten = musicIntensity();
-    var scene = musicScene();
-    if (!audio.scene) audio.scene = scene;
-    if (scene !== audio.scene) audio.scenePending = scene;
     /* tempo follows game speed in combat; menus / pause / level-up stay put.
        At 1.5x/2x notes arrive denser, so music gain is compensated down
        (1/sqrt(speed)) to keep loudness flat instead of stacking up. */
@@ -1358,12 +1393,6 @@
     if (audio.nextStep < nowT - 0.25) audio.nextStep = nowT + 0.05;
     var guard = 0;
     while (audio.nextStep < nowT + 0.22 && guard++ < 8) {
-      /* scene switch lands on a bar line, never mid-phrase */
-      if (audio.scenePending && audio.step % 16 === 0){
-        audio.scene = audio.scenePending; audio.scenePending = null;
-        audio.step = 0;
-        track = MUSIC_TRACKS[audio.scene] || MUSIC_TRACKS.menu;
-      }
       scheduleStep(audio.step, audio.nextStep, inten, stepDur, track);
       audio.step = (audio.step + 1) % 256;
       audio.nextStep += stepDur;
