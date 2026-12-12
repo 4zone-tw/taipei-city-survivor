@@ -1112,7 +1112,10 @@
       kick:[0,10,14], snare:[8] },
     endless:   { bpm:142, tr:-4, swing:0.06, layer:'alarm', heat:3,
       bass:[0,0,12,0,0,10,0,0,12,0,0,10,7,5,3,1],
-      kick:[0,6,8,14], snare:[4,12] }
+      kick:[0,6,8,14], snare:[4,12] },
+    tower:     { bpm:146, tr:-5, swing:0.04, layer:'alarm', heat:3,
+      bass:[0,0,0,12,0,0,10,0,0,0,12,0,7,5,3,1],
+      kick:[0,4,8,12], snare:[4,12] }
   };
   function musicScene(){
     /* main screen always gets the waiting track, even if a finished
@@ -5103,6 +5106,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (typeof G !== 'undefined' && G && G.stage){
         t = 1 + stageIndex(G.stage.id) + diffIndex(stageDiffSel(G.stage.id));
         if (!G.stage.time) t = 3 + Math.min(2, Math.floor((G.t||0)/420));
+        if (G.stage.id === 'tower') t = (G.stage.floor || 1) >= 3 ? 5 : 4;
       } else t = 1 + Math.min(2, Math.floor((meta.streetLevel||1)/5));
     } catch(e) {}
     return clamp(t, 1, 5);
@@ -5501,8 +5505,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'BEYOND THE BLACKWALL', name:'黑牆之外', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'亞當・碎骨型', bossSub:'全義體化企業殺手',
-      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 碎骨型登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' }
+      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 碎骨型登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
+    { id:'tower', no:'TAIPEI 101 // DEEP TOWER', name:'黑牆深層塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
+      loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
+      bossName:'亞當・碎骨型 · 101守門型', bossSub:'黑牆深層塔守門人 · 八節塔身的鎮壓規格',
+      desc:'台灣101八節塔身被黑牆吞成深層塔，<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門型通關解鎖上一樓；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
+  /* 黑牆深層塔 (P4): unlocks at street Lv.10 — NOT by clearing
+     nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
+     each clear unlocks the next, no cap. Progress lives in
+     meta.stage.tower so saves / cheat snapshot carry it. */
+  var TOWER_UNLOCK_LV = 10;
+  function towerState(m){
+    m = m || meta;
+    if (!m.stage || typeof m.stage !== 'object') m.stage = {};
+    if (!m.stage.tower || typeof m.stage.tower !== 'object') m.stage.tower = {};
+    var t = m.stage.tower;
+    t.unlocked = clamp(Math.floor(t.unlocked) || 1, 1, 9999);
+    t.best = clamp(Math.floor(t.best) || 0, 0, 9999);
+    t.floor = clamp(Math.floor(t.floor) || 1, 1, t.unlocked);
+    return t;
+  }
+  function towerFirstBonus(floor){
+    return { parts: 120 + floor * 60, shards: 6 + floor * 3,
+      gear: floor >= 5 ? 'legendary' : 'epic' };
+  }
   var selectedStage = 'sanchong';
   /* ===== stage difficulty tiers: each of the three stages has
      普通 / 困難 / 噩夢. Hard unlocks by clearing that stage on normal,
@@ -5527,6 +5554,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return (ds && ds[diffId]) || 0;
   }
   function diffUnlocked(stageId, diffId){
+    if (stageId === 'tower') return stageUnlocked('tower'); /* floors, not tiers */
     if (meta && meta.cheat) return true; /* 金手指: every stage + difficulty open */
     var i = diffIndex(diffId);
     if (i === 0) return stageUnlocked(stageId);
@@ -5557,6 +5585,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function runStage(stageId){
     var base = stageById(stageId), out = {}, k;
     for (k in base) out[k] = base[k];
+    if (base.id === 'tower'){
+      /* per-floor wall: enemy HP x1.35/floor, damage x1.12/floor
+         (damage soft-capped so deep floors stay a DPS wall, not a
+         one-shot), loot / shards / immortal odds climb with depth */
+      var f = towerState().floor, hpM = Math.pow(1.35, f - 1);
+      out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
+      out.diffColor = '#ff003c';
+      out.diff = 1.9 * hpM;
+      out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
+      out.bossMult = 2.6 * hpM;
+      out.loot = Math.min(6, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100);
+      out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
+      out.shards = Math.round(12 * Math.pow(1.14, f - 1));
+      out.clearRarity = 'epic';
+      out.legChance = Math.min(0.6, 0.2 + 0.04 * (f - 1));
+      out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (f - 1));
+      out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
+      out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
+      out.starKills = Math.round(500 * out.spawnMult);
+      out.bossName = '亞當・碎骨型 · 101守門型';
+      out.bossSub = '黑牆深層塔 第' + f + '樓守門人 · 八節塔身的鎮壓規格';
+      out.immortalChance = Math.min(0.10, 0.02 + 0.004 * (f - 1));
+      return out;
+    }
     if (!base.time){ out.diffId = null; out.diffName = ''; out.spawnMult = 1;
       out.eliteMult = 1; out.spdMult = 1; out.legChance = 0; return out; }
     var d = diffById(stageDiffSel(stageId));
@@ -5583,8 +5635,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function stageUnlocked(id){
     if (meta && meta.cheat) return true; /* 金手指: all stages open, progress untouched */
-    var i = stageIndex(id);
-    return i >= 3 || i < (meta.stage ? meta.stage.unlocked : 1);
+    if (id === 'tower') return (meta.streetLevel || 1) >= TOWER_UNLOCK_LV;
+    if (id === 'endless') return true;
+    return stageIndex(id) < (meta.stage ? meta.stage.unlocked : 1);
   }
 
   /* Core nodes: street cred level unlocks them one by one; parts + core
@@ -5673,9 +5726,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!m.pity || typeof m.pity !== 'object') m.pity = { epic:0, leg:0 };
     m.pity.epic = clamp(Math.floor(m.pity.epic) || 0, 0, 99);
     m.pity.leg = clamp(Math.floor(m.pity.leg) || 0, 0, 999);
-    if (['sanchong','corp','blackwall','endless'].indexOf(m.stage.selected) < 0) m.stage.selected = 'sanchong';
+    towerState(m); /* older saves gain tower progress at 第1樓 */
+    if (['sanchong','corp','blackwall','endless','tower'].indexOf(m.stage.selected) < 0) m.stage.selected = 'sanchong';
     var selIdx = stageIndex(m.stage.selected);
-    if (!m.cheat && selIdx < 3 && selIdx >= m.stage.unlocked) m.stage.selected = 'sanchong';
+    if (!m.cheat && ((selIdx < 3 && selIdx >= m.stage.unlocked) ||
+        (m.stage.selected === 'tower' && (Math.floor(m.streetLevel) || 1) < TOWER_UNLOCK_LV)))
+      m.stage.selected = 'sanchong';
     if (!m.core || typeof m.core !== 'object') m.core = {};
     m.core.shards = Math.max(0, Math.floor(m.core.shards) || 0);
     if (!m.core.nodes || typeof m.core.nodes !== 'object') m.core.nodes = {};
@@ -5697,23 +5753,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var grid = $('stageGrid'); if (!grid) return;
     grid.innerHTML = STAGES.map(function(st){
       var un = stageUnlocked(st.id), sel = selectedStage === st.id;
-      var stars = st.time ? diffStars(st.id, stageDiffSel(st.id)) : 0;
-      var badges = st.time && un
+      var stars = st.time && st.id !== 'tower' ? diffStars(st.id, stageDiffSel(st.id)) : 0;
+      var badges = st.time && st.id !== 'tower' && un
         ? '<div class="stDiffs">' + DIFFS.map(function(d){
             var ds = diffStars(st.id, d.id), dun = diffUnlocked(st.id, d.id);
             return '<span style="--dc:' + d.color + '"' + (ds ? ' class="done"' : '') + '>' +
               d.name + (ds ? ' ★' + ds : (dun ? ' —' : ' 🔒')) + '</span>';
           }).join('') + '</div>'
         : '';
+      var tw = st.id === 'tower' ? towerState() : null;
       var foot = !un
-        ? '<div class="stLock">✕ 未解鎖 — 通關「' + STAGES[stageIndex(st.id)-1].name + '」後開啟</div>'
-        : (st.time
-          ? '<div class="stStars">' + starHTML(stars) + (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關' : ' 尚未通關') + '</div>'
-          : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) + '</div>');
-      return '<button type="button" class="stageCard' + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
+        ? '<div class="stLock">✕ 未解鎖 — ' + (tw
+            ? '街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放（目前 Lv.' + meta.streetLevel + '），從第1樓開始攻塔'
+            : '通關「' + STAGES[stageIndex(st.id)-1].name + '」後開啟') + '</div>'
+        : tw
+          ? '<div class="stStars">' + (tw.best
+              ? '最高攻下 第' + tw.best + '樓 · 已解鎖至第' + tw.unlocked + '樓'
+              : '尚未攻下一樓 · 從第1樓開始') + '</div>'
+          : (st.time
+            ? '<div class="stStars">' + starHTML(stars) + (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關' : ' 尚未通關') + '</div>'
+            : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) + '</div>');
+      var mark101 = tw
+        ? '<svg class="st101" viewBox="0 0 60 96" aria-hidden="true"><rect x="28.6" y="2" width="2.8" height="18"/><polygon points="24,26 36,26 33.5,19 26.5,19"/><polygon points="23.5,26.0 36.5,26.0 38.8,35.5 21.2,35.5"/><polygon points="22.2,37.1 37.8,37.1 40.0,46.6 19.9,46.6"/><polygon points="20.9,48.2 39.1,48.2 41.4,57.7 18.6,57.7"/><polygon points="19.6,59.3 40.4,59.3 42.6,68.8 17.4,68.8"/><polygon points="18.3,70.4 41.7,70.4 44.0,79.9 16.1,79.9"/><polygon points="17.0,81.5 43.0,81.5 45.2,91.0 14.8,91.0"/><rect x="14" y="93" width="32" height="3"/></svg>'
+        : '';
+      return '<button type="button" class="stageCard' + (tw?' towerCard':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
         (un ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
         '<div class="stNo">' + st.no + (st.time ? ' · 目標 ' + fmtTime(st.time) : ' · 無終點') + '</div>' +
-        '<h3>' + st.name + '</h3><div class="stGoal">' + st.desc + '</div>' + badges + foot + '</button>';
+        mark101 + '<h3>' + st.name + '</h3><div class="stGoal">' + st.desc + '</div>' + badges + foot + '</button>';
     }).join('');
     renderDiffRow();
     syncDeploy();
@@ -5721,6 +5787,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function renderDiffRow(){
     var row = $('diffRow'); if (!row) return;
     var st = stageById(selectedStage);
+    if (st.id === 'tower'){
+      var tw = towerState(), eff = runStage('tower'), fc = towerFirstBonus(tw.floor);
+      row.innerHTML = '<div class="towerPick">' +
+        '<div class="twHead"><span class="twTitle">黑牆深層塔 · <b>TAIPEI 101</b></span>' +
+        '<span class="twStep"><button type="button" class="twBtn" data-tower="-1"' +
+          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="下一樓（往下）">◀</button>' +
+        '<span class="twFloor">第' + tw.floor + '樓</span>' +
+        '<button type="button" class="twBtn" data-tower="1"' +
+          (tw.floor >= tw.unlocked ? ' disabled' : '') + ' aria-label="上一樓（往上）">▶</button></span></div>' +
+        '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
+        '已解鎖至<b>第' + tw.unlocked + '樓</b> · ' +
+        (tw.best ? '最高攻下<b>第' + tw.best + '樓</b>' : '尚未攻下一樓') + '<br>' +
+        '本樓：敵人血量 <b>×' + eff.diff.toFixed(2) + '</b> · 傷害 <b>×' + eff.dmgMult.toFixed(2) +
+        '</b> · Boss <b>×' + eff.bossMult.toFixed(2) + '</b> · 數量 <b>×' + eff.spawnMult.toFixed(2) + '</b><br>' +
+        '掉落 ×' + eff.loot + ' · 通關 P幣 +' + eff.clearParts + ' · 核心碎片 +' + eff.shards +
+        ' · 保證' + RARITIES[eff.clearRarity].name + '裝（' + Math.round(eff.legChance*100) + '% 傳說）' +
+        ' · Boss 暗金不朽 ' + (eff.immortalChance*100).toFixed(1) + '%<br>' +
+        (tw.floor > tw.best
+          ? '<b>首通第' + tw.floor + '樓獎勵</b>：P幣 +' + fc.parts + ' · 核心碎片 +' + fc.shards +
+            ' · ' + RARITIES[fc.gear].name + '裝備 ×1，通關解鎖第' + (tw.floor+1) + '樓。'
+          : '這一樓已攻下 — 重打刷掉落，或往上攻第' + tw.unlocked + '樓。') +
+        '菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。</div></div>';
+      return;
+    }
     if (!st.time){
       row.innerHTML = '<div class="diffNote"><b>黑牆之外</b>沒有難度分級 — ' +
         '5:00 碎骨型登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
@@ -5816,7 +5906,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var armT = armTypeOf(gearById(meta.equipped.arms));
     if (sub) sub.innerHTML = '<b>' + CLASSES[selectedClass].name + '</b> · ' + chosenStyle().name +
       (armT ? ' · ' + armT.name + '「' + armT.skill + '」' : '') + ' 出戰「' + st.name + '」— ' +
-      (st.time
+      (st.id === 'tower'
+        ? '目標 <b>' + fmtTime(st.time) + '</b> 擊敗 <b>' + st.bossName + '</b> 攻下第' + st.floor +
+          '樓，解鎖第' + (st.floor+1) + '樓'
+        : st.time
         ? '目標 <b>' + fmtTime(st.time) + '</b> 擊敗 <b>' + st.bossName + '</b> 通關' +
           (st.diffId === 'normal' && stageIndex(st.id) < 2
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
@@ -5824,7 +5917,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : '黑牆之外生存，5:00 後難度陡升，拚最佳存活與核心碎片') +
       ' · 街頭 Lv.' + meta.streetLevel + ' · 核心碎片 ' + meta.core.shards;
     var goal = $('deployGoal');
-    if (goal) goal.textContent = st.time
+    if (goal) goal.textContent = st.id === 'tower'
+      ? '黑牆深層塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
+        ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
+        (st.floor > towerState().best ? ' · 首通另有獎勵' : ' · 已攻下')
+      : st.time
       ? st.name + ' · ' + st.diffName + ' · 掉落 ×' + st.loot +
         ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
         (diffStars(st.id, st.diffId) ? '' : ' · 首通另有獎勵')
@@ -8487,6 +8584,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [4,'街頭 Lv.4 — 起始多帶一項隨機技能'],
       [4,'街頭 Lv.4 — 金傳說裝備開始掉落（保底 40 件必出）'],
       [8,'街頭 Lv.8 — 菁英更頻繁，掉落更好'],
+      [10,'街頭 Lv.10 — 「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限'],
       [2,'街頭 Lv.2 — 核心「不死核心」解鎖'],
       [3,'街頭 Lv.3 — 核心「疾風」「刀氣」解鎖'],
       [4,'街頭 Lv.4 — 核心「弱點」「黑牆」解鎖'],
@@ -10067,6 +10165,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       /* elites are mini-bosses: 3.6x HP, 1.9x damage, faster skills */
       e.hp = e.maxHp = base.hp*sc*3.6*(1+Math.max(0,G.t-300)/220); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
+      if (G.stage && G.stage.id === 'tower'){
+        /* 深層塔菁英詞綴: one random affix per elite, named in the banner */
+        var affixes = [
+          ['swift','加速','移速大幅提升'], ['fury','狂暴','傷害與移速提升'],
+          ['giant','巨化','血量大增、體型變大、移速下降'],
+          ['split','分裂','死亡時分裂出三隻小怪'],
+          ['summon','召喚','定期召喚小怪助陣']];
+        var af = affixes[Math.floor(rand(0, affixes.length))];
+        e.affix = af[0]; e.affixName = af[1]; e.affixDesc = af[2]; e.affixAt = 4;
+        if (af[0] === 'swift') e.speed *= 1.35;
+        else if (af[0] === 'fury'){ e.dmg *= 1.35; e.speed *= 1.12; }
+        else if (af[0] === 'giant'){ e.hp = e.maxHp = e.hp * 1.7; e.r *= 1.3; e.speed *= 0.85; }
+      }
     }
     if (type === 'maxtac'){
       /* relentless but escapable: capped just above base player speed,
@@ -10210,8 +10321,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       G.eliteAt = t + (overdriveOn(t) ? 19 : (t > 360 ? 29 : (t > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often */
       var kinds = t < 90 ? ['sakura','punk'] : (t < 180 ? ['brute','hacker','sakura'] : ['corp','brute','drone','sakura']);
       var ek = kinds[Math.floor(rand(0,kinds.length))];
-      spawnEnemy(ek, true);
-      showBanner('菁英出現', ENEMY_TYPES[ek].faction + '菁英 — 血厚攻高，有專屬技能：衝鋒／砸地／散射，看紅色預警閃避，打倒它有裝備');
+      var spawnedElite = spawnEnemy(ek, true);
+      showBanner('菁英出現' + (spawnedElite.affixName ? ' · 詞綴「' + spawnedElite.affixName + '」' : ''),
+        ENEMY_TYPES[ek].faction + '菁英 — ' +
+        (spawnedElite.affixName
+          ? '詞綴「' + spawnedElite.affixName + '」：' + spawnedElite.affixDesc + '。'
+          : '') +
+        '血厚攻高，有專屬技能：衝鋒／砸地／散射，看紅色預警閃避，打倒它有裝備');
       triggerGlitch(false); sfx('berserk');
     }
     if (t >= G.bossAt && !(G.boss && !G.boss.dead)){
@@ -10679,6 +10795,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function killEnemy(e, opts){
     if (e.dead) return;
     e.dead = true; G.kills++;
+    if (e.affix === 'split' && G.state === 'playing'){
+      var sx0 = e.x, sy0 = e.y;
+      G.pending.push({ t:0.08, fn:function(){
+        if (G.state !== 'playing') return;
+        for (var si2 = 0; si2 < 3; si2++)
+          spawnEnemy(si2 ? 'punk' : 'runner', false,
+            { x:sx0 + rand(-46,46), y:sy0 + rand(-46,46) });
+        showToast('分裂詞綴 — 菁英碎成三隻小怪！');
+      }});
+    }
     if (e.elite || e.type==='boss' || e.type==='maxtac') G.eliteKills = (G.eliteKills || 0) + 1;
     if (e.type==='maxtac') G.maxtacKills = (G.maxtacKills || 0) + 1;
     if (e.berserkHunt) G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1);
@@ -10780,9 +10906,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
       if (drop) G.pickups.push({ kind:'gear', x:e.x, y:e.y-8, t:0, vx:rand(-30,30), vy:-110, drop:drop });
-      /* immortal source 1: 黑牆邊界噩夢 Boss 6% */
-      if (e.type === 'boss' && G.stage.id === 'blackwall' &&
-          stageDiffSel('blackwall') === 'nightmare' && Math.random() < 0.06){
+      /* immortal source 1: 黑牆邊界噩夢 Boss 6%; 深層塔 Boss 2% 起、
+         每上一樓 +0.4%（上限 10%） */
+      if (e.type === 'boss' && ((G.stage.id === 'blackwall' &&
+          stageDiffSel('blackwall') === 'nightmare' && Math.random() < 0.06) ||
+          (G.stage.id === 'tower' &&
+           Math.random() < (G.stage.immortalChance || 0.02)))){
         var imm = rollImmortalPiece();
         var immDrop = grantGear(imm);
         G.pickups.push({ kind:'gear', x:e.x-44, y:e.y-8, t:0, vx:-40, vy:-130, drop:immDrop });
@@ -11988,6 +12117,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         showBanner('◎ 黑牆之外回應', '暗金不朽「' + deepImm.name + '」（完整度 ' +
           gearQualityPct(deepImm) + '%）已進背包');
         sfx('awaken');
+      }
+    }
+    /* 深層塔召喚詞綴菁英: periodic adds, capped so the street stays readable */
+    for (var afi = 0; afi < G.enemies.length; afi++){
+      var afe = G.enemies[afi];
+      if (afe.dead || afe.affix !== 'summon') continue;
+      afe.affixAt = (afe.affixAt == null ? 4 : afe.affixAt) - eDt;
+      if (afe.affixAt <= 0){
+        afe.affixAt = 6;
+        if (G.enemies.length < 70){
+          spawnEnemy('punk', false, { x:afe.x + rand(-60,60), y:afe.y + rand(-60,60) });
+          spawnEnemy('runner', false, { x:afe.x + rand(-60,60), y:afe.y + rand(-60,60) });
+          ringFx(afe.x, afe.y, 90, '#ff003c', 5);
+        }
       }
     }
     G.enemyT = (G.enemyT || 0) + eDt;
@@ -13481,8 +13624,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* core shards: time + elites + bosses, clear bonus on stage clear */
     var shards = Math.floor(minutes*1.5) + (G.eliteKills||0) + (G.bossKills||0)*4 +
       (G.cleared ? stage.shards : 0);
-    var firstClear = null, unlockedDiff = null;
-    if (G.cleared && stage.time){
+    var firstClear = null, unlockedDiff = null, towerClear = null;
+    if (G.cleared && stage.id === 'tower'){
+      var tws = towerState(), fl = stage.floor || tws.floor;
+      towerClear = { floor:fl, first: fl > tws.best };
+      tws.best = Math.max(tws.best, fl);
+      tws.unlocked = Math.max(tws.unlocked, fl + 1);
+      if (towerClear.first) firstClear = towerFirstBonus(fl);
+    } else if (G.cleared && stage.time){
       var sIdx = stageIndex(stage.id);
       var diffId = stage.diffId || 'normal';
       if (!meta.stage.diffStars[stage.id]) meta.stage.diffStars[stage.id] = {};
@@ -13503,7 +13652,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       : (minutes>=5 ? 'rare' : null);
     loot.push(addGearDrop(clearMin));
     if (G.cleared || (minutes >= 3 && Math.random() < 0.6))
-      loot.push(addGearDrop(G.cleared && ((G.stars||0)>=3 || stage.diffId === 'nightmare') ? 'epic' : null));
+      loot.push(addGearDrop(G.cleared && ((G.stars||0)>=3 || stage.diffId === 'nightmare' ||
+        stage.id === 'tower') ? 'epic' : null));
     if (firstClear){
       parts += firstClear.parts;
       shards += firstClear.shards;
@@ -13550,9 +13700,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     saveMeta(); updateStreetUI();
     return { streetXp:streetXp, parts:parts, shards:shards, loot:loot,
-      leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, guild:guildResult,
+      leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, oldLv:oldLv, guild:guildResult,
       cleared:!!G.cleared, stars:G.stars||0, stage:stage,
-      firstClear:firstClear, unlockedDiff:unlockedDiff };
+      firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear };
   }
   function stageClear(){
     if (G.cleared || G.state === 'over') return;
@@ -13632,9 +13782,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var nextStage = (cleared && stage.time && stage.diffId === 'normal' && stageIndex(stage.id) < 2)
         ? STAGES[stageIndex(stage.id)+1] : null;
       var nextBtn = $('nextStageBtn');
-      nextBtn.hidden = !nextStage;
+      nextBtn.hidden = !(nextStage || (cleared && stage.id === 'tower'));
       if (nextStage) nextBtn.textContent = '▶ 下一關「' + nextStage.name + '」';
-      $('restartBtn2').textContent = cleared ? '▶ 再打一次（刷星與碎片）' : '▶ 再來一局';
+      else if (cleared && stage.id === 'tower')
+        nextBtn.textContent = '▶ 攻上第' + ((stage.floor || 1) + 1) + '樓';
+      $('restartBtn2').textContent = cleared
+        ? (stage.id === 'tower' ? '▶ 再打這一樓（刷掉落）' : '▶ 再打一次（刷星與碎片）')
+        : '▶ 再來一局';
       var lootHtml = result.loot.map(function(d){
         var r = RARITIES[d.gear.rarity];
         return '<div class="lootRow"><div class="gearIconWrap" style="--rc:' + r.color + '">' +
@@ -13655,6 +13809,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ? '<div>' + (cleared
               ? '<b>通關「' + stage.name + ' · ' + stage.diffName + '」' + result.stars + ' 星</b>' +
                 (nextStage ? ' — <b>已解鎖「' + nextStage.name + '」</b>' : '') +
+                (result.towerClear
+                  ? ' — <b>已解鎖第' + (result.towerClear.floor + 1) + '樓</b>（最高攻下第' +
+                    towerState().best + '樓）' : '') +
                 (result.unlockedDiff ? ' — <b>已解鎖本關「' + result.unlockedDiff + '」難度</b>' : '') +
                 (stage.diffId === 'nightmare' && !result.unlockedDiff ? ' — 噩夢征服，你是這座城的傳說' : '')
               : '「' + stage.name + ' · ' + stage.diffName + '」未通關 — 目標 ' +
@@ -13668,7 +13825,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                 '</div>' : '')
           : '<div>黑牆之外存活 <b>' + fmtTime(G.t) + '</b></div>') +
         '<div>街頭聲望 <b>+' + result.streetXp + '</b>' +
-        (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '，新核心節點可能已解鎖！</b>' : '（街頭 Lv.' + meta.streetLevel + '）') + '</div>' +
+        (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '，新核心節點可能已解鎖！</b>' +
+          (result.oldLv < TOWER_UNLOCK_LV && result.newLv >= TOWER_UNLOCK_LV
+            ? ' <b>「黑牆深層塔」已開放 — 回首頁從第1樓開始攻塔！</b>' : '')
+          : '（街頭 Lv.' + meta.streetLevel + '）') + '</div>' +
         '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
         '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>' +
         (result.guild
@@ -13698,7 +13858,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMSIsICJ2ZXJzaW9uIjogIjAuMi4xIn0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMiIsICJ2ZXJzaW9uIjogIjAuMi4yIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -14401,6 +14561,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ['數據回收','#b88aff'],['404','#ff8aa0'],['防火牆','#ff6a3c'],['深網','#8a6bff']],
       buildH:[300,380,260,430]
     },
+    tower: { /* 黑牆深層塔: Taipei 101 swallowed by the blackwall */
+      base:'#0a0406', tileA:'#1c0a10', tileB:'#12060a', walk:'#241016',
+      walkEdge:'rgba(255,40,70,.09)', curb:'#3d0a12', line:'rgba(255,60,90,.13)',
+      puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
+      build:['#180a10','#200c14','#10060c'],
+      win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
+      signs:[['101','#ff1744'],['深層塔','#ff4060'],['黑牆','#ff003c'],
+        ['往上','#ff5a3c'],['禁止回頭','#ff003c'],['404','#ff8aa0'],['第1樓','#ffb3c2']],
+      buildH:[380,470,320,540]
+    },
     endless: { /* 黑牆之外: pure black-red data wasteland */
       base:'#0a0406', tileA:'#1c0a10', tileB:'#12060a', walk:'#241016',
       walkEdge:'rgba(255,40,70,.09)', curb:'#3d0a12', line:'rgba(255,60,90,.13)',
@@ -14504,7 +14674,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var x = pad, yTop = pad, yBase = pad + bh, seed = variant * 131 + themeId.length * 17;
     var body = th.build[variant % th.build.length];
     var i, wx, wy;
-    if (themeId === 'blackwall' || themeId === 'endless') {
+    if (themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') {
       /* glitch ruin: horizontal slices shifted sideways, chunks missing */
       for (var sy = yTop; sy < yBase; sy += 28) {
         var off = (bgRand(seed, sy) - 0.5) * (bgRand(seed, sy + 1) > 0.68 ? 30 : 7);
@@ -14517,8 +14687,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           26 + bgRand(seed, 60 + i) * 54, 18 + bgRand(seed, 70 + i) * 40);
       c.globalCompositeOperation = 'source-over';
       /* red fault cracks */
-      c.strokeStyle = themeId === 'endless' ? 'rgba(255,23,68,.55)' : 'rgba(255,23,68,.34)';
-      c.lineWidth = themeId === 'endless' ? 3 : 2;
+      c.strokeStyle = (themeId === 'endless' || themeId === 'tower') ? 'rgba(255,23,68,.55)' : 'rgba(255,23,68,.34)';
+      c.lineWidth = (themeId === 'endless' || themeId === 'tower') ? 3 : 2;
       for (i = 0; i < 3; i++) {
         var cx0 = x + 24 + bgRand(seed, 80 + i) * (w - 48), cy0 = yTop + 16;
         c.beginPath(); c.moveTo(cx0, cy0);
@@ -14755,6 +14925,63 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ctx.restore();
   }
 
+  function drawTower101(camX, camY, t) {
+    var span = W + 560;
+    var bx = ((W * 0.80 - camX * 0.10) % span + span) % span - 280;
+    var baseY = H + 8, th2 = Math.min(H * 0.94, 780), tw2 = th2 * 0.30;
+    var tierH = th2 * 0.096, y = baseY;
+    ctx.save();
+    /* spire + beacon */
+    var spireTop = baseY - tierH * 8 - th2 * 0.17;
+    ctx.fillStyle = 'rgba(40,6,14,.95)';
+    ctx.fillRect(bx - 3, spireTop, 6, th2 * 0.17);
+    ctx.fillStyle = 'rgba(255,23,68,.75)';
+    ctx.fillRect(bx - 1, spireTop, 2, th2 * 0.17);
+    ctx.beginPath();
+    ctx.moveTo(bx - tw2 * 0.16, baseY - tierH * 8);
+    ctx.lineTo(bx + tw2 * 0.16, baseY - tierH * 8);
+    ctx.lineTo(bx + tw2 * 0.07, baseY - tierH * 8 - th2 * 0.055);
+    ctx.lineTo(bx - tw2 * 0.07, baseY - tierH * 8 - th2 * 0.055);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(24,5,12,.94)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,23,68,.58)'; ctx.lineWidth = 2; ctx.stroke();
+    if (REDUCED || Math.sin(t * 2.4) > -0.2){
+      ctx.fillStyle = 'rgba(255,23,68,.95)';
+      ctx.beginPath(); ctx.arc(bx, spireTop - 3, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,23,68,.22)';
+      ctx.beginPath(); ctx.arc(bx, spireTop - 3, 13, 0, Math.PI * 2); ctx.fill();
+    }
+    /* eight stacked tiers, each flaring wider toward its base */
+    for (var i = 0; i < 8; i++){
+      var wBot = tw2 * (1 - i * 0.055), wTop = wBot * 0.84;
+      ctx.beginPath();
+      ctx.moveTo(bx - wBot / 2, y);
+      ctx.lineTo(bx + wBot / 2, y);
+      ctx.lineTo(bx + wTop / 2, y - tierH);
+      ctx.lineTo(bx - wTop / 2, y - tierH);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 ? 'rgba(30,7,16,.92)' : 'rgba(19,4,10,.94)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,23,68,.58)'; ctx.lineWidth = 2; ctx.stroke();
+      /* lit windows, deterministic per tier */
+      for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 5; wx++){
+        if (bgRand(i * 31 + wy * 7, wx * 13) < 0.45) continue;
+        var fx = bx - wTop / 2 + (wx + 0.5) * (wTop / 5);
+        var fy = y - tierH + 8 + wy * (tierH / 3.4);
+        ctx.fillStyle = bgRand(i + wx, wy * 3) > 0.72
+          ? 'rgba(255,180,90,.55)' : 'rgba(255,64,96,.5)';
+        ctx.fillRect(fx - 3, fy, 6, 8);
+      }
+      y -= tierH;
+    }
+    /* current floor marker at the base */
+    var fl = (G && G.stage && G.stage.floor) ? G.stage.floor : towerState().floor;
+    ctx.font = '900 17px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,64,96,.85)';
+    ctx.fillText('第' + fl + '樓', bx, baseY - 14);
+    ctx.restore();
+  }
   function drawBackground(camX, camY, t) {
     var themeId = bgThemeId(), th = BG_THEMES[themeId];
     var crowdBg = G ? G.enemies.length : 0;
@@ -14800,7 +15027,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             drawPuddlePx(ctx, sx + 36 + h * 56, sy + 42 + hash2(ty, tx * 2) * 48,
               44 + h * 40, th.puddle[Math.floor(hash2(tx * 3, ty * 7) * th.puddle.length) % th.puddle.length],
               tx * 13 + ty * 7);
-          if ((themeId === 'blackwall' || themeId === 'endless') && bgDetail && h > 0.72 && h < 0.9) {
+          if ((themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') && bgDetail && h > 0.72 && h < 0.9) {
             /* circuit trace bleeding through cracked ground */
             ctx.strokeStyle = 'rgba(255,60,90,.17)'; ctx.lineWidth = 2;
             var px0 = sx + 18 + h * 40, py0 = sy + 24;
@@ -14829,7 +15056,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var rfx=((hash2(rfi,7)*2400 - camX*0.92)%(W+160)+(W+160))%(W+160)-80;
         var rfy=((hash2(rfi,13)*1600 - camY*0.92)%(H+120)+(H+120))%(H+120)-60;
         ctx.globalAlpha=0.10+hash2(rfi,3)*0.14;
-        ctx.fillStyle=(themeId === 'endless'
+        ctx.fillStyle=((themeId === 'endless' || themeId === 'tower')
           ? ['#ff1744','#ff003c','#8a0f24','#ff5a3c']
           : ['#ff2e9e','#00e5ee','#8a5cff','#ff7ac8'])[rfi%4];
         ctx.fillRect(pxSnap(rfx),pxSnap(rfy),3,26+hash2(rfi,5)*54);
@@ -14842,6 +15069,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       drawBuildingLayer(camX, camY, t, themeId, th, 720, 0.82, 1.28, 0.38, true);
     /* ---- mid buildings with their signs ---- */
     drawBuildingLayer(camX, camY, t, themeId, th, 560, 0.72, 0.86, 0.60, true);
+    /* ---- 黑牆深層塔: giant Taipei 101 silhouette over the skyline,
+       eight flaring tiers + spire, slow parallax ---- */
+    if (themeId === 'tower') drawTower101(camX, camY, t);
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40) {
       var lampCell = 760;
@@ -14883,8 +15113,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             pxShadow(ctx, px, py + 2, 76);
             drawSprite(ctx, 'scooter', px, py, 3.5, face, 0.76, null);
           }
-        } else if (themeId === 'blackwall' || themeId === 'endless') {
-          if (hh < (themeId === 'endless' ? 0.24 : 0.18)) {
+        } else if (themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') {
+          if (hh < (themeId === 'blackwall' ? 0.18 : 0.24)) {
             drawFirewall(px, py, seed, t);
             if (bgRand(seed, 8) > 0.45) {
               var fs = themeSign(th, seed);
@@ -15032,7 +15262,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ambientT = 0;
   function drawRain(t) {
     ctx.save();
-    ctx.fillStyle = bgThemeId() === 'endless' ? 'rgba(255,70,100,.20)' : 'rgba(155,234,255,.22)';
+    ctx.fillStyle = (bgThemeId() === 'endless' || bgThemeId() === 'tower') ? 'rgba(255,70,100,.20)' : 'rgba(155,234,255,.22)';
     var drops = G ? G.rain : null;
     if (drops) {
       var rainN = Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
@@ -15046,7 +15276,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
     }
     if (G) {
-      ctx.fillStyle = bgThemeId() === 'endless' ? 'rgba(255,23,68,.26)' : 'rgba(255,122,200,.22)';
+      ctx.fillStyle = (bgThemeId() === 'endless' || bgThemeId() === 'tower') ? 'rgba(255,23,68,.26)' : 'rgba(255,122,200,.22)';
       for (var si = 0; si < G.splashes.length; si++) {
         var sp = G.splashes[si], pr = 1 - sp.life / sp.maxLife;
         ctx.globalAlpha = 0.5 * (1 - pr);
@@ -17336,6 +17566,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     });
   }
   function startRun(){
+    if (!stageUnlocked(selectedStage)){
+      showToast(selectedStage === 'tower'
+        ? '黑牆深層塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 — 目前 Lv.' + meta.streetLevel +
+          '，先把街頭等級打上去'
+        : '這一關還沒解鎖 — 先通關前一關');
+      return;
+    }
     /* a fresh run must never be yanked by a pending update countdown;
        the update script cancels it and re-checks for a new version */
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
@@ -17699,7 +17936,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '玩家 <b>' + escHtml((m.profile && m.profile.name) || '無名傭兵') + '</b>' +
       ((m.profile && m.profile.title && titleById(m.profile.title))
         ? '「' + titleById(m.profile.title).name + '」' : '') + '<br>' +
-      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : m.stage.unlocked + ' / 3') + '</b> · 核心碎片 <b>' + m.core.shards + '</b> · 核心節點總等級 <b>' +
+      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : m.stage.unlocked + ' / 3') + '</b> · 深層塔 <b>' +
+      (towerState(m).best ? '最高第' + towerState(m).best + '樓' : '未攻下（Lv.10 開放）') +
+      '</b> · 核心碎片 <b>' + m.core.shards + '</b> · 核心節點總等級 <b>' +
       CORE_NODES.reduce(function(sum,n){ return sum + (m.core.nodes[n.id]||0); }, 0) + '</b>';
   }
   function applyImportedMeta(m){
@@ -17783,6 +18022,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
   });
   $('diffRow').addEventListener('click',function(ev){
+    var twBtn = ev.target.closest ? ev.target.closest('[data-tower]') : null;
+    if (twBtn && !twBtn.disabled){
+      ensureAudio(); sfx('gem');
+      var tws2 = towerState();
+      tws2.floor = clamp(tws2.floor + Number(twBtn.getAttribute('data-tower')), 1, tws2.unlocked);
+      saveMeta();
+      renderStageGrid();
+      return;
+    }
     var chip = ev.target.closest ? ev.target.closest('[data-diff]') : null;
     if (!chip || chip.disabled) return;
     var id = chip.getAttribute('data-diff');
@@ -17846,6 +18094,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     deferAfterPaint(updateStreetUI);
   });
   $('nextStageBtn').addEventListener('click',function(){
+    if (selectedStage === 'tower'){
+      var tws3 = towerState();
+      tws3.floor = clamp(tws3.floor + 1, 1, tws3.unlocked);
+      saveMeta();
+      startRun();
+      return;
+    }
     var idx = stageIndex(selectedStage);
     if (idx < 2 && stageUnlocked(STAGES[idx+1].id)){
       selectedStage = STAGES[idx+1].id;
