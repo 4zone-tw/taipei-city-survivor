@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.10 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.11 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.10 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.11 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -656,8 +656,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.10';
+  var GAME_VERSION = '0.1.11';
   var CHANGELOG = [
+    { version:'CBT v0.1.11', date:'2026-12-13', items:[
+      '主畫面專屬等待音樂：不再跟選技能共用同一套放鬆編曲——72 BPM 無鼓組，雨聲與黑膠雜訊底、緩慢的 pad swell、每小節一個柔和的電鋼琴和弦，加上帶回音的稀疏撥弦琶音與遠處偶爾飄過的警笛，像凌晨站在超商外等出發。選技能與暫停維持該關卡音樂的放鬆版，兩邊一聽就分得出來。'
+    ]},
     { version:'CBT v0.1.10', date:'2026-12-13', items:[
       '待機持武器姿勢重做：沒攻擊時武器不再朝外平舉懸浮在身旁——武士刀刀尖垂下貼著腿邊、衝鋒槍與散彈槍改低姿勢攜行（槍口下垂、槍托靠身），八個方向都像真的握在手上。',
       '握把貼回手邊與腰際，手掌手指直接畫在握把上包住武器；站著不動會跟呼吸輕輕起伏，走路時武器像有重量一樣跟步伐擺盪，收招後平滑沉回攜行姿勢。',
