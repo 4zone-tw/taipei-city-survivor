@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>臺北城倖存者</title>
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.0 -->
+<!-- home background first at high priority so the first screen never sits
+     on a blank backdrop while sprite sheets queue behind it -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="assets/a0.js"></script>
+<script src="assets/a1.js"></script>
+<script src="assets/a2.js"></script>
+<script src="assets/a3.js"></script>
+<script src="assets/a4.js"></script>
+<script src="assets/a5.js"></script>
+<script src="assets/a6.js"></script>
+<script src="assets/a7.js"></script>
+<script src="assets/a8.js"></script>
+<script src="assets/a9.js"></script>
+<script src="assets/a10.js"></script>
+<script src="assets/a11.js"></script>
+<script src="assets/a12.js"></script>
+<script src="assets/a13.js"></script>
+<script src="assets/a14.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="臺北城倖存者遊戲畫面"></canvas>
+  <div id="vignette"></div>
+  <div id="berserkFx"></div>
+  <div id="sandeFx"></div>
+  <div id="bossSandeFx"></div>
+  <div id="evoFx"></div>
+  <div id="hurtFx"></div>
+  <div id="flashFx"></div>
+  <div id="scanFx" aria-hidden="true"></div>
+  <div id="glitchFx" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <div id="xpWrap"><div id="xpBar"></div><div id="xpText">EXP</div></div>
+    <div id="hudTop">
+      <div class="hudPanel hudCol left" aria-label="角色狀態">
+        <div class="hudPanelHead"><span class="netDot"></span>神經接口<span class="hudHeadSub" id="netLine">NET ▰▰▰▰▱ 12ms</span></div>
+        <div class="vitalRow">
+          <div class="barLabel"><span>生命 HP</span><span class="val" id="hpText">120 / 120</span></div>
+          <div class="bar hpBar"><div class="fill" id="hpFill"></div></div>
+        </div>
+        <div class="vitalRow">
+          <div class="barLabel shield" id="shieldLabel"><span>護盾 SHIELD</span><span class="val" id="shieldText">0</span></div>
+          <div class="bar shieldBar"><div class="fill" id="shieldFill"></div></div>
+        </div>
+        <div class="vitalRow">
+          <div class="barLabel psych" id="psychLabel"><span class="psychTitle">賽博精神病</span><span class="val" id="psychText">0%</span></div>
+          <div class="bar psych" id="psychBar"><div class="fill" id="psychFill"></div></div>
+        </div>
+        <div class="vitalRow" id="armRow" hidden>
+          <div class="barLabel"><span id="armLabel">義體手臂技能</span><span class="val" id="armText">就緒</span></div>
+          <div class="bar armBar"><div class="fill" id="armFill"></div></div>
+        </div>
+        <div class="vitalRow">
+          <div class="barLabel sande" id="sandeLabel"><span>神經緩時</span><span class="val" id="sandeText">0 / 42</span></div>
+          <div class="bar sande ready" id="sandeBar"><div class="fill" id="sandeFill"></div></div>
+        </div>
+        <div id="attrLine" aria-label="角色屬性">攻擊 <b>×1.00</b> · 減傷 <b>0%</b> · 暴擊 <b>8%</b> · 移速 <b>0</b></div>
+      </div>
+      <div class="hudPanel hudCol right" aria-label="戰鬥資訊">
+        <div class="timerRow"><div id="timer">00:00</div><div id="waveLabel">街頭混混</div></div>
+        <div class="statChips mainStats">
+          <span class="chip magenta">擊殺 <b id="killText">0</b></span>
+          <span class="chip">等級 <b id="lvText">1</b></span>
+          <span class="chip streetChip">街頭 <b id="streetHudText">Lv.1</b></span>
+          <span class="chip streak" id="streakChip">連殺 <b id="streakText">0</b></span>
+        </div>
+        <div class="statChips hudBtns">
+          <span class="chip" id="classChip">街頭武士</span>
+          <button class="iconBtn" id="volBtnHud" type="button" aria-expanded="false" aria-label="音量設定">音量</button>
+          <button class="iconBtn" id="pauseBtn" type="button">❚❚ 暫停</button>
+          <button class="iconBtn" id="speedBtn" type="button" aria-label="遊戲速度切換（1 倍、1.5 倍、2 倍）">▶▶ 1x</button>
+        </div>
+      </div>
+    </div>
+    <div id="bossWrap"><div id="bossName">亞當・碎骨型</div><div id="bossSub">全義體化企業殺手 · 第一階段</div><div id="bossBar"><div id="bossFill"></div><div id="bossPips"><i></i><i></i></div></div></div>
+    <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
+    <div id="skillsRow" aria-label="目前技能"></div>
+    <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="sandeGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#00c8d8"/><stop offset=".62" stop-color="#7df3ff"/>
+          <stop offset="1" stop-color="#fcee0a"/></linearGradient></defs>
+        <circle class="ringTrack" cx="50" cy="50" r="42"/>
+        <circle class="ringTicks" cx="50" cy="50" r="42"/>
+        <circle class="ringProg" cx="50" cy="50" r="42"/>
+      </svg>
+      <span class="core">
+        <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1 4 13.2h5.4L8 23l9.8-12.4h-5.6L13.5 1z"/></svg>
+        <span class="dLabel" id="dashLabel">緩時</span>
+        <span class="dCount" id="dashCount">0/42</span>
+      </span>
+    </button>
+    <div id="hint">WASD / 方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）<br>普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x／1.5x／2x</div>
+  </div>
+
+  <div id="banner"><h2 id="bannerTitle"></h2><p id="bannerSub"></p></div>
+  <div id="toast" role="status"></div>
+  <div id="joyBase"></div>
+  <div id="joyKnob"></div>
+
+  <button id="volBtnMenu" type="button" aria-expanded="false" aria-label="音量設定">音量</button>
+  <div id="volPanel" role="group" aria-label="音量設定">
+    <div class="volBtnRow">
+      <button class="ghostBtn" id="musicBtnVol" type="button">音樂 開</button>
+      <button class="ghostBtn" id="soundBtnVol" type="button">音效 開</button>
+    </div>
+    <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
+    <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
+    <button class="ghostBtn" id="muteAllBtn" type="button">全部靜音</button>
+  </div>
+
+  <!-- Start -->
+  <section class="overlay open" id="startOverlay">
+    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.getElementById("homeBg").src=window.__A[0];</script>
+    <svg id="skyline" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1160" stop-opacity=".18"/><stop offset=".62" stop-color="#120a33" stop-opacity=".42"/><stop offset="1" stop-color="#03020f" stop-opacity=".94"/></linearGradient>
+<radialGradient id="moonG"><stop offset="0" stop-color="#eaffff"/><stop offset=".72" stop-color="#9beaff"/><stop offset="1" stop-color="#00e5ee" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="420" fill="url(#skyG)"/><circle cx="1015" cy="72" r="74" fill="url(#moonG)" opacity=".8"/><circle cx="1015" cy="72" r="42" fill="#eaffff" opacity=".92"/>
+<rect x="-30" y="58" width="54" height="362" fill="#0d1b4d"/><rect x="-30" y="58" width="3" height="362" fill="#8a5cff" opacity=".55"/><rect x="20" y="58" width="2" height="362" fill="#fcee0a" opacity=".4"/><rect x="33" y="146" width="118" height="274" fill="#150b38"/><rect x="33" y="146" width="3" height="274" fill="#8a5cff" opacity=".55"/><rect x="147" y="146" width="2" height="274" fill="#fcee0a" opacity=".4"/><rect x="153" y="126" width="54" height="294" fill="#0d1b4d"/><rect x="153" y="126" width="3" height="294" fill="#8a5cff" opacity=".55"/><rect x="203" y="126" width="2" height="294" fill="#fcee0a" opacity=".4"/><rect x="216" y="103" width="82" height="317" fill="#24104d"/><rect x="216" y="103" width="3" height="317" fill="#ff2e9e" opacity=".55"/><rect x="306" y="36" width="54" height="384" fill="#24104d"/><rect x="306" y="36" width="3" height="384" fill="#39c2d7" opacity=".55"/><rect x="356" y="36" width="2" height="384" fill="#ff2e9e" opacity=".4"/><rect x="374" y="230" width="68" height="190" fill="#150b38"/><rect x="374" y="230" width="3" height="190" fill="#39c2d7" opacity=".55"/><rect x="456" y="100" width="96" height="320" fill="#1b0f4a"/><rect x="456" y="100" width="3" height="320" fill="#00e5ee" opacity=".55"/><rect x="556" y="98" width="54" height="322" fill="#150b38"/><rect x="556" y="98" width="3" height="322" fill="#39c2d7" opacity=".55"/><rect x="622" y="131" width="96" height="289" fill="#0d1b4d"/><rect x="622" y="131" width="3" height="289" fill="#39c2d7" opacity=".55"/><rect x="714" y="131" width="2" height="289" fill="#39c2d7" opacity=".4"/><rect x="720" y="222" width="118" height="198" fill="#150b38"/><rect x="720" y="222" width="3" height="198" fill="#8a5cff" opacity=".55"/><rect x="834" y="222" width="2" height="198" fill="#00e5ee" opacity=".4"/><rect x="851" y="63" width="118" height="357" fill="#24104d"/><rect x="851" y="63" width="3" height="357" fill="#ff2e9e" opacity=".55"/><rect x="965" y="63" width="2" height="357" fill="#00e5ee" opacity=".4"/><rect x="982" y="45" width="118" height="375" fill="#24104d"/><rect x="982" y="45" width="3" height="375" fill="#fcee0a" opacity=".55"/><rect x="1096" y="45" width="2" height="375" fill="#39c2d7" opacity=".4"/><rect x="1113" y="190" width="96" height="230" fill="#150b38"/><rect x="1113" y="190" width="3" height="230" fill="#00e5ee" opacity=".55"/><rect x="1205" y="190" width="2" height="230" fill="#39c2d7" opacity=".4"/><rect x="1223" y="171" width="118" height="249" fill="#24104d"/><rect x="1223" y="171" width="3" height="249" fill="#39c2d7" opacity=".55"/><rect x="-9" y="72" width="5" height="7" fill="#fcee0a" opacity="0.64"/><rect x="-9" y="106" width="5" height="7" fill="#fcee0a" opacity="0.51"/><rect x="4" y="106" width="5" height="7" fill="#00e5ee" opacity="0.94"/><rect x="-22" y="123" width="5" height="7" fill="#bffcff" opacity="0.75"/><rect x="-9" y="123" width="5" height="7" fill="#ff2e9e" opacity="0.59"/><rect x="-9" y="140" width="5" height="7" fill="#ff2e9e" opacity="0.76"/><rect x="4" y="157" width="5" height="7" fill="#8a5cff" opacity="0.53"/><rect x="-22" y="191" width="5" height="7" fill="#ff2e9e" opacity="0.36"/><rect x="-9" y="208" width="5" height="7" fill="#bffcff" opacity="0.75"/><rect x="-22" y="225" width="5" height="7" fill="#8a5cff" opacity="0.92"/><rect x="4" y="225" width="5" height="7" fill="#8a5cff" opacity="0.95"/><rect x="-9" y="242" width="5" height="7" fill="#ff2e9e" opacity="0.87"/><rect x="4" y="242" width="5" height="7" fill="#fcee0a" opacity="0.65"/><rect x="-9" y="293" width="5" height="7" fill="#bffcff" opacity="0.47"/><rect x="4" y="293" width="5" height="7" fill="#ff7ac8" opacity="0.90"/><rect x="-22" y="310" width="5" height="7" fill="#39c2d7" opacity="0.44"/><rect x="4" y="327" width="5" height="7" fill="#ffe9a8" opacity="0.61"/><rect x="-22" y="344" width="5" height="7" fill="#ff7ac8" opacity="0.49"/><rect x="4" y="344" width="5" height="7" fill="#8a5cff" opacity="0.52"/><rect x="-22" y="361" width="5" height="7" fill="#ff7ac8" opacity="0.90"/><rect x="-22" y="378" width="5" height="7" fill="#bffcff" opacity="0.50"/><rect x="-9" y="378" width="5" height="7" fill="#fcee0a" opacity="0.79"/><rect x="-9" y="395" width="5" height="7" fill="#ffe9a8" opacity="0.77"/><rect x="4" y="395" width="5" height="7" fill="#ff2e9e" opacity="0.64"/><rect x="54" y="160" width="5" height="7" fill="#ffe9a8" opacity="0.77"/><rect x="67" y="160" width="5" height="7" fill="#39c2d7" opacity="0.69"/><rect x="80" y="160" width="5" height="7" fill="#8a5cff" opacity="0.43"/><rect x="93" y="160" width="5" height="7" fill="#39c2d7" opacity="0.56"/><rect x="119" y="160" width="5" height="7" fill="#bffcff" opacity="0.91"/><rect x="132" y="160" width="5" height="7" fill="#ff2e9e" opacity="0.76"/><rect x="80" y="177" width="5" height="7" fill="#8a5cff" opacity="0.60"/><rect x="41" y="194" width="5" height="7" fill="#39c2d7" opacity="0.85"/><rect x="54" y="194" width="5" height="7" fill="#fcee0a" opacity="0.43"/><rect x="67" y="194" width="5" height="7" fill="#00e5ee" opacity="0.67"/><rect x="93" y="194" width="5" height="7" fill="#8a5cff" opacity="0.87"/><rect x="106" y="194" width="5" height="7" fill="#ff2e9e" opacity="0.67"/><rect x="119" y="194" width="5" height="7" fill="#fcee0a" opacity="0.90"/><rect x="41" y="211" width="5" height="7" fill="#ff2e9e" opacity="0.87"/><rect x="54" y="211" width="5" height="7" fill="#39c2d7" opacity="0.79"/><rect x="67" y="211" width="5" height="7" fill="#39c2d7" opacity="0.37"/><rect x="80" y="211" width="5" height="7" fill="#fcee0a" opacity="0.82"/><rect x="93" y="211" width="5" height="7" fill="#fcee0a" opacity="0.56"/><rect x="41" y="228" width="5" height="7" fill="#8a5cff" opacity="0.74"/><rect x="54" y="228" width="5" height="7" fill="#39c2d7" opacity="0.89"/><rect x="80" y="228" width="5" height="7" fill="#bffcff" opacity="0.61"/><rect x="119" y="228" width="5" height="7" fill="#ff7ac8" opacity="0.75"/><rect x="132" y="228" width="5" height="7" fill="#39c2d7" opacity="0.90"/><rect x="93" y="245" width="5" height="7" fill="#39c2d7" opacity="0.56"/><rect x="106" y="245" width="5" height="7" fill="#fcee0a" opacity="0.67"/><rect x="132" y="245" width="5" height="7" fill="#8a5cff" opacity="0.58"/><rect x="41" y="262" width="5" height="7" fill="#8a5cff" opacity="0.46"/><rect x="54" y="262" width="5" height="7" fill="#39c2d7" opacity="0.64"/><rect x="67" y="262" width="5" height="7" fill="#39c2d7" opacity="0.87"/><rect x="80" y="262" width="5" height="7" fill="#fcee0a" opacity="0.44"/><rect x="93" y="262" width="5" height="7" fill="#ff2e9e" opacity="0.89"/><rect x="132" y="262" width="5" height="7" fill="#bffcff" opacity="0.87"/><rect x="54" y="279" width="5" height="7" fill="#8a5cff" opacity="0.80"/><rect x="93" y="279" width="5" height="7" fill="#bffcff" opacity="0.70"/><rect x="106" y="279" width="5" height="7" fill="#fcee0a" opacity="0.80"/><rect x="119" y="279" width="5" height="7" fill="#fcee0a" opacity="0.51"/><rect x="54" y="296" width="5" height="7" fill="#ffe9a8" opacity="0.66"/><rect x="93" y="296" width="5" height="7" fill="#ffe9a8" opacity="0.41"/><rect x="119" y="296" width="5" height="7" fill="#00e5ee" opacity="0.62"/><rect x="132" y="296" width="5" height="7" fill="#ff2e9e" opacity="0.95"/><rect x="67" y="313" width="5" height="7" fill="#fcee0a" opacity="0.76"/><rect x="106" y="313" width="5" height="7" fill="#ff2e9e" opacity="0.55"/><rect x="132" y="313" width="5" height="7" fill="#ff7ac8" opacity="0.59"/><rect x="41" y="330" width="5" height="7" fill="#bffcff" opacity="0.73"/><rect x="80" y="330" width="5" height="7" fill="#fcee0a" opacity="0.37"/><rect x="93" y="330" width="5" height="7" fill="#00e5ee" opacity="0.59"/><rect x="119" y="330" width="5" height="7" fill="#ffe9a8" opacity="0.66"/><rect x="93" y="347" width="5" height="7" fill="#ff2e9e" opacity="0.55"/><rect x="67" y="364" width="5" height="7" fill="#fcee0a" opacity="0.56"/><rect x="80" y="364" width="5" height="7" fill="#ffe9a8" opacity="0.39"/><rect x="93" y="364" width="5" height="7" fill="#fcee0a" opacity="0.39"/><rect x="106" y="364" width="5" height="7" fill="#ffe9a8" opacity="0.40"/><rect x="119" y="364" width="5" height="7" fill="#8a5cff" opacity="0.75"/><rect x="132" y="364" width="5" height="7" fill="#ff7ac8" opacity="0.95"/><rect x="54" y="381" width="5" height="7" fill="#00e5ee" opacity="0.49"/><rect x="93" y="381" width="5" height="7" fill="#fcee0a" opacity="0.62"/><rect x="119" y="381" width="5" height="7" fill="#8a5cff" opacity="0.37"/><rect x="132" y="381" width="5" height="7" fill="#00e5ee" opacity="0.66"/><rect x="41" y="398" width="5" height="7" fill="#ff2e9e" opacity="0.80"/><rect x="54" y="398" width="5" height="7" fill="#00e5ee" opacity="0.57"/><rect x="80" y="398" width="5" height="7" fill="#ff7ac8" opacity="0.45"/><rect x="93" y="398" width="5" height="7" fill="#00e5ee" opacity="0.81"/><rect x="161" y="140" width="5" height="7" fill="#ff2e9e" opacity="0.85"/><rect x="174" y="140" width="5" height="7" fill="#8a5cff" opacity="0.91"/><rect x="187" y="140" width="5" height="7" fill="#39c2d7" opacity="0.86"/><rect x="187" y="157" width="5" height="7" fill="#fcee0a" opacity="0.65"/><rect x="161" y="174" width="5" height="7" fill="#ff7ac8" opacity="0.43"/><rect x="174" y="174" width="5" height="7" fill="#fcee0a" opacity="0.66"/><rect x="161" y="225" width="5" height="7" fill="#bffcff" opacity="0.36"/><rect x="187" y="225" width="5" height="7" fill="#8a5cff" opacity="0.91"/><rect x="161" y="242" width="5" height="7" fill="#bffcff" opacity="0.92"/><rect x="174" y="242" width="5" height="7" fill="#fcee0a" opacity="0.61"/><rect x="187" y="242" width="5" height="7" fill="#ff7ac8" opacity="0.74"/><rect x="161" y="259" width="5" height="7" fill="#fcee0a" opacity="0.36"/><rect x="187" y="259" width="5" height="7" fill="#00e5ee" opacity="0.37"/><rect x="161" y="276" width="5" height="7" fill="#39c2d7" opacity="0.46"/><rect x="174" y="276" width="5" height="7" fill="#00e5ee" opacity="0.82"/><rect x="161" y="293" width="5" height="7" fill="#00e5ee" opacity="0.59"/><rect x="174" y="293" width="5" height="7" fill="#39c2d7" opacity="0.75"/><rect x="161" y="310" width="5" height="7" fill="#ff7ac8" opacity="0.79"/><rect x="174" y="310" width="5" height="7" fill="#8a5cff" opacity="0.61"/><rect x="187" y="310" width="5" height="7" fill="#39c2d7" opacity="0.59"/><rect x="161" y="327" width="5" height="7" fill="#00e5ee" opacity="0.51"/><rect x="187" y="344" width="5" height="7" fill="#8a5cff" opacity="0.41"/><rect x="161" y="361" width="5" height="7" fill="#fcee0a" opacity="0.36"/><rect x="174" y="361" width="5" height="7" fill="#00e5ee" opacity="0.62"/><rect x="174" y="378" width="5" height="7" fill="#fcee0a" opacity="0.55"/><rect x="174" y="395" width="5" height="7" fill="#ff2e9e" opacity="0.84"/><rect x="187" y="395" width="5" height="7" fill="#bffcff" opacity="0.38"/><rect x="224" y="117" width="5" height="7" fill="#ff7ac8" opacity="0.49"/><rect x="250" y="117" width="5" height="7" fill="#ffe9a8" opacity="0.54"/><rect x="263" y="117" width="5" height="7" fill="#00e5ee" opacity="0.80"/><rect x="276" y="117" width="5" height="7" fill="#00e5ee" opacity="0.94"/><rect x="289" y="117" width="5" height="7" fill="#ff7ac8" opacity="0.35"/><rect x="237" y="134" width="5" height="7" fill="#fcee0a" opacity="0.87"/><rect x="263" y="134" width="5" height="7" fill="#00e5ee" opacity="0.64"/><rect x="263" y="151" width="5" height="7" fill="#bffcff" opacity="0.80"/><rect x="289" y="151" width="5" height="7" fill="#8a5cff" opacity="0.36"/><rect x="237" y="168" width="5" height="7" fill="#ff7ac8" opacity="0.62"/><rect x="250" y="168" width="5" height="7" fill="#00e5ee" opacity="0.77"/><rect x="276" y="168" width="5" height="7" fill="#ff2e9e" opacity="0.74"/><rect x="289" y="168" width="5" height="7" fill="#bffcff" opacity="0.42"/><rect x="224" y="185" width="5" height="7" fill="#39c2d7" opacity="0.51"/><rect x="250" y="185" width="5" height="7" fill="#ffe9a8" opacity="0.60"/><rect x="276" y="185" width="5" height="7" fill="#8a5cff" opacity="0.60"/><rect x="289" y="185" width="5" height="7" fill="#ff2e9e" opacity="0.74"/><rect x="237" y="202" width="5" height="7" fill="#00e5ee" opacity="0.48"/><rect x="276" y="202" width="5" height="7" fill="#39c2d7" opacity="0.51"/><rect x="224" y="219" width="5" height="7" fill="#39c2d7" opacity="0.47"/><rect x="237" y="236" width="5" height="7" fill="#fcee0a" opacity="0.44"/><rect x="250" y="236" width="5" height="7" fill="#8a5cff" opacity="0.64"/><rect x="263" y="236" width="5" height="7" fill="#8a5cff" opacity="0.43"/><rect x="224" y="253" width="5" height="7" fill="#00e5ee" opacity="0.49"/><rect x="250" y="253" width="5" height="7" fill="#8a5cff" opacity="0.41"/><rect x="263" y="253" width="5" height="7" fill="#8a5cff" opacity="0.87"/><rect x="276" y="253" width="5" height="7" fill="#ff7ac8" opacity="0.69"/><rect x="289" y="253" width="5" height="7" fill="#ff2e9e" opacity="0.82"/><rect x="224" y="270" width="5" height="7" fill="#ffe9a8" opacity="0.82"/><rect x="276" y="270" width="5" height="7" fill="#ffe9a8" opacity="0.81"/><rect x="289" y="270" width="5" height="7" fill="#ffe9a8" opacity="0.35"/><rect x="276" y="287" width="5" height="7" fill="#8a5cff" opacity="0.57"/><rect x="250" y="304" width="5" height="7" fill="#fcee0a" opacity="0.84"/><rect x="224" y="321" width="5" height="7" fill="#ff7ac8" opacity="0.64"/><rect x="250" y="321" width="5" height="7" fill="#bffcff" opacity="0.44"/><rect x="263" y="321" width="5" height="7" fill="#ff7ac8" opacity="0.87"/><rect x="224" y="338" width="5" height="7" fill="#39c2d7" opacity="0.58"/><rect x="237" y="338" width="5" height="7" fill="#bffcff" opacity="0.80"/><rect x="224" y="355" width="5" height="7" fill="#ff7ac8" opacity="0.42"/><rect x="237" y="355" width="5" height="7" fill="#00e5ee" opacity="0.42"/><rect x="276" y="355" width="5" height="7" fill="#39c2d7" opacity="0.59"/><rect x="289" y="355" width="5" height="7" fill="#fcee0a" opacity="0.59"/><rect x="237" y="372" width="5" height="7" fill="#ffe9a8" opacity="0.73"/><rect x="250" y="372" width="5" height="7" fill="#00e5ee" opacity="0.88"/><rect x="276" y="372" width="5" height="7" fill="#ffe9a8" opacity="0.50"/><rect x="224" y="389" width="5" height="7" fill="#ff7ac8" opacity="0.68"/><rect x="237" y="389" width="5" height="7" fill="#00e5ee" opacity="0.87"/><rect x="263" y="389" width="5" height="7" fill="#39c2d7" opacity="0.75"/><rect x="224" y="406" width="5" height="7" fill="#ffe9a8" opacity="0.79"/><rect x="289" y="406" width="5" height="7" fill="#ffe9a8" opacity="0.93"/><rect x="314" y="50" width="5" height="7" fill="#fcee0a" opacity="0.84"/><rect x="340" y="50" width="5" height="7" fill="#fcee0a" opacity="0.70"/><rect x="314" y="67" width="5" height="7" fill="#fcee0a" opacity="0.44"/><rect x="340" y="67" width="5" height="7" fill="#00e5ee" opacity="0.78"/><rect x="314" y="84" width="5" height="7" fill="#8a5cff" opacity="0.52"/><rect x="327" y="84" width="5" height="7" fill="#bffcff" opacity="0.65"/><rect x="340" y="84" width="5" height="7" fill="#ffe9a8" opacity="0.41"/><rect x="314" y="101" width="5" height="7" fill="#ff2e9e" opacity="0.47"/><rect x="340" y="101" width="5" height="7" fill="#39c2d7" opacity="0.46"/><rect x="340" y="135" width="5" height="7" fill="#ff7ac8" opacity="0.82"/><rect x="314" y="152" width="5" height="7" fill="#ff2e9e" opacity="0.47"/><rect x="327" y="152" width="5" height="7" fill="#00e5ee" opacity="0.80"/><rect x="314" y="203" width="5" height="7" fill="#fcee0a" opacity="0.61"/><rect x="327" y="203" width="5" height="7" fill="#ffe9a8" opacity="0.84"/><rect x="314" y="220" width="5" height="7" fill="#ff7ac8" opacity="0.85"/><rect x="327" y="237" width="5" height="7" fill="#ff7ac8" opacity="0.37"/><rect x="314" y="254" width="5" height="7" fill="#39c2d7" opacity="0.43"/><rect x="327" y="254" width="5" height="7" fill="#39c2d7" opacity="0.37"/><rect x="314" y="271" width="5" height="7" fill="#bffcff" opacity="0.53"/><rect x="340" y="271" width="5" height="7" fill="#00e5ee" opacity="0.42"/><rect x="340" y="288" width="5" height="7" fill="#00e5ee" opacity="0.40"/><rect x="314" y="305" width="5" height="7" fill="#fcee0a" opacity="0.88"/><rect x="327" y="305" width="5" height="7" fill="#bffcff" opacity="0.63"/><rect x="314" y="322" width="5" height="7" fill="#ffe9a8" opacity="0.93"/><rect x="340" y="339" width="5" height="7" fill="#bffcff" opacity="0.63"/><rect x="314" y="373" width="5" height="7" fill="#ffe9a8" opacity="0.56"/><rect x="327" y="373" width="5" height="7" fill="#ff7ac8" opacity="0.78"/><rect x="314" y="390" width="5" height="7" fill="#8a5cff" opacity="0.93"/><rect x="327" y="390" width="5" height="7" fill="#ffe9a8" opacity="0.94"/><rect x="340" y="390" width="5" height="7" fill="#ffe9a8" opacity="0.43"/><rect x="327" y="407" width="5" height="7" fill="#39c2d7" opacity="0.57"/><rect x="382" y="244" width="5" height="7" fill="#ff7ac8" opacity="0.75"/><rect x="421" y="244" width="5" height="7" fill="#00e5ee" opacity="0.38"/><rect x="395" y="261" width="5" height="7" fill="#ff2e9e" opacity="0.57"/><rect x="408" y="261" width="5" height="7" fill="#ff7ac8" opacity="0.39"/><rect x="421" y="261" width="5" height="7" fill="#39c2d7" opacity="0.57"/><rect x="382" y="278" width="5" height="7" fill="#39c2d7" opacity="0.77"/><rect x="395" y="278" width="5" height="7" fill="#bffcff" opacity="0.65"/><rect x="408" y="278" width="5" height="7" fill="#00e5ee" opacity="0.42"/><rect x="421" y="278" width="5" height="7" fill="#ff7ac8" opacity="0.82"/><rect x="395" y="295" width="5" height="7" fill="#ffe9a8" opacity="0.87"/><rect x="408" y="295" width="5" height="7" fill="#00e5ee" opacity="0.75"/><rect x="395" y="312" width="5" height="7" fill="#ff2e9e" opacity="0.77"/><rect x="421" y="312" width="5" height="7" fill="#bffcff" opacity="0.67"/><rect x="395" y="346" width="5" height="7" fill="#ff7ac8" opacity="0.63"/><rect x="421" y="346" width="5" height="7" fill="#ff2e9e" opacity="0.92"/><rect x="382" y="363" width="5" height="7" fill="#bffcff" opacity="0.43"/><rect x="395" y="363" width="5" height="7" fill="#bffcff" opacity="0.48"/><rect x="408" y="363" width="5" height="7" fill="#fcee0a" opacity="0.79"/><rect x="421" y="363" width="5" height="7" fill="#39c2d7" opacity="0.61"/><rect x="382" y="380" width="5" height="7" fill="#ff7ac8" opacity="0.43"/><rect x="382" y="397" width="5" height="7" fill="#ffe9a8" opacity="0.69"/><rect x="395" y="397" width="5" height="7" fill="#ff7ac8" opacity="0.52"/><rect x="408" y="397" width="5" height="7" fill="#39c2d7" opacity="0.38"/><rect x="421" y="397" width="5" height="7" fill="#8a5cff" opacity="0.56"/><rect x="464" y="114" width="5" height="7" fill="#00e5ee" opacity="0.57"/><rect x="503" y="114" width="5" height="7" fill="#bffcff" opacity="0.90"/><rect x="490" y="131" width="5" height="7" fill="#00e5ee" opacity="0.44"/><rect x="503" y="131" width="5" height="7" fill="#ffe9a8" opacity="0.64"/><rect x="516" y="131" width="5" height="7" fill="#00e5ee" opacity="0.81"/><rect x="529" y="131" width="5" height="7" fill="#bffcff" opacity="0.40"/><rect x="516" y="148" width="5" height="7" fill="#39c2d7" opacity="0.87"/><rect x="542" y="148" width="5" height="7" fill="#ff2e9e" opacity="0.61"/><rect x="464" y="165" width="5" height="7" fill="#ff7ac8" opacity="0.74"/><rect x="477" y="165" width="5" height="7" fill="#ff7ac8" opacity="0.77"/><rect x="490" y="165" width="5" height="7" fill="#ff7ac8" opacity="0.44"/><rect x="503" y="165" width="5" height="7" fill="#00e5ee" opacity="0.39"/><rect x="516" y="165" width="5" height="7" fill="#39c2d7" opacity="0.93"/><rect x="542" y="165" width="5" height="7" fill="#8a5cff" opacity="0.44"/><rect x="464" y="182" width="5" height="7" fill="#ff7ac8" opacity="0.54"/><rect x="477" y="182" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="529" y="182" width="5" height="7" fill="#ffe9a8" opacity="0.94"/><rect x="542" y="182" width="5" height="7" fill="#00e5ee" opacity="0.69"/><rect x="477" y="199" width="5" height="7" fill="#fcee0a" opacity="0.65"/><rect x="490" y="199" width="5" height="7" fill="#ffe9a8" opacity="0.48"/><rect x="503" y="199" width="5" height="7" fill="#00e5ee" opacity="0.49"/><rect x="516" y="199" width="5" height="7" fill="#8a5cff" opacity="0.89"/><rect x="529" y="199" width="5" height="7" fill="#ffe9a8" opacity="0.35"/><rect x="542" y="199" width="5" height="7" fill="#00e5ee" opacity="0.87"/><rect x="503" y="216" width="5" height="7" fill="#ffe9a8" opacity="0.88"/><rect x="464" y="233" width="5" height="7" fill="#00e5ee" opacity="0.65"/><rect x="503" y="233" width="5" height="7" fill="#ff7ac8" opacity="0.62"/><rect x="516" y="233" width="5" height="7" fill="#00e5ee" opacity="0.84"/><rect x="464" y="250" width="5" height="7" fill="#39c2d7" opacity="0.94"/><rect x="503" y="250" width="5" height="7" fill="#39c2d7" opacity="0.63"/><rect x="516" y="250" width="5" height="7" fill="#00e5ee" opacity="0.50"/><rect x="529" y="250" width="5" height="7" fill="#ff7ac8" opacity="0.86"/><rect x="542" y="250" width="5" height="7" fill="#ff7ac8" opacity="0.75"/><rect x="464" y="267" width="5" height="7" fill="#fcee0a" opacity="0.47"/><rect x="477" y="267" width="5" height="7" fill="#bffcff" opacity="0.36"/><rect x="503" y="267" width="5" height="7" fill="#bffcff" opacity="0.84"/><rect x="516" y="267" width="5" height="7" fill="#ff2e9e" opacity="0.67"/><rect x="529" y="267" width="5" height="7" fill="#fcee0a" opacity="0.53"/><rect x="542" y="267" width="5" height="7" fill="#8a5cff" opacity="0.57"/><rect x="464" y="284" width="5" height="7" fill="#8a5cff" opacity="0.63"/><rect x="490" y="284" width="5" height="7" fill="#8a5cff" opacity="0.45"/><rect x="503" y="284" width="5" height="7" fill="#39c2d7" opacity="0.43"/><rect x="516" y="284" width="5" height="7" fill="#ffe9a8" opacity="0.89"/><rect x="529" y="284" width="5" height="7" fill="#39c2d7" opacity="0.67"/><rect x="542" y="284" width="5" height="7" fill="#39c2d7" opacity="0.51"/><rect x="477" y="301" width="5" height="7" fill="#bffcff" opacity="0.76"/><rect x="503" y="301" width="5" height="7" fill="#fcee0a" opacity="0.85"/><rect x="516" y="301" width="5" height="7" fill="#ff2e9e" opacity="0.36"/><rect x="464" y="318" width="5" height="7" fill="#ff7ac8" opacity="0.66"/><rect x="477" y="318" width="5" height="7" fill="#39c2d7" opacity="0.58"/><rect x="542" y="318" width="5" height="7" fill="#8a5cff" opacity="0.78"/><rect x="464" y="335" width="5" height="7" fill="#8a5cff" opacity="0.83"/><rect x="477" y="335" width="5" height="7" fill="#bffcff" opacity="0.60"/><rect x="490" y="335" width="5" height="7" fill="#ff2e9e" opacity="0.85"/><rect x="503" y="335" width="5" height="7" fill="#00e5ee" opacity="0.58"/><rect x="464" y="352" width="5" height="7" fill="#ff2e9e" opacity="0.52"/><rect x="516" y="352" width="5" height="7" fill="#fcee0a" opacity="0.57"/><rect x="529" y="352" width="5" height="7" fill="#ff2e9e" opacity="0.86"/><rect x="516" y="369" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="529" y="369" width="5" height="7" fill="#8a5cff" opacity="0.81"/><rect x="464" y="386" width="5" height="7" fill="#bffcff" opacity="0.60"/><rect x="503" y="386" width="5" height="7" fill="#ffe9a8" opacity="0.73"/><rect x="516" y="386" width="5" height="7" fill="#00e5ee" opacity="0.54"/><rect x="529" y="386" width="5" height="7" fill="#39c2d7" opacity="0.44"/><rect x="477" y="403" width="5" height="7" fill="#ff2e9e" opacity="0.67"/><rect x="490" y="403" width="5" height="7" fill="#fcee0a" opacity="0.81"/><rect x="542" y="403" width="5" height="7" fill="#8a5cff" opacity="0.86"/><rect x="564" y="112" width="5" height="7" fill="#bffcff" opacity="0.68"/><rect x="577" y="112" width="5" height="7" fill="#ff7ac8" opacity="0.86"/><rect x="564" y="146" width="5" height="7" fill="#bffcff" opacity="0.45"/><rect x="577" y="146" width="5" height="7" fill="#39c2d7" opacity="0.42"/><rect x="590" y="146" width="5" height="7" fill="#fcee0a" opacity="0.43"/><rect x="564" y="180" width="5" height="7" fill="#39c2d7" opacity="0.68"/><rect x="590" y="180" width="5" height="7" fill="#8a5cff" opacity="0.64"/><rect x="564" y="197" width="5" height="7" fill="#ff7ac8" opacity="0.87"/><rect x="577" y="197" width="5" height="7" fill="#8a5cff" opacity="0.71"/><rect x="564" y="214" width="5" height="7" fill="#ff7ac8" opacity="0.86"/><rect x="577" y="214" width="5" height="7" fill="#39c2d7" opacity="0.40"/><rect x="590" y="214" width="5" height="7" fill="#fcee0a" opacity="0.79"/><rect x="564" y="231" width="5" height="7" fill="#ff2e9e" opacity="0.43"/><rect x="577" y="231" width="5" height="7" fill="#bffcff" opacity="0.69"/><rect x="590" y="248" width="5" height="7" fill="#00e5ee" opacity="0.42"/><rect x="564" y="265" width="5" height="7" fill="#ffe9a8" opacity="0.36"/><rect x="577" y="265" width="5" height="7" fill="#8a5cff" opacity="0.50"/><rect x="590" y="282" width="5" height="7" fill="#ff2e9e" opacity="0.73"/><rect x="577" y="299" width="5" height="7" fill="#fcee0a" opacity="0.72"/><rect x="590" y="299" width="5" height="7" fill="#ffe9a8" opacity="0.47"/><rect x="564" y="316" width="5" height="7" fill="#ffe9a8" opacity="0.39"/><rect x="590" y="316" width="5" height="7" fill="#39c2d7" opacity="0.49"/><rect x="577" y="333" width="5" height="7" fill="#ff7ac8" opacity="0.56"/><rect x="590" y="333" width="5" height="7" fill="#8a5cff" opacity="0.59"/><rect x="564" y="350" width="5" height="7" fill="#ff2e9e" opacity="0.39"/><rect x="577" y="350" width="5" height="7" fill="#bffcff" opacity="0.92"/><rect x="564" y="367" width="5" height="7" fill="#00e5ee" opacity="0.61"/><rect x="577" y="367" width="5" height="7" fill="#ffe9a8" opacity="0.56"/><rect x="590" y="384" width="5" height="7" fill="#ffe9a8" opacity="0.84"/><rect x="577" y="401" width="5" height="7" fill="#fcee0a" opacity="0.40"/><rect x="590" y="401" width="5" height="7" fill="#ffe9a8" opacity="0.93"/><rect x="643" y="145" width="5" height="7" fill="#fcee0a" opacity="0.65"/><rect x="656" y="145" width="5" height="7" fill="#bffcff" opacity="0.74"/><rect x="630" y="162" width="5" height="7" fill="#ff7ac8" opacity="0.89"/><rect x="656" y="162" width="5" height="7" fill="#00e5ee" opacity="0.76"/><rect x="630" y="179" width="5" height="7" fill="#ffe9a8" opacity="0.54"/><rect x="643" y="179" width="5" height="7" fill="#39c2d7" opacity="0.60"/><rect x="682" y="179" width="5" height="7" fill="#ff7ac8" opacity="0.71"/><rect x="695" y="179" width="5" height="7" fill="#bffcff" opacity="0.55"/><rect x="630" y="196" width="5" height="7" fill="#ffe9a8" opacity="0.76"/><rect x="695" y="196" width="5" height="7" fill="#ff7ac8" opacity="0.49"/><rect x="708" y="196" width="5" height="7" fill="#00e5ee" opacity="0.92"/><rect x="643" y="213" width="5" height="7" fill="#8a5cff" opacity="0.90"/><rect x="669" y="213" width="5" height="7" fill="#ffe9a8" opacity="0.51"/><rect x="682" y="213" width="5" height="7" fill="#39c2d7" opacity="0.40"/><rect x="643" y="230" width="5" height="7" fill="#ff2e9e" opacity="0.59"/><rect x="656" y="230" width="5" height="7" fill="#00e5ee" opacity="0.63"/><rect x="669" y="230" width="5" height="7" fill="#ff2e9e" opacity="0.60"/><rect x="682" y="230" width="5" height="7" fill="#ffe9a8" opacity="0.67"/><rect x="630" y="247" width="5" height="7" fill="#8a5cff" opacity="0.58"/><rect x="643" y="247" width="5" height="7" fill="#00e5ee" opacity="0.65"/><rect x="669" y="247" width="5" height="7" fill="#ffe9a8" opacity="0.52"/><rect x="708" y="247" width="5" height="7" fill="#ff7ac8" opacity="0.92"/><rect x="630" y="264" width="5" height="7" fill="#00e5ee" opacity="0.67"/><rect x="643" y="264" width="5" height="7" fill="#00e5ee" opacity="0.79"/><rect x="669" y="264" width="5" height="7" fill="#ff7ac8" opacity="0.67"/><rect x="695" y="264" width="5" height="7" fill="#00e5ee" opacity="0.87"/><rect x="708" y="264" width="5" height="7" fill="#39c2d7" opacity="0.84"/><rect x="630" y="281" width="5" height="7" fill="#ff2e9e" opacity="0.53"/><rect x="656" y="281" width="5" height="7" fill="#ffe9a8" opacity="0.41"/><rect x="669" y="281" width="5" height="7" fill="#39c2d7" opacity="0.61"/><rect x="630" y="298" width="5" height="7" fill="#ff2e9e" opacity="0.79"/><rect x="643" y="298" width="5" height="7" fill="#00e5ee" opacity="0.88"/><rect x="656" y="298" width="5" height="7" fill="#ff7ac8" opacity="0.56"/><rect x="669" y="298" width="5" height="7" fill="#39c2d7" opacity="0.88"/><rect x="708" y="298" width="5" height="7" fill="#ff7ac8" opacity="0.46"/><rect x="630" y="315" width="5" height="7" fill="#ff2e9e" opacity="0.44"/><rect x="656" y="315" width="5" height="7" fill="#39c2d7" opacity="0.69"/><rect x="669" y="315" width="5" height="7" fill="#ffe9a8" opacity="0.79"/><rect x="682" y="315" width="5" height="7" fill="#bffcff" opacity="0.56"/><rect x="708" y="315" width="5" height="7" fill="#ff2e9e" opacity="0.68"/><rect x="630" y="332" width="5" height="7" fill="#ff7ac8" opacity="0.36"/><rect x="643" y="332" width="5" height="7" fill="#ff2e9e" opacity="0.80"/><rect x="682" y="332" width="5" height="7" fill="#39c2d7" opacity="0.45"/><rect x="695" y="332" width="5" height="7" fill="#ff7ac8" opacity="0.86"/><rect x="643" y="349" width="5" height="7" fill="#ffe9a8" opacity="0.45"/><rect x="656" y="349" width="5" height="7" fill="#fcee0a" opacity="0.80"/><rect x="669" y="349" width="5" height="7" fill="#bffcff" opacity="0.83"/><rect x="682" y="349" width="5" height="7" fill="#39c2d7" opacity="0.36"/><rect x="708" y="349" width="5" height="7" fill="#ffe9a8" opacity="0.82"/><rect x="643" y="366" width="5" height="7" fill="#fcee0a" opacity="0.77"/><rect x="669" y="366" width="5" height="7" fill="#00e5ee" opacity="0.79"/><rect x="695" y="366" width="5" height="7" fill="#ffe9a8" opacity="0.93"/><rect x="708" y="366" width="5" height="7" fill="#bffcff" opacity="0.60"/><rect x="630" y="383" width="5" height="7" fill="#ff2e9e" opacity="0.42"/><rect x="643" y="383" width="5" height="7" fill="#00e5ee" opacity="0.54"/><rect x="656" y="383" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="695" y="383" width="5" height="7" fill="#ff2e9e" opacity="0.94"/><rect x="630" y="400" width="5" height="7" fill="#8a5cff" opacity="0.58"/><rect x="643" y="400" width="5" height="7" fill="#bffcff" opacity="0.81"/><rect x="656" y="400" width="5" height="7" fill="#ff2e9e" opacity="0.48"/><rect x="669" y="400" width="5" height="7" fill="#39c2d7" opacity="0.57"/><rect x="708" y="400" width="5" height="7" fill="#ff7ac8" opacity="0.49"/><rect x="728" y="236" width="5" height="7" fill="#00e5ee" opacity="0.52"/><rect x="754" y="236" width="5" height="7" fill="#bffcff" opacity="0.92"/><rect x="780" y="236" width="5" height="7" fill="#ffe9a8" opacity="0.91"/><rect x="806" y="236" width="5" height="7" fill="#ff2e9e" opacity="0.72"/><rect x="819" y="236" width="5" height="7" fill="#39c2d7" opacity="0.74"/><rect x="728" y="253" width="5" height="7" fill="#00e5ee" opacity="0.72"/><rect x="767" y="253" width="5" height="7" fill="#bffcff" opacity="0.47"/><rect x="806" y="253" width="5" height="7" fill="#ff7ac8" opacity="0.91"/><rect x="728" y="270" width="5" height="7" fill="#fcee0a" opacity="0.48"/><rect x="754" y="270" width="5" height="7" fill="#ff2e9e" opacity="0.65"/><rect x="767" y="270" width="5" height="7" fill="#ff7ac8" opacity="0.62"/><rect x="767" y="287" width="5" height="7" fill="#00e5ee" opacity="0.76"/><rect x="793" y="287" width="5" height="7" fill="#bffcff" opacity="0.53"/><rect x="806" y="287" width="5" height="7" fill="#ffe9a8" opacity="0.80"/><rect x="819" y="287" width="5" height="7" fill="#39c2d7" opacity="0.53"/><rect x="754" y="304" width="5" height="7" fill="#bffcff" opacity="0.90"/><rect x="767" y="304" width="5" height="7" fill="#bffcff" opacity="0.69"/><rect x="780" y="304" width="5" height="7" fill="#ff2e9e" opacity="0.74"/><rect x="806" y="304" width="5" height="7" fill="#bffcff" opacity="0.57"/><rect x="819" y="304" width="5" height="7" fill="#ff7ac8" opacity="0.35"/><rect x="741" y="321" width="5" height="7" fill="#00e5ee" opacity="0.87"/><rect x="767" y="321" width="5" height="7" fill="#8a5cff" opacity="0.52"/><rect x="780" y="321" width="5" height="7" fill="#ff2e9e" opacity="0.64"/><rect x="793" y="321" width="5" height="7" fill="#ffe9a8" opacity="0.57"/><rect x="819" y="321" width="5" height="7" fill="#00e5ee" opacity="0.41"/><rect x="728" y="338" width="5" height="7" fill="#fcee0a" opacity="0.81"/><rect x="754" y="338" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="780" y="338" width="5" height="7" fill="#ff2e9e" opacity="0.72"/><rect x="793" y="338" width="5" height="7" fill="#ff2e9e" opacity="0.59"/><rect x="728" y="355" width="5" height="7" fill="#bffcff" opacity="0.51"/><rect x="741" y="355" width="5" height="7" fill="#fcee0a" opacity="0.62"/><rect x="793" y="355" width="5" height="7" fill="#00e5ee" opacity="0.80"/><rect x="741" y="372" width="5" height="7" fill="#8a5cff" opacity="0.91"/><rect x="754" y="389" width="5" height="7" fill="#00e5ee" opacity="0.45"/><rect x="767" y="389" width="5" height="7" fill="#ffe9a8" opacity="0.38"/><rect x="819" y="389" width="5" height="7" fill="#fcee0a" opacity="0.88"/><rect x="741" y="406" width="5" height="7" fill="#39c2d7" opacity="0.89"/><rect x="793" y="406" width="5" height="7" fill="#8a5cff" opacity="0.95"/><rect x="806" y="406" width="5" height="7" fill="#fcee0a" opacity="0.40"/><rect x="859" y="77" width="5" height="7" fill="#8a5cff" opacity="0.84"/><rect x="885" y="77" width="5" height="7" fill="#bffcff" opacity="0.86"/><rect x="898" y="77" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="924" y="77" width="5" height="7" fill="#ff2e9e" opacity="0.92"/><rect x="937" y="77" width="5" height="7" fill="#bffcff" opacity="0.69"/><rect x="872" y="94" width="5" height="7" fill="#ff7ac8" opacity="0.39"/><rect x="898" y="94" width="5" height="7" fill="#ffe9a8" opacity="0.95"/><rect x="911" y="94" width="5" height="7" fill="#bffcff" opacity="0.54"/><rect x="937" y="94" width="5" height="7" fill="#fcee0a" opacity="0.68"/><rect x="872" y="111" width="5" height="7" fill="#00e5ee" opacity="0.91"/><rect x="924" y="111" width="5" height="7" fill="#00e5ee" opacity="0.91"/><rect x="937" y="111" width="5" height="7" fill="#8a5cff" opacity="0.65"/><rect x="859" y="128" width="5" height="7" fill="#39c2d7" opacity="0.89"/><rect x="872" y="128" width="5" height="7" fill="#ff2e9e" opacity="0.48"/><rect x="885" y="128" width="5" height="7" fill="#ffe9a8" opacity="0.40"/><rect x="898" y="128" width="5" height="7" fill="#ffe9a8" opacity="0.54"/><rect x="950" y="128" width="5" height="7" fill="#fcee0a" opacity="0.90"/><rect x="859" y="145" width="5" height="7" fill="#ffe9a8" opacity="0.43"/><rect x="872" y="145" width="5" height="7" fill="#00e5ee" opacity="0.66"/><rect x="898" y="145" width="5" height="7" fill="#ff7ac8" opacity="0.46"/><rect x="911" y="145" width="5" height="7" fill="#8a5cff" opacity="0.58"/><rect x="924" y="145" width="5" height="7" fill="#39c2d7" opacity="0.92"/><rect x="859" y="162" width="5" height="7" fill="#39c2d7" opacity="0.78"/><rect x="872" y="162" width="5" height="7" fill="#00e5ee" opacity="0.94"/><rect x="937" y="162" width="5" height="7" fill="#00e5ee" opacity="0.91"/><rect x="950" y="162" width="5" height="7" fill="#ff2e9e" opacity="0.69"/><rect x="885" y="179" width="5" height="7" fill="#ff2e9e" opacity="0.76"/><rect x="898" y="179" width="5" height="7" fill="#ff7ac8" opacity="0.39"/><rect x="911" y="179" width="5" height="7" fill="#8a5cff" opacity="0.50"/><rect x="950" y="179" width="5" height="7" fill="#fcee0a" opacity="0.88"/><rect x="872" y="196" width="5" height="7" fill="#ff7ac8" opacity="0.61"/><rect x="924" y="196" width="5" height="7" fill="#ff2e9e" opacity="0.57"/><rect x="937" y="196" width="5" height="7" fill="#ff7ac8" opacity="0.39"/><rect x="950" y="196" width="5" height="7" fill="#ffe9a8" opacity="0.80"/><rect x="859" y="213" width="5" height="7" fill="#00e5ee" opacity="0.81"/><rect x="885" y="213" width="5" height="7" fill="#ff2e9e" opacity="0.39"/><rect x="898" y="213" width="5" height="7" fill="#8a5cff" opacity="0.39"/><rect x="937" y="213" width="5" height="7" fill="#ff7ac8" opacity="0.36"/><rect x="950" y="213" width="5" height="7" fill="#ffe9a8" opacity="0.58"/><rect x="885" y="230" width="5" height="7" fill="#8a5cff" opacity="0.94"/><rect x="911" y="230" width="5" height="7" fill="#bffcff" opacity="0.73"/><rect x="924" y="230" width="5" height="7" fill="#ff2e9e" opacity="0.68"/><rect x="937" y="230" width="5" height="7" fill="#fcee0a" opacity="0.42"/><rect x="859" y="247" width="5" height="7" fill="#fcee0a" opacity="0.48"/><rect x="872" y="247" width="5" height="7" fill="#ff7ac8" opacity="0.46"/><rect x="924" y="247" width="5" height="7" fill="#fcee0a" opacity="0.95"/><rect x="950" y="247" width="5" height="7" fill="#fcee0a" opacity="0.61"/><rect x="872" y="264" width="5" height="7" fill="#00e5ee" opacity="0.47"/><rect x="859" y="281" width="5" height="7" fill="#39c2d7" opacity="0.82"/><rect x="898" y="281" width="5" height="7" fill="#39c2d7" opacity="0.37"/><rect x="937" y="281" width="5" height="7" fill="#00e5ee" opacity="0.75"/><rect x="859" y="298" width="5" height="7" fill="#00e5ee" opacity="0.78"/><rect x="898" y="298" width="5" height="7" fill="#39c2d7" opacity="0.48"/><rect x="911" y="298" width="5" height="7" fill="#fcee0a" opacity="0.58"/><rect x="924" y="298" width="5" height="7" fill="#ff2e9e" opacity="0.81"/><rect x="950" y="298" width="5" height="7" fill="#8a5cff" opacity="0.41"/><rect x="859" y="315" width="5" height="7" fill="#ff2e9e" opacity="0.54"/><rect x="898" y="315" width="5" height="7" fill="#00e5ee" opacity="0.39"/><rect x="924" y="315" width="5" height="7" fill="#bffcff" opacity="0.57"/><rect x="872" y="332" width="5" height="7" fill="#8a5cff" opacity="0.72"/><rect x="885" y="332" width="5" height="7" fill="#ff7ac8" opacity="0.76"/><rect x="898" y="332" width="5" height="7" fill="#ffe9a8" opacity="0.39"/><rect x="911" y="332" width="5" height="7" fill="#00e5ee" opacity="0.47"/><rect x="937" y="332" width="5" height="7" fill="#fcee0a" opacity="0.74"/><rect x="872" y="349" width="5" height="7" fill="#00e5ee" opacity="0.66"/><rect x="898" y="349" width="5" height="7" fill="#00e5ee" opacity="0.69"/><rect x="911" y="349" width="5" height="7" fill="#bffcff" opacity="0.91"/><rect x="950" y="349" width="5" height="7" fill="#bffcff" opacity="0.50"/><rect x="924" y="366" width="5" height="7" fill="#ffe9a8" opacity="0.84"/><rect x="937" y="366" width="5" height="7" fill="#00e5ee" opacity="0.79"/><rect x="950" y="366" width="5" height="7" fill="#ffe9a8" opacity="0.51"/><rect x="859" y="383" width="5" height="7" fill="#00e5ee" opacity="0.60"/><rect x="872" y="383" width="5" height="7" fill="#8a5cff" opacity="0.57"/><rect x="924" y="383" width="5" height="7" fill="#39c2d7" opacity="0.95"/><rect x="885" y="400" width="5" height="7" fill="#fcee0a" opacity="0.39"/><rect x="898" y="400" width="5" height="7" fill="#ffe9a8" opacity="0.38"/><rect x="924" y="400" width="5" height="7" fill="#00e5ee" opacity="0.59"/><rect x="937" y="400" width="5" height="7" fill="#fcee0a" opacity="0.52"/><rect x="990" y="59" width="5" height="7" fill="#fcee0a" opacity="0.55"/><rect x="1016" y="59" width="5" height="7" fill="#ffe9a8" opacity="0.59"/><rect x="1029" y="59" width="5" height="7" fill="#ffe9a8" opacity="0.72"/><rect x="1055" y="59" width="5" height="7" fill="#8a5cff" opacity="0.81"/><rect x="1068" y="59" width="5" height="7" fill="#ffe9a8" opacity="0.79"/><rect x="990" y="76" width="5" height="7" fill="#fcee0a" opacity="0.67"/><rect x="1016" y="76" width="5" height="7" fill="#00e5ee" opacity="0.72"/><rect x="1029" y="76" width="5" height="7" fill="#fcee0a" opacity="0.53"/><rect x="1042" y="76" width="5" height="7" fill="#00e5ee" opacity="0.77"/><rect x="1055" y="76" width="5" height="7" fill="#ff7ac8" opacity="0.41"/><rect x="1068" y="76" width="5" height="7" fill="#fcee0a" opacity="0.46"/><rect x="990" y="93" width="5" height="7" fill="#8a5cff" opacity="0.47"/><rect x="1029" y="93" width="5" height="7" fill="#8a5cff" opacity="0.80"/><rect x="1042" y="93" width="5" height="7" fill="#8a5cff" opacity="0.68"/><rect x="1055" y="93" width="5" height="7" fill="#ff2e9e" opacity="0.44"/><rect x="1068" y="93" width="5" height="7" fill="#fcee0a" opacity="0.63"/><rect x="1081" y="93" width="5" height="7" fill="#ff2e9e" opacity="0.59"/><rect x="1016" y="110" width="5" height="7" fill="#ff7ac8" opacity="0.83"/><rect x="1029" y="110" width="5" height="7" fill="#00e5ee" opacity="0.72"/><rect x="1042" y="110" width="5" height="7" fill="#00e5ee" opacity="0.85"/><rect x="1055" y="110" width="5" height="7" fill="#ff2e9e" opacity="0.85"/><rect x="1081" y="110" width="5" height="7" fill="#8a5cff" opacity="0.73"/><rect x="990" y="127" width="5" height="7" fill="#00e5ee" opacity="0.67"/><rect x="1003" y="127" width="5" height="7" fill="#bffcff" opacity="0.75"/><rect x="1016" y="127" width="5" height="7" fill="#00e5ee" opacity="0.93"/><rect x="1042" y="127" width="5" height="7" fill="#ff2e9e" opacity="0.66"/><rect x="1081" y="127" width="5" height="7" fill="#00e5ee" opacity="0.62"/><rect x="990" y="144" width="5" height="7" fill="#ffe9a8" opacity="0.48"/><rect x="1003" y="144" width="5" height="7" fill="#ff7ac8" opacity="0.85"/><rect x="1016" y="144" width="5" height="7" fill="#39c2d7" opacity="0.60"/><rect x="1029" y="144" width="5" height="7" fill="#fcee0a" opacity="0.46"/><rect x="1055" y="144" width="5" height="7" fill="#fcee0a" opacity="0.62"/><rect x="1068" y="144" width="5" height="7" fill="#ffe9a8" opacity="0.50"/><rect x="990" y="161" width="5" height="7" fill="#bffcff" opacity="0.87"/><rect x="1029" y="161" width="5" height="7" fill="#39c2d7" opacity="0.62"/><rect x="1042" y="161" width="5" height="7" fill="#39c2d7" opacity="0.74"/><rect x="1081" y="161" width="5" height="7" fill="#ff7ac8" opacity="0.75"/><rect x="1029" y="178" width="5" height="7" fill="#ff2e9e" opacity="0.42"/><rect x="1042" y="178" width="5" height="7" fill="#bffcff" opacity="0.61"/><rect x="1068" y="178" width="5" height="7" fill="#ffe9a8" opacity="0.58"/><rect x="990" y="195" width="5" height="7" fill="#39c2d7" opacity="0.84"/><rect x="1003" y="195" width="5" height="7" fill="#8a5cff" opacity="0.89"/><rect x="1042" y="195" width="5" height="7" fill="#39c2d7" opacity="0.49"/><rect x="1055" y="195" width="5" height="7" fill="#fcee0a" opacity="0.64"/><rect x="1068" y="195" width="5" height="7" fill="#bffcff" opacity="0.43"/><rect x="1081" y="195" width="5" height="7" fill="#fcee0a" opacity="0.91"/><rect x="1003" y="212" width="5" height="7" fill="#39c2d7" opacity="0.54"/><rect x="1068" y="212" width="5" height="7" fill="#00e5ee" opacity="0.38"/><rect x="990" y="229" width="5" height="7" fill="#ff7ac8" opacity="0.87"/><rect x="1003" y="229" width="5" height="7" fill="#ff7ac8" opacity="0.94"/><rect x="1016" y="229" width="5" height="7" fill="#8a5cff" opacity="0.75"/><rect x="1042" y="229" width="5" height="7" fill="#bffcff" opacity="0.64"/><rect x="1055" y="229" width="5" height="7" fill="#ffe9a8" opacity="0.50"/><rect x="1081" y="229" width="5" height="7" fill="#00e5ee" opacity="0.73"/><rect x="990" y="246" width="5" height="7" fill="#00e5ee" opacity="0.45"/><rect x="1003" y="246" width="5" height="7" fill="#fcee0a" opacity="0.78"/><rect x="1029" y="246" width="5" height="7" fill="#fcee0a" opacity="0.63"/><rect x="1068" y="246" width="5" height="7" fill="#ff2e9e" opacity="0.63"/><rect x="1016" y="263" width="5" height="7" fill="#00e5ee" opacity="0.47"/><rect x="1042" y="263" width="5" height="7" fill="#39c2d7" opacity="0.43"/><rect x="1055" y="263" width="5" height="7" fill="#ffe9a8" opacity="0.47"/><rect x="1081" y="263" width="5" height="7" fill="#ff7ac8" opacity="0.45"/><rect x="990" y="280" width="5" height="7" fill="#ffe9a8" opacity="0.68"/><rect x="1003" y="280" width="5" height="7" fill="#00e5ee" opacity="0.90"/><rect x="1016" y="280" width="5" height="7" fill="#ffe9a8" opacity="0.75"/><rect x="1029" y="280" width="5" height="7" fill="#bffcff" opacity="0.50"/><rect x="1055" y="280" width="5" height="7" fill="#ffe9a8" opacity="0.60"/><rect x="990" y="297" width="5" height="7" fill="#ff2e9e" opacity="0.83"/><rect x="1003" y="297" width="5" height="7" fill="#00e5ee" opacity="0.88"/><rect x="1016" y="297" width="5" height="7" fill="#00e5ee" opacity="0.88"/><rect x="1029" y="297" width="5" height="7" fill="#00e5ee" opacity="0.52"/><rect x="1055" y="297" width="5" height="7" fill="#8a5cff" opacity="0.82"/><rect x="1081" y="297" width="5" height="7" fill="#ff7ac8" opacity="0.78"/><rect x="1003" y="314" width="5" height="7" fill="#8a5cff" opacity="0.53"/><rect x="1016" y="314" width="5" height="7" fill="#fcee0a" opacity="0.37"/><rect x="1029" y="314" width="5" height="7" fill="#ffe9a8" opacity="0.59"/><rect x="1042" y="314" width="5" height="7" fill="#8a5cff" opacity="0.68"/><rect x="1055" y="314" width="5" height="7" fill="#39c2d7" opacity="0.70"/><rect x="990" y="331" width="5" height="7" fill="#00e5ee" opacity="0.67"/><rect x="1016" y="331" width="5" height="7" fill="#8a5cff" opacity="0.82"/><rect x="1029" y="331" width="5" height="7" fill="#ffe9a8" opacity="0.43"/><rect x="1055" y="331" width="5" height="7" fill="#ffe9a8" opacity="0.81"/><rect x="1081" y="331" width="5" height="7" fill="#ffe9a8" opacity="0.51"/><rect x="990" y="348" width="5" height="7" fill="#fcee0a" opacity="0.42"/><rect x="1016" y="348" width="5" height="7" fill="#39c2d7" opacity="0.37"/><rect x="1029" y="348" width="5" height="7" fill="#ff7ac8" opacity="0.74"/><rect x="1055" y="348" width="5" height="7" fill="#39c2d7" opacity="0.62"/><rect x="1068" y="348" width="5" height="7" fill="#ff7ac8" opacity="0.90"/><rect x="990" y="365" width="5" height="7" fill="#ff2e9e" opacity="0.54"/><rect x="1003" y="365" width="5" height="7" fill="#39c2d7" opacity="0.76"/><rect x="1055" y="365" width="5" height="7" fill="#8a5cff" opacity="0.36"/><rect x="1081" y="365" width="5" height="7" fill="#00e5ee" opacity="0.58"/><rect x="990" y="382" width="5" height="7" fill="#00e5ee" opacity="0.90"/><rect x="1016" y="382" width="5" height="7" fill="#39c2d7" opacity="0.65"/><rect x="1029" y="382" width="5" height="7" fill="#00e5ee" opacity="0.72"/><rect x="1055" y="382" width="5" height="7" fill="#ff2e9e" opacity="0.92"/><rect x="1068" y="382" width="5" height="7" fill="#bffcff" opacity="0.44"/><rect x="1081" y="382" width="5" height="7" fill="#00e5ee" opacity="0.61"/><rect x="990" y="399" width="5" height="7" fill="#39c2d7" opacity="0.68"/><rect x="1003" y="399" width="5" height="7" fill="#bffcff" opacity="0.80"/><rect x="1016" y="399" width="5" height="7" fill="#fcee0a" opacity="0.92"/><rect x="1029" y="399" width="5" height="7" fill="#ffe9a8" opacity="0.87"/><rect x="1042" y="399" width="5" height="7" fill="#ff7ac8" opacity="0.81"/><rect x="1055" y="399" width="5" height="7" fill="#ff2e9e" opacity="0.70"/><rect x="1121" y="204" width="5" height="7" fill="#ffe9a8" opacity="0.39"/><rect x="1134" y="204" width="5" height="7" fill="#fcee0a" opacity="0.65"/><rect x="1160" y="204" width="5" height="7" fill="#ffe9a8" opacity="0.75"/><rect x="1173" y="204" width="5" height="7" fill="#ff2e9e" opacity="0.43"/><rect x="1134" y="221" width="5" height="7" fill="#fcee0a" opacity="0.82"/><rect x="1186" y="221" width="5" height="7" fill="#00e5ee" opacity="0.57"/><rect x="1199" y="221" width="5" height="7" fill="#bffcff" opacity="0.76"/><rect x="1147" y="238" width="5" height="7" fill="#ff7ac8" opacity="0.71"/><rect x="1173" y="238" width="5" height="7" fill="#fcee0a" opacity="0.41"/><rect x="1186" y="238" width="5" height="7" fill="#bffcff" opacity="0.56"/><rect x="1147" y="255" width="5" height="7" fill="#00e5ee" opacity="0.75"/><rect x="1173" y="255" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="1186" y="255" width="5" height="7" fill="#ff7ac8" opacity="0.36"/><rect x="1121" y="272" width="5" height="7" fill="#ff2e9e" opacity="0.65"/><rect x="1134" y="272" width="5" height="7" fill="#8a5cff" opacity="0.64"/><rect x="1147" y="272" width="5" height="7" fill="#ff7ac8" opacity="0.87"/><rect x="1173" y="272" width="5" height="7" fill="#39c2d7" opacity="0.87"/><rect x="1121" y="289" width="5" height="7" fill="#ff2e9e" opacity="0.74"/><rect x="1134" y="289" width="5" height="7" fill="#00e5ee" opacity="0.88"/><rect x="1160" y="289" width="5" height="7" fill="#ff2e9e" opacity="0.46"/><rect x="1186" y="289" width="5" height="7" fill="#8a5cff" opacity="0.85"/><rect x="1121" y="306" width="5" height="7" fill="#fcee0a" opacity="0.44"/><rect x="1134" y="306" width="5" height="7" fill="#ffe9a8" opacity="0.35"/><rect x="1160" y="306" width="5" height="7" fill="#39c2d7" opacity="0.53"/><rect x="1173" y="306" width="5" height="7" fill="#ff7ac8" opacity="0.76"/><rect x="1186" y="306" width="5" height="7" fill="#39c2d7" opacity="0.88"/><rect x="1199" y="306" width="5" height="7" fill="#bffcff" opacity="0.63"/><rect x="1134" y="323" width="5" height="7" fill="#bffcff" opacity="0.78"/><rect x="1147" y="323" width="5" height="7" fill="#39c2d7" opacity="0.63"/><rect x="1160" y="323" width="5" height="7" fill="#39c2d7" opacity="0.90"/><rect x="1186" y="323" width="5" height="7" fill="#fcee0a" opacity="0.44"/><rect x="1199" y="323" width="5" height="7" fill="#ffe9a8" opacity="0.37"/><rect x="1134" y="340" width="5" height="7" fill="#39c2d7" opacity="0.55"/><rect x="1147" y="340" width="5" height="7" fill="#39c2d7" opacity="0.82"/><rect x="1173" y="340" width="5" height="7" fill="#39c2d7" opacity="0.49"/><rect x="1199" y="340" width="5" height="7" fill="#ff2e9e" opacity="0.49"/><rect x="1134" y="357" width="5" height="7" fill="#8a5cff" opacity="0.63"/><rect x="1147" y="357" width="5" height="7" fill="#39c2d7" opacity="0.58"/><rect x="1160" y="357" width="5" height="7" fill="#bffcff" opacity="0.42"/><rect x="1173" y="357" width="5" height="7" fill="#00e5ee" opacity="0.36"/><rect x="1186" y="357" width="5" height="7" fill="#fcee0a" opacity="0.63"/><rect x="1199" y="357" width="5" height="7" fill="#bffcff" opacity="0.56"/><rect x="1134" y="374" width="5" height="7" fill="#ff2e9e" opacity="0.55"/><rect x="1121" y="391" width="5" height="7" fill="#bffcff" opacity="0.78"/><rect x="1147" y="391" width="5" height="7" fill="#bffcff" opacity="0.72"/><rect x="1173" y="391" width="5" height="7" fill="#ff2e9e" opacity="0.43"/><rect x="1186" y="391" width="5" height="7" fill="#ffe9a8" opacity="0.44"/><rect x="1199" y="391" width="5" height="7" fill="#ffe9a8" opacity="0.66"/><rect x="1231" y="185" width="5" height="7" fill="#00e5ee" opacity="0.79"/><rect x="1257" y="185" width="5" height="7" fill="#bffcff" opacity="0.60"/><rect x="1231" y="202" width="5" height="7" fill="#ff7ac8" opacity="0.46"/><rect x="1283" y="202" width="5" height="7" fill="#39c2d7" opacity="0.45"/><rect x="1296" y="202" width="5" height="7" fill="#ff7ac8" opacity="0.94"/><rect x="1309" y="202" width="5" height="7" fill="#8a5cff" opacity="0.89"/><rect x="1322" y="202" width="5" height="7" fill="#ff7ac8" opacity="0.54"/><rect x="1270" y="219" width="5" height="7" fill="#00e5ee" opacity="0.75"/><rect x="1283" y="219" width="5" height="7" fill="#bffcff" opacity="0.36"/><rect x="1322" y="219" width="5" height="7" fill="#ff2e9e" opacity="0.82"/><rect x="1244" y="236" width="5" height="7" fill="#bffcff" opacity="0.61"/><rect x="1257" y="236" width="5" height="7" fill="#39c2d7" opacity="0.53"/><rect x="1283" y="236" width="5" height="7" fill="#00e5ee" opacity="0.74"/><rect x="1296" y="236" width="5" height="7" fill="#ffe9a8" opacity="0.74"/><rect x="1244" y="253" width="5" height="7" fill="#8a5cff" opacity="0.83"/><rect x="1257" y="253" width="5" height="7" fill="#ffe9a8" opacity="0.83"/><rect x="1296" y="253" width="5" height="7" fill="#00e5ee" opacity="0.38"/><rect x="1309" y="253" width="5" height="7" fill="#fcee0a" opacity="0.95"/><rect x="1231" y="270" width="5" height="7" fill="#00e5ee" opacity="0.35"/><rect x="1257" y="270" width="5" height="7" fill="#00e5ee" opacity="0.80"/><rect x="1270" y="270" width="5" height="7" fill="#00e5ee" opacity="0.59"/><rect x="1296" y="270" width="5" height="7" fill="#ff2e9e" opacity="0.81"/><rect x="1309" y="270" width="5" height="7" fill="#bffcff" opacity="0.64"/><rect x="1231" y="287" width="5" height="7" fill="#ff7ac8" opacity="0.74"/><rect x="1244" y="287" width="5" height="7" fill="#ff2e9e" opacity="0.53"/><rect x="1257" y="287" width="5" height="7" fill="#ff7ac8" opacity="0.93"/><rect x="1270" y="287" width="5" height="7" fill="#8a5cff" opacity="0.88"/><rect x="1283" y="287" width="5" height="7" fill="#00e5ee" opacity="0.55"/><rect x="1296" y="287" width="5" height="7" fill="#ff2e9e" opacity="0.94"/><rect x="1231" y="304" width="5" height="7" fill="#39c2d7" opacity="0.62"/><rect x="1244" y="304" width="5" height="7" fill="#fcee0a" opacity="0.79"/><rect x="1309" y="304" width="5" height="7" fill="#ff2e9e" opacity="0.94"/><rect x="1322" y="304" width="5" height="7" fill="#8a5cff" opacity="0.49"/><rect x="1231" y="321" width="5" height="7" fill="#fcee0a" opacity="0.57"/><rect x="1257" y="321" width="5" height="7" fill="#8a5cff" opacity="0.50"/><rect x="1296" y="321" width="5" height="7" fill="#ff2e9e" opacity="0.44"/><rect x="1309" y="321" width="5" height="7" fill="#fcee0a" opacity="0.66"/><rect x="1322" y="321" width="5" height="7" fill="#00e5ee" opacity="0.60"/><rect x="1244" y="338" width="5" height="7" fill="#ff2e9e" opacity="0.70"/><rect x="1270" y="338" width="5" height="7" fill="#ff7ac8" opacity="0.40"/><rect x="1283" y="338" width="5" height="7" fill="#ffe9a8" opacity="0.43"/><rect x="1296" y="338" width="5" height="7" fill="#8a5cff" opacity="0.76"/><rect x="1231" y="355" width="5" height="7" fill="#fcee0a" opacity="0.90"/><rect x="1244" y="355" width="5" height="7" fill="#fcee0a" opacity="0.91"/><rect x="1257" y="355" width="5" height="7" fill="#39c2d7" opacity="0.42"/><rect x="1270" y="355" width="5" height="7" fill="#ff2e9e" opacity="0.59"/><rect x="1283" y="355" width="5" height="7" fill="#ff2e9e" opacity="0.41"/><rect x="1296" y="355" width="5" height="7" fill="#fcee0a" opacity="0.91"/><rect x="1309" y="355" width="5" height="7" fill="#ff2e9e" opacity="0.44"/><rect x="1322" y="355" width="5" height="7" fill="#ffe9a8" opacity="0.90"/><rect x="1283" y="372" width="5" height="7" fill="#00e5ee" opacity="0.80"/><rect x="1296" y="372" width="5" height="7" fill="#fcee0a" opacity="0.40"/><rect x="1309" y="372" width="5" height="7" fill="#ffe9a8" opacity="0.66"/><rect x="1322" y="372" width="5" height="7" fill="#bffcff" opacity="0.62"/><rect x="1257" y="389" width="5" height="7" fill="#bffcff" opacity="0.63"/><rect x="1270" y="389" width="5" height="7" fill="#ff2e9e" opacity="0.46"/><rect x="1296" y="389" width="5" height="7" fill="#ff2e9e" opacity="0.83"/><rect x="1309" y="389" width="5" height="7" fill="#00e5ee" opacity="0.67"/><rect x="1231" y="406" width="5" height="7" fill="#bffcff" opacity="0.47"/><rect x="1244" y="406" width="5" height="7" fill="#8a5cff" opacity="0.93"/><rect x="1270" y="406" width="5" height="7" fill="#00e5ee" opacity="0.46"/><rect x="1322" y="406" width="5" height="7" fill="#8a5cff" opacity="0.43"/><g><rect x="-21" y="156" width="24" height="58" fill="#07031c" stroke="#ff2e9e" stroke-width="2"/><text x="-9" y="180" text-anchor="middle" font-size="17" font-weight="900" fill="#ff2e9e">夢</text><text x="-9" y="203" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="73" y="247" width="24" height="58" fill="#07031c" stroke="#ff2e9e" stroke-width="2"/><text x="85" y="271" text-anchor="middle" font-size="17" font-weight="900" fill="#ff2e9e">P</text><text x="85" y="294" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="161" y="232" width="24" height="58" fill="#07031c" stroke="#39c2d7" stroke-width="2"/><text x="173" y="256" text-anchor="middle" font-size="17" font-weight="900" fill="#39c2d7">24</text><text x="173" y="279" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="251" y="156" width="24" height="58" fill="#07031c" stroke="#fcee0a" stroke-width="2"/><text x="263" y="180" text-anchor="middle" font-size="17" font-weight="900" fill="#fcee0a">夢</text><text x="263" y="203" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="395" y="336" width="24" height="58" fill="#07031c" stroke="#39c2d7" stroke-width="2"/><text x="407" y="360" text-anchor="middle" font-size="17" font-weight="900" fill="#39c2d7">夜</text><text x="407" y="383" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="472" y="182" width="24" height="58" fill="#07031c" stroke="#00e5ee" stroke-width="2"/><text x="484" y="206" text-anchor="middle" font-size="17" font-weight="900" fill="#00e5ee">麺</text><text x="484" y="229" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="638" y="212" width="24" height="58" fill="#07031c" stroke="#ff2e9e" stroke-width="2"/><text x="650" y="236" text-anchor="middle" font-size="17" font-weight="900" fill="#ff2e9e">電</text><text x="650" y="259" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="766" y="250" width="24" height="58" fill="#07031c" stroke="#ff7ac8" stroke-width="2"/><text x="778" y="274" text-anchor="middle" font-size="17" font-weight="900" fill="#ff7ac8">麺</text><text x="778" y="297" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="888" y="145" width="24" height="58" fill="#07031c" stroke="#00e5ee" stroke-width="2"/><text x="900" y="169" text-anchor="middle" font-size="17" font-weight="900" fill="#00e5ee">電</text><text x="900" y="192" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="998" y="107" width="24" height="58" fill="#07031c" stroke="#00e5ee" stroke-width="2"/><text x="1010" y="131" text-anchor="middle" font-size="17" font-weight="900" fill="#00e5ee">麺</text><text x="1010" y="154" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><g><rect x="1146" y="238" width="24" height="58" fill="#07031c" stroke="#00e5ee" stroke-width="2"/><text x="1158" y="262" text-anchor="middle" font-size="17" font-weight="900" fill="#00e5ee">猫</text><text x="1158" y="285" text-anchor="middle" font-size="12" fill="#fff">◆</text></g><path d="M682 271 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M585 130 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M73 256 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M637 111 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M482 61 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M583 6 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M952 272 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M553 129 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M469 168 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M621 99 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M856 165 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M465 266 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1038 106 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M770 274 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M54 134 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M484 120 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M839 200 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M378 270 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M362 94 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M178 225 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M210 272 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M862 12 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M605 20 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M379 229 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M191 87 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M914 202 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1007 84 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1011 243 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M320 139 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M39 203 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M468 105 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M451 28 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M923 209 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M168 223 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M623 101 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M641 249 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1170 199 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M579 40 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M404 148 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M320 7 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1072 185 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M748 90 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M145 221 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1026 124 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1115 25 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1192 198 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1160 200 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M657 232 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M374 4 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M494 194 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M899 26 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1180 269 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M952 182 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M878 239 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M526 142 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M262 106 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M629 204 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M974 94 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M192 66 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1082 113 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M914 92 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M328 124 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M189 12 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M671 133 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M873 155 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M200 244 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M583 283 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M483 233 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1199 212 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><path d="M1170 101 l-9 34" stroke="#9beaff" stroke-width="1.3" opacity=".28"/><rect y="390" width="1200" height="30" fill="#05021a" opacity=".72"/><rect x="281" y="404" width="23" height="3" fill="#00e5ee" opacity=".38"/><rect x="364" y="416" width="23" height="3" fill="#fcee0a" opacity=".38"/><rect x="420" y="406" width="37" height="3" fill="#00e5ee" opacity=".38"/><rect x="1042" y="411" width="27" height="3" fill="#8a5cff" opacity=".38"/><rect x="494" y="394" width="21" height="3" fill="#ff2e9e" opacity=".38"/><rect x="1050" y="397" width="25" height="3" fill="#fcee0a" opacity=".38"/><rect x="631" y="395" width="52" height="3" fill="#00e5ee" opacity=".38"/><rect x="1056" y="404" width="45" height="3" fill="#fcee0a" opacity=".38"/><rect x="528" y="416" width="46" height="3" fill="#39c2d7" opacity=".38"/><rect x="586" y="404" width="15" height="3" fill="#8a5cff" opacity=".38"/><rect x="728" y="411" width="24" height="3" fill="#ff2e9e" opacity=".38"/><rect x="975" y="400" width="26" height="3" fill="#8a5cff" opacity=".38"/><rect x="1174" y="412" width="42" height="3" fill="#ff7ac8" opacity=".38"/><rect x="641" y="412" width="50" height="3" fill="#ff2e9e" opacity=".38"/><rect x="943" y="416" width="14" height="3" fill="#ff7ac8" opacity=".38"/><rect x="760" y="413" width="21" height="3" fill="#00e5ee" opacity=".38"/><rect x="961" y="414" width="50" height="3" fill="#00e5ee" opacity=".38"/><rect x="349" y="414" width="29" height="3" fill="#8a5cff" opacity=".38"/><rect x="261" y="402" width="23" height="3" fill="#ff2e9e" opacity=".38"/><rect x="56" y="395" width="17" height="3" fill="#00e5ee" opacity=".38"/><rect x="1040" y="400" width="30" height="3" fill="#ff7ac8" opacity=".38"/><rect x="704" y="398" width="43" height="3" fill="#fcee0a" opacity=".38"/><rect x="757" y="401" width="48" height="3" fill="#ff7ac8" opacity=".38"/><rect x="942" y="410" width="48" height="3" fill="#fcee0a" opacity=".38"/><rect x="1154" y="413" width="22" height="3" fill="#ff2e9e" opacity=".38"/><rect x="530" y="405" width="49" height="3" fill="#ff7ac8" opacity=".38"/><rect x="803" y="400" width="38" height="3" fill="#00e5ee" opacity=".38"/><rect x="283" y="412" width="33" height="3" fill="#ff7ac8" opacity=".38"/><rect x="875" y="415" width="45" height="3" fill="#fcee0a" opacity=".38"/><rect x="722" y="408" width="44" height="3" fill="#39c2d7" opacity=".38"/><rect x="648" y="399" width="50" height="3" fill="#ff7ac8" opacity=".38"/><rect x="879" y="412" width="52" height="3" fill="#00e5ee" opacity=".38"/><rect x="118" y="408" width="42" height="3" fill="#8a5cff" opacity=".38"/><rect x="929" y="401" width="45" height="3" fill="#ff7ac8" opacity=".38"/><rect x="459" y="392" width="26" height="3" fill="#8a5cff" opacity=".38"/><rect x="543" y="407" width="51" height="3" fill="#fcee0a" opacity=".38"/><rect x="330" y="410" width="34" height="3" fill="#fcee0a" opacity=".38"/><rect x="757" y="395" width="48" height="3" fill="#39c2d7" opacity=".38"/><rect x="74" y="393" width="38" height="3" fill="#00e5ee" opacity=".38"/><rect x="2" y="413" width="49" height="3" fill="#ff2e9e" opacity=".38"/><rect x="1052" y="393" width="29" height="3" fill="#8a5cff" opacity=".38"/><rect x="56" y="393" width="27" height="3" fill="#ff2e9e" opacity=".38"/><rect x="592" y="409" width="53" height="3" fill="#fcee0a" opacity=".38"/><rect x="310" y="404" width="21" height="3" fill="#fcee0a" opacity=".38"/><rect x="313" y="400" width="27" height="3" fill="#39c2d7" opacity=".38"/><rect x="70" y="403" width="19" height="3" fill="#39c2d7" opacity=".38"/></svg>
+    <svg id="scooterRow" viewBox="0 0 1200 64" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><g id="scoot">
+        <circle cx="20" cy="52" r="10"/><circle cx="98" cy="52" r="10"/>
+        <path d="M12 50 Q14 34 34 31 L56 30 Q64 30 66 38 L72 46 L90 46 Q101 46 103 52 L94 52 Q92 44 84 44 L66 44 Q58 44 54 50 L30 52 Q27 44 19 44 Q13 44 12 50 Z"/>
+        <path d="M84 46 L92 24 L101 20 L104 25 L96 29 L90 46 Z"/>
+        <path d="M92 24 L88 12 L96 10 L97 15 L93 17 Z"/>
+        <path d="M30 31 L28 24 L54 23 L56 30 Z"/>
+      </g></defs>
+      <g fill="#10182c">
+        <use href="#scoot" transform="translate(18,8) scale(.92)"/>
+        <use href="#scoot" transform="translate(150,14) scale(.8)"/>
+        <use href="#scoot" transform="translate(268,6) scale(.98)"/>
+        <use href="#scoot" transform="translate(918,10) scale(.88)"/>
+        <use href="#scoot" transform="translate(1042,4) scale(1.02)"/>
+      </g>
+      <g fill="none" stroke-width="1.6" opacity=".65">
+        <path d="M34 39 L88 38" stroke="#00e5ee" transform="translate(18,8) scale(.92)"/>
+        <path d="M34 39 L88 38" stroke="#ff2e9e" transform="translate(268,6) scale(.98)"/>
+        <path d="M34 39 L88 38" stroke="#00e5ee" transform="translate(1042,4) scale(1.02)"/>
+      </g>
+    </svg>
+    <div class="panel wide">
+      <div class="titleBlock">
+        <div class="kicker titleKicker"><span>NET-LINK ONLINE // PIXEL TAIPEI</span><span class="verTag">TAIPEI CITY SURVIVOR</span></div>
+        <h1 class="title" data-text="臺北城倖存者"><span class="taiLogo"><svg class="taiTower" viewBox="0 0 60 96" aria-hidden="true"><rect x="28.6" y="2" width="2.8" height="18"/><polygon points="24,26 36,26 33.5,19 26.5,19"/><polygon points="23.5,26.0 36.5,26.0 38.8,35.5 21.2,35.5"/><polygon points="22.2,37.1 37.8,37.1 40.0,46.6 19.9,46.6"/><polygon points="20.9,48.2 39.1,48.2 41.4,57.7 18.6,57.7"/><polygon points="19.6,59.3 40.4,59.3 42.6,68.8 17.4,68.8"/><polygon points="18.3,70.4 41.7,70.4 44.0,79.9 16.1,79.9"/><polygon points="17.0,81.5 43.0,81.5 45.2,91.0 14.8,91.0"/><rect x="14" y="93" width="32" height="3"/></svg><span class="taiGlyph">臺</span></span>北城<span class="pink">倖存者</span></h1>
+        <div class="titleEn" aria-hidden="true">TAIPEI&nbsp;CITY&nbsp;<span>SURVIVOR</span><i class="titleSlash"></i><i class="titleSlash red"></i></div>
+        <div class="titleCredit">
+          <button id="unicornBtn" type="button" aria-label="摺紙獨角獸" aria-pressed="false" title="摺紙獨角獸">
+            <svg viewBox="0 0 124 150" aria-hidden="true" focusable="false">
+              <g stroke="#2e4a5e" stroke-width="1.4" stroke-linejoin="round">
+                <polygon points="44,80 22,88 3,105 30,101 42,94" fill="#a8d4ee"/>
+                <polygon points="44,80 30,101 42,94 52,86" fill="#cdeaf8"/>
+                <polygon points="38,92 48,94 44,128 33,147 35,108" fill="#9fcbe9"/>
+                <polygon points="47,94 56,96 54,124 49,141 44,128" fill="#eaf6fd"/>
+                <polygon points="52,92 82,92 79,112 55,112" fill="#f4fbff"/>
+                <polyline points="54,103 80,103" fill="none" stroke-width="1"/>
+                <polygon points="38,84 66,78 86,86 82,95 50,94 40,92" fill="#b9def3"/>
+                <polygon points="66,78 86,86 76,92 56,88" fill="#8fc3e4"/>
+                <polygon points="38,84 56,88 50,94 40,92" fill="#d8effb"/>
+                <polygon points="80,92 90,94 98,130 91,142 82,110" fill="#8fc3e4"/>
+                <polygon points="93,33 105,36 97,90 82,84 86,52" fill="#b9def3"/>
+                <polygon points="93,33 90,66 82,84 86,52" fill="#d8effb"/>
+                <polygon points="90,66 105,36 97,90" fill="#8fc3e4"/>
+                <polygon points="82,84 97,90 92,104 79,96" fill="#cdeaf8"/>
+                <polygon points="82,84 92,104 79,96" fill="#9fcbe9"/>
+                <polygon points="88,92 101,97 117,147 103,138 90,110" fill="#a8d4ee"/>
+                <polygon points="88,92 95,105 103,138 90,110" fill="#d8effb"/>
+                <polygon points="92,32 108,34 114,44 118,50 108,53 101,45 95,46 91,39" fill="#cdeaf8"/>
+                <polygon points="101,45 108,53 99,57 95,46" fill="#9fcbe9"/>
+                <polygon points="92,32 95,46 91,39" fill="#eaf6fd"/>
+                <polyline points="95,46 104,40 114,44" fill="none" stroke-width="1"/>
+                <polygon points="100,33 104.5,2 109,33" fill="#dff2fc"/>
+                <path d="M101.3,26 Q104.5,23.5 107.8,26 M102,19.5 Q104.5,17.2 107,19.5 M102.7,13 Q104.5,11 106.3,13 M103.3,7 Q104.5,5.5 105.7,7" fill="none" stroke-width="1"/>
+              </g>
+            </svg>
+          </button>
+          <span class="verCredit">CBT v0.1.0 · 作者 <b>4ZONE</b></span>
+        </div>
+        <div class="titleRule" aria-hidden="true"></div>
+      </div>
+      <div class="profileBar" id="profileBar" aria-label="玩家檔案"></div>
+      <div class="profilePanel" id="profilePanel" hidden aria-label="編輯玩家檔案與稱號"></div>
+      <div class="deployPanel" aria-label="出戰">
+        <div class="deployHead"><span class="dhTitle">▶ <b>出戰</b> · 選擇關卡</span>
+          <small id="deployGoal">通關解鎖下一關 · 收集傳說裝備，成為傳奇傭兵</small></div>
+        <div class="stageGrid" id="stageGrid" role="radiogroup" aria-label="選擇關卡"></div>
+        <div id="diffRow" aria-label="選擇難度"></div>
+        <button class="bigBtn deployBtn" id="startBtn" type="button">▶ 出戰</button>
+        <div class="deploySub" id="deploySub"></div>
+      </div>
+      <nav class="quickNav" aria-label="常用功能快捷列">
+        <button type="button" data-quick="class">選職業</button>
+        <button type="button" data-quick="equip">⚙ 裝備</button>
+        <button type="button" data-quick="core">⬢ 核心</button>
+        <button type="button" data-quick="guild">◆ 公會</button>
+      </nav>
+      <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會粉紅、深網教團青、鋼獸幫橘、企業保安黃、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。白手起家前幾場壓力最大，有裝備後自然降壓。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，碎骨型有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／殘影協議走位、駭客病毒蔓延／傀儡協議／黑牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿後開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點。</p>
+      <div class="hazard" aria-hidden="true"></div>
+      <nav class="flowSteps" aria-label="遊戲流程">
+        <span class="on">選關卡出戰</span><i>›</i><span>選職業</span><i>›</i><span>裝備背包</span><i>›</i><span>核心強化</span><i>›</i><span>幫派公會</span><i>›</i><span>結算帶回P幣與碎片</span>
+      </nav>
+      <div class="secHead"><span>01</span>街頭等級與裝備<small>局外養成 · 每局結算累積</small></div>
+      <div class="streetPanel" aria-label="街頭等級">
+        <div class="streetLv">街頭等級<b id="streetLvText">1</b></div>
+        <div class="streetBarWrap">
+          <div class="streetBar"><i id="streetBarFill"></i></div>
+          <div class="streetMeta" id="streetMetaText">街頭聲望 0 / 100</div>
+        </div>
+        <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="partsText">P幣 0</span></span>
+        <button class="ghostBtn" id="equipBtn" type="button">⚙ 裝備背包</button>
+        <button class="ghostBtn" id="guildBtn" type="button">◆ 幫派公會</button>
+        <span class="partsChip shardChip" id="shardText">核心碎片 0</span>
+        <button class="ghostBtn" id="coreBtn" type="button">⬢ 核心強化</button>
+      </div>
+      <div class="saveNote">街頭等級、P幣、關卡進度、核心強化、裝備與公會保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。</div>
+      <div class="guildHome" id="guildHome" aria-label="公會總覽"></div>
+      <div class="loadoutHome" id="homeLoadout" aria-label="目前裝備總覽"></div>
+
+      <div class="saveCodePanel" aria-label="存檔碼">
+        <div class="scHead"><span class="scTitle">存檔碼 · 換手機還原</span>
+          <span class="scSub">街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 公會 / 設定，一串文字帶著走</span></div>
+        <p class="scNote">進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。</p>
+        <div class="scRow">
+          <button class="gearBtn scMainBtn" id="saveExportBtn" type="button">產生存檔碼並複製</button>
+          <button class="ghostBtn" id="saveCopyBtn" type="button">再次複製</button>
+        </div>
+        <label class="scLabel" for="saveExportText">你的存檔碼（產生後出現，長按可全選複製）</label>
+        <textarea class="scText" id="saveExportText" rows="3" readonly
+          placeholder="尚未產生 — 按上方按鈕產生" aria-label="產生的存檔碼"></textarea>
+        <label class="scLabel" for="saveImportText">匯入：貼上存檔碼</label>
+        <textarea class="scText" id="saveImportText" rows="3"
+          placeholder="把存檔碼貼在這裡（NCS1. 開頭）" aria-label="要匯入的存檔碼"></textarea>
+        <div class="scRow">
+          <button class="ghostBtn" id="saveImportBtn" type="button">驗證並匯入…</button>
+          <button class="ghostBtn" id="saveImportClearBtn" type="button">清空</button>
+        </div>
+        <div class="scConfirm" id="saveConfirm" hidden>
+          <div class="scConfirmTitle">⚠ 確認覆蓋目前進度？</div>
+          <div class="scSummary" id="saveSummary"></div>
+          <p class="scNote">覆蓋後無法復原。還沒備份目前進度的話，先按「取消」，產生目前的存檔碼保存，再回來匯入。</p>
+          <div class="scRow">
+            <button class="gearBtn scDangerBtn" id="saveConfirmBtn" type="button">確認覆蓋並還原</button>
+            <button class="ghostBtn" id="saveCancelBtn" type="button">取消</button>
+          </div>
+        </div>
+        <div class="scMsg" id="saveMsg" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="classHead" id="classHead">
+        <h2><span class="secNum">02</span>選擇職業</h2>
+        <p>三職業各有專屬武器類別與四種流派（下方選出戰武器，普攻型態跟著變）· 專屬武器傷害 +8%、同流派再 +6% · 義體手臂不綁職業，裝上多一個自動技能 · <b>第一次玩選重裝傭兵（★ 新手推薦）：容錯最高、操作最簡單</b></p>
+      </div>
+      <div class="classGrid" id="classGrid" role="radiogroup" aria-label="選擇職業">
+        <button class="classCard selected" type="button" data-class="samurai" style="--cc:#fcee0a" role="radio" aria-checked="true">
+          <canvas class="portrait" data-portrait="samurai" width="320" height="348" aria-hidden="true"></canvas>
+          <div class="clsEn">STREET SAMURAI</div>
+          <h3>街頭武士</h3>
+          <span class="weapon">刀客 · 專屬武器：武士刀（四流派）</span>
+          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：精神病累積 +15%，暴走比別人早一點；移速最高；神經緩時 2.0 秒（正常）。</span></p>
+          <div class="statBars">
+            <div>攻擊<i style="--v:86%"></i></div><div>速度<i style="--v:84%"></i></div><div>生存<i style="--v:58%"></i></div>
+          </div>
+        </button>
+        <button class="classCard" type="button" data-class="netrunner" style="--cc:#00c8d8" role="radio" aria-checked="false">
+          <canvas class="portrait" data-portrait="netrunner" width="320" height="348" aria-hidden="true"></canvas>
+          <div class="clsEn">NETRUNNER</div>
+          <h3>網路行者</h3>
+          <span class="weapon">駭客 · 專屬武器：智能衝鋒槍（四流派）</span>
+          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命較低；神經緩時 1.5 秒（少 0.5 秒）。</span></p>
+          <div class="statBars">
+            <div>攻擊<i style="--v:74%"></i></div><div>速度<i style="--v:68%"></i></div><div>生存<i style="--v:48%"></i></div>
+          </div>
+        </button>
+        <button class="classCard" type="button" data-class="merc" style="--cc:#ff003c" role="radio" aria-checked="false">
+          <canvas class="portrait" data-portrait="merc" width="320" height="348" aria-hidden="true"></canvas>
+          <div class="clsEn">HEAVY MERC</div>
+          <h3>重裝傭兵</h3>
+          <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：散彈槍（四流派）</span>
+          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 195、自帶 60 護盾（回盾更快）、受傷 -22%、被圍接觸傷害間隔更長；神經緩時 2.5 秒（多 0.5 秒）。</span></p>
+          <div class="statBars">
+            <div>攻擊<i style="--v:78%"></i></div><div>速度<i style="--v:52%"></i></div><div>生存<i style="--v:100%"></i></div>
+          </div>
+        </button>
+      </div>
+
+      <div class="weaponPick" id="weaponPick">
+        <div class="secHead"><span>02B</span>選擇出戰武器<small id="weaponPickSub">四種流派，普攻型態不同</small></div>
+        <div class="weaponGrid" id="weaponGrid" role="radiogroup" aria-label="選擇出戰武器流派"></div>
+        <div class="armNote" id="armNote"></div>
+      </div>
+
+      <div class="charStats" id="charStats">
+        <div class="secHead"><span>02C</span>角色數值<small>裝備＋核心＋公會＋稱號 · 進場實際能力</small></div>
+        <div class="totalsPanel" id="charTotals" aria-label="角色總能力"></div>
+        <div class="equipSection"><h3>街頭等級解鎖</h3><ul class="unlockList" id="unlockList"></ul></div>
+      </div>
+
+      <div class="startGrid">
+        <div>
+          <div class="secHead"><span>03</span>音效與操作<small>出戰按鈕在主畫面最上方 · 音樂 / 音效分開開關與音量</small></div>
+          <button class="ghostBtn" id="musicBtnStart" type="button">音樂 開</button>
+          <button class="ghostBtn" id="soundBtnStart" type="button" style="margin-left:8px">音效 開</button>
+          <div class="volRow">
+            <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
+            <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
+          </div>
+          <div class="qualityRow">
+            <span class="qualityCap">畫質</span>
+            <span class="qualityBtns" role="group" aria-label="畫質模式">
+              <button type="button" data-quality="auto">自動</button><button type="button" data-quality="smooth">流暢</button><button type="button" data-quality="standard">標準</button><button type="button" data-quality="fancy">華麗</button>
+            </span>
+            <span class="qualityNote">自動依 FPS 調整，手機建議自動或流暢</span>
+          </div>
+          <div class="qualityRow">
+            <span class="qualityCap">神經緩時</span>
+            <span class="qualityBtns" role="group" aria-label="神經緩時釋放方式">
+              <button type="button" data-sande-mode="manual">手動</button><button type="button" data-sande-mode="auto">自動</button>
+            </span>
+            <span class="qualityNote">自動＝充能充滿立刻開啟緩時；手動＝充滿後按空白鍵或點右下按鈕</span>
+          </div>
+          <div class="controls">
+            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
+            手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（設定可切換自動釋放：充滿立刻開啟）<br>
+            賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、公會與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
+            撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時、冷卻、音樂同步加速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
+          </div>
+        </div>
+        <div class="legend">
+          <h3>今晚的威脅</h3>
+          <ul>
+            <li><span class="dot" style="background:#fcee0a;box-shadow:0 0 0 2px #fff"></span><b>你</b> — 腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角，永遠找得到自己；敵人外框依幫派分色、腳下紅環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源</li>
+            <li><span class="dot" style="background:#8ee63a"></span><b>街頭混混</b> — 螢光綠莫西干、機械臂螳螂刀，成群包圍撲上來</li>
+            <li><span class="dot" style="background:#ff5c9e"></span><b>夜櫻會刀手</b> — 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線</li>
+            <li><span class="dot" style="background:#00e5ee"></span><b>深網教團駭客</b> — 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高精神病值</li>
+            <li><span class="dot" style="background:#ff7a1a"></span><b>鋼獸幫重裝</b> — 灰黑巨型重裝甲、黃色電路紋與機械臂，近身會重擊地面</li>
+            <li><span class="dot" style="background:#f2f2ea"></span><b>企業保安＋無人機</b> — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位</li>
+            <li><span class="dot" style="background:#fcee0a"></span><b>菁英</b> — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備</li>
+            <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒特勤組掉史詩以上裝備</li>
+            <li><span class="dot" style="background:#ff1744"></span><b>亞當・碎骨型</b> — 每關終點 Boss（5:00／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Equipment backpack: equipped slots + bag grid + detail sheet.
+       Stat totals live on the character page (#charStats). -->
+  <section class="overlay" id="equipOverlay" aria-label="裝備背包">
+    <div class="equipPanel">
+      <div class="equipHead">
+        <div>
+          <div class="kicker">BACKPACK // LOADOUT</div>
+          <h2>裝備背包</h2>
+        </div>
+        <div class="equipHeadActions">
+          <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="equipParts">P幣 0</span></span>
+          <button class="bigBtn" id="equipCloseBtn" type="button">← 返回</button>
+        </div>
+      </div>
+      <div class="equipMsg" id="equipMsg" role="status"></div>
+      <div class="equipSection">
+        <h3>已裝備<small id="wornMeta"></small></h3>
+        <div class="wornStrip" id="equipDoll" aria-label="已裝備欄位"></div>
+      </div>
+      <div class="equipSection" id="invSection">
+        <h3 id="invHead">背包</h3>
+        <div class="invLegend" id="invLegend" aria-label="稀有度與背包容量"></div>
+        <div class="invFilters" id="invFilters" role="group" aria-label="依欄位篩選背包"></div>
+        <div class="invToolbar">
+          <div class="invToolGroup" role="group" aria-label="背包排序">
+            <span class="tgCap">排序</span>
+            <button type="button" class="sortChip" data-inv-sort="rarity">稀有度</button>
+            <button type="button" class="sortChip" data-inv-sort="score">評分</button>
+            <button type="button" class="sortChip" data-inv-sort="level">等級</button>
+            <button type="button" class="sortChip" data-inv-sort="quality">品質</button>
+            <button type="button" class="sortChip" data-inv-sort="new">最新</button>
+          </div>
+          <div class="invToolGroup" id="invBulk" aria-label="一鍵分解低稀有度裝備"></div>
+        </div>
+        <div id="invEmptyNote"></div>
+        <div class="invGrid" id="invGrid" aria-label="背包格子"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Backpack item detail sheet -->
+  <div id="invDetail" role="dialog" aria-label="裝備詳細資料"></div>
+
+  <!-- Guild -->
+  <section class="overlay" id="guildOverlay" aria-label="幫派公會">
+    <div class="equipPanel">
+      <div class="equipHead">
+        <div>
+          <div class="kicker">STREET GUILD // NPC GANGS</div>
+          <h2>幫派公會</h2>
+        </div>
+        <button class="bigBtn" id="guildCloseBtn" type="button">← 返回</button>
+      </div>
+      <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>公會貢獻</b>與<b>每日任務</b>進度，公會升級後專屬加成變強；任務獎勵的<b>公會代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>30 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。</p>
+      <div class="equipMsg" id="guildMsg" role="status"></div>
+      <div id="guildBody"></div>
+    </div>
+  </section>
+
+  <!-- Core tree: out-of-run permanent upgrades unlocked by street cred -->
+  <section class="overlay" id="coreOverlay" aria-label="核心強化">
+    <div class="equipPanel">
+      <div class="equipHead">
+        <div>
+          <div class="kicker">CORE // 局外永久強化</div>
+          <h2>核心強化</h2>
+        </div>
+        <button class="bigBtn" id="coreCloseBtn" type="button">← 返回</button>
+      </div>
+      <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心加成<b>永久生效、所有職業共用</b>，進場自動套用。</p>
+      <div class="coreRes" id="coreRes"></div>
+      <div class="equipMsg" id="coreMsg" role="status"></div>
+      <div id="coreBody"></div>
+    </div>
+  </section>
+
+  <!-- Level up -->
+  <section class="overlay levelup" id="levelOverlay">
+    <div class="panel">
+      <div class="levelHead">
+        <div class="kicker">LEVEL UP // 義體升級</div>
+        <h2 id="levelTitle">等級 2</h2>
+        <p id="levelSub">選擇一項裝上身體 — 每次升級，全屬性都會變強</p>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="overlay" id="pauseOverlay">
+    <div class="centerPanel">
+      <div class="kicker">PAUSED</div>
+      <h2>暫停</h2>
+      <p class="quote">城市不會等你，但這一刻可以。</p>
+      <div class="pauseSummary" id="pauseSummary"></div>
+      <div class="btnRow" style="margin-top:28px">
+        <button class="bigBtn" id="resumeBtn" type="button">▶ 繼續戰鬥</button>
+        <button class="ghostBtn" id="restartBtn1" type="button">↻ 重新開始</button>
+        <button class="ghostBtn" id="changeClassBtn1" type="button">⌂ 回首頁</button>
+        <button class="ghostBtn" id="musicBtnPause" type="button">音樂 開</button>
+        <button class="ghostBtn" id="soundBtnPause" type="button">音效 開</button>
+      </div>
+      <div class="volRow center">
+        <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
+        <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
+      </div>
+      <div class="qualityRow center">
+        <span class="qualityCap">畫質</span>
+        <span class="qualityBtns" role="group" aria-label="畫質模式">
+          <button type="button" data-quality="auto">自動</button><button type="button" data-quality="smooth">流暢</button><button type="button" data-quality="standard">標準</button><button type="button" data-quality="fancy">華麗</button>
+        </span>
+      </div>
+      <div class="qualityRow center">
+        <span class="qualityCap">神經緩時</span>
+        <span class="qualityBtns" role="group" aria-label="神經緩時釋放方式">
+          <button type="button" data-sande-mode="manual">手動</button><button type="button" data-sande-mode="auto">自動</button>
+        </span>
+      </div>
+      <p class="qualityNote">神經緩時：自動＝充滿立刻開啟；手動＝充滿後按空白鍵或點右下按鈕。</p>
+      <p class="qualityNote">自動會依 FPS 調整特效與解析度，怪多技能多時優先保順暢；戰鬥中按 ▶▶ 或 F 切換 1x／1.5x／2x 速度。</p>
+    </div>
+  </section>
+
+  <!-- Game over -->
+  <section class="overlay" id="overOverlay">
+    <div class="centerPanel">
+      <div class="kicker" id="overKicker">SIGNAL LOST</div>
+      <h2 id="overTitle">你倒下了</h2>
+      <p class="quote" id="overQuote">現實無法按下退回鍵。</p>
+      <div class="starLine" id="overStars" hidden></div>
+      <div class="rankBox" id="rankBox"><span class="rankCap">本局評級</span><b id="rankLetter">C</b><span id="rankTitle">街頭新血</span></div>
+      <div class="statsGrid">
+        <div class="statBox"><div class="num" id="finalTime">00:00</div><div class="cap">存活時間</div></div>
+        <div class="statBox"><div class="num" id="finalKills">0</div><div class="cap">擊殺</div></div>
+        <div class="statBox"><div class="num" id="finalLevel">1</div><div class="cap">等級</div></div>
+      </div>
+      <div class="settleBox" id="settleBox"></div>
+      <div class="btnRow" style="margin-top:20px">
+        <button class="bigBtn" id="nextStageBtn" type="button" hidden>▶ 下一關</button>
+        <button class="bigBtn" id="restartBtn2" type="button">▶ 再來一局</button>
+        <button class="ghostBtn" id="coreBtnOver" type="button">⬢ 核心強化</button>
+        <button class="ghostBtn" id="equipBtnOver" type="button">⚙ 裝備背包</button>
+        <button class="ghostBtn" id="guildBtnOver" type="button">◆ 幫派公會</button>
+        <button class="ghostBtn" id="changeClassBtn2" type="button">⌂ 回首頁</button>
+      </div>
+      <div class="controls" id="bestLine"></div>
+    </div>
+  </section>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
