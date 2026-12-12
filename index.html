@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.7 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.8 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.7 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.8 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -487,7 +487,14 @@
         <div class="bmHeroMain">
           <div class="bmName">妮彩<span>NICAI · 黑市商人</span></div>
           <div class="bmLine" id="bmLine">「沒有命運，只有你擲出的結果。」</div>
-          <div class="bmRules">普通／稀有裝備，<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
+          <div class="bmRules">任何稀有度都可能上架，越高等越罕見，傳說更是天價。<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
+          <div class="bmOdds" aria-label="黑市公開機率表">
+            <div class="bmOddsCap">公開機率 · 每件上架獨立判定</div>
+            <span class="bmOdd" style="--rc:#9aa0a8">普通<b>68%</b></span>
+            <span class="bmOdd" style="--rc:#2fb9dd">稀有<b>25%</b></span>
+            <span class="bmOdd" style="--rc:#e5487c">史詩<b>6.76%</b></span>
+            <span class="bmOdd legendary" style="--rc:#fcee0a">傳說<b>0.24%</b></span>
+          </div>
           <div class="bmBar">
             <span class="partsChip"><span id="bmParts">P幣 0</span></span>
             <button class="bmRefreshBtn" id="bmRefreshBtn" type="button">刷新貨架</button>
@@ -649,8 +656,13 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.7';
+  var GAME_VERSION = '0.1.8';
   var CHANGELOG = [
+    { version:'CBT v0.1.8', date:'2026-12-12', items:[
+      '黑市機率公開定案：每件上架裝備獨立判定——普通 68%、稀有 25%、史詩 6.76%、傳說 0.24%，機率表直接顯示在黑市頁面。任何稀有度都可能上架，越高等越罕見。',
+      '黑市維持高價：史詩、傳說也會出現在貨架上，但價格跟著稀有度往上跳，傳說是天價。黑市是驚喜，不是農錢買頂裝的捷徑——頂級裝備還是要靠打。',
+      '更新後黑市貨架免費重刷一次，立刻套用新機率。'
+    ]},
     { version:'CBT v0.1.7', date:'2026-12-12', items:[
       '黑市骰局開牌更有緊張感：骰子越滾越慢、被妮彩按住蓋牌停頓，再一顆一顆開你的、停一拍、再一顆一顆開妮彩的，最後才判輸贏。',
       '牌型更容易辨識：骰子自動排序（對子、三條排在一起），成牌的骰子亮黃框抬起、踢腳變暗，每顆骰子角落標數字，牌型下方寫明組成（例如「5對 ＋ 2對 · 踢腳 6」），骰局上方附牌型大小順序，贏的那邊牌型會亮起來。'
