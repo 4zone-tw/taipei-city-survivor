@@ -3979,3 +3979,16 @@
     border:0;font-weight:900;cursor:pointer;font-size:12.5px}
   .codexCell button:disabled{background:#3a3f46;color:#8a8f96;cursor:default}
   @media (max-width:560px){.rollRow{grid-template-columns:72px 56px 1fr 40px;font-size:12px}}
+  /* ===== v0.2.1 touch + late-game smoothness =====
+     The bottom-centre toast / banner / boss bar never eat touches
+     (explicit, in case a later rule re-enables them), and every
+     in-combat surface opts out of browser gestures so a second
+     finger on the slow-time cluster cannot make the browser cancel
+     the joystick pointer (pinch / double-tap zoom takeover). */
+  #hud,#banner,#toast,#joyBase,#joyKnob,#sandeAutoBtn,#hudTextBtn{
+    touch-action:none}
+  #banner,#toast,#bossWrap,#skillsRow,#hudTop{pointer-events:none}
+  /* lowest quality tier also drops the fullscreen scan/glitch layers:
+     two extra full-screen composites are exactly what a struggling
+     phone GPU does not need in a boss swarm */
+  body.perfLow #scanFx,body.perfLow #glitchFx{display:none}

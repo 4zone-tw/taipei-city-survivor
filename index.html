@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.0 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.1 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.0 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.1 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -720,8 +720,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.0';
+  var GAME_VERSION = '0.2.1';
   var CHANGELOG = [
+    { version:'CBT v0.2.1', date:'2026-12-13', items:[
+      '修後期觸控斷掉：打到王、怪變多時手機搖桿會突然斷掉、角色停住，要放開手指重按才恢復。查到的原因不只一個——搖桿以前只綁在畫布上，瀏覽器一取消觸控（雙指按緩時、升級選卡跳出來、怪多掉幀自動降畫質重設畫布）就永久斷線，手指還按著也不會自己接回來；中間下面跳出的訊息本身不會吃觸控，但它常常跟降畫質同時出現，看起來就像被訊息擋掉。現在搖桿改全畫面追蹤，滑過訊息、橫幅、狀態欄都不會斷；升級選卡與暫停時手指不用放開，選完立刻接著移動；萬一瀏覽器還是取消觸控，重新按下去會接續原本方向，角色不再停死。',
+      '後期更順：自動降畫質不再在戰鬥中跳訊息、也不會在手指按著時重設畫布（等放開或暫停才套用），降級加了冷卻不會連環觸發卡頓；幀率真的撐不住時先停生新怪讓場面瘦下來（已在場的怪與難度不變）；居合索敵的三角函數計算從平方級降下來；戰鬥中撿到裝備的存檔改延後一拍寫入，不再在王戰正中間卡一下。流暢畫質下全螢幕掃描／故障圖層直接關掉，省手機 GPU。'
+    ]},
     { version:'CBT v0.2.0', date:'2026-12-13', items:[
       '裝備系統大改版（暗黑二式）：稀有度變五階——白素體（底材）→藍改裝（1–2 條隨機詞綴）→紫稀有（3–5 條詞綴）→金傳說（有名有姓＋特殊效果）→暗金不朽（每職業一套套裝）。舊裝備數值原樣保留、不回收；新倍率壓縮，紫裝極品有機會贏金裝殘次，農裝不再只有換顏色。詞綴共 18 條（傷害／暴擊／暴擊傷害／攻速／菁英傷害／吸血／擊殺回血／移速／生命／護盾／減傷／閃避／拾取／緩時充能／經驗／P幣／掉裝率／暴走充能），前綴後綴會併入裝備名，掉落來源越深（關卡／難度）詞綴等級 T1–T5 越高。',
       '浮動值全標示：每件裝備詳情逐條顯示目前值、浮動範圍與落點條，整件算「完整度 %」分殘次／良品／精良／極品／完美；同名裝備有殘次與極品之分，蒐集頂裝本身就是內容。極品（85%+）自動上鎖，一鍵分解與清理弱裝不會誤刪；背包可依完整度排序。裝備頁新增圖鑑：記錄每件金傳說與不朽套裝件曾擁有的最高完整度，完美件點亮金框。',
