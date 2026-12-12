@@ -7008,7 +7008,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      god-gear test mode): tap the unicorn under the title 10 times to
      toggle. 5 taps = dense trainer success blips, 10 = full jingle.
      ON: snapshot the whole pre-cheat save first (meta.cheatSnapshot),
-     then grant one legendary Lv.10 set per class into the bag (current
+     then grant one perfect immortal Lv.10 set per class into the bag (current
      class equipped), every core node maxed, street level 16, and every
      stage + difficulty unlocked (virtual via meta.cheat, no fake stars
      or stage.unlocked written), and P幣無限 (pinned, shown as ∞; see
@@ -7016,42 +7016,69 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      snapshot exactly, so the player's own progress is never overwritten
      by cheat progress; anything earned while cheat was on is discarded
      with it. Audio/settings preferences are kept across the restore. */
-  var CHEAT_SETS = {
-    samurai:   { arm:'mantis',  armName:'螳螂刀義臂',   nervousName:'加速神經束',
-      armorName:'奈米護甲衣', osName:'幽靈協議系統',
-      arms:{ atk:18, crit:9 },  nervous:{ speed:9,  psychRes:24 },
-      armor:{ hp:48, armor:9 }, os:{ xp:30, atk:12 } },
-    netrunner: { arm:'wire',    armName:'粒子鎌線義臂', nervousName:'黑牆神經束',
-      armorName:'幽靈護甲衣', osName:'深網協議系統',
-      arms:{ atk:15, crit:12 }, nervous:{ speed:12, psychRes:18 },
-      armor:{ hp:40, armor:7 }, os:{ xp:40, atk:10 } },
-    merc:      { arm:'gorilla', armName:'金剛手臂',     nervousName:'堡壘神經束',
-      armorName:'重裝奈米護甲', osName:'堡壘協議系統',
-      arms:{ atk:21, crit:6 },  nervous:{ speed:6,  psychRes:24 },
-      armor:{ hp:64, armor:12 }, os:{ xp:24, atk:12 } }
-  };
+  /* cheat gear = the real dark-gold immortal sets at their strongest:
+     generated through makeGear (same names / affix families / piece
+     effects as dropped pieces), then every base roll and affix pinned
+     to its maximum (完整度 100% 完美) and upgraded to Lv.10. The old
+     hand-written stat table only wore an immortal label over the
+     previous god-gear names and two-stat lines, so it still read as
+     the old set. */
   function cheatGearSet(clsId){
-    var cfg = CHEAT_SETS[clsId] || CHEAT_SETS.samurai;
-    var style = chosenStyle(clsId);
-    function cg(slot, name, stats, extra){
-      var g = { id:'cheat-' + clsId + '-' + slot, slot:slot,
-        rarity:'immortal', level:10, name:name, lock:true, setId:clsId,
-        q:1, tier:5, affixes:[],
-        rolls:Object.keys(stats).reduce(function(o,k){
-          o[k] = { lo:stats[k], hi:stats[k], pct:1 }; return o; }, {}),
-        stats:Object.assign({}, stats) };
-      if (extra) Object.keys(extra).forEach(function(k){ g[k] = extra[k]; });
+    return SLOTS.map(function(slot){
+      var g = makeGear(slot.id, 'immortal', null, { setId:clsId, tier:5 });
+      var stats = {};
+      Object.keys(g.rolls).forEach(function(k){
+        g.rolls[k].pct = 1;
+        stats[k] = Math.max(1, Math.round(g.rolls[k].hi));
+      });
+      g.affixes.forEach(function(a){
+        a.pct = 1;
+        a.v = STAT_DECIMAL[a.k] ? a.hi : Math.max(1, Math.round(a.hi));
+        stats[a.k] = Math.round(((stats[a.k] || 0) + a.v) * 10) / 10;
+      });
+      g.stats = stats;
+      g.id = 'cheat-' + clsId + '-' + slot.id;
+      g.level = 10;
+      g.q = 1;
+      g.lock = true;
+      delete g.isNew;
       return g;
-    }
-    var setName = IMMORTAL_SETS[clsId].name;
-    return [
-      cg('weapon', setName + '・核心', { atk:24, critDmg:26, crit:8 },
-        { wtype:CLASSES[clsId].wtype, wstyle:style.id }),
-      cg('arms', setName + '・' + cfg.armName, cfg.arms, { armType:cfg.arm }),
-      cg('nervous', setName + '・' + cfg.nervousName, cfg.nervous),
-      cg('armor', setName + '・' + cfg.armorName, cfg.armor),
-      cg('os', setName + '・' + cfg.osName, cfg.os)
-    ];
+    });
+  }
+  function isCurrentCheatPiece(g, clsId, slotId){
+    var pc = IMMORTAL_SETS[clsId] && IMMORTAL_SETS[clsId].pieces[slotId];
+    return !!(g && pc && g.rarity === 'immortal' && g.setId === clsId &&
+      g.name === pc.name && g.level === 10 && g.q === 1 &&
+      Array.isArray(g.affixes) && g.affixes.length === pc.affixes.length);
+  }
+  /* A save that already had cheat ON before the immortal sets existed
+     keeps its old cheat pieces forever: activateCheat() returns early
+     while cheat is on, so nothing ever re-grants. Refresh stale cheat
+     gear in place on load / import — only cheat-/test- pieces are
+     replaced, the pre-cheat snapshot and everything else stay put. */
+  function refreshCheatGear(){
+    if (!meta.cheat || !Array.isArray(meta.inventory)) return false;
+    var classes = ['samurai','netrunner','merc'], stale = false;
+    classes.forEach(function(clsId){
+      SLOTS.forEach(function(slot){
+        if (!isCurrentCheatPiece(gearById('cheat-' + clsId + '-' + slot.id), clsId, slot.id))
+          stale = true;
+      });
+    });
+    if (!stale) return false;
+    meta.inventory = meta.inventory.filter(function(g){
+      return g.id.indexOf('cheat-') !== 0 && g.id.indexOf('test-') !== 0;
+    });
+    classes.forEach(function(clsId){
+      cheatGearSet(clsId).forEach(function(g){
+        meta.inventory.push(g);
+        registerCodex(g);
+        if (clsId === selectedClass) meta.equipped[g.slot] = g.id;
+      });
+    });
+    scoreMemo = {}; /* same ids/levels, new stats: drop cached scores */
+    saveMeta();
+    return true;
   }
   function syncUnicornBtn(){
     var btn = $('unicornBtn'); if (!btn) return;
@@ -7076,9 +7103,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['samurai','netrunner','merc'].forEach(function(clsId){
       cheatGearSet(clsId).forEach(function(g){
         meta.inventory.push(g);
+        registerCodex(g);
         if (clsId === selectedClass) meta.equipped[g.slot] = g.id;
       });
     });
+    scoreMemo = {}; /* same ids/levels, new stats: drop cached scores */
     ensureStageCore();
     CORE_NODES.forEach(function(n){ meta.core.nodes[n.id] = n.max; });
     if (meta.streetLevel < 16){ meta.streetLevel = 16; meta.streetXp = 0; }
@@ -7090,7 +7119,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
-    showToast('金手指模式開啟 — 三職業不朽滿套已入背包（當前職業已裝備，總評分 ' +
+    showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · Lv.10）已入背包（當前職業已裝備，總評分 ' +
       totalGearScore() + '），核心強化全滿，街頭 Lv.' + meta.streetLevel +
       '，關卡與難度全解鎖，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
   }
@@ -7161,6 +7190,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
     });
   })();
+  if (refreshCheatGear())
+    showToast('金手指裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · Lv.10），當前職業已裝備');
 
   /* ================= profile / mercenary rank / titles =================
      Endgame goal: collect top gear -> become 傳奇傭兵. Rank is driven by
@@ -17529,6 +17560,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     bulkArm = null; invSelectedId = null; invDetailMsg = '';
     restoreSettings(); /* imported speed + quality preference */
+    refreshCheatGear(); /* imported cheat gear -> current immortal sets */
     saveMeta();
     syncUnicornBtn();
     updateStreetUI();
