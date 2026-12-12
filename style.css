@@ -299,13 +299,15 @@
     font-size:9px;font-weight:900;letter-spacing:.08em;color:#0a0a0a;background:#fcee0a;
     padding:2px 5px;border-radius:3px;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
   /* new-version banner: fixed, above menu chrome, below nothing */
-  #updateBanner{position:fixed;left:50%;transform:translate(-50%,-140%);z-index:140;
+  #updateBanner{position:fixed;left:50%;transform:translate(-50%,calc(-100% - 40px));z-index:140;
+    visibility:hidden;pointer-events:none;
     top:calc(10px + env(safe-area-inset-top,0px));width:min(560px,calc(100vw - 24px));
     display:flex;align-items:center;gap:10px;padding:11px 12px;
     background:linear-gradient(100deg,rgba(58,2,20,.96),rgba(20,4,34,.96));
     border:1.5px solid #ff003c;border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.7),0 0 22px rgba(255,0,60,.45);
-    transition:transform .35s cubic-bezier(.22,1,.36,1)}
-  #updateBanner.on{transform:translate(-50%,0)}
+    transition:transform .35s cubic-bezier(.22,1,.36,1),visibility 0s linear .35s}
+  #updateBanner.on{transform:translate(-50%,0);visibility:visible;pointer-events:auto;
+    transition:transform .35s cubic-bezier(.22,1,.36,1),visibility 0s}
   #updateBanner .ubText{flex:1;min-width:0;font-size:13.5px;font-weight:900;
     letter-spacing:.06em;line-height:1.55;color:#ffe3ec}
   #updateBanner .ubText b{color:#fcee0a}
@@ -3190,6 +3192,33 @@
   .menuNode[data-node="blackmarket"]:hover,.menuNode[data-node="blackmarket"]:focus-visible{
     border-color:#ff2e9e;background:rgba(255,46,158,.10)}
   .menuNode[data-node="blackmarket"]:hover .nodePortal{background:#ff2e9e;color:#14030d}
+  /* v0.1.5: black-market entrance promoted to a full-width pink-purple
+     node on the home menu (same tier as character/gear/core/gang);
+     settings drops back to its own slim full-width row below it */
+  .homePage .menuNode[data-node="blackmarket"]{grid-column:1/-1;min-height:68px;
+    border:2px solid #ff2e9e;
+    background:linear-gradient(90deg,rgba(255,46,158,.34),rgba(178,107,255,.30) 58%,rgba(24,4,38,.92));
+    box-shadow:0 0 22px rgba(255,46,158,.38),inset 0 0 18px rgba(255,46,158,.16)}
+  .menuNode[data-node="blackmarket"] .nodeLabel{color:#ffe3f2;font-size:21px;
+    text-shadow:0 0 12px rgba(255,46,158,.75)}
+  .menuNode[data-node="blackmarket"] .nodeSub{color:#ff9fd2}
+  .menuNode[data-node="blackmarket"] .nodePortal{width:44px;height:44px;font-size:20px;
+    color:#14030d;background:#ff2e9e;border-color:#ffd7ee;
+    box-shadow:0 0 16px rgba(255,46,158,.8)}
+  .menuNode[data-node="blackmarket"]::after{color:#ff7ac4}
+  .homePage .menuNode[data-node="blackmarket"]:hover,
+  .homePage .menuNode[data-node="blackmarket"]:focus-visible{border-color:#ffd7ee;
+    background:linear-gradient(90deg,rgba(255,46,158,.48),rgba(178,107,255,.42) 58%,rgba(30,5,46,.95))}
+  .menuNode[data-node="settings"]{grid-column:1/-1}
+  @media(max-width:640px){
+    .homePage .menuNode[data-node="blackmarket"]{min-height:62px}
+    .menuNode[data-node="blackmarket"] .nodeLabel{font-size:19px}
+    .menuNode[data-node="blackmarket"] .nodePortal{width:38px;height:38px}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    .homePage .menuNode[data-node="blackmarket"],
+    .menuNode[data-node="settings"]{grid-column:auto;min-height:52px}
+  }
   #blackMarketOverlay .equipPanel{border-color:rgba(255,46,158,.55)}
   .bmHero{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap;margin-top:14px;
     border:2px solid rgba(255,46,158,.6);

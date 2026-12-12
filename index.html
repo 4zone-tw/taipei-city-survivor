@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.4 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.5 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.4 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.5 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -648,8 +648,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.4';
+  var GAME_VERSION = '0.1.5';
   var CHANGELOG = [
+    { version:'CBT v0.1.5', date:'2026-12-12', items:[
+      '黑市入口搬上主選單正面：角色／裝備／核心強化／幫派下方就是粉紫全寬的「黑市 · 妮彩」，點下去直接進黑市，不用再找。',
+      '修正手機全螢幕時頂部殘留紅框：更新提醒橫幅關閉後完全隱藏，不再在畫面上緣露出一條紅邊。'
+    ]},
     { version:'CBT v0.1.4', date:'2026-12-12', items:[
       '新增「黑市」：粉紫哥特商人妮彩開張，賣普通／稀有高價裝備，每天自動刷新，也可花P幣手動刷新（越刷越貴）。',
       '黑市賭骰：每件裝備可跟妮彩賭一次五顆霓虹數位骰，用德州牌型比大小——贏了打折，牌型越大折扣越大（五同直接二折）；輸了加價一成，平手可重擲。',
