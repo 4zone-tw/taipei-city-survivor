@@ -1,0 +1,30 @@
+{
+  "background_color": "#05070b",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "description": "像素雨夜的臺北街頭，選一個身分進場，把整條街清掉。4ZONE 出品。",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "lang": "zh-Hant",
+  "name": "臺北城倖存者",
+  "scope": "./",
+  "short_name": "臺北城倖存者",
+  "start_url": "./",
+  "theme_color": "#05070b"
+}
