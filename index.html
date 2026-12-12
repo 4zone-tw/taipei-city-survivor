@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.2 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.3 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -217,7 +217,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.2 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.3 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -243,12 +243,12 @@
         <button type="button" data-quick="class">選職業</button>
         <button type="button" data-quick="equip">⚙ 裝備</button>
         <button type="button" data-quick="core">⬢ 核心</button>
-        <button type="button" data-quick="guild">◆ 公會</button>
+        <button type="button" data-quick="guild">◆ 幫派</button>
       </nav>
       <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會粉紅、深網教團青、鋼獸幫橘、企業保安黃、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。白手起家前幾場壓力最大，有裝備後自然降壓。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，碎骨型有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／殘影協議走位、駭客病毒蔓延／傀儡協議／黑牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿後開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點。</p>
       <div class="hazard" aria-hidden="true"></div>
       <nav class="flowSteps" aria-label="遊戲流程">
-        <span class="on">選關卡出戰</span><i>›</i><span>選職業</span><i>›</i><span>裝備背包</span><i>›</i><span>核心強化</span><i>›</i><span>幫派公會</span><i>›</i><span>結算帶回P幣與碎片</span>
+        <span class="on">選關卡出戰</span><i>›</i><span>選職業</span><i>›</i><span>裝備背包</span><i>›</i><span>核心強化</span><i>›</i><span>幫派</span><i>›</i><span>結算帶回P幣與碎片</span>
       </nav>
       <div class="secHead"><span>01</span>街頭等級與裝備<small>局外養成 · 每局結算累積</small></div>
       <div class="streetPanel" aria-label="街頭等級">
@@ -259,17 +259,17 @@
         </div>
         <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="partsText">P幣 0</span></span>
         <button class="ghostBtn" id="equipBtn" type="button">⚙ 裝備背包</button>
-        <button class="ghostBtn" id="guildBtn" type="button">◆ 幫派公會</button>
+        <button class="ghostBtn" id="guildBtn" type="button">◆ 幫派</button>
         <span class="partsChip shardChip" id="shardText">核心碎片 0</span>
         <button class="ghostBtn" id="coreBtn" type="button">⬢ 核心強化</button>
       </div>
-      <div class="saveNote">街頭等級、P幣、關卡進度、核心強化、裝備與公會保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。</div>
-      <div class="guildHome" id="guildHome" aria-label="公會總覽"></div>
+      <div class="saveNote">街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。</div>
+      <div class="guildHome" id="guildHome" aria-label="幫派總覽"></div>
       <div class="loadoutHome" id="homeLoadout" aria-label="目前裝備總覽"></div>
 
       <div class="saveCodePanel" aria-label="存檔碼">
         <div class="scHead"><span class="scTitle">存檔碼 · 換手機還原</span>
-          <span class="scSub">街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 公會 / 設定，一串文字帶著走</span></div>
+          <span class="scSub">街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派 / 設定，一串文字帶著走</span></div>
         <p class="scNote">進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。</p>
         <div class="scRow">
           <button class="gearBtn scMainBtn" id="saveExportBtn" type="button">產生存檔碼並複製</button>
@@ -341,7 +341,7 @@
       </div>
 
       <div class="charStats" id="charStats">
-        <div class="secHead"><span>02C</span>角色數值<small>裝備＋核心＋公會＋稱號 · 進場實際能力</small></div>
+        <div class="secHead"><span>02C</span>角色數值<small>裝備＋核心＋幫派＋稱號 · 進場實際能力</small></div>
         <div class="totalsPanel" id="charTotals" aria-label="角色總能力"></div>
         <div class="equipSection"><h3>街頭等級解鎖</h3><ul class="unlockList" id="unlockList"></ul></div>
       </div>
@@ -372,7 +372,7 @@
           <div class="controls">
             桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
             手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（設定可切換自動釋放：充滿立刻開啟）<br>
-            賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、公會與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
+            賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
             撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時、冷卻、音樂同步加速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
           </div>
         </div>
@@ -439,16 +439,16 @@
   <div id="invDetail" role="dialog" aria-label="裝備詳細資料"></div>
 
   <!-- Guild -->
-  <section class="overlay" id="guildOverlay" aria-label="幫派公會">
+  <section class="overlay" id="guildOverlay" aria-label="幫派">
     <div class="equipPanel">
       <div class="equipHead">
         <div>
-          <div class="kicker">STREET GUILD // NPC GANGS</div>
-          <h2>幫派公會</h2>
+          <div class="kicker">STREET GANG // NPC GANGS</div>
+          <h2>幫派</h2>
         </div>
         <button class="bigBtn" id="guildCloseBtn" type="button">← 返回</button>
       </div>
-      <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>公會貢獻</b>與<b>每日任務</b>進度，公會升級後專屬加成變強；任務獎勵的<b>公會代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>30 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。</p>
+      <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>幫派貢獻</b>與<b>每日任務</b>進度，幫派升級後專屬加成變強；任務獎勵的<b>幫派代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>30 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。</p>
       <div class="equipMsg" id="guildMsg" role="status"></div>
       <div id="guildBody"></div>
     </div>
@@ -537,7 +537,7 @@
         <button class="bigBtn" id="restartBtn2" type="button">▶ 再來一局</button>
         <button class="ghostBtn" id="coreBtnOver" type="button">⬢ 核心強化</button>
         <button class="ghostBtn" id="equipBtnOver" type="button">⚙ 裝備背包</button>
-        <button class="ghostBtn" id="guildBtnOver" type="button">◆ 幫派公會</button>
+        <button class="ghostBtn" id="guildBtnOver" type="button">◆ 幫派</button>
         <button class="ghostBtn" id="changeClassBtn2" type="button">⌂ 回首頁</button>
       </div>
       <div class="controls" id="bestLine"></div>
@@ -601,8 +601,13 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.2';
+  var GAME_VERSION = '0.1.3';
   var CHANGELOG = [
+    { version:'CBT v0.1.3', date:'2026-12-12', items:[
+      '全螢幕與排版優化：手機頂部音量／語言按鈕不再蓋住標題，工具列改整齊格線；電腦寬螢幕與全螢幕用滿版面，橫向矮視窗自動壓縮、進入遊戲不用捲動就看得到。',
+      '後期卡頓優化：敵人數量變多時自動簡化描邊與背景細節，大螢幕全螢幕限制畫布像素量，進出全螢幕與轉向不再連續重建畫布。',
+      '公會改名幫派：入口、貢獻、代幣、商店與加成統一改稱幫派（存檔與進度不受影響）。'
+    ]},
     { version:'CBT v0.1.2', date:'2026-12-12', items:[
       '修正全螢幕：手機點「全螢幕」不再翻轉成橫向，保持直向全螢幕遊玩；退出全螢幕會解除方向鎖定。'
     ]},
@@ -617,7 +622,7 @@
       '首次公開測試：像素雨夜的臺北街頭，三種身分進場——街頭武士、網路行者、重裝傭兵。',
       '三個關卡加「黑牆之外」無盡模式，撐到終點、擊敗 Boss 解鎖下一關。',
       '技能配裝主動 5＋被動 5，配對覺醒；神經緩時靠擊殺充能，精神病滿格暴走，鎮靜組隨後進場。',
-      '局外養成：裝備掉落與強化、核心強化、幫派公會、街頭聲望與稱號。',
+      '局外養成：裝備掉落與強化、核心強化、幫派、街頭聲望與稱號。',
       '繁體中文／English 切換，手機觸控搖桿與鍵盤 WASD 都能玩。'
     ]}
   ];
@@ -657,9 +662,12 @@
     }
     var done = function(){
       syncFsBtn();
-      /* keep portrait on touch devices; never force it on desktop */
+      /* keep portrait on touch devices already held portrait; never
+         rotate a landscape player or force it on desktop */
       try {
-        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+        if (window.matchMedia &&
+            window.matchMedia('(pointer: coarse)').matches &&
+            window.matchMedia('(orientation: portrait)').matches &&
             screen.orientation && screen.orientation.lock) {
           var lp = screen.orientation.lock('portrait');
           if (lp && lp.catch) lp.catch(function(){});
