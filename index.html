@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.12 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.13 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +41,14 @@
 <script src="assets/a13.js"></script>
 <script src="assets/a14.js"></script>
 <script src="assets/a15.js"></script>
+<script src="assets/a16.js"></script>
+<script src="assets/a17.js"></script>
+<script src="assets/a18.js"></script>
+<script src="assets/a19.js"></script>
+<script src="assets/bgm0_0.js"></script>
+<script src="assets/bgm0_1.js"></script>
+<script src="assets/bgm1_0.js"></script>
+<script src="assets/bgm1_1.js"></script>
 </head>
 <body>
 <div id="app">
@@ -138,7 +146,7 @@
   <!-- new-version alert: shown when assets/version.json is newer than
        the running build; tapping reloads into the fresh version -->
   <div id="updateBanner" role="alert" aria-hidden="true">
-    <div class="ubText">有新版本 <b id="updateVerText"></b> 已上線<br>重整就能更新到最新版</div>
+    <div class="ubText">有新版本 <b id="updateVerText"></b> 已上線<br><span id="updateSubText">重整就能更新到最新版</span></div>
     <button id="updateReloadBtn" type="button">立即重整</button>
     <button id="updateDismissBtn" type="button" aria-label="先不要">✕</button>
   </div>
@@ -218,7 +226,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.12 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.13 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -587,6 +595,14 @@
         <div class="statBox"><div class="num" id="finalLevel">1</div><div class="cap">等級</div></div>
       </div>
       <div class="settleBox" id="settleBox"></div>
+      <div id="updateSettleNotice" hidden>
+        <div class="usnText" id="updateSettleText"></div>
+        <div class="usnBtns">
+          <button id="updateSettleReloadBtn" type="button">立即重整更新</button>
+          <button id="updateSettleCancelBtn" type="button">取消自動重整</button>
+        </div>
+        <div class="usnBar"><i id="updateSettleBar"></i></div>
+      </div>
       <div class="btnRow" style="margin-top:20px">
         <button class="bigBtn" id="nextStageBtn" type="button" hidden>▶ 下一關</button>
         <button class="bigBtn" id="restartBtn2" type="button">▶ 再來一局</button>
@@ -656,8 +672,14 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.12';
+  var GAME_VERSION = '0.1.13';
   var CHANGELOG = [
+    { version:'CBT v0.1.13', date:'2026-12-13', items:[
+      '更新不再吃局：遊戲中偵測到新版本，不會打斷這一局——打完、陣亡或撤退結算後，結算畫面會倒數自動重整進新版，P幣、核心碎片、掉落裝備與幫派貢獻全數先結算入帳。想馬上切換就點橫幅「立即結算重整」，先結算本局收益再重整；結算畫面也能取消自動重整，慢慢看戰利品。',
+      '主畫面等待 BGM 定案：試聽選定的 A 首「Neon Rain」正式上線——銀翼殺手式類比電子氛圍，雨夜霓虹下等出發的代表性聽覺，跟選技能的放鬆 groove 完全不同。',
+      '黑牆之外 BGM 定案：試聽選定的 B 首「2077 Opening Industrial」成為無盡模式專屬曲，工業衝擊感拉滿，越撐越熱。',
+      '大頭貼角色去背：三位主角、暴走紅眼與妮彩的頭貼移除黑底與 HUD 圓環，保留霓虹輪廓與光暈，角色直接站在你選的頭貼背景上——櫻花夜、黎明街道、深網格等背景與邊框造型完整透出，不再被一塊黑方塊蓋住。'
+    ]},
     { version:'CBT v0.1.12', date:'2026-12-13', items:[
       '主畫面全新等待 BGM，跟選技能完全不同：整首重寫——66 BPM、A 大調黎明感，沒有鼓組、沒有貝斯、沒有電鋼琴和弦、沒有主旋律 hook，只有緩慢的低頻 drone、柔和的和弦 swell、雨聲底與稀疏的音樂盒鈴聲旋律帶長回音，像天亮前站在雨裡等出發。選技能與暫停維持該關卡的放鬆 groove，兩邊調性、速度、配器全不一樣，一聽就分得出來。',
       '修音樂切換時機：以前回主畫面要等到小節線才換曲，舊的關卡音樂會在主畫面多拖好幾秒，聽起來就像沒換。現在一進主畫面立刻從第一小節播等待曲、一進關卡立刻播該關 BGM，不再拖。'
@@ -787,24 +809,127 @@
   });
   syncFsBtn();
 
-  /* ---------- reload + update detection ---------- */
+  /* ---------- reload + update detection ----------
+     Mid-run rule (v0.1.13): a new version found during a run never
+     yanks the player out unsettled. The banner offers 立即結算重整
+     (settle this run now, then reload); otherwise the run plays out
+     and the settlement screen counts down to an auto-reload, with a
+     cancel for reading loot. Starting another run or leaving the
+     settlement screen cancels the countdown — a live run is never
+     reloaded from under the player. */
   var reloadBtn = document.getElementById('reloadBtn');
   var reloadLabel = document.getElementById('reloadLabel');
   var banner = document.getElementById('updateBanner');
   var bannerVer = document.getElementById('updateVerText');
+  var bannerSub = document.getElementById('updateSubText');
+  var bannerReload = document.getElementById('updateReloadBtn');
+  var bannerDismiss = document.getElementById('updateDismissBtn');
+  var settleNotice = document.getElementById('updateSettleNotice');
+  var settleText = document.getElementById('updateSettleText');
+  var settleBar = document.getElementById('updateSettleBar');
   var updateFound = false;
+  var updateLabel = '';
+  var autoOptOut = false;      /* player said 先不要 / cancelled: manual only */
+  var countdownTimer = null;
+  var COUNTDOWN_SEC = 8;
+  function runState(){
+    var b = window.__tcsRunBridge;
+    return b ? b.state() : 'none';
+  }
   function doReload(){
+    stopCountdown();
     if (reloadLabel) reloadLabel.textContent = '重整中…';
     if (reloadBtn) reloadBtn.disabled = true;
     window.location.reload();
   }
-  if (reloadBtn) reloadBtn.addEventListener('click', doReload);
-  var bannerReload = document.getElementById('updateReloadBtn');
-  if (bannerReload) bannerReload.addEventListener('click', doReload);
-  var bannerDismiss = document.getElementById('updateDismissBtn');
-  if (bannerDismiss) bannerDismiss.addEventListener('click', function(){
+  function hideBanner(){
     if (banner) { banner.classList.remove('on'); banner.setAttribute('aria-hidden','true'); }
+  }
+  function showBanner(){
+    if (!banner) return;
+    var active = runState() === 'active';
+    if (bannerSub) bannerSub.textContent = active
+      ? '本局結算後自動重整更新，不打斷這一局'
+      : '重整就能更新到最新版';
+    if (bannerReload) bannerReload.textContent = active ? '立即結算重整' : '立即重整';
+    banner.classList.add('on');
+    banner.setAttribute('aria-hidden','false');
+  }
+  /* home reload button: only reachable outside a run, plain reload */
+  if (reloadBtn) reloadBtn.addEventListener('click', doReload);
+  if (bannerReload) bannerReload.addEventListener('click', function(){
+    if (runState() === 'active' && window.__tcsRunBridge.settleForUpdate()) {
+      /* settled: the settlement screen takes over with the countdown */
+      hideBanner();
+      return;
+    }
+    doReload();
   });
+  if (bannerDismiss) bannerDismiss.addEventListener('click', function(){
+    hideBanner();
+    /* dismissing mid-run only hides the banner — the settle-then-
+       reload still applies; dismissing outside a run opts out */
+    if (runState() !== 'active') autoOptOut = true;
+  });
+  function stopCountdown(){
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    if (settleNotice) settleNotice.hidden = true;
+  }
+  function startSettleCountdown(){
+    if (!updateFound || autoOptOut || countdownTimer) return;
+    if (runState() === 'active') return; /* never count down over a live run */
+    hideBanner();
+    var left = COUNTDOWN_SEC;
+    function paint(){
+      if (settleText) settleText.innerHTML =
+        '有新版本 <b>' + updateLabel + '</b> 已上線 — 本局已結算，<b>' +
+        left + '</b> 秒後自動重整更新';
+      if (settleBar) settleBar.style.width =
+        Math.round(left / COUNTDOWN_SEC * 100) + '%';
+    }
+    if (settleNotice) settleNotice.hidden = false;
+    paint();
+    countdownTimer = setInterval(function(){
+      if (document.hidden) return; /* wait until they are looking at it */
+      if (runState() === 'active') { stopCountdown(); return; }
+      left--;
+      if (left <= 0) { doReload(); return; }
+      paint();
+    }, 1000);
+  }
+  var settleReloadBtn = document.getElementById('updateSettleReloadBtn');
+  if (settleReloadBtn) settleReloadBtn.addEventListener('click', doReload);
+  var settleCancelBtn = document.getElementById('updateSettleCancelBtn');
+  if (settleCancelBtn) settleCancelBtn.addEventListener('click', function(){
+    autoOptOut = true;
+    stopCountdown();
+    showBanner(); /* manual 立即重整 stays available */
+  });
+  /* leaving the settlement screen cancels the countdown: restarting
+     keeps the pending update for the next settlement, browsing gear /
+     core / gang / home opts out so nothing yanks them mid-browse */
+  var overOverlay = document.getElementById('overOverlay');
+  if (overOverlay) overOverlay.addEventListener('click', function(ev){
+    if (!countdownTimer) return;
+    var btn = ev.target.closest && ev.target.closest('button');
+    if (!btn || btn.id === 'updateSettleReloadBtn' ||
+        btn.id === 'updateSettleCancelBtn') return;
+    var restarting = btn.id === 'restartBtn2' || btn.id === 'nextStageBtn';
+    stopCountdown();
+    if (!restarting) { autoOptOut = true; showBanner(); }
+  });
+  /* called by the game when a run's settlement screen opens, and when
+     a new run starts (which must cancel any pending countdown) */
+  window.__tcsOnRunSettled = function(){ startSettleCountdown(); };
+  window.__tcsOnRunStart = function(){
+    stopCountdown();
+    if (updateFound) hideBanner(); /* pending: applies at next settlement */
+    checkForUpdate();
+  };
+  window.__tcsOnBackToStart = function(){
+    stopCountdown();
+    if (updateFound && banner && banner.classList.contains('on')) showBanner();
+  };
   function isNewer(remote, local){
     var a = String(remote).split('.'), b = String(local).split('.');
     for (var i = 0; i < Math.max(a.length, b.length); i++) {
@@ -816,10 +941,20 @@
   function flagUpdate(remoteVersion, remoteLabel){
     if (updateFound) return;
     updateFound = true;
+    updateLabel = remoteLabel || ('v' + remoteVersion);
     if (reloadBtn) reloadBtn.classList.add('hasUpdate');
     if (reloadLabel) reloadLabel.textContent = '有新版 · 重整更新';
-    if (bannerVer) bannerVer.textContent = remoteLabel || ('v' + remoteVersion);
-    if (banner) { banner.classList.add('on'); banner.setAttribute('aria-hidden','false'); }
+    if (bannerVer) bannerVer.textContent = updateLabel;
+    if (runState() === 'settled') {
+      /* already on the settlement screen (or it is about to open):
+         countdown there instead of a banner over it */
+      var ov = document.getElementById('overOverlay');
+      var hud = document.getElementById('hud');
+      if (ov && ov.classList.contains('open')) { startSettleCountdown(); return; }
+      if (hud && !hud.classList.contains('hidden')) return;
+      /* settled earlier and browsing elsewhere: plain banner */
+    }
+    showBanner(); /* mid-run wording + 立即結算重整 when a run is live */
   }
   var lastCheck = 0;
   function checkForUpdate(){
@@ -836,7 +971,7 @@
       .catch(function(){ /* offline or local file: stay quiet */ });
   }
   setTimeout(checkForUpdate, 4000);
-  setInterval(checkForUpdate, 180000);
+  setInterval(checkForUpdate, 60000);
   document.addEventListener('visibilitychange', function(){
     if (!document.hidden) checkForUpdate();
   });
