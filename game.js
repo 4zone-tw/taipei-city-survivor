@@ -436,6 +436,11 @@
      (call / lock screen) recovers on the next touch. */
   function unlockAudio(){
     ensureAudio();
+    /* file BGM starts inside the gesture itself (see below) and does
+       not depend on the WebAudio context, so kick it even if ctx
+       creation failed */
+    audio.gestureSeen = true;
+    kickFileBgm();
     if (!audio.ctx) return;
     if (audio.ctx.state !== 'running') {
       var pr = audio.ctx.resume();
@@ -1070,18 +1075,48 @@
   }
   /* Auditioned file tracks (Black's pick): A「Neon Rain」= main-screen
      waiting BGM, B「2077 Opening Industrial」= 黑牆之外 (endless) BGM.
-     The exact audition mp3s loop through the music bus, so the music
-     toggle, volume slider and 神經緩時 duck all still apply; every
-     other scene keeps its synth track. Announced in v0.1.13. */
+     The exact audition mp3s loop as plain media elements — NOT routed
+     through WebAudio. The first version used createMediaElementSource
+     into the music bus and only called play() from the 50ms scheduler
+     interval: on phones that combination stays silent (media-element
+     source output is unreliable on mobile Safari, and play() outside
+     a gesture handler gets rejected), so 首頁 and 黑牆之外 had no
+     music while the synth stages played fine. Direct playback with
+     element.volume keeps the music toggle, volume slider and the
+     endless pause/level-up duck; only the 神經緩時 lowpass muffle no
+     longer applies to these two tracks (playbackRate still follows
+     game speed). If a file cannot load at all (404 / decode), the
+     scene falls back to its synth track instead of silence.
+     Announced in v0.1.13. */
   var FILE_BGM = {
-    menu:    { src:window.__BGM[0]+window.__BGM[1],    comp:1.15, el:null, gain:null, lastTry:0 },
-    endless: { src:window.__BGM[2]+window.__BGM[3], comp:1.7,  el:null, gain:null, lastTry:0 }
+    menu:    { src:window.__BGM[0]+window.__BGM[1],    comp:1.15, el:null, lastTry:0, failed:false },
+    endless: { src:window.__BGM[2]+window.__BGM[3], comp:1.7,  el:null, lastTry:0, failed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
-    f.el = new Audio(f.src);
+    f.cands = assetCandidates(f.src); f.candIdx = 0;
+    f.el = new Audio();
     f.el.loop = true; f.el.preload = 'auto';
+    f.el.id = k === 'menu' ? 'bgmMenu' : 'bgmEndless';
+    f.el.setAttribute('aria-hidden', 'true');
+    f.el.style.display = 'none';
     if ('preservesPitch' in f.el) f.el.preservesPitch = true;
+    f.el.addEventListener('error', function(){
+      /* plain relative path can resolve one level too high on shared
+         links (same trap as the home background): try the next
+         candidate, and only give up — to the synth fallback — when
+         every candidate failed */
+      f.candIdx++;
+      if (f.candIdx < f.cands.length) {
+        f.el.src = f.cands[f.candIdx]; f.el.load();
+        if (audio.gestureSeen) kickFileBgm();
+      } else {
+        f.failed = true;
+        document.documentElement.dataset.bgmFile = 'synth-fallback';
+      }
+    });
+    f.el.src = f.cands[0];
+    if (document.body) document.body.appendChild(f.el);
   });
   function syncFileBgm(scene, inten, speedMul){
     var cur = FILE_BGM[scene] || null;
@@ -1090,21 +1125,23 @@
       if (f !== cur && !f.el.paused) { f.el.pause(); f.el.currentTime = 0; }
     });
     if (!cur) return false;
-    if (!audio.musicOn || document.hidden || !audio.ctx ||
-        audio.ctx.state !== 'running') {
+    if (cur.failed) return false; /* synth track takes over, never silence */
+    if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
       if (!cur.el.paused) cur.el.pause();
+      document.documentElement.dataset.bgmFile = scene;
       return true;
     }
-    if (!cur.gain) {
-      cur.gain = audio.ctx.createGain();
-      audio.ctx.createMediaElementSource(cur.el).connect(cur.gain);
-      cur.gain.connect(audio.musicGain);
-    }
-    /* endless pause / level-up (inten 0) ducks under the choice UI */
-    var want = cur.comp * (scene === 'endless' && inten === 0 ? 0.55 : 1);
-    cur.gain.gain.setTargetAtTime(want, audio.ctx.currentTime, 0.12);
+    /* match the old music-bus levels: menu sat at musicVol*0.58,
+       combat at musicVol*0.34, each times the track compensation;
+       endless pause / level-up (inten 0) ducks under the choice UI */
+    var want = audio.musicVol * (scene === 'menu' ? 0.58 : 0.34) * cur.comp *
+      (scene === 'endless' && inten === 0 ? 0.55 : 1);
+    cur.el.volume = clamp(want, 0, 1);
     cur.el.playbackRate = (scene === 'endless' && inten > 0) ? speedMul : 1;
-    if (cur.el.paused && Date.now() - cur.lastTry > 500) {
+    /* never attempt play() before the first gesture — browsers reject
+       it and log errors; unlockAudio kicks us inside the gesture */
+    if (audio.gestureSeen && cur.el.paused &&
+        Date.now() - cur.lastTry > 500) {
       cur.lastTry = Date.now();
       var pr = cur.el.play();
       if (pr && pr.catch) pr.catch(function(){});
@@ -1112,6 +1149,15 @@
     document.documentElement.dataset.bgmFile = scene;
     return true;
   }
+  /* start/switch the file track for the current scene right now —
+     called from unlockAudio so play() runs inside the tap handler,
+     and on a slow backup interval so scene switches still land even
+     if the WebAudio scheduler never started */
+  function kickFileBgm(){
+    var inten = musicIntensity();
+    syncFileBgm(musicScene(), inten, inten > 0 ? perf.speed : 1);
+  }
+  setInterval(function(){ if (audio.gestureSeen) kickFileBgm(); }, 400);
   function kick(t, vol) {
     tone(152, 0.24, 'sine', vol, 38, t, audio.musicGain, 0);
     tone(58, 0.2, 'sine', vol * 0.55, 34, t, audio.musicGain, 0);
@@ -15698,6 +15744,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     audio.musicOn=!audio.musicOn;
     persistAudio();
     if (audio.ctx) audio.nextStep=audio.ctx.currentTime+0.06;
+    kickFileBgm(); /* file BGM starts/stops with the toggle, in-gesture */
     syncSoundButtons();
   }
   function toggleMuteAll(){
@@ -15707,6 +15754,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!audio.on) stopSandeHum();
     persistAudio();
     if (audio.ctx) audio.nextStep = audio.ctx.currentTime + 0.06;
+    kickFileBgm();
     syncSoundButtons();
     if (audio.on) sfx('gem');
   }
@@ -15738,6 +15786,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     document.querySelectorAll('.sfxVol').forEach(function(el){ el.value = Math.round(audio.sfxVol*100); });
     document.querySelectorAll('.musicVolVal').forEach(function(el){ el.textContent = Math.round(audio.musicVol*100)+'%'; });
     document.querySelectorAll('.sfxVolVal').forEach(function(el){ el.textContent = Math.round(audio.sfxVol*100)+'%'; });
+    kickFileBgm(); /* slider moves the file tracks' volume at once */
     persistAudio();
   }
 
