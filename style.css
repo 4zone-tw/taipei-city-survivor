@@ -3663,3 +3663,56 @@
   @media(prefers-reduced-motion:reduce){
     #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
     #changeClassBtn1,#changeClassBtn2{transition:none}}
+
+  /* ===== v0.1.22 SANDE BUTTON: bigger, auto switch right above it =====
+     The auto/manual choice used to live only in settings (start page +
+     pause); now it sits directly over the button it controls, so it can
+     be flipped mid-fight. Wrap owns the corner position; the button is
+     enlarged (72->98 desktop, 66->94 phone) with its inner art scaled. */
+  #sandeWrap{position:absolute;right:14px;z-index:6;pointer-events:none;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;flex-direction:column;align-items:center;gap:8px}
+  #dashBtn{position:relative;right:auto;bottom:auto;width:98px;height:98px;flex:none}
+  #dashBtn .core{inset:14px}
+  #dashBtn .bolt{width:27px;height:27px}
+  #dashBtn .dLabel{font-size:15px}
+  #dashBtn .dCount{font-size:15.5px}
+  #sandeAutoBtn{pointer-events:auto;cursor:pointer;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;font:inherit;
+    display:inline-flex;align-items:center;gap:7px;min-height:36px;
+    padding:5px 10px 5px 12px;color:#cfe6ec;background:rgba(4,14,20,.72);
+    border:2px solid rgba(0,229,238,.55);border-radius:999px;
+    box-shadow:0 4px 14px rgba(0,0,0,.5);font-size:13px;font-weight:900;
+    letter-spacing:.14em}
+  #sandeAutoBtn .saTrack{position:relative;width:38px;height:20px;flex:none;
+    border-radius:999px;background:rgba(120,140,150,.35);
+    border:1px solid rgba(255,255,255,.35);transition:background .15s}
+  #sandeAutoBtn .saKnob{position:absolute;top:2px;left:2px;width:14px;height:14px;
+    border-radius:50%;background:#9fb6bf;transition:transform .15s,background .15s}
+  #sandeAutoBtn .saState{font-family:"DotGothic16",monospace;font-size:13px;
+    letter-spacing:.06em;color:#8fa3ab;min-width:1.2em;text-align:left}
+  #sandeAutoBtn.on{color:#0a0a0a;background:linear-gradient(180deg,#fff35c,var(--yel,#fcee0a) 60%,#e6cf00);
+    border-color:#000;box-shadow:0 0 16px rgba(252,238,10,.55),0 4px 14px rgba(0,0,0,.5)}
+  #sandeAutoBtn.on .saTrack{background:rgba(0,90,100,.55);border-color:rgba(0,0,0,.4)}
+  #sandeAutoBtn.on .saKnob{transform:translateX(18px);background:#00e5ee;
+    box-shadow:0 0 8px rgba(0,229,238,.9)}
+  #sandeAutoBtn.on .saState{color:#06333d}
+  #sandeAutoBtn:active{transform:scale(.95)}
+  #skillsRow{max-width:min(680px,calc(100vw - 150px))}
+  @media(max-width:640px){
+    #sandeWrap{right:10px;
+      bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #dashBtn{width:94px;height:94px}
+    #sandeAutoBtn{min-height:38px;font-size:13.5px}
+    #skillsRow{max-width:calc(100vw - 126px)}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    #dashBtn{width:78px;height:78px}
+    #dashBtn .core{inset:11px}
+    #dashBtn .bolt{width:21px;height:21px}
+    #dashBtn .dLabel{font-size:12.5px}
+    #dashBtn .dCount{font-size:13px}
+    #sandeAutoBtn{min-height:32px;padding:3px 9px 3px 11px;font-size:12px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #sandeAutoBtn .saTrack,#sandeAutoBtn .saKnob{transition:none}}

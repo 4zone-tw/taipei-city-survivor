@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.21 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.22 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -112,6 +112,8 @@
     <div id="bossWrap"><div id="bossName">亞當・碎骨型</div><div id="bossSub">全義體化企業殺手 · 第一階段</div><div id="bossBar"><div id="bossFill"></div><div id="bossPips"><i></i><i></i></div></div></div>
     <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
     <div id="skillsRow" aria-label="目前技能"></div>
+    <div id="sandeWrap">
+    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">關</span></button>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
         <defs><linearGradient id="sandeGrad" x1="0" y1="0" x2="1" y2="1">
@@ -127,6 +129,7 @@
         <span class="dCount" id="dashCount">0/42</span>
       </span>
     </button>
+    </div>
     <div id="hint">WASD / 方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）<br>普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x／1.5x／2x</div>
   </div>
 
@@ -229,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.21 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.22 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -374,16 +377,9 @@
             </span>
             <span class="qualityNote">自動依 FPS 調整，手機建議自動或流暢</span>
           </div>
-          <div class="qualityRow">
-            <span class="qualityCap">神經緩時</span>
-            <span class="qualityBtns" role="group" aria-label="神經緩時釋放方式">
-              <button type="button" data-sande-mode="manual">手動</button><button type="button" data-sande-mode="auto">自動</button>
-            </span>
-            <span class="qualityNote">自動＝充能充滿立刻開啟緩時；手動＝充滿後按空白鍵或點右下按鈕</span>
-          </div>
           <div class="controls">
             桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
-            手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（設定可切換自動釋放：充滿立刻開啟）<br>
+            手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）<br>
             賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
             撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時、冷卻、音樂同步加速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
           </div>
@@ -536,19 +532,19 @@
         </div>
         <div class="slotPay" id="slotPay" aria-label="拉霸賠率表">
           <span class="slotPay777">777 大獎 <b>×420</b></span>
-          <span class="slotPayBar">BAR三同 二獎 <b>×100</b></span>
-          <span>獨角獸三同 <b>×50</b></span>
-          <span>銜尾蛇三同 <b>×40</b></span>
-          <span>武士刀三同 <b>×30</b></span>
-          <span>晶片三同 <b>×25</b></span>
-          <span>骰子三同 <b>×20</b></span>
-          <span>P幣三同 <b>×15</b></span>
-          <span class="slotPay77">77兩同 <b>×10</b></span>
-          <span class="slotPayBar">BAR兩同 <b>×5</b></span>
-          <span>一般兩同 <b>×2</b></span>
-          <span>單7 <b>×1</b></span>
+          <span class="slotPayBar">BAR三同 二獎 <b>×120</b></span>
+          <span>獨角獸三同 <b>×60</b></span>
+          <span>銜尾蛇三同 <b>×50</b></span>
+          <span>武士刀三同 <b>×40</b></span>
+          <span>晶片三同 <b>×35</b></span>
+          <span>骰子三同 <b>×30</b></span>
+          <span>P幣三同 <b>×25</b></span>
+          <span class="slotPay77">77兩同 <b>×20</b></span>
+          <span class="slotPayBar">BAR兩同 <b>×10</b></span>
+          <span>一般兩同 <b>×3</b></span>
+          <span>單7 <b>×2</b></span>
         </div>
-        <div class="slotNote">停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×50、銜尾蛇 ×40、武士刀 ×30、晶片 ×25、骰子 ×20、P幣 ×15），兩同是任意兩個位置——77 ×10、BAR ×5、一般符號 ×2。單7（只有一個 7 且不成對）退回押注。押多少、贏多少，買定離手。</div>
+        <div class="slotNote">停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。</div>
       </div>
       <div class="equipMsg" id="bmMsg" role="status"></div>
       <div class="bmArena" id="bmArena" hidden>
@@ -610,13 +606,6 @@
           <button type="button" data-quality="auto">自動</button><button type="button" data-quality="smooth">流暢</button><button type="button" data-quality="standard">標準</button><button type="button" data-quality="fancy">華麗</button>
         </span>
       </div>
-      <div class="qualityRow center">
-        <span class="qualityCap">神經緩時</span>
-        <span class="qualityBtns" role="group" aria-label="神經緩時釋放方式">
-          <button type="button" data-sande-mode="manual">手動</button><button type="button" data-sande-mode="auto">自動</button>
-        </span>
-      </div>
-      <p class="qualityNote">神經緩時：自動＝充滿立刻開啟；手動＝充滿後按空白鍵或點右下按鈕。</p>
       <p class="qualityNote">自動會依 FPS 調整特效與解析度，怪多技能多時優先保順暢；戰鬥中按 ▶▶ 或 F 切換 1x／1.5x／2x 速度。</p>
     </div>
   </section>
@@ -712,8 +701,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.21';
+  var GAME_VERSION = '0.1.22';
   var CHANGELOG = [
+    { version:'CBT v0.1.22', date:'2026-12-13', items:[
+      '神經緩時按鈕放大，自動開關搬到按鈕正上方：右下緩時圓環按鈕明顯變大（手機與電腦版都放大，圖示與充能數字跟著放大），更好按、更好看充能。自動／手動釋放不再藏在設定頁與暫停頁——按鈕上方就有一顆「自動」撥動開關，戰鬥中隨手就能切：開＝充能充滿立刻開啟緩時，關＝充滿後自己按緩時按鈕（或空白鍵）。設定頁與暫停頁的舊開關已移除，選擇一樣會記住。',
+      '妮彩拉霸賠率重做：中獎就要有贏的感覺——單7不再只是退回押注，改賠 ×2；一般兩同 ×2→×3、BAR兩同 ×5→×10、77兩同 ×10→×20，三同全線調高（BAR三同二獎 ×100→×120、獨角獸 ×50→×60、銜尾蛇 ×40→×50、武士刀 ×30→×40、晶片 ×25→×35、骰子 ×20→×30、P幣 ×15→×25）。777大獎維持 ×420，但出現機會拉高四倍，不再是平均一萬把才等得到的那種絕望。代價講清楚：小獎不再是退注式回血，沒中的空窗會比上一版長一點，但每一次中獎都是真的進帳，倍率表在機台下方。'
+    ]},
     { version:'CBT v0.1.21', date:'2026-12-13', items:[
       '妮彩拉霸小獎優化：以前獎金幾乎全壓在稀有三同上，連輸幾十把是常態，拉起來太黑。現在一般符號兩同也賠 ×2（任意兩個位置，77 ×10、BAR ×5 不變），小獎出現頻率大幅提高——三同分級、777 ×420、BAR 三同 ×100、單7退回押注全部不變，倍率表在機台下方照樣看得到。手感變成常有小回血、偶爾爆大獎，不再整段時間只進不出。',
       '遊戲減肥：整包從約 7.1MB 瘦到約 3.9MB。主背景、妮彩圖、八方向精靈圖、頭像、武器圖全部依實際顯示尺寸重新壓縮（畫面看起來一樣），桌面圖示量化、兩首 BGM 改 112kbps；首屏只預載主背景，精靈圖與頭像改在首屏之後排隊載入，黑市妮彩圖進黑市才載，字型只留用得到的字重。戰鬥畫布改不透明合成、精靈預縮尺寸貼合新圖，怪多時更順、手機載入更快。'
