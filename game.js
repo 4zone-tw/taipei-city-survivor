@@ -5041,7 +5041,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var nextNode = CORE_NODES.filter(function(n){ return meta.streetLevel < n.unlock; })[0];
     $('coreRes').innerHTML =
       '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b></span>' +
-      '<span>' + coinIcon() + 'P幣 <b>' + meta.parts + '</b></span>' +
+      '<span>' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b></span>' +
       '<span>核心碎片 <b>' + meta.core.shards + '</b></span>' +
       '<span>' + (nextNode
         ? '下一個節點：街頭 Lv.' + nextNode.unlock + ' 解鎖「' + nextNode.name + '」'
@@ -5283,7 +5283,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var grid = $('bmGrid'); if (!grid) return;
     var bm = ensureBlackMarket();
     $('bmMsg').textContent = msg || '';
-    $('bmParts').textContent = 'P幣 ' + meta.parts;
+    $('bmParts').textContent = 'P幣 ' + partsLabel();
     var cost = bmRefreshCost();
     var refreshBtn = $('bmRefreshBtn');
     refreshBtn.textContent = '刷新貨架 · P幣 ' + cost;
@@ -5510,6 +5510,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       core:{ shards:0, nodes:{} } };
   }
   var meta = defaultMeta(), bestTime = 0;
+  /* 金手指 P幣無限: while cheat is on WITH its pre-cheat snapshot, P幣
+     is pinned to an effectively unspendable amount (re-pinned on every
+     saveMeta, so spending never dents it) and displayed as ∞.
+     Cancelling cheat restores the snapshot, so the original balance
+     returns exactly. Legacy cheat saves without a snapshot are NOT
+     topped up: there is no original balance to restore to. */
+  var CHEAT_PARTS = 999999999;
+  function pinCheatParts(){
+    if (meta.cheat && meta.cheatSnapshot) meta.parts = CHEAT_PARTS;
+  }
+  function partsLabel(){
+    return (meta.cheat && meta.cheatSnapshot) ? '∞' : meta.parts;
+  }
   try {
     var saved = window.localStorage.getItem(META_KEY);
     if (saved) {
@@ -5532,6 +5545,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   } catch(e) {}
   ensureGuild(); /* older saves gain the guild system without losing progress */
   ensureStageCore(); /* older saves gain stages + core tree, progress kept */
+  pinCheatParts(); /* cheat left on last session: P幣 back to ∞ */
   /* restore last class + audio prefs (stable across sessions) */
   if (meta.selectedClass && CLASSES[meta.selectedClass]) selectedClass = meta.selectedClass;
   if (meta.audio) {
@@ -5543,6 +5557,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   if (meta.bestTime) bestTime = meta.bestTime;
   restoreSettings(); /* game speed + quality preference, progress untouched */
   function saveMeta(){
+    pinCheatParts();
     meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
     try { window.localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e) {}
   }
@@ -5616,7 +5631,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      then grant one legendary Lv.10 set per class into the bag (current
      class equipped), every core node maxed, street level 16, and every
      stage + difficulty unlocked (virtual via meta.cheat, no fake stars
-     or stage.unlocked written). OFF (10 taps again): restore the
+     or stage.unlocked written), and P幣無限 (pinned, shown as ∞; see
+     pinCheatParts). OFF (10 taps again): restore the
      snapshot exactly, so the player's own progress is never overwritten
      by cheat progress; anything earned while cheat was on is discarded
      with it. Audio/settings preferences are kept across the restore. */
@@ -5682,6 +5698,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ensureStageCore();
     CORE_NODES.forEach(function(n){ meta.core.nodes[n.id] = n.max; });
     if (meta.streetLevel < 16){ meta.streetLevel = 16; meta.streetXp = 0; }
+    meta.parts = CHEAT_PARTS; /* P幣無限 while cheat is on */
     meta.cheat = true;
     invSelectedId = null; bulkArm = null;
     saveMeta();
@@ -5690,7 +5707,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     syncUnicornBtn();
     showToast('金手指模式開啟 — 三職業傳說滿裝已入背包（當前職業已裝備，總評分 ' +
       totalGearScore() + '），核心強化全滿，街頭 Lv.' + meta.streetLevel +
-      '，關卡與難度全解鎖。再點獨角獸十下取消，並還原開啟前的進度（金手指期間的進度不保留）');
+      '，關卡與難度全解鎖，P幣無限。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
   }
   function deactivateCheat(){
     if (!meta.cheat) return;
@@ -5712,7 +5729,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       syncClassSelection();
       updateStreetUI();
       syncUnicornBtn();
-      showToast('金手指模式取消 — 已還原開啟前的進度（裝備、核心、街頭等級、關卡解鎖回到原樣）');
+      showToast('金手指模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）');
       return;
     }
     /* legacy v80 cheat saves have no snapshot: the original progress was
@@ -6664,8 +6681,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     $('streetLvText').textContent = String(meta.streetLevel);
     $('streetBarFill').style.width = pct;
     $('streetMetaText').textContent = line;
-    $('partsText').textContent = 'P幣 ' + meta.parts;
-    if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + meta.parts;
+    $('partsText').textContent = 'P幣 ' + partsLabel();
+    if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + partsLabel();
     $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
     if ($('shardText')) $('shardText').textContent = '核心碎片 ' + meta.core.shards;
     renderProfile();
@@ -7126,7 +7143,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<div class="ghInfo"><h3>' + guild.name + ' · 幫派 Lv.' + p.level + '</h3>' +
         '<div class="ghSub">「' + guild.motto + '」<br>' + guild.bonusText(p.level) +
         '<br>貢獻進度 <b>' + Math.floor(p.xp) + ' / ' + (p.level>=10 ? 'MAX' : need) + '</b> · 累計貢獻 <b>' + Math.floor(g.totalContrib||0) + '</b>' +
-        ' · 代幣 <b>' + g.tokens + '</b> · ' + coinIcon() + 'P幣 <b>' + meta.parts + '</b>' +
+        ' · 代幣 <b>' + g.tokens + '</b> · ' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b>' +
         (p.level < 10 ? ' · 再 ' + Math.max(0, need - Math.floor(p.xp)) + ' 貢獻升 Lv.' + (p.level+1) + '（加成提升）' : ' · 已滿級') + '</div>' +
         '<div class="guildBar"><i style="width:' + pct + '%"></i></div>' +
         (g.pendingBoost ? '<span class="boostTag">下一局增益已裝備：' + BOOST_NAMES[g.pendingBoost] + '</span>' : '') +
@@ -7280,7 +7297,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (item.boost && g.pendingBoost) return;
       g.tokens -= item.price;
       var msg = '';
-      if (item.id === 'partsPack'){ meta.parts += 60; msg = '兌換P幣補給包：P幣 +60（目前 ' + meta.parts + '）。'; }
+      if (item.id === 'partsPack'){ meta.parts += 60; msg = '兌換P幣補給包：P幣 +60（目前 ' + partsLabel() + '）。'; }
       else if (item.id === 'rareGear' || item.id === 'epicGear'){
         var d = addGearDrop(item.id === 'epicGear' ? 'epic' : 'rare');
         msg = '軍火箱開啟：獲得「' + d.gear.name + '」（' + RARITIES[d.gear.rarity].name + ' · ' + slotName(d.gear.slot) +
@@ -11353,7 +11370,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           : '<div>尚未加入幫派——到「幫派」選一個，每局結算累積貢獻與每日任務。</div>') +
         lootHtml;
       $('bestLine').textContent = '最佳存活 ' + fmtTime(bestTime) + ' · 已出戰 ' + (meta.runs||0) +
-        ' 局 · 街頭 Lv.' + meta.streetLevel + ' · P幣 ' + meta.parts +
+        ' 局 · 街頭 Lv.' + meta.streetLevel + ' · P幣 ' + partsLabel() +
         ' · 核心碎片 ' + meta.core.shards;
       paintGearIcons($('overOverlay'));
       paintSkillIcons($('overOverlay'));
@@ -14875,7 +14892,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     var when = ts ? new Date(ts).toLocaleString('zh-TW') : '未知時間';
     return '存檔產生時間：<b>' + when + '</b><br>' +
-      '街頭等級 <b>Lv.' + m.streetLevel + '</b> · P幣 <b>' + m.parts + '</b> · 出戰 <b>' +
+      '街頭等級 <b>Lv.' + m.streetLevel + '</b> · P幣 <b>' +
+      ((m.cheat && m.cheatSnapshot) ? '∞（金手指）' : m.parts) + '</b> · 出戰 <b>' +
       m.runs + '</b> 局 · 最佳存活 <b>' + fmtTime(m.bestTime) + '</b><br>' +
       '背包裝備 <b>' + m.inventory.length + '</b> 件 · 已穿戴 <b>' + equippedN + ' / 5</b> · ' +
       '職業 <b>' + CLASSES[m.selectedClass].name + '</b><br>幫派：<b>' + guildLine + '</b><br>' +
