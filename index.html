@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.13 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.14 -->
 <!-- home background first at high priority so the first screen never sits
      on a blank backdrop while sprite sheets queue behind it -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,7 +226,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.13 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.14 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -672,8 +672,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.13';
+  var GAME_VERSION = '0.1.14';
   var CHANGELOG = [
+    { version:'CBT v0.1.14', date:'2026-12-13', items:[
+      '再修首頁與黑牆之外沒音樂：上一版修完還是沒聲音，這次找到真正的卡點——A「Neon Rain」、B「2077 Opening Industrial」兩首檔案 BGM 在部分手機瀏覽器上被當成無法解碼的檔案，播放器卡住又不報錯，整段靜音。現在播放前會修正檔案格式標記讓瀏覽器認得；萬一還是播不出來，4 秒內會自動切回合成器 BGM，首頁與黑牆之外不會再整段沒音樂。點一下畫面就會開始播，音樂開關與音量滑桿照常控制。'
+    ]},
     { version:'CBT v0.1.13', date:'2026-12-13', items:[
       '修首頁與黑牆之外沒音樂：A、B 兩首檔案 BGM 改為點下畫面就直接播放，不再繞經容易在手機上無聲的音訊路由；萬一音樂檔載不到，會自動退回原本的合成器 BGM，不會整段靜音。音樂開關與音量滑桿照常控制這兩首。',
       '更新不再吃局：遊戲中偵測到新版本，不會打斷這一局——打完、陣亡或撤退結算後，結算畫面會倒數自動重整進新版，P幣、核心碎片、掉落裝備與幫派貢獻全數先結算入帳。想馬上切換就點橫幅「立即結算重整」，先結算本局收益再重整；結算畫面也能取消自動重整，慢慢看戰利品。',
