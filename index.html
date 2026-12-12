@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.22 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.1.23 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -113,7 +113,7 @@
     <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
     <div id="skillsRow" aria-label="目前技能"></div>
     <div id="sandeWrap">
-    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">關</span></button>
+    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動緩時</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">關</span></button>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
         <defs><linearGradient id="sandeGrad" x1="0" y1="0" x2="1" y2="1">
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.1.22 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.1.23 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -633,6 +633,7 @@
         <div class="usnBar"><i id="updateSettleBar"></i></div>
       </div>
       <div class="btnRow" style="margin-top:20px">
+        <button class="bigBtn" id="settleConfirmBtn" type="button">確認 · 回首頁</button>
         <button class="bigBtn" id="nextStageBtn" type="button" hidden>▶ 下一關</button>
         <button class="bigBtn" id="restartBtn2" type="button">▶ 再來一局</button>
         <button class="ghostBtn" id="coreBtnOver" type="button">⬢ 核心強化</button>
@@ -643,6 +644,19 @@
       <div class="controls" id="bestLine"></div>
     </div>
   </section>
+
+  <!-- pick confirm: character / avatar / frame / background / stage -->
+  <div id="pickConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="pickConfirmTitle">
+    <div class="pcPanel">
+      <div class="pcTitle" id="pickConfirmTitle">確認更換？</div>
+      <div class="pcPreview" id="pickConfirmPreview"></div>
+      <div class="pcBody" id="pickConfirmBody"></div>
+      <div class="pcBtns">
+        <button id="pickConfirmNo" type="button">取消</button>
+        <button id="pickConfirmYes" type="button">確認</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="game.js"></script>
@@ -701,8 +715,13 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.1.22';
+  var GAME_VERSION = '0.1.23';
   var CHANGELOG = [
+    { version:'CBT v0.1.23', date:'2026-12-13', items:[
+      '神經緩時按鈕再放大、自動開關更醒目：上一版放大後實機還是太小、開關不容易看到，這版右下緩時圓環再加大一圈（手機與電腦版都加大），充能中也不再變暗，圖示與充能數字同步放大；按鈕正上方的開關改成亮青邊框的「自動緩時」撥動開關，字與撥桿都加大，戰鬥中一眼就看得到、隨手就能切自動／手動。',
+      '結算畫面新增「確認 · 回首頁」主按鈕：打完看完結算，按確認就直接回首頁，不用再找左上角的回首頁；再來一局、下一關、核心強化、裝備背包與幫派都還在原位。',
+      '人物／頭貼／邊框／背景／關卡選擇加確認彈窗：以前點下去就直接換掉，誤觸就變了。現在點選人物、頭貼、邊框、背景、關卡（與難度）會先跳出確認／取消彈窗，頭貼類還附更換後預覽圖；按確認才套用，按取消、點彈窗外或 Esc 都維持原狀。點目前已選的那個不會跳窗。'
+    ]},
     { version:'CBT v0.1.22', date:'2026-12-13', items:[
       '神經緩時按鈕放大，自動開關搬到按鈕正上方：右下緩時圓環按鈕明顯變大（手機與電腦版都放大，圖示與充能數字跟著放大），更好按、更好看充能。自動／手動釋放不再藏在設定頁與暫停頁——按鈕上方就有一顆「自動」撥動開關，戰鬥中隨手就能切：開＝充能充滿立刻開啟緩時，關＝充滿後自己按緩時按鈕（或空白鍵）。設定頁與暫停頁的舊開關已移除，選擇一樣會記住。',
       '妮彩拉霸賠率重做：中獎就要有贏的感覺——單7不再只是退回押注，改賠 ×2；一般兩同 ×2→×3、BAR兩同 ×5→×10、77兩同 ×10→×20，三同全線調高（BAR三同二獎 ×100→×120、獨角獸 ×50→×60、銜尾蛇 ×40→×50、武士刀 ×30→×40、晶片 ×25→×35、骰子 ×20→×30、P幣 ×15→×25）。777大獎維持 ×420，但出現機會拉高四倍，不再是平均一萬把才等得到的那種絕望。代價講清楚：小獎不再是退注式回血，沒中的空窗會比上一版長一點，但每一次中獎都是真的進帳，倍率表在機台下方。'
