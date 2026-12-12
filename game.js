@@ -12891,7 +12891,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xMyIsImxhYmVsIjoiQ0JUIHYwLjEuMjMiLCJ2ZXJzaW9uIjoiMC4xLjIzIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xMyIsImxhYmVsIjoiQ0JUIHYwLjEuMjQiLCJ2ZXJzaW9uIjoiMC4xLjI0In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
