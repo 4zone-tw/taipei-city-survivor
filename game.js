@@ -1012,24 +1012,26 @@
      sounds like one world. Pause / level-up keep the stage track at
      the relaxed arrangement; leaving to the menu returns to menu. */
   var MUSIC_TRACKS = {
-    /* menu is its own composition (Am9-Fmaj9-Cmaj9-G9, slower hook);
-       the current combat score becomes stage 1, later stages keep
-       that style and get hotter */
-    menu:      { bpm:84,  tr:0,  swing:0.16, layer:'vinyl',
-      bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
-      kick:[0,10], snare:[8],
+    /* menu = its own WAITING composition (v0.1.11): not the relaxed
+       stage arrangement. 72 BPM, no drum groove at all — rain wash,
+       vinyl crackle, slow pad swell, one soft EP chord per bar and a
+       sparse echoing pluck arpeggio over a descending
+       Fmaj9-Em9-Dm9-Cmaj9 progression. Level-up / pause keep the
+       stage track's relaxed groove, so the two never sound alike.
+       The current combat score is stage 1; later stages get hotter. */
+    menu:      { bpm:72,  tr:0,  swing:0, layer:'waiting',
+      bass:[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+      kick:[], snare:[],
       chords:[
-        { root:33, tones:[52,55,59,62] },  /* Am9   */
         { root:29, tones:[53,57,60,64] },  /* Fmaj9 */
-        { root:36, tones:[52,55,59,62] },  /* Cmaj9 */
-        { root:31, tones:[53,57,59,65] },  /* G9    */
-        { root:33, tones:[52,55,59,62] },
-        { root:29, tones:[53,57,60,64] },
+        { root:28, tones:[55,59,62,66] },  /* Em9   */
         { root:38, tones:[53,57,60,64] },  /* Dm9   */
+        { root:36, tones:[52,55,59,62] },  /* Cmaj9 */
+        { root:29, tones:[53,57,60,64] },  /* Fmaj9 */
+        { root:28, tones:[55,59,62,66] },  /* Em9   */
+        { root:33, tones:[52,55,59,62] },  /* Am9   */
         { root:40, tones:[52,56,59,62] }   /* E7#5  */
-      ],
-      hookA:{ steps:[0,4,8,10,12,14], notes:[21,24,28,26,24,21] },
-      hookB:{ steps:[0,4,7,10,12,15], notes:[19,21,24,23,21,19] } },
+      ] },
     sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
@@ -1044,6 +1046,10 @@
       kick:[0,6,8,14], snare:[4,12] }
   };
   function musicScene(){
+    /* main screen always gets the waiting track, even if a finished
+       or paused run object is still around */
+    var so = document.getElementById('startOverlay');
+    if (so && so.classList.contains('open')) return 'menu';
     if (!G || G.state === 'over' || !G.stage) return 'menu';
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
   }
@@ -1209,6 +1215,47 @@
         padTone(f, t, barDur * 1.06, inten === 0 ? 0.034 : 0.022, -7);
         padTone(f, t, barDur * 1.06, inten === 0 ? 0.034 : 0.022, 7);
       }
+    }
+    if (inten === 0 && track.layer === 'waiting') {
+      /* WAITING arrangement (main screen only): no drums, no groove —
+         rain on the awning, a pad swell, one soft EP chord a bar and
+         a sparse pluck arpeggio with dotted echoes, like standing
+         outside a convenience store at 4:20 waiting for the run. */
+      vinylCrackle(t, step);
+      if (s16 === 0) {
+        /* rain wash + sub swell (root + fifth, slow attack via pad) */
+        noiseHit(barDur * 1.05, 900, 0.009, 620, 'bandpass', t,
+          audio.musicGain, 0.6);
+        noiseHit(barDur * 1.05, 3400, 0.004, 2600, 'highpass', t,
+          audio.musicGain, 0.7);
+        padTone(mtof(ch.root + 12), t, barDur * 1.08, 0.05, 0);
+        padTone(mtof(ch.root + 19), t, barDur * 1.08, 0.022, 5);
+        epStab(ch.tones, t, 0.036, stepDur * 11);
+        if (bar % 2 === 0) kick(t, 0.13); /* slow heartbeat, not a groove */
+      }
+      if (s16 === 11 && bar % 2 === 1)
+        epStab(ch.tones, t, 0.02, stepDur * 4.5);
+      /* pluck arpeggio: chord tones an octave up, off the grid,
+         each note echoing twice into the rain */
+      var arpSteps = [4, 9, 14];
+      var ai = arpSteps.indexOf(s16);
+      if (ai >= 0) {
+        var note = ch.tones[(bar + ai * 2) % ch.tones.length] + 12;
+        var f2 = mtof(note);
+        tone(f2, stepDur * 4, 'triangle', 0.05, null, t, audio.leadIn, 0);
+        tone(f2 * 2, stepDur * 1.6, 'sine', 0.016, null, t, audio.leadIn, 0);
+        tone(f2, stepDur * 3, 'triangle', 0.02, null,
+          t + stepDur * 3, audio.leadIn, 0);
+        tone(f2, stepDur * 2, 'triangle', 0.008, null,
+          t + stepDur * 6, audio.leadIn, 0);
+      }
+      /* distant siren drifting past, once per loop */
+      if (bar === 6 && s16 === 8) {
+        tone(620, stepDur * 5, 'sine', 0.011, 840, t, audio.leadIn, 0);
+        tone(840, stepDur * 5, 'sine', 0.009, 590,
+          t + stepDur * 5, audio.leadIn, 0);
+      }
+      return;
     }
     if (inten === 0) {
       vinylCrackle(t, step);
