@@ -5540,9 +5540,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'normal', name:'普通', color:'#c9cbce', hp:1, dmg:1, boss:1, spd:1,
       spawn:1, elite:1, loot:1, clearParts:1, shards:1, rarityBump:0, legChance:0 },
     { id:'hard', name:'困難', color:'#fcee0a', hp:1.38, dmg:1.18, boss:1.30, spd:1.04,
-      spawn:1.18, elite:0.8, loot:1.6, clearParts:1.8, shards:1.7, rarityBump:1, legChance:0.12 },
+      spawn:1.18, elite:0.8, loot:1.6, clearParts:1.8, shards:1.7, rarityBump:1, legChance:0.04 },
     { id:'nightmare', name:'噩夢', color:'#ff003c', hp:2.0, dmg:1.38, boss:1.7, spd:1.06,
-      spawn:1.28, elite:0.66, loot:2.4, clearParts:2.8, shards:2.6, rarityBump:1, legChance:0.35 }
+      spawn:1.28, elite:0.66, loot:2.4, clearParts:2.8, shards:2.6, rarityBump:1, legChance:0.10 }
   ];
   function diffById(id){
     for (var i=0;i<DIFFS.length;i++) if (DIFFS[i].id===id) return DIFFS[i];
@@ -5599,7 +5599,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
       out.shards = Math.round(12 * Math.pow(1.14, f - 1));
       out.clearRarity = 'epic';
-      out.legChance = Math.min(0.6, 0.2 + 0.04 * (f - 1));
+      out.legChance = Math.min(0.18, 0.03 + 0.01 * (f - 1)); /* v0.2.5: was 20%+4%/floor (cap 60%) */
       out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (f - 1));
       out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
@@ -8715,7 +8715,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [2,'街頭 Lv.2 — 起始P幣 +10，結算聲望 +10%'],
       [2,'街頭 Lv.2 — 紫稀有裝備開始掉落（保底 12 件必出）'],
       [4,'街頭 Lv.4 — 起始多帶一項隨機技能'],
-      [4,'街頭 Lv.4 — 金傳說裝備開始掉落（保底 40 件必出）'],
+      [4,'街頭 Lv.4 — 金傳說裝備開始掉落（保底 60 件必出）'],
       [8,'街頭 Lv.8 — 菁英更頻繁，掉落更好'],
       [10,'街頭 Lv.10 — 「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限'],
       [2,'街頭 Lv.2 — 核心「不死核心」解鎖'],
@@ -8799,9 +8799,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function rarityWeights(){
     var lv = meta.streetLevel, luck = coreEff('luckCore')*2;
-    return [['common',52],['rare',32],
-      ['epic', lv>=2 ? 7 + Math.min(7,(lv-2)*0.8) + luck*0.15 : 0],
-      ['legendary', lv>=4 ? 1.2 + Math.min(3.3,(lv-4)*0.45) + luck*0.06 : 0]]; /* immortal never from normal drops; 星骰核心 luck nudges epic/legendary weight */
+    return [['common',58],['rare',32],
+      ['epic', lv>=2 ? 4 + Math.min(4,(lv-2)*0.35) + luck*0.10 : 0],
+      ['legendary', lv>=4 ? 0.35 + Math.min(0.75,(lv-4)*0.09) + luck*0.025 : 0]];
+    /* v0.2.5: legendary base weight cut ~4x (street Lv.10: 3.85% -> 0.91%
+       per drop, luck maxed 1.27%) — MF helps relatively, never floods.
+       immortal never from normal drops */
   }
   function dropRatesText(){
     var w = rarityWeights(), total = w.reduce(function(s,x){ return s+x[1]; },0);
@@ -8833,9 +8836,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function addGearDrop(minRarity){
     var pity = ensurePity();
     var rarity = rollRarity(minRarity);
-    /* pity: 12 drops without epic+ forces epic, 40 without legendary
+    /* pity: 12 drops without epic+ forces epic, 60 without legendary
        forces legendary — farming always moves toward the next good piece */
-    if (pity.leg >= 39 && RARITY_ORDER[rarity] < 4) rarity = 'legendary';
+    if (pity.leg >= 59 && RARITY_ORDER[rarity] < 4) rarity = 'legendary';
     else if (pity.epic >= 11 && RARITY_ORDER[rarity] < 3) rarity = 'epic';
     if (RARITY_ORDER[rarity] >= 3) pity.epic = 0; else pity.epic++;
     if (rarity === 'legendary') pity.leg = 0; else pity.leg++;
@@ -9023,8 +9026,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
       '）：' + dropRatesText() + ' · 菁英 68% 掉改裝以上、Boss 必掉紫稀有以上' +
-      ' · <b>保底</b>：紫稀有 ' + ensurePity().epic + '/12 · 金傳說 ' + ensurePity().leg + '/40' +
-      '（12 件沒出紫、40 件沒出金，下件必出）' +
+      ' · <b>保底</b>：紫稀有 ' + ensurePity().epic + '/12 · 金傳說 ' + ensurePity().leg + '/60' +
+      '（12 件沒出紫、60 件沒出金，下件必出）' +
       ' · <b>不朽碎片</b> ' + meta.immortalShards + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
   }
   function renderInvFilters(){
@@ -11037,15 +11040,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (e.type==='boss' || mtFull || Math.random()<0.5)
         G.pickups.push({ kind:'magnet', x:e.x+38, y:e.y+6, t:0, vx:70, vy:-60 });
       if (e.type==='boss') G.pickups.push({ kind:'bomb', x:e.x, y:e.y-42, t:0, vx:0, vy:-90 });
-      /* gear: boss always (epic+, sometimes legendary); elite 62% but
-         rare+ with an epic bump — fewer, better */
+      /* gear: boss always (epic+, rarely legendary); elite 68% rare+
+         with an epic bump — fewer, better. v0.2.5: boss legendary was
+         a flat 35% direct roll (maxtac 20%) on top of settlement's
+         20% tower roll, so two legendaries in a first tower run was
+         ~21%, not luck. Boss now 4% + half the stage legChance
+         (tower F1 ~5.5%, nightmare ~9%); elite drop chance capped
+         at 85% so MF stacking cannot flood drops. */
       var gearDrops = e.type==='boss' || mtFull ||
-        Math.random() < (e.berserkHunt ? 0.4 : 0.68) + (p.gearDropRate||0)/100;
+        Math.random() < Math.min(0.85,
+          (e.berserkHunt ? 0.4 : 0.68) + (p.gearDropRate||0)/100);
       var drop = gearDrops ? addGearDrop(e.type==='boss'
-        ? (Math.random()<0.35 ? 'legendary' : 'epic')
+        ? (Math.random() < 0.04 + ((G.stage && G.stage.legChance) || 0)*0.5
+            ? 'legendary' : 'epic')
         : (mtFull
-          ? (Math.random()<0.2 ? 'legendary' : 'epic')
-          : (Math.random()<0.3 ? 'epic' : 'rare'))) : null;
+          ? (Math.random()<0.04 ? 'legendary' : 'epic')
+          : (Math.random()<0.2 ? 'epic' : 'rare'))) : null;
       /* gear + parts land on the street as glowing pickups; walk close and
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
@@ -14035,7 +14045,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNCIsICJ2ZXJzaW9uIjogIjAuMi40In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNSIsICJ2ZXJzaW9uIjogIjAuMi41In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
