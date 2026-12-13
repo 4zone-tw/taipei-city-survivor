@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.6 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.7 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.6 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.7 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -721,8 +721,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.6';
+  var GAME_VERSION = '0.2.7';
   var CHANGELOG = [
+    { version:'CBT v0.2.7', date:'2026-12-13', items:[
+      '裝備強化加入風險：以前強化是存夠P幣按下去就必升，Lv.10 只是價格問題，沒有心跳。現在 Lv.5 前照舊 100% 必成（里程碑 +10% 穩穩拿到，連升至 Lv.5 按鈕保留）；過了 Lv.5 成功率逐級遞減——Lv.5→6 85%、6→7 70%、7→8 55%、8→9 42%、9→10 只剩 30%。失敗降 1 級、費用不退，Lv.5 是地板：里程碑本身不會掉，賭的永遠是它上面的等級。裝備詳情的強化預覽與按鈕都會先寫明成功率與失敗降到幾級，按下去之前就知道自己在賭什麼；Lv.5 之後取消連升，每一次都是自己決定的一拚。滿級 Lv.10 從此是拚出來的，不是買到的。'
+    ]},
     { version:'CBT v0.2.6', date:'2026-12-13', items:[
       '取消掉落保底：以前紫稀有 12 件、金傳說 60 件沒出，下件就必出——等於可以靠短局重開慢慢把保底計數刷滿，再去高價值來源兌現必出金。現在保底計數器整組移除（舊存檔的計數一併清除），每件裝備都獨立照公開掉率與幸運加成判定，刷多久都不會累積必出。背包掉率欄與街頭解鎖說明同步改掉，不再顯示保底進度。',
       '保證傳說只剩通關主線：黑牆深層塔第5樓起首通原本每樓保證一件金傳說，現在首通裝備改為紫稀有（P幣與核心碎片照舊）；全遊戲唯一保證出傳說的，只剩主線三關噩夢首通獎勵。其餘傳說全靠機率——一般掉落、Boss、通關結算的傳說機率與黑市上架照舊判定，沒有累積、沒有必出。菁英／Boss 的最低稀有度不動，那是打贏來源本身的獎勵。'

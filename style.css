@@ -822,6 +822,7 @@
   .scoreLine { font-size:13px; margin-top:8px; color:#ffeeb0; font-weight:700; line-height:1.65; }
   .scoreLine .cmpDelta { min-width:0; }
   .upgradePreview { font-size:12px; color:#a8ecf7; margin-top:8px; line-height:1.65; }
+  .upgradePreview .riskWarn { color:#ff5c7a; }
   .gearCard.isEquipped { outline:2px solid #00c8d8; outline-offset:-2px; }
   .lootCompare { margin-top:6px; font-size:12.5px; line-height:1.75; color:#dcdedd; }
   .lootCompare .recTag { margin-left:6px; }
