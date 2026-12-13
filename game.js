@@ -12575,9 +12575,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (killBig || killLoad < 2 || G.streak % 3 === 0)
       ringFx(e.x, e.y, (e.elite||e.type==='maxtac')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
     sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
-    if (G.streak >= 15 && G.streak % 5 === 0 && !REDUCED){
-      var chip = $('streakChip');
-      chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+    if (G.streak >= 15 && !REDUCED){
+      /* right-edge counter pops on every kill (throttled so a swarm
+         does not restart the animation 30x a second), harder every 25 */
+      var popNow = performance.now();
+      if (popNow - (G.streakPopAt || 0) > 90 || G.streak % 25 === 0){
+        G.streakPopAt = popNow;
+        var chip = $('streakChip');
+        chip.classList.add('show');
+        chip.classList.remove('pop','mega'); void chip.offsetWidth;
+        chip.classList.add(G.streak % 25 === 0 ? 'mega' : 'pop');
+      }
     }
     if (G.streak > 0 && G.streak % 25 === 0)
       dmgText(p.x, p.y - 84, G.streak + ' 連殺！', true, '#fcee0a');
@@ -14919,7 +14927,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     hudText('killText', String(G.kills));
     var streakChip = hudEl('streakChip');
     hudClass(streakChip, 'show', G.streak >= 15);
-    if (G.streak >= 15) hudText('streakText', String(G.streak));
+    hudClass(streakChip, 't2', G.streak >= 30);
+    hudClass(streakChip, 't3', G.streak >= 50);
+    hudClass(streakChip, 't4', G.streak >= 100);
+    if (G.streak >= 15){
+      hudText('streakText', String(G.streak));
+      /* drain bar over the 3.5s streak window (reset in update()) */
+      hudBar('streakFill', 1 - (G.t - G.streakAt) / 3.5);
+    }
     var dashBtn = hudEl('dashBtn');
     hudClass(dashBtn, 'charging', p.sande <= 0 && !ready);
     hudClass(dashBtn, 'ready', p.sande <= 0 && ready);
@@ -15645,7 +15660,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjMiLCJ2ZXJzaW9uIjoiMC4yLjIzIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjQiLCJ2ZXJzaW9uIjoiMC4yLjI0In0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17713,7 +17728,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           /* the original figure, digital-glitch finish: moderate RGB
              dispersion + slice bursts at rest, tearing harder in
              berserk (red/yellow), streaking cyan in slow-time */
-          hOpts.glitch = p.berserk > 0 ? 1.7 : (p.sande > 0 ? 1.1 : 0.65);
+          hOpts.glitch = p.berserk > 0 ? (REDUCED ? 1.7 : 2.7)
+            : (p.sande > 0 ? 1.1 : 0.65);
           hOpts.gSeed = 7.7;
           hOpts.gCols = p.berserk > 0 ? ['#ff1744', '#fcee0a']
             : (p.sande > 0 ? ['#00e5ee', '#fcee0a'] : null);
@@ -17727,7 +17743,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          leftover glow at the old facing. Front = both eyes, profile /
          diagonal = the one eye the art shows, back = no eyes (the red
          silhouette tint + ground ring carry the berserk read). */
-      function drawBerserkEyes(height){
+      /* berserk body glitch: stepped jitter (26Hz buckets, pixel-snapped)
+         with occasional hard tears — the figure itself shakes like a
+         corrupted signal, and the red eyes ride the same offset plus
+         their own faster micro-jitter so they never sit still */
+      function berserkJitter(){
+        if (REDUCED || p.berserk <= 0) return { x:0, y:0, tear:false };
+        var bk = Math.floor(t * 26);
+        var tear = hash2(bk * 1.31, 7.7) > 0.84;
+        return {
+          x: Math.round((hash2(bk, 3.1) - 0.5) * (tear ? 14 : 5)),
+          y: Math.round((hash2(9.4, bk) - 0.5) * (tear ? 6 : 3)),
+          tear: tear
+        };
+      }
+      function drawBerserkEyes(height, bj){
         if (p.berserk<=0 || G.state==='over') return;
         var ps = heroPose(p.x, p.y+4, height);
         var sh = SHEETS['hero-' + p.cls.id];
@@ -17755,6 +17785,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           eyeSep = (anch[5] || 0) * w;
         } else {
           ex = ps.hx; ey = ps.feetY - height * 0.42; eyeSep = height * 0.085;
+        }
+        if (bj){ ex += bj.x; ey += bj.y; }
+        if (!REDUCED){
+          var ek = Math.floor(t * 38);
+          ex += Math.round((hash2(ek, 5.5) - 0.5) * 3);
+          ey += Math.round((hash2(6.6, ek) - 0.5) * 2);
         }
         var pulse = 0.78 + Math.sin(t*14)*0.22;
         var a = fade*pulse;
@@ -18249,6 +18285,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       function drawHeroTop() {
         if (G.state === 'over') return;
         var sHero = (p._poseK ? p._poseK.hh : 56) / 56;
+        var bj = berserkJitter();
         drawHeroMarker(1, 1.02);
         if (heroArtReady()){
           var hh2 = heroPose(p.x, p.y + 4, 56).hh;
@@ -18559,17 +18596,53 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             }
           }
           if (behind) drawHeldWeapon();
+          /* berserk: red/yellow split ghosts tear away from the body
+             opposite its jitter, so the figure reads as a signal
+             breaking apart rather than a clean sprite */
+          if (p.berserk > 0 && !REDUCED){
+            var splitPx = bj.tear ? 8 : 4;
+            drawHeroImage(p.x - splitPx - bj.x, p.y + 4 - bj.y, hh2, 0.38, '#ff1744');
+            if (perf.level >= 1)
+              drawHeroImage(p.x + splitPx - bj.x, p.y + 3 - bj.y, hh2, 0.30, '#fcee0a');
+          }
           /* hurt: white impact frame, then red silhouette fading out */
-          drawHeroImage(p.x, p.y + 4, hh2, 1, p.hurtT > 0.3 ? '#ffffff' : null, true);
+          drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2, 1,
+            p.hurtT > 0.3 ? '#ffffff' : null, true);
           if (p.hurtT > 0.03)
-            drawHeroImage(p.x, p.y + 4, hh2,
+            drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2,
               clamp(p.hurtT / 0.4, 0, 1) * 0.72, '#ff1744');
           if (p.berserk > 0)
-            drawHeroImage(p.x, p.y + 4, hh2, 0.22+Math.sin(t*10)*0.12, '#ff1744');
+            drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
+              0.26+Math.sin(t*10)*0.14, '#ff1744');
           if (!behind) drawHeldWeapon();
-          if (p.berserk > 0) drawBerserkEyes(hh2);
+          if (p.berserk > 0) drawBerserkEyes(hh2, bj);
+          /* glitch data bars slicing across the body, seeded per bucket */
+          if (p.berserk > 0 && !REDUCED){
+            var gk = Math.floor(t * 18);
+            if (hash2(gk * 0.917, 12.3) < 0.78){
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              for (var gbi = 0; gbi < 3; gbi++){
+                var gr1 = hash2(gk * 3.7 + gbi * 17.3, 4.9);
+                var gr2 = hash2(8.1, gk * 1.93 + gbi * 29.7);
+                ctx.globalAlpha = 0.35 + gr2 * 0.45;
+                ctx.fillStyle = gbi === 0 ? '#ff1744'
+                  : (gbi === 1 ? '#fcee0a' : '#ffffff');
+                ctx.fillRect(
+                  Math.round(p.x + bj.x + (gr1 - 0.5) * 44 - 18),
+                  Math.round(p.y + 4 + bj.y - hh2 * (0.12 + gr2 * 0.78)),
+                  Math.round(20 + gr1 * 34), gbi === 2 ? 2 : 3);
+              }
+              ctx.restore();
+            }
+          }
         } else {
-          drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4, hero:true, topOnly:true,
+          if (p.berserk > 0 && !REDUCED)
+            drawCharacter(ctx, p.cls.id, { x:p.x - bj.x - 4, y:p.y + 4 - bj.y,
+              hero:true, topOnly:true, s:sHero, face:p.face, walk:p.walkPhase,
+              moving:p.moving, atk:0, t:t, alpha:0.38, ghost:'#ff1744',
+              berserk:true });
+          drawCharacter(ctx, p.cls.id, { x:p.x + bj.x, y:p.y + 4 + bj.y, hero:true, topOnly:true,
             s:sHero, face:p.face, walk:p.walkPhase,
             moving:p.moving, atk:p.atkAnim > 0 ? clamp(p.atkAnim / (p.atkDur || 0.26), 0, 1) : 0,
             atkKind:p.atkKind, atkSide:p.atkSide, atkDir:p.atkDir, recoil:p.recoil, t:t,
