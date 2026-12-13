@@ -15645,7 +15645,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTkiLCAidmVyc2lvbiI6ICIwLjIuMTkifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjAiLCJ2ZXJzaW9uIjoiMC4yLjIwIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18580,73 +18580,118 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               alpha:clamp(p.hurtT / 0.4, 0, 1) * 0.72,
               ghost:p.hurtT > 0.3 ? '#ffffff' : '#ff1744', hurt:p.hurtT || 0 });
         }
-        /* head marker: big class-colour triangle, black border, white
-           core, bobbing — red while hurt. Hurt-source chevrons last,
-           above everything. */
+        /* head marker + overhead HP bar, drawn to match the approved
+           concept sheet (hp-bar-concept): ONE cut-corner parallelogram
+           bar — black frame, hard offset shadow, 10 diagonal segment
+           ticks, dark maroon empty track, class-colour slanted end
+           caps and a small class-colour notch triangle centred above
+           the bar. HP is the green segment (red at <=30% HP); shield
+           is NOT a separate strip — it is the cyan segment appended
+           directly after the HP segment inside the same bar, both
+           sized as shares of the combined HP+shield pool, so full HP
+           with a full shield reads green-then-cyan to the end cap.
+           While the bar is on it replaces the old big head triangle
+           (as on the concept sheet); turning the bar off in settings
+           brings the big triangle back so you can still find yourself.
+           Hurt-source chevrons last, above everything. */
         var mkCol = p.hurtT > 0.16 ? '#ff1744' : (RING_COL[p.cls.id] || p.cls.color);
         var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
-        ctx.save();
-        ctx.translate(p.x, mkY);
-        ctx.fillStyle = '#05070a';
-        ctx.beginPath();
-        ctx.moveTo(-13, -8); ctx.lineTo(13, -8); ctx.lineTo(0, 11);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = mkCol;
-        ctx.beginPath();
-        ctx.moveTo(-9.5, -5.5); ctx.lineTo(9.5, -5.5); ctx.lineTo(0, 8);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(-4, -3.5); ctx.lineTo(4, -3.5); ctx.lineTo(0, 3.5);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = mkCol;
-        ctx.fillRect(-7, -13, 14, 3);
-        ctx.restore();
-        /* overhead HP bar (default on, settings/pause can hide it):
-           green segmented like the HUD bar, red when low, a white
-           damage ghost that drains after a hit, and a thin cyan
-           shield strip on top when a shield pool exists. Sits above
-           the head triangle so neither covers the other. */
-        if (overheadHp){
-          var ohFrac = clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
-          if (p._ohGhost == null || p._ohGhost < ohFrac) p._ohGhost = ohFrac;
-          else {
-            var ohDt = clamp(t - (p._ohT == null ? t : p._ohT), 0, 0.1);
-            p._ohGhost = Math.max(ohFrac, p._ohGhost - ohDt * 0.55);
-          }
-          p._ohT = t;
-          var ohW = 54, ohH = 6, ohX = Math.round(p.x - ohW / 2);
-          var ohY = Math.round(mkY - 24);
+        if (!overheadHp){
           ctx.save();
-          if ((p.maxShield || 0) > 0){
-            var ohSh = clamp((p.shield || 0) / Math.max(1, p.maxShield), 0, 1);
-            ctx.fillStyle = 'rgba(5,7,10,.85)';
-            ctx.fillRect(ohX - 1, ohY - 5, ohW + 2, 4);
-            ctx.fillStyle = '#00c8d8';
-            ctx.fillRect(ohX, ohY - 4, Math.round(ohW * ohSh), 2);
+          ctx.translate(p.x, mkY);
+          ctx.fillStyle = '#05070a';
+          ctx.beginPath();
+          ctx.moveTo(-13, -8); ctx.lineTo(13, -8); ctx.lineTo(0, 11);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = mkCol;
+          ctx.beginPath();
+          ctx.moveTo(-9.5, -5.5); ctx.lineTo(9.5, -5.5); ctx.lineTo(0, 8);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-4, -3.5); ctx.lineTo(4, -3.5); ctx.lineTo(0, 3.5);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = mkCol;
+          ctx.fillRect(-7, -13, 14, 3);
+          ctx.restore();
+        } else {
+          var ohPool = Math.max(1, p.maxHp + Math.max(0, p.maxShield || 0));
+          var ohHp = clamp(p.hp / ohPool, 0, 1);
+          var ohSh = clamp(Math.max(0, p.shield || 0) / ohPool, 0, 1 - ohHp);
+          var ohLow = p.hp <= Math.max(1, p.maxHp) * 0.3;
+          var ohW = 66, ohH = 10, ohCut = 5;
+          var ohX = Math.round(p.x - ohW / 2), ohY = Math.round(mkY - 12);
+          var ohCap = RING_COL[p.cls.id] || p.cls.color;
+          ctx.save();
+          /* hard offset shadow, then the black cut-corner frame */
+          ctx.fillStyle = 'rgba(0,0,0,.75)';
+          ctx.beginPath();
+          ctx.moveTo(ohX + ohCut + 3, ohY + 3); ctx.lineTo(ohX + ohW + 3, ohY + 3);
+          ctx.lineTo(ohX + ohW - ohCut + 3, ohY + ohH + 3); ctx.lineTo(ohX + 3, ohY + ohH + 3);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#020405';
+          ctx.beginPath();
+          ctx.moveTo(ohX + ohCut, ohY); ctx.lineTo(ohX + ohW, ohY);
+          ctx.lineTo(ohX + ohW - ohCut, ohY + ohH); ctx.lineTo(ohX, ohY + ohH);
+          ctx.closePath(); ctx.fill();
+          /* inner track, clipped: empty maroon, HP segment, shield
+             segment appended after it — one bar, no separate strip */
+          var ohIx = ohX + 2, ohIy = ohY + 2, ohIw = ohW - 4, ohIh = ohH - 4;
+          var ohIcut = Math.max(2, ohCut - 2);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ohIx + ohIcut, ohIy); ctx.lineTo(ohIx + ohIw, ohIy);
+          ctx.lineTo(ohIx + ohIw - ohIcut, ohIy + ohIh); ctx.lineTo(ohIx, ohIy + ohIh);
+          ctx.closePath(); ctx.clip();
+          ctx.fillStyle = '#261012';
+          ctx.fillRect(ohIx - ohIcut, ohIy, ohIw + ohIcut * 2, ohIh);
+          var ohSeg = function(a, b, top, bot){
+            if (b - a < 0.004) return;
+            var g = ctx.createLinearGradient(0, ohIy, 0, ohIy + ohIh);
+            g.addColorStop(0, top); g.addColorStop(0.5, top); g.addColorStop(0.52, bot);
+            g.addColorStop(1, bot);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(ohIx + ohIw * a + ohIcut, ohIy);
+            ctx.lineTo(ohIx + ohIw * b + ohIcut, ohIy);
+            ctx.lineTo(ohIx + ohIw * b, ohIy + ohIh);
+            ctx.lineTo(ohIx + ohIw * a, ohIy + ohIh);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.85)';
+            ctx.fillRect(ohIx + ohIw * a + ohIcut, ohIy,
+              Math.max(0, ohIw * (b - a) - 1), 1);
+          };
+          if (ohLow) ohSeg(0, ohHp, '#ff2138', '#960a1c');
+          else ohSeg(0, ohHp, '#39ff6a', '#12b84a');
+          ohSeg(ohHp, ohHp + ohSh, '#22d3ee', '#0e7ea6');
+          /* 10 diagonal segment ticks */
+          ctx.strokeStyle = 'rgba(0,0,0,.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (var ohI = 1; ohI < 10; ohI++){
+            var ohTx = ohIx + ohIw * ohI / 10;
+            ctx.moveTo(ohTx + ohIcut / 2, ohIy - 1);
+            ctx.lineTo(ohTx - ohIcut / 2, ohIy + ohIh + 1);
           }
-          ctx.fillStyle = 'rgba(5,7,10,.88)';
-          ctx.fillRect(ohX - 1, ohY - 1, ohW + 2, ohH + 2);
-          ctx.fillStyle = 'rgba(255,255,255,.14)';
-          ctx.fillRect(ohX, ohY, ohW, ohH);
-          if (p._ohGhost > ohFrac + 0.004){
-            ctx.fillStyle = 'rgba(255,255,255,.75)';
-            ctx.fillRect(ohX + Math.round(ohW * ohFrac), ohY,
-              Math.max(1, Math.round(ohW * (p._ohGhost - ohFrac))), ohH);
-          }
-          var ohLow = ohFrac <= 0.3;
-          var ohFillW = Math.round(ohW * ohFrac);
-          for (var ohSeg = 0; ohSeg < ohFillW; ohSeg += 9){
-            ctx.fillStyle = ohLow
-              ? (Math.floor(ohSeg / 9) % 2 ? '#c4002e' : '#ff1744')
-              : (Math.floor(ohSeg / 9) % 2 ? '#12b84a' : '#39ff6a');
-            ctx.fillRect(ohX + ohSeg, ohY, Math.min(8, ohFillW - ohSeg), ohH);
-          }
-          ctx.strokeStyle = p.hurtT > 0.16 ? '#ffffff'
-            : 'rgba(57,255,106,.65)';
+          ctx.stroke();
+          ctx.restore();
+          /* class-colour slanted end caps along both cut ends */
+          ctx.strokeStyle = ohCap;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'butt';
+          ctx.beginPath();
+          ctx.moveTo(ohX + 2, ohY + ohH - 1); ctx.lineTo(ohX + ohCut + 4, ohY + 1);
+          ctx.moveTo(ohX + ohW - 2, ohY + 1); ctx.lineTo(ohX + ohW - ohCut - 4, ohY + ohH - 1);
+          ctx.stroke();
+          /* small notch triangle centred above the bar */
+          ctx.fillStyle = ohCap;
+          ctx.strokeStyle = '#000000';
           ctx.lineWidth = 1;
-          ctx.strokeRect(ohX - 0.5, ohY - 0.5, ohW + 1, ohH + 1);
+          ctx.beginPath();
+          ctx.moveTo(p.x - 5, ohY - 7); ctx.lineTo(p.x + 5, ohY - 7);
+          ctx.lineTo(p.x, ohY - 1);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.restore();
         }
         drawHurtDirection();
