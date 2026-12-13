@@ -6427,7 +6427,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     c.fillStyle = sweep2; c.fillRect(0, 0, 96, 96);
     c.restore();
   }
-  function streetXpNext(lv){ return 100 + (lv-1)*80; }
+  /* street xp curve: Lv.1-20 unchanged (100+(lv-1)*80, so the tower
+     Lv.10 gate and core deep gates keep their pacing); from Lv.20 the
+     legend road steepens — 1620 + (lv-20)*420 (Lv.20->21 = 1620,
+     Lv.29->30 = 5400, ~35,100 total for 20->30). Existing Lv.21+
+     saves keep their level and banked xp; only future levels slow. */
+  function streetXpNext(lv){
+    return lv >= 20 ? 1620 + (lv - 20) * 420 : 100 + (lv - 1) * 80;
+  }
   /* drop-source tier 1-5: deeper stage / harder difficulty rolls
      stronger affixes, so where you farm matters */
   function lootTier(){
@@ -6856,6 +6863,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     t.floor = clamp(Math.floor(t.floor) || 1, 1, t.unlocked);
     return t;
   }
+  /* street Lv.11: skip re-climbing low floors — jump straight to
+     best-cleared minus 5 (floor 1 minimum). Rewards stay per-floor. */
+  function towerSkipFloor(){
+    var tw = towerState();
+    return clamp(Math.max(1, tw.best - 5), 1, tw.unlocked);
+  }
   function towerFirstBonus(floor){
     /* v0.2.6: tower first-clear no longer guarantees legendary —
        the only guaranteed legendary left is the mainline (噩夢首通)
@@ -7220,6 +7233,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<span class="twFloor">第' + tw.floor + '樓</span>' +
         '<button type="button" class="twBtn" data-tower="1"' +
           (tw.floor >= tw.unlocked ? ' disabled' : '') + ' aria-label="上一樓（往上）">▶</button></span></div>' +
+        '<div class="twSkipRow" style="margin-top:9px">' +
+        (streetAtLeast(11)
+          ? '<button type="button" class="twSkipBtn" data-tower-skip="1"' +
+            (tw.best > 1 && tw.floor !== towerSkipFloor() ? '' : ' disabled') + '>' +
+            (tw.best > 1
+              ? '⏫ 跳至第' + towerSkipFloor() + '樓（最高已通第' + tw.best + '樓 -5）'
+              : '⏫ 樓層跳過（先攻下一樓）') + '</button>'
+          : '<button type="button" class="twSkipBtn" disabled>' +
+            '⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.' + meta.streetLevel + '）</button>') +
+        '</div>' +
         '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
         '已解鎖至<b>第' + tw.unlocked + '樓</b> · ' +
         (tw.best ? '最高攻下<b>第' + tw.best + '樓</b>' : '尚未攻下一樓') + '<br>' +
@@ -7574,7 +7597,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : makeGear(slotId, rarity);
       if (gear.q < 0.3) gear = makeGear(slotId, rarity);
       return { gear:gear, price:bmPriceFor(gear), sold:false,
-        gambled:false, mult:1, deal:'' };
+        gambled:false, mult:1, deal:'', reserved:false };
     });
   }
   function ensureBlackMarket(){
@@ -7589,17 +7612,46 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
     /* oddsV 2 = v0.1.8 published odds; shelves rolled under the old
        common/rare-only rules restock once for free on update */
+    if (valid) bm.items.forEach(function(it){ it.reserved = !!it.reserved && !it.sold; });
     if (bm.date !== today || !valid || bm.oddsV !== 3){
+      var kept = valid ? bm.items.filter(function(it){ return it.reserved; })[0] : null;
+      var keptIdx = kept ? bm.items.indexOf(kept) : -1;
       bm.date = today;
       bm.items = bmRollStock();
+      if (kept) bm.items[keptIdx] = kept; /* 預留貨品跨日保留 */
       bm.refreshCount = 0;
       bm.oddsV = 3;
       saveMeta();
     }
     return bm;
   }
+  var BM_REFRESH_CAP = 200; /* street Lv.14: refresh fee stops climbing */
+  function bmRefreshRawCost(){
+    return 40 + ensureBlackMarket().refreshCount*30;
+  }
+  function bmRefreshCapped(){
+    return streetAtLeast(14) && bmRefreshRawCost() > BM_REFRESH_CAP;
+  }
   function bmRefreshCost(){
-    return cheatFree(40 + ensureBlackMarket().refreshCount*30);
+    var raw = bmRefreshRawCost();
+    if (streetAtLeast(14)) raw = Math.min(raw, BM_REFRESH_CAP);
+    return cheatFree(raw);
+  }
+  function bmToggleReserve(idx){
+    var bm = ensureBlackMarket(), item = bm.items[idx];
+    if (!item || item.sold || bmRolling || slotSpinning) return;
+    if (!streetAtLeast(6)){
+      renderBlackMarket('預留貨品要街頭 Lv.6 才開放（目前 Lv.' + meta.streetLevel +
+        '）——黑市照常買賣，只是還不能叫妮彩留貨。');
+      return;
+    }
+    var turnOn = !item.reserved;
+    bm.items.forEach(function(it){ it.reserved = false; });
+    item.reserved = turnOn;
+    saveMeta(); sfx('mark');
+    renderBlackMarket(turnOn
+      ? '妮彩把「' + item.gear.name + '」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」'
+      : '預留取消——「' + item.gear.name + '」回到一般貨架，刷新時會被洗掉。');
   }
   function bmFinalPrice(item){
     return cheatFree(Math.max(5, Math.round(item.price*(item.mult || 1)/5)*5));
@@ -7709,12 +7761,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     $('bmParts').textContent = 'P幣 ' + partsLabel();
     var cost = bmRefreshCost();
     var refreshBtn = $('bmRefreshBtn');
-    refreshBtn.textContent = '刷新貨架 · P幣 ' + cost;
+    refreshBtn.textContent = '刷新貨架 · P幣 ' + cost +
+      (bmRefreshCapped() ? '（Lv.14 封頂）' : '');
     refreshBtn.disabled = bmRolling || slotSpinning || meta.parts < cost;
     var soldCount = bm.items.filter(function(it){ return it.sold; }).length;
+    var reservedItem = bm.items.filter(function(it){ return it.reserved; })[0];
     $('bmDaily').textContent = '今日貨架 · 明日自動刷新' +
       (bm.refreshCount ? ' · 已手動刷新 ' + bm.refreshCount + ' 次' : '') +
-      (soldCount ? ' · 已售出 ' + soldCount + ' 件' : '');
+      (soldCount ? ' · 已售出 ' + soldCount + ' 件' : '') +
+      (reservedItem ? ' · 已預留「' + reservedItem.gear.name + '」（刷新保留）' : '') +
+      (streetAtLeast(14) ? ' · 刷新費封頂 200 P幣' : '');
     var seed = bm.date.split('-').join('') * 1 + bm.refreshCount + soldCount;
     $('bmLine').textContent = BM_LINES[Math.abs(seed) % BM_LINES.length];
     grid.innerHTML = bm.items.map(function(item, idx){
@@ -7725,6 +7781,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ? '<span class="bmDealTag' + ((item.mult || 1) > 1 ? ' lose' : '') + '">' +
           escHtml(item.deal) + '</span>' : '';
       return '<div class="bmCard' + (item.sold ? ' sold' : '') +
+        (item.reserved ? ' reserved' : '') +
         '" style="--rc:' + r.color + '">' +
         '<div class="bmCardTop"><div class="gearIconWrap" style="--rc:' + r.color + '">' +
         gearIconHTML(g) + '</div><div><h4>' + escHtml(g.name) + '</h4>' +
@@ -7732,7 +7789,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<div class="bmMeta">' + slotName(g.slot) + ' · 評分 ' + gearScore(g) +
         ' · 品質 ' + Math.round((g.q || 0.5)*100) + '%</div>' +
         weaponTagHTML(g, true) + '</div></div>' +
-        '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag + '</div>' +
+        '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag +
+        (item.reserved ? '<span class="bmReserveTag">已預留 · 刷新保留</span>' : '') + '</div>' +
         '<div class="bmPriceRow"><span class="bmPrice">P幣 ' + finalPrice + '</span>' +
         ((item.mult || 1) !== 1
           ? '<span class="bmPriceWas">原價 ' + item.price + '</span>' : '') +
@@ -7745,6 +7803,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<button type="button" class="bmBuyBtn" data-bm-buy="' + idx + '"' +
         ((item.sold || lack || bmRolling || slotSpinning) ? ' disabled' : '') + '>' +
         (item.sold ? '已售出' : '購買') + '</button>' +
+        '</div>' +
+        '<div class="bmBtns">' +
+        '<button type="button" class="bmReserveBtn' + (item.reserved ? ' on' : '') +
+        '" data-bm-reserve="' + idx + '"' +
+        ((item.sold || bmRolling || slotSpinning || !streetAtLeast(6)) ? ' disabled' : '') + '>' +
+        (item.sold ? '已售出'
+          : !streetAtLeast(6) ? '預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.' + meta.streetLevel + '）'
+          : item.reserved ? '取消預留' : '預留這件（刷新保留）') + '</button>' +
         '</div></div>';
     }).join('');
     paintGearIcons(grid);
@@ -7905,6 +7971,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.stats.legendaryGot++;
     meta.inventory.push(bought);
     item.sold = true;
+    item.reserved = false; /* bought: reservation ends */
     saveMeta(); sfx('levelup');
     renderBlackMarket('買定離手：「' + bought.name + '」已進背包（P幣 -' + price +
       '）。到裝備頁裝上它，今晚的街會怕你一點。');
@@ -7918,12 +7985,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     meta.parts -= cost;
+    var keptItem = bm.items.filter(function(it){ return it.reserved && !it.sold; })[0];
+    var keptAt = keptItem ? bm.items.indexOf(keptItem) : -1;
     bm.items = bmRollStock();
+    if (keptItem) bm.items[keptAt] = keptItem; /* Lv.6 預留: refresh keeps it */
     bm.refreshCount++;
     $('bmArena').hidden = true;
     saveMeta(); sfx('gem');
-    renderBlackMarket('妮彩換了一批貨（P幣 -' + cost + '）。新貨架、新骰局——下一次刷新 P幣 ' +
-      bmRefreshCost() + '。');
+    renderBlackMarket('妮彩換了一批貨（P幣 -' + cost + '）。' +
+      (keptItem ? '預留的「' + keptItem.gear.name + '」還在原位。' : '') +
+      '新貨架、新骰局——下一次刷新 P幣 ' + bmRefreshCost() +
+      (bmRefreshCapped() ? '（已封頂）' : '') + '。');
     deferAfterPaint(updateStreetUI);
   }
 
@@ -8922,7 +8994,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'maxtac',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'dragon',    name:'龍',       cond:'全破主線三關（成就「龍」）',
-      prog:function(){ return [mainlineClearedCount(), 3]; } }
+      prog:function(){ return [mainlineClearedCount(), 3]; } },
+    { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
+      prog:function(){ return [meta.streetLevel || 1, 30]; } }
   ];
   var TITLES = [
     { id:'rookie',    name:'初入臺北城', bonus:{ hp:10 }, bonusText:'生命上限 +10',
@@ -8954,7 +9028,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var got = (meta.streetLevel >= r.lv ? 1 : 0) +
           (legendaryOwned() >= r.legend ? 1 : 0) + (totalGearScore() >= r.score ? 1 : 0);
         return [got, 3];
-      } }
+      } },
+    { id:'taipeiLegend', name:'臺北城傳說', bonus:{},
+      bonusText:'榮譽稱號 · 無戰力加成',
+      cond:'街頭等級 Lv.30（傳奇之路）',
+      prog:function(){ return [meta.streetLevel || 1, 30]; } }
   ];
   /* avatar frame / background: cosmetic layers over any 大頭貼,
      unlocked by lifetime achievements (same stats the titles read).
@@ -8978,7 +9056,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var r = RANKS[RANKS.length - 1];
         var got = (meta.streetLevel >= r.lv ? 1 : 0) +
           (legendaryOwned() >= r.legend ? 1 : 0) + (totalGearScore() >= r.score ? 1 : 0);
-        return [got, 3]; } }
+        return [got, 3]; } },
+    { id:'legend21', name:'傳奇之路框', cond:'街頭等級 Lv.21（傳奇之路）',
+      prog:function(){ return [meta.streetLevel || 1, 21]; } }
   ];
   var AVATAR_BGS = [
     { id:'void',     name:'暗夜底' },
@@ -8988,7 +9068,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'deepnet',  name:'深網格',   cond:'通關任意關卡 1 次', prog:function(){ return [meta.stats.clears, 1]; } },
     { id:'blackwall',name:'黑牆裂',   cond:'賽博精神病暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
     { id:'legend',   name:'傳奇金光', cond:'持有傳說裝備 4 件', prog:function(){ return [legendaryOwned(), 4]; } },
-    { id:'dawn',     name:'黎明街道', cond:'街頭等級 Lv.10', prog:function(){ return [meta.streetLevel || 1, 10]; } }
+    { id:'dawn',     name:'黎明街道', cond:'街頭等級 Lv.10', prog:function(){ return [meta.streetLevel || 1, 10]; } },
+    { id:'legend25', name:'傳說天際', cond:'街頭等級 Lv.25（傳奇之路）',
+      prog:function(){ return [meta.streetLevel || 1, 25]; } }
   ];
   /* ===== achievements: one readable list over every unlock the
      profile already tracks (titles / avatars / frames / backgrounds
@@ -9059,7 +9141,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         prog:[meta.streetLevel || 1, 10] },
       { name:'傳奇傭兵', cond:'達成最高階級「傳奇傭兵」（街頭 Lv.16 · 傳說裝備 4 件 · 總評分 650）',
         reward:'稱號「傳奇傭兵」· 邊框「傳奇框」',
-        prog:[legendGot, 3] }
+        prog:[legendGot, 3] },
+      { name:'傳奇之路 · 框', cond:'街頭等級 Lv.21', reward:'邊框「傳奇之路框」',
+        prog:[meta.streetLevel || 1, 21] },
+      { name:'傳奇之路 · 天際', cond:'街頭等級 Lv.25', reward:'背景「傳說天際」',
+        prog:[meta.streetLevel || 1, 25] },
+      { name:'臺北城傳說', cond:'街頭等級 Lv.30',
+        reward:'頭像「銜尾蛇」· 稱號「臺北城傳說」（榮譽，無戰力加成）',
+        prog:[meta.streetLevel || 1, 30] }
     ];
   }
   function frameById(id){
@@ -9210,7 +9299,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
-    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a', dragon:'#ff2a3c' };
+    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a', dragon:'#ff2a3c',
+    ouroboros:'#fcee0a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     if (bgId === 'void'){
@@ -9221,10 +9311,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     if (bgId === 'rain' || bgId === 'sakura' || bgId === 'deepnet' ||
-        bgId === 'blackwall' || bgId === 'legend' || bgId === 'dawn'){
+        bgId === 'blackwall' || bgId === 'legend' || bgId === 'dawn' ||
+        bgId === 'legend25'){
       var base = { rain:['#0d1b2e','#060b14'], sakura:['#2a0f26','#12061a'],
         deepnet:['#04222b','#020d14'], blackwall:['#160308','#050102'],
-        legend:['#2e2205','#120d02'], dawn:['#3a1650','#160a24'] }[bgId];
+        legend:['#2e2205','#120d02'], dawn:['#3a1650','#160a24'],
+        legend25:['#1a0530','#05010f'] }[bgId];
       var bg2 = c.createLinearGradient(0, 0, 0, W);
       bg2.addColorStop(0, base[0]); bg2.addColorStop(1, base[1]);
       c.fillStyle = bg2; c.fillRect(0, 0, W, W);
@@ -9284,6 +9376,29 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         for (i2 = 0; i2 < 18; i2++)
           c.fillRect(((i2 * 53) % 100) / 100 * W, W * (0.82 + (i2 % 3) * 0.05),
             Math.max(2, W*0.02), Math.max(2, W*0.02));
+      } else if (bgId === 'legend25'){
+        /* 傳說天際: gold horizon, 101 silhouette, ouroboros arc */
+        var hg = c.createRadialGradient(W/2, W*0.92, 0, W/2, W*0.92, W*0.85);
+        hg.addColorStop(0, 'rgba(252,238,10,.85)');
+        hg.addColorStop(0.4, 'rgba(255,46,158,.4)');
+        hg.addColorStop(1, 'rgba(255,46,158,0)');
+        c.fillStyle = hg; c.fillRect(0, 0, W, W);
+        c.strokeStyle = 'rgba(252,238,10,.9)'; c.lineWidth = Math.max(2, W*0.022);
+        c.beginPath(); c.arc(W/2, W*0.46, W*0.34, 0.6, 5.7); c.stroke();
+        c.fillStyle = '#fcee0a';
+        c.beginPath(); c.arc(W/2 + W*0.30, W*0.28, W*0.028, 0, 6.2832); c.fill();
+        c.fillStyle = 'rgba(4,2,10,.95)';
+        for (i2 = 0; i2 < 8; i2++){
+          var tw2 = W * (0.13 - i2 * 0.008), ty2 = W * (0.98 - i2 * 0.085);
+          c.fillRect(W/2 - tw2/2, ty2 - W*0.085, tw2, W*0.085);
+        }
+        c.fillRect(W/2 - W*0.008, W*0.16, W*0.016, W*0.16);
+        c.fillStyle = '#ff003c';
+        c.beginPath(); c.arc(W/2, W*0.15, W*0.018, 0, 6.2832); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.85)';
+        for (i2 = 0; i2 < 16; i2++)
+          c.fillRect(((i2 * 67) % 100) / 100 * W, ((i2 * 29) % 45) / 100 * W,
+            Math.max(1.5, W*0.012), Math.max(1.5, W*0.012));
       } else { /* legend */
         var lg = c.createRadialGradient(W/2, W*0.45, 0, W/2, W*0.45, W*0.72);
         lg.addColorStop(0, 'rgba(252,238,10,.5)'); lg.addColorStop(1, 'rgba(252,238,10,0)');
@@ -9334,7 +9449,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       circuit:'#00e5ee', berserk:'#ff1744', gold:'#fcee0a',
       blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
       hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
-      collector:'#b388ff', legend:'#ffffff' };
+      collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a' };
     var col = cols[frameId] || accent;
     c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
     c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
@@ -9476,6 +9591,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       c.beginPath(); c.arc(W/2, W*0.055, W*0.07, 0.7, 5.6); c.stroke();
       c.fillStyle = '#fcee0a';
       c.beginPath(); c.arc(W/2 + W*0.055, W*0.02, W*0.02, 0, 6.2832); c.fill();
+    } else if (frameId === 'legend21'){
+      /* 傳奇之路框: gold brackets, red inner line, ouroboros arc on top */
+      brackets('#fcee0a', 0.24);
+      c.strokeStyle = '#ff003c'; c.lineWidth = Math.max(2, W*0.02);
+      c.strokeRect(W*0.055, W*0.055, W*0.89, W*0.89);
+      c.strokeStyle = '#fcee0a'; c.lineWidth = Math.max(3, W*0.032);
+      c.beginPath(); c.arc(W/2, W*0.055, W*0.075, 0.7, 5.6); c.stroke();
+      c.fillStyle = '#ff003c';
+      c.beginPath(); c.arc(W/2 + W*0.058, W*0.018, W*0.02, 0, 6.2832); c.fill();
+      [[0.07,0.93],[0.93,0.93]].forEach(function(p){
+        cornerDiamond(W*p[0], W*p[1], W*0.03, '#fcee0a');
+      });
     } else if (frameId === 'berserk'){
       teeth(col, 9, true);
     } else if (frameId === 'blackwall'){
@@ -9584,7 +9711,34 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* art sits inset so the chosen background + frame stay visible */
     var m = W * 0.07, iw = W - m * 2;
     var drew = false;
-    if (id === 'gangSakura' || id === 'gangEye' || id === 'gangClaw'){
+    if (id === 'ouroboros'){
+      /* 銜尾蛇: gold ring biting its tail over a black-red core */
+      var ocx = m + iw/2, ocy = m + iw/2;
+      var og = c.createRadialGradient(ocx, ocy, 0, ocx, ocy, iw*0.5);
+      og.addColorStop(0, 'rgba(255,0,60,.5)'); og.addColorStop(1, 'rgba(255,0,60,0)');
+      c.fillStyle = og; c.fillRect(m, m, iw, iw);
+      c.strokeStyle = '#fcee0a'; c.lineWidth = iw*0.09; c.lineCap = 'round';
+      c.beginPath(); c.arc(ocx, ocy, iw*0.33, 0.55, 5.85); c.stroke();
+      c.strokeStyle = '#8a6a00'; c.lineWidth = iw*0.028;
+      c.beginPath(); c.arc(ocx, ocy, iw*0.33, 0.55, 5.85); c.stroke();
+      /* head at the bite point */
+      var hx = ocx + Math.cos(0.55)*iw*0.33, hy = ocy + Math.sin(0.55)*iw*0.33;
+      c.fillStyle = '#fcee0a';
+      c.beginPath(); c.ellipse(hx, hy, iw*0.085, iw*0.06, 0.55, 0, 6.2832); c.fill();
+      c.fillStyle = '#ff003c';
+      c.beginPath(); c.arc(hx + iw*0.02, hy - iw*0.015, iw*0.02, 0, 6.2832); c.fill();
+      /* tail tip entering the mouth */
+      var tx = ocx + Math.cos(5.85)*iw*0.33, ty = ocy + Math.sin(5.85)*iw*0.33;
+      c.fillStyle = '#fcee0a';
+      c.beginPath();
+      c.moveTo(tx - iw*0.05, ty - iw*0.045); c.lineTo(tx + iw*0.09, ty + iw*0.01);
+      c.lineTo(tx - iw*0.04, ty + iw*0.055); c.closePath(); c.fill();
+      /* 101 spire through the ring */
+      c.fillStyle = 'rgba(255,255,255,.92)';
+      c.fillRect(ocx - iw*0.012, ocy - iw*0.30, iw*0.024, iw*0.30);
+      c.fillRect(ocx - iw*0.05, ocy - iw*0.02, iw*0.10, iw*0.30);
+      drew = true;
+    } else if (id === 'gangSakura' || id === 'gangEye' || id === 'gangClaw'){
       c.save(); c.translate(m, m); c.scale(iw / W, iw / W);
       paintGangEmblem(c, W, id); c.restore(); drew = true;
     } else if (id === 'dragon'){
@@ -9694,7 +9848,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ' — 收集頂級裝備，成為傳奇傭兵</span>'
         : '<span class="next">已達最高階級 — 你就是這座城的傳說</span>') +
       '</div></div>' +
-      '<button class="ghostBtn" id="profileEditBtn" type="button">✎ 檔案 · 成就 / 換頭貼</button>';
+      '<button class="ghostBtn" id="profileEditBtn" type="button">✎ 檔案 · 換頭貼 / 稱號 / 成就</button>';
     paintSkillIcons(bar);
     var btn = $('profileEditBtn');
     if (btn) btn.addEventListener('click', function(){
@@ -9809,35 +9963,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ' / ' + a.prog[1].toLocaleString() + (a._done ? ' · 已達成' : '') + '</div></div>';
     }).join('');
     var achStats = meta.stats || {};
+    /* 檔案頁順序：頭像＋外框（背景、改名跟著外觀區）先，
+       再來稱號，成就最後 */
     panel.innerHTML =
       '<div class="pfPageHead"><span class="pfPageTitle">檔案</span>' +
-      '<span class="pfPageSub">PROFILE · 成就 · 換頭貼 · 邊框 · 背景 · 改名 · 稱號</span></div>' +
+      '<span class="pfPageSub">PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號 · 成就</span></div>' +
       '<div class="pfPreview">' + avatarCanvas(pf.avatar, 96) +
       '<div class="pfPrevMain"><div class="pfPrevName">' + escHtml(pf.name) +
       (equippedT ? '<span class="pfTitle">「' + equippedT.name + '」</span>' : '') + '</div>' +
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '<br>成就 <b>' + achDone + ' / ' + achs.length + '</b> 已達成</div></div></div>' +
+      '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
+      '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
+      '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
+      '<h3>改名（玩家名稱）</h3><div class="pfNameRow">' +
+      '<input id="pfNameInput" maxlength="16" value="' + escHtml(typedName != null ? typedName : pf.name) +
+      '" aria-label="玩家名稱" placeholder="無名傭兵">' +
+      '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
+      '<h3>牆上的字</h3><p class="achSummary">' +
+      WORLD_LAWS.map(function(q){ return '「' + q + '」'; }).join(' ') +
+      '<br>' + EASTER_HINTS[Math.abs((meta.runs || 0) + achDone) % EASTER_HINTS.length] +
+      '</p>' +
+      '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
+      '<div class="titleList">' + titles + '</div>' +
       '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，「龍」置頂，其餘已達成的排在前面）</h3>' +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
       (achStats.kills || 0).toLocaleString() + '</b> · 菁英/Boss <b>' +
       (achStats.eliteKills || 0) + '</b> · 通關 <b>' + (achStats.clears || 0) +
       '</b> 次 · 暴走 <b>' + (achStats.berserk || 0) + '</b> 次 · 神經緩時 <b>' +
       (achStats.sande || 0) + '</b> 次</p>' +
-      '<div class="titleList">' + achCards + '</div>' +
-      '<h3>牆上的字</h3><p class="achSummary">' +
-      WORLD_LAWS.map(function(q){ return '「' + q + '」'; }).join(' ') +
-      '<br>' + EASTER_HINTS[Math.abs((meta.runs || 0) + achDone) % EASTER_HINTS.length] +
-      '</p>' +
-      '<h3>改名（玩家名稱）</h3><div class="pfNameRow">' +
-      '<input id="pfNameInput" maxlength="16" value="' + escHtml(typedName != null ? typedName : pf.name) +
-      '" aria-label="玩家名稱" placeholder="無名傭兵">' +
-      '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
-      '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
-      '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
-      '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
-      '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
-      '<div class="titleList">' + titles + '</div>';
+      '<div class="titleList">' + achCards + '</div>';
     paintSkillIcons(panel);
     $('pfNameSave').addEventListener('click', function(){
       var v = $('pfNameInput').value.trim().slice(0, 16);
@@ -10244,34 +10400,68 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   /* home loadout (gear page) + equipped strip (backpack page);
      stat totals render on the character page only */
+  /* v0.2.26 street ladder (direction A, phase 1): one table drives
+     the unlock list AND the settlement level-up message, so the two
+     can never disagree. Existing gates are listed as-is (nothing is
+     retro-locked); new nodes: Lv.6 black-market reserve, Lv.11 tower
+     floor skip, Lv.14 refresh-cost cap, Lv.21/25/30 legend cosmetics
+     (honour only, zero combat power). */
+  function streetAtLeast(lv){ return !!(meta && meta.cheat) || (meta.streetLevel || 1) >= lv; }
+  var STREET_UNLOCKS = [
+    [2,'起始P幣 +10，結算聲望 +10%'],
+    [2,'紫稀有裝備開始掉落'],
+    [2,'核心「不死核心」解鎖'],
+    [3,'核心「疾風」「刀氣」解鎖'],
+    [4,'起始多帶一項隨機技能'],
+    [4,'金傳說裝備開始掉落'],
+    [4,'核心「弱點」「黑牆」解鎖'],
+    [4,'傭兵階級門檻「街頭新星」'],
+    [5,'核心「充能」「堡壘」解鎖'],
+    [5,'養成核心「拾光」解鎖：經驗取得加成'],
+    [5,'檔案背景「雨夜街道」解鎖'],
+    [6,'核心「緩時」解鎖：緩時充能更快、延長'],
+    [6,'養成核心「鍍金」解鎖：P幣取得加成'],
+    [6,'黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉'],
+    [7,'核心「狂化」解鎖：暴走延長'],
+    [7,'養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落'],
+    [7,'傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）'],
+    [8,'菁英更頻繁，掉落更好'],
+    [8,'養成核心「重抽」解鎖：升級選卡每局可刷新 1 次'],
+    [10,'「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限'],
+    [10,'核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
+    [10,'檔案背景「黎明街道」解鎖'],
+    [10,'傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）'],
+    [11,'101塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）'],
+    [11,'「重抽」可升 Lv.2：每局技能刷新 2 次'],
+    [12,'職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
+    [13,'傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）'],
+    [14,'屬性核心可升 Lv.8'],
+    [14,'黑市刷新費用封頂 200 P幣，之後不再漲價'],
+    [15,'「重抽」可升滿 Lv.3：每局技能刷新 3 次'],
+    [16,'職業／神經核心可升滿 Lv.5'],
+    [16,'傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）'],
+    [17,'屬性核心可升 Lv.9'],
+    [20,'屬性核心可升滿 Lv.10，核心全滿的最後門檻'],
+    [21,'傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）'],
+    [25,'傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）'],
+    [30,'傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）']
+  ];
+  function streetUnlocksAt(lv){
+    return STREET_UNLOCKS.filter(function(u){ return u[0] === lv; })
+      .map(function(u){ return u[1]; });
+  }
   function renderUnlocks(){
     var el = $('unlockList'); if (!el) return;
-    var unlocks = [
-      [2,'街頭 Lv.2 — 起始P幣 +10，結算聲望 +10%'],
-      [2,'街頭 Lv.2 — 紫稀有裝備開始掉落'],
-      [4,'街頭 Lv.4 — 起始多帶一項隨機技能'],
-      [4,'街頭 Lv.4 — 金傳說裝備開始掉落'],
-      [8,'街頭 Lv.8 — 菁英更頻繁，掉落更好'],
-      [10,'街頭 Lv.10 — 「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限'],
-      [2,'街頭 Lv.2 — 核心「不死核心」解鎖'],
-      [3,'街頭 Lv.3 — 核心「疾風」「刀氣」解鎖'],
-      [4,'街頭 Lv.4 — 核心「弱點」「黑牆」解鎖'],
-      [5,'街頭 Lv.5 — 核心「充能」「堡壘」解鎖'],
-      [6,'街頭 Lv.6 — 核心「緩時」解鎖：緩時充能更快、延長'],
-      [7,'街頭 Lv.7 — 核心「狂化」解鎖：暴走延長'],
-      [10,'街頭 Lv.10 — 核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
-      [12,'街頭 Lv.12 — 職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
-      [16,'街頭 Lv.16 — 職業／神經核心可升滿 Lv.5'],
-      [20,'街頭 Lv.20 — 屬性核心可升滿 Lv.10，核心全滿的最後門檻'],
-      [5,'街頭 Lv.5 — 養成核心「拾光」解鎖：經驗取得加成'],
-      [6,'街頭 Lv.6 — 養成核心「鍍金」解鎖：P幣取得加成'],
-      [8,'街頭 Lv.8 — 養成核心「重抽」解鎖：升級選卡每局可刷新 1 次'],
-      [15,'街頭 Lv.15 — 「重抽」可升滿 Lv.3：每局技能刷新 3 次'],
-      [7,'街頭 Lv.7 — 養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落']
-    ];
-    el.innerHTML = unlocks.map(function(u){
-      var done = meta.streetLevel >= u[0];
-      return '<li class="' + (done?'done':'') + '">' + (done?'✓ ':'◇ ') + u[1] + '</li>';
+    var cur = meta.streetLevel || 1;
+    var nextLv = null;
+    STREET_UNLOCKS.forEach(function(u){
+      if (u[0] > cur && (nextLv === null || u[0] < nextLv)) nextLv = u[0];
+    });
+    el.innerHTML = STREET_UNLOCKS.map(function(u){
+      var done = cur >= u[0], isNext = u[0] === nextLv;
+      return '<li class="' + (done ? 'done' : '') + (isNext ? ' next' : '') + '">' +
+        (done ? '✓ ' : '◇ ') + '街頭 Lv.' + u[0] + ' — ' + u[1] +
+        (isNext ? '<span class="nextTag">下一個解鎖</span>' : '') + '</li>';
     }).join('');
   }
   function renderLoadout(){
@@ -15627,9 +15817,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                 '</div>' : '')
           : '<div>黑牆之外存活 <b>' + fmtTime(G.t) + '</b></div>') +
         '<div>街頭聲望 <b>+' + result.streetXp + '</b>' +
-        (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '，新核心節點可能已解鎖！</b>' +
-          (result.oldLv < TOWER_UNLOCK_LV && result.newLv >= TOWER_UNLOCK_LV
-            ? ' <b>「黑牆深層塔」已開放 — 回首頁從第1樓開始攻塔！</b>' : '')
+        (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '！</b>' +
+          (function(){
+            var lines = [];
+            for (var lv2 = result.oldLv + 1; lv2 <= result.newLv; lv2++)
+              streetUnlocksAt(lv2).forEach(function(t){
+                lines.push('<b>Lv.' + lv2 + ' 解鎖：' + t + '</b>');
+              });
+            return lines.length ? '<br>' + lines.join('<br>') : '';
+          })()
           : '（街頭 Lv.' + meta.streetLevel + '）') + '</div>' +
         '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
         '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>' +
@@ -15660,7 +15856,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjQiLCJ2ZXJzaW9uIjoiMC4yLjI0In0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjYiLCAidmVyc2lvbiI6ICIwLjIuMjYifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19985,6 +20181,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
   });
   $('diffRow').addEventListener('click',function(ev){
+    var twSkip = ev.target.closest ? ev.target.closest('[data-tower-skip]') : null;
+    if (twSkip && !twSkip.disabled){
+      ensureAudio(); sfx('gem');
+      towerState().floor = towerSkipFloor();
+      saveMeta();
+      renderStageGrid();
+      return;
+    }
     var twBtn = ev.target.closest ? ev.target.closest('[data-tower]') : null;
     if (twBtn && !twBtn.disabled){
       ensureAudio(); sfx('gem');
@@ -20147,6 +20351,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (buyBtn && !buyBtn.disabled){
       ensureAudio();
       bmBuy(Number(buyBtn.getAttribute('data-bm-buy')));
+      return;
+    }
+    var reserveBtn = ev.target.closest ? ev.target.closest('[data-bm-reserve]') : null;
+    if (reserveBtn && !reserveBtn.disabled){
+      ensureAudio();
+      bmToggleReserve(Number(reserveBtn.getAttribute('data-bm-reserve')));
     }
   });
 
