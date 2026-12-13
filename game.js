@@ -14663,7 +14663,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     for (var gi=G.gems.length-1;gi>=0;gi--){
       var g = G.gems[gi]; g.t += dt;
       var gdx = p.x-g.x, gdy = p.y-g.y, gd = Math.sqrt(gdx*gdx+gdy*gdy)||1;
-      var vac = (g.vacuum && G.t >= (g.vacuumAt || 0)) || g.t > 4.5; /* aged chips drift home */
+      var vac = g.vacuum && G.t >= (g.vacuumAt || 0); /* only magnet effects vacuum chips home */
       if (gd < mag || vac){
         /* suck-in acceleration: gentle catch, then a fast snap into the body */
         g.magV = Math.min(vac ? 1950 : 1180, (g.magV || 260) + (vac ? 4200 : 3000) * dt);
@@ -15645,7 +15645,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjIiLCJ2ZXJzaW9uIjoiMC4yLjIyIn0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjMiLCJ2ZXJzaW9uIjoiMC4yLjIzIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
