@@ -8785,6 +8785,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       total += upgradeCostAt(g.rarity, lv);
     return total;
   }
+  /* v0.2.7 risk upgrade (Black: 強化加入風險): Lv.1->5 always succeeds;
+     past the Lv.5 milestone the odds fall off (5->6 85%, 6->7 70%,
+     7->8 55%, 8->9 42%, 9->10 30%) and a failure drops the piece one
+     level, fee kept. Lv.5 is the floor — the milestone itself is never
+     lost, so the gamble is always for the levels above it. */
+  var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30 };
+  function upgradeChance(g){
+    if (typeof meta !== 'undefined' && meta && meta.cheat) return 1;
+    return UPGRADE_CHANCE[g.level] != null ? UPGRADE_CHANCE[g.level] : 1;
+  }
+  function upgradeFailLevel(g){ return Math.max(5, g.level - 1); }
   function upgradeInvested(g){
     var total = 0;
     for (var lv = 1; lv < g.level; lv++) total += upgradeCostAt(g.rarity, lv);
@@ -8901,8 +8912,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var mile = g.level + 1 === 5 ? ' · ★ Lv.5 里程碑：全屬性額外 +10%'
       : g.level + 1 === 10 ? ' · ★ Lv.10 里程碑：全屬性額外 +25%'
       : ' · 里程碑 Lv.5 +10% / Lv.10 +25%';
+    var chance = Math.round(upgradeChance(g) * 100);
+    var risk = chance >= 100
+      ? ' · 成功率 100%（Lv.5 前必成）'
+      : ' · <b class="riskWarn">成功率 ' + chance + '%，失敗降至 Lv.' +
+        upgradeFailLevel(g) + (g.level === 5 ? '（里程碑守住）' : '') +
+        '，費用不退</b>';
     return '<div class="upgradePreview">強化 Lv.' + (g.level + 1) + ' 後：' +
-      parts.join(' · ') + mile + '</div>';
+      parts.join(' · ') + mile + risk + '</div>';
   }
   function qualityGrade(g){
     if (g.q == null) return null;
@@ -9191,12 +9208,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         (!equipped ? '<button type="button" class="gearBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
                     : '<button type="button" class="gearBtn ghost" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
         '<button type="button" class="gearBtn ghost" data-act="upgrade" data-id="' + g.id + '"' +
-          (g.level >= 10 || meta.parts < cost ? ' disabled' : '') + '>▲ 強化 · ' + cost + ' P幣' +
+          (g.level >= 10 || meta.parts < cost ? ' disabled' : '') + '>▲ 強化 Lv.' + g.level +
+          '→' + Math.min(10, g.level + 1) + ' · 成功率 ' +
+          Math.round(upgradeChance(g) * 100) + '% · ' + cost + ' P幣' +
           (g.level < 10 && meta.parts < cost ? '（P幣不足）' : '') + '</button>' +
-        (g.level < 10
+        (g.level < 5
           ? '<button type="button" class="gearBtn ghost" data-act="upgrade5" data-id="' + g.id + '"' +
-            (meta.parts < cost ? ' disabled' : '') + '>▲▲ 連升至 Lv.' +
-            Math.min(10, g.level + 5) + ' · ' + upgradeCostN(g, 5) + ' P幣</button>' : '') +
+            (meta.parts < cost ? ' disabled' : '') + '>▲▲ 連升至 Lv.5（必成）· ' +
+            upgradeCostN(g, 5 - g.level) + ' P幣</button>' : '') +
         '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
           (g.lock ? '🔓 解除鎖定' : '🔒 鎖定保護') + '</button>' +
         '<button type="button" class="gearBtn danger" data-act="dismantle" data-id="' + g.id + '"' +
@@ -9731,7 +9750,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var g = gearById(btn.getAttribute('data-id')); if (!g) return;
     bulkArm = null;
     var fromSheet = !!btn.closest('#invDetail');
-    var act = btn.getAttribute('data-act'), msg = '';
+    var act = btn.getAttribute('data-act'), msg = '', upgradeFailed = false;
     var before = gearBonuses(), scoreBefore = totalGearScore();
     var wasEquipped = meta.equipped[g.slot] === g.id;
     if (act === 'equip'){
@@ -9741,15 +9760,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (wasEquipped) meta.equipped[g.slot] = null;
       msg = '已卸下「' + g.name + '」，「' + slotName(g.slot) + '」欄位變空。';
     } else if (act === 'upgrade' || act === 'upgrade5'){
-      var want = act === 'upgrade5' ? 5 : 1, done = 0;
-      while (done < want && g.level < 10 && meta.parts >= upgradeCost(g)){
-        meta.parts -= upgradeCost(g); g.level++; done++;
+      /* upgrade5 only runs the guaranteed stretch up to Lv.5; past the
+         milestone every attempt is a deliberate single gamble. */
+      var want = act === 'upgrade5' ? Math.max(1, 5 - g.level) : 1;
+      var tries = 0, wins = 0, fails = 0, spent = 0, startLv = g.level;
+      while (tries < want && g.level < 10 && meta.parts >= upgradeCost(g)){
+        var fee = upgradeCost(g);
+        meta.parts -= fee; spent += fee; tries++;
+        if (Math.random() < upgradeChance(g)){ g.level++; wins++; }
+        else { fails++; g.level = upgradeFailLevel(g); }
       }
-      msg = done
-        ? '「' + g.name + '」強化到 Lv.' + g.level +
+      upgradeFailed = fails > 0;
+      if (!tries) msg = 'P幣不足，無法強化。';
+      else if (!fails)
+        msg = '「' + g.name + '」強化成功到 Lv.' + g.level +
           (g.level === 5 ? ' ★ 里程碑全屬性 +10%！' : g.level === 10 ? ' ★ 滿級里程碑全屬性 +25%！' : '') +
-          (wasEquipped ? '' : '（未裝備，比較評分已更新）') + '。'
-        : 'P幣不足，無法強化。';
+          (wasEquipped ? '' : '（未裝備，比較評分已更新）') + '。';
+      else
+        msg = '✕ 強化失敗：「' + g.name + '」Lv.' + startLv + ' → Lv.' + g.level +
+          (startLv === 5 && g.level === 5 ? '（里程碑守住，沒掉級）' : '（降 1 級）') +
+          '，花費 ' + spent + ' P幣不退。再拚一次？';
     } else if (act === 'lock'){
       g.lock = !g.lock;
       msg = g.lock ? '「' + g.name + '」已鎖定 — 一鍵分解與清理弱裝不會動它。'
@@ -9778,7 +9808,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       invSelectedId = g.id; invDetailMsg = msg;
     }
     saveMeta(); renderEquip(msg);
-    if (typeof sfx === 'function') sfx(act === 'dismantle' ? 'hurt' : 'level');
+    if (typeof sfx === 'function') sfx(act === 'dismantle' || upgradeFailed ? 'hurt' : 'level');
   });
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Escape' && invSelectedId &&
@@ -14037,7 +14067,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNiIsICJ2ZXJzaW9uIjogIjAuMi42In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNyIsICJ2ZXJzaW9uIjogIjAuMi43In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
