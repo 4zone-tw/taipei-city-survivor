@@ -3068,8 +3068,7 @@
   /* ===== MAIN BG: TAIPEI RAIN-NIGHT =====
      101 / temple eaves / old-apartment iron windows / night-market signs /
      hologram ad figure, dimmed under a dark veil so the menu floats clear.
-     The old SVG skyline is retired; a parked-scooter silhouette row sits
-     along the wet street at the bottom edge. */
+     The old SVG skyline is retired. */
   #skyline{display:none}
   #startOverlay{background:#05070f}
   #homeBg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
@@ -3078,15 +3077,12 @@
     background:
       linear-gradient(90deg,rgba(2,4,10,.74) 0%,rgba(2,4,10,.46) 54%,rgba(2,4,10,.14) 100%),
       linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(2,3,10,.52) 62%,rgba(1,2,7,.90) 100%)}
-  #scooterRow{position:absolute;left:0;right:0;bottom:-4px;height:58px;width:100%;
-    pointer-events:none;opacity:.78;z-index:1}
   .homePage .titleBlock,.homePage .profileBar{text-shadow:0 2px 14px rgba(0,0,0,.85)}
   .homePage .profileBar{border-top-color:rgba(255,255,255,.22);
     border-bottom-color:rgba(255,255,255,.22)}
   .homePage .menuNode:not(.primary){background:rgba(6,10,17,.86)}
   @media(max-width:640px){
     #homeBg{object-position:80% 40%}
-    #scooterRow{height:44px;opacity:.42}
   }
 
   /* ===== PAGE SPLIT (2026-12-12): backpack-first equip page, stats on
