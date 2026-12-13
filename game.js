@@ -9942,9 +9942,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var achDone = achs.filter(function(a){ return a._done; }).length;
     /* obtained first, then the closest unfinished ones */
     var achCards = achs.slice().sort(function(a, b){
-      /* 「龍」is the core of the work — pinned first, never buried
-         by the done-first / closest-first sort below */
-      if ((a.id === 'dragon') !== (b.id === 'dragon')) return a.id === 'dragon' ? -1 : 1;
       if (a._done !== b._done) return a._done ? -1 : 1;
       if (!a._done && a._pct !== b._pct) return b._pct - a._pct;
       return a._i - b._i;
@@ -9967,13 +9964,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        再來稱號，成就最後 */
     panel.innerHTML =
       '<div class="pfPageHead"><span class="pfPageTitle">檔案</span>' +
-      '<span class="pfPageSub">PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號 · 成就</span></div>' +
+      '<span class="pfPageSub">PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號</span></div>' +
       '<div class="pfPreview">' + avatarCanvas(pf.avatar, 96) +
       '<div class="pfPrevMain"><div class="pfPrevName">' + escHtml(pf.name) +
       (equippedT ? '<span class="pfTitle">「' + equippedT.name + '」</span>' : '') + '</div>' +
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
-      '<br>成就 <b>' + achDone + ' / ' + achs.length + '</b> 已達成</div></div></div>' +
+      '</div></div></div>' +
       '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
       '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
       '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
@@ -9987,7 +9984,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '</p>' +
       '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
       '<div class="titleList">' + titles + '</div>' +
-      '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，「龍」置頂，其餘已達成的排在前面）</h3>' +
+      '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，已達成的排在前面）</h3>' +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
       (achStats.kills || 0).toLocaleString() + '</b> · 菁英/Boss <b>' +
       (achStats.eliteKills || 0) + '</b> · 通關 <b>' + (achStats.clears || 0) +
@@ -10463,6 +10460,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         (done ? '✓ ' : '◇ ') + '街頭 Lv.' + u[0] + ' — ' + u[1] +
         (isNext ? '<span class="nextTag">下一個解鎖</span>' : '') + '</li>';
     }).join('');
+    var nx = $('nextUnlockText');
+    if (nx) nx.textContent = nextLv === null
+      ? '街頭解鎖已全部完成（Lv.30 傳奇之路）'
+      : '下一個解鎖：Lv.' + nextLv + ' — ' + streetUnlocksAt(nextLv).join('；');
   }
   function renderLoadout(){
     var home = $('homeLoadout');
@@ -15856,7 +15857,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjYiLCAidmVyc2lvbiI6ICIwLjIuMjYifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjciLCAidmVyc2lvbiI6ICIwLjIuMjcifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20216,6 +20217,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
   });
   $('coreBtn').addEventListener('click',function(){ ensureAudio(); openCore('startOverlay'); });
+  function setUnlockPanel(open){
+    var panel = $('unlockPanel'), btn = $('unlockBtn');
+    if (!panel || !btn) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open){
+      renderUnlocks();
+      var next = panel.querySelector('.unlockList li.next');
+      if (next) panel.scrollTop = Math.max(0, next.offsetTop - panel.offsetTop - 76);
+      else panel.scrollTop = 0;
+    }
+  }
+  $('unlockBtn').addEventListener('click',function(){
+    ensureAudio(); sfx('gem');
+    setUnlockPanel($('unlockPanel').hidden);
+  });
+  $('unlockCloseBtn').addEventListener('click',function(){
+    setUnlockPanel(false);
+    $('unlockBtn').focus();
+  });
   $('rerollBtn').addEventListener('click',function(){ ensureAudio(); rerollSkills(); });
   $('coreBtnOver').addEventListener('click',function(){ ensureAudio(); openCore('overOverlay'); });
   $('coreCloseBtn').addEventListener('click',function(){
@@ -20565,6 +20586,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   Object.assign(I18N, {"妮彩拉霸":"Nicai Slots","本次淨輸贏":"Session Net","本次盈虧":"Session P&L","押注":"Bet","轉動中":"Spinning","三同":"Three of a Kind","兩同":"Pair","單7":"Single 7","大獎":"Jackpot","二獎":"Second Prize","其他三同":"Other Three of a Kind","77兩同":"Pair of 7s","BAR兩同":"Pair of BARs","BAR三同":"Three BARs","一般兩同":"Ordinary Pair","一般符號":"ordinary symbols","兩同是任意兩個位置":"pairs count in any two positions","一百二十倍":"120x","二十倍":"20x","十倍":"10x","三倍":"Triple","兩倍":"Double","小獎也是獎":"A small win is still a win","妮彩敲了敲機台":"Nicai taps the cabinet","倍率含押注":"Multipliers include your stake","退回押注":"stake returned","純賭P幣":"Pure P-Coin wager","拉霸轉輪":"Slot reels","拉霸賠率表":"Slot paytable","押注金額":"Bet amount","菱形":"Diamond","星星":"Star","骷髏":"Skull","愛心":"Heart","黑桃":"Spade","圓圈":"Circle","三角":"Triangle","停輪方式":"Stop Mode","手動停":"Manual Stop","自動停":"Auto Stop","自己按三次":"Press Three Times","自己轉到停":"Stops Itself","獨角獸":"Unicorn","銜尾蛇":"Ouroboros","武士刀":"Katana","晶片":"Chip","骰子":"Dice","逐格停輪":"Stop each reel","三格都不會自己停，按三次、每格時機你決定。":"No reel stops on its own — three presses, every timing is yours.","三格由左到右自己轉到停，想提早停一樣可以按。":"Reels lock left to right on their own — press early to stop one by hand."});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
+  Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
@@ -20697,6 +20719,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var secHeads = panel.querySelectorAll(':scope > .secHead');
     if (secHeads[0]) pages.gear.appendChild(secHeads[0]);
     move('.streetPanel','gear');
+    move('#unlockPanel','gear'); /* expands directly under the street panel */
     panel.querySelectorAll(':scope > .saveNote').forEach(function(el){
       pages.gear.appendChild(el); });
     move('#guildHome','gear'); move('#homeLoadout','gear');
@@ -20774,7 +20797,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (back) back.classList.toggle('on',
       name !== 'home' && $('startOverlay').classList.contains('open'));
     var ov = $('startOverlay');
-    if (ov) ov.scrollTop = 0;
+    if (ov){
+      try { ov.scrollTo({ top:0, behavior:'instant' }); }
+      catch (e) { ov.scrollTop = 0; }
+    }
     /* page is already visible above; refresh its heavy content after
        the tap has painted so switching never feels stuck */
     if (name === 'char') deferAfterPaint(function(){
@@ -20783,7 +20809,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (name === 'gear') deferAfterPaint(function(){
       if (menuPage === 'gear') updateStreetUI();
     });
-    if (name === 'profile') renderProfilePanel();
+    if (name === 'profile'){
+      renderProfilePanel();
+      /* re-assert top after the rebuild: entering the archive page
+         always starts on the preview card / avatar picks */
+      if (ov){
+        try { ov.scrollTo({ top:0, behavior:'instant' }); }
+        catch (e) { ov.scrollTop = 0; }
+      }
+    }
   }
   /* back / language buttons only live on the menu overlay */
   new MutationObserver(function(){
