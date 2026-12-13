@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.10 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.11 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.10 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.11 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -395,7 +395,7 @@
             <li><span class="dot" style="background:#ff7a1a"></span><b>鋼獸幫重裝</b> — 灰黑巨型重裝甲、黃色電路紋與機械臂，近身會重擊地面</li>
             <li><span class="dot" style="background:#f2f2ea"></span><b>企業保安＋無人機</b> — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位</li>
             <li><span class="dot" style="background:#fcee0a"></span><b>菁英</b> — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備</li>
-            <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒特勤組掉紫稀有以上裝備</li>
+            <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒完整鎮壓單位必掉紫稀有以上裝備（一般特勤組比照菁英掉裝）</li>
             <li><span class="dot" style="background:#ff1744"></span><b>亞當・碎骨型</b> — 每關終點 Boss（4:20／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關</li>
           </ul>
         </div>
@@ -722,8 +722,13 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.10';
+  var GAME_VERSION = '0.2.11';
   var CHANGELOG = [
+    { version:'CBT v0.2.11', date:'2026-12-14', items:[
+      '七項一次修：①設定／語言按鈕不再被底緣裁切——首頁整體壓縮，桌面與手機首屏都看得到完整選單。②黑市／公告開啟時背景不再 60fps 重繪耗電（背景畫布停繪清單補齊所有 overlay）。③文案校準：背包掉率欄寫明菁英／Boss／特勤組的實際掉法，核心頁直接顯示全滿還差多少 P幣與碎片、約幾局（碎片是瓶頸，以往「約五十局」估太少，實際約七十至一百一十局）。',
+      '④傳說密度再收：保底件（菁英／Boss／結算／首通保證的裝）不再疊一般掉落表的傳說機率——傳說只剩明示機率（Boss 約 4% 起、通關結算機率、黑市公開表）與噩夢首通保證。結算裝也不再無條件給：通關或存活滿 3 分鐘才有結算裝，短局重開刷不到。',
+      '⑤裝備圖示換新：舊的粉紫像素圖退場，改黑底銳利線條圖表——每種武器流派／義臂／神經／護甲／作業系統各有自己的圖，稀有度用邊色與角標辨識，金傳說與暗金不朽另有標記。⑥頭貼邊框 14 款保留不刪，但每款改成各自的圖案（以前好幾款只是換顏色），檔案頁標明邊框 14 款／背景 8 款，預覽與實際一致。'
+    ]},
     { version:'CBT v0.2.10', date:'2026-12-13', items:[
       '文本更新：成就「龍」置頂顯示，說明「屠龍者終成惡龍」，達成獎勵新增頭像「龍」。'
     ]},

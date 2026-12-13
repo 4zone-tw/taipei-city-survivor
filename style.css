@@ -4023,3 +4023,40 @@
      two extra full-screen composites are exactly what a struggling
      phone GPU does not need in a boss swarm */
   body.perfLow #scanFx,body.perfLow #glitchFx{display:none}
+
+  /* ===== v0.2.11 HOME FIT: 設定/語言 must sit inside the first screen.
+     Desktop 1440x900 cropped it to a sliver at the bottom edge and on
+     phones it fell below the fold. The home stack (title / unicorn /
+     util row / profile / nodes) is compacted as one column so the
+     whole menu, settings included, fits without scrolling on common
+     desktop and phone heights; short landscape already had its own
+     compaction and keeps it. */
+  #startOverlay .panel.wide.homePage{padding-top:clamp(2px,1vh,10px);padding-bottom:10px}
+  .homePage h1.title{font-size:clamp(46px,9.5vw,74px)}
+  .homePage .titleEn{margin-top:5px}
+  .homePage .titleCredit{margin-top:2px}
+  .homePage #unicornBtn svg{width:50px}
+  .homePage .homeUtilRow{margin-top:7px}
+  .homePage .homeUtilRow .utilBtn{min-height:38px;padding:6px 6px}
+  .homePage .titleRule{margin-top:9px}
+  .homePage .profileBar{margin-top:10px;padding:8px 2px}
+  .homePage .profileBar .pfAvatar{width:52px;height:52px}
+  .homePage .nodeMenu{margin-top:14px;gap:8px}
+  .homePage .menuNode{min-height:56px;padding:10px 13px}
+  .homePage .menuNode.primary{min-height:66px}
+  .homePage .menuNode[data-node="blackmarket"]{min-height:60px}
+  .homePage .menuNode[data-node="settings"]{min-height:48px}
+  @media(max-width:640px){
+    #startOverlay .panel.wide.homePage{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+    .homePage h1.title{font-size:clamp(42px,12.5vw,54px)}
+    .homePage #unicornBtn svg{width:42px}
+    .homePage .homeUtilRow{gap:6px;margin-top:6px}
+    .homePage .homeUtilRow .utilBtn{min-height:38px;padding:5px 4px}
+    .homePage .profileBar{margin-top:8px;padding:7px 2px}
+    .homePage .profileBar .pfAvatar{width:46px;height:46px}
+    .homePage .nodeMenu{margin-top:11px;gap:7px}
+    .homePage .menuNode{min-height:52px;padding:9px 11px}
+    .homePage .menuNode.primary{min-height:60px}
+    .homePage .menuNode[data-node="blackmarket"]{min-height:56px}
+    .homePage .menuNode[data-node="settings"]{min-height:46px}
+  }
