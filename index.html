@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.23 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.24 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -100,7 +100,6 @@
           <span class="chip magenta">擊殺 <b id="killText">0</b></span>
           <span class="chip">等級 <b id="lvText">1</b></span>
           <span class="chip streetChip">街頭 <b id="streetHudText">Lv.1</b></span>
-          <span class="chip streak" id="streakChip">連殺 <b id="streakText">0</b></span>
         </div>
         <div class="statChips hudBtns">
           <span class="chip" id="classChip">街頭武士</span>
@@ -110,6 +109,7 @@
         </div>
       </div>
     </div>
+    <div id="streakChip" aria-hidden="true"><span class="streakLabel">連殺</span><b id="streakText">0</b><span class="streakBar"><i id="streakFill"></i></span></div>
     <div id="bossWrap"><div id="bossName">亞當・碎骨型</div><div id="bossSub">全義體化企業殺手 · 第一階段</div><div id="bossBar"><div id="bossFill"></div><div id="bossPips"><i></i><i></i></div></div></div>
     <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
     <div id="skillsRow" aria-label="目前技能"></div>
@@ -212,7 +212,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.23 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.24 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -705,8 +705,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.23';
+  var GAME_VERSION = '0.2.24';
   var CHANGELOG = [
+    { version:'CBT v0.2.24', date:'2026-12-14', items:[
+      '遊戲時間改到右上獨立一列放大顯示，下方波次與目標時間完整換行顯示，不再被切掉。',
+      '連殺計數移到畫面右側中段：15 連殺起出現大字斜切計數牌，每次擊殺彈跳、每 25 連殺加強彈跳，30／50／100 連殺依序換色，底部細條顯示連殺剩餘時間。',
+      '暴走故障感加深：角色本體階梯式抖動並不定期硬撕裂，紅／黃分身往反方向扯開，紅眼跟著本體抖再疊更快的微抖，身體上不時切過紅／黃／白故障橫條，色散與切片撕裂同步加強。'
+    ]},
     { version:'CBT v0.2.23', date:'2026-12-14', items:[
       '經驗晶片取消放置 4.5 秒後自動飛向主角：晶片只在進入拾取範圍時被吸入，磁吸核心與相關裝備／技能效果的全場吸附照常。',
       '首頁下方機車剪影圖示移除。'
