@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.7 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.8 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.7 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.8 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -721,8 +721,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.7';
+  var GAME_VERSION = '0.2.8';
   var CHANGELOG = [
+    { version:'CBT v0.2.8', date:'2026-12-13', items:[
+      '加入文本更新。'
+    ]},
     { version:'CBT v0.2.7', date:'2026-12-13', items:[
       '裝備強化加入風險：以前強化是存夠P幣按下去就必升，Lv.10 只是價格問題，沒有心跳。現在 Lv.5 前照舊 100% 必成（里程碑 +10% 穩穩拿到，連升至 Lv.5 按鈕保留）；過了 Lv.5 成功率逐級遞減——Lv.5→6 85%、6→7 70%、7→8 55%、8→9 42%、9→10 只剩 30%。失敗降 1 級、費用不退，Lv.5 是地板：里程碑本身不會掉，賭的永遠是它上面的等級。裝備詳情的強化預覽與按鈕都會先寫明成功率與失敗降到幾級，按下去之前就知道自己在賭什麼；Lv.5 之後取消連升，每一次都是自己決定的一拚。滿級 Lv.10 從此是拚出來的，不是買到的。'
     ]},
