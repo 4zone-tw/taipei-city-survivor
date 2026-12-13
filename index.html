@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.5 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.6 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -232,7 +232,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.5 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.6 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -721,8 +721,12 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.5';
+  var GAME_VERSION = '0.2.6';
   var CHANGELOG = [
+    { version:'CBT v0.2.6', date:'2026-12-13', items:[
+      '取消掉落保底：以前紫稀有 12 件、金傳說 60 件沒出，下件就必出——等於可以靠短局重開慢慢把保底計數刷滿，再去高價值來源兌現必出金。現在保底計數器整組移除（舊存檔的計數一併清除），每件裝備都獨立照公開掉率與幸運加成判定，刷多久都不會累積必出。背包掉率欄與街頭解鎖說明同步改掉，不再顯示保底進度。',
+      '保證傳說只剩通關主線：黑牆深層塔第5樓起首通原本每樓保證一件金傳說，現在首通裝備改為紫稀有（P幣與核心碎片照舊）；全遊戲唯一保證出傳說的，只剩主線三關噩夢首通獎勵。其餘傳說全靠機率——一般掉落、Boss、通關結算的傳說機率與黑市上架照舊判定，沒有累積、沒有必出。菁英／Boss 的最低稀有度不動，那是打贏來源本身的獎勵。'
+    ]},
     { version:'CBT v0.2.5', date:'2026-12-13', items:[
       '傳說掉率查修：新角色打塔第一場就掉兩件金傳說、幸運還沒點——查完不是運氣好，是機率表三處疊太鬆。Boss 以前固定 35% 直接保底傳說、塔結算通關獎勵第1樓又 20% 保底傳說（每樓 +4%、上限 60%）、一般掉落的傳說權重在街頭 Lv.10 還有 3.85%/件，三者疊起來塔1樓首通平均一場掉 0.87 件傳說、雙傳說機率約 21%，等於每五場就有一場雙金，傳說根本不傳說。',
       '現在收緊：Boss 直接傳說改 4% 起、隨關卡加成（塔1樓約 5.5%、噩夢約 9%、塔越深越高）；塔結算傳說第1樓 20% → 3%，每樓 +1%、上限 18%（困難結算 12% → 4%、噩夢 35% → 10%）；一般掉落傳說權重砍到約四分之一（街頭 Lv.10 每件 3.85% → 0.91%，幸運核心點滿也只到 1.27%，MF 是相對加成、不是狂出）；菁英掉裝率加 85% 上限，掉裝詞綴疊再高也不會每隻都掉；傳說保底 40 件 → 60 件。收緊後塔1樓首通平均約 0.16 件傳說、雙傳說機率約 1%，掉金重新變成事件。首通里程碑獎勵不動：塔第5樓起首通、噩夢首通照舊保證一件傳說——那是攻下來的獎勵，不是掉率。'
