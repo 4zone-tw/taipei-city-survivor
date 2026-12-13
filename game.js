@@ -6118,12 +6118,75 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var BM_HANDS = ['散牌','一對','兩對','三條','順子','葫蘆','鐵支','五同'];
   var BM_DISCOUNT = [0.95, 0.90, 0.85, 0.75, 0.65, 0.55, 0.40, 0.20];
   var BM_DISCOUNT_LABEL = ['九五折','九折','八五折','七五折','六五折','五五折','四折','二折'];
+  /* ===== 深意短句 (v0.2.8): not decoration — the laws of this city.
+     Stage-entry banners, settlement, Nicai and the profile wall all
+     draw from here; several lines quietly point at easter eggs /
+     mechanics without spelling them out. The origami hint stays
+     oblique on purpose (Black): 「是獨角獸，還是毒教授？」 */
+  var MAINLINE_IDS = ['sanchong','corp','blackwall'];
+  function mainlineClearedCount(){
+    var ds = (meta.stage && meta.stage.diffStars) || {};
+    var stars = (meta.stage && meta.stage.stars) || {};
+    return MAINLINE_IDS.filter(function(id){
+      var d = ds[id] || {};
+      return (stars[id] || 0) > 0 || (d.normal || 0) > 0 ||
+        (d.hard || 0) > 0 || (d.nightmare || 0) > 0;
+    }).length;
+  }
+  var WORLD_LAWS = ['預測準確度不等於決定權。','自由不可交換。',
+    '現實無法按下退回鍵。','屠龍者終成惡龍。'];
+  var STAGE_QUOTES = {
+    sanchong:'夜市的燈還亮著。活人比死人多，就算好日子。',
+    corp:'預測準確度不等於決定權。',
+    blackwall:'牆的這邊是秩序。那邊沒人回來描述過。',
+    endless:'訊號遺失。歡迎來到沒人管的地方。'
+  };
+  function towerQuote(floor){
+    if (floor > 101) return '塔只有101樓。你爬的，是別的東西。';
+    if (floor >= 101) return '頂樓沒有神。只有風，和還站著的你。';
+    if (floor >= 50) return '一半了。回頭的路還在，只是沒人走。';
+    if (floor === 42) return '42。答案不在這一樓，但問題在。';
+    if (floor >= 20) return '高度不代表自由。只是摔下去比較久。';
+    if (floor >= 10) return '企業說這叫展望。街頭說這叫靶心。';
+    if (floor >= 5) return '往上看的時候，別忘了腳下是誰的城市。';
+    return '一樓開始。塔不會等你準備好。';
+  }
+  function stageQuote(stage){
+    if (!stage) return '';
+    if (stage.id === 'tower') return towerQuote(stage.floor || 1);
+    return STAGE_QUOTES[stage.id] || '';
+  }
+  /* wall writing on the profile page: one hint at a time, rotating
+     with runs + achievements so it changes as you play */
+  var EASTER_HINTS = [
+    '是獨角獸，還是毒教授？',
+    '銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。',
+    '四界要全部打開，才感受得到世界。',
+    '這座城的時間，停在4:20。',
+    '42次心跳之後，時間會慢下來。',
+    '三個7，420倍。妮彩的機器記得這個數字。',
+    '她叫妮彩。不是玲。名字裡藏著一個哲學家。',
+    '暴走二十次的人，眼睛會記得那個紅色。',
+    '打倒三十個菁英，碎骨的臉就是你的。',
+    '有些頭像不在清單裡。它們在你做過的事裡。',
+    '幸運不是玄學。星骰點滿的人，機器都會讓路。',
+    '傳說裝不會保底。它只出現在你沒在等它的時候。',
+    '主線噩夢的首通，是這城裡唯一說到做到的承諾。',
+    '強化到+5之前，命運不收費。之後，每一步都是賭。',
+    '深夜的網咖裡，螢幕光比太陽誠實。'
+  ];
   var BM_LINES = [
     '「沒有命運，只有你擲出的結果。」',
     '「價格肯定高。便宜的東西，早就被企業買走了。」',
     '「輸了別怪骰子，怪你那隻手。」',
     '「上帝已死，骰子還活著。擲吧。」',
-    '「我不賣希望，只賣裝備。希望不打折。」'
+    '「我不賣希望，只賣裝備。希望不打折。」',
+    '「自由不可交換。裝備可以，決定權不行。」',
+    '「價格是寫給別人看的。你要付多少，自己擲。」',
+    '「P幣多到花不完的人，通常活不久。」',
+    '「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」',
+    '「是獨角獸，還是毒教授？」',
+    '「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」'
   ];
   var bmReturnTo = 'startOverlay';
   var bmRolling = false;
@@ -7521,6 +7584,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'blackwall', name:'黑牆行者', bonus:{ xp:5 }, bonusText:'經驗值 +5%',
       cond:'通關「黑牆邊界」', prog:function(){
         return [(meta.stage && meta.stage.stars && meta.stage.stars.blackwall) ? 1 : 0, 1]; } },
+    { id:'dragon',    name:'龍', bonus:{ atk:3, crit:3 },
+      bonusText:'傷害 +3% · 暴擊率 +3%',
+      cond:'全破主線三關（三重街區／企業園區／黑牆邊界，任一難度）',
+      prog:function(){ return [mainlineClearedCount(), 3]; } },
     { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +8%（精神病值累積加快）',
       cond:'賽博精神病暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
     { id:'slowmaster', name:'神經緩時大師', bonus:{ speed:3 }, bonusText:'移速 +3%',
@@ -7620,6 +7687,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       { name:'黑牆行者', cond:'通關「黑牆邊界」',
         reward:'稱號「黑牆行者」· 邊框「黑牆框」',
         prog:[blackwallClear, 1] },
+      { name:'龍', cond:'全破主線三關（三重街區／企業園區／黑牆邊界，任一難度）',
+        reward:'稱號「龍」· 短句「屠龍者終成惡龍」',
+        prog:[mainlineClearedCount(), 3] },
       { name:'傳說入手', cond:'累積獲得傳說裝備 3 件', reward:'邊框「傳說金框」',
         prog:[st.legendaryGot || 0, 3] },
       { name:'傳說收藏家', cond:'累積獲得傳說裝備 5 件',
@@ -8295,6 +8365,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '</b> 次 · 暴走 <b>' + (achStats.berserk || 0) + '</b> 次 · 神經緩時 <b>' +
       (achStats.sande || 0) + '</b> 次</p>' +
       '<div class="titleList">' + achCards + '</div>' +
+      '<h3>牆上的字</h3><p class="achSummary">' +
+      WORLD_LAWS.map(function(q){ return '「' + q + '」'; }).join(' ') +
+      '<br>' + EASTER_HINTS[Math.abs((meta.runs || 0) + achDone) % EASTER_HINTS.length] +
+      '</p>' +
       '<h3>改名（玩家名稱）</h3><div class="pfNameRow">' +
       '<input id="pfNameInput" maxlength="16" value="' + escHtml(typedName != null ? typedName : pf.name) +
       '" aria-label="玩家名稱" placeholder="無名傭兵">' +
@@ -13834,6 +13908,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var shards = Math.floor(minutes*1.5) + (G.eliteKills||0) + (G.bossKills||0)*4 +
       (G.cleared ? stage.shards : 0);
     var firstClear = null, unlockedDiff = null, towerClear = null;
+    var mainlineBefore = mainlineClearedCount();
     if (G.cleared && stage.id === 'tower'){
       var tws = towerState(), fl = stage.floor || tws.floor;
       towerClear = { floor:fl, first: fl > tws.best };
@@ -13911,7 +13986,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { streetXp:streetXp, parts:parts, shards:shards, loot:loot,
       leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, oldLv:oldLv, guild:guildResult,
       cleared:!!G.cleared, stars:G.stars||0, stage:stage,
-      firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear };
+      firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear,
+      dragonJustEarned: mainlineBefore < 3 && mainlineClearedCount() >= 3 };
   }
   function stageClear(){
     if (G.cleared || G.state === 'over') return;
@@ -13963,19 +14039,39 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       } else if (cleared){
         $('overKicker').textContent = 'STAGE CLEAR // ' + stage.no;
         $('overTitle').textContent = '通關「' + stage.name + (stage.diffName ? ' · ' + stage.diffName : '') + '」';
-        $('overQuote').textContent = stage.bossName + ' 倒下 — 這條街今晚歸你。';
+        /* 深意短句: the moment decides the line, not a random pool */
+        $('overQuote').textContent =
+          (MAINLINE_IDS.indexOf(stage.id) >= 0 && mainlineClearedCount() >= 3 &&
+            (result.firstClear || stage.id === 'blackwall'))
+            ? '屠龍者終成惡龍。' + (result.dragonJustEarned
+                ? ' — 成就「龍」達成，稱號「龍」已解鎖。' : ' — 這條街今晚歸你。')
+          : (result.firstClear && stage.diffId === 'nightmare')
+            ? '當命運試圖使你落地，你選擇在空中再跳一次。'
+          : result.firstClear
+            ? '明明早就看見了，真當它實現的時候，我還是很震驚。'
+          : (G.player.hp >= G.player.maxHp * 0.9)
+            ? '系統預測你會死在這裡。它算錯了。'
+            : stage.bossName + ' 倒下 — 這條街今晚歸你。';
         starsEl.hidden = false;
         starsEl.innerHTML = starHTML(result.stars);
       } else if (stage.time){
         $('overKicker').textContent = 'SIGNAL LOST // ' + stage.no;
         $('overTitle').textContent = '挑戰失敗';
-        $('overQuote').textContent = '「' + stage.name + '」目標 ' + fmtTime(stage.time) +
-          ' 擊敗 ' + stage.bossName + ' — 你撐到 ' + fmtTime(G.t) + '。現實無法按下退回鍵，但可以再打一次。';
+        $('overQuote').textContent =
+          ((G.berserkCount || 0) > 0 && G.t >= 180)
+            ? '力量借給你的時候，沒說利息怎麼算。'
+          : G.t >= 480
+            ? '你看見了牆後面的東西。代價是這個。'
+            : '「' + stage.name + '」目標 ' + fmtTime(stage.time) +
+              ' 擊敗 ' + stage.bossName + ' — 你撐到 ' + fmtTime(G.t) +
+              '。現實無法按下退回鍵，但可以再打一次。';
         starsEl.hidden = true;
       } else {
         $('overKicker').textContent = 'SIGNAL LOST // BEYOND THE BLACKWALL';
         $('overTitle').textContent = '你倒下了';
-        $('overQuote').textContent = '現實無法按下退回鍵。';
+        $('overQuote').textContent = G.t >= 600
+          ? '訊號遺失。不是你失去了訊號，是訊號失去了你。'
+          : '現實無法按下退回鍵。';
         starsEl.hidden = true;
       }
       var rank = (retreated || updateSettle)
@@ -14067,7 +14163,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNyIsICJ2ZXJzaW9uIjogIjAuMi43In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOCIsICJ2ZXJzaW9uIjogIjAuMi44In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17803,7 +17899,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ' · 掉落 ×' + G.stage.loot
         : '黑牆之外 — 5:00 碎骨型登場，之後每 3 分鐘一隻') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
-      (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : ''));
+      (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
+      (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
   }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
