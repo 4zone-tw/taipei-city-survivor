@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.20 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.21 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.20 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.21 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -383,7 +383,7 @@
             桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
             手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）<br>
             賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
-            撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時、冷卻、音樂同步加速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
+            撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時與冷卻加速、背景音樂維持原速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
           </div>
         </div>
         <div class="legend">
@@ -722,12 +722,17 @@
    2. Bump assets/version.json to the same version (this is what
       already-open copies poll; a newer number there pops the
       "有新版本" banner and lights up the reload button).
-   3. Add a new entry at the TOP of CHANGELOG. */
+   3. Add a new entry at the TOP of CHANGELOG.
+   4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
+      不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.20';
+  var GAME_VERSION = '0.2.21';
   var CHANGELOG = [
+    { version:'CBT v0.2.21', date:'2026-12-14', items:[
+      '遊戲加速時背景音樂維持原速：1.5x／2x 只加速計時與冷卻，各關卡與黑牆之外的背景音樂不再跟著變快。'
+    ]},
     { version:'CBT v0.2.20', date:'2026-12-14', items:[
-      '頭上血條改回素材版：上一版實機太簡，跟先前給看的素材不一樣。這版照素材重畫——切角黑框、硬陰影、十格斜分段、暗紅空槽、兩端職業色斜角、中央上方小三角，寬度也放大到素材比例。護盾不再是獨立一條細條：青色護盾段直接接在綠色血量段後面，同一條血條裡，兩段加起來就是血量＋護盾總池，滿血滿盾就是綠接青到尾；低血量（30% 以下）血量段照舊轉紅。血條開著時頭頂大三角拿掉（素材就長這樣），在設定／暫停關掉血條時大三角會回來，還是找得到自己。'
+      '頭上血條改版：切角黑框、硬陰影、十格斜分段、暗紅空槽、兩端職業色斜角、中央上方小三角，寬度放大。護盾改為同一條血條內的青色段，接在綠色血量段後面，兩段合計為血量＋護盾總池；血量 30% 以下時血量段轉紅。血條開啟時移除頭頂大三角，關閉血條時大三角恢復顯示。'
     ]},
     { version:'CBT v0.2.19', date:'2026-12-14', items:[
       '主角頭上加血條：戰鬥中不用再瞄左上 HUD——頭頂三角上方多一條綠色分段血條（跟 HUD 同色，低血量變紅），被打掉的那截會留一小段白色殘影慢慢消退，一眼看出剛才掉了多少；有護盾時血條上方還有一條青色護盾細條。預設開啟，不喜歡可在「設定」或暫停頁按「頭上血條」關掉，選擇會記住。'
