@@ -3420,6 +3420,26 @@
   .unlockList li.next{border-color:#fcee0a;color:#fff;box-shadow:0 0 0 1px #fcee0a,4px 4px 0 rgba(0,0,0,.6)}
   .unlockList .nextTag{display:inline-block;margin-left:8px;font-size:11px;font-weight:900;letter-spacing:.12em;
     padding:2px 8px;background:#fcee0a;color:#14030d;vertical-align:1px}
+  /* v0.2.27: unlock list lives on the street panel, not buried in 02C */
+  .unlockBtn{background:#fcee0a!important;color:#14030d!important;border-color:#000!important;font-weight:900}
+  .unlockBtn::after{content:" ▾";font-weight:900}
+  .unlockBtn[aria-expanded="true"]::after{content:" ▴"}
+  .unlockBtn:hover{background:#fff36b!important;color:#14030d!important}
+  .nextUnlockLine{flex:1 1 100%;font-size:13px;font-weight:700;letter-spacing:.05em;color:#fff6b0;
+    border:1px solid rgba(252,238,10,.65);background:rgba(0,0,0,.55);padding:8px 12px;line-height:1.65}
+  .unlockPanel{margin-top:10px;border:2px solid #fcee0a;background:rgba(5,6,4,.94);
+    padding:0 14px 14px;box-shadow:5px 5px 0 rgba(0,0,0,.65);
+    max-height:min(72dvh,760px);overflow-y:auto;overscroll-behavior:contain}
+  .unlockPanel[hidden]{display:none}
+  .unlockPanelHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;
+    justify-content:space-between;gap:12px;padding:12px 0 10px;background:rgba(5,6,4,.97)}
+  .unlockPanelHead h3{margin:0;font-size:17px;font-weight:900;letter-spacing:.14em;color:#fcee0a}
+  .unlockCloseBtn{pointer-events:auto;cursor:pointer;font:inherit;font-weight:900;letter-spacing:.1em;
+    min-height:44px;padding:9px 16px;border:2px solid #000;background:#fcee0a;color:#14030d;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65);white-space:nowrap}
+  .unlockCloseBtn:hover{background:#fff36b}
+  .unlockPanel .unlockList{grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.unlockPanel .unlockList{grid-template-columns:1fr}}
   .twSkipBtn{pointer-events:auto;cursor:pointer;min-height:44px;font:inherit;font-weight:900;
     letter-spacing:.08em;padding:8px 14px;border:2px solid #000;background:#ff003c;color:#fff;
     box-shadow:3px 3px 0 rgba(0,0,0,.65)}

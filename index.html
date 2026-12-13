@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.26 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.27 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -212,7 +212,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.26 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.27 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -257,7 +257,16 @@
         <button class="ghostBtn" id="guildBtn" type="button">◆ 幫派</button>
         <span class="partsChip shardChip" id="shardText">核心碎片 0</span>
         <button class="ghostBtn" id="coreBtn" type="button">⬢ 核心強化</button>
+        <button class="ghostBtn unlockBtn" id="unlockBtn" type="button" aria-expanded="false" aria-controls="unlockPanel">▤ 街頭解鎖</button>
+        <div class="nextUnlockLine" id="nextUnlockText" role="status">下一個解鎖：—</div>
       </div>
+      <section class="unlockPanel" id="unlockPanel" hidden aria-label="街頭等級解鎖清單">
+        <div class="unlockPanelHead">
+          <h3>街頭等級解鎖</h3>
+          <button class="unlockCloseBtn" id="unlockCloseBtn" type="button">✕ 關閉</button>
+        </div>
+        <ul class="unlockList" id="unlockList"></ul>
+      </section>
       <div class="saveNote">街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。</div>
       <div class="guildHome" id="guildHome" aria-label="幫派總覽"></div>
       <div class="loadoutHome" id="homeLoadout" aria-label="目前裝備總覽"></div>
@@ -338,7 +347,6 @@
       <div class="charStats" id="charStats">
         <div class="secHead"><span>02C</span>角色數值<small>裝備＋核心＋幫派＋稱號 · 進場實際能力</small></div>
         <div class="totalsPanel" id="charTotals" aria-label="角色總能力"></div>
-        <div class="equipSection"><h3>街頭等級解鎖</h3><ul class="unlockList" id="unlockList"></ul></div>
       </div>
 
       <div class="startGrid">
@@ -705,8 +713,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.26';
+  var GAME_VERSION = '0.2.27';
   var CHANGELOG = [
+    { version:'CBT v0.2.27', date:'2026-12-14', items:[
+      '街頭等級解鎖清單搬到街頭等級面板：面板上直接顯示「下一個解鎖：Lv.X …」一行，不用找；點黃色「街頭解鎖」按鈕展開完整清單（照等級排序、已解鎖打勾、下一級黃框，開啟時自動捲到下一級解鎖），再點一次或按「✕ 關閉」收起。角色數值區不再重複放清單。',
+      '檔案頁順序確認並修正進頁位置：預覽卡、換頭貼、頭貼邊框、頭貼背景、改名、牆上的字、稱號，成就在最後；預覽卡拿掉成就計數行（計數改只在最下方成就區標題），進檔案頁直接捲回最上方，不再停在上次捲到的位置先看到成就。',
+      '成就「龍」取消置頂，回到一般排序（已達成的排在前面）；龍頭像去背改透明底，選的檔案背景會從龍頭周圍透出來，預覽卡、頭貼選擇格、首頁檔案條與結算一致。'
+    ]},
     { version:'CBT v0.2.26', date:'2026-12-14', items:[
       '街頭等級解鎖清單照等級排序並補齊：階級門檻、檔案背景、核心深層門檻與新節點都在同一張表，已解鎖打勾、下一級解鎖黃框標示「下一個解鎖」。結算升街頭等級時逐級寫明本級解鎖了什麼，一次升多級全部列出。',
       '街頭 Lv.6 黑市預留貨品：每件貨品下方新增預留按鈕，鎖定一件後手動刷新與隔日自動刷新都保留原位，買掉或取消預留才解除；同時只能預留一件。Lv.6 以下按鈕顯示門檻，黑市買賣照常。',
