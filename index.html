@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.19 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.20 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.19 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.20 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -389,7 +389,7 @@
         <div class="legend">
           <h3>今晚的威脅</h3>
           <ul>
-            <li><span class="dot" style="background:#fcee0a;box-shadow:0 0 0 2px #fff"></span><b>你</b> — 腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角與頭上血條（預設開，設定／暫停可關），永遠找得到自己；敵人外框依幫派分色、腳下紅環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源</li>
+            <li><span class="dot" style="background:#fcee0a;box-shadow:0 0 0 2px #fff"></span><b>你</b> — 腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭上切角分段血條（綠＝血量、青＝護盾接在同一條後面、低血轉紅，兩端職業色斜角＋中央小三角；預設開，設定／暫停可關，關掉時改回頭頂大三角），永遠找得到自己；敵人外框依幫派分色、腳下紅環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源</li>
             <li><span class="dot" style="background:#8ee63a"></span><b>街頭混混</b> — 螢光綠莫西干、機械臂螳螂刀，成群包圍撲上來</li>
             <li><span class="dot" style="background:#ff5c9e"></span><b>夜櫻會刀手</b> — 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線</li>
             <li><span class="dot" style="background:#00e5ee"></span><b>深網教團駭客</b> — 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高精神病值</li>
@@ -724,8 +724,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.19';
+  var GAME_VERSION = '0.2.20';
   var CHANGELOG = [
+    { version:'CBT v0.2.20', date:'2026-12-14', items:[
+      '頭上血條改回素材版：上一版實機太簡，跟先前給看的素材不一樣。這版照素材重畫——切角黑框、硬陰影、十格斜分段、暗紅空槽、兩端職業色斜角、中央上方小三角，寬度也放大到素材比例。護盾不再是獨立一條細條：青色護盾段直接接在綠色血量段後面，同一條血條裡，兩段加起來就是血量＋護盾總池，滿血滿盾就是綠接青到尾；低血量（30% 以下）血量段照舊轉紅。血條開著時頭頂大三角拿掉（素材就長這樣），在設定／暫停關掉血條時大三角會回來，還是找得到自己。'
+    ]},
     { version:'CBT v0.2.19', date:'2026-12-14', items:[
       '主角頭上加血條：戰鬥中不用再瞄左上 HUD——頭頂三角上方多一條綠色分段血條（跟 HUD 同色，低血量變紅），被打掉的那截會留一小段白色殘影慢慢消退，一眼看出剛才掉了多少；有護盾時血條上方還有一條青色護盾細條。預設開啟，不喜歡可在「設定」或暫停頁按「頭上血條」關掉，選擇會記住。'
     ]},
