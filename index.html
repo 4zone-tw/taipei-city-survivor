@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.16 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.18 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -114,7 +114,7 @@
     <button id="hudTextBtn" type="button" aria-pressed="false" aria-label="切換技能與屬性文字顯示" title="技能／屬性文字">Aa</button>
     <div id="skillsRow" aria-label="目前技能"></div>
     <div id="sandeWrap">
-    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關：開＝充滿立刻開啟，關＝手動按緩時按鈕"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">OFF</span></button>
+    <button id="sandeAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="sandeAutoState">OFF</span></button>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
         <defs><linearGradient id="sandeGrad" x1="0" y1="0" x2="1" y2="1">
@@ -131,7 +131,7 @@
       </span>
     </button>
     </div>
-    <div id="hint">WASD / 方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）<br>普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x／1.5x／2x</div>
+    <div id="hint">WASD / 方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）<br>普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x／1.5x／2x · G 自動緩時開／關（每局進場預設加速 1x、自動關）</div>
   </div>
 
   <div id="banner"><h2 id="bannerTitle"></h2><p id="bannerSub"></p></div>
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.16 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.18 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -379,7 +379,7 @@
             <span class="qualityNote">自動依 FPS 調整，手機建議自動或流暢</span>
           </div>
           <div class="controls">
-            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
+            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 2 秒／駭客 1.5 秒／重裝 2.5 秒）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
             手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）<br>
             賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
             撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時、冷卻、音樂同步加速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
@@ -722,8 +722,14 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.16';
+  var GAME_VERSION = '0.2.18';
   var CHANGELOG = [
+    { version:'CBT v0.2.18', date:'2026-12-14', items:[
+      '血量條改綠色：以前 HP 跟經驗條同是黃色，貼在一起分不出來，HUD 頂端還壓到經驗條一點。現在 HP 是綠色（低血量照舊變紅警告），經驗條維持黃色，整個 HUD 往下讓開經驗條，不再重疊。'
+    ]},
+    { version:'CBT v0.2.17', date:'2026-12-14', items:[
+      '自動緩時有鍵盤鍵了：戰鬥／暫停中按 G 切換自動緩時開關（F 加速旁邊那顆），跟右下「自動」開關同一顆，開＝充滿立刻開啟、關＝手動按空白鍵。順便把預設講死：每局進場加速固定 1x、自動緩時固定關，不再記住上一局／上次開遊戲的設定——想加速按 F、想自動按 G，這一局自己決定。畫質偏好照舊保留。'
+    ]},
     { version:'CBT v0.2.16', date:'2026-12-14', items:[
       '散彈槍裝備圖示跟駭客分家：以前散彈四把跟駭客衝鋒槍共用同一把槍身，只是機匣粗一點，背包小尺寸根本分不出來，自動散彈甚至連追蹤準星都跟追蹤衝鋒槍一模一樣。現在散彈是自己的剪影——雙管（槍管＋下方彈倉管）、肋紋泵動護木、喇叭口大口徑槍口噴出彈丸扇面、實心槍托、槍身下方兩顆紅殼黃銅底散彈殼；駭客維持細機匣＋彎彈匣＋頂部導軌。四流派標記也分開：泵動是護木上方雙向滑動箭頭、自動是速度線＋直彈匣、燃燒是槍管上方火焰、衝擊是震波折線。順手把自動散彈的普攻圖示從追蹤彈改回散彈彈丸扇面，跟其他三把散彈統一。數值完全不動。'
     ]},
