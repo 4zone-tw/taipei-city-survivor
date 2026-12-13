@@ -7572,7 +7572,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
       prog:function(){ return [meta.parts || 0, 1000]; } },
     { id:'maxtac',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
-      prog:function(){ return [meta.stats.berserk, 5]; } }
+      prog:function(){ return [meta.stats.berserk, 5]; } },
+    { id:'dragon',    name:'龍',       cond:'全破主線三關（成就「龍」）',
+      prog:function(){ return [mainlineClearedCount(), 3]; } }
   ];
   var TITLES = [
     { id:'rookie',    name:'初入臺北城', bonus:{ hp:10 }, bonusText:'生命上限 +10',
@@ -7687,8 +7689,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       { name:'黑牆行者', cond:'通關「黑牆邊界」',
         reward:'稱號「黑牆行者」· 邊框「黑牆框」',
         prog:[blackwallClear, 1] },
-      { name:'龍', cond:'全破主線三關（三重街區／企業園區／黑牆邊界，任一難度）',
-        reward:'稱號「龍」· 短句「屠龍者終成惡龍」',
+      { id:'dragon', name:'龍', cond:'全破主線三關（三重街區／企業園區／黑牆邊界，任一難度）',
+        desc:'屠龍者終成惡龍。',
+        reward:'頭像「龍」· 稱號「龍」· 短句「屠龍者終成惡龍」',
         prog:[mainlineClearedCount(), 3] },
       { name:'傳說入手', cond:'累積獲得傳說裝備 3 件', reward:'邊框「傳說金框」',
         prog:[st.legendaryGot || 0, 3] },
@@ -7786,6 +7789,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     merc:window.__A[15]
   };
   var NICAI_IMG = { img:null };
+  var DRAGON_IMG = { img:null };
+  (function(){
+    var im = new Image();
+    im.onload = function(){
+      DRAGON_IMG.img = im;
+      deferAfterPaint(function(){
+        document.querySelectorAll('canvas[data-pavatar="dragon"]').forEach(function(cv){
+          paintPlayerAvatar(cv, 'dragon');
+        });
+      });
+    };
+    im.decoding = 'async'; loadAssetImg(im, window.__A[16]);
+  })();
   (function(){
     var im = new Image();
     im.onload = function(){
@@ -7804,10 +7820,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
-    samurai:window.__A[16],
-    netrunner:window.__A[17],
-    merc:window.__A[18],
-    nicai:window.__A[19]
+    samurai:window.__A[17],
+    netrunner:window.__A[18],
+    merc:window.__A[19],
+    nicai:window.__A[20]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -7846,7 +7862,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
-    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a' };
+    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a', dragon:'#ff2a3c' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     if (bgId === 'void'){
@@ -8138,6 +8154,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (id === 'gangSakura' || id === 'gangEye' || id === 'gangClaw'){
       c.save(); c.translate(m, m); c.scale(iw / W, iw / W);
       paintGangEmblem(c, W, id); c.restore(); drew = true;
+    } else if (id === 'dragon'){
+      if (DRAGON_IMG.img){
+        c.drawImage(DRAGON_IMG.img, m, m, iw, iw);
+        drew = true;
+      }
     } else if (id === 'nicai'){
       var nimg = cutoutImgs.nicai || NICAI_IMG.img;
       if (nimg){
@@ -8334,14 +8355,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var achDone = achs.filter(function(a){ return a._done; }).length;
     /* obtained first, then the closest unfinished ones */
     var achCards = achs.slice().sort(function(a, b){
+      /* 「龍」is the core of the work — pinned first, never buried
+         by the done-first / closest-first sort below */
+      if ((a.id === 'dragon') !== (b.id === 'dragon')) return a.id === 'dragon' ? -1 : 1;
       if (a._done !== b._done) return a._done ? -1 : 1;
       if (!a._done && a._pct !== b._pct) return b._pct - a._pct;
       return a._i - b._i;
     }).map(function(a){
-      return '<div class="titleCard achCard' + (a._done ? ' unlocked' : ' locked') + '">' +
+      return '<div class="titleCard achCard' + (a.id === 'dragon' ? ' dragonCard' : '') +
+        (a._done ? ' unlocked' : ' locked') + '">' +
         '<div class="tName">' + (a._done ? '★ ' : '🔒 ') + a.name +
-        (a._done ? ' · 已達成' : '') + '</div>' +
+        (a._done ? ' · 已達成' : '') +
+'</div>' +
         '<div class="tCond">' + a.cond + '</div>' +
+        (a.desc ? '<div class="tDesc">' + a.desc + '</div>' : '') +
         '<div class="tReward">獎勵：' + a.reward + '</div>' +
         '<div class="tBar"><i style="width:' + a._pct + '%"></i></div>' +
         '<div class="tProg">進度 ' +
@@ -8358,7 +8385,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '<br>成就 <b>' + achDone + ' / ' + achs.length + '</b> 已達成</div></div></div>' +
-      '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，已達成的排在前面）</h3>' +
+      '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，「龍」置頂，其餘已達成的排在前面）</h3>' +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
       (achStats.kills || 0).toLocaleString() + '</b> · 菁英/Boss <b>' +
       (achStats.eliteKills || 0) + '</b> · 通關 <b>' + (achStats.clears || 0) +
@@ -14044,7 +14071,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (MAINLINE_IDS.indexOf(stage.id) >= 0 && mainlineClearedCount() >= 3 &&
             (result.firstClear || stage.id === 'blackwall'))
             ? '屠龍者終成惡龍。' + (result.dragonJustEarned
-                ? ' — 成就「龍」達成，稱號「龍」已解鎖。' : ' — 這條街今晚歸你。')
+                ? ' — 成就「龍」達成，頭像與稱號「龍」已解鎖。' : ' — 這條街今晚歸你。')
           : (result.firstClear && stage.diffId === 'nightmare')
             ? '當命運試圖使你落地，你選擇在空中再跳一次。'
           : result.firstClear
@@ -14163,7 +14190,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOCIsICJ2ZXJzaW9uIjogIjAuMi44In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTAiLCAidmVyc2lvbiI6ICIwLjIuMTAifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
