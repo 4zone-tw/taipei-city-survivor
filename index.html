@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.21 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.22 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.21 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.22 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -726,8 +726,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.21';
+  var GAME_VERSION = '0.2.22';
   var CHANGELOG = [
+    { version:'CBT v0.2.22', date:'2026-12-14', items:[
+      '升級選卡排版整理：電腦版技能卡等寬等高（駭客四選一四張一列，視窗較窄時 2×2），圖示、主動／被動與新技能／強化標籤、名稱、等級、說明、數值格、覺醒條件與底部提示逐段對齊；數值改等寬雙欄格，提示固定在卡片底部，卡片取消切角、面板加寬，左右不再被裁。手機版改圖示＋標題在上、說明與數值整欄在下，標籤同高對齊。技能數值與抽選機率不動。'
+    ]},
     { version:'CBT v0.2.21', date:'2026-12-14', items:[
       '遊戲加速時背景音樂維持原速：1.5x／2x 只加速計時與冷卻，各關卡與黑牆之外的背景音樂不再跟著變快。'
     ]},
