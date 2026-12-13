@@ -150,7 +150,9 @@
     sfx('gem');
   }
   function persistSettings(){
-    meta.settings = { speed:perf.speed, quality:perf.quality, sandeAuto:sandeAuto,
+    /* speed + auto slow-time are per-run toggles: always stored as the
+       defaults (1x / OFF) so entering the game never inherits them */
+    meta.settings = { speed:1, quality:perf.quality, sandeAuto:false,
       lang:(meta.settings && meta.settings.lang) || 'zh' };
     saveMeta();
   }
@@ -174,13 +176,15 @@
       : QUALITY_LEVELS[perf.level].name));
     sfx('gem');
   }
-  /* restore speed + quality preference from meta (also after save-code import) */
+  /* restore quality preference from meta (also after save-code import).
+     Game speed and auto slow-time always start OFF (1x / manual) when
+     entering the game, whatever a previous session left them at. */
   function restoreSettings(){
     var s = (meta && meta.settings) || {};
-    perf.speed = [1, 1.5, 2].indexOf(s.speed) >= 0 ? s.speed : 1;
+    perf.speed = 1;
     perf.quality = ['auto','smooth','standard','fancy'].indexOf(s.quality) >= 0
       ? s.quality : 'auto';
-    sandeAuto = s.sandeAuto === true;
+    sandeAuto = false;
     if (perf.quality === 'auto')
       applyQualityLevel(window.innerWidth < 760 ? 1 : 2, false);
     else
@@ -15623,7 +15627,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMTYiLCJ2ZXJzaW9uIjoiMC4yLjE2In0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTgiLCAidmVyc2lvbiI6ICIwLjIuMTgifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19065,7 +19069,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) ev.preventDefault();
     if (!G) return;
     if ((k===' '||k==='shift') && G.state==='playing') tryDash();
-    if (k==='f' && (G.state==='playing'||G.state==='paused')) cycleSpeed();
+    if (k==='f' && !ev.repeat && (G.state==='playing'||G.state==='paused')) cycleSpeed();
+    if (k==='g' && !ev.repeat && (G.state==='playing'||G.state==='paused'))
+      setSandeMode(sandeAuto ? 'manual' : 'auto');
     if (k==='p'||k==='escape'){
       if (G.state==='playing') pauseGame();
       else if (G.state==='paused') resumeGame();
@@ -19348,6 +19354,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        the update script cancels it and re-checks for a new version */
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
     ensureAudio(); stopSandeHum(); resetJoy(true);
+    /* every run starts clean: speed 1x, auto slow-time OFF */
+    perf.speed = 1; sandeAuto = false;
+    syncSpeedBtn(); syncSandeModeBtns();
     newGame(selectedClass);
     showOverlay(null);
     $('hud').classList.remove('hidden');
