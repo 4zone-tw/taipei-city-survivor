@@ -5070,17 +5070,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var pendingDeltas = null;     /* stat diffs to animate after an equip action */
   var pendingSlotFlash = null;  /* slot tile to flash after an equip action */
   function slotName(id){ for (var i=0;i<SLOTS.length;i++) if (SLOTS[i].id===id) return SLOTS[i].name; return id; }
-  /* every gear piece gets a dedicated pixel icon by slot + weapon type */
+  /* v0.2.11 gear icons: every base type gets its own sharp line-art
+     icon (weapon style / arm type / nervous / armor / OS variant),
+     drawn by paintGearIconArt below. The old shared 16px pixel
+     sprites (one spine / vest / deck for everything, pink plate)
+     are retired for gear; skill icons keep their own set. */
   function gearIconName(g){
     if (!g) return 'crate';
     var n = g.name || '';
     if (g.slot === 'weapon'){
       var st = gearStyle(g);
-      return st ? st.icon : 'katana';
+      return st ? 'w-' + st.id : 'katana';
     }
-    if (g.slot === 'arms'){ var at = armTypeOf(g); return at ? at.icon : 'arm'; }
-    if (g.slot === 'nervous') return 'spine';
-    if (g.slot === 'armor') return 'vest';
+    if (g.slot === 'arms'){ var at = armTypeOf(g); return at ? 'a-' + at.id : 'arm'; }
+    if (g.slot === 'nervous'){
+      if (n.indexOf('加速') >= 0 || n.indexOf('雨痕') >= 0) return 'n0';
+      if (n.indexOf('過載') >= 0 || n.indexOf('回聲') >= 0) return 'n1';
+      if (n.indexOf('反射') >= 0 || n.indexOf('堡壘') >= 0) return 'n2';
+      if (n.indexOf('狂化') >= 0) return 'n3';
+      return 'spine';
+    }
+    if (g.slot === 'armor'){
+      if (n.indexOf('夾克') >= 0) return 'r0';
+      if (n.indexOf('奈米') >= 0 || n.indexOf('幽靈') >= 0) return 'r1';
+      if (n.indexOf('背心') >= 0) return 'r2';
+      if (n.indexOf('外套') >= 0) return 'r3';
+      return 'vest';
+    }
+    if (n.indexOf('黑市') >= 0) return 'o0';
+    if (n.indexOf('街頭') >= 0) return 'o1';
+    if (n.indexOf('超頻') >= 0) return 'o2';
+    if (n.indexOf('幽靈') >= 0) return 'o3';
     return 'deck';
   }
   function slotIconName(slotId){
@@ -5089,13 +5109,257 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function gearIconHTML(g, cls, size){
     var s = size || 48;
     return '<canvas class="' + (cls || 'gearIcon') + '" data-gear-icon="' + gearIconName(g) +
+      '" data-gear-rarity="' + (g ? g.rarity : 'common') +
       '" width="' + s + '" height="' + s + '" aria-hidden="true"></canvas>';
   }
+  var gearIconCache = {};
   function paintGearIcons(scope){
     var root = scope || document;
     root.querySelectorAll('[data-gear-icon]').forEach(function(cv){
-      paintFineIcon(cv, getSprite(cv.getAttribute('data-gear-icon')));
+      paintGearIconArt(cv, cv.getAttribute('data-gear-icon'),
+        cv.getAttribute('data-gear-rarity') || 'common');
     });
+  }
+  /* sharp cyberpunk chart icons on a dark plate: steel silhouette,
+     one accent, rarity edge + corner mark. Cached per name+rarity. */
+  function paintGearIconArt(cv, name, rarity){
+    var key = name + '|' + rarity;
+    var cached = gearIconCache[key];
+    if (!cached){
+      cached = document.createElement('canvas');
+      cached.width = 96; cached.height = 96;
+      drawGearIconArt(cached.getContext('2d'), name, rarity);
+      gearIconCache[key] = cached;
+    }
+    if (cv.width < 64){ cv.width = 64; cv.height = 64; }
+    var c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.drawImage(cached, 0, 0, cv.width, cv.height);
+  }
+  function drawGearIconArt(c, name, rarity){
+    var rc = (RARITIES[rarity] || RARITIES.common).color;
+    var bg = c.createLinearGradient(0, 0, 96, 96);
+    bg.addColorStop(0, '#11161d'); bg.addColorStop(1, '#05070a');
+    c.fillStyle = bg; c.fillRect(0, 0, 96, 96);
+    c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 1;
+    for (var gx = 12; gx < 96; gx += 12){
+      c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, 96); c.stroke();
+      c.beginPath(); c.moveTo(0, gx); c.lineTo(96, gx); c.stroke();
+    }
+    /* rarity edge: left bar + corner ticks, gold/dark-gold get a mark */
+    c.fillStyle = rc; c.fillRect(0, 0, 4, 96);
+    c.fillRect(88, 0, 8, 3); c.fillRect(93, 0, 3, 8);
+    c.fillRect(88, 93, 8, 3); c.fillRect(93, 88, 3, 8);
+    if (rarity === 'legendary' || rarity === 'immortal'){
+      c.save(); c.translate(80, 16); c.rotate(Math.PI / 4);
+      c.fillStyle = rc; c.fillRect(-6, -6, 12, 12);
+      c.fillStyle = '#05070a'; c.fillRect(-2.5, -2.5, 5, 5);
+      c.restore();
+      if (rarity === 'immortal'){
+        c.strokeStyle = rc; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(80, 16, 11, 0.6, 5.4); c.stroke();
+      }
+    }
+    var steel = c.createLinearGradient(0, 10, 0, 88);
+    steel.addColorStop(0, '#e8eef4'); steel.addColorStop(.55, '#9fb0bd');
+    steel.addColorStop(1, '#5d6b77');
+    var dark = '#1c232c';
+    function poly(pts, fill){
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.closePath(); c.fillStyle = fill; c.fill();
+    }
+    function line(pts, col, w){
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.strokeStyle = col; c.lineWidth = w || 3;
+      c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke();
+    }
+    function blade(x, y, len, wid, ang, edge){
+      c.save(); c.translate(x, y); c.rotate(ang);
+      poly([[0, -wid], [len - 14, -wid * .55], [len, 0], [len - 14, wid * .55], [0, wid]], steel);
+      line([[2, wid * .55], [len - 16, wid * .3], [len - 2, 0]], edge, 2.5);
+      c.fillStyle = dark; c.fillRect(-7, -wid - 4, 6, wid * 2 + 8);
+      c.fillStyle = '#2c2118'; c.fillRect(-24, -3.5, 17, 7);
+      line([[-22, -3.5], [-16, 3.5]], '#8a6a3a', 2);
+      line([[-16, -3.5], [-10, 3.5]], '#8a6a3a', 2);
+      c.restore();
+    }
+    function gun(len, thick, accent, kind){
+      poly([[14, 40], [14 + len, 40], [14 + len, 40 + thick], [58, 40 + thick],
+        [54, 40 + thick + 18], [44, 40 + thick + 18], [40, 40 + thick], [14, 40 + thick]], steel);
+      c.fillStyle = dark;
+      c.fillRect(14 + len, 42, 10, thick - 4);
+      c.fillRect(24, 33, 26, 7);
+      poly([[16, 40 + thick], [30, 40 + thick], [26, 66], [14, 66]], dark);
+      line([[18, 40 + thick - 3], [14 + len - 4, 40 + thick - 3]], accent, 3);
+      if (kind === 'track'){
+        c.strokeStyle = accent; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(80, 26, 10, 0, 6.2832); c.stroke();
+        line([[80, 10], [80, 20]], accent, 2.5); line([[80, 32], [80, 42]], accent, 2.5);
+        line([[64, 26], [74, 26]], accent, 2.5); line([[86, 26], [96, 26]], accent, 2.5);
+      } else if (kind === 'arc'){
+        line([[66, 14], [58, 30], [68, 30], [56, 48]], accent, 3.5);
+      } else if (kind === 'virus'){
+        c.fillStyle = accent;
+        [[68, 22, 5], [82, 30, 4], [74, 36, 3], [88, 18, 3]].forEach(function(d){
+          c.beginPath(); c.arc(d[0], d[1], d[2], 0, 6.2832); c.fill();
+        });
+      } else if (kind === 'mark'){
+        c.save(); c.translate(78, 24); c.rotate(Math.PI / 4);
+        c.strokeStyle = accent; c.lineWidth = 3; c.strokeRect(-8, -8, 16, 16);
+        c.fillStyle = accent; c.fillRect(-2, -2, 4, 4); c.restore();
+      } else if (kind === 'fire'){
+        poly([[76, 38], [86, 22], [90, 36], [98, 28], [96, 46], [80, 48]], accent);
+      } else if (kind === 'shock'){
+        line([[84, 24], [92, 34], [84, 44]], accent, 4);
+        line([[90, 18], [100, 34], [90, 50]], accent, 3);
+      }
+    }
+    function fist(accent){
+      poly([[30, 34], [66, 34], [74, 46], [72, 72], [58, 82], [34, 82], [24, 70], [24, 46]], steel);
+      c.fillStyle = dark;
+      [36, 48, 60].forEach(function(x){ c.fillRect(x, 36, 4, 20); });
+      c.fillRect(26, 60, 44, 5);
+      line([[28, 76], [68, 76]], accent, 4);
+      poly([[24, 52], [14, 58], [16, 74], [26, 72]], dark);
+    }
+    function spine(accent, kind){
+      for (var i = 0; i < 5; i++){
+        var y = 16 + i * 15;
+        poly([[38, y], [58, y], [62, y + 8], [58, y + 13], [38, y + 13], [34, y + 8]], steel);
+        c.fillStyle = accent; c.fillRect(45, y + 4, 6, 5);
+      }
+      line([[48, 12], [48, 88]], 'rgba(255,255,255,.35)', 2);
+      if (kind === 'speed'){
+        line([[14, 30], [30, 30]], accent, 4); line([[10, 48], [30, 48]], accent, 4);
+        line([[14, 66], [30, 66]], accent, 4);
+      } else if (kind === 'arc'){
+        line([[74, 16], [64, 34], [76, 34], [62, 56]], accent, 3.5);
+        line([[24, 40], [16, 56], [26, 56], [16, 74]], accent, 3);
+      } else if (kind === 'eye'){
+        c.strokeStyle = accent; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(76, 30, 13, 8, 0, 0, 6.2832); c.stroke();
+        c.fillStyle = accent; c.beginPath(); c.arc(76, 30, 4, 0, 6.2832); c.fill();
+      } else if (kind === 'rage'){
+        line([[70, 20], [82, 34]], accent, 5); line([[82, 20], [70, 34]], accent, 5);
+        line([[16, 62], [28, 76]], accent, 5); line([[28, 62], [16, 76]], accent, 5);
+      }
+    }
+    function armor(accent, kind){
+      var long = kind === 'coat' ? 88 : 80;
+      poly([[36, 16], [60, 16], [76, 28], [70, 44], [68, long], [28, long],
+        [26, 44], [20, 28]], steel);
+      poly([[42, 16], [54, 16], [48, 34]], dark);
+      line([[48, 34], [48, long - 4]], dark, 3);
+      if (kind === 'vest'){
+        c.fillStyle = dark;
+        c.fillRect(30, 44, 36, 10); c.fillRect(30, 58, 36, 10);
+        line([[30, 49], [66, 49]], accent, 3); line([[30, 63], [66, 63]], accent, 3);
+      } else if (kind === 'nano'){
+        c.strokeStyle = accent; c.lineWidth = 2;
+        [[38, 48], [52, 42], [58, 58], [40, 64]].forEach(function(p){
+          c.beginPath();
+          for (var i = 0; i < 6; i++){
+            var a = i * Math.PI / 3, hx = p[0] + Math.cos(a) * 7, hy = p[1] + Math.sin(a) * 7;
+            if (i === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+          }
+          c.closePath(); c.stroke();
+        });
+      } else if (kind === 'coat'){
+        line([[32, 70], [64, 70]], accent, 4);
+        poly([[36, 16], [26, 30], [40, 34]], dark);
+        poly([[60, 16], [70, 30], [56, 34]], dark);
+      } else {
+        line([[30, 72], [66, 72]], accent, 4);
+        c.fillStyle = accent; c.fillRect(58, 40, 8, 8);
+      }
+    }
+    function deck(accent, kind){
+      poly([[18, 30], [78, 30], [84, 38], [84, 70], [18, 70]], steel);
+      c.fillStyle = '#0a141c'; c.fillRect(26, 38, 38, 24);
+      if (kind === 'chip'){
+        c.strokeStyle = accent; c.lineWidth = 2.5; c.strokeRect(36, 43, 18, 14);
+        line([[45, 38], [45, 43]], accent, 2.5); line([[45, 57], [45, 62]], accent, 2.5);
+        line([[26, 50], [36, 50]], accent, 2.5); line([[54, 50], [64, 50]], accent, 2.5);
+      } else if (kind === 'ghost'){
+        c.fillStyle = accent;
+        c.beginPath(); c.arc(45, 48, 10, Math.PI, 0); c.fill();
+        c.fillRect(35, 48, 20, 10);
+        c.fillStyle = '#0a141c';
+        c.beginPath(); c.arc(41, 47, 2.2, 0, 6.2832); c.fill();
+        c.beginPath(); c.arc(49, 47, 2.2, 0, 6.2832); c.fill();
+      } else if (kind === 'over'){
+        line([[48, 40], [40, 52], [47, 52], [42, 62]], accent, 3.5);
+      } else {
+        line([[30, 56], [40, 46], [48, 52], [60, 42]], accent, 3);
+      }
+      c.fillStyle = dark;
+      [70, 76].forEach(function(x){ c.beginPath(); c.arc(x, 44, 3, 0, 6.2832); c.fill(); });
+      c.fillStyle = accent; c.fillRect(68, 56, 10, 4);
+      line([[22, 76], [80, 76]], accent, 3);
+    }
+    var Y = '#fcee0a', CY = '#00e5ee', RD = '#ff1744', OR = '#ff7a1a',
+        GR = '#39ff6a', PU = '#b388ff', PK = '#ff2e9e';
+    if (name === 'w-iai' || name === 'katana') blade(28, 68, 66, 8, -0.72, Y);
+    else if (name === 'w-dual'){ blade(26, 70, 56, 5, -0.95, CY); blade(70, 70, 56, 5, -2.2, Y); }
+    else if (name === 'w-odachi') blade(24, 72, 74, 9, -0.72, OR);
+    else if (name === 'w-em'){
+      blade(30, 66, 60, 6, -0.72, CY);
+      line([[66, 12], [56, 28], [67, 28], [54, 46]], CY, 3.5);
+    }
+    else if (name === 'w-track') gun(52, 13, CY, 'track');
+    else if (name === 'w-emg') gun(52, 13, PU, 'arc');
+    else if (name === 'w-virus') gun(52, 13, GR, 'virus');
+    else if (name === 'w-hackmark') gun(52, 13, PK, 'mark');
+    else if (name === 'w-pump') gun(58, 17, OR, '');
+    else if (name === 'w-auto') gun(58, 15, Y, 'track');
+    else if (name === 'w-fire') gun(58, 17, OR, 'fire');
+    else if (name === 'w-shock') gun(58, 17, CY, 'shock');
+    else if (name === 'a-mantis'){
+      poly([[34, 84], [62, 84], [58, 62], [38, 62]], dark);
+      blade(40, 64, 52, 5, -1.85, Y); blade(56, 64, 52, 5, -1.3, Y);
+    }
+    else if (name === 'a-wire'){
+      c.strokeStyle = steel; c.lineWidth = 7;
+      c.beginPath(); c.arc(48, 66, 17, 0, 6.2832); c.stroke();
+      c.fillStyle = CY; c.beginPath(); c.arc(48, 66, 6, 0, 6.2832); c.fill();
+      line([[48, 52], [18, 14]], CY, 2.5); line([[54, 50], [48, 10]], CY, 2.5);
+      line([[60, 54], [80, 16]], CY, 2.5);
+    }
+    else if (name === 'a-gorilla' || name === 'arm') fist(OR);
+    else if (name === 'a-cannon'){
+      poly([[22, 38], [52, 38], [58, 48], [56, 76], [30, 82], [20, 66]], steel);
+      c.fillStyle = dark; c.fillRect(52, 42, 30, 22);
+      c.fillStyle = '#05070a'; c.beginPath(); c.arc(82, 53, 8, 0, 6.2832); c.fill();
+      c.strokeStyle = PK; c.lineWidth = 3;
+      c.beginPath(); c.arc(82, 53, 11, 0, 6.2832); c.stroke();
+      line([[26, 74], [52, 74]], PK, 4);
+    }
+    else if (name === 'n0') spine(CY, 'speed');
+    else if (name === 'n1') spine(PU, 'arc');
+    else if (name === 'n2') spine(Y, 'eye');
+    else if (name === 'n3') spine(RD, 'rage');
+    else if (name === 'spine') spine(CY, '');
+    else if (name === 'r0') armor(Y, 'jacket');
+    else if (name === 'r1') armor(CY, 'nano');
+    else if (name === 'r2') armor(OR, 'vest');
+    else if (name === 'r3') armor(GR, 'coat');
+    else if (name === 'vest') armor(Y, 'vest');
+    else if (name === 'o0') deck(PK, 'wave');
+    else if (name === 'o1') deck(Y, 'chip');
+    else if (name === 'o2') deck(CY, 'over');
+    else if (name === 'o3') deck(PU, 'ghost');
+    else if (name === 'deck') deck(CY, 'chip');
+    else { /* crate */
+      poly([[20, 34], [76, 34], [76, 80], [20, 80]], steel);
+      c.fillStyle = dark; c.fillRect(20, 34, 56, 10);
+      line([[20, 34], [76, 80]], dark, 4); line([[76, 34], [20, 80]], dark, 4);
+      c.fillStyle = Y; c.fillRect(42, 50, 12, 12);
+    }
   }
   function streetXpNext(lv){ return 100 + (lv-1)*80; }
   /* drop-source tier 1-5: deeper stage / harder difficulty rolls
@@ -6028,11 +6292,29 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var nextNode = CORE_NODES.filter(function(n){ return meta.streetLevel < n.unlock; })[0];
     var coreLvTotal = 0, coreLvMax = 0;
     CORE_NODES.forEach(function(n){ coreLvTotal += coreLv(n.id); coreLvMax += n.max; });
+    /* v0.2.11 copy calibration: show what full-max still costs from
+       here. Shards are the bottleneck (2,819 total; a clear brings
+       roughly 25-40), so the honest estimate is ~80-110 runs, not
+       the "about fifty" the v0.2.4 notes claimed. */
+    var coreLeft = { parts:0, shards:0 };
+    CORE_NODES.forEach(function(n){
+      for (var li = coreLv(n.id); li < n.max; li++){
+        var cc = CORE_COST[n.tier];
+        coreLeft.parts += cc.parts[li] || 0;
+        coreLeft.shards += cc.shards[li] || 0;
+      }
+    });
+    var coreLeftText = coreLeft.shards > 0
+      ? '全滿還差 P幣 ' + coreLeft.parts.toLocaleString() + ' · 核心碎片 ' +
+        coreLeft.shards.toLocaleString() + '（碎片是瓶頸，每局約帶回 25–40，約 ' +
+        Math.ceil(coreLeft.shards / 40) + '–' + Math.ceil(coreLeft.shards / 25) + ' 局）'
+      : '核心已全滿';
     $('coreRes').innerHTML =
       '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b></span>' +
       '<span>' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b></span>' +
       '<span>核心碎片 <b>' + meta.core.shards + '</b></span>' +
       '<span>核心總等級 <b>' + coreLvTotal + ' / ' + coreLvMax + '</b></span>' +
+      '<span>' + coreLeftText + '</span>' +
       '<span>' + (nextNode
         ? '下一個節點：街頭 Lv.' + nextNode.unlock + ' 解鎖「' + nextNode.name + '」'
         : '全部核心節點已解鎖 · 深層等級看各卡街頭門檻') + '</span>';
@@ -7975,6 +8257,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     glow.addColorStop(0, accent + '55'); glow.addColorStop(1, accent + '00');
     c.fillStyle = glow; c.fillRect(0,0,W,W);
   }
+  /* v0.2.11: 14 frames kept (achievements hang off them), but each
+     now has its own motif — before, chrome/gold/collector,
+     circuit/slow, street/hunter/rich/legend and
+     berserk/blackwall/punk were the same drawing in different
+     colours, so the preview read as ~8 frames, not 14. */
   function paintAvatarFrame(c, W, accent, frameId){
     frameId = frameId || 'neon';
     var cols = { neon:accent, chrome:'#c9d4de', sakura:'#ff7ac8',
@@ -7990,21 +8277,61 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       c.fillStyle = '#00e5ee'; c.fillRect(0,W-Math.max(2,W*0.03),W,Math.max(2,W*0.03));
       return;
     }
-    /* inner hairline shared by the achievement frames */
     c.strokeStyle = frameId === 'blackwall' ? '#05070a' : 'rgba(255,255,255,.75)';
     c.lineWidth = Math.max(1, W*0.012);
     c.strokeRect(W*0.075, W*0.075, W*0.85, W*0.85);
-    var i3, cx3, cy3;
-    if (frameId === 'chrome' || frameId === 'gold' || frameId === 'collector'){
-      [[0,0],[1,0],[0,1],[1,1]].forEach(function(cn){
-        cx3 = cn[0] ? W*0.93 : W*0.07; cy3 = cn[1] ? W*0.93 : W*0.07;
-        c.save(); c.translate(cx3, cy3); c.rotate(Math.PI/4);
-        c.fillStyle = frameId === 'gold' ? '#fcee0a'
-          : frameId === 'collector' ? '#b388ff' : '#e8f2f8';
-        c.fillRect(-W*0.032, -W*0.032, W*0.064, W*0.064);
-        c.fillStyle = '#05070a';
-        c.fillRect(-W*0.014, -W*0.014, W*0.028, W*0.028);
-        c.restore();
+    var i3;
+    function cornerDiamond(x, y, r, fill){
+      c.save(); c.translate(x, y); c.rotate(Math.PI/4);
+      c.fillStyle = fill; c.fillRect(-r, -r, r*2, r*2);
+      c.fillStyle = '#05070a'; c.fillRect(-r*.42, -r*.42, r*.84, r*.84);
+      c.restore();
+    }
+    function brackets(colB, len){
+      c.fillStyle = colB;
+      var bl = W * (len || 0.2), bt = Math.max(3, W * 0.05);
+      [[0,0,1,1],[W,0,-1,1],[0,W,1,-1],[W,W,-1,-1]].forEach(function(cn){
+        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bl,
+          cn[3] > 0 ? cn[1] : cn[1] - bt, bl, bt);
+        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bt,
+          cn[3] > 0 ? cn[1] : cn[1] - bl, bt, bl);
+      });
+    }
+    function teeth(colT, count, jag){
+      c.fillStyle = colT;
+      for (i3 = 0; i3 < count; i3++){
+        var jp = W * (0.1 + i3 * (0.8 / Math.max(1, count - 1)));
+        var jw = W*0.035, jh = W*(jag && i3 % 2 ? 0.05 : 0.085);
+        [[jp,0,0,1],[jp,W,0,-1]].forEach(function(j){
+          c.beginPath();
+          c.moveTo(j[0]-jw, j[1]); c.lineTo(j[0]+jw, j[1]);
+          c.lineTo(j[0], j[1] + j[3]*jh); c.closePath(); c.fill();
+        });
+        [[0,jp,1],[W,jp,-1]].forEach(function(j){
+          c.beginPath();
+          c.moveTo(j[0], j[1]-jw); c.lineTo(j[0], j[1]+jw);
+          c.lineTo(j[0] + j[2]*jh, j[1]); c.closePath(); c.fill();
+        });
+      }
+    }
+    if (frameId === 'chrome'){
+      [[0.08,0.08],[0.92,0.08],[0.08,0.92],[0.92,0.92],
+       [0.5,0.045],[0.5,0.955],[0.045,0.5],[0.955,0.5]].forEach(function(p){
+        c.fillStyle = '#e8f2f8';
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.032, 0, 6.2832); c.fill();
+        c.fillStyle = '#5d6b77';
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.014, 0, 6.2832); c.fill();
+      });
+    } else if (frameId === 'gold'){
+      c.strokeStyle = '#fcee0a'; c.lineWidth = Math.max(2, W*0.026);
+      c.strokeRect(W*0.045, W*0.045, W*0.91, W*0.91);
+      [[0.07,0.07],[0.93,0.07],[0.07,0.93],[0.93,0.93]].forEach(function(p){
+        cornerDiamond(W*p[0], W*p[1], W*0.032, '#fcee0a');
+      });
+    } else if (frameId === 'collector'){
+      [[0.07,0.07],[0.93,0.07],[0.07,0.93],[0.93,0.93],
+       [0.5,0.045],[0.5,0.955],[0.045,0.5],[0.955,0.5]].forEach(function(p){
+        cornerDiamond(W*p[0], W*p[1], W*0.026, '#b388ff');
       });
     } else if (frameId === 'sakura'){
       [[0.07,0.07],[0.93,0.07],[0.07,0.93],[0.93,0.93]].forEach(function(cn){
@@ -8018,52 +8345,92 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.fillStyle = '#ff003c';
         c.beginPath(); c.arc(W*cn[0], W*cn[1], W*0.02, 0, 6.2832); c.fill();
       });
-    } else if (frameId === 'circuit' || frameId === 'slow'){
+    } else if (frameId === 'circuit'){
+      c.strokeStyle = col; c.lineWidth = Math.max(2, W*0.02);
+      c.beginPath();
+      c.moveTo(W*0.12, W*0.045); c.lineTo(W*0.4, W*0.045);
+      c.lineTo(W*0.46, W*0.1); c.lineTo(W*0.72, W*0.1);
+      c.moveTo(W*0.88, W*0.955); c.lineTo(W*0.6, W*0.955);
+      c.lineTo(W*0.54, W*0.9); c.lineTo(W*0.28, W*0.9);
+      c.stroke();
       c.fillStyle = col;
-      for (i3 = 0; i3 < 8; i3++){
-        var tp = W * (0.14 + i3 * 0.103);
-        c.fillRect(tp, 0, W*0.02, W*0.055);
-        c.fillRect(tp, W*0.945, W*0.02, W*0.055);
-        c.fillRect(0, tp, W*0.055, W*0.02);
-        c.fillRect(W*0.945, tp, W*0.055, W*0.02);
-      }
-    } else if (frameId === 'street' || frameId === 'hunter' ||
-               frameId === 'rich' || frameId === 'legend'){
-      /* corner brackets; legend adds a gold inner line */
-      if (frameId === 'legend'){
-        c.strokeStyle = '#fcee0a'; c.lineWidth = Math.max(2, W*0.028);
-        c.strokeRect(W*0.045, W*0.045, W*0.91, W*0.91);
-      }
-      c.fillStyle = col;
-      var bl3 = W * 0.2, bt3 = Math.max(3, W * 0.05);
-      [[0,0,1,1],[W,0,-1,1],[0,W,1,-1],[W,W,-1,-1]].forEach(function(cn){
-        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bl3,
-          cn[3] > 0 ? cn[1] : cn[1] - bt3, bl3, bt3);
-        c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bt3,
-          cn[3] > 0 ? cn[1] : cn[1] - bl3, bt3, bl3);
+      [[0.12,0.045],[0.72,0.1],[0.88,0.955],[0.28,0.9]].forEach(function(p){
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.026, 0, 6.2832); c.fill();
       });
-      if (frameId === 'rich'){
-        c.fillStyle = '#fcee0a';
-        c.font = '900 ' + Math.round(W * 0.11) + 'px "Share Tech Mono",monospace';
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('P', W / 2, W * 0.055);
-        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      }
-    } else { /* berserk / blackwall / punk: jagged teeth pointing in */
+    } else if (frameId === 'slow'){
       c.fillStyle = col;
-      for (i3 = 0; i3 < 9; i3++){
-        var jp = W * (0.1 + i3 * 0.1), jw = W*0.035, jh = W*(i3 % 2 ? 0.05 : 0.085);
-        [[jp,0,0,1],[jp,W,0,-1]].forEach(function(j){
-          c.beginPath();
-          c.moveTo(j[0]-jw, j[1]); c.lineTo(j[0]+jw, j[1]);
-          c.lineTo(j[0], j[1] + j[3]*jh); c.closePath(); c.fill();
-        });
-        [[0,jp,1],[W,jp,-1]].forEach(function(j){
-          c.beginPath();
-          c.moveTo(j[0], j[1]-jw); c.lineTo(j[0], j[1]+jw);
-          c.lineTo(j[0] + j[2]*jh, j[1]); c.closePath(); c.fill();
-        });
+      for (i3 = 0; i3 < 12; i3++){
+        var a = i3 / 12 * Math.PI * 2, q = i3 % 3 === 0;
+        var r1 = W * (q ? 0.40 : 0.44), r2 = W * 0.485;
+        c.save(); c.translate(W/2, W/2); c.rotate(a);
+        c.fillRect(-W*0.011, -r2, W*0.022, r2 - r1);
+        c.restore();
       }
+      c.strokeStyle = col; c.lineWidth = Math.max(2, W*0.024);
+      c.beginPath(); c.arc(W/2, W*0.085, W*0.055, 0, 6.2832); c.stroke();
+      c.beginPath();
+      c.moveTo(W/2, W*0.085); c.lineTo(W/2, W*0.045);
+      c.moveTo(W/2, W*0.085); c.lineTo(W*0.535, W*0.1);
+      c.stroke();
+    } else if (frameId === 'street'){
+      brackets(col, 0.16);
+      c.save(); c.beginPath(); c.rect(0, W*0.93, W, W*0.07); c.clip();
+      for (i3 = -1; i3 < 9; i3++){
+        c.fillStyle = i3 % 2 ? '#05070a' : col;
+        c.beginPath();
+        c.moveTo(W*(i3*0.14), W); c.lineTo(W*(i3*0.14+0.07), W*0.93);
+        c.lineTo(W*(i3*0.14+0.14), W*0.93); c.lineTo(W*(i3*0.14+0.07), W);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+    } else if (frameId === 'hunter'){
+      brackets(col, 0.24);
+      c.strokeStyle = col; c.lineWidth = Math.max(2, W*0.022);
+      [[0.14,0.14],[0.86,0.14],[0.14,0.86],[0.86,0.86]].forEach(function(p){
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.045, 0, 6.2832); c.stroke();
+        c.fillStyle = col;
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.014, 0, 6.2832); c.fill();
+      });
+    } else if (frameId === 'rich'){
+      brackets(col, 0.16);
+      c.fillStyle = '#fcee0a';
+      c.beginPath(); c.arc(W/2, W*0.06, W*0.062, 0, 6.2832); c.fill();
+      c.strokeStyle = '#8a6a00'; c.lineWidth = Math.max(2, W*0.016);
+      c.beginPath(); c.arc(W/2, W*0.06, W*0.062, 0, 6.2832); c.stroke();
+      c.fillStyle = '#05070a';
+      c.font = '900 ' + Math.round(W * 0.085) + 'px "Share Tech Mono",monospace';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('P', W / 2, W * 0.062);
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    } else if (frameId === 'legend'){
+      brackets('#ffffff', 0.2);
+      c.strokeStyle = '#fcee0a'; c.lineWidth = Math.max(2, W*0.026);
+      c.strokeRect(W*0.045, W*0.045, W*0.91, W*0.91);
+      c.lineWidth = Math.max(3, W*0.034);
+      c.beginPath(); c.arc(W/2, W*0.055, W*0.07, 0.7, 5.6); c.stroke();
+      c.fillStyle = '#fcee0a';
+      c.beginPath(); c.arc(W/2 + W*0.055, W*0.02, W*0.02, 0, 6.2832); c.fill();
+    } else if (frameId === 'berserk'){
+      teeth(col, 9, true);
+    } else if (frameId === 'blackwall'){
+      teeth('#05070a', 7, false);
+      c.strokeStyle = '#ff1744'; c.lineWidth = Math.max(2, W*0.024);
+      c.beginPath();
+      c.moveTo(W, 0); c.lineTo(W*0.86, W*0.1); c.lineTo(W*0.9, W*0.2);
+      c.lineTo(W*0.78, W*0.3); c.lineTo(W*0.82, W*0.42);
+      c.moveTo(W*0.86, W*0.1); c.lineTo(W*0.74, W*0.14);
+      c.moveTo(0, W); c.lineTo(W*0.12, W*0.9); c.lineTo(W*0.1, W*0.8);
+      c.stroke();
+    } else { /* punk: spikes + corner X */
+      teeth(col, 6, true);
+      c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(2, W*0.026);
+      [[0.09,0.09],[0.91,0.09],[0.09,0.91],[0.91,0.91]].forEach(function(p){
+        var r = W*0.04;
+        c.beginPath();
+        c.moveTo(W*p[0]-r, W*p[1]-r); c.lineTo(W*p[0]+r, W*p[1]+r);
+        c.moveTo(W*p[0]+r, W*p[1]-r); c.lineTo(W*p[0]-r, W*p[1]+r);
+        c.stroke();
+      });
     }
   }
   function paintGangEmblem(c, W, id){
@@ -8401,8 +8768,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '" aria-label="玩家名稱" placeholder="無名傭兵">' +
       '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
       '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
-      '<h3>頭貼邊框（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
-      '<h3>頭貼背景（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
+      '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
+      '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
       '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
       '<div class="titleList">' + titles + '</div>';
     paintSkillIcons(panel);
@@ -8582,7 +8949,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     var r = RARITIES[g.rarity];
     var inner = '<div class="stSlot">' + slot.name + ' · ' + r.name + '</div>' +
-      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" width="48" height="48" aria-hidden="true"></canvas>' +
+      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="48" height="48" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
       '<div class="stMeta">Lv.' + g.level + '/10 · 評分 <span class="stScore">' + gearScore(g) + '</span>' +
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
@@ -8932,6 +9299,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var roll = Math.random()*total, out = 'common';
     for (var i=0;i<weights.length;i++){ roll -= weights[i][1]; if (roll<=0){ out = weights[i][0]; break; } }
     if (minRarity && RARITY_ORDER[out] < RARITY_ORDER[minRarity]) out = minRarity;
+    /* v0.2.11: a floored piece (elite / boss / settlement / first-clear
+       guarantee) no longer stacks the general table's legendary roll
+       on top of its floor — with ~10-20 floored pieces a run that
+       quiet ~0.9% each was the real legendary density. Legendary now
+       only comes from an explicit roll (boss ~4%+, clear legChance,
+       black-market published odds) or the nightmare first-clear
+       guarantee, which passes minRarity 'legendary' itself. */
+    if (minRarity && minRarity !== 'legendary' && out === 'legendary')
+      out = 'epic';
     return out;
   }
   function weakestSlot(){
@@ -9136,8 +9512,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }).join('') +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
-      '）：' + dropRatesText() + ' · 菁英 68% 掉改裝以上、Boss 必掉紫稀有以上' +
-      ' · <b>無保底</b>：每件獨立判定機率' +
+      '）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（約 1/4 紫稀有，掉裝率加成上限 85%）' +
+      ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
+      ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
       ' · <b>不朽碎片</b> ' + meta.immortalShards + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
   }
   function renderInvFilters(){
@@ -9559,7 +9936,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             (t.reward.parts ? ' · P幣 +' + t.reward.parts : '') +
             (t.reward.gear ? ' · ' + RARITIES[t.reward.gear].name + '裝備 ×1' : '');
           return '<div class="taskRow' + (claimed ? ' claimed' : (done ? ' done' : '')) + '">' +
-            '<canvas class="tIcon" data-gear-icon="' + t.icon + '" width="44" height="44" aria-hidden="true"></canvas>' +
+            '<canvas class="tIcon" data-icon="' + t.icon + '" width="44" height="44" aria-hidden="true"></canvas>' +
             '<div class="tMain"><div class="tName">' + t.name + (claimed ? ' · 已領取' : (done ? ' · 可領獎' : '')) + '</div>' +
             '<div class="tDesc">' + t.desc + ' ' + t.target + t.unit + '</div>' +
             '<div class="tBar"><i style="width:' + clamp(prog/t.target*100,0,100) + '%"></i></div></div>' +
@@ -9596,7 +9973,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           var afford = g.tokens >= cheatFree(item.price);
           var boostBusy = item.boost && g.pendingBoost;
           return '<div class="shopCard' + (locked ? ' locked' : '') + '">' +
-            '<canvas class="sIcon" data-gear-icon="' + item.icon + '" width="52" height="52" aria-hidden="true"></canvas>' +
+            '<canvas class="sIcon" data-icon="' + item.icon + '" width="52" height="52" aria-hidden="true"></canvas>' +
             '<h4>' + item.name + '</h4><p>' + item.desc + '</p>' +
             '<div class="sFoot"><span class="sPrice">代幣 ' + cheatFree(item.price) + '</span>' +
             '<button type="button" class="gearBtn" data-gact="buy" data-id="' + item.id + '"' +
@@ -13958,11 +14335,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
     }
     var loot = G.runLoot.slice();
-    var clearMin = G.cleared
-      ? (stage.legChance && Math.random() < stage.legChance ? 'legendary' : stage.clearRarity)
-      : (minutes>=5 ? 'rare' : null);
-    loot.push(addGearDrop(clearMin));
-    if (G.cleared || (minutes >= 3 && Math.random() < 0.6))
+    /* v0.2.11: settlement gear is earned, not unconditional — entering
+       and dying/quitting inside a minute used to bank a piece every
+       time, so short runs farmed gear faster than playing. Clear the
+       stage or survive 3 minutes for the settlement piece (5+ minutes
+       floors it at rare, as before). */
+    if (G.cleared || minutes >= 3){
+      var clearMin = G.cleared
+        ? (stage.legChance && Math.random() < stage.legChance ? 'legendary' : stage.clearRarity)
+        : (minutes>=5 ? 'rare' : null);
+      loot.push(addGearDrop(clearMin));
+    }
+    if (G.cleared || (minutes >= 5 && Math.random() < 0.6))
       loot.push(addGearDrop(G.cleared && ((G.stars||0)>=3 || stage.diffId === 'nightmare' ||
         stage.id === 'tower') ? 'epic' : null));
     if (firstClear){
@@ -14190,7 +14574,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTMiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTAiLCAidmVyc2lvbiI6ICIwLjIuMTAifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTEiLCAidmVyc2lvbiI6ICIwLjIuMTEifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18640,8 +19024,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var lastTs=performance.now(), dtSmooth=1/60;
   var overlayEls = null;
   function anyOverlayOpen(){
-    if (!overlayEls) overlayEls = ['startOverlay','equipOverlay','guildOverlay',
-      'coreOverlay','levelOverlay','pauseOverlay','overOverlay'].map($);
+    /* v0.2.11: blackMarketOverlay / changelogOverlay were missing here,
+       so opening the black market or patch notes kept redrawing the
+       combat scene behind them at 60fps. Build the list from the DOM
+       so a future overlay can never silently fall out of it again. */
+    if (!overlayEls) overlayEls = Array.prototype.slice.call(
+      document.querySelectorAll('.overlay, #changelogOverlay'));
     for (var i=0;i<overlayEls.length;i++)
       if (overlayEls[i] && overlayEls[i].classList.contains('open')) return true;
     return false;
