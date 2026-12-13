@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.24 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.26 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -212,7 +212,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.24 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.26 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -705,8 +705,19 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.24';
+  var GAME_VERSION = '0.2.26';
   var CHANGELOG = [
+    { version:'CBT v0.2.26', date:'2026-12-14', items:[
+      '街頭等級解鎖清單照等級排序並補齊：階級門檻、檔案背景、核心深層門檻與新節點都在同一張表，已解鎖打勾、下一級解鎖黃框標示「下一個解鎖」。結算升街頭等級時逐級寫明本級解鎖了什麼，一次升多級全部列出。',
+      '街頭 Lv.6 黑市預留貨品：每件貨品下方新增預留按鈕，鎖定一件後手動刷新與隔日自動刷新都保留原位，買掉或取消預留才解除；同時只能預留一件。Lv.6 以下按鈕顯示門檻，黑市買賣照常。',
+      '街頭 Lv.11 101塔樓層跳過：塔樓層選擇區新增跳層按鈕，可直接跳到「最高已通樓層 -5」起打（下限第1樓），獎勵照實際樓層計算；Lv.11 以下顯示門檻。',
+      '街頭 Lv.14 黑市刷新費用封頂 200 P幣：刷新費漲到 200 後不再往上，刷新按鈕與貨架資訊會標示封頂。',
+      '傳奇之路榮譽節點（純外觀、無戰力加成）：Lv.21 專屬邊框「傳奇之路框」、Lv.25 專屬背景「傳說天際」、Lv.30 專屬頭像「銜尾蛇」與稱號「臺北城傳說」，在檔案頁選用，成就頁同步新增三項。',
+      '街頭經驗曲線調整：Lv.20 以前不變；Lv.20 起每級需求拉陡（Lv.20→21 需 1620 聲望，之後每級 +420，Lv.29→30 需 5400）。已達 Lv.21 以上的存檔不降級、不扣聲望，只是之後升級變慢。'
+    ]},
+    { version:'CBT v0.2.25', date:'2026-12-14', items:[
+      '檔案頁順序調整：換頭貼與頭貼邊框排最前面，頭貼背景與改名跟著外觀區，接著稱號，成就移到最後。'
+    ]},
     { version:'CBT v0.2.24', date:'2026-12-14', items:[
       '遊戲時間改到右上獨立一列放大顯示，下方波次與目標時間完整換行顯示，不再被切掉。',
       '連殺計數移到畫面右側中段：15 連殺起出現大字斜切計數牌，每次擊殺彈跳、每 25 連殺加強彈跳，30／50／100 連殺依序換色，底部細條顯示連殺剩餘時間。',
