@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.15 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.16 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.15 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.16 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -722,8 +722,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.15';
+  var GAME_VERSION = '0.2.16';
   var CHANGELOG = [
+    { version:'CBT v0.2.16', date:'2026-12-14', items:[
+      '散彈槍裝備圖示跟駭客分家：以前散彈四把跟駭客衝鋒槍共用同一把槍身，只是機匣粗一點，背包小尺寸根本分不出來，自動散彈甚至連追蹤準星都跟追蹤衝鋒槍一模一樣。現在散彈是自己的剪影——雙管（槍管＋下方彈倉管）、肋紋泵動護木、喇叭口大口徑槍口噴出彈丸扇面、實心槍托、槍身下方兩顆紅殼黃銅底散彈殼；駭客維持細機匣＋彎彈匣＋頂部導軌。四流派標記也分開：泵動是護木上方雙向滑動箭頭、自動是速度線＋直彈匣、燃燒是槍管上方火焰、衝擊是震波折線。順手把自動散彈的普攻圖示從追蹤彈改回散彈彈丸扇面，跟其他三把散彈統一。數值完全不動。'
+    ]},
     { version:'CBT v0.2.15', date:'2026-12-14', items:[
       '技能圖示去圓滑：上一版圓盤＋霓虹管＋玻璃反光看起來太圓、太滑，沒有酷感。這版全面換成銳利黑線立體——主動技能盤改切角八角金屬牌、被動菱環切掉四個尖角；每個符號描邊加厚黑線外殼＋硬偏移陰影（像浮雕壓出來），右下暗切面、左上白切面，弧線改分段折線，圓點與節點全變八角／菱形；填色面加黑線切面（中心放射到各角）與硬斜切高光，盤面星雲漸層換成色塊碎片＋黑接縫，心臟、火焰、眼睛也改多邊形剪影。裝備牌與數值完全不動。'
     ]},
