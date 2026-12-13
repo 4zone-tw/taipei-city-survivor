@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.14 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.15 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -233,7 +233,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.14 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.15 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -722,8 +722,11 @@
       "有新版本" banner and lights up the reload button).
    3. Add a new entry at the TOP of CHANGELOG. */
 (function(){
-  var GAME_VERSION = '0.2.14';
+  var GAME_VERSION = '0.2.15';
   var CHANGELOG = [
+    { version:'CBT v0.2.15', date:'2026-12-14', items:[
+      '技能圖示去圓滑：上一版圓盤＋霓虹管＋玻璃反光看起來太圓、太滑，沒有酷感。這版全面換成銳利黑線立體——主動技能盤改切角八角金屬牌、被動菱環切掉四個尖角；每個符號描邊加厚黑線外殼＋硬偏移陰影（像浮雕壓出來），右下暗切面、左上白切面，弧線改分段折線，圓點與節點全變八角／菱形；填色面加黑線切面（中心放射到各角）與硬斜切高光，盤面星雲漸層換成色塊碎片＋黑接縫，心臟、火焰、眼睛也改多邊形剪影。裝備牌與數值完全不動。'
+    ]},
     { version:'CBT v0.2.14', date:'2026-12-14', items:[
       '不朽改血紅：暗金不朽跟金傳說放在一起根本分不出來——最高階不該長得像次高階。現在不朽是黑＋血紅，全遊戲只有它用這套：背包格子紅黑雙框＋頂部紅黑警戒條＋紅光呼吸脈動，角標反白成黑底紅字，名稱帶紅暈，格子裡直接掛「◎ 套裝《無明雨》」紅標籤，一眼就知道是哪一套；已裝備欄、裝備詳細、圖鑑、黑市公開機率、稀有度圖例全部同步換紅，圖鑑兌換鈕也是紅的。',
       '圖示跟著換：不朽裝備牌底板變黑紅金屬，紅色光暈更強，角標寶石外圈是銜尾蛇雙環＋四顆火花，牌面四角有黑牆紅電裂紋、內圈多一道紅髮絲框——跟金傳說的金色流光完全不同語言。戰場掉落也補上：以前不朽掉落的光柱居然跟素體同寬同高（漏了分級），現在是最寬最高的一根血紅光柱，紅白黑粒子往上竄，掉出來那一刻整條街都看得到。名稱同步改叫「血紅不朽」，數值、機率、套裝效果全部不動。'

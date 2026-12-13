@@ -4061,7 +4061,8 @@
     .homePage .menuNode[data-node="settings"]{min-height:46px}
   }
 
-  /* ===== v0.2.13 icon refinement: skill = round energy disc (canvas-drawn,
+  /* ===== v0.2.15 skill icons: chamfered octagon plate, black-line
+     facets (canvas-drawn; v0.2.13 was round energy disc,
      container transparent), gear = square blueprint plate. Both families
      now render at 192px and downscale, with layered material shading
      (neon-tube cores / faceted steel) instead of flat draft shapes.
