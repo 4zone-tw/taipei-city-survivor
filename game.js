@@ -5033,7 +5033,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ],
     merc: [
       { id:'pump',  name:'泵動散彈槍', style:'近距爆發', icon:'rifle', desc:'一發八顆彈丸近距全吃，貼臉傷害爆炸，冷卻長。', stats:'傷害 ★★★★★ · 攻速 ★★ · 射程 ★★' },
-      { id:'auto',  name:'自動散彈槍', style:'連發壓制', icon:'smart', desc:'高速連發散彈，火力不停，壓著整條街打。', stats:'傷害 ★★★ · 攻速 ★★★★★ · 射程 ★★★' },
+      { id:'auto',  name:'自動散彈槍', style:'連發壓制', icon:'rifle', desc:'高速連發散彈，火力不停，壓著整條街打。', stats:'傷害 ★★★ · 攻速 ★★★★★ · 射程 ★★★' },
       { id:'fire',  name:'燃燒散彈槍', style:'火焰燃燒', icon:'rifle', desc:'燃燒彈丸點燃敵人，持續燒血並照亮夜街。', stats:'傷害 ★★★ · 攻速 ★★★ · 燃燒 ★★★★★' },
       { id:'shock', name:'衝擊散彈槍', style:'擊退震地', icon:'rifle', desc:'衝擊彈丸強力擊退並震地，誰都別想貼身。', stats:'傷害 ★★★ · 攻速 ★★★ · 擊退 ★★★★★' }
     ]
@@ -5987,6 +5987,96 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.restore();
       }
     }
+    /* v0.2.16 shotgun: its own silhouette, no longer the hacker's
+       SMG body with a thicker receiver. Twin tubes (barrel over
+       magazine tube), ribbed pump forend, flared big-bore muzzle
+       spitting a pellet fan, solid buttstock and loose shells
+       below -- none of the SMG's slim receiver, curved magazine
+       or top rail, so the two read apart at backpack size. */
+    function shotgun(accent, kind){
+      /* solid buttstock, angled down-left */
+      poly([[7, 34], [21, 37], [23, 52], [13, 63], [6, 58]], dark);
+      line([[10, 41], [19, 43]], 'rgba(255,255,255,.25)', 2);
+      line([[9, 51], [18, 53]], accent, 2.6);
+      /* chunky receiver */
+      poly([[19, 35], [50, 35], [54, 42], [52, 55], [21, 56]], steel);
+      line([[23, 39], [48, 39]], 'rgba(255,255,255,.5)', 1.6);
+      line([[36, 37], [36, 54]], 'rgba(20,28,38,.55)', 1.8);
+      c.fillStyle = '#05070a'; c.fillRect(39, 40, 9, 5); /* ejection port */
+      screw(28, 46, 3); dot(44, 49, 2.4, accent);
+      c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+      line([[23, 52.4], [49, 52.4]], accent, 3);
+      c.restore();
+      /* barrel: the top tube */
+      poly([[48, 33], [80, 33], [80, 42], [48, 42]], steel);
+      line([[52, 36], [78, 36]], 'rgba(255,255,255,.55)', 1.6);
+      line([[76, 33], [76, 30]], dark, 2.4);
+      dot(76, 29, 2.2, accent); /* bead sight */
+      /* flared muzzle brake + big bore */
+      poly([[80, 30], [88, 32], [88, 45], [80, 47]], dark);
+      c.fillStyle = 'rgba(255,255,255,.28)';
+      c.fillRect(82.4, 33, 1.8, 11); c.fillRect(85.2, 33.6, 1.8, 9.8);
+      c.fillStyle = '#000000';
+      c.beginPath(); c.ellipse(87.6, 38.5, 1.9, 5.2, 0, 0, 6.2832); c.fill();
+      c.strokeStyle = accent; c.lineWidth = 1.4;
+      c.beginPath(); c.ellipse(87.6, 38.5, 2.6, 6, 0, -1.2, 1.2); c.stroke();
+      /* pellet fan out of the bore */
+      dot(91.5, 29, 1.7, accent); dot(92.5, 38.5, 1.9, '#ffffff');
+      dot(91.5, 48, 1.7, accent);
+      /* magazine tube: the bottom tube */
+      poly([[48, 45], [78, 45], [78, 52], [48, 52]], dark);
+      dot(76.5, 48.5, 2, accent); /* tube end cap */
+      /* ribbed pump forend riding the tube */
+      poly([[55, 43], [75, 43], [77, 55], [57, 57]], '#4a2c18');
+      for (var rb = 0; rb < 4; rb++)
+        line([[59.5 + rb * 4.4, 44.5], [60.5 + rb * 4.4, 55.5]],
+          rb % 2 ? 'rgba(0,0,0,.75)' : accent, 2.2);
+      line([[56, 44.4], [75, 44.4]], 'rgba(255,255,255,.35)', 1.6);
+      /* grip */
+      poly([[24, 55], [36, 55], [33, 73], [21, 71]], dark);
+      for (var gr2 = 0; gr2 < 3; gr2++)
+        line([[24, 60 + gr2 * 5], [34 - gr2, 60 + gr2 * 5]],
+          'rgba(255,255,255,.22)', 1.8);
+      if (kind === 'auto'){
+        /* straight box magazine: the auto's tell */
+        poly([[40, 54], [51, 54], [50, 71], [41, 71]], dark);
+        line([[41.5, 60], [50.5, 60]], 'rgba(255,255,255,.25)', 2);
+        line([[41.5, 66], [50.5, 66]], accent, 2.4);
+      } else {
+        line([[38, 56], [44, 60.5], [50, 56]], dark, 2.4); /* trigger guard */
+      }
+      /* loose shells below the forend: red hull, brass base */
+      [58, 68].forEach(function(sx){
+        poly([[sx, 64], [sx + 7, 64], [sx + 7, 78], [sx, 78]], '#d81f3c');
+        poly([[sx, 73], [sx + 7, 73], [sx + 7, 78], [sx, 78]], '#c9a24a');
+        line([[sx + 1.8, 65.5], [sx + 1.8, 71.5]], 'rgba(255,255,255,.6)', 1.6);
+      });
+      /* style mark above the barrel */
+      if (kind === 'pump'){
+        /* pump slide: double-headed arrow over the forend */
+        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        line([[46, 23], [64, 23]], accent, 3.4);
+        c.restore();
+        poly([[46, 18], [38, 23], [46, 28]], accent);
+        poly([[64, 18], [72, 23], [64, 28]], accent);
+      } else if (kind === 'auto'){
+        /* speed lines: it never stops firing */
+        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        line([[14, 17], [36, 17]], accent, 3.4);
+        line([[10, 24], [38, 24]], accent, 3.4);
+        line([[16, 31], [34, 31]], accent, 3.4);
+        c.restore();
+      } else if (kind === 'fire'){
+        poly([[54, 31], [60, 13], [66, 24], [72, 15], [75, 32], [62, 34]], accent);
+        poly([[61, 31], [65, 21], [69, 28], [66, 33]], '#fcee0a');
+        dot(52, 20, 2.2, accent);
+      } else if (kind === 'shock'){
+        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        line([[50, 14], [60, 22], [50, 30]], accent, 4);
+        line([[62, 12], [74, 22], [62, 32]], accent, 3.4);
+        c.restore();
+      }
+    }
     function fist(accent){
       /* forearm cuff */
       poly([[32, 78], [64, 78], [66, 90], [30, 90]], dark);
@@ -6183,10 +6273,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     else if (name === 'w-emg') gun(52, 13, PU, 'arc');
     else if (name === 'w-virus') gun(52, 13, GR, 'virus');
     else if (name === 'w-hackmark') gun(52, 13, PK, 'mark');
-    else if (name === 'w-pump') gun(58, 17, OR, '');
-    else if (name === 'w-auto') gun(58, 15, Y, 'track');
-    else if (name === 'w-fire') gun(58, 17, OR, 'fire');
-    else if (name === 'w-shock') gun(58, 17, CY, 'shock');
+    else if (name === 'w-pump') shotgun(OR, 'pump');
+    else if (name === 'w-auto') shotgun(Y, 'auto');
+    else if (name === 'w-fire') shotgun('#ff5a1a', 'fire');
+    else if (name === 'w-shock') shotgun(CY, 'shock');
     else if (name === 'a-mantis'){
       blade(40, 66, 54, 5, -1.85, Y); blade(56, 66, 54, 5, -1.3, Y);
       poly([[33, 84], [63, 84], [59, 61], [37, 61]], steel);
@@ -15533,7 +15623,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTUiLCAidmVyc2lvbiI6ICIwLjIuMTUifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMTYiLCJ2ZXJzaW9uIjoiMC4yLjE2In0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
