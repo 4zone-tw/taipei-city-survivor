@@ -15192,6 +15192,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       G.levelQueue = 0; G.state = 'playing';
       return false;
     }
+    $('cards').className = 'cards n' + picks.length;
     $('cards').innerHTML = picks.map(function(s, i){
       var cur = skillLv(s.id), next = cur+1;
       var pairLv = s.kind === 'active' ? skillLv(s.pair) : 0;
@@ -15236,8 +15237,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         (s.magenta?' magenta':'') + (willEvo?' evo':'') +
         '" data-skill="' + s.id + '">' +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
-        '<span><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
-        '<span class="tierTag">' + tierName + '</span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
+        '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
+        '<span class="tierTag">' + tierName + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
         '<span class="lvTag">' + (willEvo ? s.name + ' Lv.5 ' + (s.kind === 'active' ? '覺醒形態' : '滿階形態')
           : (cur ? 'Lv.' + cur + ' → Lv.' + next : '新技能 Lv.1')) + '</span>' +
         '<p>' + descText + '</p>' +
@@ -15644,7 +15645,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjEiLCJ2ZXJzaW9uIjoiMC4yLjIxIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjIiLCJ2ZXJzaW9uIjoiMC4yLjIyIn0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
