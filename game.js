@@ -7173,8 +7173,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       cooldownUntil:0, pendingBoost:null, totalContrib:0 };
   }
   function guildToday(){
-    var d = new Date();
-    return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    /* daily reset at 04:20 Asia/Taipei (v0.2.93, Black: 這座城的
+       時間停在 4:20) — guild tasks / talks / gifts and black-market
+       stock all share this day key. Taipei is UTC+8 year-round (no
+       DST), so shift into Taipei wall time, step back 4h20m, and
+       take that calendar date. Before 04:20 Taipei it is still
+       "yesterday" for daily purposes, wherever the player is. */
+    var d = new Date(Date.now() + 8*3600e3 - (4*60 + 20)*60e3);
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth()+1)).slice(-2) +
+      '-' + ('0' + d.getUTCDate()).slice(-2);
   }
   function ensureGuild(){
     if (!meta.guild || typeof meta.guild !== 'object') meta.guild = defaultGuildState();
@@ -7186,9 +7193,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!g.daily || typeof g.daily !== 'object') g.daily = def.daily;
     if (!g.daily.prog) g.daily.prog = {};
     if (!g.daily.claimed) g.daily.claimed = {};
-    /* daily reset by local date */
+    /* daily reset at 04:20 Asia/Taipei (guildToday) */
     var today = guildToday();
-    if (g.daily.date !== today){
+    if (g.daily.date > today){
+      /* save written under the old midnight-local rule (or a clock
+         ahead of Taipei): its "today" is still inside the current
+         04:20 day — relabel, don't wipe progress mid-day */
+      g.daily.date = today;
+    } else if (g.daily.date !== today){
       g.daily = { date:today, prog:{}, claimed:{} };
       g.talked = {}; g.gifted = {};
     }
@@ -7883,6 +7895,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           '<button type="button" class="gearBtn coreBtn" data-core-up="' + n.id + '"' +
             (canPay ? '' : ' disabled') + '>升級 Lv.' + (lv+1) + '</button>';
         return '<div class="coreCard' + (unlocked?' unlocked':' locked') + (maxed?' maxed':'') +
+          (unlocked && !maxed && canPay && !meta.cheat ? ' redDot' : '') +
           '" style="--cc:' + n.color + '">' +
           '<div class="coreTop"><div class="coreIcon"><img class="coreImg" src="' +
           (window.__CORE[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
@@ -7896,10 +7909,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return '<div class="equipSection"><h3>' + gname + '</h3><div class="coreGrid">' + cards + '</div></div>';
     }).join('');
     paintSkillIcons($('coreOverlay'));
+    if (typeof refreshDots === 'function') refreshDots();
   }
   function openCore(from){
     coreReturnTo = from;
     coreRefundArm = false;
+    if (typeof dotMarkAfford === 'function') dotMarkAfford('core');
     showOverlay('coreOverlay');
     $('coreOverlay').scrollTop = 0;
     deferAfterPaint(function(){
@@ -8036,6 +8051,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!meta.blackMarket || typeof meta.blackMarket !== 'object')
       meta.blackMarket = { date:'', items:[], refreshCount:0 };
     var bm = meta.blackMarket, today = guildToday();
+    if (bm.date > today) bm.date = today; /* pre-04:20-rule save: keep the shelf */
     bm.refreshCount = Math.max(0, Math.floor(bm.refreshCount) || 0);
     var valid = Array.isArray(bm.items) && bm.items.length === 6 &&
       bm.items.every(function(it){
@@ -8198,7 +8214,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     refreshBtn.disabled = bmRolling || slotSpinning || meta.parts < cost;
     var soldCount = bm.items.filter(function(it){ return it.sold; }).length;
     var reservedItem = bm.items.filter(function(it){ return it.reserved; })[0];
-    $('bmDaily').textContent = '今日貨架 · 明日自動刷新' +
+    $('bmDaily').textContent = '今日貨架 · 凌晨 4:20 自動刷新' +
       (bm.refreshCount ? ' · 已手動刷新 ' + bm.refreshCount + ' 次' : '') +
       (soldCount ? ' · 已售出 ' + soldCount + ' 件' : '') +
       (reservedItem ? ' · 已預留「' + reservedItem.gear.name + '」（刷新保留）' : '') +
@@ -8247,9 +8263,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }).join('');
     paintGearIcons(grid);
     updateSlotUI();
+    if (typeof refreshDots === 'function') refreshDots();
   }
   function openBlackMarket(from){
     bmReturnTo = from;
+    if (typeof dotMarkAfford === 'function') dotMarkAfford('bm');
     showOverlay('blackMarketOverlay');
     $('blackMarketOverlay').scrollTop = 0;
     deferAfterPaint(function(){
@@ -9945,7 +9963,9 @@ return ok;
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
     { id:'edgeSamurai', name:'月球武士', cond:'遞迴塔攻下第 10 樓',
-      prog:function(){ return [towerBestFloor(), 10]; } }
+      prog:function(){ return [towerBestFloor(), 10]; } },
+    { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
+      prog:function(){ return [meta.stats.catMet || 0, 1]; } }
   ];
   function maxSlotEnh(){
     var m = 1;
@@ -10176,7 +10196,8 @@ return ok;
       { name:'被放生的人', cond:'被急救小隊拒絕救援 5 次', reward:'稱號「被放生的人」',
         prog:[st.rescueDenied || 0, 5] },
       { name:'與你的相遇', desc:'整座城把你推向暴走，只有牠往回拉。第七次，牠還是認得你。',
-        cond:'與巴玖相遇（摸到牠）累積 7 次', reward:'稱號「與你的相遇」',
+        cond:'與巴玖相遇（摸到牠）累積 7 次',
+        reward:'頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（7 次）',
         prog:[st.catMet || 0, 7] },
       { name:'首次通關', cond:'通關任意關卡 1 次', reward:'背景「深網格」',
         prog:[st.clears || 0, 1] },
@@ -10433,6 +10454,220 @@ return ok;
     if (noBtn) noBtn.addEventListener('click', resetLabels, { once:true });
     if (yesBtn) yesBtn.addEventListener('click', resetLabels, { once:true });
   }
+  /* ===== red-dot system (v0.2.93) =====
+     One quiet dot per entrance with something waiting; done or seen
+     clears it, nothing re-nags:
+       幫派   daily tasks unfinished, or a member not talked to today
+       裝備   a NEW piece stronger than worn (clears when that piece is
+              opened/equipped), or a slot newly affordable to enhance
+       核心   a node newly affordable (shards + P幣 both cover it)
+       黑市   today's shelf not looked at yet (from the 3rd run on)
+       檔案   new achievement / title / avatar / frame / background,
+              or 巴玖 met again since last look (progress, not just 7/7)
+       造型   new skin unlocked
+       設定   LINE gift unclaimed (feedback / LINE entries keep their
+              own gift dots; the changelog keeps NEW + a dot)
+     Affordable dots are signature-gated: opening the page records the
+     current affordability signature, the dot only returns when MORE
+     becomes affordable — a rich player is not dotted forever.
+     Unlock dots are seen-set based; first init marks everything
+     already owned as seen (no flood on update), except the 巴玖
+     avatar, so players who already met him get pointed at it once.
+     Cheat mode suppresses unlock/affordability dots and never writes
+     seen state. State lives in meta.dots (per persona backup). */
+  var dotPageNew = { profile:{}, skin:{}, cat:false };
+  function dotUnlockedKeys(){
+    var profile = [], skin = [];
+    achievementList().forEach(function(a){
+      if (a.prog[0] >= a.prog[1]) profile.push('ach:' + a.name);
+    });
+    TITLES.forEach(function(t){
+      if (titleUnlocked(t)) profile.push('title:' + t.id);
+    });
+    AVATARS.forEach(function(a){
+      var locked = (a.title && !titleUnlocked(titleById(a.title))) ||
+        (a.prog && !cosmeticUnlocked(a));
+      if (!locked) profile.push('avatar:' + a.id);
+    });
+    AVATAR_FRAMES.forEach(function(f){
+      if (cosmeticUnlocked(f)) profile.push('frame:' + f.id);
+    });
+    AVATAR_BGS.forEach(function(b){
+      if (cosmeticUnlocked(b)) profile.push('bg:' + b.id);
+    });
+    SKINS.forEach(function(def){
+      if (skinUnlocked(def)) skin.push('skin:' + def.id);
+    });
+    return { profile:profile, skin:skin };
+  }
+  function coreAffordSig(){
+    if (meta.cheat) return 0;
+    var afford = 0, levels = 0;
+    CORE_NODES.forEach(function(n){
+      var lv = coreLv(n.id); levels += lv;
+      if (lv >= n.max || meta.streetLevel < n.unlock) return;
+      if (meta.streetLevel < coreGateLv(n, lv + 1)) return;
+      var c = coreCost(n, lv);
+      if (meta.parts >= c.parts && meta.core.shards >= c.shards) afford++;
+    });
+    return afford * 1000 + levels;
+  }
+  function enhAffordSig(){
+    if (meta.cheat) return 0;
+    var afford = 0, levels = 0;
+    SLOTS.forEach(function(slot){
+      var lv = slotEnhLevel(slot.id); levels += lv;
+      if (lv < UPGRADE_MAX && meta.parts >= upgradeCostAt(lv)) afford++;
+    });
+    return afford * 1000 + levels;
+  }
+  function ensureDots(){
+    if (!meta.dots || typeof meta.dots !== 'object' || !meta.dots.init){
+      var seen = {};
+      if (!meta.cheat){
+        var keys = dotUnlockedKeys();
+        keys.profile.concat(keys.skin).forEach(function(k){ seen[k] = 1; });
+        delete seen['avatar:bajiu']; /* new this version: point at it once */
+      }
+      meta.dots = { init:1, seen:seen,
+        catSeen:(meta.stats && meta.stats.catMet) || 0,
+        bmSeen:'', coreSig:coreAffordSig(), enhSig:enhAffordSig() };
+    }
+    if (!meta.dots.seen || typeof meta.dots.seen !== 'object') meta.dots.seen = {};
+    return meta.dots;
+  }
+  function dotNewKeys(){
+    var d = ensureDots(), keys = dotUnlockedKeys();
+    if (meta.cheat) return { profile:[], skin:[] };
+    return {
+      profile:keys.profile.filter(function(k){ return !d.seen[k]; }),
+      skin:keys.skin.filter(function(k){ return !d.seen[k]; })
+    };
+  }
+  function guildDotInfo(){
+    var g = ensureGuild();
+    if (!g.id) return { joined:false, claimable:[], unfinished:[], untalked:[] };
+    return { joined:true,
+      claimable:GUILD_TASKS.filter(function(t){
+        return (g.daily.prog[t.id] || 0) >= t.target && !g.daily.claimed[t.id];
+      }),
+      /* unfinished = not yet claimed, whether progress is done or not:
+         the guild dot stays until today's tasks are all complete */
+      unfinished:GUILD_TASKS.filter(function(t){ return !g.daily.claimed[t.id]; }),
+      untalked:GUILDS[g.id].members.filter(function(m){ return !g.talked[m.id]; })
+    };
+  }
+  function betterNewGear(){
+    return meta.inventory.filter(function(g){
+      if (!g.isNew || meta.equipped[g.slot] === g.id) return false;
+      if (g.setId && g.setId !== selectedClass) return false;
+      var cur = gearById(meta.equipped[g.slot]);
+      return !cur || baseGearScore(g) > baseGearScore(cur);
+    });
+  }
+  function dotState(){
+    var d = ensureDots(), fresh = dotNewKeys(), gi = guildDotInfo();
+    return {
+      guild:gi.joined && (gi.unfinished.length > 0 || gi.untalked.length > 0),
+      gear:betterNewGear().length > 0 ||
+        (!meta.cheat && enhAffordSig() > d.enhSig),
+      core:!meta.cheat && coreAffordSig() > d.coreSig,
+      blackmarket:(meta.runs || 0) >= 3 && d.bmSeen !== guildToday(),
+      profile:fresh.profile.length > 0 ||
+        ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0),
+      skin:fresh.skin.length > 0,
+      settings:!meta.socialGiftClaimed
+    };
+  }
+  function setDot(el, on){
+    if (el) el.classList.toggle('redDot', !!on);
+  }
+  function refreshDots(){
+    if (typeof meta === 'undefined' || !meta || !meta.inventory) return;
+    var st;
+    try { st = dotState(); } catch (e) { return; }
+    var nodeMap = { gear:st.gear, core:st.core, guild:st.guild,
+      blackmarket:st.blackmarket, skin:st.skin, settings:st.settings };
+    document.querySelectorAll('.menuNode[data-node]').forEach(function(b){
+      setDot(b, nodeMap[b.getAttribute('data-node')]);
+    });
+    document.querySelectorAll('[data-quick]').forEach(function(b){
+      var q = b.getAttribute('data-quick');
+      setDot(b, q === 'equip' ? st.gear : q === 'core' ? st.core :
+        q === 'guild' ? st.guild : false);
+    });
+    document.querySelectorAll('.sysNavBtn[data-sysnav]').forEach(function(b){
+      var k = b.getAttribute('data-sysnav');
+      setDot(b, k === 'equip' ? st.gear : k === 'core' ? st.core :
+        k === 'guild' ? st.guild : k === 'blackmarket' ? st.blackmarket : false);
+    });
+    setDot($('profileEditBtn'), st.profile);
+    setDot($('coreBtn'), st.core);
+    setDot($('equipBtnOver'), st.gear);
+    setDot($('coreBtnOver'), st.core);
+    setDot($('guildBtnOver'), st.guild);
+    setDot($('bmBtnOver'), st.blackmarket);
+    var gh = document.querySelector('#guildHome [data-gact="open"]');
+    setDot(gh, st.guild);
+    var cl = $('changelogBtn');
+    if (cl) setDot(cl, cl.classList.contains('hasNew'));
+  }
+  /* entering a page: snapshot what was new (for in-page card dots),
+     then mark seen so the entrance dot clears */
+  function dotEnterPage(page){
+    var d = ensureDots();
+    if (meta.cheat) return;
+    var fresh = dotNewKeys();
+    if (page === 'profile'){
+      dotPageNew.profile = {};
+      fresh.profile.forEach(function(k){
+        dotPageNew.profile[k] = 1; d.seen[k] = 1;
+      });
+      dotPageNew.cat =
+        ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0);
+      d.catSeen = (meta.stats && meta.stats.catMet) || 0;
+      saveMeta();
+    } else if (page === 'skin'){
+      dotPageNew.skin = {};
+      fresh.skin.forEach(function(k){
+        dotPageNew.skin[k] = 1; d.seen[k] = 1;
+      });
+      saveMeta();
+    }
+    refreshDots();
+  }
+  function dotMarkAfford(kind){
+    if (meta.cheat) return;
+    var d = ensureDots();
+    if (kind === 'core') d.coreSig = coreAffordSig();
+    else if (kind === 'enh') d.enhSig = enhAffordSig();
+    else if (kind === 'bm') d.bmSeen = guildToday();
+    saveMeta();
+    refreshDots();
+  }
+  /* 04:20 rollover while the page stays open: reset dailies, restock,
+     refresh dots, and say so once */
+  var dotDayKey = null;
+  setInterval(function(){
+    if (typeof meta === 'undefined' || !meta || !meta.inventory) return;
+    var today = guildToday();
+    if (dotDayKey === null){ dotDayKey = today; return; }
+    if (today !== dotDayKey){
+      dotDayKey = today;
+      ensureGuild(); /* tasks / talks / gifts reset inside */
+      if (meta.blackMarket) ensureBlackMarket();
+      saveMeta();
+      if ($('guildOverlay') && $('guildOverlay').classList.contains('open'))
+        renderGuild('凌晨 4:20 — 每日任務與對話已重置。');
+      if ($('blackMarketOverlay') &&
+          $('blackMarketOverlay').classList.contains('open'))
+        renderBlackMarket('凌晨 4:20 — 妮彩換了新貨。');
+      if (typeof updateStreetUI === 'function') updateStreetUI();
+      if (typeof showToast === 'function')
+        showToast('凌晨 4:20 — 每日任務與對話已重置，黑市換了新貨');
+    }
+    refreshDots();
+  }, 30000);
   function titleById(id){
     for (var i = 0; i < TITLES.length; i++) if (TITLES[i].id === id) return TITLES[i];
     return null;
@@ -10520,7 +10755,10 @@ return ok;
        the black backdrop + HUD rings removed, so the moon
        background shows around the character instead of an
        opaque black square */
-    edgeSamurai:window.__A[37]
+    edgeSamurai:window.__A[37],
+    /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
+       bell, clean cutout — meet him once (摸到牠) to unlock */
+    bajiu:window.__A[65]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -10674,7 +10912,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a' };
+    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', bajiu:'#ffb02e' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -11164,9 +11402,11 @@ return ok;
         c.drawImage(efr, esx, 0, eside, eside, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'medic'){
-      if (cutoutImgs.medic){
-        c.drawImage(cutoutImgs.medic, m, m, iw, iw);
+    } else if (id === 'medic' || id === 'bajiu'){
+      /* square cutout drawn whole in the inset; the chosen
+         background shows around it (巴玖的銅鈴在畫面正下方) */
+      if (cutoutImgs[id]){
+        c.drawImage(cutoutImgs[id], m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'nicai'){
@@ -11303,6 +11543,7 @@ return ok;
       renderProfilePanel();
     });
     if (!$('profilePanel').hidden) renderProfilePanel();
+    if (typeof refreshDots === 'function') refreshDots();
   }
   function renderProfilePanel(){
     var panel = $('profilePanel'); if (!panel) return;
@@ -11318,7 +11559,9 @@ return ok;
         ? '解鎖稱號「' + titleById(a.title).name + '」後可用'
         : '成就解鎖：' + a.cond;
       return '<button type="button" class="avatarBtn' + (pf.avatar === a.id ? ' on' : '') +
-        (locked ? ' locked' : '') + '" data-avatar="' + a.id + '"' + (locked ? ' disabled' : '') +
+        (locked ? ' locked' : '') +
+        (dotPageNew.profile['avatar:' + a.id] ? ' redDot' : '') +
+        '" data-avatar="' + a.id + '"' + (locked ? ' disabled' : '') +
         ' title="' + (locked ? lockWhy : a.name) + '">' +
         /* 月球武士 tile showcases its own moon set; every other
            tile wears the saved combo (v0.2.85) */
@@ -11338,8 +11581,11 @@ return ok;
       return list.map(function(it){
         var locked = !cosmeticUnlocked(it);
         var pr = it.prog ? it.prog() : null;
+        var dotKey = (attr === 'data-pframe-pick' ? 'frame:' : 'bg:') + it.id;
         return '<button type="button" class="avatarBtn' + (curId === it.id ? ' on' : '') +
-          (locked ? ' locked' : '') + '" ' + attr + '="' + it.id + '"' +
+          (locked ? ' locked' : '') +
+          (dotPageNew.profile[dotKey] ? ' redDot' : '') +
+          '" ' + attr + '="' + it.id + '"' +
           (locked ? ' disabled' : '') +
           ' title="' + (locked ? '成就解鎖：' + it.cond : it.name) + '">' +
           '<canvas data-pavatar="' + pf.avatar + '" data-pdress="pick"' +
@@ -11365,7 +11611,8 @@ return ok;
       var pct = unlocked ? 100 : Math.min(100, Math.round(pr[0] / pr[1] * 100));
       var shown = meta.cheat ? pr[1] : Math.min(pr[0], pr[1]);
       return '<div class="titleCard' + (unlocked ? ' unlocked' : ' locked') +
-        (equipped ? ' equipped' : '') + '">' +
+        (equipped ? ' equipped' : '') +
+        (dotPageNew.profile['title:' + t.id] ? ' redDot' : '') + '">' +
         '<div class="tName">' + (unlocked ? '★ ' : '🔒 ') + t.name +
         (equipped ? ' · 裝備中' : '') + '</div>' +
         '<div class="tCond">' + t.cond + '</div>' +
@@ -11395,7 +11642,9 @@ return ok;
       return a._i - b._i;
     }).map(function(a){
       return '<div class="titleCard achCard' + (a.id === 'dragon' ? ' dragonCard' : '') +
-        (a._done ? ' unlocked' : ' locked') + '">' +
+        (a._done ? ' unlocked' : ' locked') +
+        (dotPageNew.profile['ach:' + a.name] ||
+          (a.name === '與你的相遇' && dotPageNew.cat) ? ' redDot' : '') + '">' +
         '<div class="tName">' + (a._done ? '★ ' : '🔒 ') + a.name +
         (a._done ? ' · 已達成' : '') +
 '</div>' +
@@ -11646,6 +11895,10 @@ return ok;
   function slotTileHTML(slot, inDoll){
     var g = gearById(meta.equipped[slot.id]);
     var flash = pendingSlotFlash === slot.id ? ' flash' : '';
+    /* enhance-affordable dot, equip page only (v0.2.93) */
+    var enhLvNow = slotEnhLevel(slot.id);
+    var enhDot = inDoll && !meta.cheat && enhLvNow < UPGRADE_MAX &&
+      meta.parts >= upgradeCostAt(enhLvNow) ? ' redDot' : '';
     var area = g ? ' style="--rc:' + RARITIES[g.rarity].color + '"' : '';
     var openAttr = inDoll
       ? ' data-slot-filter="' + slot.id + '" role="button" tabindex="0" title="點此只看背包的' + slot.name + '"'
@@ -11661,7 +11914,7 @@ return ok;
         '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
         '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="72" height="72" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
-      var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash;
+      var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash + enhDot;
       return inDoll
         ? '<div class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</div>'
         : '<button type="button" class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</button>';
@@ -11674,7 +11927,7 @@ return ok;
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
       (inDoll ? '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>' : '');
     return inDoll
-      ? '<div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</div>'
+      ? '<div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>'
       : '<button type="button" class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</button>';
   }
   function dollCenterHTML(compact){
@@ -12024,7 +12277,10 @@ return ok;
         Math.min(pr[0], pr[1]) + ' / ' + pr[1] + '）';
     } else cond = on ? '目前穿著中' : '已解鎖 · 點選換上';
     return '<button type="button" class="skinPick' + (on ? ' on' : '') +
-      (locked ? ' locked' : '') + '" data-skin-cls="' + clsId +
+      (locked ? ' locked' : '') +
+      (def && !locked && dotNewKeys().skin.indexOf('skin:' + def.id) >= 0
+        ? ' redDot' : '') +
+      '" data-skin-cls="' + clsId +
       '" data-skin-pick="' + id + '"' + (locked ? ' disabled' : '') +
       ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
       '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
@@ -12073,7 +12329,8 @@ return ok;
     var locked = def ? !skinUnlocked(def) : false;
     var pr = def && def.prog ? def.prog() : null;
     var pct = pr ? Math.min(100, Math.round(pr[0] / pr[1] * 100)) : 100;
-    return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + '">' +
+    return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') +
+      (def && dotPageNew.skin['skin:' + def.id] ? ' redDot' : '') + '">' +
       '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
       '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
       '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
@@ -12324,6 +12581,7 @@ return ok;
     renderLoadout();
     paintSkillIcons($('startOverlay'));
     paintSkillIcons($('equipOverlay'));
+    if (typeof refreshDots === 'function') refreshDots();
   }
   function statsChipsHTML(g){
     var st = effectiveStats(g);
@@ -12767,6 +13025,7 @@ return ok;
     renderInvDetail();
     renderCodex();
     paintGearIcons($('equipOverlay'));
+    if (typeof refreshDots === 'function') refreshDots();
   }
   /* ---------- guild UI: badges, avatars, page rendering, actions ---------- */
   /* gang badge canvases paint the same emblem files as the gang
@@ -12886,10 +13145,14 @@ return ok;
       var doneTasks = GUILD_TASKS.filter(function(t){
         return (g.daily.prog[t.id]||0) >= t.target && !g.daily.claimed[t.id];
       }).length;
+      var untalked = guild.members.filter(function(m){ return !g.talked[m.id]; }).length;
       el.innerHTML = '<img class="ghBadge" src="' + guild.emblem + '" alt="' + guild.name + '圖案" decoding="async">' +
         '<div class="ghMain"><div class="ghTitle">' + guild.name + ' · 幫派 Lv.' + p.level + '</div>' +
         '<div class="ghMeta">貢獻 <b>' + Math.floor(p.xp) + ' / ' + need + '</b> · ' + guild.bonusText(p.level) +
-        (doneTasks ? ' · <b>有 ' + doneTasks + ' 個每日任務可領獎</b>' : ' · 每日任務進行中') +
+        (doneTasks ? ' · <b>有 ' + doneTasks + ' 個每日任務可領獎</b>'
+          : (GUILD_TASKS.some(function(t){ return !g.daily.claimed[t.id]; })
+            ? ' · <b>每日任務未完成</b>' : ' · 每日任務全完成')) +
+        (untalked ? ' · <b>' + untalked + ' 位成員還沒聊</b>' : '') +
         (g.pendingBoost ? ' · <b>下一局增益：' + BOOST_NAMES[g.pendingBoost] + '</b>' : '') + '</div></div>' +
         '<span class="tokenChip">代幣 ' + g.tokens + '</span>' +
         '<button class="ghostBtn" type="button" data-gact="open">◆ 幫派</button>';
@@ -12933,14 +13196,31 @@ return ok;
         '</div><div><button type="button" class="gearBtn danger" data-gact="leave">' +
         (guildLeaveArmed ? '確定退出？再按一次' : '退出幫派') + '</button>' +
         '<div class="guildNote">退出後 30 秒冷卻<br>等級與好感保留</div></div></div>';
+      /* one-tap: finish every remaining daily task / talk to everyone
+         left. Rewards land directly, nothing stays pending (v0.2.93). */
+      var gi = guildDotInfo();
+      html += '<div class="guildOneTap">' +
+        '<button type="button" class="gearBtn' + (gi.unfinished.length ? ' redDot' : '') +
+        '" data-gact="claimAll"' + (gi.unfinished.length ? '' : ' disabled') + '>' +
+        (gi.unfinished.length
+          ? '一鍵完成任務 · 還剩 ' + gi.unfinished.length + ' 個'
+          : '一鍵完成任務 · 今日全完成') + '</button>' +
+        '<button type="button" class="gearBtn' + (gi.untalked.length ? ' redDot' : '') +
+        '" data-gact="talkAll"' + (gi.untalked.length ? '' : ' disabled') + '>' +
+        (gi.untalked.length
+          ? '一鍵對話 · 還沒聊 ' + gi.untalked.length + ' 人'
+          : '一鍵對話 · 今日都聊過了') + '</button></div>';
       /* daily tasks */
-      html += '<div class="equipSection"><h3>每日任務 · ' + g.daily.date + '（凌晨重置，結算自動累積）</h3><div class="taskList">' +
+      html += '<div class="equipSection"><h3>每日任務 · ' + g.daily.date +
+        '（凌晨 4:20 重置，結算自動累積）' +
+        (gi.unfinished.length ? '<span class="dotMark" aria-hidden="true"></span>' : '') +
+        '</h3><div class="taskList">' +
         GUILD_TASKS.map(function(t){
           var prog = Math.floor(g.daily.prog[t.id] || 0), done = prog >= t.target, claimed = !!g.daily.claimed[t.id];
           var reward = '代幣 +' + t.reward.tokens +
             (t.reward.parts ? ' · P幣 +' + t.reward.parts : '') +
             (t.reward.gear ? ' · ' + RARITIES[t.reward.gear].name + '裝備 ×1' : '');
-          return '<div class="taskRow' + (claimed ? ' claimed' : (done ? ' done' : '')) + '">' +
+          return '<div class="taskRow' + (claimed ? ' claimed' : (done ? ' done redDot' : ' redDot')) + '">' +
             '<canvas class="tIcon" data-icon="' + t.icon + '" width="44" height="44" aria-hidden="true"></canvas>' +
             '<div class="tMain"><div class="tName">' + t.name + (claimed ? ' · 已領取' : (done ? ' · 可領獎' : '')) + '</div>' +
             '<div class="tDesc">' + t.desc + ' ' + t.target + t.unit + '</div>' +
@@ -12951,12 +13231,14 @@ return ok;
             (done && !claimed ? '' : ' disabled') + '>' + (claimed ? '已領取' : '領取獎勵') + '</button></div>';
         }).join('') + '</div></div>';
       /* members */
-      html += '<div class="equipSection"><h3>成員 · 好感度（對話 +2/日 · 送禮 ' + cheatFree(15) + ' P幣 +8/日 · 里程碑 30/60/100 有獎勵）</h3><div class="memberGrid">' +
+      html += '<div class="equipSection"><h3>成員 · 好感度（對話 +2/日 · 送禮 ' + cheatFree(15) + ' P幣 +8/日 · 里程碑 30/60/100 有獎勵）' +
+        (gi.untalked.length ? '<span class="dotMark" aria-hidden="true"></span>' : '') +
+        '</h3><div class="memberGrid">' +
         guild.members.map(function(m){
           var aff = clamp(Math.floor(g.affinity[m.id] || 0), 0, 100);
           var talked = !!g.talked[m.id], gifted = !!g.gifted[m.id];
           var tier = aff >= 100 ? '生死之交' : aff >= 60 ? '信賴' : aff >= 30 ? '熟識' : aff > 0 ? '點頭之交' : '陌生';
-          return '<div class="memberCard" style="--gc:' + guild.color + '"><div class="memberTop">' +
+          return '<div class="memberCard' + (talked ? '' : ' redDot') + '" style="--gc:' + guild.color + '"><div class="memberTop">' +
             '<canvas class="memberAvatar" data-avatar="' + m.id + '" width="128" height="128" aria-hidden="true"></canvas>' +
             '<div><div class="mName">' + m.name + '</div><div class="mRole">' + m.role + '</div>' +
             '<div class="mBio">' + m.bio + '</div></div></div>' +
@@ -12994,6 +13276,7 @@ return ok;
     paintGuildArt(body);
     paintSkillIcons(body);
     renderGuildHome();
+    if (typeof refreshDots === 'function') refreshDots();
   }
   function guildMemberById(id){
     var found = null;
@@ -13038,17 +13321,50 @@ return ok;
       renderGuild('已退出「' + leftName + '」。冷卻 30 秒，之後可加入其他幫派；舊幫派等級與成員好感都保留。');
       return;
     }
-    if (act === 'claim'){
-      var task = GUILD_TASKS.filter(function(t){ return t.id === id; })[0];
-      if (!task || g.daily.claimed[id] || (g.daily.prog[id]||0) < task.target) return;
-      g.daily.claimed[id] = true;
-      g.tokens += task.reward.tokens;
-      var extra = '';
-      if (task.reward.parts){ meta.parts += task.reward.parts; extra += '、P幣 +' + task.reward.parts; }
-      if (task.reward.gear){ var drop = addGearDrop(task.reward.gear);
-        extra += '、獲得「' + drop.gear.name + '」（' + RARITIES[drop.gear.rarity].name + '，已進背包）'; }
+    if (act === 'claim' || act === 'claimAll'){
+      var claimOne = function(task){
+        g.daily.claimed[task.id] = true;
+        g.tokens += task.reward.tokens;
+        var extra = '';
+        if (task.reward.parts){ meta.parts += task.reward.parts; extra += '、P幣 +' + task.reward.parts; }
+        if (task.reward.gear){ var drop = addGearDrop(task.reward.gear);
+          extra += '、獲得「' + drop.gear.name + '」（' + RARITIES[drop.gear.rarity].name + '，已進背包）'; }
+        return '代幣 +' + task.reward.tokens + extra;
+      };
+      if (act === 'claim'){
+        var task = GUILD_TASKS.filter(function(t){ return t.id === id; })[0];
+        if (!task || g.daily.claimed[id] || (g.daily.prog[id]||0) < task.target) return;
+        var got = claimOne(task);
+        saveMeta(); sfx('levelup'); updateStreetUI();
+        renderGuild('任務「' + task.name + '」完成：' + got + '。目前代幣 ' + g.tokens + '。');
+        return;
+      }
+      var ready = guildDotInfo().unfinished;
+      if (!ready.length) return;
+      var lines = ready.map(function(t){
+        g.daily.prog[t.id] = Math.max(g.daily.prog[t.id] || 0, t.target);
+        return '「' + t.name + '」' + claimOne(t);
+      });
       saveMeta(); sfx('levelup'); updateStreetUI();
-      renderGuild('任務「' + task.name + '」完成：代幣 +' + task.reward.tokens + extra + '。目前代幣 ' + g.tokens + '。');
+      renderGuild('一鍵完成任務 ' + ready.length + ' 個：' + lines.join('；') +
+        '。獎勵已直接入帳，目前代幣 ' + g.tokens + '。');
+      return;
+    }
+    if (act === 'talkAll'){
+      if (!g.id) return;
+      var left = guildDotInfo().untalked;
+      if (!left.length) return;
+      var names = [], bonusAll = '';
+      left.forEach(function(member){
+        g.talked[member.id] = true;
+        var aff = clamp(Math.floor(g.affinity[member.id] || 0), 0, 100);
+        var idx = Math.min(member.lines.length - 1, Math.floor(aff / 34));
+        guildLines[member.id] = member.lines[idx];
+        bonusAll += addAffinity(member, 2);
+        names.push(member.name);
+      });
+      saveMeta(); sfx('gem'); updateStreetUI();
+      renderGuild('一鍵對話完成：跟' + names.join('、') + '都聊過了，每人好感 +2。' + bonusAll);
       return;
     }
     if (act === 'talk' || act === 'gift'){
@@ -19642,7 +19958,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTEiLCAidmVyc2lvbiI6ICIwLjIuOTEifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTMiLCAidmVyc2lvbiI6ICIwLjIuOTMifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -23804,6 +24120,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     ['startOverlay','equipOverlay','guildOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
     });
+    if (typeof refreshDots === 'function') refreshDots();
     if (guildCdTimer){ clearInterval(guildCdTimer); guildCdTimer=null; }
     if (id==='guildOverlay' && cooldownLeft()>0){
       guildCdTimer=setInterval(function(){
@@ -23944,6 +24261,7 @@ refreshTutorialUI();
   function openEquip(from){
     equipReturnTo=from;
     bulkArm = null; invSelectedId = null; invDetailMsg = '';
+    if (typeof dotMarkAfford === 'function') dotMarkAfford('enh');
     showOverlay('equipOverlay');
     $('equipOverlay').scrollTop = 0;
     deferAfterPaint(function(){
@@ -25193,6 +25511,23 @@ Object.assign(I18N, {
     "封測人數到達！謝謝每一位進城的倖存者——達標獎勵開放：刀客限定造型「月球武士」。遞迴塔攻下第 10 樓取得。致敬一位討厭喝氣泡飲料的傳奇——迪歐高。已經攻下第 10 樓的玩家直接擁有，不用重打。":"The closed beta headcount goal has been reached! Thanks to every survivor who entered the city — milestone reward unlocked: the Street Samurai-exclusive skin “Moon Samurai”. Clear Floor 10 of the Recursion Tower to claim it. In homage to a legend who hates fizzy drinks — Diogo. Players who already cleared Floor 10 own it right away — no need to fight again.",
     "造型頁上線：主選單新增「造型」頁，一眼看懂全部造型，未解鎖顯示條件與進度，解鎖後一鍵換上／換回；選角頁、裝備頁與檔案頁也能切換。之後的新造型都會出現在造型頁。遞迴塔第 5 樓獎勵頭貼邊框「遞迴框」，第 10 樓另外解鎖同名頭貼「月球武士」。":"Skins page is live: a new “Skins” page on the main menu shows every skin at a glance — locked ones list their conditions and your progress, unlocked ones equip or unequip in one tap; you can also switch on the class, loadout and profile pages. Future skins will all appear on the Skins page. Recursion Tower Floor 5 rewards the “Recursion Frame” avatar border, and Floor 10 also unlocks the matching “Moon Samurai” avatar."
   });
+  Object.assign(I18N, {
+    "一鍵完成任務 · 還剩":"Finish All Quests · Left",
+    "一鍵完成任務 · 今日全完成":"Finish All Quests · All Done Today",
+    "一鍵對話 · 還沒聊":"Talk to All · Not Yet Chatted",
+    "一鍵對話 · 今日都聊過了":"Talk to All · Done for Today",
+    "凌晨 4:20 重置，結算自動累積":"resets 04:20 Taipei time, progress adds up at settlement",
+    "今日貨架 · 凌晨 4:20 自動刷新":"Today's Stock · Restocks 04:20 Taipei Time",
+    "位成員還沒聊":"members not chatted with yet",
+    "巴玖":"Bajiu",
+    "與巴玖相遇（摸到牠）1 次":"Meet Bajiu (pet him) once",
+    "頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（7 次）":"Avatar “Bajiu” (meet once) · Title “Meeting You” (7 times)",
+    "紅點提醒與每日 4:20 重置":"Red Dots & the 04:20 Daily Reset",
+    "紅點提醒上線：有事情等你處理的入口右上角會出現紅點，處理完或看完就消失，不會一直吵。幫派每日任務未完成、或有成員今天還沒聊，幫派入口亮紅點；打到比身上更強的新裝備，裝備入口亮紅點（點開那件或換上就消失）；核心碎片與 P幣夠升新節點、或部位強化夠錢再升一級，核心／裝備入口亮紅點；黑市每天換新貨、還沒去看，黑市入口亮紅點；新成就、新稱號、新頭貼／邊框／背景解鎖，檔案入口亮紅點，進去後新解鎖的那張卡片也標著紅點；新造型解鎖亮在造型入口；巴玖每多相遇一次，檔案入口也會提醒你去看「與你的相遇」進度。公告未讀、回饋與社群獎勵未領，照舊有提醒。":"Red-dot reminders are live: any entrance with something waiting gets a red dot at its top-right corner, and it clears once you handle or view it — no nagging. Gang: daily quests unfinished, or a member not yet chatted with today. Gear: a new piece stronger than what you wear (open or equip it to clear). Core/Gear: enough shards and P-Coin for a new node, or enough to enhance a slot again. Black Market: fresh daily stock you have not looked at. Profile: a new achievement, title, avatar, frame or background — the newly unlocked card is dotted inside too. Skins: a new skin unlocked. Each new meeting with Bajiu also dots the Profile entrance so you can check your “Meeting You” progress. Unread patch notes and unclaimed feedback/community rewards keep their reminders.",
+    "幫派新增一鍵按鈕：「一鍵完成任務」一次完成今天所有每日任務，「一鍵對話」一次跟今天還沒聊的成員全部聊完。獎勵與好感直接入帳，不用逐個點、不用待領；做完紅點立刻消失。":"New one-tap gang buttons: “Finish All Quests” completes every daily quest for today at once, “Talk to All” chats with every member you have not talked to today. Rewards and affinity land directly — no tapping one by one, nothing left pending — and the red dot clears the moment you are done.",
+    "每日重置改為凌晨 4:20（臺北時間）：每日任務、成員對話與送禮、黑市貨架都在凌晨 4:20 一起重置，頁面開著跨過 4:20 也會即時重置並提示。這座城的時間，停在 4:20。":"The daily reset moves to 04:20 Taipei time: daily quests, member talks and gifts, and black-market stock all reset together at 04:20, and if the page stays open across 04:20 it resets live with a notice. This city's time stops at 4:20.",
+    "新增頭貼「巴玖」：精緻虎斑貓臉、電子項圈掛著銅鈴、去背乾淨，跟月球系列同等質感。與巴玖相遇（摸到牠）1 次就解鎖，檔案頁可選；已經遇過巴玖的玩家直接擁有，檔案入口會有紅點帶你去看。":"New “Bajiu” avatar: a refined tabby face, electronic collar with a brass bell, cleanly cut out at the same quality as the Moon set. Meet Bajiu (pet him) once to unlock it on the Profile page; players who already met him own it right away, with a red dot on the Profile entrance to show the way."
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
@@ -25429,7 +25764,11 @@ Object.assign(I18N, {
     if (name === 'char') deferAfterPaint(function(){
       if (menuPage === 'char') drawPortraits();
     });
-    if (name === 'skin') renderSkinPage();
+    if (name === 'skin'){
+      if (typeof dotEnterPage === 'function') dotEnterPage('skin');
+      renderSkinPage();
+    }
+    if (name === 'home' && typeof refreshDots === 'function') refreshDots();
     if (name === 'profile') deferAfterPaint(function(){
       if (menuPage === 'profile') updateStreetUI();
     });
@@ -25437,6 +25776,7 @@ Object.assign(I18N, {
       window.__tcsSyncSlotPanel();
     if (typeof sysHintPage === 'function') sysHintPage(name);
     if (name === 'profile'){
+      if (typeof dotEnterPage === 'function') dotEnterPage('profile');
       renderProfilePanel();
       /* re-assert top after the rebuild: entering the archive page
          always starts on the preview card / avatar picks */
@@ -25621,6 +25961,7 @@ SYS_NAV.forEach(function(nd){
 var b = document.createElement('button');
 b.type = 'button';
 b.className = 'sysNavBtn' + (nd.key === cur.key ? ' on' : '');
+b.setAttribute('data-sysnav', nd.key);
 b.textContent = nd.label;
 if (nd.key === cur.key) b.setAttribute('aria-current', 'page');
 else b.addEventListener('click', function(){ switchSys(nd.key, cur.overlay); });
