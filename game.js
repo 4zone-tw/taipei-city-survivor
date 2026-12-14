@@ -8558,13 +8558,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      unfinished spin must never eat the bet. */
   function slotVoidRefund(){
     if (!slotSpinning || !slotRun) return;
+    var bet = slotRun.bet;
     clearInterval(slotRun.spinTimer);
     clearInterval(slotRun.bulbTimer);
     slotClearAuto(slotRun);
-    meta.parts += cheatFree(slotRun.bet);
+    meta.parts += cheatFree(bet);
     slotSpinning = false;
     slotRun = null;
     saveMeta();
+    /* sync the cabinet + market so returning never finds spinning
+       reels or buy/reserve/restock/dice still blocked */
+    var machine = $('slotMachine');
+    if (machine) machine.classList.remove('suspense', 'jackpot', 'thunk');
+    slotPaintBulbs(null);
+    slotPaintReels(['stopped', 'stopped', 'stopped']);
+    renderBlackMarket('');
+    var result = $('slotResult');
+    if (result) result.innerHTML =
+      '<span class="lose">轉動中止，押注已退回（P幣 +' + bet + '）。</span>';
   }
   window.addEventListener('pagehide', slotVoidRefund);
 
@@ -15857,7 +15868,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjciLCAidmVyc2lvbiI6ICIwLjIuMjcifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjgiLCAidmVyc2lvbiI6ICIwLjIuMjgifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19690,12 +19701,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   document.addEventListener('gesturestart',function(ev){ ev.preventDefault(); });
   window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); });
   document.addEventListener('visibilitychange',function(){
-    if (document.hidden){ resetJoy(true); saveMeta(); }
+    if (document.hidden){ resetJoy(true); slotVoidRefund(); saveMeta(); }
   });
 
   /* ================= flow / wiring ================= */
   var equipReturnTo='startOverlay', guildReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
+    /* leaving the black market mid-spin (any path) voids + refunds */
+    if (id !== 'blackMarketOverlay') slotVoidRefund();
     if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
     ['startOverlay','equipOverlay','guildOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
@@ -20004,16 +20017,72 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var stats = {};
       Object.keys(g.stats).forEach(function(k){
         var v = Number(g.stats[k]);
-        if (STAT_LABEL[k] && isFinite(v)) stats[k] = Math.max(0, Math.min(999, Math.round(v)));
+        /* decimal stats (lifesteal / killHeal) keep one decimal —
+           rounding them to integers gutted imported pieces */
+        if (STAT_LABEL[k] && isFinite(v))
+          stats[k] = Math.max(0, Math.min(999,
+            STAT_DECIMAL[k] ? Math.round(v*10)/10 : Math.round(v)));
       });
       var out = { id:g.id.replace(/[^A-Za-z0-9_-]/g,'').slice(0,64) || 'gear', slot:g.slot, rarity:g.rarity,
         level:Math.max(1, Math.min(10, Math.floor(g.level) || 1)),
         name:String(g.name || '裝備').replace(/[<>&"']/g,'').slice(0,40), stats:stats };
       out._origId = g.id;
       if (g.slot === 'weapon') out.wtype = WEAPON_TYPES[g.wtype] ? g.wtype : gearWtype(out);
-      if (typeof g.wstyle === 'string') out.wstyle = g.wstyle.slice(0,32);
-      if (typeof g.armType === 'string') out.armType = g.armType.slice(0,32);
+      if (typeof g.wstyle === 'string' && out.wtype &&
+          WEAPON_STYLES[WEAPON_TYPES[out.wtype].cls].some(function(st){
+            return st.id === g.wstyle; }))
+        out.wstyle = g.wstyle;
+      if (typeof g.armType === 'string' && ARM_TYPES[g.armType])
+        out.armType = g.armType;
       if (g.lock) out.lock = true;
+      /* v0.2.28: gear identity rides along — legId / setId / affixes /
+         rolls / q (completeness) used to be dropped here, so an
+         imported save lost every legendary effect, immortal set
+         count and quality roll. Whitelist-validated: ids must exist
+         and match slot+rarity, affix names are re-derived from the
+         stat key (never trusted from the code), numbers are clamped. */
+      if (g.rarity === 'legendary' && typeof g.legId === 'string'){
+        var legDef = legendaryById(g.legId);
+        if (legDef && legDef.slot === g.slot) out.legId = legDef.id;
+      }
+      if (g.rarity === 'immortal' && typeof g.setId === 'string' &&
+          IMMORTAL_SETS[g.setId])
+        out.setId = g.setId;
+      if (typeof g.q === 'number' && isFinite(g.q))
+        out.q = Math.round(clamp(g.q, 0, 1)*100)/100;
+      if (typeof g.tier === 'number' && isFinite(g.tier))
+        out.tier = clamp(Math.floor(g.tier), 1, 5);
+      if (typeof g.t === 'number' && isFinite(g.t) && g.t > 0)
+        out.t = Math.min(Math.floor(g.t), Date.now());
+      function cleanNum(x){
+        var n = Number(x);
+        return isFinite(n) ? Math.max(0, Math.min(999, Math.round(n*10)/10)) : 0;
+      }
+      function cleanPct(x){
+        return (typeof x === 'number' && isFinite(x))
+          ? Math.round(clamp(x, 0, 1)*100)/100 : 0;
+      }
+      if (Array.isArray(g.affixes)){
+        out.affixes = g.affixes.filter(function(a){
+          return a && typeof a === 'object' && STAT_LABEL[a.k];
+        }).slice(0, 8).map(function(a){
+          var def = affixByKey(a.k);
+          return { k:a.k, name:def ? def.name : '',
+            pre:def ? def.pre : (a.pre ? 1 : 0),
+            v:cleanNum(a.v), lo:cleanNum(a.lo), hi:cleanNum(a.hi),
+            pct:cleanPct(a.pct) };
+        });
+      }
+      if (g.rolls && typeof g.rolls === 'object' && !Array.isArray(g.rolls)){
+        var rolls = {};
+        Object.keys(g.rolls).forEach(function(k){
+          var r = g.rolls[k];
+          if (!STAT_LABEL[k] || !r || typeof r !== 'object') return;
+          rolls[k] = { lo:cleanNum(r.lo), hi:cleanNum(r.hi),
+            pct:cleanPct(r.pct) };
+        });
+        out.rolls = rolls;
+      }
       return out;
     });
     var ids = {};
@@ -20320,6 +20389,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     deferAfterPaint(updateStreetUI);
   });
   $('blackMarketCloseBtn').addEventListener('click',function(){
+    slotVoidRefund(); /* leaving mid-spin refunds the stake */
     showOverlay(bmReturnTo);
     deferAfterPaint(updateStreetUI);
   });
@@ -20587,6 +20657,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
   Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
+  /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
+     tower skip, legend road, profile headings, settlement) —
+     substring stitching left Chinese residue and broken sentences */
+  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "起始多帶一項隨機技能": "Start each run with one extra random skill", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：升級選卡每局可刷新 1 次": "Growth core “Reroll” unlocked: reroll level-up cards once per run", "「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限": "“Blackwall Deep Tower” opens: the 101 tower, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "101塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "101 Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：每局技能刷新 2 次": "“Reroll” can reach Lv.2: 2 skill rerolls per run", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：每局技能刷新 3 次": "“Reroll” can max at Lv.3: 3 skill rerolls per run", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "⏫ 跳至第": "⏫ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "⏫ 樓層跳過（先攻下一樓）": "⏫ Floor Skip (clear a floor first)", "⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "⏫ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
+  Object.assign(I18N, {"無明雨": "Mumei Rain", "牆外回聲": "Echo Beyond the Wall", "不退的牆": "The Wall That Won't Retreat", "樓": "", "第": "Floor ", "套裝《": "Set “", "》": "”", "《": "“", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "作者": "by"});
+  Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折": "Five of a Kind 80% off · Four of a Kind 60% off · Full House 45% off · Straight 35% off · Three of a Kind 25% off · Two Pair 15% off · One Pair 10% off · High Card 5% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "◎ 血紅不朽": "◎ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被企業買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand"});
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
