@@ -4562,10 +4562,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      brute (corp security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
-  loadSheet('enemy-punk',   window.__A[7],   0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-katana', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-hacker', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-heavy',  window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-punk',   window.__A[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-katana', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-hacker', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy',  window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* corp security wears the heavy sheet as-is: share the sliced frames
      instead of downloading/decoding/slicing the same file twice */
   SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
@@ -11845,7 +11845,7 @@ return ok;
     if (typeof renderWeaponPick === 'function') renderWeaponPick();
     renderSkinBars();
   }
-  /* 刀客造型切換列: same bar on class select / equip / profile.
+  /* 刀客造型切換列: same bar on class select / profile (not equip).
      Locked state shows the condition + tower progress; unlocked
      toggles 原造型 <-> 月球武士. Pure cosmetic, no stats. */
   function skinPickHTML(clsId, def, pf){
@@ -11894,7 +11894,7 @@ return ok;
     });
   }
   function renderSkinBars(){
-    ['skinBarClass', 'skinBarEquip', 'skinBarProfile'].forEach(function(id){
+    ['skinBarClass', 'skinBarProfile'].forEach(function(id){
       var el = $(id); if (!el) return;
       el.innerHTML = skinBarHTML();
       paintSkillIcons(el);
@@ -18896,7 +18896,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODUiLCAidmVyc2lvbiI6ICIwLjIuODUifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODYiLCAidmVyc2lvbiI6ICIwLjIuODYifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19448,7 +19448,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
     } else {
       /* drone / fallback: faction rim + red hostile outline stamps */
-      c.save(); c.shadowColor = ENEMY_TYPES[e.type].color; c.shadowBlur = 10;
+      c.save(); c.shadowColor = ENEMY_TYPES[e.type].color;
+      c.shadowBlur = (crowd > 38 || perf.level === 0) ? 0 : 10; /* v0.2.86: blur per drone is a swarm frame cost */
       drawHD(c, eImg, bodyX - face * 2, bodyFeetY - 2, scale, face, 0.95,
         ENEMY_TYPES[e.type].color, eFx);
       c.restore();
@@ -24363,6 +24364,10 @@ Object.assign(I18N, {
     "，血厚容錯高（想換職業按「選職業」）":", tanky and forgiving (tap Class to switch)",
     "只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手":"Just move — WASD / arrows, or press and drag; attacks auto-fire at the nearest enemy",
     "▶ 再打一局":"▶ Run It Again",
+    "介面整理與效能優化":"UI Cleanup & Performance",
+    "裝備頁不再出現造型切換：造型到主選單「造型」頁換（選角頁與檔案頁也能換），裝備頁只管裝備，紙娃娃照常穿著你選的造型。":"The loadout page no longer shows skin switching: change skins on the main-menu “Skins” page (class select and profile still work too). The loadout page is just gear now, and the paper doll still wears whichever skin you picked.",
+    "裝備頁介面整理：角色、身上裝備、背包與圖鑑卡片對齊、間距一致，同列等高不亂跳；電腦版系統直達列不再擠進左欄，手機已裝備列不再被造型區塊撐高蓋住背包，開裝備頁也不再捲動亂跳。":"Loadout page cleanup: character, worn gear, backpack and codex cards now align with even spacing and equal row heights. On desktop the system nav strip no longer squeezes into the left column; on phones the worn strip is no longer stretched tall over the backpack, and opening the page no longer scroll-jumps.",
+    "效能優化：敵人圖載入讓封面與主角先行，戰鬥文字繪製減負，無人機光暈在怪多時自動收斂；平衡、掉落與存檔不變。":"Performance pass: enemy art now loads after the cover and heroes, combat text drawing is lighter, and drone glow eases off in crowds. Balance, drops and saves are unchanged.",
     "月球武士頭貼背景修復":"Moon Samurai Avatar Background Fix",
     "選「月球武士」頭貼會自動配上背景「月球夜空」與邊框「月球武士框」，大月亮確實顯示在人物身後；之後在檔案頁改選其他背景或邊框，也會照你選的顯示，不再被專屬套組蓋掉。":"Picking the “Moon Samurai” avatar now pairs it with the “Moonlit Night” background and “Moon Samurai Frame”, with the big moon clearly showing behind the character. If you later pick a different background or frame on the Profile page, your pick is what displays — the dedicated set no longer overrides it.",
     "月球武士去背人物、月球夜空與專屬框改為優先載入，進檔案頁不用等素材排隊，人物身後不再先出現一塊黑底。":"The Moon Samurai cutout, Moonlit Night background and dedicated frame now load first, so opening the Profile page no longer waits on queued art or shows a black square behind the character.",
@@ -24442,10 +24447,12 @@ Object.assign(I18N, {
   /* canvas labels (banners, floating text, shop signs) */
   ['fillText','strokeText'].forEach(function(m){
     var orig = CanvasRenderingContext2D.prototype[m];
-    CanvasRenderingContext2D.prototype[m] = function(text){
-      var args = Array.prototype.slice.call(arguments);
-      if (LANG === 'en' && typeof text === 'string') args[0] = trText(text);
-      return orig.apply(this, args);
+    /* v0.2.86 fast path: combat draws hundreds of labels a frame;
+       in zh (the default) skip the arguments-array copy entirely */
+    CanvasRenderingContext2D.prototype[m] = function(text, x, y, maxWidth){
+      if (LANG === 'en' && typeof text === 'string') text = trText(text);
+      if (maxWidth === undefined) return orig.call(this, text, x, y);
+      return orig.call(this, text, x, y, maxWidth);
     };
   });
   var origMeasure = CanvasRenderingContext2D.prototype.measureText;
