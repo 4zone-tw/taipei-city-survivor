@@ -16058,7 +16058,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzciLCAidmVyc2lvbiI6ICIwLjIuMzcifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzgiLCAidmVyc2lvbiI6ICIwLjIuMzgifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20875,24 +20875,24 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
   Object.assign(I18N, {
-"✎ 試玩回饋 · 領補給":"✎ Feedback · Get Supply",
-"✎ 試玩回饋 · 補給待領":"✎ Feedback · Supply Ready",
+"✎ 試玩回饋 · 點此領補給":"✎ Feedback · Tap to Claim Supply",
+"知道了":"Got It",
 "回饋補給":"Feedback Supply","已入帳":"Credited",
-"謝謝你回來。補給直接給，不用兌換碼——領了就入帳，補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Thanks for coming back. The supply is given directly, no code — claim it and it is yours; the crate always holds one purple Epic piece (random slot), once per persona backup.",
+"點下入口 100 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。":"Tapping the entry credits 100 P-Coin right away, no code, once per persona backup.",
 "領取補給":"Claim Supply","稍後再領":"Later","✓ 已領取":"✓ Claimed",
-"表單開好了 — 填完回來，回饋補給（P幣 +400 · 核心碎片 +20 · 紫裝補給箱）直接領":"Form opened — come back after filling it in to claim your supply (P-Coin +400 · Core Shards +20 · Epic crate)",
+"補給還沒領 — 點「試玩回饋 · 點此領補給」再領一次":"Supply not claimed yet — tap Feedback · Tap to Claim Supply to try again",
 "紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
-"補給留著 — 點「試玩回饋 · 補給待領」隨時領":"Supply kept — tap Feedback · Supply Ready anytime to claim",
+"點此領補給：400 P幣＋20 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）":"Tap to claim supply: 400 P-Coin + 20 Core Shards + epic crate (opens the feedback form too, once per persona backup)",
 "保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
-Object.assign(I18N, {"加入 LINE 群組 · 領 100 P幣":"Join LINE Group · Get 100 P-Coin",
-"加入 LINE 群組 · 100 P幣待領":"Join LINE Group · 100 P-Coin Ready",
+Object.assign(I18N, {"加入 LINE 群組 · 點此領 100 P幣":"Join LINE Group · Tap to Claim 100 P-Coin",
+"100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 100 P幣」再領一次":"100 P-Coin not claimed yet — tap Join LINE Group · Tap to Claim 100 P-Coin to try again",
 "加入 LINE 群組":"Join LINE Group","官方社群":"Official Community",
-"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入，回來領 100 P幣，每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Tap join the first time and come back for 100 P-Coin, once per persona backup.",
+"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 100 P幣（同時開啟群組），每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 100 P-Coin right away (and opens the group), once per persona backup.",
 "社群獎勵":"Community Reward",
-"謝謝你加入官方 LINE 群組。100 P幣直接給，不用兌換碼，每份人格備份限領一次。":"Thanks for joining the official LINE group. 100 P-Coin, given directly, no code, once per persona backup.",
+"稍後再領":"Later",
 "領取 100 P幣":"Claim 100 P-Coin",
-"群組開好了 — 回來領 100 P幣（每份人格備份限領一次）":"Group opened — come back to claim 100 P-Coin (once per persona backup)",
-"100 P幣留著 — 點「加入 LINE 群組 · 100 P幣待領」隨時領":"100 P-Coin kept — tap Join LINE Group · 100 P-Coin Ready anytime to claim",
+"點此領 100 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）":"Tap to claim 100 P-Coin (opens the official LINE group too, once per persona backup)",
+"點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 100 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
@@ -22092,91 +22092,43 @@ showHintToast('這份存檔來自較新的遊戲版本 — 進度已完整保留
 }
 }
 
-/* ===== v0.2.35 feedback gift, given directly =====
-Clicking a feedback entry (home / settlement) opens the form and
-marks this slot pending; returning to the game pops the claim
-panel. No code, no proof-of-fill check — the gift is the thanks.
-Once per save slot: the claimed flag lives in the slot's own meta,
-so switching slots gives that slot its own one claim. */
+/* ===== v0.2.38 direct-claim gifts: no pending state =====
+Clicking a gift entry grants the reward on the spot AND opens the
+external link at the same time (the anchor keeps its default
+behaviour); there is no "come back and tap again" step. The
+credited panel stays up until the player taps 知道了, so returning
+from the form / LINE group always shows the confirmation. Once per
+persona backup: the claimed flag lives in the slot's own meta, so
+switching slots gives that slot its own one claim. A legacy pending
+flag from the old flow counts as unclaimed and is cleared on grant. */
 var FEEDBACK_GIFT = { parts:400, shards:20 };
-var feedbackGiftArmed = false, feedbackGiftCloseTimer = null;
+var feedbackGiftCrateName = '';
 function feedbackGiftState(){
-if (meta.feedbackGiftClaimed) return 'claimed';
-return meta.feedbackGiftPending ? 'pending' : 'ready';
+return meta.feedbackGiftClaimed ? 'claimed' : 'ready';
 }
 function syncFeedbackGiftUI(){
 var st = feedbackGiftState();
-var label = st === 'claimed' ? '✎ 試玩回饋'
-: st === 'pending' ? '✎ 試玩回饋 · 補給待領'
-: '✎ 試玩回饋 · 領補給';
+var label = st === 'claimed' ? '✎ 試玩回饋' : '✎ 試玩回饋 · 點此領補給';
 ['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 if (el.textContent !== label) el.textContent = label;
-el.classList.toggle('giftReady', st === 'pending');
+el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '填回饋領補給：400 P幣＋20 核心碎片＋紫裝補給箱（未領）';
+var tip = '點此領補給：400 P幣＋20 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
-}
-function showFeedbackGift(){
-if (feedbackGiftState() !== 'pending') return;
-var ov = $('feedbackGiftOverlay'), panel = $('feedbackGiftPanel');
-if (!ov || !panel) return;
-panel.classList.remove('claimed');
-var btn = $('feedbackGiftClaimBtn');
-btn.disabled = false; btn.textContent = '領取補給';
-$('feedbackGiftLaterBtn').style.display = '';
-$('feedbackGiftMsg').className = 'fgMsg';
-$('feedbackGiftMsg').textContent = '';
-ov.hidden = false;
-ov.classList.add('open');
-btn.focus();
 }
 function hideFeedbackGift(){
 var ov = $('feedbackGiftOverlay');
 if (!ov) return;
 ov.classList.remove('open');
 ov.hidden = true;
-clearTimeout(feedbackGiftCloseTimer);
 }
-function maybeShowFeedbackGift(){
-if (feedbackGiftArmed && feedbackGiftState() === 'pending' &&
-!document.hidden){
-feedbackGiftArmed = false;
-showFeedbackGift();
-}
-}
-function initFeedbackGift(){
-['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
-var el = $(id); if (!el) return;
-el.addEventListener('click', function(ev){
-ensureAudio();
-var st = feedbackGiftState();
-if (st === 'pending'){
-/* already went to the form: this click claims, not reopens */
-ev.preventDefault();
-feedbackGiftArmed = false;
-showFeedbackGift();
-return;
-}
-if (st === 'ready'){
-meta.feedbackGiftPending = true;
-saveMeta();
-syncFeedbackGiftUI();
-showToast('表單開好了 — 填完回來，回饋補給（P幣 +400 · 核心碎片 +20 · 紫裝補給箱）直接領');
-}
-feedbackGiftArmed = true;
-});
-});
-$('feedbackGiftLaterBtn').addEventListener('click', function(){
-ensureAudio(); sfx('gem'); hideFeedbackGift();
-showToast('補給留著 — 點「試玩回饋 · 補給待領」隨時領');
-});
-$('feedbackGiftClaimBtn').addEventListener('click', function(){
-if (feedbackGiftState() !== 'pending') return;
+function grantFeedbackGift(){
+if (feedbackGiftState() === 'claimed') return false;
 ensureAudio(); ensureStageCore();
 /* supply crate: guaranteed purple (epic), random slot, stats and
    affixes rolled by the same makeGear logic as every other drop */
@@ -22189,19 +22141,27 @@ meta.parts += FEEDBACK_GIFT.parts;
 meta.core.shards += FEEDBACK_GIFT.shards;
 meta.feedbackGiftClaimed = true;
 delete meta.feedbackGiftPending;
+var ov = $('feedbackGiftOverlay'), panel = $('feedbackGiftPanel');
 if (!saveMeta()){
 meta.inventory = meta.inventory.filter(function(x){
 return x.id !== crateGear.id; });
 meta.parts -= FEEDBACK_GIFT.parts;
 meta.core.shards -= FEEDBACK_GIFT.shards;
 delete meta.feedbackGiftClaimed;
-meta.feedbackGiftPending = true;
-$('feedbackGiftMsg').textContent =
+panel.classList.remove('claimed');
+$('feedbackGiftTitle').textContent = '回饋補給';
+var rbtn = $('feedbackGiftClaimBtn');
+rbtn.disabled = false; rbtn.textContent = '領取補給';
+$('feedbackGiftLaterBtn').style.display = '';
+var emsg = $('feedbackGiftMsg');
+emsg.className = 'fgMsg';
+emsg.textContent =
 '保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
 sfx('hurt');
-return;
+ov.hidden = false; ov.classList.add('open');
+return false;
 }
-var panel = $('feedbackGiftPanel');
+feedbackGiftCrateName = crateGear.name;
 panel.querySelectorAll('.fgBurst').forEach(function(x){ x.remove(); });
 var colors = ['#fcee0a', '#00c8d8', '#9dff2e', '#ff003c', '#ffffff'];
 for (var i = 0; i < 16; i++){
@@ -22218,7 +22178,7 @@ panel.classList.add('claimed');
 $('feedbackGiftTitle').textContent = '已入帳';
 var btn = $('feedbackGiftClaimBtn');
 btn.disabled = true; btn.textContent = '✓ 已領取';
-$('feedbackGiftLaterBtn').style.display = 'none';
+$('feedbackGiftLaterBtn').style.display = '';
 var fgMsg = $('feedbackGiftMsg');
 fgMsg.className = 'fgMsg ok';
 fgMsg.textContent = '補給箱開啟：「' + crateGear.name + '」（' +
@@ -22228,127 +22188,91 @@ sfx('evo');
 if (navigator.vibrate) navigator.vibrate(35);
 syncFeedbackGiftUI();
 updateStreetUI();
-feedbackGiftCloseTimer = setTimeout(function(){
-hideFeedbackGift();
-$('feedbackGiftTitle').textContent = '回饋補給';
-showToast('✓ 回饋補給入帳：P幣 +400 · 核心碎片 +20 · 紫裝「' +
-crateGear.name + '」已進背包（目前 P幣 ' + partsLabel() +
-' · 核心碎片 ' + meta.core.shards + '）');
-}, 1900);
-});
-document.addEventListener('visibilitychange', function(){
-if (!document.hidden) maybeShowFeedbackGift();
-});
-window.addEventListener('focus', maybeShowFeedbackGift);
-window.addEventListener('pageshow', maybeShowFeedbackGift);
-syncFeedbackGiftUI();
-/* went to the form, game got reloaded meanwhile: still waiting */
-if (feedbackGiftState() === 'pending'){
-feedbackGiftArmed = true;
-setTimeout(maybeShowFeedbackGift, 900);
+ov.hidden = false; ov.classList.add('open');
+$('feedbackGiftLaterBtn').focus();
+return true;
 }
+function initFeedbackGift(){
+['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
+var el = $(id); if (!el) return;
+el.addEventListener('click', function(){
+ensureAudio();
+/* grant immediately; no preventDefault, so the form opens too */
+if (feedbackGiftState() !== 'claimed') grantFeedbackGift();
+});
+});
+$('feedbackGiftLaterBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); hideFeedbackGift();
+$('feedbackGiftTitle').textContent = '回饋補給';
+if (feedbackGiftState() === 'claimed'){
+showToast('✓ 回饋補給已入帳：P幣 +400 · 核心碎片 +20 · 紫裝「' +
+feedbackGiftCrateName + '」已進背包（目前 P幣 ' + partsLabel() +
+' · 核心碎片 ' + meta.core.shards + '）');
+} else {
+showToast('補給還沒領 — 點「試玩回饋 · 點此領補給」再領一次');
+}
+});
+/* retry path after a save failure (link already opened) */
+$('feedbackGiftClaimBtn').addEventListener('click', function(){
+grantFeedbackGift();
+});
+syncFeedbackGiftUI();
 }
 
-/* ===== v0.2.37 community reward: 100 P-Coin for joining =====
-Same trust model as the feedback gift: clicking a community entry
-(home small entry / Settings row) opens the group and marks this
-slot pending; returning pops the claim panel. Once per persona
-backup: the claimed flag lives in the slot's own meta. */
+/* ===== v0.2.38 community reward: 100 P-Coin, direct claim =====
+Same direct-claim model: clicking a community entry (home compact
+row / Settings row) grants 100 P-Coin immediately and opens the
+group at the same time. Once per persona backup. */
 var SOCIAL_GIFT_PARTS = 100;
-var socialGiftArmed = false, socialGiftCloseTimer = null;
 function socialGiftState(){
-if (meta.socialGiftClaimed) return 'claimed';
-return meta.socialGiftPending ? 'pending' : 'ready';
+return meta.socialGiftClaimed ? 'claimed' : 'ready';
 }
 function syncSocialGiftUI(){
 var st = socialGiftState();
 var label = st === 'claimed' ? '加入 LINE 群組'
-: st === 'pending' ? '加入 LINE 群組 · 100 P幣待領'
-: '加入 LINE 群組 · 領 100 P幣';
+: '加入 LINE 群組 · 點此領 100 P幣';
 ['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
 var el = $(id); if (!el) return;
 var lab = el.querySelector('.socialLabel');
 if (lab && lab.textContent !== label) lab.textContent = label;
-el.classList.toggle('giftReady', st === 'pending');
+el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '加入官方 LINE 群組領 100 P幣（每份人格備份限領一次，未領）';
+var tip = '點此領 100 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
-}
-function showSocialGift(){
-if (socialGiftState() !== 'pending') return;
-var ov = $('socialGiftOverlay'), panel = $('socialGiftPanel');
-if (!ov || !panel) return;
-panel.classList.remove('claimed');
-$('socialGiftTitle').textContent = '社群獎勵';
-var btn = $('socialGiftClaimBtn');
-btn.disabled = false; btn.textContent = '領取 100 P幣';
-$('socialGiftLaterBtn').style.display = '';
-$('socialGiftMsg').className = 'fgMsg';
-$('socialGiftMsg').textContent = '';
-ov.hidden = false;
-ov.classList.add('open');
-btn.focus();
 }
 function hideSocialGift(){
 var ov = $('socialGiftOverlay');
 if (!ov) return;
 ov.classList.remove('open');
 ov.hidden = true;
-clearTimeout(socialGiftCloseTimer);
 }
-function maybeShowSocialGift(){
-if (socialGiftArmed && socialGiftState() === 'pending' &&
-!document.hidden){
-socialGiftArmed = false;
-showSocialGift();
-}
-}
-function initSocialGift(){
-['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
-var el = $(id); if (!el) return;
-el.addEventListener('click', function(ev){
-ensureAudio();
-var st = socialGiftState();
-if (st === 'pending'){
-/* already went to the group: this click claims, not reopens */
-ev.preventDefault();
-socialGiftArmed = false;
-showSocialGift();
-return;
-}
-if (st === 'ready'){
-meta.socialGiftPending = true;
-saveMeta();
-syncSocialGiftUI();
-showToast('群組開好了 — 回來領 100 P幣（每份人格備份限領一次）');
-}
-socialGiftArmed = true;
-});
-});
-$('socialGiftLaterBtn').addEventListener('click', function(){
-ensureAudio(); sfx('gem'); hideSocialGift();
-showToast('100 P幣留著 — 點「加入 LINE 群組 · 100 P幣待領」隨時領');
-});
-$('socialGiftClaimBtn').addEventListener('click', function(){
-if (socialGiftState() !== 'pending') return;
+function grantSocialGift(){
+if (socialGiftState() === 'claimed') return false;
 ensureAudio();
 meta.parts += SOCIAL_GIFT_PARTS;
 meta.socialGiftClaimed = true;
 delete meta.socialGiftPending;
+var ov = $('socialGiftOverlay'), panel = $('socialGiftPanel');
 if (!saveMeta()){
 meta.parts -= SOCIAL_GIFT_PARTS;
 delete meta.socialGiftClaimed;
-meta.socialGiftPending = true;
-$('socialGiftMsg').textContent =
+panel.classList.remove('claimed');
+$('socialGiftTitle').textContent = '社群獎勵';
+var rbtn = $('socialGiftClaimBtn');
+rbtn.disabled = false; rbtn.textContent = '領取 100 P幣';
+$('socialGiftLaterBtn').style.display = '';
+var emsg = $('socialGiftMsg');
+emsg.className = 'fgMsg';
+emsg.textContent =
 '保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
 sfx('hurt');
-return;
+ov.hidden = false; ov.classList.add('open');
+return false;
 }
-var panel = $('socialGiftPanel');
 panel.querySelectorAll('.fgBurst').forEach(function(x){ x.remove(); });
 var colors = ['#06c755', '#fcee0a', '#9dff2e', '#ffffff'];
 for (var i = 0; i < 14; i++){
@@ -22365,7 +22289,7 @@ panel.classList.add('claimed');
 $('socialGiftTitle').textContent = '已入帳';
 var btn = $('socialGiftClaimBtn');
 btn.disabled = true; btn.textContent = '✓ 已領取';
-$('socialGiftLaterBtn').style.display = 'none';
+$('socialGiftLaterBtn').style.display = '';
 var sgMsg = $('socialGiftMsg');
 sgMsg.className = 'fgMsg ok';
 sgMsg.textContent = '100 P幣已入帳（目前 P幣 ' + partsLabel() + '）';
@@ -22373,22 +22297,33 @@ sfx('evo');
 if (navigator.vibrate) navigator.vibrate(35);
 syncSocialGiftUI();
 updateStreetUI();
-socialGiftCloseTimer = setTimeout(function(){
-hideSocialGift();
-showToast('✓ 社群獎勵入帳：P幣 +100（目前 P幣 ' + partsLabel() + '）');
-}, 1600);
-});
-document.addEventListener('visibilitychange', function(){
-if (!document.hidden) maybeShowSocialGift();
-});
-window.addEventListener('focus', maybeShowSocialGift);
-window.addEventListener('pageshow', maybeShowSocialGift);
-syncSocialGiftUI();
-/* went to the group, game got reloaded meanwhile: still waiting */
-if (socialGiftState() === 'pending'){
-socialGiftArmed = true;
-setTimeout(maybeShowSocialGift, 900);
+ov.hidden = false; ov.classList.add('open');
+$('socialGiftLaterBtn').focus();
+return true;
 }
+function initSocialGift(){
+['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
+var el = $(id); if (!el) return;
+el.addEventListener('click', function(){
+ensureAudio();
+/* grant immediately; no preventDefault, so the group opens too */
+if (socialGiftState() !== 'claimed') grantSocialGift();
+});
+});
+$('socialGiftLaterBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); hideSocialGift();
+$('socialGiftTitle').textContent = '社群獎勵';
+if (socialGiftState() === 'claimed'){
+showToast('✓ 社群獎勵已入帳：P幣 +100（目前 P幣 ' + partsLabel() + '）');
+} else {
+showToast('100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 100 P幣」再領一次');
+}
+});
+/* retry path after a save failure (link already opened) */
+$('socialGiftClaimBtn').addEventListener('click', function(){
+grantSocialGift();
+});
+syncSocialGiftUI();
 }
 
 buildMenu();
