@@ -5700,14 +5700,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var invDetailMsg = '';        /* last action result shown inside the sheet */
   var invDetailFx = null;       /* {kind:'success'|'fail', level, high, token} burst */
   var invDetailFxToken = 0;
-  /* enhancement frame tier (cap Lv.12; v0.2.41 colours): +5 electronic
-     green, +8 yellow, +10/+11 orange-yellow, +12 purple neon double
-     frame — kept clear of the immortal blood-red border */
+  /* enhancement tier class (cap Lv.12). v0.2.58: frame colour
+     belongs to rarity; enhancement reads from thickness + slot
+     glow + Lv. tab. v0.2.59: Lv.5-11 glow electronic green,
+     Lv.12 MAX wears the black-red glitch arc instead */
   function enhTierClass(lv){
     return lv >= 12 ? 'enh12' : lv === 11 ? 'enh11' : lv === 10 ? 'enh10'
       : lv >= 8 ? 'enh8' : lv >= 5 ? 'enh5' : '';
   }
   function enhClassAttr(g){ var c = enhTierClass(g ? slotEnhLevel(g.slot) : 1); return c ? ' ' + c : ''; }
+  /* neutral black/white corner tab carrying the slot enhancement
+     level (Lv.5+); the level is also in the cell text / aria-label */
+  function enhCornerHTML(lv){
+    if (lv < 5) return '';
+    return '<span class="enhCorner" aria-hidden="true">Lv.' + lv + '</span>';
+  }
   function enhTagHTML(g, label){
     var lv = slotEnhLevel(g.slot);
     return '<span class="enhTag ' + enhTierClass(lv) + '">' + label +
@@ -10565,7 +10572,8 @@ return ok;
         : '菁英 / Boss / 結算掉落';
       var elv = slotEnhLevel(slot.id);
       if (elv > 1) hint += '<br>部位強化 Lv.' + elv + ' · 裝上即生效';
-      var emptyInner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
+      var emptyInner = enhCornerHTML(elv) +
+        '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
         '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="48" height="48" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash;
@@ -11124,6 +11132,7 @@ return ok;
       (equipped ? '<span class="equippedBanner">✓ 已裝備</span>' : '') +
       (g.isNew && !equipped ? '<span class="newBadge">NEW</span>' : '') +
       (g.rarity === 'immortal' ? '<span class="ouroMark" aria-hidden="true">◎</span>' : '') +
+      (equipped ? enhCornerHTML(slotEnhLevel(g.slot)) : '') +
       gearIconHTML(g, 'cellIcon', 96) +
       '<span class="rarityPips">' + '◆'.repeat(RARITY_ORDER[g.rarity]) + '</span>' +
       '<span class="cellName">' + (g.lock ? '🔒 ' : '') + escHtml(g.name) + '</span>' +
@@ -11197,13 +11206,14 @@ return ok;
     ensureGearV2();
     var counts = { common:0, rare:0, epic:0, legendary:0, immortal:0 };
     meta.inventory.forEach(function(g){ counts[g.rarity]++; });
-    $('invLegend').innerHTML = '<span class="lgCap">稀有度</span>' +
+    $('invLegend').innerHTML = '<span class="lgCap">外框顏色＝稀有度</span>' +
       RARITY_KEYS.map(function(k){
         return '<span class="lgItem' + (k === 'immortal' ? ' lgImmortal' : '') +
           '" style="--rc:' + RARITIES[k].color + '"><i></i>' +
           (k === 'immortal' ? '◎ ' : '') + RARITIES[k].name +
           ' <b>' + counts[k] + '</b></span>';
       }).join('') +
+      '<span class="lgItem lgEnh"><b>Lv.5–11</b>綠光 <b class="lg12">Lv.12</b>黑紅電弧＝部位強化</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
       '）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（約 1/4 紫稀有，掉裝率加成上限 85%）' +
@@ -11384,7 +11394,7 @@ return ok;
       '</div>' +
       (invDetailMsg ? '<div class="detailMsg' +
         (invDetailFx ? ' ' + invDetailFx.kind : '') + '" role="status">' + invDetailMsg + '</div>' : '') +
-      '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 112) + '</div>' +
+      '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 112) + enhCornerHTML(slotLv) + '</div>' +
       '<div class="detailMain"><div class="detailTags">' +
         '<span class="slotTag" style="--sc:' + SLOT_COLOR[g.slot] + ';background:' + SLOT_COLOR[g.slot] + '">' +
           SLOT_SHORT[g.slot] + ' · ' + equipSlotName(g.slot) + '</span>' +
@@ -16951,7 +16961,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTciLCAidmVyc2lvbiI6ICIwLjIuNTcifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTkiLCAidmVyc2lvbiI6ICIwLjIuNTkifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
