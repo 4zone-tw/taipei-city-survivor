@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.45 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.46 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -268,7 +268,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.45 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.46 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -493,6 +493,7 @@
             <li><span class="dot" style="background:#f2f2ea"></span><b>企業保安＋無人機</b> — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位</li>
             <li><span class="dot" style="background:#fcee0a"></span><b>菁英</b> — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備</li>
             <li><span class="dot" style="background:#39ff6a"></span><b>鎮靜特勤組</b> — 黑裝甲、蜂巢綠光學鏡。每次賽博精神病暴走都會引來他們出動追殺；黑牆之外超過 <b>10:00</b> 全場敵人急速強化（血量／傷害／速度／數量每分鐘再升一級；關卡模式不觸發），他們只在你暴走時伴隨空襲警報般的嗡嗡底鳴出動追殺（10 分鐘不會定時進場，10 分鐘只有全場敵人急速強化）：高速逼近、四連發壓制、紅色預警後突進斬。活得越久，城市越不打算讓你活。打倒完整鎮壓單位必掉紫稀有以上裝備（一般特勤組比照菁英掉裝）</li>
+            <li><span class="dot" style="background:#ffffff"></span><b>威脅方向指示</b> — Boss／鎮靜組／菁英不在畫面內時，畫面邊緣會出現指向他們的箭頭標記：<span style="color:#ff1744">紅色 BOSS</span>、<span style="color:#39ff6a">綠色鎮</span>（鎮靜組）、<span style="color:#fcee0a">黃色菁</span>（菁英），標記下方是距離，跟著箭頭走就找得到</li>
             <li><span class="dot" style="background:#ff1744"></span><b>艾登・史密斯</b> — 每關終點 Boss（4:20／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關</li>
           </ul>
         </div>
@@ -859,8 +860,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.45';
+  var GAME_VERSION = '0.2.46';
   var CHANGELOG = [
+    { version:'CBT v0.2.46', date:'2026-12-14', items:[
+'鎮靜組與 Boss 模型放大：鎮靜組體型明顯大於一般怪物，Boss 再大一截，壓迫感拉滿；判定範圍同步放大。',
+'新增威脅方向指示：Boss／鎮靜組／菁英不在畫面內時，畫面邊緣出現指向他們的箭頭標記——紅色 BOSS、綠色「鎮」、黃色「菁」，附距離，跟著箭頭走就找得到。',
+'鎮靜組前期血量提高：10 分鐘前出動的鎮靜組血量倍率 0.72 → 0.95，不再一碰就碎，虛弱期追殺壓力回來。'
+    ]},
     { version:'CBT v0.2.45', date:'2026-12-14', items:[
 '封面桌機版：電腦寬螢幕打開時，封面圖整張鋪滿整個視窗（以刀客為中心裁切），標題置中在上方。手機直式封面維持海報。',
 '封面改由「現實無法按下退回鍵。屠龍者終成惡龍」本身閃爍提示進入，移除「點一下繼續」文字：桌機在畫面中間偏下、角色胸前，手機是海報原字加閃爍光框，點封面任意處進遊戲。'
