@@ -5559,6 +5559,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAT_CAP = { atk:80, crit:35, critDmg:120, atkSpd:40, eliteDmg:80, lifesteal:4,
     killHeal:3, speed:30, psychRes:60, hp:180, shield:160, armor:30, dodge:15,
     xp:80, pickup:80, neuralSlow:80, partsGain:80, dropRate:40 };
+  var OVERFLOW_RATE = 0.25; /* v0.2.71: stat points past the soft cap count at 25% */
   var STAT_WEIGHT = { atk:3, crit:4, critDmg:1.1, atkSpd:2.2, eliteDmg:1.6, lifesteal:26,
     killHeal:30, speed:2.5, psychRes:1, hp:0.6, shield:0.7, armor:4, dodge:5,
     xp:1.5, pickup:0.7, neuralSlow:1.2, partsGain:0.8, dropRate:2 };
@@ -9052,10 +9053,19 @@ return ok;
           });
       });
     });
-    /* published soft caps: farmed gear stays strong, no single stat
-       runs away; overflow simply stops counting */
+    /* v0.2.71 soft caps with overflow conversion (Black: 神裝上限溢出,
+       洗詞條/+12 後期沒意義): STAT_CAP is now a soft cap, not a wall.
+       Points up to the cap count in full; every point beyond it still
+       counts at OVERFLOW_RATE, so a better roll / higher enhancement
+       ALWAYS raises the total — pursuit never goes dead — while the
+       diminishing return keeps any single stat from running away.
+       b._overflow records the raw excess per stat for the totals UI. */
+    b._overflow = {};
     Object.keys(STAT_CAP).forEach(function(k){
-      if (b[k] != null) b[k] = Math.min(b[k], STAT_CAP[k]);
+      if (b[k] != null && b[k] > STAT_CAP[k]){
+        b._overflow[k] = Math.round((b[k] - STAT_CAP[k])*10)/10;
+        b[k] = Math.round((STAT_CAP[k] + (b[k] - STAT_CAP[k]) * OVERFLOW_RATE)*10)/10;
+      }
     });
     return b;
   }
@@ -10744,6 +10754,20 @@ return ok;
     return '<div class="lootCompare">' + vs + (deltas ? ' · ' + deltas : ' · 基礎能力相同') + enhNote +
       '<span class="recTag ' + c.verdictClass + '">' + c.verdict + '</span></div>';
   }
+  /* v0.2.71: soft-cap overflow breakdown for the totals panel — shows
+     exactly how much raw stat sits past the cap and what it converted
+     to, so washing/enhancing past the cap reads as real progress. */
+  function overflowLineHTML(b){
+    var ov = (b && b._overflow) || {};
+    var parts = STAT_ORDER.filter(function(k){ return ov[k] > 0; }).map(function(k){
+      return STAT_LABEL[k] + ' 超出軟上限 ' + STAT_CAP[k] + statUnit(k) + ' 共 +' +
+        fmtNum(ov[k]) + statUnit(k) + '，以 25% 折算 +' +
+        fmtNum(Math.round(ov[k] * OVERFLOW_RATE * 10) / 10) + statUnit(k);
+    });
+    if (!parts.length) return '';
+    return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">溢出轉換（超過軟上限的部分不再作廢）：' +
+      parts.join(' · ') + '。繼續洗詞條／強化仍會提升總能力。</div>';
+  }
   function bonusDiff(before, after){
     var d = {};
     STAT_ORDER.forEach(function(k){
@@ -11011,6 +11035,7 @@ return ok;
       ' · 閃避 +' + (b.dodge||0) + '% · 吸血 ' + (b.lifesteal||0) + '% · 擊殺回血 ' +
       (b.killHeal||0) + ' · 拾取範圍 +' + (b.pickup||0) + '% · 緩時充能 +' + (b.neuralSlow||0) +
       '% · P幣掉落 +' + ((b.partsGain||0)+cb.coin) + '% · 掉裝率 +' + (b.dropRate||0) + '%</div>' +
+      overflowLineHTML(b) +
       '<div class="tpSub" style="margin-top:8px">' + coreLine + '</div>' +
       (guildName ? '<div class="tpSub" style="margin-top:8px">幫派：「' + guildName + '」Lv.' + guildProg(meta.guild.id).level + ' 加成已計入</div>' : '');
   }
@@ -12526,7 +12551,7 @@ return ok;
       xpMult: cls.xpMult * (1 + (gear.xp + gb.xp + cb.xp + tb.xp)/100) * (boost === 'xp' ? 1.25 : 1),
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
-      psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,60)*1.2/100), /* berserk-charge gear/core still felt against the slow base */
+      psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
       magnet: 110, trail:[],
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
@@ -12535,7 +12560,7 @@ return ok;
       gearDodge: gear.dodge || 0, gearPickup: gear.pickup || 0,
       /* v0.2.54: charge-gain stacking capped at +60% so a full
          slow-time build cannot refill in a handful of kills */
-      gearNeuralSlowGain: Math.min(1.6, 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) +
+      gearNeuralSlowGain: Math.min(1.75, 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) + /* v0.2.71: 1.6->1.75, overflow headroom */
         (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0)),
       gearPartsGain: (gear.partsGain || 0) + cb.coin,
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
@@ -17437,7 +17462,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNzAiLCJ2ZXJzaW9uIjoiMC4yLjcwIn0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNzEiLCJ2ZXJzaW9uIjoiMC4yLjcxIn0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
