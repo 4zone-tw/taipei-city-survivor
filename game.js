@@ -10455,7 +10455,8 @@ return ok;
     if (k === 'edgeSamurai') loadAssetImg(im, AVATAR_CUTOUTS[k]);
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
-  /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級):
+  /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級,
+     v0.2.89 邊框壓薄/開口加大到 ~73-79% 與月球框一致):
      every frame and background is now a drawn pixel-art plate at
      the 月球武士框/月球夜空 quality level — material borders with
      a transparent centre, full scene paintings behind the portrait
@@ -10997,13 +10998,15 @@ return ok;
        Forcing it (v0.2.84) meant a background/frame the player
        picked afterwards confirmed fine yet never displayed. */
     paintAvatarBg(c, W, accent, bgId);
-    /* art sits inset so the chosen background + frame stay visible;
-       the drawn frame plates (v0.2.87) have thick material borders
-       with a ~57-64% opening, so the portrait insets deeper than
-       the old geometry frames needed — face clear of the border,
-       hair/shoulders tucking under it. 月球武士框's opening is
-       wider, so it keeps its shallower inset. */
-    var m = W * (frameId === 'moonSamurai' ? 0.10 : 0.12), iw = W - m * 2;
+    /* art sits inset so the chosen background + frame stay visible.
+       v0.2.89 proportion pass: every frame plate's material border
+       was thinned so all 17 openings sit at ~73-79% (was 53-64%
+       except 月球武士框 at 79% — the rest ate the portrait and hid
+       the background). One uniform inset for every frame now:
+       portrait ~79% of the tile, face clear of the border, hair/
+       shoulders just tucking under it, background showing around
+       the head. */
+    var m = W * 0.105, iw = W - m * 2;
     var drew = false;
     if (id === 'ouroboros' && cutoutImgs.ouroboros){
       /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
@@ -19017,7 +19020,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODgiLCAidmVyc2lvbiI6ICIwLjIuODgifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODkiLCAidmVyc2lvbiI6ICIwLjIuODkifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
