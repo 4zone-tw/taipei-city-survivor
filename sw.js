@@ -1,6 +1,6 @@
 /* 臺北城倖存者 service worker — network-first so updates land on refresh,
    cache fallback for offline / installed use. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-cbt-v0.2.34-v154';
+var CACHE = 'taipei-survivor-cbt-v0.2.35-v155';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(keys){
