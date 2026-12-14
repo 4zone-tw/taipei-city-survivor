@@ -35,9 +35,9 @@
     var bg = document.getElementById('homeBg');
     if (!bg) return;
     if (bg.complete && bg.naturalWidth === 0)
-      loadAssetImg(bg, window.__A[1]); /* already failed: retry chain */
+      loadAssetImg(bg, window.__A[2]); /* already failed: retry chain */
     else if (!bg.complete)
-      loadAssetImg(bg, window.__A[1], true); /* arm fallback, keep loading */
+      loadAssetImg(bg, window.__A[2], true); /* arm fallback, keep loading */
   })();
 
   /* ================= setup ================= */
@@ -4453,19 +4453,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   window.__A[3],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   window.__A[4],   0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', window.__A[4], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', window.__A[5], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
       [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
       [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
-  loadSheet('hero-merc',      window.__A[5],      0.9375, 0.9625,
+  loadSheet('hero-merc',      window.__A[6],      0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
       [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
@@ -4478,15 +4478,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      brute (corp security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
-  loadSheet('enemy-punk',   window.__A[6],   0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-katana', window.__A[7], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-hacker', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-heavy',  window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('corp-heavy',   window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('boss-heavy',   window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-punk',   window.__A[7],   0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-katana', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-hacker', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-heavy',  window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('corp-heavy',   window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  /* 艾登・史密斯「企業處刑人」專屬八方向圖 (v0.2.48): black suit coat
+     with yellow piping, yellow striped tie, green visor, twin shoulder
+     missile pods, oversized mech right arm; frames follow the same
+     [down, down-left, left, up-left, up, up-right, right, down-right]
+     order, feet-aligned, cutout with no colour fringe */
+  loadSheet('boss-heavy',   window.__A[11],   0.9375, 0.9625, ENEMY8_ANCH, 8);
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-sedative', window.__A[10], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-sedative', window.__A[12], 0.9375, 0.9625, ENEMY8_ANCH, 8);
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color){
     var k = idx + '|' + color;
@@ -4672,9 +4677,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      grip = hand anchor as a fraction of the bitmap, w = width in the
      same 100-unit local space the vector art used */
   var HOLO_WEAPONS = {
-    samurai:   { src:window.__A[11],  grip:[0.30,0.52], w:152, img:null, ready:false },
-    netrunner: { src:window.__A[12],     grip:[0.42,0.62], w:126, img:null, ready:false },
-    merc:      { src:window.__A[13], grip:[0.445,0.66], w:142, img:null, ready:false }
+    samurai:   { src:window.__A[13],  grip:[0.30,0.52], w:152, img:null, ready:false },
+    netrunner: { src:window.__A[14],     grip:[0.42,0.62], w:126, img:null, ready:false },
+    merc:      { src:window.__A[15], grip:[0.445,0.66], w:142, img:null, ready:false }
   };
   Object.keys(HOLO_WEAPONS).forEach(function(k){
     var hw = HOLO_WEAPONS[k], im = new Image();
@@ -9470,9 +9475,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:window.__A[14],
-    netrunner:window.__A[15],
-    merc:window.__A[16]
+    samurai:window.__A[16],
+    netrunner:window.__A[17],
+    merc:window.__A[18]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -9486,7 +9491,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[17]);
+    im.decoding = 'async'; loadAssetImg(im, window.__A[19]);
   })();
   (function(){
     var im = new Image();
@@ -9498,7 +9503,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[2]);
+    im.decoding = 'async'; loadAssetImg(im, window.__A[3]);
   })();
   /* 去背版大頭貼 (v0.1.13): same approved pixels with the black
      backdrop + HUD rings removed (watershed cutout, neon outline and
@@ -9506,11 +9511,14 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
-    samurai:window.__A[18],
-    netrunner:window.__A[19],
-    merc:window.__A[20],
-    nicai:window.__A[21],
-    medic:window.__A[22]
+    samurai:window.__A[20],
+    netrunner:window.__A[21],
+    merc:window.__A[22],
+    nicai:window.__A[23],
+    medic:window.__A[24],
+    /* 艾登・史密斯 full-body cutout portrait (v0.2.48): avatar head
+       crop + any large boss art share these exact pixels */
+    boss:window.__A[25]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -10009,18 +10017,22 @@ return ok;
           nw * 0.56, m, m, iw, iw);
         drew = true;
       }
+    } else if (id === 'boss' && cutoutImgs.boss){
+      /* 艾登・史密斯大頭貼: head crop of the cutout portrait, green
+         visor centred, tie knot in frame; crop measured on the
+         724x900 portrait (visor centre x .555 / y .241) */
+      var bimg = cutoutImgs.boss, bw = bimg.naturalWidth, bh = bimg.naturalHeight;
+      var bside = bw * 0.56;
+      c.drawImage(bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw);
+      drew = true;
     } else if (AVATAR_ENEMY[id]){
-      /* enemy 大頭貼: tight head crop of the new holo8 sheet front frame */
+      /* enemy 大頭貼: tight head crop of the new holo8 sheet front frame
+         (boss falls back here only until the portrait cutout lands) */
       var spec = AVATAR_ENEMY[id], sh = SHEETS[spec[0]];
       if (sh && sh.frames){
         var fr = sh.frames[0], side = fr.height * 0.64;
         var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
-        if (id === 'boss'){
-          drawTintedCrop(c, fr, sx, 0, side, side, m, m, iw, iw,
-            'rgba(255,23,68,.20)');
-        } else {
-          c.drawImage(fr, sx, 0, side, side, m, m, iw, iw);
-        }
+        c.drawImage(fr, sx, 0, side, side, m, m, iw, iw);
         drew = true;
       }
     } else {
@@ -13286,10 +13298,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
      rescueDenied (came, checked, refused); together they are the
      squad's 出動次數 and drive the rescue titles/achievements. */
   var RESCUE_ART = {};
-  [['craft',window.__A[23]],
-   ['medic1',window.__A[24]],
-   ['medic2',window.__A[25]],
-   ['sedCraft',window.__A[26]]].forEach(function(pair){
+  [['craft',window.__A[26]],
+   ['medic1',window.__A[27]],
+   ['medic2',window.__A[28]],
+   ['sedCraft',window.__A[29]]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
     im.decoding = 'async'; loadAssetImg(im, pair[1]);
@@ -16805,7 +16817,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNDciLCJ2ZXJzaW9uIjoiMC4yLjQ3In0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNDgiLCJ2ZXJzaW9uIjoiMC4yLjQ4In0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
