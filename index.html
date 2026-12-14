@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.47 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.48 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -54,6 +54,9 @@
 <script src="assets/a24.js"></script>
 <script src="assets/a25.js"></script>
 <script src="assets/a26.js"></script>
+<script src="assets/a27.js"></script>
+<script src="assets/a28.js"></script>
+<script src="assets/a29.js"></script>
 <script src="assets/bgm0_0.js"></script>
 <script src="assets/bgm0_1.js"></script>
 <script src="assets/bgm1_0.js"></script>
@@ -65,10 +68,9 @@
      gesture listener in the game script. Save loading and the update
      check run behind it untouched. -->
 <div id="coverGate" role="button" tabindex="0" aria-label="現實無法按下退回鍵，點一下進入遊戲">
-  <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script>
+  <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
   <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
-  <div class="coverTagPulse" aria-hidden="true"></div>
   <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵。<span>屠龍者終成惡龍</span></div></div>
 </div>
 <script>
@@ -227,7 +229,7 @@
 
   <!-- Start -->
   <section class="overlay open" id="startOverlay">
-    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
+    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[2];</script>
     <svg id="skyline" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1160" stop-opacity=".18"/><stop offset=".62" stop-color="#120a33" stop-opacity=".42"/><stop offset="1" stop-color="#03020f" stop-opacity=".94"/></linearGradient>
 <radialGradient id="moonG"><stop offset="0" stop-color="#eaffff"/><stop offset=".72" stop-color="#9beaff"/><stop offset="1" stop-color="#00e5ee" stop-opacity="0"/></radialGradient></defs>
@@ -268,7 +270,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.47 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.48 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -593,7 +595,7 @@
         <button class="navBackBtn" id="blackMarketCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
       <div class="bmHero">
-        <img class="bmPortrait" src="" alt="黑市商人妮彩：粉紫色哥特 Alt girl 像素角色" decoding="async" loading="lazy"><script>document.currentScript.previousElementSibling.src=window.__A[2];</script>
+        <img class="bmPortrait" src="" alt="黑市商人妮彩：粉紫色哥特 Alt girl 像素角色" decoding="async" loading="lazy"><script>document.currentScript.previousElementSibling.src=window.__A[3];</script>
         <div class="bmHeroMain">
           <div class="bmName">妮彩<span>NICAI · 黑市商人</span></div>
           <div class="bmLine" id="bmLine">「沒有命運，只有你擲出的結果。」</div>
@@ -860,8 +862,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.47';
+  var GAME_VERSION = '0.2.48';
   var CHANGELOG = [
+    { version:'CBT v0.2.48', date:'2026-12-14', items:[
+'艾登・史密斯換上新外型「企業處刑人」：黑西裝黃滾邊、黃條紋領帶、綠色護目鏡、雙肩飛彈艙與巨型機械右臂；戰鬥模型八方向朝向跟隨移動與攻擊方向，上下左右與斜向都看得出他往哪邊壓過來。',
+'頭像「艾登・史密斯」同步換成新外型去背立繪裁切，檔案頁、成就與結算畫面顯示一致。',
+'手機封面鋪滿全螢幕：封面圖延伸為長版（上方黑底、下方雨街倒影），直式手機打開封面圖直接填滿整個畫面，不再有下方黑邊沒滿。標語拿掉黃色光框，改由「現實無法按下退回鍵。屠龍者終成惡龍」文字本身閃爍提示進入。'
+    ]},
     { version:'CBT v0.2.47', date:'2026-12-14', items:[
 '拾取磁吸範圍降低：基礎磁吸 152 → 110，經驗晶片要更靠近才會被吸入；磁吸詞綴與技能加成照常疊加。',
 '三職業普通攻擊距離特色化：駭客觸發距離拉到最遠 400，遠處就能開火；重裝縮短為泵動 300／其他散彈 320，中近距離才開火；刀客雙刀 105、電磁刀 125 貼身才出刀，居合刀與大太刀維持不變。',

@@ -465,47 +465,44 @@
   @media(prefers-reduced-motion:reduce){#unicornBtn{transition:none}}
   /* v0.2.31 cover gate: full-screen key visual on open, tap to enter.
      z-index 120 keeps it under the update banner (140) and patch
-     notes (150) so neither is ever blocked by the cover. The poster
-     itself is never cropped (title sits near the art's edges): a
-     blurred copy of the same art fills whatever the poster doesn't,
-     on tall phones and desktop alike. */
-  #coverGate{--posterW:min(100vw,calc((100dvh - 76px)*9/16));
-    position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;
+     notes (150) so neither is ever blocked by the cover.
+     v0.2.48 portrait phones: the art is extended to a tall 9:19.5
+     key visual (cover-key-visual-tall.webp — black title band grown
+     at the top, wet-street reflection at the bottom, character and
+     title untouched) and fills the whole screen edge to edge, so
+     there is no black band under the poster on tall phones. The
+     tagline is set in type over the coat and blinks itself; there
+     is no frame around it. Wide screens use the original art below. */
+  #coverGate{position:fixed;inset:0;z-index:120;
     background:#05070b;cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
   #coverGate:focus-visible{outline:2px solid #fcee0a;outline-offset:-2px}
-  .coverBlur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-    filter:blur(26px) brightness(.42) saturate(1.1);transform:scale(1.18)}
-  /* Portrait: poster pinned to the top and the prompt directly under
-     it, next to the character — never stranded at the screen bottom. */
-  .coverArt{position:relative;flex:none;display:flex;
-    align-items:flex-start;justify-content:center}
-  .coverArt img{width:var(--posterW);height:auto;display:block;
-    box-shadow:0 0 60px rgba(0,0,0,.85)}
-  .coverPrompt{position:relative;flex:none;text-align:center;
-    padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:linear-gradient(180deg,transparent,rgba(3,4,8,.9) 42%);
-    font-size:clamp(16px,4.6vw,20px);font-weight:900;letter-spacing:.42em;text-indent:.42em;
-    color:#fcee0a;text-shadow:0 0 16px rgba(252,238,10,.55),0 2px 6px #000;
-    animation:coverBreath 1.7s ease-in-out infinite alternate}
-  @keyframes coverBreath{from{opacity:.3}to{opacity:1}}
-  @keyframes coverTagBreath{from{opacity:.55}to{opacity:1}}
+  .coverBlur{display:none} /* wide-screen art layer, see media below */
+  .coverArt{position:absolute;inset:0}
+  .coverArt img{width:100%;height:100%;display:block;
+    object-fit:cover;object-position:50% 40%}
+  @keyframes coverTagBreath{from{opacity:.35}to{opacity:1}}
   .coverEn{display:none;font-family:"Share Tech Mono",monospace;letter-spacing:.3em;text-indent:.3em}
   html[lang="en"] .coverZh{display:none}
   html[lang="en"] .coverEn{display:inline}
   .coverTitle{display:none}
-  /* 「現實無法按下退回鍵」 itself is the enter button: it blinks to
-     invite the tap, no separate 點一下繼續 text. Portrait phones use
-     the tagline baked into the poster, framed by a pulsing glow over
-     that exact band of the art; wide screens set it in type instead. */
-  .coverTag{display:none}
-  .coverPrompt{display:none}
-  .coverTagPulse{position:absolute;z-index:2;pointer-events:none;
-    left:50%;transform:translateX(-50%);width:calc(var(--posterW)*.84);
-    top:calc(var(--posterW)*16/9*.855);height:calc(var(--posterW)*16/9*.105);
-    border:2px solid rgba(252,238,10,.85);border-radius:6px;
-    box-shadow:0 0 22px rgba(252,238,10,.45),inset 0 0 22px rgba(252,238,10,.18);
-    animation:coverBreath 1.7s ease-in-out infinite alternate}
+  /* 「現實無法按下退回鍵」 itself is the enter button: the words blink
+     to invite the tap, no separate 點一下繼續 text and no box around
+     them. The prompt tracks the art under object-fit:cover — the
+     displayed art height is max(100dvh, 216.667vw), object-position
+     40% crops the overflow 40/60, and the tagline centre sits at
+     82.05% of the tall art — so it stays on the coat at any aspect. */
+  .coverPrompt{position:absolute;z-index:2;left:0;right:0;text-align:center;
+    pointer-events:none;padding:0 16px;transform:translateY(-50%);
+    top:calc(.8205*max(100dvh,216.667vw) - (max(100dvh,216.667vw) - 100dvh)*.4)}
+  .coverTag{display:block;margin:0;font-weight:900;color:#fff;
+    font-size:calc(max(100vw,46.154dvh)*.054);
+    letter-spacing:.06em;text-indent:.06em;
+    text-shadow:0 2px 14px #000,0 0 26px rgba(0,200,216,.35),0 0 6px #000;
+    animation:coverTagBreath 1.7s ease-in-out infinite alternate}
+  .coverTag span{display:block;margin-top:.38em;font-size:.8em;color:#ff4d6d;
+    letter-spacing:.4em;text-indent:.4em;
+    text-shadow:0 2px 12px #000,0 0 20px rgba(255,0,60,.5)}
   /* v0.2.45 desktop / landscape cover: the portrait poster shrank to a
      narrow centre strip on wide screens. Any wide viewport (desktop
      window or landscape) instead gets the art itself full-bleed: one
@@ -513,9 +510,10 @@
      centred on the swordsman, baked-in poster title cropped out), no
      centred poster and no blurred side fill. The title is set in type,
      centred up top, and the prompt sits low over the character's chest,
-     not at the very bottom edge. Portrait phones keep the poster. */
+     not at the very bottom edge. Portrait phones use the tall art above. */
   @media(min-width:760px),(min-width:560px) and (orientation:landscape){
-    .coverBlur{width:100vw;height:100dvh;object-fit:cover;
+    .coverBlur{display:block;position:absolute;inset:0;
+      width:100vw;height:100dvh;object-fit:cover;
       filter:brightness(.86) saturate(1.05);transform:none;
       object-position:50% 48%}
     #coverGate::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -532,8 +530,8 @@
       color:#2bffa8;text-shadow:0 0 16px rgba(43,255,168,.6),0 2px 8px #000}
     /* the tagline itself, blinking in the lower-middle band over the
        character's chest, is the enter button */
-    .coverTagPulse{display:none}
-    .coverPrompt{display:block;position:absolute;z-index:2;left:0;right:0;bottom:9dvh;background:none;animation:none;
+    .coverPrompt{display:block;position:absolute;z-index:2;left:0;right:0;
+      top:auto;transform:none;bottom:9dvh;background:none;animation:none;
       padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .coverTag{display:block;margin:0;font-size:clamp(22px,2.8vw,38px);
       animation:coverTagBreath 1.7s ease-in-out infinite alternate;
@@ -543,7 +541,7 @@
       letter-spacing:.42em;text-indent:.42em;text-shadow:0 2px 12px #000,0 0 20px rgba(255,0,60,.5)}
   }
   @media(prefers-reduced-motion:reduce){#coverGate{transition:none}
-    .coverPrompt,.coverTag,.coverTagPulse{animation:none}}
+    .coverTag{animation:none}}
   .settleBox { margin:18px auto 0; max-width:520px; text-align:left; border:1px solid rgba(252,238,10,.5);
     background:rgba(10,10,2,.75); padding:14px 18px; font-size:14px; line-height:1.95; color:#fff6cf; }
   .settleBox b { color:#fcee0a; }
