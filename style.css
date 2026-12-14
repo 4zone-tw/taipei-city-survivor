@@ -455,6 +455,7 @@
   .clVer time{font-family:"Share Tech Mono",monospace;font-size:12px;color:#9fb4c4}
   .clVer .clLatest{font-size:10px;font-weight:900;letter-spacing:.14em;color:#0a0a0a;
     background:#9dff2e;padding:2px 7px;border-radius:3px}
+  .clTitle{margin-top:8px;font-size:16px;font-weight:900;letter-spacing:.14em;color:#9dff2e}
   .clEntry ul{margin:9px 0 8px;padding:0;list-style:none;display:grid;gap:7px}
   .clEntry li{position:relative;padding-left:18px;font-size:14px;line-height:1.65;color:#e6e8ea}
   .clEntry li::before{content:"▸";position:absolute;left:0;color:#a78bfa;font-weight:900}
@@ -2969,6 +2970,49 @@
     #dashBtn{width:70px;height:70px}
   }
 
+  /* 刀客造型 skin bar (v0.2.83): class select / equip / profile */
+  .skinBar{margin-top:12px;border:2px solid rgba(252,238,10,.55);
+    background:rgba(20,16,2,.88);padding:10px 12px}
+  .skinBar .skHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .skinBar .skTitle{font-size:15px;font-weight:900;letter-spacing:.14em;color:#fff}
+  .skinBar .skTitle b{color:#fcee0a}
+  .skinBar .skDesc{font-size:12.5px;line-height:1.7;color:#ffeeb0}
+  .skinBar .skRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px}
+  .skinPick{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;
+    min-height:64px;padding:6px 14px 6px 8px;background:#0b0f14;border:2px solid #3a4552;
+    color:#cfd6dd;font-family:inherit;text-align:left}
+  .skinPick canvas{width:52px;height:52px;flex:0 0 auto}
+  .skinPick .skName{font-size:15px;font-weight:900;letter-spacing:.06em;color:#fff}
+  .skinPick .skCond{display:block;font-size:11.5px;line-height:1.55;color:#9fb4c4;margin-top:2px}
+  .skinPick.on{border-color:#39ff6a;box-shadow:0 0 0 1px #39ff6a,0 0 16px rgba(57,255,106,.3)}
+  .skinPick.on .skCond{color:#b8ffd2}
+  .skinPick.locked{opacity:.55;cursor:not-allowed}
+  .skinPick.locked .skCond{color:#ffb3c2}
+  /* 造型頁 (v0.2.83): wardrobe page, one card per skin in SKINS */
+  .skinPageHead{margin:4px 0 14px}
+  .skinPageHead .spTitle{font-size:26px;font-weight:900;letter-spacing:.14em;color:#fff}
+  .skinPageHead .spTitle b{color:#39ff6a}
+  .skinPageHead .spSub{font-size:13px;line-height:1.75;color:#cfe8d8;margin-top:4px}
+  .skinClsHead{font-size:16px;font-weight:900;letter-spacing:.16em;color:#fff;
+    margin:18px 0 10px}
+  .skinClsHead small{font-size:12px;letter-spacing:.04em;color:#9fb4c4;font-weight:700}
+  .skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .skinCard{border:2px solid #3a4552;background:rgba(8,12,18,.92);padding:12px;
+    display:flex;flex-direction:column;gap:8px}
+  .skinCard.on{border-color:#39ff6a;box-shadow:0 0 0 1px #39ff6a,0 0 18px rgba(57,255,106,.28)}
+  .skinCard.locked{opacity:.78}
+  .skinCard canvas{width:112px;height:112px;margin:0 auto}
+  .skinCard .scName{font-size:17px;font-weight:900;letter-spacing:.06em;color:#fff;text-align:center}
+  .skinCard .scDesc{font-size:12.5px;line-height:1.7;color:#c9d6de;flex:1}
+  .skinCard .scCond{font-size:12px;line-height:1.6;color:#ffeeb0}
+  .skinCard.locked .scCond{color:#ffb3c2}
+  .skinCard .scBar{height:8px;background:#1a222c;border:1px solid #3a4552}
+  .skinCard .scBar i{display:block;height:100%;background:#39ff6a}
+  .skinCard .scBtn{pointer-events:auto;cursor:pointer;min-height:48px;border:2px solid #000;
+    background:#fcee0a;color:#0a0a0a;font-family:inherit;font-size:15px;font-weight:900;
+    letter-spacing:.1em}
+  .skinCard .scBtn:disabled{background:#232b34;color:#8a97a3;cursor:not-allowed}
+  .skinCard.on .scBtn{background:#39ff6a}
   /* 臺 glyph as a Taipei-101 tower mark: spire + stacked flaring tiers
      rising through the character, yellow-on-black neon */
   h1.title{margin-top:.34em}
