@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.52 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.53 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -276,7 +276,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.52 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.53 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -537,8 +537,8 @@
           <div class="invToolGroup" role="group" aria-label="背包排序">
             <span class="tgCap">排序</span>
             <button type="button" class="sortChip" data-inv-sort="rarity">稀有度</button>
-            <button type="button" class="sortChip" data-inv-sort="score">評分</button>
-            <button type="button" class="sortChip" data-inv-sort="level">等級</button>
+            <button type="button" class="sortChip" data-inv-sort="score">基礎評分</button>
+            <button type="button" class="sortChip" data-inv-sort="level">部位強化</button>
             <button type="button" class="sortChip" data-inv-sort="quality">完整度</button>
             <button type="button" class="sortChip" data-inv-sort="new">最新</button>
           </div>
@@ -868,8 +868,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.52';
+  var GAME_VERSION = '0.2.53';
   var CHANGELOG = [
+    { version:'CBT v0.2.53', date:'2026-12-14', items:[
+'強化改綁部位格子：強化等級屬於武器／手臂／神經／護甲／系統五個欄位，不再屬於裝備本身。換裝不掉強化、不用重練——打到基礎更強的裝備，換上去立刻更強，總評分不會再假性下降。舊存檔自動轉移：每個部位繼承你擁有的該部位裝備中最高的強化等級，進度不損失。',
+'對比與一鍵換裝只看基礎：一鍵換裝改為「一鍵換最強基礎」，逐部位換上基礎評分最高的裝備；對比區、背包 ▲／▼、只看更強、清理弱裝與排序評分全部以基礎判定，部位強化在對比區標明「換裝保留」。評分拆分改寫為「基礎 + 部位強化 = 總評分」，已裝備欄與空欄位都顯示部位等級，強化邊框只出現在穿戴中的欄位。',
+'部位強化費用改為固定曲線（不看穿戴裝備稀有度，換素體也不能便宜強化）：+9 前費用溫和（1→2 為 13 P幣、9→10 為 221 P幣），+10 後陡增——10→11 為 675 P幣、11→12 為 1,136 P幣；成功率維持 10→11 為 14%、11→12 為 8%，失敗部位降 1 級（Lv.5／Lv.10 地板守住）。強化是五個部位的永久養成，P幣有固定回收口，抵制通膨。',
+'加成仍按基礎數值比例放大（Lv.12 約 ×3.73）：低等裝就算部位加滿也追不上後期裝的基礎，後期裝備照樣有追求價值。分解裝備不再返還強化費（強化留在部位、不隨分解消失），一鍵分解與清理弱裝也不再因舊強化等級跳過裝備；黑市定價改以裝備基礎計算，不被你的部位等級灌水。'
+    ]},
     { version:'CBT v0.2.52', date:'2026-12-14', items:[
 '三幫派大頭貼換上新圖案：頭像「夜櫻會」「深網教團」「鋼獸幫」改用與幫派頁同一份圖——夜櫻會刀×櫻花（黃）、深網教團訊號×教團符號（青）、鋼獸幫獸×鋼鐵（橘紅），無文字去背。檔案頁頭貼選單、更換預覽、首頁檔案列與結算畫面等所有大頭貼處同步，選的頭貼背景與邊框照常透出；夜櫻會頭貼的代表色同步改為黃色。已經選了幫派頭貼的玩家不用重選，直接換新圖。'
     ]},
