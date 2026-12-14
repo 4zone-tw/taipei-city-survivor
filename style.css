@@ -2434,7 +2434,7 @@
   .coreRes span b{color:#fff;font-family:"DotGothic16",monospace;font-size:16px}
   .starLine{font-size:30px;letter-spacing:.34em;color:var(--yel,#fcee0a);text-shadow:0 0 20px rgba(252,238,10,.55);line-height:1.3}
   .starLine .off{color:rgba(255,255,255,.25);text-shadow:none}
-  /* 黑牆深層塔: Taipei 101 mark on the card + floor picker */
+  /* 遞迴塔: tower mark on the card + floor picker */
   .stageCard .st101{float:right;width:32px;height:54px;margin:0 0 6px 8px;fill:#ff1744;
     filter:drop-shadow(0 0 7px rgba(255,23,68,.75))}
   .stageCard.selected .st101{fill:var(--yel,#fcee0a);filter:drop-shadow(0 0 7px rgba(252,238,10,.8))}
