@@ -2486,6 +2486,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     "................",".CCC........CCC.","....K......K....","...KKKKKKKKKK...","..KWWWWWWWWWWK..","..KWWWWRRWWWWK..","..KWWWRRRRWWWK..","..KWWWWRRWWWWK..","...KKKKKKKKKK...","....K......K....","...KWK....KWK...","...KRK....KRK...","..K.K.K..K.K.K..","................","...GG......GG...","................"] };
   ICONS.thorns = { pal:Object.assign({}, ICONS.shield.pal, { C:'#8a94a2', D:'#39ff6a' }), rows:ICONS.shield.rows };
   ICONS.executioner = { pal:Object.assign({}, ICONS.smart.pal, { Y:'#ff1744', C:'#ffffff', R:'#ff003c' }), rows:ICONS.smart.rows };
+  ICONS.inhibitor = { pal:{ G:'#39ff6a', R:'#ff1744', W:'#ffffff', K:'#05070a' }, rows:[
+    ".......RR.......","..GG...RR...GG..",".GGGG......GGGG.",".GG..........GG.",
+    ".GG....RR....GG.",".GG...RRRR...GG.",".GG..RRWWRR..GG.",".GGG.RRWWRR.GGG.",
+    ".GGG.RRWWRR.GGG.",".GG..RRWWRR..GG.",".GG...RRRR...GG.",".GG....RR....GG.",
+    ".GG..........GG.",".GGGG......GGGG.","..GG...RR...GG..",".......RR......."] };
   var spriteCache = {}, tintCache = {};
   function spriteDef(name) {
     if (SPRITES[name]) return SPRITES[name];
@@ -3764,7 +3769,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     regen:['#37e08b','#ffffff','p'], bloodrage:['#ff1744','#ff9100','p'],
     fortress:['#c9cbce','#ff7a1a','p'], coolant:['#a8ecf7','#ffffff','p'],
     backup:['#ffffff','#ff2138','p'], thorns:['#39ff6a','#ff2e9e','p'],
-    executioner:['#ff1744','#fcee0a','p'], reroll:['#ff2e9e','#00e5ee','p'],
+    executioner:['#ff1744','#fcee0a','p'], inhibitor:['#39ff6a','#ff1744','p'], reroll:['#ff2e9e','#00e5ee','p'],
     dice:['#b388ff','#fcee0a','p'], pcoin:['#fcee0a','#ff9100','p'],
     rifle:['#ff7a1a','#fcee0a','a'], armWire:['#00e5ee','#ffffff','a'],
     armHeavyFist:['#ff7a1a','#ff1744','a'], armCannon:['#ff2e9e','#fcee0a','a']
@@ -4194,6 +4199,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         }, M, 5);
         C(48, 48, 11, A, 4.5); D(48, 48, 4, W);
         L([[48, 30], [48, 38]], A, 4); L([[48, 58], [48, 66]], A, 4); break;
+      case 'inhibitor': /* limiter clamp: angular jaws biting a red core */
+        L([[36, 18], [24, 30], [24, 66], [36, 78]], M, 7);
+        L([[60, 18], [72, 30], [72, 66], [60, 78]], M, 7);
+        L([[24, 38], [36, 44]], M, 5); L([[24, 58], [36, 52]], M, 5);
+        L([[72, 38], [60, 44]], M, 5); L([[72, 58], [60, 52]], M, 5);
+        DIA(48, 48, 14, A); DIA(48, 48, 5.5, W);
+        L([[48, 14], [48, 26]], A, 5); L([[48, 70], [48, 82]], A, 5); break;
       case 'reroll': /* refresh cycle */
         ARC(48, 48, 24, -.5, 2.2, M, 7); ARC(48, 48, 24, 2.65, 5.35, A, 7);
         P([[76, 30], [82, 46], [64, 42]], M);
@@ -5387,7 +5399,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
         : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
     { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙臂 X 型交叉斬，第三次大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血）。'
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙臂 X 型交叉斬，第三次大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血，配抑制裝置剩三分之一）。'
         : '雙臂交叉揮出 X 型光軌斬擊，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
@@ -5396,8 +5408,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：雙重超新星脈衝範圍 ' + skillRange('pulse',5) + '，每波 ' + pulseDmg(5) + ' 傷害並強力擊退，清除範圍內敵彈。'
         : '定期釋放環形脈衝，脈衝範圍 ' + skillRange('pulse',lv) + '（隨等級擴大），' + pulseDmg(lv) + ' 傷害並擊退敵人。'; } },
     { id:'lifesteal', kind:'passive', name:'血月噬體', evoName:'血月引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中吸血反轉扣血。'
-        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中反轉扣血。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中吸血反轉扣血（配抑制裝置剩三分之一）。'
+        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中反轉扣血（配抑制裝置剩三分之一）。'; } },
     { id:'critup', kind:'passive', name:'弱點獵殺', evoName:'處刑協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊傷害倍率 +0.8，弱點全在眼裡。'
         : '暴擊率 +' + (lv*4) + '%，暴擊傷害倍率 +' + (lv*0.12).toFixed(2) + '。'; } },
@@ -5411,11 +5423,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：132 點護盾快速再生，護盾被打爆時釋放反擊衝擊波。'
         : '獲得 ' + (lv*22) + ' 點可再生護盾，先替你擋傷害。'; } },
     { id:'firewall', kind:'passive', name:'黑牆防壁', evoName:'黑牆絕對防壁', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：半徑 ' + skillRange('firewall',5) + ' 的黑綠紅代碼防壁——敵彈進入光環被反彈回最近敵人（反彈傷害 ' + firewallDmg(5) + ' 起跳），但反彈靠充能：最多 ' + firewallCharges(5) + ' 發、每 ' + firewallRefill(5).toFixed(1) + ' 秒回復 1 發，連續彈幕會漏過；光環每 0.5 秒對圈內敵人造成 ' + firewallTick(5) + ' 傷害。'
-        : '展開半徑 ' + skillRange('firewall',lv) + ' 的反入侵光環（隨等級擴大）：敵方遠程攻擊進入光環就被反彈回最近敵人，造成少量傷害（' + firewallDmg(lv) + ' 起跳）。反彈靠充能：最多 ' + firewallCharges(lv) + ' 發、每 ' + firewallRefill(lv).toFixed(1) + ' 秒回復 1 發，充能耗盡時敵彈會穿過；圈內敵人每 0.5 秒受 ' + firewallTick(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：半徑 ' + skillRange('firewall',5) + ' 的黑綠紅代碼防壁——敵彈進入光環被反彈回最近敵人（反彈傷害 ' + firewallDmg(5) + ' 起跳），但反彈靠充能：最多 ' + firewallCharges(5) + ' 發、每 ' + firewallRefill(5).toFixed(1) + ' 秒回復 1 發，連續彈幕會漏過；光環每 0.5 秒對圈內敵人造成 ' + firewallTick(5) + '＋目標最大生命 0.6% 傷害（對 Boss／菁英有上限）。'
+        : '展開半徑 ' + skillRange('firewall',lv) + ' 的反入侵光環（隨等級擴大）：敵方遠程攻擊進入光環就被反彈回最近敵人，造成少量傷害（' + firewallDmg(lv) + ' 起跳）。反彈靠充能：最多 ' + firewallCharges(lv) + ' 發、每 ' + firewallRefill(lv).toFixed(1) + ' 秒回復 1 發，充能耗盡時敵彈會穿過；圈內敵人每 0.5 秒受 ' + firewallTick(lv) + '＋目標最大生命 ' + (lv*0.12).toFixed(2) + '% 傷害（對 Boss／菁英有上限）。'; } },
     { id:'heart', kind:'passive', name:'不死心臟', evoName:'不死引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點，擊殺回血機率大幅提升。暴走中回復反轉扣血。'
-        : '生命上限 +30，並立即回復 36 點生命（暴走中反轉扣血）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中回復反轉扣血（配抑制裝置剩三分之一）。'
+        : '生命上限 +30，並立即回復 36 點或最大生命 12%（取高者）（暴走中反轉扣血，配抑制裝置剩三分之一）。'; } },
     { id:'range', kind:'passive', name:'領域擴張', evoName:'全域覆蓋', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
         : '全技能範圍 +' + Math.round((rangeMultFor(lv)-1)*100) + '%：劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環一起擴大。'; } },
@@ -5426,8 +5438,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：所有傷害 +75%——普攻、主動技能、暴走全吃增幅，整條街的火力上限被你抬高。'
         : '所有傷害 +' + Math.round((powerMultFor(lv)-1)*100) + '%：普攻與全部主動技能一起變痛，不加射速、不燒腦。'; } },
     { id:'regen', kind:'passive', name:'奈米再生群', evoName:'永生奈米群', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：每秒回復 6 點生命，奈米群不停工——只要不被一波帶走，就能站回來。暴走中反轉扣血。'
-        : '每秒回復 ' + regenPerSec(lv) + ' 點生命，持續修復，不用打人、不用撿道具。暴走中反轉扣血。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：每秒回復 6 點＋最大生命 0.9% 生命，奈米群不停工——只要不被一波帶走，就能站回來。暴走中反轉扣血（配抑制裝置剩三分之一）。'
+        : '每秒回復 ' + regenPerSec(lv) + ' 點＋最大生命 ' + regenPct(lv).toFixed(2) + '% 生命，持續修復，不用打人、不用撿道具。暴走中反轉扣血（配抑制裝置剩三分之一）。'; } },
     /* ===== expanded pool: behaviour-first actives (each changes how
        you move / stand / pick targets, not just the damage number) ===== */
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
@@ -5443,14 +5455,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：綠色代碼瘟疫每秒 ' + virusDps(5) + ' 傷害＋目標最大生命 ' + virusPct(5).toFixed(2) + '%（取高者），宿主死亡爆炸並傳染周圍，整群一起燒。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'
         : '感染最近敵人：綠色代碼每秒 ' + virusDps(lv) + ' 傷害＋目標最大生命 ' + virusPct(lv).toFixed(2) + '%（取高者），宿主死亡時傳染周圍敵人。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'; } },
     { id:'puppet', kind:'active', pair:'overclock', name:'傀儡協議', evoName:'傀儡王座', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：傀儡線纏住最強敵人 ' + puppetTime(5).toFixed(0) + ' 秒，逼它轉身屠殺自己人，傷害大幅提升。'
-        : '駭入一名敵人 ' + puppetTime(lv).toFixed(1) + ' 秒：洋紅傀儡線纏身，它會轉身攻擊自己人。Boss 與鎮靜組免疫。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：傀儡線纏住最強敵人 ' + puppetTime(5).toFixed(0) + ' 秒，逼它轉身屠殺自己人，傷害大幅提升。場上只剩 Boss／鎮靜組時改上「傀儡標記」：承傷 +18%、短暫僵直減速 ' + (puppetTime(5)*0.6).toFixed(1) + ' 秒。'
+        : '駭入一名敵人 ' + puppetTime(lv).toFixed(1) + ' 秒：洋紅傀儡線纏身，它會轉身攻擊自己人。場上只剩 Boss／鎮靜組時改上「傀儡標記」：承傷 +' + (8+lv*2) + '%、短暫僵直減速 ' + (puppetTime(lv)*0.6).toFixed(1) + ' 秒，不再是空技能。'; } },
     { id:'swarm', kind:'active', pair:'range', name:'蜂群哨戒', evoName:'蜂后協議', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：5 架青色哨戒無人機環繞你齊射曳光彈，每發 ' + swarmDmg(5) + ' 傷害。'
         : shadowCount(lv) + ' 架青色哨戒無人機環繞你，自動射擊最近敵人，每發 ' + swarmDmg(lv) + ' 傷害。'; } },
     { id:'rift', kind:'active', pair:'firewall', name:'黑牆裂縫', evoName:'牆外之口', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：在敵群中心撕開黑牆之口：黑芯紅環漩渦強力吸附並每跳 ' + riftDmg(5) + ' 傷害，紅色閃電亂竄。'
-        : '在最密敵群撕開黑紅裂縫，漩渦吸附敵人並持續造成 ' + riftDmg(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：在敵群中心撕開黑牆之口：黑芯紅環漩渦強力吸附並每跳 ' + riftDmg(5) + ' 傷害，紅色閃電亂竄。Boss 不被吸附，但照樣被咬（每跳另加最大生命 0.22%，有上限）並減速。'
+        : '在最密敵群撕開黑紅裂縫，漩渦吸附敵人並持續造成 ' + riftDmg(lv) + ' 傷害。Boss 不被吸附，但照樣被咬（每跳另加最大生命 0.22%，有上限）並減速。'; } },
     { id:'turret', kind:'active', pair:'shield', name:'鎮街炮塔', evoName:'鎮街堡壘', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：同時維持 2 座鎮街炮塔，橙色曳光彈壓制整條街，每發 ' + turretDmg(5) + ' 傷害。'
         : '在腳下部署一座炮塔自動射擊，持續數秒，每發 ' + turretDmg(lv) + ' 傷害。守住一個點。'; } },
@@ -5473,7 +5485,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : '減傷 +' + (lv*1.5) + '%，受擊時荊棘反傷周圍敵人。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊傷害倍率 +1.0，對菁英／Boss／鎮靜組傷害 +45%。'
-        : '暴擊傷害倍率 +' + (lv*0.15).toFixed(2) + '，對菁英／Boss／鎮靜組傷害 +' + (lv*6) + '%。'; } }
+        : '暴擊傷害倍率 +' + (lv*0.15).toFixed(2) + '，對菁英／Boss／鎮靜組傷害 +' + (lv*6) + '%。'; } },
+    /* v0.2.88 抑制裝置 (Black): berserk healing no longer inverts —
+       it is cut to one third instead. The burn stays untouched, so
+       berserk still has a price; levelling shortens the weak window. */
+    { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
+      desc:function(lv){ return lv>=5 ? '滿階：暴走期間所有回血不再反轉扣血，只剩三分之一（吸血、擊殺回血、修復噴霧、每秒回復全適用）；生命燃燒照舊，暴走後虛弱縮短至 3.5 秒。'
+        : '暴走期間所有回血不再反轉扣血，只剩三分之一（吸血、擊殺回血、修復噴霧、每秒回復全適用）；生命燃燒照舊。暴走後虛弱 -' + (lv*0.5).toFixed(1) + ' 秒（6 → ' + (6-lv*0.5).toFixed(1) + ' 秒）。'; } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
      never rolls katana/twinScythe, heavy never rolls hack/katana/twinScythe.
@@ -5487,11 +5505,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var LOADOUT_MAX = { active:5, passive:5 };
   var CLASS_POOLS = {
     samurai:   ['katana','twinScythe','iaido','shadow','cyclone','quake',
-                'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner'],
+                'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner','inhibitor'],
     netrunner: ['hack','pulse','smart','virus','puppet','swarm','rift','shadow',
-                'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner'],
+                'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner','inhibitor'],
     merc:      ['smart','pulse','cyclone','swarm','turret','quake',
-                'shield','lifesteal','critup','heart','range','power','regen','xplearn','speed','firewall','bloodrage','fortress','coolant','backup','thorns','executioner']
+                'shield','lifesteal','critup','heart','range','power','regen','xplearn','speed','firewall','bloodrage','fortress','coolant','backup','thorns','executioner','inhibitor']
   };
   function ownedCount(kind){
     var n = 0;
@@ -5545,8 +5563,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* pure all-damage passive: +12%/lv, Lv5 +75% total. Multiplies with
      overclock inside globalDmg(), so every damage source eats it. */
   function powerMultFor(lv){ return 1 + lv * 0.12 + (lv >= 5 ? 0.15 : 0); }
-  /* per-second regen passive: 1/2/3/4 hp/s, Lv5 jumps to 6 hp/s */
+  /* per-second regen passive: flat 1/2/3/4 hp/s (Lv5 6) PLUS a slice
+     of max HP (v0.2.88 — flat-only regen evaporated late game) */
   function regenPerSec(lv){ return lv + (lv >= 5 ? 1 : 0); }
+  function regenPct(lv){ return lv * 0.18; } /* % of max HP per second, Lv5 0.9% */
+  function regenRateNow(){
+    var lv = skillLv('regen');
+    var rate = lv ? regenPerSec(lv) + G.player.maxHp * regenPct(lv) / 100 : 0;
+    if (skillLv('heart') >= 5) rate += 3 + G.player.maxHp * 0.005;
+    return rate;
+  }
   function rangeMult(){ return rangeMultFor(skillLv('range')); }
   function rng(base){ return Math.round(base * rangeMult()); }
   function hackJumpRad(lv){ return lv >= 5 ? 205 : 150 + lv * 9; }
@@ -5617,7 +5643,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     coolant:   { base:'#7fd8e8', mid:'#a8ecf7', evo:'#ffffff', evo2:'#00c8d8' },
     backup:    { base:'#a8ecf7', mid:'#ffffff', evo:'#ffffff', evo2:'#00e5ee' },
     thorns:    { base:'#5a6474', mid:'#8a94a2', evo:'#c9cbce', evo2:'#39ff6a' },
-    executioner:{ base:'#c2183a', mid:'#ff1744', evo:'#ff003c', evo2:'#ffffff' }
+    executioner:{ base:'#c2183a', mid:'#ff1744', evo:'#ff003c', evo2:'#ffffff' },
+    inhibitor:{ base:'#0f9d4c', mid:'#39ff6a', evo:'#39ff6a', evo2:'#ff003c' }
   };
   function fxTier(lv){ return lv>=5 ? 3 : (lv>=3 ? 2 : 1); }
   function skillFxColor(id, lv){
@@ -5661,7 +5688,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       coolant:'特效進階：青白霜氣粒子環繞，技能圖示轉速提升',
       backup:'特效進階：頭頂紅十字合約標記浮動，飛行器進場更快、醫療員火力更強',
       thorns:'特效進階：受擊時灰色荊棘尖刺向外爆射',
-      executioner:'特效進階：菁英與 Boss 頭頂出現紅色處刑眼標記'
+      executioner:'特效進階：菁英與 Boss 頭頂出現紅色處刑眼標記',
+      inhibitor:'特效進階：暴走時綠色抑制環箍住紅色核心，副作用被壓住'
     };
     var evo = {
       katana:'覺醒特效：雙層戰鬥陀螺輪盤，外環 8 爪＋內環 6 爪反轉，熱能劍氣與風切拖尾，三向劍氣齊發',
@@ -5694,7 +5722,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       coolant:'滿階特效：絕對零度——青白霜環纏身，冷卻幾乎消失',
       backup:'滿階特效：王牌急救隊——飛行器探照燈全開，醫療員掩護火力最強',
       thorns:'滿階特效：荊棘裝甲——灰綠尖刺環繞，受擊全場反傷',
-      executioner:'滿階特效：處刑者之眼——紅白眼標記鎖定所有菁英'
+      executioner:'滿階特效：處刑者之眼——紅白眼標記鎖定所有菁英',
+      inhibitor:'滿階特效：完全拘束——綠色拘束環全開，暴走回血穩穩剩三分之一'
     };
     if (next>=5) return evo[id] || '';
     if (next===3) return mid[id] || '';
@@ -5802,7 +5831,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'站定 1.2 秒進入「房間」：減傷 +30%，移動解除',
       affixes:['armor','hp','shield','dodge'] },
     { id:'vending', name:'雨夜自動販賣機', slot:'armor', fx:'vending',
-      fxText:'每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中反轉照舊）',
+      fxText:'每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中反轉，配抑制裝置剩三分之一）',
       affixes:['hp','armor','killHeal','partsGain'] },
     { id:'midnight', name:'午夜頻率', slot:'os', fx:'midnight',
       fxText:'神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退',
@@ -5853,7 +5882,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','hp','armor','crit'] },
       nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +40%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
-      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走期間反轉照舊）',
+      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走期間反轉，配抑制裝置剩三分之一）',
         affixes:['hp','armor','shield','killHeal'] },
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +30',
         affixes:['atk','shield','partsGain','armor'] } },
@@ -10426,29 +10455,70 @@ return ok;
     if (k === 'edgeSamurai') loadAssetImg(im, AVATAR_CUTOUTS[k]);
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
-  /* 月球武士背景/框素材 (v0.2.84): drawn pixel-art plates, not
-     canvas geometry — 月球夜空 is a full night-sky/moon/lunar-
-     surface painting, 月球武士框 a gunmetal/yellow/silver-green
-     frame plate with a transparent centre. Repaint every avatar
-     canvas when each lands. */
-  var MOON_BG_IMG = { img:null }, MOON_FRAME_IMG = { img:null };
-  [[window.__A[38], MOON_BG_IMG],
-   [window.__A[39], MOON_FRAME_IMG]].forEach(function(pair){
-    var im = new Image();
-    im.onload = function(){
-      pair[1].img = im;
-      deferAfterPaint(function(){
-        document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
-          paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+  /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級):
+     every frame and background is now a drawn pixel-art plate at
+     the 月球武士框/月球夜空 quality level — material borders with
+     a transparent centre, full scene paintings behind the portrait
+     — not canvas geometry. The old geometry painters below remain
+     only as the loading fallback until each plate lands. Names,
+     unlock conditions and ownership are unchanged (AVATAR_FRAMES /
+     AVATAR_BGS above); only the artwork was redrawn. Repaint every
+     avatar canvas when each plate lands. */
+  var AVATAR_BG_PLATES = {
+    void:window.__A[40], skyline:window.__A[41],
+    rain:window.__A[42], sakura:window.__A[43],
+    deepnet:window.__A[44],
+    blackwall:window.__A[45],
+    legend:window.__A[46], dawn:window.__A[47],
+    legend25:window.__A[48], moon:window.__A[38]
+  };
+  var AVATAR_FRAME_PLATES = {
+    neon:window.__A[49], chrome:window.__A[50],
+    sakura:window.__A[51],
+    circuit:window.__A[52],
+    berserk:window.__A[53],
+    gold:window.__A[54],
+    blackwall:window.__A[55],
+    street:window.__A[56],
+    punk:window.__A[57], hunter:window.__A[58],
+    slow:window.__A[59], rich:window.__A[60],
+    collector:window.__A[61],
+    legend:window.__A[62],
+    legend21:window.__A[63],
+    recursion:window.__A[64],
+    moonSamurai:window.__A[39]
+  };
+  var avatarBgImgs = {}, avatarFrameImgs = {};
+  (function(){
+    /* the worn combo + the moon set load eager (v0.2.85: a plate
+       queued behind everything else reads as "the background is
+       just not there"); the rest warm-load at low priority so the
+       profile pick grids fill in without competing with the cover */
+    var pf = (typeof meta !== 'undefined' && meta.profile) ? meta.profile : {};
+    var eager = { moon:1, moonSamurai:1, neon:1, void:1 };
+    if (pf.frame) eager[pf.frame] = 1;
+    if (pf.bg) eager[pf.bg] = 1;
+    function loadPlate(store, id, src){
+      var im = new Image();
+      im.onload = function(){
+        store[id] = im;
+        deferAfterPaint(function(){
+          document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
+            paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+          });
         });
-      });
-    };
-    im.decoding = 'async';
-    /* eager, not warm-queued/low (v0.2.85): until the moon plate
-       lands, paintAvatarBg can only fill dark — the player picks
-       the avatar and the moon simply is not there */
-    loadAssetImg(im, pair[0]);
-  });
+      };
+      im.decoding = 'async';
+      if (eager[id]) loadAssetImg(im, src);
+      else scheduleWarm(function(){ loadAssetImg(im, src, false, 'low'); });
+    }
+    Object.keys(AVATAR_BG_PLATES).forEach(function(id){
+      loadPlate(avatarBgImgs, id, AVATAR_BG_PLATES[id]);
+    });
+    Object.keys(AVATAR_FRAME_PLATES).forEach(function(id){
+      loadPlate(avatarFrameImgs, id, AVATAR_FRAME_PLATES[id]);
+    });
+  })();
   /* 三幫派大頭貼 (v0.2.52): the gang avatars paint the exact same
      emblem files as the gang page (GUILDS.*.emblem, v0.2.50) —
      avatar picks, profile bar, pick preview and settle all go
@@ -10520,15 +10590,14 @@ return ok;
     ouroboros:'#9dff2e', edgeSamurai:'#39ff6a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
+    /* drawn plate first (v0.2.87: every background); the geometry
+       scenes below are only the while-it-loads fallback */
+    if (avatarBgImgs[bgId]){
+      c.drawImage(avatarBgImgs[bgId], 0, 0, W, W);
+      return;
+    }
     if (bgId === 'moon'){
-      /* 月球夜空 plate: dark night sky, big cratered moon behind
-         the head, lunar surface along the bottom (dimmed in the
-         asset so the yellow jacket stays brightest) */
-      if (MOON_BG_IMG.img){
-        c.drawImage(MOON_BG_IMG.img, 0, 0, W, W);
-      } else {
-        c.fillStyle = '#070a16'; c.fillRect(0, 0, W, W);
-      }
+      c.fillStyle = '#070a16'; c.fillRect(0, 0, W, W);
       return;
     }
     if (bgId === 'void'){
@@ -10680,17 +10749,18 @@ return ok;
       collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a',
       recursion:'#ff4060', moonSamurai:'#39ff6a' };
     var col = cols[frameId] || accent;
+    /* drawn plate first (v0.2.87: every frame, transparent centre
+       so the portrait + background show through); the geometry
+       motifs below are only the while-it-loads fallback */
+    if (avatarFrameImgs[frameId]){
+      c.drawImage(avatarFrameImgs[frameId], 0, 0, W, W);
+      return;
+    }
     if (frameId === 'moonSamurai'){
-      /* 月球武士框 plate: gunmetal tech frame, yellow corner
-         brackets, silver-green neon inner line, crescent on top */
-      if (MOON_FRAME_IMG.img){
-        c.drawImage(MOON_FRAME_IMG.img, 0, 0, W, W);
-      } else {
-        c.strokeStyle = '#ffd60a'; c.lineWidth = Math.max(3, W*0.04);
-        c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
-        c.strokeStyle = '#39ff6a'; c.lineWidth = Math.max(1.5, W*0.016);
-        c.strokeRect(W*0.07, W*0.07, W*0.86, W*0.86);
-      }
+      c.strokeStyle = '#ffd60a'; c.lineWidth = Math.max(3, W*0.04);
+      c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
+      c.strokeStyle = '#39ff6a'; c.lineWidth = Math.max(1.5, W*0.016);
+      c.strokeRect(W*0.07, W*0.07, W*0.86, W*0.86);
       return;
     }
     c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
@@ -10928,8 +10998,12 @@ return ok;
        picked afterwards confirmed fine yet never displayed. */
     paintAvatarBg(c, W, accent, bgId);
     /* art sits inset so the chosen background + frame stay visible;
-       the 月球武士框 plate is thicker, so it gets a deeper inset */
-    var m = W * (frameId === 'moonSamurai' ? 0.10 : 0.07), iw = W - m * 2;
+       the drawn frame plates (v0.2.87) have thick material borders
+       with a ~57-64% opening, so the portrait insets deeper than
+       the old geometry frames needed — face clear of the border,
+       hair/shoulders tucking under it. 月球武士框's opening is
+       wider, so it keeps its shallower inset. */
+    var m = W * (frameId === 'moonSamurai' ? 0.10 : 0.12), iw = W - m * 2;
     var drew = false;
     if (id === 'ouroboros' && cutoutImgs.ouroboros){
       /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
@@ -13492,7 +13566,10 @@ return ok;
       ? clamp(a - WEAK_ARMOR_PENALTY, -0.10, 0.68) : clamp(a, 0, 0.68);
   }
   /* Single gate for ALL player healing. Outside berserk it heals.
-     During berserk the same amount is dealt back as damage instead:
+     With 抑制裝置 (v0.2.88) berserk healing is cut to one third
+     instead of inverting (lifesteal / kill heal / spray / regen all
+     pass through here; the berserk burn is separate and unchanged).
+     Without it, during berserk the same amount is dealt back as damage:
      continuous sources (lifesteal / regen / twinScythe) are capped per
      second so a lifesteal build cannot one-shot itself, one-off
      bursts (spray / level / heart) cap at 10% max HP per proc, and
@@ -13505,6 +13582,11 @@ return ok;
       var before = p.hp;
       p.hp = clamp(p.hp + amount, 0, p.maxHp);
       return p.hp - before;
+    }
+    if (skillLv('inhibitor') > 0){
+      var beforeI = p.hp;
+      p.hp = clamp(p.hp + amount / 3, 0, p.maxHp);
+      return p.hp - beforeI;
     }
     var dmg;
     if (burst){
@@ -13615,7 +13697,7 @@ setTimeout(function(){
 if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。', 4600);
 }, 2300);
-showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、回血反轉扣血，鎮靜特勤組出動追殺');
+showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、' + (skillLv('inhibitor') > 0 ? '抑制裝置壓制中，回血剩三分之一' : '回血反轉扣血') + '，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       p.neuralSlow = neuralSlowTime();
@@ -13745,7 +13827,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var p = G.player;
     p.berserk = 0;
     p.psych = 0;
-    var weakT = WEAK_TIME;
+    var weakT = WEAK_TIME - skillLv('inhibitor') * 0.5; /* 抑制裝置: Lv5 -> 3.5s */
     p.weak = hasFx('set3_samurai') ? weakT/2 : weakT;
     p.psychWarned = false;
     $('berserkFx').classList.remove('on');
@@ -14771,6 +14853,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       raw *= 1 + G.player.gearEliteDmg/100;
     if ((e.eyeMark || 0) > 0 && G.t < (e.eyeMarkUntil || 0))
       raw *= 1 + 0.15 * e.eyeMark;
+    if (G.t < (e.puppetMarkUntil || 0)) raw *= 1 + (e.puppetMarkPct || 0); /* 傀儡標記 v0.2.88 */
     if (G.t < (e.seenUntil || 0)) raw *= 1.2; /* 已看見 */
     if (e.armorBreak && G.t < (e.armorBreakUntil || 0))
       raw *= 1 + 0.08 * e.armorBreak; /* v0.2.65 odachi armor break: +8%/stack */
@@ -16449,8 +16532,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           var d2 = dist2(p.x, p.y - 18, e.x, e.y), rr = fwRad + e.r;
           if (d2 < rr * rr){
             var d = Math.sqrt(d2) || 1;
-            damageEnemy(e, firewallTick(fwLv),
-              (e.x - p.x) / d * 120, (e.y - p.y) / d * 120, { quiet:true });
+            /* v0.2.88: tick also bites % of target max HP so the aura
+               stays relevant late; capped per tick vs Boss/elite */
+            damageEnemy(e, firewallTick(fwLv) + e.maxHp * 0.0012 * fwLv,
+              (e.x - p.x) / d * 120, (e.y - p.y) / d * 120,
+              { quiet:true, dotCapFrac: e.type === 'boss' ? 0.0035 :
+                ((e.elite || e.type === 'sedative') ? 0.005 : 0) });
           }
           return false;
         });
@@ -16671,16 +16758,40 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           if (e.maxHp > puBest){ puBest = e.maxHp; puTgt = e; }
           return false;
         });
-        if (puTgt){
+        if (!puTgt){
+          /* v0.2.88: Boss / 鎮靜組 cannot be puppeteered, but the slot
+             is no longer dead in a boss fight — strings snap onto the
+             strongest of them as a 傀儡標記: it takes more damage and
+             staggers (slow) while the mark holds */
+          var puMark = null, puMarkBest = -1;
+          queryEnemies(p.x, p.y, rng(skillRange('puppet', pu2Lv)), function(e){
+            if (e.dead || (e.type !== 'boss' && e.type !== 'sedative')) return false;
+            if (e.maxHp > puMarkBest){ puMarkBest = e.maxHp; puMark = e; }
+            return false;
+          });
+          if (puMark){
+            G.timers.puppet = (skillEvo('puppet') ? 5.6 : 7) / fr;
+            puMark.puppetMarkUntil = G.t + puppetTime(pu2Lv) * 0.6;
+            puMark.puppetMarkPct = 0.08 + pu2Lv * 0.02; /* Lv1 +10% ... Lv5 +18% */
+            puMark.slowT = Math.max(puMark.slowT || 0, 0.8);
+            puMark.glitchT = Math.max(puMark.glitchT || 0, 0.35);
+            if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puMark.x, y2:puMark.y - 34,
+              life:0.4, maxLife:0.4, seed:Math.random()*100, color:'#ff2e9e', tier:3, color2:'#b388ff' });
+            ringFx(puMark.x, puMark.y, 72, '#ff2e9e', 6, { tier:2, color2:'#b388ff' });
+            dmgText(puMark.x, puMark.y - 66, '傀儡標記 承傷 +' +
+              Math.round(puMark.puppetMarkPct * 100) + '%', true, '#ff2e9e');
+            sfx('hackBoom');
+          } else G.timers.puppet = 0.6;
+        } else {
           G.timers.puppet = (skillEvo('puppet') ? 5.6 : 7) / fr;
-          puTgt.puppetT = puppetTime(pu2Lv); puTgt.puppetLv = pu2Lv; puTgt.puppetAtk = 0.3; 
+          puTgt.puppetT = puppetTime(pu2Lv); puTgt.puppetLv = pu2Lv; puTgt.puppetAtk = 0.3;
           puTgt.state = ''; puTgt.burstLeft = 0;
           if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puTgt.x, y2:puTgt.y - 34,
             life:0.4, maxLife:0.4, seed:Math.random()*100, color:'#ff2e9e', tier:3, color2:'#b388ff' });
           ringFx(puTgt.x, puTgt.y, 72, '#ff2e9e', 6, { tier:2, color2:'#b388ff' });
           dmgText(puTgt.x, puTgt.y - 66, '傀儡協議', true, '#ff2e9e');
           sfx('hackBoom');
-        } else G.timers.puppet = 0.6;
+        }
       }
     }
     /* 蜂群哨戒: cyan drones orbit and tracer-fire */
@@ -16729,13 +16840,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       var rfTick = rf.tickAt <= 0;
       if (rfTick) rf.tickAt = 0.4;
       queryEnemies(rf.x, rf.y, rf.r + 60, function(e){
-        if (e.dead || e.type === 'boss' || (e.puppetT || 0) > 0) return false;
+        if (e.dead || (e.puppetT || 0) > 0) return false;
         var d7 = Math.sqrt(dist2(rf.x, rf.y, e.x, e.y)) || 1;
         if (d7 < rf.r + e.r){
-          var pull = (e.elite || e.type === 'sedative') ? 90 : 300;
-          e.kx += (rf.x - e.x) / d7 * pull * rdt * 3.2;
-          e.ky += (rf.y - e.y) / d7 * pull * rdt * 3.2;
-          if (rfTick) damageEnemy(e, riftDmg(rf.lv), 0, 0, { quiet:true, color:'#ff1744' });
+          /* v0.2.88: Boss is no longer immune — no pull, but the rift
+             bites (flat + % max HP, per-tick capped so it cannot melt
+             a tower mirror) and slows it while it stands inside */
+          if (e.type === 'boss'){
+            e.slowT = Math.max(e.slowT || 0, 0.5);
+            if (rfTick) damageEnemy(e, riftDmg(rf.lv) + e.maxHp * 0.0022, 0, 0,
+              { quiet:true, color:'#ff1744', dotCapFrac:0.0035 });
+          } else {
+            var pull = (e.elite || e.type === 'sedative') ? 90 : 300;
+            e.kx += (rf.x - e.x) / d7 * pull * rdt * 3.2;
+            e.ky += (rf.y - e.y) / d7 * pull * rdt * 3.2;
+            if (rfTick) damageEnemy(e, riftDmg(rf.lv), 0, 0, { quiet:true, color:'#ff1744' });
+          }
           if (Math.random() < 0.3) trailParticle(e.x, e.y - 12, '#ff1744');
         }
         return false;
@@ -17089,8 +17209,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* v0.2.67 堡壘核心: merc shield also refills faster */
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
         (p.cls.id==='merc' ? 12 + classCoreEff('merc') * 3 : 0)), 0, p.maxShield);
-    /* per-second regen: 奈米修復 every level + 義體心臟滿階 bonus */
-    var regenRate = regenPerSec(skillLv('regen')) + (skillLv('heart')>=5 ? 3 : 0);
+    /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
+    var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
       applyPlayerHeal(dt*regenRate, false); /* inverts during berserk */
     /* ambient passive particles, hard-capped for perf / eye strain */
@@ -18294,7 +18414,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (s.id==='smart'){ d('追蹤彈', cur+1, next>=5?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
     else if (s.id==='speed'){ d('移速', '+'+(cur*8)+'%', '+'+(next*8)+'%'); d('拾取範圍', '+'+(cur*10)+'%', '+'+(next*10)+'%'); }
     else if (s.id==='shield'){ d('護盾', cur*22, next*22 + (next>=5?22:0)); }
-    else if (s.id==='heart'){ out.push('生命上限 <b>+' + (next>=5?60:30) + '</b>'); out.push('立即回復 <b>+36</b>'); }
+    else if (s.id==='heart'){ out.push('生命上限 <b>+' + (next>=5?60:30) + '</b>'); out.push('立即回復 <b>36 或最大生命 12%</b>'); }
     else if (s.id==='overclock'){ d('全傷害', '+'+(cur*14)+'%', '+'+(next*14)+'%'); d('射速', '+'+(cur*6)+'%', '+'+(next*6)+'%'); }
     else if (s.id==='pulse'){ d('脈衝傷害', pulseDmg(Math.max(1,cur)), pulseDmg(next)); d('脈衝範圍', skillRange('pulse',Math.max(1,cur)), skillRange('pulse',next)); }
     else if (s.id==='range'){
@@ -18312,13 +18432,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (s.id==='xplearn'){ d('經驗值', '+'+(cur*12)+'%', '+'+(next*12+(next>=5?20:0))+'%'); d('拾取範圍', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
     else if (s.id==='power'){ d('全傷害', '+'+Math.round((powerMultFor(cur)-1)*100)+'%',
       '+'+Math.round((powerMultFor(next)-1)*100)+'%'); out.push('普攻＋全部技能 <b>一起變痛</b>'); }
-    else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur), regenPerSec(next), ' 點'); }
+    else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
     else if (s.id==='iaido'){ d('斬線傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斬線長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
     else if (s.id==='shadow'){ d('殘影數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每影傷害', shadowDmg(Math.max(1,cur)), shadowDmg(next)); }
     else if (s.id==='cyclone'){ d('鋸盤數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
-    else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); out.push('它會 <b>攻擊自己人</b>'); }
+    else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
     else if (s.id==='swarm'){ d('無人機', shadowCount(Math.max(1,cur)), shadowCount(next), ' 架'); d('每發傷害', swarmDmg(Math.max(1,cur)), swarmDmg(next)); }
     else if (s.id==='rift'){ d('漩渦傷害', riftDmg(Math.max(1,cur)), riftDmg(next)); d('裂縫半徑', skillRange('rift',Math.max(1,cur)), skillRange('rift',next)); }
     else if (s.id==='turret'){ d('每發傷害', turretDmg(Math.max(1,cur)), turretDmg(next)); if (next>=5) out.push('炮塔 <b>2 座</b>'); }
@@ -18329,6 +18449,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
+    else if (s.id==='inhibitor'){ out.push('暴走回血 <b>剩三分之一（不反轉）</b>'); d('暴走後虛弱', (6-cur*0.5).toFixed(1)+'秒', (6-next*0.5).toFixed(1)+'秒'); }
     if (cur===0) out = out.map(function(x){ return x.replace(/^([^ ]+) [^<]+<b>/, '$1 <b>'); });
     return out;
   }
@@ -18518,7 +18639,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     addPsych(2); /* installing chrome loads the brain; transforms on resume if full */
     if (id==='heart'){
       var gain = lv>=5 ? 60 : 30;
-      p.maxHp += gain; applyPlayerHeal(36, true);
+      p.maxHp += gain; applyPlayerHeal(Math.max(36, p.maxHp * 0.12), true);
     }
     if (id==='shield') /* shieldBase already holds class+guild+core+boost */
       p.shield = p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) +
@@ -18540,7 +18661,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     if (id==='regen'){
       ringFx(p.x, p.y, 110, '#37e08b', 6, { tier:2, color2:'#00c8d8' });
-      dmgText(p.x, p.y - 68, '每秒回復 ' + regenPerSec(lv) + ' 點', true, '#7dff6a');
+      dmgText(p.x, p.y - 68, '每秒回復 ' + regenPerSec(lv) + ' 點＋最大生命 ' + regenPct(lv).toFixed(2) + '%', true, '#7dff6a');
     }
     /* a passive reaching Lv.3 completes every waiting Lv.5 paired
        active (a passive can pair with two actives — awaken both) */
@@ -18896,7 +19017,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODYiLCAidmVyc2lvbiI6ICIwLjIuODYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODgiLCAidmVyc2lvbiI6ICIwLjIuODgifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
