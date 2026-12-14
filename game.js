@@ -5045,11 +5045,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= classes & skills ================= */
   var CLASSES = {
     samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.3, neuralSlowNeed:64, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:195, speed:224, shield:60, armor:0.22, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:40, armor:0.15, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -7285,10 +7285,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       row.innerHTML = '<div class="towerPick">' +
         '<div class="twHead"><span class="twTitle">黑牆深層塔 · <b>TAIPEI 101</b></span>' +
         '<span class="twStep"><button type="button" class="twBtn" data-tower="-1"' +
-          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="下一樓（往下）">◀</button>' +
+          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下一層">◀</button>' +
         '<span class="twFloor">第' + tw.floor + '樓</span>' +
         '<button type="button" class="twBtn" data-tower="1"' +
-          (tw.floor >= tw.unlocked ? ' disabled' : '') + ' aria-label="上一樓（往上）">▶</button></span></div>' +
+          (tw.floor >= tw.unlocked ? ' disabled' : '') + ' aria-label="往上一層">▶</button></span></div>' +
         '<div class="twSkipRow" style="margin-top:9px">' +
         (streetAtLeast(11)
           ? '<button type="button" class="twSkipBtn" data-tower-skip="1"' +
@@ -9333,6 +9333,28 @@ return ok;
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } }
   ];
+  function maxSlotEnh(){
+    var m = 1;
+    SLOTS.forEach(function(slot){ m = Math.max(m, slotEnhLevel(slot.id)); });
+    return m;
+  }
+  function towerBestFloor(){
+    return (meta.stage && meta.stage.tower && meta.stage.tower.best) || 0;
+  }
+  function diffClearCount(diffId){
+    var n = 0;
+    ['sanchong','corp','blackwall'].forEach(function(id){
+      if (diffStars(id, diffId) > 0) n++;
+    });
+    return n;
+  }
+  function totalStageStars(){
+    var n = 0;
+    ['sanchong','corp','blackwall'].forEach(function(id){
+      ['normal','hard','nightmare'].forEach(function(d){ n += diffStars(id, d); });
+    });
+    return n;
+  }
   var TITLES = [
     { id:'rookie',    name:'初入臺北城', bonus:{ hp:10 }, bonusText:'生命上限 +10',
       cond:'出戰 1 局', prog:function(){ return [meta.runs || 0, 1]; } },
@@ -9376,7 +9398,65 @@ return ok;
     { id:'abandoned', name:'被放生的人', bonus:{ atk:3, crit:2 },
       bonusText:'傷害 +3% · 暴擊率 +2%',
       cond:'被急救小隊拒絕救援 5 次', prog:function(){ return [meta.stats.rescueDenied || 0, 5]; } },
-    { id:'taipeiLegend', name:'臺北城傳說', bonus:{},
+    /* v0.2.61 title batch helpers: read-only progress over existing
+     lifetime stats / stage stars / tower best / slot enhancement */
+  { id:'kills5000', name:'五千人斬', bonus:{ atk:3 }, bonusText:'傷害 +3%',
+    cond:'累積擊殺 5,000 名', prog:function(){ return [meta.stats.kills, 5000]; } },
+  { id:'kills10000', name:'萬人斬', bonus:{ atk:4, crit:2 }, bonusText:'傷害 +4% · 暴擊率 +2%',
+    cond:'累積擊殺 10,000 名', prog:function(){ return [meta.stats.kills, 10000]; } },
+  { id:'elite100', name:'百戰獵手', bonus:{ crit:3 }, bonusText:'暴擊率 +3%',
+    cond:'累積擊敗菁英與 Boss 100 名', prog:function(){ return [meta.stats.eliteKills, 100]; } },
+  { id:'boss25', name:'艾登剋星', bonus:{ atk:3, hp:20 }, bonusText:'傷害 +3% · 生命上限 +20',
+    cond:'累積擊敗 Boss 25 名', prog:function(){ return [meta.stats.bossKills || 0, 25]; } },
+  { id:'clears10', name:'通關常客', bonus:{ xp:5 }, bonusText:'經驗值 +5%',
+    cond:'通關任意關卡 10 次', prog:function(){ return [meta.stats.clears, 10]; } },
+  { id:'hardAll', name:'困難全破', bonus:{ hp:30 }, bonusText:'生命上限 +30',
+    cond:'困難難度通關主線三關', prog:function(){ return [diffClearCount('hard'), 3]; } },
+  { id:'nightmare1', name:'噩夢生還者', bonus:{ atk:4 }, bonusText:'傷害 +4%',
+    cond:'噩夢難度通關任意一關', prog:function(){ return [diffClearCount('nightmare'), 1]; } },
+  { id:'nightmareAll', name:'噩夢全破', bonus:{ atk:5, crit:2, hp:30 },
+    bonusText:'傷害 +5% · 暴擊率 +2% · 生命上限 +30',
+    cond:'噩夢難度通關主線三關', prog:function(){ return [diffClearCount('nightmare'), 3]; } },
+  { id:'tower5', name:'深層塔五樓', bonus:{ shield:20 }, bonusText:'護盾 +20',
+    cond:'黑牆深層塔攻下第 5 樓', prog:function(){ return [towerBestFloor(), 5]; } },
+  { id:'tower10', name:'101 登頂者', bonus:{ speed:3, shield:30 },
+    bonusText:'移速 +3% · 護盾 +30',
+    cond:'黑牆深層塔攻下第 10 樓', prog:function(){ return [towerBestFloor(), 10]; } },
+  { id:'enh10', name:'部位鍛造師', bonus:{ hp:25 }, bonusText:'生命上限 +25',
+    cond:'任一部位強化至 Lv.10', prog:function(){ return [maxSlotEnh(), 10]; } },
+  { id:'enh12', name:'滿階鍛造師', bonus:{ atk:4, hp:25 },
+    bonusText:'傷害 +4% · 生命上限 +25',
+    cond:'任一部位強化至 Lv.12 MAX', prog:function(){ return [maxSlotEnh(), 12]; } },
+  { id:'berserk50', name:'狂化不滅', bonus:{ psychRes:10 },
+    bonusText:'暴走充能 +10%（精神病值累積加快）',
+    cond:'賽博精神病暴走 50 次', prog:function(){ return [meta.stats.berserk, 50]; } },
+  { id:'neural100', name:'緩時行者', bonus:{ speed:4 }, bonusText:'移速 +4%',
+    cond:'開啟神經緩時 100 次', prog:function(){ return [meta.stats.neuralSlow, 100]; } },
+  { id:'runs50', name:'五十戰老兵', bonus:{ hp:35 }, bonusText:'生命上限 +35',
+    cond:'出戰 50 局', prog:function(){ return [meta.runs || 0, 50]; } },
+  { id:'street20', name:'街頭大佬', bonus:{ xp:6, atk:2 },
+    bonusText:'經驗值 +6% · 傷害 +2%',
+    cond:'街頭等級 Lv.20', prog:function(){ return [meta.streetLevel || 1, 20]; } },
+  { id:'legendary10', name:'傳說獵人', bonus:{ crit:3, xp:4 },
+    bonusText:'暴擊率 +3% · 經驗值 +4%',
+    cond:'累積獲得傳說裝備 10 件', prog:function(){ return [meta.stats.legendaryGot, 10]; } },
+  { id:'survive600', name:'黑牆倖存者', bonus:{ hp:40 }, bonusText:'生命上限 +40',
+    cond:'單局存活 10:00', prog:function(){ return [Math.floor(meta.bestTime || 0), 600]; } },
+  { id:'rich5000', name:'P幣大亨', bonus:{ xp:8 }, bonusText:'經驗值 +8%',
+    cond:'持有 P幣 5,000', prog:function(){ return [meta.parts || 0, 5000]; } },
+  { id:'stars27', name:'三星全制霸', bonus:{ atk:5, hp:40 },
+    bonusText:'傷害 +5% · 生命上限 +40',
+    cond:'主線三關 × 三難度全三星（27 星）', prog:function(){ return [totalStageStars(), 27]; } },
+  { id:'noReturn', name:'現實沒有退回鍵', bonus:{ hp:50 }, bonusText:'生命上限 +50',
+    cond:'出戰 100 局', prog:function(){ return [meta.runs || 0, 100]; } },
+  { id:'dragonSlayer', name:'屠龍者終成惡龍', bonus:{ atk:6 }, bonusText:'傷害 +6%',
+    cond:'累積擊敗 Boss 50 名', prog:function(){ return [meta.stats.bossKills || 0, 50]; } },
+  { id:'wallWhisper', name:'黑牆低語者', bonus:{ shield:40, speed:2 },
+    bonusText:'護盾 +40 · 移速 +2%',
+    cond:'黑牆深層塔攻下第 15 樓', prog:function(){ return [towerBestFloor(), 15]; } },
+  { id:'ouroborosLoop', name:'輪迴未破', bonus:{ xp:10 }, bonusText:'經驗值 +10%',
+    cond:'街頭等級 Lv.25', prog:function(){ return [meta.streetLevel || 1, 25]; } },
+  { id:'taipeiLegend', name:'臺北城傳說', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
       cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } }
@@ -9449,7 +9529,7 @@ return ok;
       { name:'幫派剋星', cond:'累積擊敗菁英與 Boss 30 名',
         reward:'稱號「幫派剋星」· 頭貼「艾登・史密斯」· 邊框「獵手框」',
         prog:[st.eliteKills || 0, 30] },
-      { name:'第一次暴走', cond:'賽博精神病暴走 5 次', reward:'頭貼「鎮靜組」',
+      { name:'五度暴走', cond:'賽博精神病暴走 5 次', reward:'頭貼「鎮靜組」',
         prog:[st.berserk || 0, 5] },
       { name:'暴走成癮', cond:'賽博精神病暴走 10 次', reward:'邊框「暴走框」',
         prog:[st.berserk || 0, 10] },
@@ -9503,6 +9583,58 @@ return ok;
       { name:'傳奇之路 · 框', cond:'街頭等級 Lv.21', reward:'邊框「傳奇之路框」',
         prog:[meta.streetLevel || 1, 21] },
       { name:'傳奇之路 · 天際', cond:'街頭等級 Lv.25', reward:'背景「傳說天際」',
+        prog:[meta.streetLevel || 1, 25] },
+      { name:'五千人斬', desc:'街頭記得每一刀。包括你不想記得的。', cond:'累積擊殺 5,000 名', reward:'稱號「五千人斬」',
+        prog:[st.kills || 0, 5000] },
+      { name:'萬人斬', desc:'屠龍者終成惡龍——你數過自己殺了多少嗎？', cond:'累積擊殺 10,000 名', reward:'稱號「萬人斬」',
+        prog:[st.kills || 0, 10000] },
+      { name:'百戰獵手', desc:'菁英看到你先問：今天也要加班嗎？', cond:'累積擊敗菁英與 Boss 100 名', reward:'稱號「百戰獵手」',
+        prog:[st.eliteKills || 0, 100] },
+      { name:'艾登剋星', desc:'他換多少個身體，你就拆多少次。', cond:'累積擊敗 Boss 25 名', reward:'稱號「艾登剋星」',
+        prog:[st.bossKills || 0, 25] },
+      { name:'通關常客', desc:'退回鍵按不到，通關倒是按得很熟。', cond:'通關任意關卡 10 次', reward:'稱號「通關常客」',
+        prog:[st.clears || 0, 10] },
+      { name:'困難全破', desc:'困難不是牆，是門。只是門很重。', cond:'困難難度通關主線三關', reward:'稱號「困難全破」',
+        prog:[diffClearCount('hard'), 3] },
+      { name:'噩夢生還者', desc:'噩夢醒來，發現還在臺北城。', cond:'噩夢難度通關任意一關', reward:'稱號「噩夢生還者」',
+        prog:[diffClearCount('nightmare'), 1] },
+      { name:'噩夢全破', desc:'三場噩夢都醒了。黑牆還在看你。', cond:'噩夢難度通關主線三關', reward:'稱號「噩夢全破」',
+        prog:[diffClearCount('nightmare'), 3] },
+      { name:'深層塔五樓', desc:'往上爬的人，影子都比較長。', cond:'黑牆深層塔攻下第 5 樓', reward:'稱號「深層塔五樓」',
+        prog:[towerBestFloor(), 5] },
+      { name:'101 登頂者', desc:'站在 101 上面，城市看起來像電路板。', cond:'黑牆深層塔攻下第 10 樓', reward:'稱號「101 登頂者」',
+        prog:[towerBestFloor(), 10] },
+      { name:'部位鍛造師', desc:'強化失敗保持原樣——你保持得比裝備久。', cond:'任一部位強化至 Lv.10', reward:'稱號「部位鍛造師」',
+        prog:[maxSlotEnh(), 10] },
+      { name:'滿階鍛造師', desc:'Lv.12 的電弧在笑，錢包在哭。', cond:'任一部位強化至 Lv.12 MAX', reward:'稱號「滿階鍛造師」',
+        prog:[maxSlotEnh(), 12] },
+      { name:'狂化不滅', desc:'鎮靜組的加班費，都是你害的。', cond:'賽博精神病暴走 50 次', reward:'稱號「狂化不滅」',
+        prog:[st.berserk || 0, 50] },
+      { name:'緩時行者', desc:'時間慢下來，你沒有。', cond:'開啟神經緩時 100 次', reward:'稱號「緩時行者」',
+        prog:[st.neuralSlow || 0, 100] },
+      { name:'五十戰老兵', desc:'五十次進場，五十次沒按退回鍵。', cond:'出戰 50 局', reward:'稱號「五十戰老兵」',
+        prog:[meta.runs || 0, 50] },
+      { name:'街頭大佬', desc:'聲望不是買的——好吧，部分是 P幣買的。', cond:'街頭等級 Lv.20', reward:'稱號「街頭大佬」',
+        prog:[meta.streetLevel || 1, 20] },
+      { name:'傳說獵人', desc:'金光閃過十次，心臟還在。', cond:'累積獲得傳說裝備 10 件', reward:'稱號「傳說獵人」',
+        prog:[st.legendaryGot || 0, 10] },
+      { name:'黑牆倖存者', desc:'黑牆之外活滿十分鐘。牆那邊還沒放棄你。', cond:'單局存活 10:00', reward:'稱號「黑牆倖存者」',
+        prog:[Math.floor(meta.bestTime || 0), 600] },
+      { name:'P幣大亨', desc:'五千 P幣。妮彩看你的眼神不一樣了。', cond:'持有 P幣 5,000', reward:'稱號「P幣大亨」',
+        prog:[meta.parts || 0, 5000] },
+      { name:'三星全制霸', desc:'二十七顆星，一顆都不肯少。強迫症也是戰力。', cond:'主線三關 × 三難度全三星（27 星）',
+        reward:'稱號「三星全制霸」', prog:[totalStageStars(), 27] },
+      { name:'現實沒有退回鍵', desc:'按了一百次進場，退回鍵一次都沒出現。',
+        cond:'出戰 100 局', reward:'稱號「現實沒有退回鍵」',
+        prog:[meta.runs || 0, 100] },
+      { name:'屠龍者終成惡龍', desc:'拆了五十次艾登・史密斯。鏡子裡那個人，越來越像他。',
+        cond:'累積擊敗 Boss 50 名', reward:'稱號「屠龍者終成惡龍」',
+        prog:[st.bossKills || 0, 50] },
+      { name:'黑牆低語者', desc:'第十五樓，牆開始跟你說話。你假裝沒聽見。',
+        cond:'黑牆深層塔攻下第 15 樓', reward:'稱號「黑牆低語者」',
+        prog:[towerBestFloor(), 15] },
+      { name:'輪迴未破', desc:'銜尾蛇閉著眼。你也是。先升到 Lv.25 再說。',
+        cond:'街頭等級 Lv.25', reward:'稱號「輪迴未破」',
         prog:[meta.streetLevel || 1, 25] },
       { name:'臺北城傳說', cond:'街頭等級 Lv.30',
         reward:'頭像「銜尾蛇」· 稱號「臺北城傳說」（榮譽，無戰力加成）',
@@ -10585,7 +10717,7 @@ return ok;
     var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="48" height="48" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
-      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span> · 評分 ' + gearScoreSplitHTML(g) +
+      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span><span class="stScoreWrap"> · 評分 ' + gearScoreSplitHTML(g) + '</span>' +
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
       (inDoll ? '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>' : '');
     return inDoll
@@ -10935,11 +11067,15 @@ return ok;
       total += upgradeCostAt(lv);
     return total;
   }
-  /* risk upgrade: Lv.1->5 always succeeds; past the Lv.5 milestone
+  /* risk upgrade (v0.2.61, Black: 失敗有機率保持原樣、失敗掉1、
+     最多掉到6): Lv.1->5 always succeeds; past the Lv.5 milestone
      the odds fall off (5->6 85%, 6->7 70%, 7->8 55%, 8->9 42%,
-     9->10 30%, 10->11 14%, 11->12 8%) and a failure drops the SLOT
-     one level, fee kept. Lv.5 and Lv.10 are floors — milestones are
-     never lost, so the gamble is always for the levels above them. */
+     9->10 30%, 10->11 14%, 11->12 8%). A failure rolls again:
+     50% the slot holds its level, 50% it drops one level — never
+     below Lv.6, so once a slot reaches Lv.6 the milestone is safe
+     and Lv.6 itself cannot drop. Fee is kept either way. The old
+     Lv.5/Lv.10 floors made failures almost never drop, which read
+     as "強化失敗不會下降". */
   var UPGRADE_MAX = 12;
   var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30, 10:0.14, 11:0.08 };
   function upgradeChance(g){
@@ -10947,9 +11083,18 @@ return ok;
     var lv = slotEnhLevel(g.slot);
     return UPGRADE_CHANCE[lv] != null ? UPGRADE_CHANCE[lv] : 1;
   }
-  function upgradeFailLevel(g){
+  var UPGRADE_FAIL_HOLD = 0.5; /* failure: 50% hold, 50% drop one */
+  var UPGRADE_FAIL_FLOOR = 6;  /* a drop never goes below Lv.6 */
+  function upgradeFailLevel(g){ /* level after a dropping failure;
+       at/below the floor a failure never drops (5->6 fail holds Lv.5) */
     var lv = slotEnhLevel(g.slot);
-    return Math.max(lv >= 10 ? 10 : 5, lv - 1);
+    return lv <= UPGRADE_FAIL_FLOOR ? lv : lv - 1;
+  }
+  function rollUpgradeFailure(g){
+    var lv = slotEnhLevel(g.slot);
+    if (lv <= UPGRADE_FAIL_FLOOR || Math.random() < UPGRADE_FAIL_HOLD)
+      return { level:lv, held:true };
+    return { level:lv - 1, held:false };
   }
   function dismantleValue(g){
     /* enhancement stays on the slot, so dismantling a piece no
@@ -11075,15 +11220,16 @@ return ok;
     });
     var mile = lv + 1 === 5 ? ' · ★ Lv.5 里程碑：全屬性額外 +10%'
       : lv + 1 === 10 ? ' · ★ Lv.10 里程碑：全屬性額外 +25%'
-      : lv + 1 === 11 ? ' · 高階強化：上限 Lv.12，失敗守住 Lv.10'
-      : lv + 1 === 12 ? ' · 高階強化：拚滿階 Lv.12 MAX，失敗降至 Lv.11'
+      : lv + 1 === 11 ? ' · 高階強化：上限 Lv.12'
+      : lv + 1 === 12 ? ' · 高階強化：拚滿階 Lv.12 MAX'
       : ' · 里程碑 Lv.5 +10% / Lv.10 +25% · 上限 Lv.12';
     var chance = Math.round(upgradeChance(g) * 100);
     var risk = chance >= 100
       ? ' · 成功率 100%（Lv.5 前必成）'
-      : ' · <b class="riskWarn">成功率 ' + chance + '%，失敗部位降至 Lv.' +
-        upgradeFailLevel(g) + (lv === 5 ? '（里程碑守住）'
-          : lv === 10 ? '（Lv.10 地板守住）' : '') +
+      : ' · <b class="riskWarn">成功率 ' + chance + '%；' +
+        (lv <= 6 ? '失敗保持 Lv.' + lv + '（不會掉級）'
+          : '失敗 50% 保持 Lv.' + lv + '、50% 降至 Lv.' + upgradeFailLevel(g) +
+            '（最多掉到 Lv.6）') +
         '，費用不退</b>';
     return '<div class="upgradePreview ' + enhTierClass(lv + 1) + '">「' + slotName +
       '部位」強化 Lv.' + (lv + 1) + ' 後（以這件基礎計算，換裝保留）：' +
@@ -11944,14 +12090,19 @@ return ok;
          level belongs to the slot, whichever piece opened the sheet. */
       var startLv = slotEnhLevel(g.slot);
       var want = act === 'upgrade5' ? Math.max(1, 5 - startLv) : 1;
-      var tries = 0, wins = 0, fails = 0, spent = 0;
+      var tries = 0, wins = 0, fails = 0, spent = 0, failHeld = false;
       while (tries < want && slotEnhLevel(g.slot) < UPGRADE_MAX &&
              meta.parts >= upgradeCost(g)){
         var fee = upgradeCost(g);
         meta.parts -= fee; spent += fee; tries++;
         if (Math.random() < upgradeChance(g)){
           setSlotEnhLevel(g.slot, slotEnhLevel(g.slot) + 1); wins++;
-        } else { fails++; setSlotEnhLevel(g.slot, upgradeFailLevel(g)); }
+        } else {
+          fails++;
+          var fo = rollUpgradeFailure(g);
+          failHeld = fo.held;
+          setSlotEnhLevel(g.slot, fo.level);
+        }
       }
       var endLv = slotEnhLevel(g.slot);
       upgradeFailed = fails > 0;
@@ -11963,8 +12114,9 @@ return ok;
           '（換裝保留，不用重練）。';
       else
         msg = '✕ 強化失敗：「' + equipSlotName(g.slot) + '部位」Lv.' + startLv + ' → Lv.' + endLv +
-          (startLv === 5 && endLv === 5 ? '（里程碑守住，沒掉級）'
-            : startLv === 10 && endLv === 10 ? '（Lv.10 地板守住，沒掉級）' : '（降 1 級）') +
+          (failHeld
+            ? (startLv <= 6 ? '（不會掉級，保持原樣）' : '（50% 保持原樣，沒掉級）')
+            : '（降 1 級）') +
           '，花費 ' + spent + ' P幣不退。再拚一次？';
     } else if (act === 'lock'){
       g.lock = !g.lock;
@@ -12251,7 +12403,7 @@ return ok;
     if (oc) m *= 1 + oc*0.14 + (oc>=5 ? 0.18 : 0);
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
     if (G.player.berserk > 0) m *= 2.6;
-    else if (G.player.weak > 0) m *= 0.72;
+    else if (G.player.weak > 0) m *= 0.82;
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     return m;
@@ -12264,13 +12416,13 @@ return ok;
     return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
       (G.player.gearAtkSpd||0)/100) *
       (G.player.fortressT > 0 ? 2 : 1) *
-      (G.player.weak>0 && G.player.berserk<=0 ? 0.78 : 1);
+      (G.player.weak>0 && G.player.berserk<=0 ? 0.86 : 1);
   }
   function playerSpeed(){
     var sp = skillLv('speed');
     var m = (1 + sp*0.08 + (sp>=5?0.05:0)) * (1 + (G.player.tri ? G.player.tri.spd * 0.01 : 0));
     if (G.player.berserk > 0) m *= 1.32;
-    else if (G.player.weak > 0) m *= 0.76;
+    else if (G.player.weak > 0) m *= 0.85;
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
     return G.player.speed * m;
   }
@@ -12291,7 +12443,7 @@ return ok;
      damage; afterwards a long weak window with defence + dodge down */
   var BERSERK_DRAIN = 2.2;      /* hp/s burned for the whole transform */
   var WEAK_TIME = 6;            /* seconds of weakness after berserk */
-  var WEAK_ARMOR_PENALTY = 0.15;/* flat damage-reduction loss while weak */
+  var WEAK_ARMOR_PENALTY = 0.10;/* flat damage-reduction loss while weak */
   function effArmor(){
     var p = G.player;
     var a = p.armor + skillLv('thorns') * 0.015 + (skillLv('thorns') >= 5 ? 0.045 : 0);
@@ -12524,7 +12676,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     p.psychWarned = false;
     $('berserkFx').classList.remove('on');
     if (p.neuralSlow <= 0) $('neuralSlowFx').classList.remove('on');
-    showToast('暴走結束 — 虛弱 ' + p.weak + ' 秒：防禦 -15%、閃避縮短、移速與傷害下降');
+    showToast('暴走結束 — 虛弱 ' + p.weak + ' 秒：防禦 -10%、閃避縮短、移速與傷害下降');
     sfx('berserkEnd');
     ringFx(p.x, p.y, 104, '#8a94a2', 5);
     burst(p.x, p.y - 16, '#8a94a2', 10, 170, 0.45, 4);
@@ -16689,7 +16841,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       (meta.streetLevel>=2?10:0) + (G.cleared ? stage.clearParts : 0)) *
       (1 + coreEff('coinCore')*5/100));
     /* core shards: time + elites + bosses, clear bonus on stage clear */
-    var shards = Math.floor(minutes*1.5) + (G.eliteKills||0) + (G.bossKills||0)*4 +
+    /* v0.2.61 shard yield raised to match the core page's stated
+       25-40/run: stage-1 clear now lands ~28 (was ~16-19, a 4-6x
+       gap against the claim on short runs). */
+    var shards = Math.floor(minutes*2.5) + (G.eliteKills||0)*2 + (G.bossKills||0)*6 +
       (G.cleared ? stage.shards : 0);
     var firstClear = null, unlockedDiff = null, towerClear = null;
     var mainlineBefore = mainlineClearedCount();
@@ -16961,7 +17116,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjAiLCAidmVyc2lvbiI6ICIwLjIuNjAifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjEiLCAidmVyc2lvbiI6ICIwLjIuNjEifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17291,14 +17446,17 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   var ENEMY_H = { punk:44, runner:42, sakura:46, hacker:48, corp:44,
     brute:60, elite:66, boss:138, sedative:78 };
   /* same sheet, different faction read: a light colour wash */
-  var ENEMY_WASH = { runner:'#fcee0a', corp:'#fcee0a' };
+  var ENEMY_WASH = { runner:'#fcee0a', corp:'#d7e9ff' };
   /* faction outline colours: every gang reads by its rim at a glance —
      punk lime / sakura yellow / deep-net cyan / steel-beast orange /
      corp yellow / drone violet / taskforce green / boss red.
      The player never uses these: white + class-colour tech ring. */
   var FACTION_COL = { punk:'#8ee63a', runner:'#fcee0a', sakura:'#fcee0a',
-    hacker:'#00e5ee', brute:'#ff7a1a', corp:'#fcee0a', drone:'#b388ff',
-    elite:'#ff7a1a', sedative:'#39ff6a', boss:'#ff1744' };
+    hacker:'#00e5ee', brute:'#ff7a1a', corp:'#d7e9ff', drone:'#b388ff',
+    elite:'#ff2e9e', sedative:'#39ff6a', boss:'#ff1744' };
+  /* v0.2.61: corp was sakura-yellow and elite was brute-orange —
+     corp reads ice-white now, elites magenta, no two factions share
+     a rim colour (runner/sakura are the same gang). */
   function drawEnemy(c, e, t) {
     var p = G.player;
     var face = e.x < p.x ? 1 : -1;
@@ -21864,32 +22022,49 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
   Object.assign(I18N, {"已達上限":"Maxed","目前":"Worn","換上":"New",
-    "高階強化：上限 Lv.12，失敗守住 Lv.10":"High-tier: cap Lv.12, failure holds Lv.10",
-    "高階強化：拚滿階 Lv.12 MAX，失敗降至 Lv.11":"High-tier: push for Lv.12 MAX, failure drops to Lv.11",
+    "高階強化：上限 Lv.12":"High-tier: cap Lv.12",
+    "高階強化：拚滿階 Lv.12 MAX":"High-tier: push for Lv.12 MAX",
+    "失敗 50% 保持":"on failure 50% holds","50% 降至":"50% drops to",
+    "最低 Lv.6，不會再掉":"floor Lv.6, cannot drop further",
+    "最多掉到 Lv.6":"drops at most to Lv.6",
+    "50% 保持原樣，沒掉級":"50% hold — no drop",
+    "最低 Lv.6，保持原樣":"floor Lv.6 — held",
     "里程碑 Lv.5 +10% / Lv.10 +25% · 上限 Lv.12":"Milestones Lv.5 +10% / Lv.10 +25% · Cap Lv.12",
-    "Lv.10 地板守住":"Lv.10 floor held","Lv.10 地板守住，沒掉級":"Lv.10 floor held, no drop",
+    
     "滿階 Lv.12 MAX":"Lv.12 MAX","強化成功":"Upgrade Success","強化失敗":"Upgrade Failed",
+    "五千人斬":"5,000 Kills","萬人斬":"10,000 Kills","百戰獵手":"Veteran Hunter",
+    "艾登剋星":"Aiden Bane","通關常客":"Clear Regular","困難全破":"Hard All-Clear",
+    "噩夢生還者":"Nightmare Survivor","噩夢全破":"Nightmare All-Clear",
+    "深層塔五樓":"Deep Tower Floor 5","101 登頂者":"101 Summiteer",
+    "部位鍛造師":"Slot Smith","滿階鍛造師":"Max-Rank Smith",
+    "狂化不滅":"Undying Frenzy","緩時行者":"Slowtime Walker",
+    "五十戰老兵":"50-Run Veteran","街頭大佬":"Street Boss",
+    "傳說獵人":"Legend Hunter","黑牆倖存者":"Blackwall Survivor",
+    "P幣大亨":"P-Coin Tycoon","三星全制霸":"27-Star Domination",
+    "現實沒有退回鍵":"No Return Key in Reality","屠龍者終成惡龍":"Dragon Slayer, Dragon",
+    "黑牆低語者":"Blackwall Whisperer","輪迴未破":"Loop Unbroken",
+    "五度暴走":"Berserk x5",
     "已達強化上限 Lv.12 MAX（里程碑加成全開）":"Upgrade cap Lv.12 MAX reached (all milestones on)"});
   Object.assign(I18N, {
 "✎ 試玩回饋 · 點此領補給":"✎ Feedback · Tap to Claim Supply",
 "知道了":"Got It",
 "回饋補給":"Feedback Supply","已入帳":"Credited",
-"點下入口 100 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。":"Tapping the entry credits 100 P-Coin right away, no code, once per persona backup.",
+"點下入口 50 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。":"Tapping the entry credits 50 P-Coin right away, no code, once per persona backup.",
 "領取補給":"Claim Supply","稍後再領":"Later","✓ 已領取":"✓ Claimed",
 "補給還沒領 — 點「試玩回饋 · 點此領補給」再領一次":"Supply not claimed yet — tap Feedback · Tap to Claim Supply to try again",
 "紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
-"點此領補給：400 P幣＋20 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）":"Tap to claim supply: 400 P-Coin + 20 Core Shards + epic crate (opens the feedback form too, once per persona backup)",
+"點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）":"Tap to claim supply: 150 P-Coin + 10 Core Shards + epic crate (opens the feedback form too, once per persona backup)",
 "保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
-Object.assign(I18N, {"加入 LINE 群組 · 點此領 100 P幣":"Join LINE Group · Tap to Claim 100 P-Coin",
-"100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 100 P幣」再領一次":"100 P-Coin not claimed yet — tap Join LINE Group · Tap to Claim 100 P-Coin to try again",
+Object.assign(I18N, {"加入 LINE 群組 · 點此領 50 P幣":"Join LINE Group · Tap to Claim 50 P-Coin",
+"100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 50 P幣」再領一次":"100 P-Coin not claimed yet — tap Join LINE Group · Tap to Claim 50 P-Coin to try again",
 "加入 LINE 群組":"Join LINE Group","官方社群":"Official Community",
-"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 100 P幣（同時開啟群組），每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 100 P-Coin right away (and opens the group), once per persona backup.",
+"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 50 P幣（同時開啟群組），每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 50 P-Coin right away (and opens the group), once per persona backup.",
 "社群獎勵":"Community Reward",
 "稍後再領":"Later",
-"領取 100 P幣":"Claim 100 P-Coin",
-"點此領 100 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）":"Tap to claim 100 P-Coin (opens the official LINE group too, once per persona backup)",
+"領取 50 P幣":"Claim 50 P-Coin",
+"點此領 50 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）":"Tap to claim 50 P-Coin (opens the official LINE group too, once per persona backup)",
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
-"保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 100 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
+"保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
 "第一次來臺北城？":"First time in Taipei City?",
@@ -21921,7 +22096,7 @@ Object.assign(I18N, {
 "黑市 · 妮彩 — 高價裝備與賭骰":"Black Market · Nicai — pricey gear and dice",
 "每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。":"Daily stock of every rarity at high prices — gamble neon dice with Nicai for discounts; slots bet P-Coin only. More features at higher street level.",
 "深層塔與黑牆之外 — 後期挑戰":"Deep Tower & Beyond the Blackwall — late game",
-"通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往下打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The deep tower opens at street Lv.10, floor by floor.",
+"通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The deep tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
 "擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns, healing reverses, and the sedation squad hunts you; 6s weak after.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
@@ -22652,7 +22827,7 @@ guide.innerHTML =
 '<details><summary>黑市 · 妮彩 — 高價裝備與賭骰</summary>' +
 '<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
 '<details><summary>深層塔與黑牆之外 — 後期挑戰</summary>' +
-'<p>通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往下打，獎勵照樓層計算。</p></details>' +
+'<p>通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
@@ -23204,7 +23379,7 @@ from the form / LINE group always shows the confirmation. Once per
 persona backup: the claimed flag lives in the slot's own meta, so
 switching slots gives that slot its own one claim. A legacy pending
 flag from the old flow counts as unclaimed and is cleared on grant. */
-var FEEDBACK_GIFT = { parts:400, shards:20 };
+var FEEDBACK_GIFT = { parts:150, shards:10 }; /* v0.2.61: was 400+20 — with the LINE 100 the pair skipped ~8 clears of 白手起家 */
 var feedbackGiftCrateName = '';
 function feedbackGiftState(){
 return meta.feedbackGiftClaimed ? 'claimed' : 'ready';
@@ -23219,7 +23394,7 @@ el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '點此領補給：400 P幣＋20 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）';
+var tip = '點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
@@ -23308,7 +23483,7 @@ $('feedbackGiftLaterBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); hideFeedbackGift();
 $('feedbackGiftTitle').textContent = '回饋補給';
 if (feedbackGiftState() === 'claimed'){
-showToast('✓ 回饋補給已入帳：P幣 +400 · 核心碎片 +20 · 紫裝「' +
+showToast('✓ 回饋補給已入帳：P幣 +150 · 核心碎片 +10 · 紫裝「' +
 feedbackGiftCrateName + '」已進背包（目前 P幣 ' + partsLabel() +
 ' · 核心碎片 ' + meta.core.shards + '）');
 } else {
@@ -23322,18 +23497,18 @@ grantFeedbackGift();
 syncFeedbackGiftUI();
 }
 
-/* ===== v0.2.38 community reward: 100 P-Coin, direct claim =====
+/* ===== v0.2.38 community reward: 50 P-Coin, direct claim =====
 Same direct-claim model: clicking a community entry (home compact
-row / Settings row) grants 100 P-Coin immediately and opens the
+row / Settings row) grants 50 P-Coin immediately and opens the
 group at the same time. Once per persona backup. */
-var SOCIAL_GIFT_PARTS = 100;
+var SOCIAL_GIFT_PARTS = 50; /* v0.2.61: was 100, see FEEDBACK_GIFT */
 function socialGiftState(){
 return meta.socialGiftClaimed ? 'claimed' : 'ready';
 }
 function syncSocialGiftUI(){
 var st = socialGiftState();
 var label = st === 'claimed' ? '加入 LINE 群組'
-: '加入 LINE 群組 · 點此領 100 P幣';
+: '加入 LINE 群組 · 點此領 50 P幣';
 ['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
 var el = $(id); if (!el) return;
 var lab = el.querySelector('.socialLabel');
@@ -23342,7 +23517,7 @@ el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '點此領 100 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）';
+var tip = '點此領 50 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
@@ -23366,12 +23541,12 @@ delete meta.socialGiftClaimed;
 panel.classList.remove('claimed');
 $('socialGiftTitle').textContent = '社群獎勵';
 var rbtn = $('socialGiftClaimBtn');
-rbtn.disabled = false; rbtn.textContent = '領取 100 P幣';
+rbtn.disabled = false; rbtn.textContent = '領取 50 P幣';
 $('socialGiftLaterBtn').style.display = '';
 var emsg = $('socialGiftMsg');
 emsg.className = 'fgMsg';
 emsg.textContent =
-'保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
+'保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
 sfx('hurt');
 ov.hidden = false; ov.classList.add('open');
 return false;
@@ -23395,7 +23570,7 @@ btn.disabled = true; btn.textContent = '✓ 已領取';
 $('socialGiftLaterBtn').style.display = '';
 var sgMsg = $('socialGiftMsg');
 sgMsg.className = 'fgMsg ok';
-sgMsg.textContent = '100 P幣已入帳（目前 P幣 ' + partsLabel() + '）';
+sgMsg.textContent = '50 P幣已入帳（目前 P幣 ' + partsLabel() + '）';
 sfx('evo');
 if (navigator.vibrate) navigator.vibrate(35);
 syncSocialGiftUI();
@@ -23417,9 +23592,9 @@ $('socialGiftLaterBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); hideSocialGift();
 $('socialGiftTitle').textContent = '社群獎勵';
 if (socialGiftState() === 'claimed'){
-showToast('✓ 社群獎勵已入帳：P幣 +100（目前 P幣 ' + partsLabel() + '）');
+showToast('✓ 社群獎勵已入帳：P幣 +50（目前 P幣 ' + partsLabel() + '）');
 } else {
-showToast('100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 100 P幣」再領一次');
+showToast('50 P幣還沒領 — 點「加入 LINE 群組 · 點此領 50 P幣」再領一次');
 }
 });
 /* retry path after a save failure (link already opened) */
