@@ -7005,7 +7005,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
       desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
-    { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
+    { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
       desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門的負片分身通關解鎖上一樓——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
@@ -7102,7 +7102,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
       out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
-      out.bossMult = 2.6 * hpM;
+      out.bossMult = 1.75 * hpM; /* v0.2.78: f1 25,480 -> 17,150 HP, curve keeps x1.35/floor */
       out.loot = Math.min(6, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100);
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
       out.shards = Math.round(12 * Math.pow(1.14, f - 1));
@@ -13323,13 +13323,18 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var heartLv = e.mPass.heart || 0;
     if (heartLv){ e.hp = e.maxHp = e.maxHp * (1 + heartLv * 0.03); }
     var shieldLv = e.mPass.shield || 0;
-    e.mShieldMax = shieldLv ? e.maxHp * (0.03 + shieldLv * 0.012) : 0;
+    e.mShieldMax = shieldLv ? e.maxHp * (0.02 + shieldLv * 0.008) : 0; /* v0.2.78 cap: lv5 9% -> 6% maxHp */
     e.mShield = e.mShieldMax; e.mShieldAt = 0;
     e.mDmgMult = Math.min(1.6, 1 +
       ((e.mPass.power || 0) * 0.07) + ((e.mPass.overclock || 0) * 0.08));
     e.mCdMult = 1 - (e.mPass.coolant || 0) * 0.055;
     e.mCrit = (e.mPass.critup || 0) * 0.045;
     e.mBasicAt = 1.1; e.mCastGate = 1.4; e.mPending = null;
+    /* v0.2.78 sustain cap: regen + lifesteal + shield-regen share ONE
+       finite budget (14% maxHp for the whole fight). %-of-maxHp healing
+       scaled with the x1.35/floor HP wall, so high floors could out-heal
+       any DPS forever; now sustain always runs out. */
+    e.mSustain = e.maxHp * 0.14; e.mLsAt = 0;
     e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
     e.neuralSlowAt = 8.5;
@@ -13345,14 +13350,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   function mirrorPhaseMult(e){
     return e.phase === 3 ? 1.22 : (e.phase === 2 ? 1.1 : 1);
   }
+  function mirrorHeal(e, amount){
+    if (e.dead || amount <= 0 || (e.mSustain || 0) <= 0) return 0;
+    var applied = Math.min(amount, e.mSustain, Math.max(0, e.maxHp - e.hp));
+    e.hp += applied; e.mSustain -= applied;
+    return applied;
+  }
   function mirrorHit(e, amount, srcX, srcY){
     var p = G.player;
     if (p.dead || (p.rescueDownT || 0) > 0) return;
     var crit = Math.random() < (e.mCrit || 0);
     hurtPlayer(amount * (crit ? 1.6 : 1), srcX, srcY);
     var lsLv = e.mPass.lifesteal || 0;
-    if (lsLv && !e.dead)
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.00045 * lsLv);
+    if (lsLv && !e.dead && G.t >= (e.mLsAt || 0)){
+      e.mLsAt = G.t + 0.8; /* ICD: multi-hit skills no longer multiply it */
+      mirrorHeal(e, e.maxHp * 0.00022 * lsLv);
+    }
   }
   function mirrorDmg(e, k, lv){
     var br = 1;
@@ -13419,15 +13432,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       ringFx(e.x, e.y, 150, neg, 6);
       sfx('slash');
     } else if (sk.id === 'virus'){
-      p.mVirusT = 3.4 + lv * 0.5; p.mVirusLv = lv; p.mVirusAt = 0;
-      dmgText(p.x, p.y-56, '病毒感染', true, '#39ff6a');
-      glitchFx(p.x, p.y-30, '#39ff6a');
+      /* v0.2.78 dodgeable: infection blooms at the spot locked during
+         windup — step out of the ring and it misses entirely */
+      G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
+        y:e.lockY != null ? e.lockY : p.y, r:118, t:0.55, maxT:0.55,
+        dmg:0, kind:'mvirus', lv:lv });
+      glitchFx(e.lockX || p.x, (e.lockY || p.y)-30, '#39ff6a');
       sfx('zap');
     } else if (sk.id === 'puppet'){
-      p.mPuppetT = Math.min(1.1, 0.55 + lv * 0.11);
-      dmgText(p.x, p.y-56, '傀儡線纏身 — 操作反轉！', true, '#ff2e9e');
-      showToast('⚠ 分身的傀儡協議 — 移動方向被反轉了！');
-      sfx('berserk');
+      /* v0.2.78 dodgeable: strings snap to the locked spot, not to you */
+      G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
+        y:e.lockY != null ? e.lockY : p.y, r:104, t:0.5, maxT:0.5,
+        dmg:0, kind:'mpuppet', lv:lv });
+      sfx('mark');
     } else if (sk.id === 'swarm'){
       e.mSwarmT = 6.5; e.mSwarmLv = lv; e.mSwarmAt = 0.4;
       ringFx(e.x, e.y-30, 90, neg, 5);
@@ -13507,11 +13524,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* passive copies ticking */
     var regenLv = e.mPass.regen || 0;
     if (regenLv && !e.dead)
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.00055 * regenLv * eDt);
-    if (e.mShieldMax > 0 && e.mShield < e.mShieldMax){
+      mirrorHeal(e, e.maxHp * 0.00032 * regenLv * eDt); /* lv5: 0.275%/s -> 0.16%/s, budget-capped */
+    if (e.mShieldMax > 0 && e.mShield < e.mShieldMax && (e.mSustain || 0) > 0){
       e.mShieldAt -= eDt;
-      if (e.mShieldAt <= 0)
-        e.mShield = Math.min(e.mShieldMax, e.mShield + e.mShieldMax * 0.09 * eDt);
+      if (e.mShieldAt <= 0){
+        var shGain = Math.min(e.mShieldMax - e.mShield,
+          e.mShieldMax * 0.05 * eDt, e.mSustain);
+        e.mShield += shGain; e.mSustain -= shGain;
+      }
     }
     if ((p.mVirusT || 0) > 0){
       p.mVirusT -= eDt; p.mVirusAt = (p.mVirusAt || 0) - eDt;
@@ -13683,7 +13703,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1));
           e.mPending = ready;
           e.state = 'mWind'; e.stateT = ready.id === 'puppet' ? 0.62 : 0.46;
-          e.lockDx = ux; e.lockDy = uy;
+          e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
           dmgText(e.x, e.y-92, mirrorSkillLabel(ready), true, neg);
           sfx('mark');
         } else if (e.mBasicAt <= 0 &&
@@ -14269,7 +14289,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (fortLv) dmg *= 1 - fortLv * 0.022;
       if (e.mShield > 0){
         var mAbs = Math.min(e.mShield, dmg);
-        e.mShield -= mAbs; dmg -= mAbs; e.mShieldAt = 2.6;
+        e.mShield -= mAbs; dmg -= mAbs; e.mShieldAt = 3.5;
         if (dmg <= 0){
           e.flash = Math.max(e.flash, 0.12);
           if (G.t - (e.mShieldTextT || -9) > 1.4){
@@ -16560,11 +16580,34 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     for (var hi=G.hazards.length-1;hi>=0;hi--){
       var hz=G.hazards[hi]; hz.t-=eDt;
       if (hz.t<=0){
+        var hzHit = dist2(hz.x,hz.y,p.x,p.y) < hz.r*hz.r;
+        if (hz.kind === 'mvirus' || hz.kind === 'mpuppet'){
+          /* mirror virus/puppet: only bites if you stayed in the ring */
+          if (hz.kind === 'mvirus'){
+            ringFx(hz.x,hz.y,hz.r,'#39ff6a',8);
+            burst(hz.x,hz.y,'#39ff6a',16,320,0.5,5); sfx('zap');
+            if (hzHit && !p.dead){
+              p.mVirusT = 3.4 + (hz.lv || 1) * 0.5; p.mVirusLv = hz.lv || 1; p.mVirusAt = 0;
+              dmgText(p.x, p.y-56, '病毒感染', true, '#39ff6a');
+              glitchFx(p.x, p.y-30, '#39ff6a');
+            } else dmgText(hz.x, hz.y-40, '病毒落空', true, '#39ff6a');
+          } else {
+            ringFx(hz.x,hz.y,hz.r,'#ff2e9e',8);
+            burst(hz.x,hz.y,'#ff2e9e',14,300,0.45,5); sfx('berserk');
+            if (hzHit && !p.dead){
+              p.mPuppetT = Math.min(1.1, 0.55 + (hz.lv || 1) * 0.11);
+              dmgText(p.x, p.y-56, '傀儡線纏身 — 操作反轉！', true, '#ff2e9e');
+              showToast('⚠ 分身的傀儡協議 — 移動方向被反轉了！');
+            } else dmgText(hz.x, hz.y-40, '傀儡線落空', true, '#ff2e9e');
+          }
+          G.hazards[hi]=G.hazards[G.hazards.length-1]; G.hazards.pop();
+          continue;
+        }
         ringFx(hz.x,hz.y,hz.r,'#ff1744',8);
         burst(hz.x,hz.y,'#ff5252',16,340,0.5,5);
         burst(hz.x,hz.y,'#ffffff',6,220,0.3,4);
         sfx('boom'); addShake(7);
-        if (dist2(hz.x,hz.y,p.x,p.y) < hz.r*hz.r) hurtPlayer(hz.dmg, hz.x, hz.y);
+        if (hzHit) hurtPlayer(hz.dmg, hz.x, hz.y);
         G.hazards[hi]=G.hazards[G.hazards.length-1]; G.hazards.pop();
       }
     }
@@ -18215,7 +18258,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzciLCAidmVyc2lvbiI6ICIwLjIuNzcifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzgiLCAidmVyc2lvbiI6ICIwLjIuNzgifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
