@@ -600,11 +600,11 @@
   }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
-    neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3,
+    neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
     crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2 };
   var SFX_THROTTLE = { slotTick:55, slotCoin:65, hit:70, kill:90, crit:110, boom:150, hurt:180, shoot:90,
     gun:80, slash:90, twinScythe:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
-    bladeWind:200, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600 };
+    bladeWind:200, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -973,6 +973,19 @@
       beep2(2637, 0.3, 'sine', 0.04, 2610, 0.05);
       beep2(3136, 0.3, 'sine', 0.035, 3100, 0.2);
       beep2(3951, 0.36, 'sine', 0.03, 3900, 0.38); }
+    else if (name === 'catLeave') { /* leaving after the groom (v0.2.92):
+         one soft descending meow, then the copper bell pinging away */
+      beep2(620, 0.15, 'triangle', 0.17, 860);
+      beep2(860, 0.34, 'triangle', 0.16, 500, 0.13);
+      beep2(620, 0.15, 'sawtooth', 0.028, 860);
+      beep2(860, 0.34, 'sawtooth', 0.026, 500, 0.13);
+      beep2(1240, 0.15, 'sine', 0.04, 1720);
+      beep2(1720, 0.3, 'sine', 0.035, 1000, 0.13);
+      noise2(0.42, 1400, 0.035, 700, 'bandpass', 0.03, 2.4);
+      beep2(2637, 0.3, 'sine', 0.045, 2610, 0.05);
+      beep2(3136, 0.3, 'sine', 0.038, 3100, 0.24);
+      beep2(2637, 0.32, 'sine', 0.03, 2610, 0.46);
+      beep2(3520, 0.3, 'sine', 0.02, 3480, 0.68); }
     else if (name === 'die') { beep2(294, 0.85, 'triangle', 0.3, 49); noise2(0.65, 600, 0.22, 70, 'lowpass', 0, 0.5); thump2(64, 0.7, 0.55); }
   }
   /* pre-render every SFX to a buffer in idle slices after first audio
@@ -984,7 +997,7 @@
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
     slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
     slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85,
-    immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0 };
+    immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0, catLeave:1.15 };
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
@@ -9999,6 +10012,9 @@ return ok;
     { id:'abandoned', name:'被放生的人', bonus:{ atk:3, crit:2 },
       bonusText:'傷害 +3% · 暴擊率 +2%',
       cond:'被急救小隊拒絕救援 5 次', prog:function(){ return [meta.stats.rescueDenied || 0, 5]; } },
+    { id:'catMet', name:'與你的相遇', bonus:{ speed:2 }, bonusText:'移速 +2%',
+      cond:'與巴玖相遇（摸到牠）累積 7 次',
+      prog:function(){ return [meta.stats.catMet || 0, 7]; } },
     /* v0.2.61 title batch helpers: read-only progress over existing
      lifetime stats / stage stars / tower best / slot enhancement */
   { id:'kills5000', name:'五千人斬', bonus:{ atk:3 }, bonusText:'傷害 +3%',
@@ -10159,6 +10175,9 @@ return ok;
         prog:[st.rescueDenied || 0, 1] },
       { name:'被放生的人', cond:'被急救小隊拒絕救援 5 次', reward:'稱號「被放生的人」',
         prog:[st.rescueDenied || 0, 5] },
+      { name:'與你的相遇', desc:'整座城把你推向暴走，只有牠往回拉。第七次，牠還是認得你。',
+        cond:'與巴玖相遇（摸到牠）累積 7 次', reward:'稱號「與你的相遇」',
+        prog:[st.catMet || 0, 7] },
       { name:'首次通關', cond:'通關任意關卡 1 次', reward:'背景「深網格」',
         prog:[st.clears || 0, 1] },
       { name:'黑牆行者', cond:'通關「黑牆邊界」',
@@ -10264,7 +10283,7 @@ return ok;
   }
   function ensureProfile(){
     if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
-    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow','legendaryGot','rescued','rescueDenied'].forEach(function(k){
+    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow','legendaryGot','rescued','rescueDenied','catMet'].forEach(function(k){
       meta.stats[k] = Math.max(0, Math.floor(meta.stats[k]) || 0);
     });
     if (!meta.profile || typeof meta.profile !== 'object') meta.profile = {};
@@ -13615,7 +13634,7 @@ return ok;
   }
 
 
-  /* ---------- 街頭虎斑貓 NPC (v0.2.91) ----------
+  /* ---------- 街頭虎斑貓 NPC 巴玖 (v0.2.91, linger v0.2.92) ----------
      Rare wandering encounter, throttled so it can never farm:
      - one independent roll per minute (18%, flat — never rises with
        run time, no pity, no accumulation), first check at 1:15
@@ -13626,7 +13645,12 @@ return ok;
      - touch: psychosis halved (later touches in the same run only
        cut a quarter — diminishing, no刷), move speed +30% for 5s
        (refreshes to 5s, never stacks), pink hearts over both heads.
-       Berserk is never interrupted: the bar is the transform timer */
+       Berserk is never interrupted: the bar is the transform timer.
+     v0.2.92: after a pet it LINGERS like the rescue squad — happy
+     hearts 1.6s, then sits and grooms ~3.4s facing you with small
+     hearts, then trots off slowly with a soft meow + bell (catLeave)
+     instead of bolting. Each pet counts toward the lifetime
+     achievement 與你的相遇 (7 pets, meta.stats.catMet). */
   var CAT_ROLL = 0.18, CAT_LIFE = 15, CAT_COOLDOWN = 90;
   function catTargetNearPlayer(){
     var p = G.player, a = rand(0, Math.PI * 2), d = rand(150, 330);
@@ -13655,6 +13679,8 @@ return ok;
     var p = G.player;
     cat.touched = true; cat.state = 'happy'; cat.leaveT = 0;
     G.catTouches = (G.catTouches || 0) + 1;
+    ensureProfile(); meta.stats.catMet++; saveMeta();
+    var catMet = meta.stats.catMet;
     var first = G.catTouches === 1;
     var cut = first ? 0.5 : 0.25; /* diminishing: no psychosis farming */
     if (p.berserk <= 0) p.psych = clamp(p.psych * (1 - cut), 0, 100);
@@ -13668,9 +13694,16 @@ return ok;
     burst(cat.x, cat.y - 24, '#ffd9a0', 8, 130, 0.5, 4);
     dmgText(p.x, p.y - 86, '被治癒了', true, '#ff8fb8');
     dmgText(cat.x, cat.y - 58, '巴玖：喵嗚', true, '#ffb84d');
-    showToast(p.berserk > 0
-      ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
-      : '摸到巴玖 — 精神病值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）');
+    if (catMet === 7){
+      ringFx(cat.x, cat.y, 96, '#ffd60a', 6);
+      dmgText(p.x, p.y - 114, '成就解鎖「與你的相遇」', true, '#ffd60a');
+      showToast('成就解鎖「與你的相遇」— 第七次摸到巴玖，稱號「與你的相遇」已解鎖');
+    } else {
+      showToast((p.berserk > 0
+        ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
+        : '摸到巴玖 — 精神病值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）') +
+        (catMet < 7 ? '（與巴玖相遇 ' + catMet + '/7）' : ''));
+    }
     updateHud(true);
   }
   function endCatNpc(){
@@ -13705,20 +13738,56 @@ return ok;
     cat.phase += dt;
     if (cat.state === 'happy'){
       cat.leaveT += dt;
-      if (cat.leaveT > 1.15){ cat.state = 'leave'; cat.leaveT = 0;
+      cat.face = p.x >= cat.x ? 1 : -1; /* stays facing you */
+      if (!cat.heart2 && cat.leaveT > 0.85){
+        cat.heart2 = true;
+        catHeartBurst(cat.x, cat.y - 54, 6);
+        catHeartBurst(p.x, p.y - 74, 5);
+      }
+      if (cat.leaveT > 1.6){
+        cat.state = 'groom'; cat.leaveT = 0; cat.heartAt = 0.9;
+        dmgText(cat.x, cat.y - 68, '巴玖坐下來舔毛', true, '#ffd9a0');
+      }
+      return;
+    }
+    if (cat.state === 'groom'){
+      cat.leaveT += dt;
+      cat.face = p.x >= cat.x ? 1 : -1;
+      cat.heartAt -= dt;
+      if (cat.heartAt <= 0){
+        cat.heartAt = 1.15;
+        catHeartBurst(cat.x, cat.y - 58, 3);
+      }
+      if (cat.leaveT > 3.4){
+        cat.state = 'leave'; cat.leaveT = 0;
         var la = Math.atan2(cat.y - p.y, cat.x - p.x);
-        cat.tx = cat.x + Math.cos(la) * 900; cat.ty = cat.y + Math.sin(la) * 900; }
+        cat.tx = cat.x + Math.cos(la) * 900; cat.ty = cat.y + Math.sin(la) * 900;
+        sfx('catLeave');
+        dmgText(cat.x, cat.y - 68, '巴玖：喵——', true, '#ffb84d');
+      }
       return;
     }
     if (cat.state === 'leave' || cat.state === 'flee'){
       cat.leaveT += dt;
       var ldx = cat.tx - cat.x, ldy = cat.ty - cat.y;
       var ld = Math.hypot(ldx, ldy) || 1;
-      var lsp = cat.state === 'flee' ? 330 : 300;
+      /* touched cats trot off slowly (presence); untouched bolt */
+      var lsp = cat.state === 'flee' ? 330 : 145;
       cat.x += ldx / ld * lsp * dt; cat.y += ldy / ld * lsp * dt;
       cat.face = ldx >= 0 ? 1 : -1;
-      cat.alpha = clamp(1 - Math.max(0, cat.leaveT - 0.55) / 0.7, 0, 1);
-      if (cat.leaveT > 1.3) endCatNpc();
+      if (cat.state === 'leave'){
+        cat.printAt -= dt;
+        if (cat.printAt <= 0){
+          cat.printAt = 0.3;
+          G.catPrints.push({ x:cat.x + rand(-4, 4), y:cat.y + 2, life:1.6 });
+          if (G.catPrints.length > 26) G.catPrints.shift();
+        }
+        cat.alpha = clamp(1 - Math.max(0, cat.leaveT - 1.7) / 1.3, 0, 1);
+        if (cat.leaveT > 3.1) endCatNpc();
+      } else {
+        cat.alpha = clamp(1 - Math.max(0, cat.leaveT - 0.55) / 0.7, 0, 1);
+        if (cat.leaveT > 1.3) endCatNpc();
+      }
       return;
     }
     cat.life -= dt;
@@ -13770,9 +13839,12 @@ return ok;
       }
     }
   }
-  /* pixel tabby, drawn in 2px units facing +x: striped coat, notched
-     ear, broken e-collar with cyan lights + copper bell. Walk / sit-
-     groom / happy poses; clean silhouette, no background plate */
+  /* 巴玖, refined (v0.2.92): fine tabby drawn in px facing +x —
+     layered tapered stripes clipped to the body, cheek tufts,
+     forehead M, notched far ear, almond green-gold eyes (closed
+     arcs when happy, half-mast grooming), whiskers, broken
+     e-collar with blinking cyan lights + shaded copper bell,
+     ringed tail on a curve. Walk / sit-groom / happy poses. */
   function drawCatNpc(c, t){
     var cat = G.cat; if (!cat) return;
     for (var i = 0; i < G.catPrints.length; i++){
@@ -13783,134 +13855,249 @@ return ok;
       c.fillRect(pr.x - 4, pr.y - 4, 2, 2); c.fillRect(pr.x + 2, pr.y - 4, 2, 2);
       c.restore();
     }
-    var sit = cat.state === 'sit' || cat.state === 'happy';
+    var sit = cat.state === 'sit' || cat.state === 'happy' || cat.state === 'groom';
+    var groom = cat.state === 'groom' ||
+      (cat.state === 'sit' && Math.sin(cat.phase * 2.6) > -0.2);
     var run = cat.state === 'flee' || cat.state === 'leave';
-    var bob = sit ? Math.sin(cat.phase * 2.2) * 0.4
-      : Math.abs(Math.sin(cat.phase * (run ? 13 : 8))) * 1.6;
-    pxShadow(c, cat.x, cat.y + 3, 34);
-    pxEllipse(c, cat.x, cat.y + 3, 30 + Math.sin(t * 3.2) * 3, 9,
+    var bob = sit ? Math.sin(cat.phase * 2.2) * 0.5
+      : Math.abs(Math.sin(cat.phase * (run ? 11 : 8))) * 1.8;
+    pxShadow(c, cat.x, cat.y + 3, 36);
+    pxEllipse(c, cat.x, cat.y + 3, 31 + Math.sin(t * 3.2) * 3, 9,
       '#ffb84d', 3, 0.5 * cat.alpha, 16);
     c.save();
     c.globalAlpha = cat.alpha;
     c.translate(cat.x, cat.y - bob);
-    c.scale(cat.face * 2, 2);
-    c.imageSmoothingEnabled = false;
-    function R(x, y, w, h, col){ c.fillStyle = col; c.fillRect(x, y, w, h); }
-    var OUT = '#241407', BASE = '#b57e42', LIGHT = '#d29a58',
-        DARK = '#5d3c1e', CREAM = '#ecd9b8', PINK = '#e58aa5';
-    var sway = Math.sin(cat.phase * (run ? 9 : 3.4)) * 2;
-    if (!sit){
-      /* tail: striped curve up behind the body */
-      var tailPts = [[-11,-13],[-14,-16],[-15.5,-20],[-15,-24],[-13,-27]];
-      for (var ti = 0; ti < tailPts.length; ti++){
-        var tp = tailPts[ti], txo = sway * ti / tailPts.length;
-        R(tp[0] + txo - 1.6, tp[1] - 1.6, 4.2, 4.2, OUT);
-        R(tp[0] + txo - 1.1, tp[1] - 1.1, 3.2, 3.2, ti % 2 ? DARK : BASE);
+    c.scale(cat.face, 1);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    var OUT = '#241407', BASE = '#b57e42', LIGHT = '#d9a862',
+        DARK = '#5d3c1e', DEEP = '#3f2812', CREAM = '#f2e2c4',
+        PINK = '#e58aa5', NOSE = '#c65b74';
+    function ell(x, y, rx, ry, col, rot){
+      c.fillStyle = col; c.beginPath();
+      c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); c.fill();
+    }
+    function ellO(x, y, rx, ry, col, rot){
+      ell(x, y, rx, ry, col, rot);
+      c.strokeStyle = OUT; c.lineWidth = 1.8; c.stroke();
+    }
+    function ellS(x, y, rx, ry){ /* outline only, no fill */
+      c.strokeStyle = OUT; c.lineWidth = 1.8; c.beginPath();
+      c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+    }
+    function poly(pts, col, outline){
+      c.fillStyle = col; c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (var q = 1; q < pts.length; q++) c.lineTo(pts[q][0], pts[q][1]);
+      c.closePath(); c.fill();
+      if (outline){ c.strokeStyle = OUT; c.lineWidth = 1.8; c.stroke(); }
+    }
+    /* tapered stripe band, clipped by caller */
+    function stripe(x, y, len, wid, ang, col){
+      c.save(); c.translate(x, y); c.rotate(ang);
+      c.fillStyle = col; c.beginPath();
+      c.moveTo(-wid / 2, 0); c.lineTo(wid / 2, 0);
+      c.lineTo(wid * 0.16, len); c.lineTo(-wid * 0.16, len);
+      c.closePath(); c.fill(); c.restore();
+    }
+    /* ringed tail along a quadratic curve, outline pass first */
+    function tail(x0, y0, cx, cy, x1, y1, w0){
+      var pass, k, px, py, u;
+      for (pass = 0; pass < 2; pass++){
+        for (k = 0; k <= 14; k++){
+          u = k / 14;
+          px = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
+          py = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
+          var w = (w0 * (1 - u * 0.38)) + (pass === 0 ? 2.6 : 0);
+          c.fillStyle = pass === 0 ? OUT
+            : (Math.floor(u * 7) % 2 ? DARK : BASE);
+          c.beginPath(); c.arc(px, py, w / 2, 0, Math.PI * 2); c.fill();
+        }
       }
-      /* far legs (darker), then body, then near legs */
-      var lp = cat.phase * (run ? 13 : 8);
-      var legs = [[-9, 0], [-4.5, Math.PI], [4.5, Math.PI], [8.5, 0]];
-      for (var li = 0; li < 4; li++){
-        var sw = Math.sin(lp + legs[li][1]) * (run ? 3.4 : 2.2);
-        var lift = Math.max(0, Math.cos(lp + legs[li][1])) * 1.6;
-        var lc = li % 2 ? DARK : BASE;
-        R(legs[li][0] - 1.4, -8, 3.4, 8 - lift, OUT);
-        R(legs[li][0] - 1, -8, 2.6, 7.4 - lift, lc);
-        R(legs[li][0] - 1 + sw * 0.55, -1.8 - lift, 3.6, 1.8, li % 2 ? BASE : CREAM);
-      }
-      /* body with tabby stripes */
-      R(-12.5, -19, 23, 12.5, OUT);
-      R(-12, -18.5, 22, 11.5, BASE);
-      R(-11, -19.5, 19, 2.6, LIGHT);
-      R(-10, -9.5, 18, 2.6, CREAM);
-      for (var si2 = 0; si2 < 5; si2++)
-        R(-9.5 + si2 * 4.2, -18.5, 2, 7.5 - (si2 % 2) * 1.6, DARK);
-      R(-12, -13, 3, 5, DARK);
-    } else {
-      /* sitting: haunches, upright chest, tail wrapped in front */
-      R(-11.5, -13, 20, 13, OUT);
-      R(-11, -12.5, 19, 12.5, BASE);
-      R(-5, -21, 14, 12, OUT);
-      R(-4.5, -20.5, 13, 11.5, BASE);
-      R(-4.5, -20.5, 3, 9, LIGHT);
-      R(0, -20, 6, 10, CREAM);
-      R(-8, -14, 6, 3, LIGHT); /* shoulder blending into haunch */
-      for (var sj = 0; sj < 3; sj++) R(-9.5 + sj * 3.4, -12.5, 1.8, 6, DARK);
-      R(-10, -3.4, 17, 3.4, DARK); /* wrapped tail */
-      for (var sk = 0; sk < 4; sk++) R(-8 + sk * 4.4, -3.4, 2, 3.4, BASE);
-      R(7.5, -2, 4.5, 2, CREAM);   /* front paws */
-      R(2.5, -2, 4.5, 2, CREAM);
-      var groom = cat.state === 'sit' && Math.sin(cat.phase * 2.6) > -0.2;
-      if (groom){ /* raised paw to the mouth + tongue flick */
-        R(5.5, -15, 3, 7, OUT); R(6, -14.5, 2.2, 6.5, BASE);
-        R(5.6, -16.4, 3.4, 2.4, CREAM);
-        if (Math.sin(cat.phase * 7) > 0.25) R(8.6, -15.6, 2.6, 1.6, PINK);
+      /* pale tip */
+      c.fillStyle = CREAM; c.beginPath();
+      c.arc(x1, y1, w0 * 0.3, 0, Math.PI * 2); c.fill();
+    }
+    function leg(x, swing, lift, col, pawCol){
+      c.strokeStyle = OUT; c.lineWidth = 7.4;
+      c.beginPath(); c.moveTo(x, -15);
+      c.lineTo(x + swing * 0.55, -7 - lift * 0.5);
+      c.lineTo(x + swing, -2.2 - lift); c.stroke();
+      c.strokeStyle = col; c.lineWidth = 5.2;
+      c.beginPath(); c.moveTo(x, -15);
+      c.lineTo(x + swing * 0.55, -7 - lift * 0.5);
+      c.lineTo(x + swing, -2.2 - lift); c.stroke();
+      ellO(x + swing + 1.6, -1.8 - lift, 4.2, 2.3, pawCol);
+      c.strokeStyle = 'rgba(36,20,7,.55)'; c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(x + swing + 2.6, -3.4 - lift); c.lineTo(x + swing + 2.6, -0.6 - lift);
+      c.moveTo(x + swing + 4.4, -3.2 - lift); c.lineTo(x + swing + 4.4, -0.8 - lift);
+      c.stroke();
+    }
+    function head(hx, hy){
+      var tilt = cat.state === 'happy' ? Math.sin(cat.phase * 5) * 0.06 : 0;
+      c.save(); c.translate(hx, hy); c.rotate(tilt);
+      /* ears: far ear carries the street notch (concave bite) */
+      c.fillStyle = BASE; c.strokeStyle = OUT; c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(-11, -7); c.lineTo(-13.5, -19);
+      c.quadraticCurveTo(-10.5, -16.5, -9.8, -14.2);
+      c.quadraticCurveTo(-7.2, -16.8, -4.5, -13.5);
+      c.lineTo(-2, -8); c.closePath(); c.fill(); c.stroke();
+      poly([[-10.4,-9.5],[-11.6,-15.6],[-6.4,-11.8]], PINK);
+      /* near ear, tall + inner tuft */
+      poly([[3,-9],[7.5,-21],[13,-8.5]], BASE, true);
+      poly([[5.6,-10.5],[7.8,-17.5],[10.8,-10.2]], PINK);
+      c.strokeStyle = CREAM; c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(7.6, -16); c.lineTo(6.4, -12.5);
+      c.moveTo(8.6, -15.4); c.lineTo(8.2, -12); c.stroke();
+      /* skull + cheek tufts */
+      ellO(0, 0, 15, 13.5, BASE);
+      poly([[-13.5,1],[-18,4.5],[-13,6.5]], BASE);
+      poly([[13.5,1],[18,4.5],[13,6.5]], BASE);
+      ell(-2, -8.5, 10.5, 5.5, LIGHT);            /* crown light */
+      c.save(); c.beginPath(); c.ellipse(0, 0, 15, 13.5, 0, 0, Math.PI * 2); c.clip();
+      stripe(-5.5, -13.5, 7, 2.6, 0.16, DARK);    /* forehead M */
+      stripe(0, -14, 8, 2.8, 0, DARK);
+      stripe(5.5, -13.5, 7, 2.6, -0.16, DARK);
+      stripe(-14.5, -1, 6.5, 2.4, 1.25, DARK);    /* cheek stripes */
+      stripe(14.5, -1, 6.5, 2.4, -1.25, DARK);
+      stripe(-13.8, 4.5, 5.5, 2, 1.45, DARK);
+      stripe(13.8, 4.5, 5.5, 2, -1.45, DARK);
+      ell(4.5, 7.5, 8.5, 5.5, CREAM);             /* muzzle + chin */
+      c.restore();
+      ellS(0, 0, 15, 13.5);
+      /* eyes by mood */
+      if (cat.state === 'happy'){
+        c.strokeStyle = OUT; c.lineWidth = 2.1;
+        c.beginPath(); c.arc(-6, 0.5, 3.4, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+        c.beginPath(); c.arc(6.5, 0.5, 3.4, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+      } else if (groom){
+        c.strokeStyle = OUT; c.lineWidth = 1.9;
+        c.beginPath(); c.moveTo(-9.2, 0.8); c.quadraticCurveTo(-6, 2.2, -2.8, 0.8); c.stroke();
+        c.beginPath(); c.moveTo(3.3, 0.8); c.quadraticCurveTo(6.5, 2.2, 9.7, 0.8); c.stroke();
       } else {
-        R(6, -10, 2.8, 8.4, OUT); R(6.4, -10, 2, 8, BASE);
+        [-6, 6.5].forEach(function(ex){
+          ellO(ex, 0, 3.6, 4.1, '#c8d94e');
+          ell(ex, 0, 1.05, 3.6, '#141005');       /* slit pupil */
+          ell(ex - 1.2, -1.7, 1, 1, '#ffffff');   /* catchlight */
+          c.strokeStyle = OUT; c.lineWidth = 1.4;
+          c.beginPath(); c.arc(ex, -0.6, 4.1, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+        });
       }
+      if (cat.state === 'happy' || groom){        /* blush */
+        c.globalAlpha = cat.alpha * 0.5;
+        ell(-10.5, 5.5, 3.4, 2, PINK); ell(11.5, 5.5, 3.4, 2, PINK);
+        c.globalAlpha = cat.alpha;
+      }
+      /* nose + omega mouth (+ tongue flick while grooming) */
+      poly([[2.2,5.2],[6.8,5.2],[4.5,7.8]], NOSE);
+      c.strokeStyle = DEEP; c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(4.5, 7.8); c.quadraticCurveTo(4.5, 9.6, 2.2, 9.8);
+      c.moveTo(4.5, 7.8); c.quadraticCurveTo(4.5, 9.6, 6.8, 9.8);
+      c.stroke();
+      if (groom && Math.sin(cat.phase * 7) > 0.2)
+        ell(4.5, 11, 2.1, 2.8, PINK);
+      /* whiskers */
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.9;
+      c.beginPath();
+      c.moveTo(9, 5.6); c.quadraticCurveTo(15, 4.6, 20.5, 3.4);
+      c.moveTo(9.4, 7.4); c.quadraticCurveTo(15.5, 7.4, 20.5, 7.8);
+      c.moveTo(0, 5.6); c.quadraticCurveTo(-6, 4.8, -11, 3.8);
+      c.moveTo(-0.4, 7.4); c.quadraticCurveTo(-6.5, 7.6, -11, 8.2);
+      c.stroke();
+      c.restore();
     }
-    /* head (front, slightly turned to viewer) */
-    var hx = sit ? 0 : 7, hy = sit ? -31 : -28;
-    var tilt = cat.state === 'happy' ? Math.sin(cat.phase * 6) * 0.7 : 0;
-    c.save(); c.translate(hx + 6, hy + 6); c.rotate(tilt * 0.05);
-    c.translate(-(hx + 6), -(hy + 6));
-    /* ears: far ear notched (street scar) */
-    R(hx + 1, hy - 5, 2.2, 2, OUT); R(hx + 0.5, hy - 3.4, 4, 4.4, OUT);
-    R(hx + 1.4, hy - 4.4, 1.4, 1.6, BASE); R(hx + 1.2, hy - 2.8, 2.6, 3.8, BASE);
-    R(hx + 1.8, hy - 2.2, 1.5, 2.4, PINK);
-    R(hx + 9.2, hy - 5.6, 2.2, 2.2, OUT); R(hx + 8, hy - 3.8, 4.4, 4.8, OUT);
-    R(hx + 9.6, hy - 5, 1.4, 1.8, BASE); R(hx + 8.7, hy - 3.2, 3, 4.2, BASE);
-    R(hx + 9.4, hy - 2.6, 1.7, 2.8, PINK);
-    R(hx + 11.6, hy - 5, 1.6, 1.8, OUT); /* notch bite */
-    R(hx, hy, 13, 11.5, OUT);
-    R(hx + 0.5, hy + 0.5, 12, 10.5, BASE);
-    R(hx + 1, hy + 0.5, 10, 2.2, LIGHT);
-    for (var hf = 0; hf < 3; hf++) R(hx + 3.4 + hf * 2.8, hy + 0.5, 1.5, 3.4, DARK);
-    R(hx + 0.5, hy + 5, 3.4, 1.6, DARK); /* cheek stripes */
-    R(hx + 9.6, hy + 5, 2.9, 1.6, DARK);
-    R(hx + 4.6, hy + 7.4, 6.4, 3.6, CREAM); /* muzzle */
-    R(hx + 7.2, hy + 7.8, 2.2, 1.7, '#c65b74'); /* nose */
-    R(hx + 8.1, hy + 9.5, 0.7, 1.4, DARK);
-    if (cat.state === 'happy'){ /* closed happy eyes */
-      R(hx + 2.2, hy + 5.2, 3.2, 1.1, OUT);
-      R(hx + 8.2, hy + 5.2, 3.2, 1.1, OUT);
-    } else if (sit && Math.sin(cat.phase * 2.6) > -0.2){ /* grooming: half-mast */
-      R(hx + 2.2, hy + 5.6, 3.2, 1, OUT);
-      R(hx + 8.2, hy + 5.6, 3.2, 1, OUT);
-    } else { /* sharp green-gold eyes, slit pupils */
-      R(hx + 2.2, hy + 3.8, 3.2, 3, '#c8d94e');
-      R(hx + 8.2, hy + 3.8, 3.2, 3, '#c8d94e');
-      R(hx + 3.5, hy + 3.8, 0.9, 3, '#141005');
-      R(hx + 9.5, hy + 3.8, 0.9, 3, '#141005');
-      R(hx + 2.5, hy + 4.1, 0.9, 0.9, '#ffffff');
-      R(hx + 8.5, hy + 4.1, 0.9, 0.9, '#ffffff');
+    function collar(cx, cy){
+      c.save(); c.translate(cx, cy); c.rotate(0.1);
+      c.fillStyle = '#101c26'; c.strokeStyle = OUT; c.lineWidth = 1.4;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(-9.5, -3.4, 19, 6.8, 3.2);
+      else c.rect(-9.5, -3.4, 19, 6.8);
+      c.fill(); c.stroke();
+      c.fillStyle = '#2c4256'; c.fillRect(-9.5, -3.4, 19, 2);
+      var blink = Math.sin(t * 4.5) > -0.4;
+      ell(-5.5, 0.4, 1.7, 1.7, blink ? '#37e0ff' : '#175263');
+      ell(5.5, 0.4, 1.7, 1.7, blink ? '#175263' : '#37e0ff');
+      ell(-5.5, 0.4, 0.7, 0.7, '#d8fbff'); ell(5.5, 0.4, 0.7, 0.7, '#d8fbff');
+      c.restore();
+      /* copper bell: shaded sphere, slit, highlight, swing */
+      var bs = Math.sin(cat.phase * (run ? 11 : 5)) * 1.6;
+      var bx = cx + bs, by = cy + 8.6;
+      ellO(bx, by, 4.6, 4.6, '#c98a2e');
+      ell(bx - 1.2, by - 1.4, 3, 2.6, '#eec25e');
+      ell(bx - 1.8, by - 2, 1.2, 1, '#fff3cf');
+      c.strokeStyle = '#5d3c08'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(bx - 3.4, by + 1.8);
+      c.quadraticCurveTo(bx, by + 3, bx + 3.4, by + 1.8); c.stroke();
+      ell(bx, by + 2.9, 1, 1, '#5d3c08');
     }
-    /* whiskers */
-    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 0.45;
-    c.beginPath();
-    c.moveTo(hx + 10.5, hy + 8.4); c.lineTo(hx + 16.5, hy + 7.4);
-    c.moveTo(hx + 10.5, hy + 9.4); c.lineTo(hx + 16.5, hy + 10);
-    c.moveTo(hx + 2.5, hy + 8.4); c.lineTo(hx - 3.5, hy + 7.6);
-    c.stroke();
+    var sway = Math.sin(cat.phase * (run ? 9 : 3.4));
+    if (!sit){
+      tail(-20, -30, -36, -38 + sway * 3, -31 + sway * 4, -56 + sway * 2, 8.6);
+      var lp = cat.phase * (run ? 11 : 8);
+      var amp = run ? 8.5 : 5.5;
+      leg(-15, Math.sin(lp + Math.PI) * amp, Math.max(0, Math.cos(lp + Math.PI)) * 3, DARK, BASE);
+      leg(13, Math.sin(lp) * amp, Math.max(0, Math.cos(lp)) * 3, DARK, BASE);
+      /* body: layered coat, stripes clipped inside the silhouette */
+      ellO(-2, -27, 25, 14.5, BASE);
+      c.save(); c.beginPath(); c.ellipse(-2, -27, 25, 14.5, 0, 0, Math.PI * 2); c.clip();
+      ell(-4, -37.5, 21, 7, LIGHT);               /* back light */
+      ell(-2, -15.5, 19, 6.5, CREAM);             /* belly */
+      var sx = [-19, -12.5, -6, 0.5, 7, 13];
+      for (var si = 0; si < sx.length; si++)
+        stripe(sx[si], -42, 15 - (si % 2) * 3.5, 3.6, (si - 2.5) * 0.07, DARK);
+      stripe(-22, -26, 9, 3, 0.5, DEEP);          /* shoulder / hip marks */
+      stripe(17, -27, 10, 3, -0.45, DEEP);
+      ell(19, -21, 7.5, 8.5, CREAM);              /* chest bib */
+      c.restore();
+      ellS(-2, -27, 25, 14.5);
+      leg(-10, Math.sin(lp) * amp, Math.max(0, Math.cos(lp)) * 3, BASE, CREAM);
+      leg(17, Math.sin(lp + Math.PI) * amp, Math.max(0, Math.cos(lp + Math.PI)) * 3, BASE, CREAM);
+      head(21, -42);
+      collar(14, -25.5);
+    } else {
+      /* sitting: haunch + upright chest, tail wrapped round the front */
+      var flick = Math.sin(cat.phase * 3.1) * 2.2;
+      tail(-19, -8, -8, 2.5, 17 + flick, -2.5, 8);
+      ellO(-9, -14, 19, 14.5, BASE);              /* haunch */
+      c.save(); c.beginPath(); c.ellipse(-9, -14, 19, 14.5, 0, 0, Math.PI * 2); c.clip();
+      ell(-11, -23, 15, 6.5, LIGHT);
+      stripe(-19, -27, 13, 3.4, 0.35, DARK);
+      stripe(-12, -28.5, 14, 3.6, 0.12, DARK);
+      stripe(-5, -28, 12, 3.2, -0.1, DARK);
+      c.restore();
+      ellS(-9, -14, 19, 14.5);
+      ellO(7, -27, 13.5, 18, BASE);               /* chest */
+      c.save(); c.beginPath(); c.ellipse(7, -27, 13.5, 18, 0, 0, Math.PI * 2); c.clip();
+      ell(3.5, -38, 8, 11, LIGHT);
+      ell(10.5, -22, 7, 13, CREAM);               /* bib */
+      stripe(-3, -42, 11, 3, 0.3, DARK);
+      stripe(1.5, -44, 10, 2.8, 0.08, DARK);
+      c.restore();
+      ellS(7, -27, 13.5, 18);
+      /* front legs + paws; grooming paw raised to the mouth */
+      leg(3, 0.5, 0, BASE, CREAM);
+      if (groom){
+        var pawBob = Math.sin(cat.phase * 7) * 1.6;
+        c.strokeStyle = OUT; c.lineWidth = 7.4;
+        c.beginPath(); c.moveTo(12, -16);
+        c.quadraticCurveTo(18.5, -28, 16, -39 + pawBob); c.stroke();
+        c.strokeStyle = BASE; c.lineWidth = 5.2;
+        c.beginPath(); c.moveTo(12, -16);
+        c.quadraticCurveTo(18.5, -28, 16, -39 + pawBob); c.stroke();
+        ellO(16, -40.5 + pawBob, 4, 3.4, CREAM);
+      } else {
+        leg(13, 0.5, 0, BASE, CREAM);
+      }
+      head(9, -50);
+      collar(9, -33.5);
+    }
     c.restore();
-    /* broken e-collar: dark band, cyan lights, copper bell */
-    var cx0 = sit ? 0 : 6, cy0 = sit ? -20.5 : -17.5;
-    R(cx0, cy0, 8.5, 3.6, '#101c26');
-    R(cx0, cy0, 8.5, 1, '#2c4256');
-    var blink = Math.sin(t * 4.5) > -0.4;
-    R(cx0 + 1.2, cy0 + 1.5, 1.5, 1.5, blink ? '#37e0ff' : '#175263');
-    R(cx0 + 5.6, cy0 + 1.5, 1.5, 1.5, blink ? '#175263' : '#37e0ff');
-    var bellSwing = Math.sin(cat.phase * (run ? 11 : 5)) * 0.9;
-    c.fillStyle = '#8a5a14';
-    c.beginPath(); c.arc(cx0 + 4.2 + bellSwing, cy0 + 6, 2.7, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#e0a83c';
-    c.beginPath(); c.arc(cx0 + 4.2 + bellSwing, cy0 + 5.8, 2.2, 0, Math.PI * 2); c.fill();
-    R(cx0 + 2.6 + bellSwing, cy0 + 6.6, 3.2, 0.8, '#5d3c08');
-    R(cx0 + 3.2 + bellSwing, cy0 + 4.4, 1.1, 1.1, '#ffe9b0');
-    c.restore();
-    /* name plate + bouncing marker so it reads as an NPC, not loot */
-    if (!cat.touched && cat.state !== 'flee' && cat.state !== 'leave'){
-      var my = cat.y - 84 + Math.sin(t * 4.2) * 3;
+    /* name plate + bouncing marker; stays up while 巴玖 lingers */
+    if (cat.state !== 'flee' && cat.state !== 'leave'){
+      var my = cat.y - 88 + Math.sin(t * 4.2) * 3;
       c.save(); c.globalAlpha = cat.alpha;
       c.fillStyle = '#ffb84d';
       c.beginPath();
