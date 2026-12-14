@@ -5646,3 +5646,37 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     margin:2px -3px 1px}
   #equipOverlay .invCell .cellName{min-height:0}
   #equipOverlay .invCell .cellDelta{margin-top:auto}
+  /* ===== v0.2.74 mobile equip-page scroll perf =====
+     Black: 手機滑動裝備頁面圖示顯示有點卡. Causes, in order:
+     (1) every backpack/worn icon canvas was forced to a 128px
+         backing store, then downscaled to the 20-27px it actually
+         shows at — up to 90 oversized canvases rasterised per
+         scroll tile. Backing size now matches display size (JS).
+     (2) infinite repaint animations on scrolling cells: legendary
+         sheen (background-position), immortal pulse and Lv.12
+         blackwall pulse (box-shadow) repaint their tile every
+         frame, so the phone can never just composite the scroll.
+         On <=899px they hold their static glow/sheen instead —
+         same colours, no per-frame repaint. Desktop keeps motion.
+     (3) a drop-shadow filter on every icon canvas; the icon art
+         already carries its own plate + floor shadow.
+     (4) off-screen cells/codex entries still laid out + painted:
+         content-visibility:auto skips them until near the
+         viewport (intrinsic size = typical cell height, then the
+         browser remembers the real one). Unsupported browsers
+         ignore it and render as before. */
+  @media(max-width:899px){
+    #equipOverlay{scroll-behavior:auto}
+    #equipOverlay .invCell.rarity-legendary::before{animation:none;
+      background-position:50% 0}
+    #equipOverlay .invCell.rarity-immortal,
+    #equipOverlay .slotTile.rarity-immortal,
+    #equipOverlay .slotTile.enh12,
+    #equipOverlay .slotTile.enh12::before,
+    #equipOverlay .slotTile.enh12::after{animation:none}
+    #equipOverlay .cellIcon,#equipOverlay .stIcon{filter:none}
+    #equipOverlay .invCell{content-visibility:auto;
+      contain-intrinsic-size:auto 128px}
+    #equipOverlay .codexCell{content-visibility:auto;
+      contain-intrinsic-size:auto 92px}
+  }
