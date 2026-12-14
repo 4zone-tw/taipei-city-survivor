@@ -5749,7 +5749,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var fx = invDetailFx, sparks = '', n = fx.high ? 16 : 10;
     for (var i = 0; i < n; i++)
       sparks += '<span class="fxSpark" style="--a:' + Math.round(i * 360 / n) + 'deg"></span>';
-    var label = fx.kind === 'fail' ? '✕ 強化失敗 Lv.' + fx.level
+    var label = fx.label ? fx.label
+      : fx.kind === 'fail' ? '✕ 強化失敗 Lv.' + fx.level
       : '▲ 強化成功 Lv.' + fx.level + (fx.level >= 12 ? ' MAX' : '');
     return '<div class="upgradeFx ' + fx.kind + (fx.high ? ' high' : '') +
       ' ' + enhTierClass(fx.level) +
@@ -7144,6 +7145,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       note:'幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。',
       fx:function(lv){ return '幸運 +' + (coreEffLv(this,lv)*2) + '（拉霸／骰子／掉落）'; } }
   ];
+  /* v0.2.69 core icons: tech-3D refined-v3 set, one image per node
+     (14 nodes, no longer borrowing skill glyphs) */
+  var CORE_ICON_IMG = { atkCore:'core-atk', hpCore:'core-hp',
+    speedCore:'core-speed', critCore:'core-crit', psychCore:'core-psych',
+    katanaCore:'core-katana', hackCore:'core-hack', mercCore:'core-merc',
+    neuralSlowCore:'core-slow', berserkCore:'core-berserk',
+    xpCore:'core-xp', coinCore:'core-coin', refreshCore:'core-refresh',
+    luckCore:'core-luck' };
   /* cost to go lv -> lv+1, indexed by current lv. Shards are the real
      gate (parts also feed gear/black-market); deep levels climb hard. */
   var CORE_COST = {
@@ -7566,7 +7575,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             (canPay ? '' : ' disabled') + '>升級 Lv.' + (lv+1) + '</button>';
         return '<div class="coreCard' + (unlocked?' unlocked':' locked') + (maxed?' maxed':'') +
           '" style="--cc:' + n.color + '">' +
-          '<div class="coreTop"><div class="coreIcon">' + skillIcon(n.icon, maxed) + '</div><div>' +
+          '<div class="coreTop"><div class="coreIcon"><img class="coreImg" src="' +
+          (window.__CORE[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
+          '" loading="lazy" decoding="async"></div><div>' +
           '<div class="coreKind">' + n.kind + ' · 街頭 Lv.' + n.unlock + ' 解鎖</div>' +
           '<h3>' + n.name + ' <span style="color:' + n.color + '">Lv.' + lv + '/' + n.max + '</span></h3>' +
           '<div class="corePips">' + pips + '</div></div></div>' +
@@ -11166,6 +11177,69 @@ return ok;
   function dismantleShards(g){
     return g.rarity === 'immortal' ? 25 : (g.rarity === 'legendary' ? 3 : 0);
   }
+  /* v0.2.69 洗練 (gear reroll): pay P幣, re-roll the whole piece —
+     base-stat quality AND affixes, every roll fully random, the old
+     result is not kept. Identity never changes: slot, rarity, tier,
+     weapon/arm type, legendary/set effect and slot enhancement all
+     stay. Generic blue/purple pieces re-roll affix TYPES too (same
+     count, same prefix/suffix slots); gold/immortal affix families
+     are fixed by identity, so only their values re-roll. Fee starts
+     at 300 P幣 and climbs with rarity — the late-game money sink. */
+  var REROLL_COST = { common:300, rare:500, epic:800, legendary:1400, immortal:2400 };
+  function rerollCost(g){ return cheatFree(REROLL_COST[g.rarity] || 300); }
+  function canRerollGear(g){
+    return !!(g && g.rolls && Object.keys(g.rolls).length);
+  }
+  function gearBaseName(g){
+    if (g.baseName) return g.baseName;
+    if (g.legId || g.setId) return g.name;
+    var parts = String(g.name || '').split('・');
+    var preNames = AFFIXES.filter(function(a){ return a.pre; })
+      .map(function(a){ return a.name; });
+    var sufNames = AFFIXES.filter(function(a){ return !a.pre; })
+      .map(function(a){ return a.name; });
+    if (parts.length > 1 && preNames.indexOf(parts[0]) >= 0) parts.shift();
+    if (parts.length > 1 && sufNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
+    return parts.join('・') || g.name;
+  }
+  function rerollGearStats(g){
+    var m = RARITIES[g.rarity].mult, tier = clamp(g.tier || 1, 1, 5);
+    var stats = {}, qSum = 0, qN = 0;
+    Object.keys(g.rolls).forEach(function(k){
+      var r = g.rolls[k], v = rand(r.lo, r.hi);
+      r.pct = r.hi > r.lo ? Math.round(clamp((v-r.lo)/(r.hi-r.lo),0,1)*100)/100 : 0.5;
+      stats[k] = Math.max(1, Math.round(v));
+      qSum += r.pct; qN++;
+    });
+    var fixedFamily = !!(g.legId || g.setId), used = {}, affixes = [];
+    (g.affixes || []).forEach(function(old){
+      var def = null;
+      if (fixedFamily) def = affixByKey(old.k);
+      else {
+        var pool = AFFIXES.filter(function(a){
+          return !!a.pre === !!old.pre && !used[a.k]; });
+        def = pool[Math.floor(rand(0,pool.length))] || affixByKey(old.k);
+      }
+      if (!def) return;
+      used[def.k] = 1;
+      var a = rollAffixValue(def, tier, m*0.62);
+      affixes.push(a); qSum += a.pct; qN++;
+      stats[def.k] = Math.round(((stats[def.k]||0) + a.v)*10)/10;
+    });
+    g.stats = stats; g.affixes = affixes;
+    g.q = qN ? Math.round(qSum/qN*100)/100 : 0.5;
+    if (!fixedFamily){
+      g.baseName = gearBaseName(g);
+      var preA = affixes.filter(function(a){ return a.pre; })[0];
+      var sufA = affixes.filter(function(a){ return !a.pre; })[0];
+      g.name = (preA ? preA.name + '・' : '') + g.baseName +
+        (sufA ? '・' + sufA.name : '');
+    }
+    g.rerolls = (g.rerolls || 0) + 1;
+    if (g.q >= 0.85) g.lock = true; /* top rolls lock, same as drops */
+    registerCodex(g);
+    return g;
+  }
   function rarityWeights(){
     var lv = meta.streetLevel, luck = coreEff('luckCore')*2;
     return [['common',58],['rare',32],
@@ -11587,6 +11661,19 @@ return ok;
     sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '') + enhClassAttr(g);
     if (section) section.classList.add('sheetOpen');
     var slotLv = slotEnhLevel(g.slot), upTarget = Math.min(UPGRADE_MAX, slotLv + 1);
+    var rrCost = rerollCost(g), rrOk = canRerollGear(g);
+    var rrBtnHTML = '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollGear" data-id="' + g.id + '"' +
+      (!rrOk || g.lock || meta.parts < rrCost ? ' disabled' : '') + '>⟳ 洗練詞條 · ' + rrCost + ' P幣' +
+      (!rrOk ? '（舊版裝備不可洗）' : g.lock ? '（已鎖定，先解鎖）'
+        : meta.parts < rrCost ? '（P幣不足）' : '') + '</button>';
+    var rrNoteHTML = '<div class="rerollNote">⟳ <b>洗練</b>：花 <b>' + rrCost +
+      ' P幣</b>整件重 roll——底材品質＋詞條' +
+      (g.legId || g.setId ? '數值（傳說／不朽詞條種類固定）'
+        : (g.affixes && g.affixes.length) ? '種類與數值' : '（素體無詞條）') +
+      '全部隨機，<b>可能變好也可能變差，舊結果不保留</b>；稀有度、部位、裝備等級' +
+      (g.tier ? ' T' + g.tier : '') + '、特殊效果與部位強化不變。費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣。' +
+      (g.lock ? '目前已鎖定，解鎖後才能洗。' : '') +
+      (!rrOk ? '這件是舊版裝備、沒有浮動紀錄，不能洗練。' : '') + '</div>';
     var upBtnClass = 'gearBtn upgradeBtn' + (upTarget >= 10 ? ' high' : '') +
       (upTarget >= 12 ? ' to12' : '') +
       (invDetailFx && invDetailFx.kind === 'success' ? ' justSuccess'
@@ -11610,6 +11697,7 @@ return ok;
           ? '<button type="button" class="gearBtn ghost" data-act="upgrade5" data-id="' + g.id + '"' +
             (meta.parts < cost ? ' disabled' : '') + '>▲▲ 部位連升至 Lv.5（必成）· ' +
             upgradeCostN(g, 5 - slotLv) + ' P幣</button>' : '') +
+        rrBtnHTML +
         '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
           (g.lock ? '🔓 解除鎖定' : '🔒 鎖定保護') + '</button>' +
         '<button type="button" class="gearBtn danger" data-act="dismantle" data-id="' + g.id + '"' +
@@ -11619,6 +11707,7 @@ return ok;
       '</div>' +
       (invDetailMsg ? '<div class="detailMsg' +
         (invDetailFx ? ' ' + invDetailFx.kind : '') + '" role="status">' + invDetailMsg + '</div>' : '') +
+      rrNoteHTML +
       '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 112) + enhCornerHTML(slotLv) + '</div>' +
       '<div class="detailMain"><div class="detailTags">' +
         '<span class="slotTag" style="--sc:' + SLOT_COLOR[g.slot] + ';background:' + SLOT_COLOR[g.slot] + '">' +
@@ -11632,6 +11721,7 @@ return ok;
         (gearQualityPct(g) != null ? ' · 完整度 <b>' + qualityLabel(gearQualityPct(g)) +
           ' ' + gearQualityPct(g) + '%</b>' : '') +
         ' · 分解 +' + dismantleValue(g) + ' P幣（部位強化不隨分解消失）' +
+        (g.rerolls ? ' · 已洗練 ' + g.rerolls + ' 次' : '') +
         (g.lock ? ' · 🔒 已鎖定' : '') + '</div>' +
       statsChipsHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
       '</div>' +
@@ -12197,6 +12287,20 @@ return ok;
             ? (startLv <= 6 ? '（不會掉級，保持原樣）' : '（50% 保持原樣，沒掉級）')
             : '（降 1 級）') +
           '，花費 ' + spent + ' P幣不退。再拚一次？';
+    } else if (act === 'rerollGear'){
+      if (g.lock){ renderEquip('「' + g.name + '」已鎖定，先解除鎖定才能洗練。'); return; }
+      if (!canRerollGear(g)){ renderEquip('「' + g.name + '」是舊版裝備、沒有浮動紀錄，不能洗練。'); return; }
+      var rrFee = rerollCost(g);
+      if (meta.parts < rrFee){ renderEquip('P幣不足，洗練要 ' + rrFee + ' P幣。'); return; }
+      var qBefore = gearQualityPct(g), baseBefore = baseGearScore(g), wasLocked = !!g.lock;
+      meta.parts -= rrFee;
+      rerollGearStats(g);
+      var qAfter = gearQualityPct(g);
+      msg = '⟳ 洗練完成：「' + g.name + '」完整度 ' + qBefore + '% → ' + qAfter +
+        '%（' + qualityLabel(qAfter) + '）· 基礎評分 ' + baseBefore + ' → ' +
+        baseGearScore(g) + ' · 花費 ' + rrFee + ' P幣（剩 ' + partsLabel() + '）' +
+        (g.lock && !wasLocked ? ' · 完整度達極品，已自動鎖定保護' : '') +
+        '。不滿意就再洗，每次都重新隨機。';
     } else if (act === 'lock'){
       g.lock = !g.lock;
       msg = g.lock ? '「' + g.name + '」已鎖定 — 一鍵分解與清理弱裝不會動它。'
@@ -12214,7 +12318,20 @@ return ok;
         (shardGain ? ' · 不朽碎片 +' + shardGain + '（共 ' + meta.immortalShards + '）' : '') +
         (wasEquipped ? '；原本穿戴中，「' + equipSlotName(g.slot) + '」欄位變空，部位強化 Lv.' + slotEnhLevel(g.slot) + ' 保留。' : '；部位強化不受影響。');
     } else return;
-    if ((act === 'upgrade' || act === 'upgrade5') && typeof tries !== 'undefined' && tries > 0){
+    if (act === 'rerollGear'){
+      invDetailFx = { kind:'reroll', level: slotEnhLevel(g.slot),
+        high: (gearQualityPct(g) || 0) >= 85, token: ++invDetailFxToken,
+        label:'⟳ 洗練 · 完整度 ' + gearQualityPct(g) + '%' };
+      (function(token){
+        setTimeout(function(){
+          if (invDetailFx && invDetailFx.token === token){
+            invDetailFx = null;
+            var fxEl = document.querySelector('#invDetail .upgradeFx');
+            if (fxEl) fxEl.remove();
+          }
+        }, 1050);
+      })(invDetailFx.token);
+    } else if ((act === 'upgrade' || act === 'upgrade5') && typeof tries !== 'undefined' && tries > 0){
       invDetailFx = { kind: upgradeFailed ? 'fail' : 'success', level: slotEnhLevel(g.slot),
         high: !upgradeFailed && slotEnhLevel(g.slot) >= 10, token: ++invDetailFxToken };
       (function(token){
@@ -17320,7 +17437,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNjgiLCJ2ZXJzaW9uIjoiMC4yLjY4In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNjkiLCJ2ZXJzaW9uIjoiMC4yLjY5In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
