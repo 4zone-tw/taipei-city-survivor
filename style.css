@@ -2840,7 +2840,57 @@
   html[lang="en"] .classCard.selected::after{content:"SELECTED"}
   html[lang="en"] .weaponCard.selected::after{content:"DEPLOY WEAPON"}
 
-  /* ===== face cyberware + compact skill dock + text toggle ===== */
+  
+/* ===== v0.2.30 onboarding + save safety ===== */
+.panel.wide:not(.homePage) .tutCard{display:none !important}
+.panel.wide.newPlayer #classHead p{display:none}
+.tutCard{position:relative;z-index:2;max-width:560px;margin:18px auto 4px;padding:14px 16px;
+border:2px solid var(--yel);background:linear-gradient(180deg,rgba(24,20,2,.94),rgba(8,8,4,.96));
+box-shadow:5px 5px 0 rgba(0,0,0,.62),0 0 22px rgba(252,238,10,.28);
+clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.tutCard h3{margin:0 0 6px;font-size:19px;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.tutCard p{margin:0;font-size:13.5px;line-height:1.75;color:#f5f0c8}
+.tutSteps{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.9;color:#ececea}
+.tutSteps b{color:var(--yel)}
+.tutBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tutBtns .bigBtn{flex:2 1 200px;min-height:52px;font-size:17px}
+.tutBtns .ghostBtn{flex:1 1 120px;min-height:52px}
+.panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]){opacity:.5}
+.panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]):hover,
+.panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]):focus-visible{opacity:1}
+.panel.wide.newPlayer .menuNode.primary{box-shadow:0 0 34px rgba(252,238,10,.65)}
+.panel.wide.newPlayer .menuNode.primary .nodeLabel{font-size:clamp(24px,6vw,32px)}
+.panel.wide.newPlayer .subtitle,.panel.wide.newPlayer .flowSteps,
+.panel.wide.newPlayer .hazard{display:none}
+.panel.wide.newPlayer #weaponPick,.panel.wide.newPlayer #charStats{display:none}
+.clsShort{display:none}
+.panel.wide.newPlayer .classCard>p{display:none}
+.panel.wide.newPlayer .clsShort{display:block;margin-top:8px;font-size:14.5px;
+font-weight:700;line-height:1.7;color:#fff6cf}
+.tutStrip{display:none;margin:4px 0 14px;padding:12px 14px;border:2px solid var(--yel);
+background:rgba(24,20,2,.92);box-shadow:4px 4px 0 rgba(0,0,0,.6)}
+.panel.wide.newPlayer .tutStrip{display:block}
+.tutStrip p{margin:0 0 10px;font-size:14px;line-height:1.75;color:#f5f0c8}
+.tutStrip .tutBtns{margin-top:0}
+.scMeta{margin-top:9px;font-size:12.5px;line-height:1.75;color:#cfe8b8;font-weight:700}
+.scMeta:empty{display:none}
+.scBackup{margin-top:12px;border-top:1px dashed rgba(252,238,10,.45);padding-top:2px}
+.scCompare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scCol{border:1px solid rgba(252,238,10,.45);padding:9px 11px;background:rgba(0,0,0,.35)}
+.scCol h4{margin:0 0 4px;font-size:13px;letter-spacing:.14em;color:var(--yel)}
+.scCol.importCol{border-color:rgba(0,200,216,.6)}
+.scCol.importCol h4{color:#8ef4ff}
+@media(max-width:640px){.scCompare{grid-template-columns:1fr}}
+.sysGuide{margin-top:14px;border:2px solid rgba(0,200,216,.5);
+background:rgba(4,12,16,.9);padding:13px;box-shadow:5px 5px 0 rgba(0,0,0,.62)}
+.sysGuide h3{margin:0 0 4px;font-size:16px;font-weight:900;letter-spacing:.16em;color:#fff}
+.sysGuide .sgNote{font-size:12.5px;line-height:1.75;color:#b8c8d2;margin:0 0 8px}
+.sysGuide details{border-top:1px solid rgba(0,200,216,.3);padding:8px 2px}
+.sysGuide summary{cursor:pointer;font-weight:900;letter-spacing:.1em;color:#8ef4ff;font-size:14px}
+.sysGuide details p{margin:6px 0 2px;font-size:13px;line-height:1.8;color:#d7e4ea}
+.sysGuide .ghostBtn{margin-top:10px;min-height:48px;width:100%}
+
+/* ===== face cyberware + compact skill dock + text toggle ===== */
   .barLabel.psych .psychTitle{font-family:"Share Tech Mono",monospace;letter-spacing:.13em;font-size:10px;color:#ff8fa8;text-transform:uppercase}
   .skillChip.major.psych .skillName{text-transform:uppercase}
   #psychText{font-family:"Share Tech Mono",monospace;letter-spacing:.08em}
