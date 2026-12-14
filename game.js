@@ -599,12 +599,12 @@
     noiseHit(dur, freq, vol, sweepTo, 'bandpass', null, audio.sfxGain, 0.8);
   }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
-  var SFX_PRIO = { awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
+  var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3,
     crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2 };
   var SFX_THROTTLE = { slotTick:55, slotCoin:65, hit:70, kill:90, crit:110, boom:150, hurt:180, shoot:90,
     gun:80, slash:90, twinScythe:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
-    bladeWind:200, sedativeAlarm:5000 };
+    bladeWind:200, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -907,6 +907,41 @@
       beep2(740 * pitch, 0.16, 'sawtooth', 0.06, 620 * pitch);
       beep2(587 * pitch, 0.30, 'sawtooth', 0.06, 392 * pitch, 0.17);
       thump2(110, 0.24, 0.3, 0.17); }
+    else if (name === 'immortalDrop') { /* blood-red immortal hits the
+         street (v0.2.90): original synth — a struck-metal resonance
+         (inharmonic partials, detuned pair beating) over a low floor
+         impact, a quick rising shimmer to snap attention awake, then
+         a second deeper strike so it rings through combat noise */
+      thump2(74, 0.55, 0.72); thump2(46, 0.8, 0.66, 0.012);
+      noise2(0.4, 520, 0.26, 90, 'lowpass', 0, 0.6);
+      noise2(0.06, 7600, 0.14, 3400, 'highpass', 0, 0.7);
+      var imP = [1244, 1866, 2637, 3729, 4978], imV = [0.20, 0.15, 0.11, 0.07, 0.045];
+      for (var im = 0; im < imP.length; im++){
+        beep2(imP[im], 1.5 - im * 0.16, 'sine', imV[im], imP[im] * 0.995);
+        beep2(imP[im] * 1.004, 1.3 - im * 0.14, 'sine', imV[im] * 0.55, imP[im] * 0.999, 0.006);
+      }
+      beep2(622, 1.1, 'triangle', 0.16, 618);
+      var imR = [1568, 2093, 2637, 3136];
+      for (var ir = 0; ir < imR.length; ir++)
+        beep2(imR[ir], 0.34, 'triangle', 0.085, imR[ir], 0.07 + ir * 0.075);
+      noise2(0.5, 5200, 0.07, 9800, 'bandpass', 0.05, 1.6);
+      /* second, deeper strike */
+      thump2(62, 0.6, 0.6, 0.44); thump2(41, 0.85, 0.55, 0.455);
+      var imQ = [932, 1397, 2093, 2794], imW = [0.17, 0.13, 0.09, 0.055];
+      for (var iq = 0; iq < imQ.length; iq++)
+        beep2(imQ[iq], 1.25 - iq * 0.15, 'sine', imW[iq], imQ[iq] * 0.995, 0.44);
+      beep2(466, 0.95, 'triangle', 0.13, 463, 0.44);
+      noise2(0.3, 380, 0.18, 80, 'lowpass', 0.44, 0.6); }
+    else if (name === 'immortalPickup') { /* claiming it: same struck
+         metal, shorter and brighter — the ring resolves upward */
+      thump2(88, 0.4, 0.55); thump2(52, 0.55, 0.5, 0.01);
+      var ipP = [1568, 2352, 3136, 4186], ipV = [0.17, 0.12, 0.085, 0.05];
+      for (var ip = 0; ip < ipP.length; ip++)
+        beep2(ipP[ip], 0.72 - ip * 0.1, 'sine', ipV[ip], ipP[ip] * 0.997);
+      beep2(784, 0.6, 'triangle', 0.14, 780);
+      noise2(0.28, 6400, 0.06, 9800, 'bandpass', 0.02, 1.5);
+      beep2(2637, 0.4, 'triangle', 0.09, 2637, 0.16);
+      beep2(3520, 0.45, 'sine', 0.07, 3520, 0.24); }
     else if (name === 'die') { beep2(294, 0.85, 'triangle', 0.3, 49); noise2(0.65, 600, 0.22, 70, 'lowpass', 0, 0.5); thump2(64, 0.7, 0.55); }
   }
   /* pre-render every SFX to a buffer in idle slices after first audio
@@ -917,7 +952,8 @@
     level:0.52, awaken:0.92, evo:0.82, berserk:0.78, berserkEnd:0.62, cheatHalf:0.62, cheatFull:1.35,
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
     slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
-    slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85 };
+    slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85,
+    immortalDrop:1.95, immortalPickup:0.85 };
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
@@ -14692,6 +14728,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (pk.kind==='gear') return RARITIES[pk.drop.gear.rarity].color;
     return '#ffffff';
   }
+  /* v0.2.90: immortal drop moment — particle eruption + stacked
+     shock rings + a red flash, so the rarest drop in the game reads
+     instantly even mid-swarm */
+  function immortalDropFx(x, y){
+    burst(x, y - 18, '#ff2138', 42, 460, 0.85, 6);
+    burst(x, y - 18, '#ffffff', 18, 340, 0.6, 4);
+    burst(x, y - 10, '#16030a', 14, 260, 0.7, 7);
+    ringFx(x, y, 230, '#ff2138', 9, { tier:3, color2:'#ffffff' });
+    ringFx(x, y, 150, '#ffffff', 5, { tier:3, color2:'#ff2138' });
+    ringFx(x, y, 320, '#8f1028', 6, { tier:3 });
+    G.flash = Math.max(G.flash, 0.26);
+    addShake(7);
+  }
   function updateParticles(dt){
     for (var i=G.parts.length-1;i>=0;i--){
       var pt=G.parts[i]; pt.life-=dt;
@@ -15184,7 +15233,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var immDrop = grantGear(imm);
         G.pickups.push({ kind:'gear', x:e.x-44, y:e.y-8, t:0, vx:-40, vy:-130, drop:immDrop });
         showBanner('◎ 血紅不朽掉落', imm.name + '（完整度 ' + gearQualityPct(imm) + '%）— 靠近拾取');
-        sfx('awaken');
+        immortalDropFx(e.x - 44, e.y - 8);
+        sfx('immortalDrop');
       }
       G.pickups.push({ kind:'parts', x:e.x+44, y:e.y+24, t:0, vx:90, vy:-70,
         amount:Math.round((e.type==='boss' ? 100 : (mtFull ? 70 : (drop ? 32 : 48))) *
@@ -17027,7 +17077,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         grantGear(deepImm);
         showBanner('◎ 黑牆之外回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
           gearQualityPct(deepImm) + '%）已進背包');
-        sfx('awaken');
+        immortalDropFx(p.x, p.y - 10);
+        sfx('immortalDrop');
       }
     }
     /* 遞迴塔召喚詞綴菁英: periodic adds, capped so the street stays readable */
@@ -18060,9 +18111,18 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             ' · 基礎評分 ' + cmp.scoreNew + (cmp.cur ? '，目前 ' + cmp.scoreCur + '（不含強化）' : '，欄位空著') +
             ' · ' + cmp.verdict + '）');
           dmgText(p.x,p.y-46,gr.name+'裝備',true,gr.color);
-          sfx(pk.drop.gear.rarity==='epic'||pk.drop.gear.rarity==='legendary' ? 'evo' : 'level');
-          burst(p.x,p.y-18,gr.color,14,240,0.5,5);
-          ringFx(p.x,p.y,120,gr.color,5);
+          if (pk.drop.gear.rarity === 'immortal'){
+            sfx('immortalPickup');
+            burst(p.x,p.y-18,'#ff2138',34,380,0.7,6);
+            burst(p.x,p.y-18,'#ffffff',14,280,0.5,4);
+            ringFx(p.x,p.y,200,'#ff2138',8,{tier:3,color2:'#ffffff'});
+            ringFx(p.x,p.y,120,'#ffffff',4,{tier:3,color2:'#ff2138'});
+            G.flash = Math.max(G.flash, 0.18);
+          } else {
+            sfx(pk.drop.gear.rarity==='epic'||pk.drop.gear.rarity==='legendary' ? 'evo' : 'level');
+            burst(p.x,p.y-18,gr.color,14,240,0.5,5);
+            ringFx(p.x,p.y,120,gr.color,5);
+          }
         } else if (pk.kind==='parts'){
           G.runParts += pk.amount;
           dmgText(p.x,p.y-40,'+P幣 '+pk.amount,true,'#fcee0a'); sfx('gem');
@@ -19020,7 +19080,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODkiLCAidmVyc2lvbiI6ICIwLjIuODkifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTAiLCAidmVyc2lvbiI6ICIwLjIuOTAifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20747,32 +20807,56 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         }
         /* gear pillar for every rarity, width/height by tier */
         if (rarity) {
-          var pw = rarity === 'immortal' ? 27 : (rarity === 'legendary' ? 20
+          /* v0.2.90: immortal pillar shoots skyward — far taller and
+             wider than any other tier, breathing in width and alpha
+             until claimed, over a dark-red outer glow column */
+          var immPulse = rarity === 'immortal'
+            ? 0.5 + 0.5 * Math.sin(t * 5.2 + pk.x * 0.03) : 0;
+          var pw = rarity === 'immortal' ? 34 + immPulse * 12 : (rarity === 'legendary' ? 20
             : (rarity === 'epic' ? 14 : (rarity === 'rare' ? 10 : 7)));
-          var ph = (rarity === 'immortal' ? 156 : (rarity === 'legendary' ? 128
+          var ph = (rarity === 'immortal' ? 360 : (rarity === 'legendary' ? 128
             : (rarity === 'epic' ? 104 : (rarity === 'rare' ? 84 : 64))))
             * clamp(pk.t / 0.45, 0.15, 1);
-          var pAlpha = rarity === 'immortal' ? 0.30 : (rarity === 'legendary' ? 0.24
+          var pAlpha = rarity === 'immortal' ? 0.34 + immPulse * 0.16 : (rarity === 'legendary' ? 0.24
             : (rarity === 'epic' ? 0.2 : (rarity === 'rare' ? 0.16 : 0.13)));
           var scan = (t * 70) % 11;
           ctx.save();
+          if (rarity === 'immortal') {
+            for (var og = 0; og < ph; og += 22) {
+              ctx.globalAlpha = (0.10 + immPulse * 0.06) * (1 - og / ph);
+              ctx.fillStyle = '#8f1028';
+              ctx.fillRect(pxSnap(pk.x - pw * 0.95),
+                pxSnap(pk.y - og - 22), pw * 1.9, 18);
+            }
+          }
           for (var seg = 0; seg < ph; seg += 11) {
             ctx.globalAlpha = pAlpha * (1 - seg / ph);
             ctx.fillStyle = pcol;
             ctx.fillRect(pxSnap(pk.x - pw / 2),
               pxSnap(pk.y - seg - 11 + scan * 0.4), pw, 8);
           }
-          ctx.globalAlpha = 0.7; ctx.fillStyle = '#ffffff';
-          ctx.fillRect(pxSnap(pk.x - 1), pxSnap(pk.y - ph),
-            rarity === 'immortal' ? 4 : (rarity === 'legendary' ? 3 : 2), ph);
+          ctx.globalAlpha = rarity === 'immortal' ? 0.85 : 0.7;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(pxSnap(pk.x - (rarity === 'immortal' ? 3 : 1)),
+            pxSnap(pk.y - ph),
+            rarity === 'immortal' ? 6 : (rarity === 'legendary' ? 3 : 2), ph);
           ctx.restore();
+          /* immortal: ground rings keep expanding outward until pickup */
+          if (rarity === 'immortal') {
+            for (var gr2 = 0; gr2 < 3; gr2++) {
+              var gph = (t * 0.85 + gr2 / 3) % 1;
+              pxEllipse(ctx, pk.x, pk.y + 6, 20 + gph * 96,
+                (20 + gph * 96) * 0.34, gr2 === 1 ? '#ffffff' : '#ff2138',
+                5 - gph * 3, (1 - gph) * 0.85, 12);
+            }
+          }
           /* legendary / immortal: particles rising through the pillar
              (immortal: more of them, blood-red + white + black) */
           if ((rarity === 'legendary' || rarity === 'immortal') && perf.level >= 1) {
-            var spN = rarity === 'immortal' ? 12 : 7;
+            var spN = rarity === 'immortal' ? 24 : 7;
             ctx.save();
             for (var sp3 = 0; sp3 < spN; sp3++) {
-              var prog = (t * 0.85 + sp3 / spN) % 1;
+              var prog = (t * (rarity === 'immortal' ? 1.25 : 0.85) + sp3 / spN) % 1;
               var spx = pk.x + Math.sin(t * 3 + sp3 * 2.4) * pw * 0.75;
               var spy = pk.y - 6 - prog * (ph - 12);
               var sps = sp3 % 2 ? 3 : 4;
@@ -20786,6 +20870,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           }
         }
         var platePop = pk.t < 0.4 ? 0.6 + (pk.t / 0.4) * 0.55 : 1.15 - clamp((pk.t - 0.4) / 0.25, 0, 1) * 0.15;
+        if (rarity === 'immortal')
+          platePop *= 1.12 + Math.sin(t * 5.2 + pk.x * 0.03) * 0.09;
         pxShadow(ctx, pk.x, pk.y + 6, 28);
         pxEllipse(ctx, pk.x, pk.y + 5, 21 + Math.sin(t*4.4+pk.x)*2, 7, pcol, 3, 0.85, 16);
         pxEllipse(ctx, pk.x, pk.y + 5, 14, 4, '#ffffff', 2, 0.5, 18);
@@ -20793,8 +20879,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
            inner hairline. Heal / magnet / P-coin / gear all read at a glance
            without a busy square plate. */
         ctx.save();
-        ctx.globalAlpha = 0.16; ctx.fillStyle = pcol;
-        ctx.beginPath(); ctx.arc(pk.x, cyP, 26 * platePop, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = rarity === 'immortal'
+          ? 0.26 + Math.sin(t * 5.2 + pk.x * 0.03) * 0.12 : 0.16;
+        ctx.fillStyle = pcol;
+        ctx.beginPath(); ctx.arc(pk.x, cyP,
+          (rarity === 'immortal' ? 34 : 26) * platePop, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.97; ctx.fillStyle = '#0a1018';
         ctx.beginPath(); ctx.arc(pk.x, cyP, 19 * platePop, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.22; ctx.fillStyle = pcol;
@@ -20804,6 +20893,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         ctx.beginPath(); ctx.arc(pk.x, cyP, 19 * platePop, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(pk.x, cyP, 15.5 * platePop, 0, Math.PI * 2); ctx.stroke();
+        if (rarity === 'immortal') {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pk.x, cyP, 22.5 * platePop, 0, Math.PI * 2); ctx.stroke();
+        }
         var iconName = pk.kind === 'gear' ? gearIconName(pk.drop.gear)
           : (pk.kind === 'parts' ? 'pcoin' : pk.kind);
         ctx.save();
@@ -20829,22 +20922,32 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           armor:'護甲', os:'系統' };
         var label = pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '磁鐵'
           : pk.kind === 'bomb' ? '清屏' : pk.kind === 'parts' ? 'P幣 +' + pk.amount
-          : RARITIES[rarity].name + (shortSlot[pk.drop.gear.slot] || '裝備');
+          : (rarity === 'immortal' ? '◎ ' : '') + RARITIES[rarity].name +
+            (shortSlot[pk.drop.gear.slot] || '裝備');
         ctx.save();
-        ctx.font = '900 10.5px "Noto Sans TC",sans-serif';
+        ctx.font = rarity === 'immortal'
+          ? '900 13px "Noto Sans TC",sans-serif'
+          : '900 10.5px "Noto Sans TC",sans-serif';
         ctx.textAlign = 'center';
         if (pk._lwLabel !== label){
           pk._lwLabel = label;
           pk._lw = ctx.measureText(label).width + 14;
         }
         var lw = pk._lw;
-        ctx.globalAlpha = 0.82; ctx.fillStyle = '#05070a';
+        var labH = rarity === 'immortal' ? 20 : 16;
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = rarity === 'immortal' ? '#3d020b' : '#05070a';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(pk.x - lw / 2, pk.y + 10, lw, 16, 8);
-        else ctx.rect(pk.x - lw / 2, pk.y + 10, lw, 16);
+        if (ctx.roundRect) ctx.roundRect(pk.x - lw / 2, pk.y + 10, lw, labH, 8);
+        else ctx.rect(pk.x - lw / 2, pk.y + 10, lw, labH);
         ctx.fill();
-        ctx.globalAlpha = 1; ctx.fillStyle = pcol;
-        ctx.fillText(label, pk.x, pk.y + 22);
+        if (rarity === 'immortal') {
+          ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = rarity === 'immortal' ? '#ffffff' : pcol;
+        ctx.fillText(label, pk.x, pk.y + 10 + labH - 4);
         ctx.restore(); ctx.textAlign = 'left';
       }
       /* ===== expanded skill entities: each silhouette is its own ===== */
@@ -21489,9 +21592,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          hunter never arrives from nowhere. On-screen threats need no
          arrow; they are already visible. */
       function drawThreatIndicators(){
-        if (G.state === 'over' || G.cleared) return;
+        if (G.state === 'over') return;
         var marks = [];
-        for (var mi = 0; mi < G.enemies.length; mi++){
+        /* cleared stage: threats stop marking, but an unclaimed
+           immortal still points home until picked up */
+        for (var mi = 0; !G.cleared && mi < G.enemies.length; mi++){
           var me = G.enemies[mi];
           if (me.dead) continue;
           var kind = me.type === 'boss' ? 0 : (me.type === 'sedative' ? 1 : (me.elite ? 2 : -1));
@@ -21501,11 +21606,24 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           marks.push({ e:me, kind:kind, sx:sx, sy:sy,
             dist:Math.hypot(me.x - p.x, me.y - p.y) });
         }
+        /* v0.2.90: an unclaimed immortal on the street gets the same
+           edge arrow treatment — blood-red ◎不朽 plate, sorted first */
+        for (var ipk = 0; ipk < G.pickups.length; ipk++){
+          var ppk = G.pickups[ipk];
+          if (ppk.kind !== 'gear' || ppk.drop.gear.rarity !== 'immortal') continue;
+          var psx = ppk.x - camX, psy = ppk.y - camY;
+          if (psx > 26 && psx < W - 26 && psy > 40 && psy < H - 26) continue;
+          marks.push({ e:ppk, kind:3, sx:psx, sy:psy,
+            dist:Math.hypot(ppk.x - p.x, ppk.y - p.y) });
+        }
         if (!marks.length) return;
-        marks.sort(function(a, b){ return a.kind - b.kind || a.dist - b.dist; });
+        marks.sort(function(a, b){
+          return ((a.kind === 3 ? -1 : a.kind) - (b.kind === 3 ? -1 : b.kind)) ||
+            a.dist - b.dist;
+        });
         if (marks.length > 10) marks.length = 10;
-        var COLS = ['#ff1744', '#39ff6a', '#fcee0a'];
-        var TAGS = ['BOSS', '鎮', '菁'];
+        var COLS = ['#ff1744', '#39ff6a', '#fcee0a', '#ff2138'];
+        var TAGS = ['BOSS', '鎮', '菁', '◎不朽'];
         var placed = [];
         var topPad = W < 640 ? 158 : 96, botPad = W < 640 ? 128 : 92;
         for (var mj = 0; mj < marks.length; mj++){
@@ -21528,9 +21646,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
              pulse and a soft layered edge glow — clearer in a busy screen
              without shouting. Layered strokes instead of shadowBlur so a
              full set of plates costs nothing in a late-game swarm. */
-          var breathe = Math.sin(t * 2.6 + mj * 1.7);
+          var breathe = Math.sin(t * (mk.kind === 3 ? 5.2 : 2.6) + mj * 1.7);
           var pulse = 0.9 + breathe * 0.07;
-          var big = mk.kind === 0;
+          var big = mk.kind === 0 || mk.kind === 3;
           ctx.save();
           ctx.translate(camX + ix, camY + iy);
           var gs = 1 + breathe * 0.035;
