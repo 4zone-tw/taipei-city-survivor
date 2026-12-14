@@ -4790,84 +4790,127 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(max-width:380px){
     #equipOverlay .invGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
-  /* enhancement frame tiers: +5 green rail, +8 green/yellow rails,
-     +10 sharp yellow neon, +11 double rail, +12 exclusive dual frame */
-  .invCell.enh5,.slotTile.enh5{box-shadow:inset 0 0 0 2px #000,
-    inset 0 0 0 3px rgba(0,255,102,.72),inset 0 0 14px rgba(0,255,102,.15),
-    0 0 10px rgba(0,255,102,.28),4px 4px 0 rgba(0,0,0,.6)}
-  .invCell.enh8,.slotTile.enh8{box-shadow:inset 0 0 0 2px #000,
-    inset 3px 0 0 rgba(0,255,102,.9),inset -3px 0 0 rgba(252,238,10,.85),
-    inset 0 0 18px rgba(0,255,102,.20),0 0 14px rgba(0,255,102,.38),
-    4px 4px 0 rgba(0,0,0,.6)}
-  .invCell.enh10,.slotTile.enh10{border-color:#fcee0a;
-    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px rgba(252,238,10,.9),
-    inset 0 0 20px rgba(252,238,10,.20),0 0 18px rgba(252,238,10,.48),
+  /* enhancement frame tiers (v0.2.41, Black approved): colour steps
+     pulled far apart so the tier reads at a glance, glow stepped up —
+     +5 electronic green, +8 yellow, +10 orange-yellow (breathing
+     double rail at +11), +12 purple neon double frame. Purple is
+     blue-shifted and double-framed so it never merges with the
+     immortal blood-red border; an immortal piece keeps its red
+     border and gains the tier colour as rail/outline instead. */
+  .invCell.enh5,.slotTile.enh5{border-color:#00ff66;
+    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(0,255,102,.9),
+    inset 0 0 20px rgba(0,255,102,.30),0 0 18px rgba(0,255,102,.55),
+    0 0 34px rgba(0,255,102,.22),4px 4px 0 rgba(0,0,0,.6)}
+  .invCell.enh8,.slotTile.enh8{border-color:#fcee0a;
+    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(252,238,10,.95),
+    inset 0 0 22px rgba(252,238,10,.32),0 0 20px rgba(252,238,10,.62),
+    0 0 38px rgba(252,238,10,.26),4px 4px 0 rgba(0,0,0,.6)}
+  .invCell.enh10,.slotTile.enh10{border-color:#ff8a00;
+    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,138,0,.95),
+    inset 0 0 24px rgba(255,138,0,.36),0 0 24px rgba(255,138,0,.70),
+    0 0 44px rgba(255,110,0,.32),4px 4px 0 rgba(0,0,0,.65)}
+  .invCell.enh11,.slotTile.enh11{border-color:#ff8a00;outline:2px solid rgba(255,179,0,.85);
+    outline-offset:2px;
+    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,138,0,.98),
+    inset 0 0 0 6px rgba(255,179,0,.55),inset 0 0 28px rgba(255,138,0,.42),
+    0 0 30px rgba(255,138,0,.82),0 0 54px rgba(255,110,0,.40),
     4px 4px 0 rgba(0,0,0,.65)}
-  .invCell.enh11,.slotTile.enh11{border-color:#fcee0a;
-    box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px rgba(252,238,10,.95),
-    inset 0 0 0 5px rgba(0,255,102,.75),inset 0 0 24px rgba(252,238,10,.26),
-    0 0 24px rgba(252,238,10,.62),0 0 34px rgba(0,255,102,.30),
-    4px 4px 0 rgba(0,0,0,.65)}
-  .invCell.enh12,.slotTile.enh12{border-color:#fcee0a;outline:2px solid #00ff66;
-    outline-offset:2px;animation:enh12Pulse 1.5s ease-in-out infinite}
+  .invCell.enh12,.slotTile.enh12{border-color:#d400ff;outline:3px solid #8b2bff;
+    outline-offset:3px;animation:enh12Pulse 1.5s ease-in-out infinite}
   .invCell.enh12::after,.slotTile.enh12::after{content:"";position:absolute;
     left:3px;bottom:3px;width:15px;height:15px;pointer-events:none;z-index:3;
-    border-left:3px solid #00ff66;border-bottom:3px solid #fcee0a;
-    filter:drop-shadow(0 0 5px rgba(0,255,102,.95))}
+    border-left:3px solid #8b2bff;border-bottom:3px solid #d400ff;
+    filter:drop-shadow(0 0 6px rgba(196,0,255,.95))}
   @keyframes enh12Pulse{
-    0%,100%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px #fcee0a,
-      inset 0 0 0 5px rgba(0,255,102,.85),inset 0 0 26px rgba(0,255,102,.28),
-      0 0 22px rgba(252,238,10,.70),0 0 38px rgba(0,255,102,.42),
+    0%,100%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #d400ff,
+      inset 0 0 0 6px rgba(139,43,255,.85),inset 0 0 30px rgba(196,0,255,.40),
+      0 0 28px rgba(212,0,255,.85),0 0 52px rgba(139,43,255,.50),
       4px 4px 0 rgba(0,0,0,.65)}
-    50%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px #00ff66,
-      inset 0 0 0 5px rgba(252,238,10,.95),inset 0 0 34px rgba(252,238,10,.34),
-      0 0 30px rgba(0,255,102,.85),0 0 46px rgba(252,238,10,.55),
+    50%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #8b2bff,
+      inset 0 0 0 6px rgba(212,0,255,.95),inset 0 0 38px rgba(196,0,255,.52),
+      0 0 38px rgba(212,0,255,1),0 0 68px rgba(139,43,255,.68),
       4px 4px 0 rgba(0,0,0,.65)}}
+  /* immortal keeps its blood-red border at every tier; the tier
+     colour rides as the inner rail / outer outline, so red rarity
+     and purple +12 stay two separate signals */
+  .invCell.rarity-immortal.enh5,.slotTile.rarity-immortal.enh5,
+  .invCell.rarity-immortal.enh8,.slotTile.rarity-immortal.enh8,
+  .invCell.rarity-immortal.enh10,.slotTile.rarity-immortal.enh10,
+  .invCell.rarity-immortal.enh11,.slotTile.rarity-immortal.enh11,
   .invCell.rarity-immortal.enh12,.slotTile.rarity-immortal.enh12{
+    border-color:#ff2138}
+  .invCell.rarity-immortal.enh12,.slotTile.rarity-immortal.enh12{
+    outline:3px solid #d400ff;outline-offset:3px;
     animation:enh12ImmPulse 1.5s ease-in-out infinite}
   @keyframes enh12ImmPulse{
-    0%,100%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,33,56,.85),
-      inset 0 0 28px rgba(255,33,56,.34),0 0 26px rgba(252,238,10,.65),
-      0 0 42px rgba(0,255,102,.40),4px 4px 0 rgba(0,0,0,.65)}
-    50%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(0,255,102,.9),
-      inset 0 0 34px rgba(255,33,56,.46),0 0 34px rgba(0,255,102,.8),
-      0 0 48px rgba(252,238,10,.55),4px 4px 0 rgba(0,0,0,.65)}}
+    0%,100%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,33,56,.92),
+      inset 0 0 30px rgba(255,33,56,.38),0 0 28px rgba(212,0,255,.85),
+      0 0 54px rgba(139,43,255,.52),4px 4px 0 rgba(0,0,0,.65)}
+    50%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(212,0,255,.95),
+      inset 0 0 38px rgba(255,33,56,.48),0 0 38px rgba(212,0,255,1),
+      0 0 70px rgba(139,43,255,.70),4px 4px 0 rgba(0,0,0,.65)}}
   .enhLv{font-weight:900;padding:0 3px}
-  .enhLv.enh5,.enhLv.enh8{color:#00ff66;text-shadow:0 0 7px rgba(0,255,102,.8)}
-  .enhLv.enh10,.enhLv.enh11{color:#fcee0a;text-shadow:0 0 8px rgba(252,238,10,.9)}
-  .enhLv.enh12{color:#061006;background:#fcee0a;
-    box-shadow:2px 2px 0 #00ff66,0 0 12px rgba(252,238,10,.85)}
+  .enhLv.enh5{color:#00ff66;text-shadow:0 0 9px rgba(0,255,102,.95)}
+  .enhLv.enh8{color:#fcee0a;text-shadow:0 0 9px rgba(252,238,10,.95)}
+  .enhLv.enh10,.enhLv.enh11{color:#ffab2e;text-shadow:0 0 10px rgba(255,138,0,.95)}
+  .enhLv.enh12{color:#fff;background:#a100f2;
+    box-shadow:2px 2px 0 #8b2bff,0 0 14px rgba(212,0,255,.9);
+    text-shadow:0 0 8px rgba(255,255,255,.8)}
   .enhTags{display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center}
   .enhTag{display:inline-block;padding:1px 6px;border:1px solid rgba(255,255,255,.35);
     background:#050807;color:#dcdedd;font-size:11px;font-weight:900;letter-spacing:.04em}
-  .enhTag.enh5,.enhTag.enh8{border-color:#00ff66;color:#8dffb8;
-    box-shadow:inset 0 0 8px rgba(0,255,102,.25),0 0 8px rgba(0,255,102,.35)}
-  .enhTag.enh10,.enhTag.enh11{border-color:#fcee0a;color:#fcee0a;
-    box-shadow:inset 0 0 9px rgba(252,238,10,.28),0 0 10px rgba(252,238,10,.45)}
-  .enhTag.enh12{border-color:#fcee0a;color:#061006;background:#fcee0a;
-    box-shadow:2px 2px 0 #00ff66,0 0 14px rgba(252,238,10,.8)}
-  .compareBox.enh10,.compareBox.enh11{border-color:rgba(252,238,10,.8);
-    box-shadow:inset 0 0 16px rgba(252,238,10,.12),0 0 12px rgba(252,238,10,.28)}
-  .compareBox.enh12{border:2px solid #fcee0a;outline:1px solid #00ff66;outline-offset:2px;
-    box-shadow:inset 0 0 20px rgba(0,255,102,.16),0 0 18px rgba(252,238,10,.45)}
-  #invDetail.enh10,#invDetail.enh11{border-color:#fcee0a;
-    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(252,238,10,.65),
-    0 0 34px rgba(252,238,10,.42),8px 8px 0 rgba(0,0,0,.6)}
-  #invDetail.enh12{border-color:#fcee0a;outline:2px solid #00ff66;outline-offset:2px;
-    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(0,255,102,.8),
-    inset 0 0 34px rgba(0,255,102,.16),0 0 42px rgba(252,238,10,.55),
-    8px 8px 0 rgba(0,0,0,.6)}
-  #invDetail .detailIconWrap.enh5,#invDetail .detailIconWrap.enh8{
+  .enhTag.enh5{border-color:#00ff66;color:#8dffb8;
+    box-shadow:inset 0 0 10px rgba(0,255,102,.35),0 0 10px rgba(0,255,102,.5)}
+  .enhTag.enh8{border-color:#fcee0a;color:#fcee0a;
+    box-shadow:inset 0 0 10px rgba(252,238,10,.35),0 0 10px rgba(252,238,10,.55)}
+  .enhTag.enh10,.enhTag.enh11{border-color:#ff8a00;color:#ffab2e;
+    box-shadow:inset 0 0 11px rgba(255,138,0,.40),0 0 12px rgba(255,138,0,.6)}
+  .enhTag.enh12{border-color:#d400ff;color:#fff;background:#a100f2;
+    box-shadow:2px 2px 0 #8b2bff,0 0 16px rgba(212,0,255,.85)}
+  .compareBox.enh5{border-color:rgba(0,255,102,.85);
+    box-shadow:inset 0 0 18px rgba(0,255,102,.16),0 0 16px rgba(0,255,102,.4)}
+  .compareBox.enh8{border-color:rgba(252,238,10,.9);
+    box-shadow:inset 0 0 18px rgba(252,238,10,.16),0 0 16px rgba(252,238,10,.45)}
+  .compareBox.enh10,.compareBox.enh11{border-color:rgba(255,138,0,.92);
+    box-shadow:inset 0 0 20px rgba(255,138,0,.20),0 0 18px rgba(255,138,0,.5)}
+  .compareBox.enh12{border:2px solid #d400ff;outline:2px solid #8b2bff;outline-offset:2px;
+    box-shadow:inset 0 0 24px rgba(196,0,255,.24),0 0 24px rgba(212,0,255,.6)}
+  #invDetail.enh5{border-color:#00ff66;
+    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(0,255,102,.7),
+    0 0 36px rgba(0,255,102,.5),8px 8px 0 rgba(0,0,0,.6)}
+  #invDetail.enh8{border-color:#fcee0a;
+    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(252,238,10,.75),
+    0 0 38px rgba(252,238,10,.55),8px 8px 0 rgba(0,0,0,.6)}
+  #invDetail.enh10,#invDetail.enh11{border-color:#ff8a00;
+    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(255,138,0,.8),
+    0 0 42px rgba(255,138,0,.62),8px 8px 0 rgba(0,0,0,.6)}
+  #invDetail.enh12{border-color:#d400ff;outline:3px solid #8b2bff;outline-offset:3px;
+    box-shadow:0 0 0 2px #000,inset 0 0 0 2px rgba(212,0,255,.85),
+    inset 0 0 38px rgba(196,0,255,.22),0 0 52px rgba(212,0,255,.75),
+    0 0 84px rgba(139,43,255,.45),8px 8px 0 rgba(0,0,0,.6)}
+  #invDetail.immortal.enh5,#invDetail.immortal.enh8,
+  #invDetail.immortal.enh10,#invDetail.immortal.enh11,
+  #invDetail.immortal.enh12{border-color:#ff2138}
+  #invDetail .detailIconWrap.enh5{
     border-color:#00ff66;box-shadow:inset 0 0 0 2px #000,
-    inset 0 0 18px rgba(0,255,102,.28),0 0 16px rgba(0,255,102,.5),4px 4px 0 rgba(0,0,0,.65)}
-  #invDetail .detailIconWrap.enh10,#invDetail .detailIconWrap.enh11{
+    inset 0 0 22px rgba(0,255,102,.38),0 0 20px rgba(0,255,102,.65),4px 4px 0 rgba(0,0,0,.65)}
+  #invDetail .detailIconWrap.enh8{
     border-color:#fcee0a;box-shadow:inset 0 0 0 2px #000,
-    inset 0 0 20px rgba(252,238,10,.30),0 0 20px rgba(252,238,10,.6),4px 4px 0 rgba(0,0,0,.65)}
-  #invDetail .detailIconWrap.enh12{border-color:#fcee0a;outline:2px solid #00ff66;
-    outline-offset:2px;box-shadow:inset 0 0 0 2px #000,
-    inset 0 0 26px rgba(0,255,102,.34),0 0 26px rgba(252,238,10,.75),4px 4px 0 rgba(0,0,0,.65)}
-  .upgradePreview.enh10,.upgradePreview.enh11{color:#fff3a6}
-  .upgradePreview.enh12{color:#d8ffd8}
+    inset 0 0 22px rgba(252,238,10,.38),0 0 20px rgba(252,238,10,.7),4px 4px 0 rgba(0,0,0,.65)}
+  #invDetail .detailIconWrap.enh10,#invDetail .detailIconWrap.enh11{
+    border-color:#ff8a00;box-shadow:inset 0 0 0 2px #000,
+    inset 0 0 24px rgba(255,138,0,.42),0 0 24px rgba(255,138,0,.78),4px 4px 0 rgba(0,0,0,.65)}
+  #invDetail .detailIconWrap.enh12{border-color:#d400ff;outline:3px solid #8b2bff;
+    outline-offset:3px;box-shadow:inset 0 0 0 2px #000,
+    inset 0 0 30px rgba(196,0,255,.45),0 0 32px rgba(212,0,255,.9),
+    0 0 52px rgba(139,43,255,.5),4px 4px 0 rgba(0,0,0,.65)}
+  #invDetail.immortal .detailIconWrap.enh5,#invDetail.immortal .detailIconWrap.enh8,
+  #invDetail.immortal .detailIconWrap.enh10,#invDetail.immortal .detailIconWrap.enh11,
+  #invDetail.immortal .detailIconWrap.enh12{border-color:#ff2138}
+  .upgradePreview.enh5{color:#b8ffc9}
+  .upgradePreview.enh8{color:#fff9a6}
+  .upgradePreview.enh10,.upgradePreview.enh11{color:#ffd9a6}
+  .upgradePreview.enh12{color:#eec2ff}
   /* action bar pinned to the top of the detail sheet: never scroll to it */
   #invDetail .gearBtns.gearActionBar{position:sticky;top:-14px;z-index:8;
     display:flex;gap:8px;flex-wrap:wrap;margin:0 -16px 12px;padding:10px 16px 12px;
@@ -4896,16 +4939,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);
     animation:upgradeBtnSweep 1.9s ease-in-out infinite}
   #invDetail .gearBtn.upgradeBtn .upChance{color:#063d16}
-  #invDetail .gearBtn.upgradeBtn.high{color:#fcee0a;
-    background:repeating-linear-gradient(0deg,rgba(0,255,102,.10) 0 2px,transparent 2px 5px),
-      linear-gradient(90deg,#050807,#0a1408 55%,#050807);
-    border-color:#fcee0a;text-shadow:0 0 9px rgba(252,238,10,.85);
-    box-shadow:3px 3px 0 rgba(0,0,0,.8),inset 0 0 0 2px rgba(0,255,102,.8),
-    inset 0 0 22px rgba(252,238,10,.22),0 0 22px rgba(252,238,10,.65),
-    0 0 36px rgba(0,255,102,.38);animation-duration:1.15s}
-  #invDetail .gearBtn.upgradeBtn.high .upChance{color:#00ff66}
-  #invDetail .gearBtn.upgradeBtn.to12{outline:2px solid #00ff66;outline-offset:2px;
+  #invDetail .gearBtn.upgradeBtn.high{color:#ffab2e;
+    background:repeating-linear-gradient(0deg,rgba(255,138,0,.12) 0 2px,transparent 2px 5px),
+      linear-gradient(90deg,#0a0603,#140b03 55%,#0a0603);
+    border-color:#ff8a00;text-shadow:0 0 10px rgba(255,138,0,.9);
+    box-shadow:3px 3px 0 rgba(0,0,0,.8),inset 0 0 0 2px rgba(255,179,0,.85),
+    inset 0 0 24px rgba(255,138,0,.28),0 0 26px rgba(255,138,0,.75),
+    0 0 44px rgba(255,110,0,.42);animation-duration:1.15s}
+  #invDetail .gearBtn.upgradeBtn.high .upChance{color:#ffd9a6}
+  #invDetail .gearBtn.upgradeBtn.to12{color:#eec2ff;border-color:#d400ff;
+    outline:3px solid #8b2bff;outline-offset:2px;
+    background:repeating-linear-gradient(0deg,rgba(196,0,255,.14) 0 2px,transparent 2px 5px),
+      linear-gradient(90deg,#0d0314,#160424 55%,#0d0314);
+    text-shadow:0 0 11px rgba(212,0,255,.95);
+    box-shadow:3px 3px 0 rgba(0,0,0,.8),inset 0 0 0 2px rgba(139,43,255,.9),
+    inset 0 0 26px rgba(196,0,255,.34),0 0 30px rgba(212,0,255,.85),
+    0 0 54px rgba(139,43,255,.55);
     animation:upgradeBtnPulse 0.95s ease-in-out infinite}
+  #invDetail .gearBtn.upgradeBtn.to12 .upChance{color:#eec2ff}
   #invDetail .gearBtn.upgradeBtn:disabled{animation:none;filter:grayscale(.55);
     opacity:.5;box-shadow:3px 3px 0 rgba(0,0,0,.7)}
   #invDetail .gearBtn.upgradeBtn:disabled::before{animation:none;display:none}
@@ -4927,9 +4978,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     margin:-46px 0 0 -46px;border:3px solid #00ff66;transform:rotate(45deg);
     box-shadow:0 0 24px rgba(0,255,102,.8),inset 0 0 24px rgba(252,238,10,.4);
     animation:fxRing .85s ease-out forwards}
-  .upgradeFx.high .fxRing{border-color:#fcee0a;outline:2px solid #00ff66;outline-offset:5px;
-    box-shadow:0 0 34px rgba(252,238,10,.9),0 0 52px rgba(0,255,102,.55)}
-  .upgradeFx.fail .fxRing{border-color:#ff2138;box-shadow:0 0 26px rgba(255,33,56,.75);
+  .upgradeFx.high .fxRing{border-color:#ff8a00;outline:2px solid #ffb300;outline-offset:5px;
+    box-shadow:0 0 38px rgba(255,138,0,.95),0 0 60px rgba(255,110,0,.6)}
+  .upgradeFx.enh12 .fxRing{border-color:#d400ff;outline:3px solid #8b2bff;outline-offset:5px;
+    box-shadow:0 0 42px rgba(212,0,255,.95),0 0 70px rgba(139,43,255,.65)}
+  .upgradeFx.enh8 .fxRing{border-color:#fcee0a;
+    box-shadow:0 0 30px rgba(252,238,10,.9),inset 0 0 24px rgba(252,238,10,.4)}
+  .upgradeFx.fail.enh5 .fxRing,.upgradeFx.fail.enh8 .fxRing,.upgradeFx.fail.enh10 .fxRing,.upgradeFx.fail.enh11 .fxRing,.upgradeFx.fail.enh12 .fxRing,.upgradeFx.fail .fxRing{border-color:#ff2138;outline:none;box-shadow:0 0 26px rgba(255,33,56,.75);
     animation:fxRingFail .7s ease-out forwards}
   .upgradeFx .fxLabel{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);
     padding:8px 16px;background:#031007;color:#00ff66;border:2px solid #00ff66;
@@ -4937,10 +4992,16 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     text-shadow:0 0 12px rgba(0,255,102,.95);
     box-shadow:4px 4px 0 rgba(0,0,0,.7),0 0 26px rgba(0,255,102,.65);
     animation:fxLabel .95s ease-out forwards}
-  .upgradeFx.high .fxLabel{color:#fcee0a;border-color:#fcee0a;background:#0a0d02;
-    text-shadow:0 0 14px rgba(252,238,10,.95);
-    box-shadow:4px 4px 0 #00ff66,0 0 34px rgba(252,238,10,.8)}
-  .upgradeFx.fail .fxLabel{color:#ffb3c8;border-color:#ff2138;background:#14030a;
+  .upgradeFx.high .fxLabel{color:#ffab2e;border-color:#ff8a00;background:#140b03;
+    text-shadow:0 0 14px rgba(255,138,0,.95);
+    box-shadow:4px 4px 0 #ffb300,0 0 38px rgba(255,138,0,.85)}
+  .upgradeFx.enh12 .fxLabel{color:#fff;border-color:#d400ff;background:#2a0450;
+    text-shadow:0 0 15px rgba(212,0,255,.95);
+    box-shadow:4px 4px 0 #8b2bff,0 0 42px rgba(212,0,255,.9)}
+  .upgradeFx.enh8 .fxLabel{color:#fcee0a;border-color:#fcee0a;background:#0d0d02;
+    text-shadow:0 0 13px rgba(252,238,10,.95);
+    box-shadow:4px 4px 0 rgba(0,0,0,.7),0 0 32px rgba(252,238,10,.8)}
+  .upgradeFx.fail.enh5 .fxLabel,.upgradeFx.fail.enh8 .fxLabel,.upgradeFx.fail.enh10 .fxLabel,.upgradeFx.fail.enh11 .fxLabel,.upgradeFx.fail.enh12 .fxLabel,.upgradeFx.fail .fxLabel{color:#ffb3c8;border-color:#ff2138;background:#14030a;
     text-shadow:0 0 12px rgba(255,33,56,.9);
     box-shadow:4px 4px 0 rgba(0,0,0,.7),0 0 26px rgba(255,33,56,.6)}
   .upgradeFx .fxSpark{position:absolute;left:50%;top:34%;width:3px;height:16px;
@@ -4949,7 +5010,16 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     animation:fxSpark .8s ease-out forwards}
   .upgradeFx .fxSpark:nth-child(odd){background:#00ff66;
     box-shadow:0 0 9px rgba(0,255,102,.95)}
-  .upgradeFx.fail .fxSpark{background:#ff2138;box-shadow:0 0 9px rgba(255,33,56,.9)}
+  .upgradeFx.enh8 .fxSpark{background:#fcee0a;box-shadow:0 0 10px rgba(252,238,10,.95)}
+  .upgradeFx.enh8 .fxSpark:nth-child(odd){background:#fff9a6;
+    box-shadow:0 0 10px rgba(252,238,10,.95)}
+  .upgradeFx.high .fxSpark{background:#ff8a00;box-shadow:0 0 11px rgba(255,138,0,.95)}
+  .upgradeFx.high .fxSpark:nth-child(odd){background:#ffb300;
+    box-shadow:0 0 11px rgba(255,179,0,.95)}
+  .upgradeFx.enh12 .fxSpark{background:#d400ff;box-shadow:0 0 12px rgba(212,0,255,.95)}
+  .upgradeFx.enh12 .fxSpark:nth-child(odd){background:#8b2bff;
+    box-shadow:0 0 12px rgba(139,43,255,.95)}
+  .upgradeFx.fail.enh5 .fxSpark,.upgradeFx.fail.enh8 .fxSpark,.upgradeFx.fail.enh10 .fxSpark,.upgradeFx.fail.enh11 .fxSpark,.upgradeFx.fail.enh12 .fxSpark,.upgradeFx.fail .fxSpark{background:#ff2138;box-shadow:0 0 9px rgba(255,33,56,.9)}
   @keyframes fxRing{0%{opacity:1;transform:rotate(45deg) scale(.35)}
     100%{opacity:0;transform:rotate(45deg) scale(2.15)}}
   @keyframes fxRingFail{0%{opacity:1;transform:rotate(45deg) scale(1.25)}

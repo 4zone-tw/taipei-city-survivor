@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.40 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.41 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -261,7 +261,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.40 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.41 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -852,8 +852,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.40';
+  var GAME_VERSION = '0.2.41';
   var CHANGELOG = [
+    { version:'CBT v0.2.41', date:'2026-12-14', items:[
+'復活技能「備份意識」改為「急救小隊」：致命傷時飛行器空降、兩名醫療員繩降落地，治療光束把你拉起來（復活生命照技能等級 40%–60%、短暫無敵、敵彈全清）；醫療員不會馬上消失——落地後停留 10 秒跟隨掩護射擊並定時放治療脈衝，飛行器在頭頂盤旋探照，時間到繩索撤離。',
+'沒有急救小隊合約（沒學技能或本局已用完）死亡時，小隊一樣會降落檢查身分，判定「無醫療保險——不予救援」後搖頭撤離，照常死亡結算。',
+'強化邊框色階拉開、發光加強：一眼分得出等級——Lv.5 電子綠、Lv.8 黃色、Lv.10 橘黃（Lv.11 橘黃雙框）、Lv.12 紫色霓虹雙框呼吸發光；背包、已裝備欄、裝備詳情、比較區與強化成功特效同步。不朽裝備保留血紅邊框，強化色改走內框／外框，Lv.12 紫框不會跟不朽紅混在一起。',
+'裝備詳情操作列按鈕交換位置：「裝備上身」（已穿戴時為「卸下」）移到強化按鈕前面，強化按鈕移到原本裝備上身的位置；連升、鎖定、分解位置不變。'
+    ]},
     { version:'CBT v0.2.40', date:'2026-12-14', items:[
 '居合刀突襲加強：拔刀斬擊傷害提高（58→64）；突襲擊殺回血——每擊殺一名敵人回復最大生命 2%，單次突襲回血上限 10%，連殺再多也不會回滿。回血時頭頂跳綠色數字並有綠色粒子與光圈；暴走中回血照常反轉扣血。'
     ]},
