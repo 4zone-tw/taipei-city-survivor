@@ -12309,7 +12309,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
      10:00, when they deploy as the full unit), total hunters are
      capped so repeated berserks cannot wall the street, and they
      stay on you through the weak window until killed. Pre-10:00
-     hunters are a lighter response unit (HP x0.55, XP 30, elite-
+     hunters are a lighter response unit (HP x0.95, XP 36, elite-
      grade drops) so berserk cannot be farmed for guaranteed epic
      gear; past 10:00 they are the full overdrive unit. */
   function spawnBerserkHunt(){
@@ -12346,7 +12346,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           var mt = spawnEnemy('sedative', false, { x:lx, y:ly });
           mt.berserkHunt = true;
           mt.fullUnit = G.t >= OVERDRIVE_AT;
-          if (G.t < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.72; mt.xp = 36; }
+          if (G.t < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.95; mt.xp = 36; }
           mt.atkCd = rand(1.0, 1.6); mt.shootAt = rand(0.5, 0.9);
           /* landing shock: rings, dust, debris, screen kick */
           ringFx(lx, ly, 170, '#39ff6a', 9, { tier:3, color2:'#e02040' });
@@ -12397,8 +12397,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* sedative taskforce hunter (10:00+ only): black armour, honeycomb
        green multi-eye mask. Fast, knockback-resistant, burst fire +
        telegraphed lunge. HP base is tuned against enemyScale(600). */
-    sedative:{ hp:560, speed:134, dmg:17, r:15, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
-    boss:  { hp:9800, speed:76, dmg:54, r:38, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
+    sedative:{ hp:560, speed:134, dmg:17, r:18, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
+    boss:  { hp:9800, speed:76, dmg:54, r:46, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
   };
   function spawnEnemy(type, elite, opts){
     opts = opts || {};
@@ -16799,7 +16799,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNDUiLCAidmVyc2lvbiI6ICIwLjIuNDUifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNDYiLCAidmVyc2lvbiI6ICIwLjIuNDYifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17115,7 +17115,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   var ENEMY_SPRITE = { punk:'punk', sakura:'sakura', hacker:'hacker', runner:'runner',
     brute:'brute', corp:'corp', drone:'drone', boss:'boss', sedative:'brute' };
   var ENEMY_SCALE = { punk:0.76, sakura:0.84, hacker:0.81, runner:0.71,
-    brute:1.02, corp:0.84, drone:0.66, boss:1.29 };
+    brute:1.02, corp:0.84, drone:0.66, sedative:1.28, boss:1.62 };
   /* combat sprite sheets per enemy type (drone keeps its programmatic
      sprite); heights are figure px, in the hero's proportion band so
      nobody reads as a sticker pasted over the street */
@@ -17124,9 +17124,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     brute:'enemy-heavy', elite:'enemy-heavy', boss:'boss-heavy',
     sedative:'enemy-sedative' };
   /* tiny proportion band: hero 56px, street enemies 42-48px just under
-     it, brute/elite step up, boss ~110px — screen stays breathable */
+     it, brute/elite step up, taskforce clearly bigger than the street
+     (78px), boss towers over everyone (~138px) for real pressure */
   var ENEMY_H = { punk:44, runner:42, sakura:46, hacker:48, corp:44,
-    brute:60, elite:66, boss:110, sedative:62 };
+    brute:60, elite:66, boss:138, sedative:78 };
   /* same sheet, different faction read: a light colour wash */
   var ENEMY_WASH = { runner:'#ff8ac2', corp:'#fcee0a' };
   /* faction outline colours: every gang reads by its rim at a glance —
@@ -19119,6 +19120,82 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         }
         ctx.restore();
       }
+      /* off-screen threat compass: boss / taskforce / elites outside
+         the view get an edge arrow plate pointing at them — red BOSS,
+         green 鎮 (taskforce), yellow 菁 (elite) — with distance, so a
+         hunter never arrives from nowhere. On-screen threats need no
+         arrow; they are already visible. */
+      function drawThreatIndicators(){
+        if (G.state === 'over' || G.cleared) return;
+        var marks = [];
+        for (var mi = 0; mi < G.enemies.length; mi++){
+          var me = G.enemies[mi];
+          if (me.dead) continue;
+          var kind = me.type === 'boss' ? 0 : (me.type === 'sedative' ? 1 : (me.elite ? 2 : -1));
+          if (kind < 0) continue;
+          var sx = me.x - camX, sy = me.y - camY;
+          if (sx > 26 && sx < W - 26 && sy > 40 && sy < H - 26) continue; /* visible */
+          marks.push({ e:me, kind:kind, sx:sx, sy:sy,
+            dist:Math.hypot(me.x - p.x, me.y - p.y) });
+        }
+        if (!marks.length) return;
+        marks.sort(function(a, b){ return a.kind - b.kind || a.dist - b.dist; });
+        if (marks.length > 10) marks.length = 10;
+        var COLS = ['#ff1744', '#39ff6a', '#fcee0a'];
+        var TAGS = ['BOSS', '鎮', '菁'];
+        var placed = [];
+        var topPad = W < 640 ? 158 : 96, botPad = W < 640 ? 128 : 92;
+        for (var mj = 0; mj < marks.length; mj++){
+          var mk = marks[mj];
+          /* clamp into the safe edge band (clear of top HUD / bottom controls) */
+          var ix = clamp(mk.sx, 36, W - 36);
+          var iy = clamp(mk.sy, topPad, H - botPad);
+          /* nudge apart plates that land on top of each other */
+          for (var pk = 0; pk < placed.length; pk++){
+            if (Math.abs(placed[pk].x - ix) < 52 && Math.abs(placed[pk].y - iy) < 46){
+              iy = clamp(iy + (iy < H / 2 ? 48 : -48), topPad, H - botPad);
+              if (Math.abs(placed[pk].x - ix) < 52 && Math.abs(placed[pk].y - iy) < 46)
+                ix = clamp(ix + (ix < W / 2 ? 56 : -56), 36, W - 36);
+            }
+          }
+          placed.push({ x:ix, y:iy });
+          var ang = Math.atan2(mk.sy - H / 2, mk.sx - W / 2);
+          var col = COLS[mk.kind];
+          var pulse = 0.82 + Math.sin(t * 7 + mj * 1.7) * 0.18;
+          var big = mk.kind === 0;
+          ctx.save();
+          ctx.translate(camX + ix, camY + iy);
+          ctx.globalAlpha = pulse;
+          /* black plate with coloured frame */
+          var pw = big ? 58 : 42, ph = 40;
+          ctx.fillStyle = 'rgba(2,4,6,.88)';
+          ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+          ctx.strokeStyle = col; ctx.lineWidth = big ? 3 : 2;
+          ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+          /* arrow chevron rotated toward the threat, above the tag */
+          ctx.save();
+          ctx.translate(0, -9); ctx.rotate(ang);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(9, 0); ctx.lineTo(0, -3.2); ctx.lineTo(2.4, 0); ctx.lineTo(0, 3.2);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+          /* tag + distance */
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = col;
+          ctx.font = '900 ' + (big ? 13 : 14) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+          ctx.fillText(TAGS[mk.kind], 0, 6);
+          ctx.fillStyle = 'rgba(255,255,255,.92)';
+          ctx.font = '700 10px "DotGothic16",monospace';
+          ctx.fillText(Math.round(mk.dist / 10) + 'm', 0, 16);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      }
       function drawPlayer() {
         /* Neural Slowtime speed lines: pixel streaks rushing past the player */
         if (p.neuralSlow > 0 && G.state !== 'over') {
@@ -20323,6 +20400,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       drawSedativeCraft(ctx, t);
       drawRescue(ctx, t);
       drawHeroTop();
+      drawThreatIndicators();
       ctx.restore();
     }
     ctx.restore();
