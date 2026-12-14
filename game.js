@@ -6736,7 +6736,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= guild: original NPC gangs (single-player) ================= */
   var GUILDS = {
     sakura: {
-      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#a85a7d', badge:'sakura',
+      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#fcee0a', badge:'sakura', emblem:window.__A[16],
       motto:'刀出鞘之前，先想好要為誰收刀。',
       creed:'雨夜巷口的刀手結社。不收保護費，只收「說到做到」的人。花瓣落地的速度，就是他們出手的速度——近身、乾淨、不留第二刀的機會。',
       bonusText:function(lv){ return '近戰系加成：全傷害 <b>+' + (6 + (lv-1)*2) + '%</b> · 暴擊率 <b>+' + (3 + (lv-1)) + '%</b> · 移速 <b>+' + (3 + (lv-1)) + '%</b>（幫派 Lv.' + lv + '）'; },
@@ -6760,7 +6760,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ]
     },
     deepnet: {
-      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#00c8d8', badge:'eye',
+      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:window.__A[17],
       motto:'肉身是終端，靈魂是訊號。',
       creed:'藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、黑牆之後的東西。',
       bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + (8 + (lv-1)*2) + '%</b>（精神病值累積加快）（幫派 Lv.' + lv + '）'; },
@@ -6784,7 +6784,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ]
     },
     steelbeast: {
-      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff003c', badge:'claw',
+      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:window.__A[18],
       motto:'先站得住，才有資格談夢想。',
       creed:'健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。',
       bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (25 + (lv-1)*10) + '</b> · 護盾 <b>+' + (15 + (lv-1)*5) + '</b> · 減傷 <b>+' + (3 + (lv-1)) + '%</b>（幫派 Lv.' + lv + '）'; },
@@ -9475,9 +9475,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:window.__A[16],
-    netrunner:window.__A[17],
-    merc:window.__A[18]
+    samurai:window.__A[19],
+    netrunner:window.__A[20],
+    merc:window.__A[21]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -9491,7 +9491,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[19]);
+    im.decoding = 'async'; loadAssetImg(im, window.__A[22]);
   })();
   (function(){
     var im = new Image();
@@ -9511,14 +9511,18 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
-    samurai:window.__A[20],
-    netrunner:window.__A[21],
-    merc:window.__A[22],
-    nicai:window.__A[23],
-    medic:window.__A[24],
+    samurai:window.__A[23],
+    netrunner:window.__A[24],
+    merc:window.__A[25],
+    nicai:window.__A[26],
+    medic:window.__A[27],
     /* 艾登・史密斯 full-body cutout portrait (v0.2.48): avatar head
        crop + any large boss art share these exact pixels */
-    boss:window.__A[25]
+    boss:window.__A[28],
+    /* 銜尾蛇大頭像 (v0.2.50): Black 核准的危險版 A——側面咬尾吞噬
+       自己、尖牙外露、電子綠加黃；無文字去背單體，環心透明讓
+       選的頭像背景透出來 */
+    ouroboros:window.__A[29]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -9558,7 +9562,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#fcee0a' };
+    ouroboros:'#9dff2e' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     if (bgId === 'void'){
@@ -9969,8 +9973,15 @@ return ok;
     /* art sits inset so the chosen background + frame stay visible */
     var m = W * 0.07, iw = W - m * 2;
     var drew = false;
-    if (id === 'ouroboros'){
-      /* 銜尾蛇: gold ring biting its tail over a black-red core */
+    if (id === 'ouroboros' && cutoutImgs.ouroboros){
+      /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
+         art drawn whole in the inset; ring centre is transparent so
+         the chosen background shows through */
+      c.drawImage(cutoutImgs.ouroboros, m, m, iw, iw);
+      drew = true;
+    } else if (id === 'ouroboros'){
+      /* 銜尾蛇 fallback while the cutout loads: gold ring biting its
+         tail over a black-red core */
       var ocx = m + iw/2, ocy = m + iw/2;
       var og = c.createRadialGradient(ocx, ocy, 0, ocx, ocy, iw*0.5);
       og.addColorStop(0, 'rgba(255,0,60,.5)'); og.addColorStop(1, 'rgba(255,0,60,0)');
@@ -11451,9 +11462,9 @@ return ok;
     });
     paintGearIcons(root);
   }
-  function badgeHTML(guild, size){
-    return '<canvas class="gangBadge" data-badge="' + guild.badge + '" width="' + (size||76) +
-      '" height="' + (size||76) + '" aria-hidden="true"></canvas>';
+  function badgeHTML(guild){
+    return '<img class="gangBadge" src="' + guild.emblem + '" alt="' +
+      guild.name + '圖案" loading="lazy" decoding="async">';
   }
   function cooldownLeft(){
     return Math.max(0, Math.ceil((ensureGuild().cooldownUntil - Date.now())/1000));
@@ -11463,7 +11474,7 @@ return ok;
     var g = ensureGuild();
     if (!g.id){
       var cd = cooldownLeft();
-      el.innerHTML = '<canvas class="ghBadge" data-badge="eye" width="52" height="52" aria-hidden="true"></canvas>' +
+      el.innerHTML = '<span class="ghBadge ghBadgeEmpty" aria-hidden="true">◆</span>' +
         '<div class="ghMain"><div class="ghTitle">尚未加入幫派</div>' +
         '<div class="ghMeta">夜櫻會（近戰）· 深網教團（駭客/經驗）· 鋼獸幫（生命/護盾）——加入後每局結算累積貢獻與每日任務，換代幣、裝備與增益。' +
         (cd > 0 ? ' <b>冷卻中：' + cd + ' 秒後可加入</b>' : '') + '</div></div>' +
@@ -11474,7 +11485,7 @@ return ok;
       var doneTasks = GUILD_TASKS.filter(function(t){
         return (g.daily.prog[t.id]||0) >= t.target && !g.daily.claimed[t.id];
       }).length;
-      el.innerHTML = '<canvas class="ghBadge" data-badge="' + guild.badge + '" width="52" height="52" aria-hidden="true"></canvas>' +
+      el.innerHTML = '<img class="ghBadge" src="' + guild.emblem + '" alt="' + guild.name + '圖案" decoding="async">' +
         '<div class="ghMain"><div class="ghTitle">' + guild.name + ' · 幫派 Lv.' + p.level + '</div>' +
         '<div class="ghMeta">貢獻 <b>' + Math.floor(p.xp) + ' / ' + need + '</b> · ' + guild.bonusText(p.level) +
         (doneTasks ? ' · <b>有 ' + doneTasks + ' 個每日任務可領獎</b>' : ' · 每日任務進行中') +
@@ -11510,7 +11521,7 @@ return ok;
     } else {
       var guild = GUILDS[g.id], p = guildProg(g.id), need = guildXpNext(p.level);
       var pct = p.level >= 10 ? 100 : clamp(p.xp/need*100, 0, 100);
-      html += '<div class="guildHero" style="--gc:' + guild.color + '">' + badgeHTML(guild, 84) +
+      html += '<div class="guildHero" style="--gc:' + guild.color + '">' + badgeHTML(guild) +
         '<div class="ghInfo"><h3>' + guild.name + ' · 幫派 Lv.' + p.level + '</h3>' +
         '<div class="ghSub">「' + guild.motto + '」<br>' + guild.bonusText(p.level) +
         '<br>貢獻進度 <b>' + Math.floor(p.xp) + ' / ' + (p.level>=10 ? 'MAX' : need) + '</b> · 累計貢獻 <b>' + Math.floor(g.totalContrib||0) + '</b>' +
@@ -13298,10 +13309,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
      rescueDenied (came, checked, refused); together they are the
      squad's 出動次數 and drive the rescue titles/achievements. */
   var RESCUE_ART = {};
-  [['craft',window.__A[26]],
-   ['medic1',window.__A[27]],
-   ['medic2',window.__A[28]],
-   ['sedCraft',window.__A[29]]].forEach(function(pair){
+  [['craft',window.__A[30]],
+   ['medic1',window.__A[31]],
+   ['medic2',window.__A[32]],
+   ['sedCraft',window.__A[33]]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
     im.decoding = 'async'; loadAssetImg(im, pair[1]);
@@ -16817,7 +16828,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNDkiLCJ2ZXJzaW9uIjoiMC4yLjQ5In0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNTAiLCJ2ZXJzaW9uIjoiMC4yLjUwIn0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17147,12 +17158,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   var ENEMY_H = { punk:44, runner:42, sakura:46, hacker:48, corp:44,
     brute:60, elite:66, boss:138, sedative:78 };
   /* same sheet, different faction read: a light colour wash */
-  var ENEMY_WASH = { runner:'#ff8ac2', corp:'#fcee0a' };
+  var ENEMY_WASH = { runner:'#fcee0a', corp:'#fcee0a' };
   /* faction outline colours: every gang reads by its rim at a glance —
-     punk lime / sakura pink / deep-net cyan / steel-beast orange /
+     punk lime / sakura yellow / deep-net cyan / steel-beast orange /
      corp yellow / drone violet / taskforce green / boss red.
      The player never uses these: white + class-colour tech ring. */
-  var FACTION_COL = { punk:'#8ee63a', runner:'#ff2e9e', sakura:'#ff2e9e',
+  var FACTION_COL = { punk:'#8ee63a', runner:'#fcee0a', sakura:'#fcee0a',
     hacker:'#00e5ee', brute:'#ff7a1a', corp:'#fcee0a', drone:'#b388ff',
     elite:'#ff7a1a', sedative:'#39ff6a', boss:'#ff1744' };
   function drawEnemy(c, e, t) {
