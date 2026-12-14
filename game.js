@@ -17145,7 +17145,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjIiLCAidmVyc2lvbiI6ICIwLjIuNjIifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNjMiLCJ2ZXJzaW9uIjoiMC4yLjYzIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19506,50 +19506,66 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         for (var mj = 0; mj < marks.length; mj++){
           var mk = marks[mj];
           /* clamp into the safe edge band (clear of top HUD / bottom controls) */
-          var ix = clamp(mk.sx, 36, W - 36);
+          var ix = clamp(mk.sx, 42, W - 42);
           var iy = clamp(mk.sy, topPad, H - botPad);
           /* nudge apart plates that land on top of each other */
           for (var pk = 0; pk < placed.length; pk++){
-            if (Math.abs(placed[pk].x - ix) < 52 && Math.abs(placed[pk].y - iy) < 46){
-              iy = clamp(iy + (iy < H / 2 ? 48 : -48), topPad, H - botPad);
-              if (Math.abs(placed[pk].x - ix) < 52 && Math.abs(placed[pk].y - iy) < 46)
-                ix = clamp(ix + (ix < W / 2 ? 56 : -56), 36, W - 36);
+            if (Math.abs(placed[pk].x - ix) < 60 && Math.abs(placed[pk].y - iy) < 54){
+              iy = clamp(iy + (iy < H / 2 ? 56 : -56), topPad, H - botPad);
+              if (Math.abs(placed[pk].x - ix) < 60 && Math.abs(placed[pk].y - iy) < 54)
+                ix = clamp(ix + (ix < W / 2 ? 64 : -64), 42, W - 42);
             }
           }
           placed.push({ x:ix, y:iy });
           var ang = Math.atan2(mk.sy - H / 2, mk.sx - W / 2);
           var col = COLS[mk.kind];
-          var pulse = 0.82 + Math.sin(t * 7 + mj * 1.7) * 0.18;
+          /* v0.2.63: slightly larger plate + arrow, gentle slow breathing
+             pulse and a soft layered edge glow — clearer in a busy screen
+             without shouting. Layered strokes instead of shadowBlur so a
+             full set of plates costs nothing in a late-game swarm. */
+          var breathe = Math.sin(t * 2.6 + mj * 1.7);
+          var pulse = 0.9 + breathe * 0.07;
           var big = mk.kind === 0;
           ctx.save();
           ctx.translate(camX + ix, camY + iy);
+          var gs = 1 + breathe * 0.035;
+          ctx.scale(gs, gs);
           ctx.globalAlpha = pulse;
-          /* black plate with coloured frame */
-          var pw = big ? 58 : 42, ph = 40;
+          /* black plate with coloured frame + soft outer glow */
+          var pw = big ? 66 : 50, ph = 46;
+          ctx.globalAlpha = pulse * (0.16 + (breathe * 0.5 + 0.5) * 0.12);
+          ctx.strokeStyle = col; ctx.lineWidth = 5;
+          ctx.strokeRect(-pw / 2 - 3, -ph / 2 - 3, pw + 6, ph + 6);
+          ctx.globalAlpha = pulse;
           ctx.fillStyle = 'rgba(2,4,6,.88)';
           ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
           ctx.strokeStyle = col; ctx.lineWidth = big ? 3 : 2;
           ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
-          /* arrow chevron rotated toward the threat, above the tag */
+          /* arrow chevron rotated toward the threat, above the tag;
+             dark underlay keeps it readable over bright effects */
           ctx.save();
-          ctx.translate(0, -9); ctx.rotate(ang);
+          ctx.translate(0, -11); ctx.rotate(ang);
+          ctx.fillStyle = 'rgba(2,4,6,.9)';
+          ctx.beginPath();
+          ctx.moveTo(18, 0); ctx.lineTo(-8.5, -11.5); ctx.lineTo(-3.4, 0); ctx.lineTo(-8.5, 11.5);
+          ctx.closePath(); ctx.fill();
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8);
+          ctx.moveTo(16, 0); ctx.lineTo(-7.5, -10); ctx.lineTo(-2.4, 0); ctx.lineTo(-7.5, 10);
           ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.moveTo(9, 0); ctx.lineTo(0, -3.2); ctx.lineTo(2.4, 0); ctx.lineTo(0, 3.2);
+          ctx.moveTo(11, 0); ctx.lineTo(0, -4); ctx.lineTo(2.8, 0); ctx.lineTo(0, 4);
           ctx.closePath(); ctx.fill();
           ctx.restore();
           /* tag + distance */
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = col;
-          ctx.font = '900 ' + (big ? 13 : 14) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+          ctx.font = '900 ' + (big ? 14 : 15) + 'px "DotGothic16","Noto Sans TC",sans-serif';
           ctx.fillText(TAGS[mk.kind], 0, 6);
-          ctx.fillStyle = 'rgba(255,255,255,.92)';
-          ctx.font = '700 10px "DotGothic16",monospace';
-          ctx.fillText(Math.round(mk.dist / 10) + 'm', 0, 16);
+          ctx.fillStyle = 'rgba(255,255,255,.95)';
+          ctx.font = '700 12px "DotGothic16",monospace';
+          ctx.fillText(Math.round(mk.dist / 10) + 'm', 0, 17);
           ctx.restore();
         }
         ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
