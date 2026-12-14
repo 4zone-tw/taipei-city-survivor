@@ -5837,12 +5837,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { weapon:'katana', arms:'arm', nervous:'spine', armor:'vest', os:'deck' }[slotId] || 'crate';
   }
   function gearIconHTML(g, cls, size){
-    var s = size || 48;
+    /* v0.2.74: size is the canvas backing store, matched to the
+       CSS display size (~2.5-3x for retina) instead of one big
+       128px bitmap downscaled into every 20-27px backpack cell */
+    var s = size || 96;
     return '<canvas class="' + (cls || 'gearIcon') + '" data-gear-icon="' + gearIconName(g) +
       '" data-gear-rarity="' + (g ? g.rarity : 'common') +
       '" width="' + s + '" height="' + s + '" aria-hidden="true"></canvas>';
   }
   var gearIconCache = {};
+  var gearIconScaledCache = {};
   function paintGearIcons(scope){
     var root = scope || document;
     root.querySelectorAll('[data-gear-icon]').forEach(function(cv){
@@ -5862,11 +5866,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       drawGearIconArt(gc, name, rarity);
       gearIconCache[key] = cached;
     }
-    if (cv.width < 128){ cv.width = 128; cv.height = 128; }
+    /* v0.2.74: keep the canvas at its requested backing size
+       (backpack 64 / worn 72 / detail 192) — the old code forced
+       every icon up to 128px, so phones rasterised ~4x the pixels
+       each 20-27px cell icon ever shows, per scroll tile. The
+       downscale from the 192px master is cached per size, so the
+       90-cell bag paints as 1:1 blits after the first of a kind,
+       and an already-painted canvas is never repainted. */
+    var skey = key + '|' + cv.width;
+    if (cv.getAttribute('data-painted') === skey) return;
+    var scaled = gearIconScaledCache[skey];
+    if (!scaled){
+      scaled = document.createElement('canvas');
+      scaled.width = cv.width; scaled.height = cv.height;
+      var sc = scaled.getContext('2d');
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'medium';
+      sc.drawImage(cached, 0, 0, scaled.width, scaled.height);
+      gearIconScaledCache[skey] = scaled;
+    }
     var c = cv.getContext('2d');
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.clearRect(0, 0, cv.width, cv.height);
-    c.drawImage(cached, 0, 0, cv.width, cv.height);
+    c.drawImage(scaled, 0, 0);
+    cv.setAttribute('data-painted', skey);
   }
   /* v0.2.13: beveled machined plate + faceted steel objects.
      Flat silhouettes gained a drop shadow, top facet sheen, bottom
@@ -11055,7 +11076,7 @@ return ok;
       if (elv > 1) hint += '<br>部位強化 Lv.' + elv + ' · 裝上即生效';
       var emptyInner = enhCornerHTML(elv) +
         '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
-        '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="48" height="48" aria-hidden="true"></canvas>' +
+        '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="72" height="72" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash;
       return inDoll
@@ -11064,7 +11085,7 @@ return ok;
     }
     var r = RARITIES[g.rarity];
     var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
-      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="48" height="48" aria-hidden="true"></canvas>' +
+      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="72" height="72" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
       '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span><span class="stScoreWrap"> · 評分 ' + gearScoreSplitHTML(g) + '</span>' +
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
@@ -11696,7 +11717,7 @@ return ok;
       (g.isNew && !equipped ? '<span class="newBadge">NEW</span>' : '') +
       (g.rarity === 'immortal' ? '<span class="ouroMark" aria-hidden="true">◎</span>' : '') +
       (equipped ? enhCornerHTML(slotEnhLevel(g.slot)) : '') +
-      gearIconHTML(g, 'cellIcon', 96) +
+      gearIconHTML(g, 'cellIcon', 64) +
       '<span class="rarityPips">' + '◆'.repeat(RARITY_ORDER[g.rarity]) + '</span>' +
       '<span class="cellName">' + (g.lock ? '🔒 ' : '') + escHtml(g.name) + '</span>' +
       (g.rarity === 'immortal' && g.setId && IMMORTAL_SETS[g.setId]
@@ -11990,7 +12011,7 @@ return ok;
       (invDetailMsg ? '<div class="detailMsg' +
         (invDetailFx ? ' ' + invDetailFx.kind : '') + '" role="status">' + invDetailMsg + '</div>' : '') +
       rrNoteHTML +
-      '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 112) + enhCornerHTML(slotLv) + '</div>' +
+      '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 192) + enhCornerHTML(slotLv) + '</div>' +
       '<div class="detailMain"><div class="detailTags">' +
         '<span class="slotTag" style="--sc:' + SLOT_COLOR[g.slot] + ';background:' + SLOT_COLOR[g.slot] + '">' +
           SLOT_SHORT[g.slot] + ' · ' + equipSlotName(g.slot) + '</span>' +
@@ -17719,7 +17740,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNzMiLCJ2ZXJzaW9uIjoiMC4yLjczIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNzQiLCJ2ZXJzaW9uIjoiMC4yLjc0In0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
