@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.68 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.69 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -91,6 +91,7 @@
 <script src="assets/bgm0_1.js"></script>
 <script src="assets/bgm1_0.js"></script>
 <script src="assets/bgm1_1.js"></script>
+<script src="assets/core.js"></script>
 </head>
 <body>
 <!-- v0.2.31 cover gate: shown on open, never auto-skips. Tap anywhere
@@ -318,7 +319,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.68 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.69 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -906,8 +907,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.68';
+  var GAME_VERSION = '0.2.69';
   var CHANGELOG = [
+    { version:'CBT v0.2.69', date:'2026-12-14', items:[
+'裝備洗練上線：點背包任一裝備，詳情頁新增粉紫色「⟳ 洗練詞條」按鈕——花 P幣整件重 roll，底材品質與詞條一起洗，每次都重新隨機，可能變好也可能變差、舊結果不保留，洗到滿意為止。藍改裝／紫稀有連詞條種類都重抽（條數與前後綴位置不變）；金傳說／血紅不朽詞條種類固定、只重 roll 數值。稀有度、部位、裝備等級、武器／義臂種類、特殊效果、套裝與部位強化全部不變，穿戴中的裝備也能直接洗。',
+'洗練費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣，每次同價、不累進——部位衝滿 +12 之後，P幣的新去處就是把整套裝洗向極品（完整度 85%）與完美（100%）。洗出極品會自動鎖定保護（跟掉落一樣）；已鎖定的裝備要先解鎖才能洗，避免手滑洗掉頂裝。舊版沒有浮動紀錄的裝備不能洗練，按鈕會明寫。洗練次數顯示在裝備詳情，圖鑑最高完整度同步更新。',
+'核心圖全面換新：14 顆核心改用科技立體版圖示——統一反應爐外殼、金屬斜面、玻璃高光與霓虹內光，每顆核心有自己的圖案與顏色，不再跟技能圖共用。未解鎖的核心圖灰暗、滿級的核心圖發光。'
+    ]},
     { version:'CBT v0.2.68', date:'2026-12-14', items:[
 '職業核心再調整（不綁流派、數值保守）：刀客「瞬獄核心」改加攻速——每級攻速 +2.5%（普攻間隔與技能冷卻一起縮短，深層減半，滿級 +10%），居合、雙刀、大太刀、電磁刀都吃；原緩時／暴走窗口傷害、神經冷卻縮短、虛弱縮短移除，神經冷卻與虛弱回到各職業原值。',
 '駭客「黑牆核心」改加貫穿：普攻子彈貫穿 +1 名敵人，四流派都吃（追蹤本來打兩名，變三名）；貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%），只造成傷害、不重複觸發電弧／病毒／標記。原經驗與狀態加成移除，狀態持續與傷害回到原值。重裝「堡壘核心」坦度不變。已投入的等級與費用不變，不用重練。',
