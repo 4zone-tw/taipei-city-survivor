@@ -4312,6 +4312,30 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     z-index:3;font-size:12px;font-weight:900;letter-spacing:.12em;color:#0a0a0a;
     background:var(--gc);padding:4px 10px;border:2.5px solid #000;
     box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  /* v0.2.50 gang emblems: textless transparent cutouts, shown large
+     on the gang cards / hero, small on the home entry */
+  .gangCard .gangBadge{width:100%;height:176px;object-fit:contain;
+    box-sizing:border-box;padding:10px;image-rendering:auto;
+    border:2px solid var(--gc);
+    background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.07),rgba(0,0,0,0) 62%),#07090c;
+    box-shadow:4px 4px 0 rgba(0,0,0,.65)}
+  .guildHero .gangBadge{width:132px;height:132px;object-fit:contain;
+    box-sizing:border-box;padding:8px;image-rendering:auto;flex:0 0 auto;
+    border:2px solid var(--gc,#fcee0a);
+    background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.07),rgba(0,0,0,0) 62%),#07090c;
+    box-shadow:4px 4px 0 rgba(0,0,0,.65)}
+  .guildHome .ghBadge{object-fit:contain;box-sizing:border-box;padding:3px;
+    image-rendering:auto;background:#07090c}
+  .guildHome .ghBadgeEmpty{display:flex;align-items:center;justify-content:center;
+    color:var(--yel,#fcee0a);font-size:22px;border:2px solid rgba(252,238,10,.55)}
+  @media (max-width:900px){
+    .gangCard .gangBadge{height:158px;padding:7px}
+    .guildHero .gangBadge{width:104px;height:104px}
+  }
+  @media (max-width:560px){
+    .gangCard .gangBadge{height:196px;padding:8px}
+    .guildHero .gangBadge{width:84px;height:84px;padding:5px}
+  }
 
   /* --- backpack cell --- */
   .invCell.selected{outline:3px solid var(--yel,#fcee0a);outline-offset:3px;
