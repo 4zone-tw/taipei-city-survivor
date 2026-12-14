@@ -10805,6 +10805,7 @@ return ok;
     if ($('shardText')) $('shardText').textContent = '核心碎片 ' + meta.core.shards;
     renderProfile();
     if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
+    if (typeof syncSocialGiftUI === 'function') syncSocialGiftUI();
     renderStageGrid();
     renderGuildHome();
     renderLoadout();
@@ -16057,7 +16058,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzYiLCAidmVyc2lvbiI6ICIwLjIuMzYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzciLCAidmVyc2lvbiI6ICIwLjIuMzcifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20883,6 +20884,16 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
 "紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
 "補給留著 — 點「試玩回饋 · 補給待領」隨時領":"Supply kept — tap Feedback · Supply Ready anytime to claim",
 "保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
+Object.assign(I18N, {"加入 LINE 群組 · 領 100 P幣":"Join LINE Group · Get 100 P-Coin",
+"加入 LINE 群組 · 100 P幣待領":"Join LINE Group · 100 P-Coin Ready",
+"加入 LINE 群組":"Join LINE Group","官方社群":"Official Community",
+"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入，回來領 100 P幣，每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Tap join the first time and come back for 100 P-Coin, once per persona backup.",
+"社群獎勵":"Community Reward",
+"謝謝你加入官方 LINE 群組。100 P幣直接給，不用兌換碼，每份人格備份限領一次。":"Thanks for joining the official LINE group. 100 P-Coin, given directly, no code, once per persona backup.",
+"領取 100 P幣":"Claim 100 P-Coin",
+"群組開好了 — 回來領 100 P幣（每份人格備份限領一次）":"Group opened — come back to claim 100 P-Coin (once per persona backup)",
+"100 P幣留著 — 點「加入 LINE 群組 · 100 P幣待領」隨時領":"100 P-Coin kept — tap Join LINE Group · 100 P-Coin Ready anytime to claim",
+"保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 100 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
 "第一次來臺北城？":"First time in Taipei City?",
@@ -21220,6 +21231,7 @@ Object.assign(I18N, {
     panel.querySelectorAll(':scope > .saveNote').forEach(function(el){
       pages.gear.appendChild(el); });
     move('#guildHome','gear'); move('#homeLoadout','gear');
+    move('.socialPanel','settings');
     move('.saveCodePanel','settings');
     var audioBlock = $('musicBtnStart');
     while (audioBlock && audioBlock.parentElement !== panel)
@@ -22237,9 +22249,152 @@ setTimeout(maybeShowFeedbackGift, 900);
 }
 }
 
+/* ===== v0.2.37 community reward: 100 P-Coin for joining =====
+Same trust model as the feedback gift: clicking a community entry
+(home small entry / Settings row) opens the group and marks this
+slot pending; returning pops the claim panel. Once per persona
+backup: the claimed flag lives in the slot's own meta. */
+var SOCIAL_GIFT_PARTS = 100;
+var socialGiftArmed = false, socialGiftCloseTimer = null;
+function socialGiftState(){
+if (meta.socialGiftClaimed) return 'claimed';
+return meta.socialGiftPending ? 'pending' : 'ready';
+}
+function syncSocialGiftUI(){
+var st = socialGiftState();
+var label = st === 'claimed' ? '加入 LINE 群組'
+: st === 'pending' ? '加入 LINE 群組 · 100 P幣待領'
+: '加入 LINE 群組 · 領 100 P幣';
+['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
+var el = $(id); if (!el) return;
+var lab = el.querySelector('.socialLabel');
+if (lab && lab.textContent !== label) lab.textContent = label;
+el.classList.toggle('giftReady', st === 'pending');
+el.classList.toggle('giftDot', st !== 'claimed');
+if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
+else {
+var tip = '加入官方 LINE 群組領 100 P幣（每份人格備份限領一次，未領）';
+el.title = tip; el.setAttribute('aria-label', tip);
+}
+});
+}
+function showSocialGift(){
+if (socialGiftState() !== 'pending') return;
+var ov = $('socialGiftOverlay'), panel = $('socialGiftPanel');
+if (!ov || !panel) return;
+panel.classList.remove('claimed');
+$('socialGiftTitle').textContent = '社群獎勵';
+var btn = $('socialGiftClaimBtn');
+btn.disabled = false; btn.textContent = '領取 100 P幣';
+$('socialGiftLaterBtn').style.display = '';
+$('socialGiftMsg').className = 'fgMsg';
+$('socialGiftMsg').textContent = '';
+ov.hidden = false;
+ov.classList.add('open');
+btn.focus();
+}
+function hideSocialGift(){
+var ov = $('socialGiftOverlay');
+if (!ov) return;
+ov.classList.remove('open');
+ov.hidden = true;
+clearTimeout(socialGiftCloseTimer);
+}
+function maybeShowSocialGift(){
+if (socialGiftArmed && socialGiftState() === 'pending' &&
+!document.hidden){
+socialGiftArmed = false;
+showSocialGift();
+}
+}
+function initSocialGift(){
+['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
+var el = $(id); if (!el) return;
+el.addEventListener('click', function(ev){
+ensureAudio();
+var st = socialGiftState();
+if (st === 'pending'){
+/* already went to the group: this click claims, not reopens */
+ev.preventDefault();
+socialGiftArmed = false;
+showSocialGift();
+return;
+}
+if (st === 'ready'){
+meta.socialGiftPending = true;
+saveMeta();
+syncSocialGiftUI();
+showToast('群組開好了 — 回來領 100 P幣（每份人格備份限領一次）');
+}
+socialGiftArmed = true;
+});
+});
+$('socialGiftLaterBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); hideSocialGift();
+showToast('100 P幣留著 — 點「加入 LINE 群組 · 100 P幣待領」隨時領');
+});
+$('socialGiftClaimBtn').addEventListener('click', function(){
+if (socialGiftState() !== 'pending') return;
+ensureAudio();
+meta.parts += SOCIAL_GIFT_PARTS;
+meta.socialGiftClaimed = true;
+delete meta.socialGiftPending;
+if (!saveMeta()){
+meta.parts -= SOCIAL_GIFT_PARTS;
+delete meta.socialGiftClaimed;
+meta.socialGiftPending = true;
+$('socialGiftMsg').textContent =
+'保存失敗，100 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
+sfx('hurt');
+return;
+}
+var panel = $('socialGiftPanel');
+panel.querySelectorAll('.fgBurst').forEach(function(x){ x.remove(); });
+var colors = ['#06c755', '#fcee0a', '#9dff2e', '#ffffff'];
+for (var i = 0; i < 14; i++){
+var dot = document.createElement('i');
+dot.className = 'fgBurst';
+var ang = (i / 14) * Math.PI * 2, dist = 80 + (i % 4) * 24;
+dot.style.setProperty('--bx', Math.cos(ang) * dist + 'px');
+dot.style.setProperty('--by', Math.sin(ang) * dist + 'px');
+dot.style.background = colors[i % colors.length];
+dot.style.animationDelay = (i % 5) * 0.03 + 's';
+panel.appendChild(dot);
+}
+panel.classList.add('claimed');
+$('socialGiftTitle').textContent = '已入帳';
+var btn = $('socialGiftClaimBtn');
+btn.disabled = true; btn.textContent = '✓ 已領取';
+$('socialGiftLaterBtn').style.display = 'none';
+var sgMsg = $('socialGiftMsg');
+sgMsg.className = 'fgMsg ok';
+sgMsg.textContent = '100 P幣已入帳（目前 P幣 ' + partsLabel() + '）';
+sfx('evo');
+if (navigator.vibrate) navigator.vibrate(35);
+syncSocialGiftUI();
+updateStreetUI();
+socialGiftCloseTimer = setTimeout(function(){
+hideSocialGift();
+showToast('✓ 社群獎勵入帳：P幣 +100（目前 P幣 ' + partsLabel() + '）');
+}, 1600);
+});
+document.addEventListener('visibilitychange', function(){
+if (!document.hidden) maybeShowSocialGift();
+});
+window.addEventListener('focus', maybeShowSocialGift);
+window.addEventListener('pageshow', maybeShowSocialGift);
+syncSocialGiftUI();
+/* went to the group, game got reloaded meanwhile: still waiting */
+if (socialGiftState() === 'pending'){
+socialGiftArmed = true;
+setTimeout(maybeShowSocialGift, 900);
+}
+}
+
 buildMenu();
 initTutorialUI();
 initFeedbackGift();
+initSocialGift();
   /* Esc goes back one level, same as the yellow top-left button.
      Gear detail sheet, patch notes and the volume panel close first. */
   document.addEventListener('keydown', function(ev){
