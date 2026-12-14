@@ -3731,6 +3731,45 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .bmName{font-size:27px;font-weight:900;letter-spacing:.22em;color:#fff;line-height:1.15}
   .bmName span{font-size:10.5px;letter-spacing:.34em;color:#ff7ac4;vertical-align:middle;margin-left:10px}
   .bmLine{font-size:14.5px;line-height:1.75;color:#ffd7ee;font-weight:700}
+  /* v0.2.94 無牌診所: 普蘿米, mint surgical light + pink cross,
+     distinct from 妮彩's magenta black market */
+  .menuNode[data-node="clinic"]{border-color:rgba(55,224,176,.55)}
+  .menuNode[data-node="clinic"] .nodePortal{color:#7df0cf;border-color:rgba(55,224,176,.7)}
+  .menuNode[data-node="clinic"]:hover,.menuNode[data-node="clinic"]:focus-visible{border-color:#37e0b0}
+  .menuNode[data-node="clinic"]:hover .nodePortal{background:#37e0b0;color:#02120c}
+  .menuNode[data-node="clinic"] .nodeLabel{color:#d9fff2}
+  .menuNode[data-node="clinic"] .nodeSub{color:#7df0cf}
+  .clinicHero{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;margin-top:14px;
+    border:2px solid rgba(55,224,176,.55);
+    background:linear-gradient(115deg,rgba(2,26,20,.96),rgba(4,10,16,.97) 58%,rgba(24,4,16,.96));
+    padding:16px;box-shadow:6px 6px 0 rgba(0,0,0,.65)}
+  .clinicStage{flex:0 0 auto;width:216px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:14px 10px 0;border:2px solid rgba(55,224,176,.4);
+    background:
+      radial-gradient(ellipse 70% 34% at 50% 88%,rgba(55,224,176,.28),transparent 70%),
+      repeating-linear-gradient(0deg,rgba(55,224,176,.07) 0 1px,transparent 1px 26px),
+      repeating-linear-gradient(90deg,rgba(55,224,176,.07) 0 1px,transparent 1px 26px),
+      linear-gradient(180deg,#04140f,#020a08)}
+  .clinicSprite{width:168px;height:auto;display:block;image-rendering:pixelated;
+    filter:drop-shadow(0 10px 14px rgba(0,0,0,.7)) drop-shadow(0 0 18px rgba(255,92,138,.25))}
+  .clinicFloor{width:78%;height:14px;margin-top:-6px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(55,224,176,.5),transparent 70%)}
+  .clinicMain{flex:1;min-width:min(280px,100%);display:flex;flex-direction:column;gap:10px}
+  .clinicName{font-size:27px;font-weight:900;letter-spacing:.22em;color:#fff;line-height:1.15}
+  .clinicName span{font-size:10.5px;letter-spacing:.34em;color:#7df0cf;vertical-align:middle;margin-left:10px}
+  .clinicLine{font-size:15.5px;line-height:1.8;color:#ffe3ee;font-weight:700}
+  .clinicSign{align-self:flex-start;transform:rotate(-2deg);border:3px solid #ff5c8a;
+    color:#ff8fb2;background:rgba(24,2,10,.85);padding:8px 18px;
+    font-size:22px;font-weight:900;letter-spacing:.42em;text-indent:.42em;
+    box-shadow:0 0 18px rgba(255,92,138,.45),4px 4px 0 rgba(0,0,0,.65)}
+  .clinicSign small{display:block;font-size:10px;letter-spacing:.3em;text-indent:.3em;color:#ffb9cf;margin-top:3px}
+  .clinicNote{font-size:12.5px;line-height:1.85;color:#b8d8cf}
+  .clinicNote b{color:#7df0cf}
+  @media (max-width:560px){
+    .clinicStage{width:100%;padding-top:10px}
+    .clinicSprite{width:150px}
+    .clinicSign{font-size:19px}
+  }
   .bmRules{font-size:12.5px;line-height:1.85;color:#cdb8d8}
   .bmRules b{color:#ff7ac4}
   .bmRules .bmTable{color:#e9d5ff}
