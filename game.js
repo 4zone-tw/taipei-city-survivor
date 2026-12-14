@@ -12043,7 +12043,7 @@ return ok;
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,60)*1.2/100), /* berserk-charge gear/core still felt against the slow base */
-      magnet: 152, trail:[],
+      magnet: 110, trail:[],
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
@@ -14042,8 +14042,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var bzD = bz ? 1.85 : 1; /* berserk damage scale for basics */
 
     if (clsId==='samurai'){
-      var reach = style==='iai' ? 210 : (style==='odachi' ? 165 : 150);
-      var tgt=nearestEnemy(p.x,p.y,bz?reach+60:reach);
+      /* trigger distance per style, matched to each slash's coneHit
+         range (+ enemy radius) so dual/em never swing at air:
+         dual 105 (cone 96), em 125 (cone 116); berserk triggers match
+         the berserk cones the same way (dual 132, em 156) */
+      var reach = style==='iai' ? 210 : (style==='odachi' ? 165 :
+        (style==='dual' ? 105 : 125));
+      var bzReach = style==='dual' ? 132 : (style==='em' ? 156 : reach+60);
+      var tgt=nearestEnemy(p.x,p.y,bz?bzReach:reach);
       if (!tgt){ p.basicCd=0.1; return; }
       var ang=Math.atan2(tgt.y-p.y,tgt.x-p.x);
       faceToward(ang);
@@ -14082,7 +14088,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         slashFx(p.x,p.y-6,ang,fourth?2.4:1.9,bz?128:96,fourth?'#ffffff':'#ffe95e',side,fourth,{color2:'#ffd23a'});
         if (fourth) slashFx(p.x,p.y-6,ang,2.4,bz?128:96,'#ffd23a',-side,true,{color2:'#fff3b0'});
         sfx('slash');
-        var h2=coneHit(ang,fourth?2.5:2.0,bz?122:92,(fourth?26:16)*bzD,fourth?420:220,
+        var h2=coneHit(ang,fourth?2.5:2.0,bz?122:96,(fourth?26:16)*bzD,fourth?420:220,
           {heavy:fourth,showText:fourth,spark:'#ffe95e'});
         if (h2) G.hitstop=Math.max(G.hitstop,fourth?0.035:0.012);
         p.combo++;
@@ -14100,14 +14106,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         p.basicCd=0.56/fr;
         var eside=(p.combo%2)?-1:1;
         setAtk('slash',0.42,eside,ang);
-        slashFx(p.x,p.y-6,ang,1.9,bz?150:112,'#fff3b0',eside,false,{tier:2,color2:'#00e5ee'});
+        slashFx(p.x,p.y-6,ang,1.9,bz?150:118,'#fff3b0',eside,false,{tier:2,color2:'#00e5ee'});
         sfx('slash'); sfx('zap');
-        var h4=coneHit(ang,1.95,bz?146:110,27*bzD,300,{spark:'#00c8d8'});
+        var h4=coneHit(ang,1.95,bz?146:116,27*bzD,300,{spark:'#00c8d8'});
         if (h4 && !tgt.dead) chainArc(tgt, 17*bzD, bz?5:3, '#00c8d8', 0);
         p.combo++;
       }
     } else if (clsId==='netrunner'){
-      var t2=nearestEnemy(p.x,p.y,360);
+      var t2=nearestEnemy(p.x,p.y,400); /* netrunner: longest trigger, fires from afar */
       if (!t2){ p.basicCd=0.14; return; }
       var ang2=Math.atan2(t2.y-p.y,t2.x-p.x);
       faceToward(ang2);
@@ -14138,7 +14144,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         })(sh, t2);
       }
     } else { /* merc: shotgun styles */
-      var t3=nearestEnemy(p.x,p.y,style==='pump'?330:370);
+      var t3=nearestEnemy(p.x,p.y,style==='pump'?300:320); /* merc: mid-close trigger */
       if (!t3){ p.basicCd=0.14; return; }
       var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
@@ -14169,7 +14175,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (bz){ /* berserk: second blast */
         G.pending.push({ t:0.16, fn:function(){
           if (!G || G.state==='over') return;
-          var pp=G.player, tt=nearestEnemy(pp.x,pp.y,340);
+          var pp=G.player, tt=nearestEnemy(pp.x,pp.y,style==='pump'?300:320);
           if (!tt) return;
           var a2=Math.atan2(tt.y-pp.y,tt.x-pp.x);
           sfx('gun'); addShake(7);
@@ -16799,7 +16805,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNDYiLCAidmVyc2lvbiI6ICIwLjIuNDYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNDciLCJ2ZXJzaW9uIjoiMC4yLjQ3In0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
