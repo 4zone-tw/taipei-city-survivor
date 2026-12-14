@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.48 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.49 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -70,8 +70,10 @@
 <div id="coverGate" role="button" tabindex="0" aria-label="現實無法按下退回鍵，點一下進入遊戲">
   <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
   <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
+  <div class="coverFrame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+  <div class="coverBrand" aria-hidden="true">4ZONE</div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
-  <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵。<span>屠龍者終成惡龍</span></div></div>
+  <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵<span class="coverKey">⌫</span><span>屠龍者終成惡龍</span></div></div>
 </div>
 <script>
 (function(){
@@ -270,7 +272,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.48 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.49 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -862,8 +864,12 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.48';
+  var GAME_VERSION = '0.2.49';
   var CHANGELOG = [
+    { version:'CBT v0.2.49', date:'2026-12-14', items:[
+'手機封面底部鋪滿：封面圖下方改為雨街倒影延伸到畫面最底，不再有黑色空帶；綠色 HUD 框線貼齊畫面四角，不再錯位或被裁切，4ZONE 置於畫面底部中央。',
+'封面標語改為「現實無法按下退回鍵⌫」，句號換成退回鍵標示。'
+    ]},
     { version:'CBT v0.2.48', date:'2026-12-14', items:[
 '艾登・史密斯換上新外型「企業處刑人」：黑西裝黃滾邊、黃條紋領帶、綠色護目鏡、雙肩飛彈艙與巨型機械右臂；戰鬥模型八方向朝向跟隨移動與攻擊方向，上下左右與斜向都看得出他往哪邊壓過來。',
 '頭像「艾登・史密斯」同步換成新外型去背立繪裁切，檔案頁、成就與結算畫面顯示一致。',

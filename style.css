@@ -466,13 +466,17 @@
   /* v0.2.31 cover gate: full-screen key visual on open, tap to enter.
      z-index 120 keeps it under the update banner (140) and patch
      notes (150) so neither is ever blocked by the cover.
-     v0.2.48 portrait phones: the art is extended to a tall 9:19.5
-     key visual (cover-key-visual-tall.webp — black title band grown
-     at the top, wet-street reflection at the bottom, character and
-     title untouched) and fills the whole screen edge to edge, so
-     there is no black band under the poster on tall phones. The
-     tagline is set in type over the coat and blinks itself; there
-     is no frame around it. Wide screens use the original art below. */
+     v0.2.49 portrait phones: the art is extended to a tall 9:19.5
+     key visual (cover-key-visual-full.webp — black title band grown
+     at the top, bright wet-street reflection running to the very
+     bottom edge, character and title untouched, and the baked-in
+     tagline / 4ZONE / corner brackets removed from the art). It
+     fills the whole screen edge to edge with no black band under
+     the poster; the green HUD corners and 4ZONE are HTML pinned to
+     the viewport corners/bottom so they never misalign or crop.
+     The tagline is set in type over the coat and blinks itself;
+     there is no frame around it. Wide screens use the original
+     art below. */
   #coverGate{position:fixed;inset:0;z-index:120;
     background:#05070b;cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
@@ -480,7 +484,25 @@
   .coverBlur{display:none} /* wide-screen art layer, see media below */
   .coverArt{position:absolute;inset:0}
   .coverArt img{width:100%;height:100%;display:block;
-    object-fit:cover;object-position:50% 40%}
+    object-fit:cover;object-position:50% 28%}
+  /* green HUD corners pinned to the viewport corners (portrait only;
+     hidden on wide screens below) so they always align, never crop */
+  .coverFrame{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .coverFrame i{position:absolute;width:34px;height:34px;border:0 solid #0fe08f;
+    filter:drop-shadow(0 0 6px rgba(15,224,143,.45))}
+  .coverFrame .tl{top:calc(12px + env(safe-area-inset-top,0px));left:12px;
+    border-top-width:3px;border-left-width:3px}
+  .coverFrame .tr{top:calc(12px + env(safe-area-inset-top,0px));right:12px;
+    border-top-width:3px;border-right-width:3px}
+  .coverFrame .bl{left:12px;border-bottom-width:3px;border-left-width:3px;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .coverFrame .br{right:12px;border-bottom-width:3px;border-right-width:3px;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .coverBrand{position:absolute;z-index:2;left:0;right:0;text-align:center;
+    pointer-events:none;font-family:"Share Tech Mono",monospace;font-size:19px;
+    font-weight:700;letter-spacing:.55em;text-indent:.55em;color:#0fe08f;
+    text-shadow:0 2px 10px #000,0 0 14px rgba(15,224,143,.5);
+    bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   @keyframes coverTagBreath{from{opacity:.35}to{opacity:1}}
   .coverEn{display:none;font-family:"Share Tech Mono",monospace;letter-spacing:.3em;text-indent:.3em}
   html[lang="en"] .coverZh{display:none}
@@ -490,11 +512,12 @@
      to invite the tap, no separate 點一下繼續 text and no box around
      them. The prompt tracks the art under object-fit:cover — the
      displayed art height is max(100dvh, 216.667vw), object-position
-     40% crops the overflow 40/60, and the tagline centre sits at
-     82.05% of the tall art — so it stays on the coat at any aspect. */
+     28% crops the overflow 28/72 (mostly the bottom reflection, so
+     the title never clips), and the tagline centre sits at 80.56%
+     of the tall art — so it stays on the coat at any aspect. */
   .coverPrompt{position:absolute;z-index:2;left:0;right:0;text-align:center;
     pointer-events:none;padding:0 16px;transform:translateY(-50%);
-    top:calc(.8205*max(100dvh,216.667vw) - (max(100dvh,216.667vw) - 100dvh)*.4)}
+    top:calc(.8056*max(100dvh,216.667vw) - (max(100dvh,216.667vw) - 100dvh)*.28)}
   .coverTag{display:block;margin:0;font-weight:900;color:#fff;
     font-size:calc(max(100vw,46.154dvh)*.054);
     letter-spacing:.06em;text-indent:.06em;
@@ -503,6 +526,13 @@
   .coverTag span{display:block;margin-top:.38em;font-size:.8em;color:#ff4d6d;
     letter-spacing:.4em;text-indent:.4em;
     text-shadow:0 2px 12px #000,0 0 20px rgba(255,0,60,.5)}
+  /* ⌫ keycap closing the tagline in place of a full stop */
+  .coverTag .coverKey{display:inline-block;margin:0 0 0 .16em;padding:.04em .24em;
+    font-size:.76em;line-height:1.15;vertical-align:.1em;color:#fff;
+    letter-spacing:0;text-indent:0;border:2px solid rgba(255,255,255,.85);
+    border-radius:.24em;background:rgba(255,255,255,.08);
+    font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;
+    text-shadow:0 2px 10px #000}
   /* v0.2.45 desktop / landscape cover: the portrait poster shrank to a
      narrow centre strip on wide screens. Any wide viewport (desktop
      window or landscape) instead gets the art itself full-bleed: one
@@ -520,6 +550,7 @@
       background:linear-gradient(180deg,rgba(3,4,8,.82) 0%,rgba(3,4,8,.38) 24%,
         transparent 42%,transparent 68%,rgba(3,4,8,.55) 86%,rgba(3,4,8,.92) 100%)}
     .coverArt{display:none !important}
+    .coverFrame,.coverBrand{display:none}
     .coverTitle{display:block;position:absolute;z-index:2;top:clamp(26px,6vh,64px);
       left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
     .coverTitle h1{margin:0;font-size:clamp(48px,7.2vw,96px);font-weight:900;
