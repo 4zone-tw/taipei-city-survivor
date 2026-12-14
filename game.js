@@ -35,9 +35,9 @@
     var bg = document.getElementById('homeBg');
     if (!bg) return;
     if (bg.complete && bg.naturalWidth === 0)
-      loadAssetImg(bg, window.__A[0]); /* already failed: retry chain */
+      loadAssetImg(bg, window.__A[1]); /* already failed: retry chain */
     else if (!bg.complete)
-      loadAssetImg(bg, window.__A[0], true); /* arm fallback, keep loading */
+      loadAssetImg(bg, window.__A[1], true); /* arm fallback, keep loading */
   })();
 
   /* ================= setup ================= */
@@ -4436,19 +4436,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   window.__A[2],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   window.__A[3],   0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', window.__A[3], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', window.__A[4], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
       [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
       [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
-  loadSheet('hero-merc',      window.__A[4],      0.9375, 0.9625,
+  loadSheet('hero-merc',      window.__A[5],      0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
       [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
@@ -4461,15 +4461,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      brute (corp security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
-  loadSheet('enemy-punk',   window.__A[5],   0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-katana', window.__A[6], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-hacker', window.__A[7], 0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('enemy-heavy',  window.__A[8],  0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('corp-heavy',   window.__A[8],  0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('boss-heavy',   window.__A[8],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-punk',   window.__A[6],   0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-katana', window.__A[7], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-hacker', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-heavy',  window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('corp-heavy',   window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('boss-heavy',   window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-maxtac', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-maxtac', window.__A[10], 0.9375, 0.9625, ENEMY8_ANCH, 8);
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color){
     var k = idx + '|' + color;
@@ -4655,9 +4655,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      grip = hand anchor as a fraction of the bitmap, w = width in the
      same 100-unit local space the vector art used */
   var HOLO_WEAPONS = {
-    samurai:   { src:window.__A[10],  grip:[0.30,0.52], w:152, img:null, ready:false },
-    netrunner: { src:window.__A[11],     grip:[0.42,0.62], w:126, img:null, ready:false },
-    merc:      { src:window.__A[12], grip:[0.445,0.66], w:142, img:null, ready:false }
+    samurai:   { src:window.__A[11],  grip:[0.30,0.52], w:152, img:null, ready:false },
+    netrunner: { src:window.__A[12],     grip:[0.42,0.62], w:126, img:null, ready:false },
+    merc:      { src:window.__A[13], grip:[0.445,0.66], w:142, img:null, ready:false }
   };
   Object.keys(HOLO_WEAPONS).forEach(function(k){
     var hw = HOLO_WEAPONS[k], im = new Image();
@@ -8627,7 +8627,24 @@ previous valid save) is restored instead. Older saves (no saveVer,
 no tutorial state) migrate in place; veterans are never forced
 through the tutorial. */
 var SAVE_VER = 2;
-var BACKUP_KEY = META_KEY + '-backup';
+/* v0.2.32 three save slots: slot 1 IS the legacy key, so an existing
+save becomes slot 1 untouched (no migration write, no data move);
+slots 2/3 live under their own keys. Each slot has its own rolling
+backup and pre-delete backup. The active-slot pointer is separate;
+absent/invalid means slot 1, so veterans land exactly where they
+were. Settings/audio are carried across switches (shared), progress
+never is. */
+var ACTIVE_SLOT_KEY = META_KEY + '-active-slot';
+function slotKey(n){ return n === 1 ? META_KEY : META_KEY + '-slot' + n; }
+function slotBackupKey(n){ return slotKey(n) + '-backup'; }
+function slotPredeleteKey(n){ return slotKey(n) + '-predelete'; }
+function slotName(n){ return ['槽一', '槽二', '槽三'][n - 1] || '槽一'; }
+var activeSlot = 1;
+try {
+var _as = parseInt(window.localStorage.getItem(ACTIVE_SLOT_KEY), 10);
+if (_as >= 1 && _as <= 3) activeSlot = _as;
+} catch(e) {}
+var BACKUP_KEY = slotBackupKey(activeSlot);
 var lastGoodSaveStr = null, lastBackupAt = 0, lastSaveFailToast = 0;
 var saveRecovered = '';
 function validMetaShape(p){
@@ -8654,14 +8671,14 @@ meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
 }
 try {
 var saved = null, parsed = null;
-try { saved = window.localStorage.getItem(META_KEY); } catch(e) {}
+try { saved = window.localStorage.getItem(slotKey(activeSlot)); } catch(e) {}
 if (saved) { try { parsed = JSON.parse(saved); } catch(e) { parsed = null; } }
 if (validMetaShape(parsed)) {
 meta = Object.assign(defaultMeta(), parsed);
 lastGoodSaveStr = saved;
 } else {
 if (saved) {
-try { window.localStorage.setItem(META_KEY + '-corrupt', saved); } catch(e) {}
+try { window.localStorage.setItem(slotKey(activeSlot) + '-corrupt', saved); } catch(e) {}
 }
 var bak = null, bakParsed = null;
 try { bak = window.localStorage.getItem(BACKUP_KEY); } catch(e) {}
@@ -8717,12 +8734,13 @@ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
 pinCheatParts();
 meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
 meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
+meta.saveSlot = activeSlot;
 meta.lastSavedAt = Date.now();
 var str;
 try { str = JSON.stringify(meta); } catch(e) { return; }
 writeBackup(false);
 try {
-window.localStorage.setItem(META_KEY, str);
+window.localStorage.setItem(slotKey(activeSlot), str);
 lastGoodSaveStr = str;
 } catch(e) {
 var now = Date.now();
@@ -9305,9 +9323,9 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:window.__A[13],
-    netrunner:window.__A[14],
-    merc:window.__A[15]
+    samurai:window.__A[14],
+    netrunner:window.__A[15],
+    merc:window.__A[16]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -9321,7 +9339,7 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[16]);
+    im.decoding = 'async'; loadAssetImg(im, window.__A[17]);
   })();
   (function(){
     var im = new Image();
@@ -9333,7 +9351,7 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[1]);
+    im.decoding = 'async'; loadAssetImg(im, window.__A[2]);
   })();
   /* 去背版大頭貼 (v0.1.13): same approved pixels with the black
      backdrop + HUD rings removed (watershed cutout, neon outline and
@@ -9341,10 +9359,10 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
-    samurai:window.__A[17],
-    netrunner:window.__A[18],
-    merc:window.__A[19],
-    nicai:window.__A[20]
+    samurai:window.__A[18],
+    netrunner:window.__A[19],
+    merc:window.__A[20],
+    nicai:window.__A[21]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -9925,7 +9943,8 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
     bar.innerHTML = avatarCanvas(pf.avatar, 76) +
       '<div class="pfMain"><div class="pfName">' + escHtml(pf.name) +
       (t ? '<span class="pfTitle">「' + t.name + '」</span>' : '') + '</div>' +
-      '<div class="pfRank">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
+      '<div class="pfRank">傭兵階級 <b>' + rank.name + '</b> · 存檔' +
+      slotName(activeSlot) + ' · 街頭 Lv.' + meta.streetLevel +
       ' · 傳說裝備 ' + legendaryOwned() + ' 件 · 裝備總評分 ' + totalGearScore() + '<br>' +
       (next
         ? '<span class="next">下一階「' + next.name + '」：' + rankProgressText(next) +
@@ -15957,7 +15976,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMzAiLCJ2ZXJzaW9uIjoiMC4yLjMwIn0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMzIiLCJ2ZXJzaW9uIjoiMC4yLjMyIn0K and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20069,10 +20088,11 @@ refreshTutorialUI();
     meta.selectedClass = selectedClass;
     meta.audio = { on:audio.on, musicOn:audio.musicOn, musicVol:audio.musicVol, sfxVol:audio.sfxVol };
     meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
+    meta.saveSlot = activeSlot;
     return JSON.parse(JSON.stringify(meta));
   }
   function makeSaveCode(){
-    var payload = { v:1, app:'nc-survivor', ts:Date.now(), meta:snapshotMeta() };
+    var payload = { v:1, app:'nc-survivor', ts:Date.now(), slot:activeSlot, meta:snapshotMeta() };
     var json = JSON.stringify(payload);
     var bytes = new TextEncoder().encode(json);
     return gzipBytes(bytes).then(function(gz){
@@ -20235,7 +20255,9 @@ skipped:false, seen:{} };
         throw new Error('version');
       var m = sanitizeImportedMeta(payload.meta);
       if (!m) throw new Error('shape');
-      return { meta:m, ts:Number(payload.ts) || 0 };
+      return { meta:m, ts:Number(payload.ts) || 0,
+        slot:([1,2,3].indexOf(payload.slot) >= 0 ? payload.slot
+          : ([1,2,3].indexOf(m.saveSlot) >= 0 ? m.saveSlot : 0)) };
     });
   }
   function saveCodeErrorText(err){
@@ -20559,8 +20581,8 @@ skipped:false, seen:{} };
       el.value = code;
       return copyText(code, el).then(function(copied){
         saveMsg(copied
-          ? '✓ 存檔碼已複製（' + code.length + ' 字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原。'
-          : '存檔碼已產生（' + code.length + ' 字），但自動複製被擋下 — 長按上方文字全選複製保存。',
+          ? '✓ ' + slotName(activeSlot) + '存檔碼已複製（' + code.length + ' 字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原到目前槽。'
+          : slotName(activeSlot) + '存檔碼已產生（' + code.length + ' 字），但自動複製被擋下 — 長按上方文字全選複製保存。',
           copied ? 'ok' : '');
         sfx('level');
       });
@@ -20584,12 +20606,13 @@ skipped:false, seen:{} };
       pendingImport = result;
       $('saveSummary').innerHTML =
 '<div class="scCompare">' +
-'<div class="scCol"><h4>目前進度</h4>' +
+'<div class="scCol"><h4>目前進度（' + slotName(activeSlot) + '）</h4>' +
 importSummaryHTML(meta, meta.lastSavedAt) + '</div>' +
-'<div class="scCol importCol"><h4>匯入存檔</h4>' +
+'<div class="scCol importCol"><h4>匯入存檔' +
+(result.slot ? '（來自' + slotName(result.slot) + '）' : '') + '</h4>' +
 importSummaryHTML(result.meta, result.ts) + '</div></div>';
       $('saveConfirm').hidden = false;
-      saveMsg('驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」。');
+      saveMsg('驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」，將覆蓋目前' + slotName(activeSlot) + '（其他槽不受影響）。');
       $('saveConfirm').scrollIntoView({ behavior:'smooth', block:'nearest' });
     }).catch(function(err){
       hideSaveConfirm();
@@ -20610,12 +20633,13 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
     if (!pendingImport){ saveMsg('沒有待匯入的存檔碼 — 先貼上並驗證。', 'err'); return; }
     var m = pendingImport.meta;
     hideSaveConfirm();
-    writeBackup(true); /* current progress becomes the restorable backup */
+    writeBackup(true); /* current slot progress becomes its backup */
     applyImportedMeta(m);
     refreshTutorialUI();
+    if (window.__tcsSyncSlotPanel) window.__tcsSyncSlotPanel();
     $('saveImportText').value = '';
-    saveMsg('✓ 還原完成：街頭 Lv.' + meta.streetLevel + ' · 背包 ' + meta.inventory.length +
-      ' 件裝備 · 設定已套用。可以直接出戰。', 'ok');
+    saveMsg('✓ 已還原到' + slotName(activeSlot) + '：街頭 Lv.' + meta.streetLevel + ' · 背包 ' + meta.inventory.length +
+      ' 件裝備 · 設定已套用，其他槽不受影響。可以直接出戰。', 'ok');
     sfx('evo');
   });
   $('pauseBtn').addEventListener('click',function(){ ensureAudio(); pauseGame(); });
@@ -20814,6 +20838,106 @@ Object.assign(I18N, {
 "神經緩時充滿了 — 靠擊殺充能的小招：":"Neural Slowtime full — charged by kills: ",
 "點右下霓虹圓環":"tap the neon ring","按空白鍵":"press Space",
 "開啟，敵人與敵彈變慢，你維持高速。":" to slow enemies and bullets while you stay fast."
+});
+Object.assign(I18N, {
+"存檔槽":"Save Slots","槽一":" Slot 1","槽二":" Slot 2","槽三":" Slot 3",
+"目前使用：":"Active: ","目前使用中":"Active","目前槽：":"Active slot: ",
+"三個存檔槽的進度完全獨立，互不影響。切換前會自動保存目前槽；空槽切過去就是新玩家重新開始（新手教學會出現）。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前槽。":"Three save slots, fully independent progress. Switching auto-saves the current slot first; an empty slot starts as a new player (tutorial included). Language, volume and other settings are shared across slots. Export, import and backup restore below all act on the active slot.",
+"存檔槽與存檔碼":"Save Slots & Save Code",
+"街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派，一串文字帶著走":"Street level / P-Coin / stages / core / gear / backpack / gang, in one string",
+"空槽":"Empty","出戰局數":"Runs","裝備數":"Gear","最後保存：":"Last saved: ",
+"空槽 — 尚未建立進度，切過去從新玩家教學開始。":"Empty — no progress yet. Switch here to start as a new player with the tutorial.",
+"存檔損壞 — 切換時會嘗試用此槽備份還原，還原不了不會覆蓋目前進度。":"Save corrupted — switching will try this slot's backup; if that fails, your current progress stays untouched.",
+"刪除前備份：":"Pre-delete backup: ",
+"還原刪除前備份到":"Restore Pre-Delete Backup to ",
+"確定還原刪除前備份到":"Restore Pre-Delete Backup to ",
+"？目前內容會先存成備份":"? Current contents are backed up first",
+"刪除此槽重新開始…":"Delete This Slot & Restart…",
+"在此槽重新開始":"Restart in This Slot",
+"切換到":"Switch to ","刪除此槽…":"Delete This Slot…",
+"刪除存檔槽":"Delete a Save Slot",
+"在上方存檔槽卡片按「刪除此槽」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。":"Tap Delete on a slot card above and a two-step confirmation appears here. Before deletion, that slot's progress is stored as a pre-delete backup on this device (auto-saves never overwrite it) and can be restored from the slot card. Other slots and language/volume settings are unaffected.",
+"⚠ 第一步：確認要刪除的進度":"⚠ Step 1: Confirm the progress to delete",
+"先產生存檔碼備份":"Export Save Code First",
+"取消，不刪了":"Cancel, Keep It",
+"我了解，繼續刪除…":"I Understand, Continue…",
+"⚠ 最後確認：真的要重新開始？":"⚠ Final confirmation: really restart?",
+"取消，保留進度":"Cancel, Keep Progress",
+"確定刪除，重新開始":"Delete & Restart",
+"目前進度：":"Current progress: ",
+"存檔損壞（內容讀不出來）":"Save corrupted (unreadable)",
+"刪除後":"Deleting ","的街頭等級、P幣、裝備、核心、幫派、關卡進度與檔案稱號全部歸零":" resets its street level, P-Coin, gear, core, gang, stage progress and profile titles to zero",
+"，並在同槽以新玩家重新開始，新手教學重新出現。":", restarting as a new player in the same slot with the tutorial again. ",
+"，此槽變成空槽；其他槽完全不受影響。":", leaving this slot empty; other slots are completely unaffected. ",
+"語言、音量與其他設定保留不變。此動作不可逆——唯一的退路是刪除前自動保留的「刪除前備份」（每槽只留一份，下次刪除此槽會覆蓋）與你自己保存的存檔碼。":"Language, volume and other settings stay unchanged. This cannot be undone — the only way back is the pre-delete backup stored automatically (one per slot, overwritten by the next deletion of that slot) and any save code you kept. ",
+"已有一份刪除前備份（街頭":" already has a pre-delete backup (Street ",
+"），這次刪除會覆蓋它。":"); this deletion overwrites it. ",
+"金手指開啟中：刪除會一併關閉金手指，備份還原時會回到金手指狀態。":"Cheat mode is on: deleting turns it off; restoring the backup brings the cheat state back. ",
+"想匯出":"To export ","的存檔碼，先切換到":"'s save code, switch to ",
+"再匯出（匯出作用於目前槽）。":" first (export acts on the active slot).",
+"想留更久，先按「先產生存檔碼備份」複製保存，再繼續刪除。":"To keep it longer, export a save code first, then continue deleting.",
+"已取消刪除，各槽進度完整保留。":"Deletion cancelled — every slot's progress is intact.",
+"最後一次確認：":"Final check: ",
+"損壞的存檔內容":"the corrupted save contents",
+"將被刪除":" will be deleted",
+"，並在同槽以新玩家重新開始。":", restarting as a new player in the same slot.",
+"，此槽變成空槽。":", leaving this slot empty.",
+"刪除前進度會先存成":"Progress is first stored as ",
+"的「刪除前備份」，之後可在存檔槽卡片還原；但主存檔一旦刪除就無法直接復原。":"'s pre-delete backup, restorable from the slot card; but once the main save is deleted it cannot be directly undone.",
+"是空槽，沒有進度可刪。":" is empty — nothing to delete.",
+"備份寫入失敗，已取消刪除，":"Backup write failed — deletion cancelled, ",
+"進度沒有被動到。請先產生存檔碼保存，再試一次。":" progress untouched. Export a save code first, then try again.",
+"刪除":"Deleting ","失敗，進度還在。請再試一次。":" failed — progress is still there. Try again.",
+"✓ 已刪除":"✓ Deleted ","，此槽現在是空槽。刪除前備份保留在":", now empty. The pre-delete backup stays on the ",
+"卡片，後悔可還原；目前":" card if you change your mind; active ",
+"與其他槽不受影響。":" and other slots are unaffected.",
+"主存檔寫入失敗，刪除已取消並還原目前進度。請先產生存檔碼保存。":"Main save write failed — deletion cancelled and progress restored. Export a save code first.",
+"並以新玩家重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在":" and restarted as a new player — the home tutorial card walks you through the first run. The pre-delete backup stays on the ",
+"卡片，後悔可還原；其他槽與語言、音量設定不變。":" card if you change your mind; other slots and language/volume settings are unchanged.",
+"已在":"Restarted in ","重新開始 — 後悔的話到設定頁還原刪除前備份。":" — restore the pre-delete backup in Settings if you change your mind.",
+"的刪除前備份損壞或不存在，目前進度沒有被覆蓋。":"'s pre-delete backup is corrupted or missing — current progress was not overwritten.",
+"✓ 已還原刪除前備份到":"✓ Pre-delete backup restored to ",
+"：街頭 Lv.":": Street Lv.",
+" 件裝備。剛才的進度已存成上一份備份，可還原換回來。":" gear. The progress you just replaced is stored as the previous backup and can be swapped back.",
+"還原到":"Restoring to ","時寫入失敗，":" failed to write — ",
+"原內容沒有被覆蓋。":"'s original contents were not overwritten.",
+" 件裝備。切換到":" gear. Switch to ","就能繼續；目前":" to continue; active ",
+"不受影響。":" is unaffected.",
+"再按一次「確定還原刪除前備份到":"Tap Restore Pre-Delete Backup to ",
+"」就會用刪除前備份覆蓋":" again to overwrite ",
+"目前內容；被覆蓋的內容會先存成備份，還原後仍可換回來。語言與音量設定不變。":"'s current contents with the pre-delete backup; replaced contents are backed up first and can be swapped back. Language and volume stay unchanged.",
+"保存失敗，已取消切換，進度完整保留。請先產生存檔碼保存。":" failed to save — switch cancelled, progress intact. Export a save code first.",
+"存檔損壞且沒有可用備份，已取消切換，目前":" save is corrupted with no usable backup — switch cancelled, active ",
+"進度完整保留。可以刪除":" progress intact. You can delete ",
+"後重新開始。":" and restart it.",
+"時寫入失敗，已回到":" failed to write — back on ",
+"，進度完整保留。":", progress intact.",
+"✓ 已切換到":"✓ Switched to ",
+"並以新玩家重新開始 — 首頁教學卡會帶你走第一場。":" and restarted as a new player — the home tutorial card walks you through the first run. ",
+"進度已自動保存，隨時可切回。":" progress was auto-saved; switch back anytime.",
+"進度保留著，設定頁可切回。":" progress is kept; switch back in Settings.",
+" · 裝備 ":" · Gear "," 件。":" gear. ","已自動保存，語言與音量設定不變。":" was auto-saved; language and volume unchanged.",
+"已切換到":"Switched to "," — 街頭 Lv.":" — Street Lv.",
+"存檔碼已複製（":" save code copied (",
+" 字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原到目前槽。":" chars) — paste it into notes or send it to yourself; paste it back on a new phone to restore into the active slot.",
+"存檔碼已產生（":" save code generated (",
+" 字），但自動複製被擋下 — 長按上方文字全選複製保存。":" chars), but auto-copy was blocked — long-press the text above to copy it.",
+"目前進度（":"Current Progress (",
+"匯入存檔（來自":"Imported Save (from ",
+"驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」，將覆蓋目前":"Verified — check below, then confirm to overwrite active ",
+"（其他槽不受影響）。":" (other slots unaffected).",
+"✓ 已還原到":"✓ Restored into ",
+" 件裝備 · 設定已套用，其他槽不受影響。可以直接出戰。":" gear · settings applied, other slots unaffected. Ready to deploy.",
+"上一份備份（":"Previous backup (",
+"確定還原備份到":"Restore backup to ",
+"？目前進度會先存成備份":"? Current progress is backed up first",
+"再按一次「確定還原備份」就會用上一份備份覆蓋目前":"Tap Restore Backup again to overwrite active ",
+"進度；目前進度會先存成新的備份，還原後仍可換回來。其他槽不受影響。":" progress with the previous backup; current progress becomes the new backup and can be swapped back. Other slots unaffected.",
+"✓ 已還原上一份備份到":"✓ Previous backup restored to ",
+"主存檔":" main save","主存檔異常，已用上一份備份還原。建議現在產生存檔碼保存。":" main save had a problem and was restored from the previous backup. Export a save code now to be safe.",
+"主存檔損壞且無可用備份，已從新進度開始（損壞資料保留中）。":" main save corrupted with no usable backup — started fresh (corrupted data kept).",
+"損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他槽不受影響。":" corrupted with no usable backup — started fresh; the corrupted data is kept, not deleted. Other slots unaffected.",
+"存檔":"Save"
 });
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
@@ -21043,6 +21167,8 @@ Object.assign(I18N, {
     if (name === 'gear') deferAfterPaint(function(){
       if (menuPage === 'gear') updateStreetUI();
     });
+    if (name === 'settings' && window.__tcsSyncSlotPanel)
+      window.__tcsSyncSlotPanel();
     if (name === 'profile'){
       renderProfilePanel();
       /* re-assert top after the rebuild: entering the archive page
@@ -21178,11 +21304,13 @@ return ts ? new Date(ts).toLocaleString('zh-TW') : '未知時間';
 function syncSaveMetaLine(){
 var line = $('saveMetaLine');
 if (line){
-line.textContent = meta.lastSavedAt
+line.textContent = '目前' + slotName(activeSlot) + ' · ' + (meta.lastSavedAt
 ? '最後保存：' + fmtSaveTime(meta.lastSavedAt) +
 ' · 自動存檔開啟（重要進度變動即保存）· 存檔版本 v' + meta.saveVer
-: '尚未保存 — 進度變動後會自動保存';
+: '尚未保存 — 進度變動後會自動保存');
 }
+var slotWhen = document.querySelector('.slotCard.current .slotWhen');
+if (slotWhen) slotWhen.textContent = '最後保存：' + fmtSaveTime(meta.lastSavedAt);
 var bakLine = $('saveBackupLine'), bakBtn = $('saveBackupRestoreBtn');
 if (!bakLine || !bakBtn) return;
 var bak = null;
@@ -21192,14 +21320,14 @@ saveLineCache = bak || '';
 var bp = null;
 if (bak) { try { bp = JSON.parse(bak); } catch(e) { bp = null; } }
 if (validMetaShape(bp)){
-bakLine.textContent = '上一份備份：' + fmtSaveTime(bp.lastSavedAt) +
+bakLine.textContent = '上一份備份（' + slotName(activeSlot) + '）：' + fmtSaveTime(bp.lastSavedAt) +
 ' · 街頭 Lv.' + (Math.floor(bp.streetLevel) || 1) +
 ' · P幣 ' + (bp.cheat ? '∞' : (Math.floor(bp.parts) || 0)) +
 ' · 裝備 ' + bp.inventory.length + ' 件 · 出戰 ' +
 (Math.floor(bp.runs) || 0) + ' 局';
 bakBtn.disabled = false;
 } else {
-bakLine.textContent = '上一份備份：尚無（保存過一次進度後自動建立）';
+bakLine.textContent = '上一份備份（' + slotName(activeSlot) + '）：尚無（保存過一次進度後自動建立）';
 bakBtn.disabled = true;
 }
 }
@@ -21284,8 +21412,8 @@ if (bakBtn) bakBtn.addEventListener('click', function(){
 ensureAudio();
 if (!restoreArm){
 restoreArm = true;
-bakBtn.textContent = '確定還原備份？目前進度會先存成備份';
-saveMsg('再按一次「確定還原備份」就會用上一份備份覆蓋目前進度；目前進度會先存成新的備份，還原後仍可換回來。');
+bakBtn.textContent = '確定還原備份到' + slotName(activeSlot) + '？目前進度會先存成備份';
+saveMsg('再按一次「確定還原備份」就會用上一份備份覆蓋目前' + slotName(activeSlot) + '進度；目前進度會先存成新的備份，還原後仍可換回來。其他槽不受影響。');
 setTimeout(function(){
 restoreArm = false;
 bakBtn.textContent = '還原上一份備份…';
@@ -21308,10 +21436,425 @@ applyImportedMeta(m);
 refreshTutorialUI();
 saveLineCache = '';
 syncSaveMetaLine();
-saveMsg('✓ 已還原上一份備份：街頭 Lv.' + meta.streetLevel +
+syncSlotPanel();
+saveMsg('✓ 已還原上一份備份到' + slotName(activeSlot) + '：街頭 Lv.' + meta.streetLevel +
 ' · 背包 ' + meta.inventory.length + ' 件裝備。', 'ok');
 sfx('evo');
 });
+/* v0.2.32 save slots UI + delete-single-slot.
+Slots are fully independent progress; settings/audio are shared and
+carried across switches/deletes so language and volume never jump.
+Switching auto-saves the current slot first and verifies the write
+before flipping; the target is written before the active-slot
+pointer moves, so the pointer never aims at an unwritten slot.
+Deleting a slot first stores its progress in that slot's own
+pre-delete backup (never the rolling backup, so auto-saves cannot
+overwrite the one way back). Deleting the current slot restarts it
+as a fresh new player in the same slot; deleting another slot
+leaves it empty. Export/import/backup-restore act on the current
+slot and say so. */
+function readSlotRaw(n){
+try { return window.localStorage.getItem(slotKey(n)); } catch(e) { return null; }
+}
+function readSlotMeta(n){
+var raw = readSlotRaw(n), parsed = null;
+if (raw) { try { parsed = JSON.parse(raw); } catch(e) { parsed = null; } }
+return validMetaShape(parsed) ? parsed : null;
+}
+function readDeleteBackup(n){
+var raw = null, parsed = null;
+try { raw = window.localStorage.getItem(slotPredeleteKey(n)); } catch(e) {}
+if (raw) { try { parsed = JSON.parse(raw); } catch(e) { parsed = null; } }
+return validMetaShape(parsed) ? parsed : null;
+}
+function slotSummaryHTML(m){
+return '街頭等級 <b>Lv.' + (Math.floor(m.streetLevel) || 1) +
+'</b> · P幣 <b>' + (m.cheat ? '∞（金手指）' : (Math.floor(m.parts) || 0)) +
+'</b> · 裝備數 <b>' + m.inventory.length + '</b> · 出戰局數 <b>' +
+(Math.floor(m.runs) || 0) + '</b><br><span class="slotWhen">最後保存：' +
+fmtSaveTime(m.lastSavedAt) + '</span>';
+}
+var slotRestoreArm = 0, slotRestoreTimer = null;
+function syncSlotPanel(){
+var list = $('saveSlotList');
+if ($('saveSlotLabel')) $('saveSlotLabel').textContent = slotName(activeSlot);
+if ($('saveCodeSlotLabel')) $('saveCodeSlotLabel').textContent = slotName(activeSlot);
+if (!list) return;
+var html = '';
+[1, 2, 3].forEach(function(n){
+var cur = n === activeSlot;
+var m = cur ? meta : readSlotMeta(n);
+var raw = cur ? 'current' : readSlotRaw(n);
+var empty = !m && !raw;
+var corrupt = !m && !!raw;
+html += '<div class="slotCard' + (cur ? ' current' : '') +
+(empty ? ' empty' : '') + '" data-slot-card="' + n + '">' +
+'<div class="slotHead"><span class="slotName">' + slotName(n) + '</span>' +
+(cur ? '<span class="slotBadge">目前使用中</span>'
+: empty ? '<span class="slotBadge emptyBadge">空槽</span>' : '') +
+'</div><div class="slotSummary">' +
+(m ? slotSummaryHTML(m)
+: corrupt ? '存檔損壞 — 切換時會嘗試用此槽備份還原，還原不了不會覆蓋目前進度。'
+: '空槽 — 尚未建立進度，切過去從新玩家教學開始。') +
+'</div>';
+var pre = readDeleteBackup(n);
+if (pre){
+html += '<div class="slotPredelete">刪除前備份：' +
+fmtSaveTime(pre.lastSavedAt) + ' · 街頭 Lv.' +
+(Math.floor(pre.streetLevel) || 1) + ' · P幣 ' +
+(pre.cheat ? '∞' : (Math.floor(pre.parts) || 0)) + ' · 裝備數 ' +
+pre.inventory.length + '' +
+'<div class="scRow"><button class="ghostBtn" type="button" ' +
+'data-slot-action="restore-predelete" data-slot="' + n + '">' +
+(slotRestoreArm === n
+? '確定還原刪除前備份到' + slotName(n) + '？目前內容會先存成備份'
+: '還原刪除前備份到' + slotName(n) + '…') +
+'</button></div></div>';
+}
+html += '<div class="scRow">';
+if (cur){
+html += '<button class="ghostBtn" type="button" disabled>目前使用中</button>' +
+'<button class="ghostBtn slotDeleteBtn" type="button" ' +
+'data-slot-action="delete" data-slot="' + n + '">刪除此槽重新開始…</button>';
+} else if (empty){
+html += '<button class="gearBtn" type="button" ' +
+'data-slot-action="switch" data-slot="' + n + '">在此槽重新開始</button>';
+} else {
+html += '<button class="gearBtn" type="button" ' +
+'data-slot-action="switch" data-slot="' + n + '">切換到' + slotName(n) +
+'</button><button class="ghostBtn slotDeleteBtn" type="button" ' +
+'data-slot-action="delete" data-slot="' + n + '">刪除此槽…</button>';
+}
+html += '</div></div>';
+});
+list.innerHTML = html;
+}
+function keepPrefs(){
+var s = meta.settings ? JSON.parse(JSON.stringify(meta.settings)) : {};
+s.lang = LANG;
+return { settings:s, audio:{ on:audio.on, musicOn:audio.musicOn,
+musicVol:audio.musicVol, sfxVol:audio.sfxVol } };
+}
+function applyPrefs(p){
+meta.settings = p.settings;
+meta.audio = p.audio;
+audio.on = p.audio.on; audio.musicOn = p.audio.musicOn;
+audio.musicVol = p.audio.musicVol; audio.sfxVol = p.audio.sfxVol;
+restoreSettings(); syncSoundButtons(); applyVolumes();
+}
+function refreshAfterSlotChange(){
+scoreMemo = {};
+syncUnicornBtn(); updateStreetUI(); syncClassSelection();
+syncSoundButtons(); applyVolumes(); drawPortraits();
+refreshTutorialUI();
+saveLineCache = ''; syncSaveMetaLine(); syncSlotPanel();
+}
+function switchToSlot(n){
+if (n === activeSlot) return;
+ensureAudio();
+var prefs = keepPrefs();
+/* auto-save current slot first, verify before touching anything */
+snapshotMeta();
+saveMeta();
+var curRaw = readSlotRaw(activeSlot);
+if (!curRaw || curRaw !== lastGoodSaveStr){
+saveMsg('目前' + slotName(activeSlot) +
+'保存失敗，已取消切換，進度完整保留。請先產生存檔碼保存。', 'err');
+sfx('hurt');
+return;
+}
+var fromSlot = activeSlot;
+var target = readSlotMeta(n), targetRaw = readSlotRaw(n), fresh = false;
+var m = target ? sanitizeImportedMeta(target) : null;
+if (!m && targetRaw){
+/* corrupt target: try its own rolling backup, never overwrite blind */
+var bakRaw = null, bakParsed = null;
+try { bakRaw = window.localStorage.getItem(slotBackupKey(n)); } catch(e) {}
+if (bakRaw) { try { bakParsed = JSON.parse(bakRaw); } catch(e) {} }
+m = bakParsed ? sanitizeImportedMeta(bakParsed) : null;
+if (!m){
+saveMsg(slotName(n) +
+'存檔損壞且沒有可用備份，已取消切換，目前' + slotName(fromSlot) +
+'進度完整保留。可以刪除' + slotName(n) + '後重新開始。', 'err');
+sfx('hurt');
+return;
+}
+}
+if (!m){
+fresh = true;
+m = defaultMeta();
+m.selectedClass = 'samurai';
+m.tutorial = { done:false, skipped:false, seen:{} };
+}
+m.settings = prefs.settings;
+m.audio = prefs.audio;
+m.saveSlot = n;
+/* flip, then apply (applyImportedMeta saves into the new slot);
+roll back to the old slot if the target write does not land */
+activeSlot = n;
+BACKUP_KEY = slotBackupKey(n);
+lastGoodSaveStr = null; lastBackupAt = 0;
+hideSaveConfirm(); closeDeleteFlow();
+applyImportedMeta(m);
+ensureProfile();
+var check = readSlotMeta(n);
+if (!check || check.saveSlot !== n){
+activeSlot = fromSlot;
+BACKUP_KEY = slotBackupKey(fromSlot);
+lastGoodSaveStr = null; lastBackupAt = 0;
+var backMeta = readSlotMeta(fromSlot);
+if (backMeta) applyImportedMeta(sanitizeImportedMeta(backMeta));
+refreshAfterSlotChange();
+saveMsg('切換到' + slotName(n) + '時寫入失敗，已回到' +
+slotName(fromSlot) + '，進度完整保留。', 'err');
+sfx('hurt');
+return;
+}
+try { window.localStorage.setItem(ACTIVE_SLOT_KEY, String(n)); } catch(e) {}
+refreshAfterSlotChange();
+if (fresh){
+saveMsg('✓ 已切換到' + slotName(n) +
+'並以新玩家重新開始 — 首頁教學卡會帶你走第一場。' +
+slotName(fromSlot) + '進度已自動保存，隨時可切回。', 'ok');
+showMenuPage('home');
+showToast('已在' + slotName(n) + '重新開始 — ' + slotName(fromSlot) +
+'進度保留著，設定頁可切回。');
+} else {
+saveMsg('✓ 已切換到' + slotName(n) + '：街頭 Lv.' + meta.streetLevel +
+' · P幣 ' + (meta.cheat ? '∞' : meta.parts) + ' · 裝備數 ' +
+meta.inventory.length + '。' + slotName(fromSlot) +
+'已自動保存，語言與音量設定不變。', 'ok');
+showToast('已切換到' + slotName(n) + ' — 街頭 Lv.' + meta.streetLevel);
+}
+sfx('evo');
+}
+/* ---- delete one slot: two confirm stages ---- */
+var deleteTargetSlot = 0;
+function closeDeleteFlow(){
+$('saveDeleteConfirm').hidden = true;
+$('saveDeleteFinal').hidden = true;
+deleteTargetSlot = 0;
+}
+function openDeleteFlow(n){
+ensureAudio();
+deleteTargetSlot = n;
+var cur = n === activeSlot;
+var m = cur ? meta : readSlotMeta(n);
+if (!m && !readSlotRaw(n)){
+saveMsg(slotName(n) + '是空槽，沒有進度可刪。');
+return;
+}
+$('saveDeleteSummary').innerHTML = slotName(n) + ' 目前進度：' +
+(m ? slotSummaryHTML(m) : '存檔損壞（內容讀不出來）');
+var warn = '刪除後' + slotName(n) +
+'的街頭等級、P幣、裝備、核心、幫派、關卡進度與檔案稱號全部歸零' +
+(cur ? '，並在同槽以新玩家重新開始，新手教學重新出現。'
+: '，此槽變成空槽；其他槽完全不受影響。') +
+'語言、音量與其他設定保留不變。此動作不可逆——唯一的退路是刪除前自動保留的「刪除前備份」（每槽只留一份，下次刪除此槽會覆蓋）與你自己保存的存檔碼。';
+var old = readDeleteBackup(n);
+if (old) warn += '目前' + slotName(n) + '已有一份刪除前備份（街頭 Lv.' +
+(Math.floor(old.streetLevel) || 1) + ' · P幣 ' +
+(old.cheat ? '∞' : (Math.floor(old.parts) || 0)) + ' · 裝備數 ' +
+old.inventory.length + '），這次刪除會覆蓋它。';
+if (m && m.cheat)
+warn += '金手指開啟中：刪除會一併關閉金手指，備份還原時會回到金手指狀態。';
+if (!cur)
+warn += '想匯出' + slotName(n) + '的存檔碼，先切換到' + slotName(n) +
+'再匯出（匯出作用於目前槽）。';
+else
+warn += '想留更久，先按「先產生存檔碼備份」複製保存，再繼續刪除。';
+$('saveDeleteWarn').textContent = warn;
+$('saveDeleteExportBtn').style.display = cur ? '' : 'none';
+$('saveDeleteFinal').hidden = true;
+$('saveDeleteConfirm').hidden = false;
+$('saveDeleteConfirm').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+$('saveDeleteExportBtn').addEventListener('click', function(){
+ensureAudio();
+$('saveExportBtn').click();
+$('saveExportText').scrollIntoView({ behavior:'smooth', block:'nearest' });
+});
+$('saveDeleteCancelBtn').addEventListener('click', function(){
+ensureAudio(); closeDeleteFlow();
+saveMsg('已取消刪除，各槽進度完整保留。');
+});
+$('saveDeleteNextBtn').addEventListener('click', function(){
+ensureAudio();
+var n = deleteTargetSlot;
+if (!n) return;
+var m = n === activeSlot ? meta : readSlotMeta(n);
+$('saveDeleteFinalText').textContent = '最後一次確認：' + slotName(n) +
+(m ? '街頭 Lv.' + (Math.floor(m.streetLevel) || 1) + ' · P幣 ' +
+(m.cheat ? '∞' : (Math.floor(m.parts) || 0)) + ' · 裝備數 ' +
+m.inventory.length + '' : '損壞的存檔內容') +
+'將被刪除' + (n === activeSlot ? '，並在同槽以新玩家重新開始。'
+: '，此槽變成空槽。') +
+'刪除前進度會先存成' + slotName(n) +
+'的「刪除前備份」，之後可在存檔槽卡片還原；但主存檔一旦刪除就無法直接復原。';
+$('saveDeleteConfirm').hidden = true;
+$('saveDeleteFinal').hidden = false;
+$('saveDeleteFinal').scrollIntoView({ behavior:'smooth', block:'nearest' });
+});
+$('saveDeleteFinalCancelBtn').addEventListener('click', function(){
+ensureAudio(); closeDeleteFlow();
+saveMsg('已取消刪除，各槽進度完整保留。');
+});
+$('saveDeleteConfirmBtn').addEventListener('click', function(){
+ensureAudio();
+var n = deleteTargetSlot;
+if (!n) return;
+var cur = n === activeSlot;
+var prefs = keepPrefs();
+/* back up the target slot first, verify, only then delete */
+var snap = cur ? snapshotMeta() : readSlotMeta(n);
+var rawToKeep = cur ? null : readSlotRaw(n);
+var backedUp = false;
+try {
+var snapStr;
+if (snap){
+snap.lastSavedAt = Date.now();
+snap.saveSlot = n;
+snapStr = JSON.stringify(snap);
+} else {
+snapStr = rawToKeep; /* corrupt slot: keep the raw bytes as-is */
+}
+if (snapStr){
+window.localStorage.setItem(slotPredeleteKey(n), snapStr);
+backedUp = window.localStorage.getItem(slotPredeleteKey(n)) === snapStr;
+}
+} catch(e) { backedUp = false; }
+if (!backedUp){
+closeDeleteFlow();
+saveMsg('備份寫入失敗，已取消刪除，' + slotName(n) +
+'進度沒有被動到。請先產生存檔碼保存，再試一次。', 'err');
+sfx('hurt');
+return;
+}
+if (!cur){
+try {
+window.localStorage.removeItem(slotKey(n));
+window.localStorage.removeItem(slotBackupKey(n));
+window.localStorage.removeItem(slotKey(n) + '-corrupt');
+} catch(e) {}
+closeDeleteFlow();
+syncSlotPanel();
+if (readSlotRaw(n)){
+saveMsg('刪除' + slotName(n) + '失敗，進度還在。請再試一次。', 'err');
+sfx('hurt');
+return;
+}
+saveMsg('✓ 已刪除' + slotName(n) + '，此槽現在是空槽。刪除前備份保留在' +
+slotName(n) + '卡片，後悔可還原；目前' + slotName(activeSlot) +
+'與其他槽不受影響。', 'ok');
+sfx('evo');
+return;
+}
+/* current slot: replace with a fresh new player in the same slot
+(removing the key alone would auto-restore the rolling backup) */
+var fresh = defaultMeta();
+fresh.selectedClass = 'samurai';
+fresh.settings = prefs.settings;
+fresh.audio = prefs.audio;
+fresh.tutorial = { done:false, skipped:false, seen:{} };
+meta = fresh;
+ensureGearV2(); ensureGuild(); ensureStageCore(); ensureProfile();
+bestTime = 0; selectedClass = 'samurai';
+bulkArm = null; invSelectedId = null; invDetailMsg = '';
+hideSaveConfirm();
+saveMeta();
+var check = readSlotMeta(n);
+if (!check || (Math.floor(check.runs) || 0) !== 0 ||
+(Math.floor(check.streetLevel) || 1) !== 1){
+var back = snap ? sanitizeImportedMeta(snap) : null;
+if (back) applyImportedMeta(back);
+refreshAfterSlotChange(); closeDeleteFlow();
+saveMsg('主存檔寫入失敗，刪除已取消並還原目前進度。請先產生存檔碼保存。', 'err');
+sfx('hurt');
+return;
+}
+closeDeleteFlow();
+refreshAfterSlotChange();
+saveMsg('✓ 已刪除' + slotName(n) +
+'並以新玩家重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在' +
+slotName(n) + '卡片，後悔可還原；其他槽與語言、音量設定不變。', 'ok');
+showMenuPage('home');
+showToast('已在' + slotName(n) + '重新開始 — 後悔的話到設定頁還原刪除前備份。');
+sfx('evo');
+});
+/* restore a slot's pre-delete backup: two-step confirm; whatever the
+slot holds now is backed up first (rolling backup), settings stay */
+function restorePredelete(n){
+var pre = readDeleteBackup(n);
+var m = pre ? sanitizeImportedMeta(pre) : null;
+if (!m){
+saveMsg(slotName(n) + '的刪除前備份損壞或不存在，目前進度沒有被覆蓋。', 'err');
+sfx('hurt');
+return;
+}
+var prefs = keepPrefs();
+m.settings = prefs.settings;
+m.audio = prefs.audio;
+m.saveSlot = n;
+if (n === activeSlot){
+writeBackup(true);
+applyImportedMeta(m);
+applyPrefs(prefs);
+saveMeta();
+closeDeleteFlow();
+refreshAfterSlotChange();
+saveMsg('✓ 已還原刪除前備份到' + slotName(n) + '：街頭 Lv.' +
+meta.streetLevel + ' · 背包 ' + meta.inventory.length +
+' 件裝備。剛才的進度已存成上一份備份，可還原換回來。', 'ok');
+} else {
+var existingRaw = readSlotRaw(n);
+try {
+if (existingRaw)
+window.localStorage.setItem(slotBackupKey(n), existingRaw);
+window.localStorage.setItem(slotKey(n), JSON.stringify(m));
+} catch(e) {
+saveMsg('還原到' + slotName(n) + '時寫入失敗，' + slotName(n) +
+'原內容沒有被覆蓋。', 'err');
+sfx('hurt');
+return;
+}
+closeDeleteFlow();
+syncSlotPanel();
+saveMsg('✓ 已還原刪除前備份到' + slotName(n) + '：街頭 Lv.' +
+(Math.floor(m.streetLevel) || 1) + ' · 背包 ' + m.inventory.length +
+' 件裝備。切換到' + slotName(n) + '就能繼續；目前' +
+slotName(activeSlot) + '不受影響。', 'ok');
+}
+sfx('evo');
+}
+var slotListEl = $('saveSlotList');
+if (slotListEl) slotListEl.addEventListener('click', function(ev){
+var btn = ev.target.closest ? ev.target.closest('[data-slot-action]') : null;
+if (!btn || btn.disabled) return;
+var n = parseInt(btn.getAttribute('data-slot'), 10);
+if (!(n >= 1 && n <= 3)) return;
+var action = btn.getAttribute('data-slot-action');
+if (action === 'switch'){ switchToSlot(n); return; }
+if (action === 'delete'){ openDeleteFlow(n); return; }
+if (action === 'restore-predelete'){
+ensureAudio();
+if (slotRestoreArm !== n){
+slotRestoreArm = n;
+syncSlotPanel();
+saveMsg('再按一次「確定還原刪除前備份到' + slotName(n) + '」就會用刪除前備份覆蓋' +
+slotName(n) + '目前內容；被覆蓋的內容會先存成備份，還原後仍可換回來。語言與音量設定不變。');
+clearTimeout(slotRestoreTimer);
+slotRestoreTimer = setTimeout(function(){
+slotRestoreArm = 0; syncSlotPanel();
+}, 6000);
+return;
+}
+slotRestoreArm = 0;
+clearTimeout(slotRestoreTimer);
+restorePredelete(n);
+}
+});
+window.__tcsSyncSlotPanel = syncSlotPanel;
+syncSlotPanel();
 /* flush a deferred save when the tab/app is hidden or closed */
 window.addEventListener('pagehide', function(){
 if (saveTimer) saveMeta();
@@ -21322,12 +21865,12 @@ if (document.hidden && saveTimer) saveMeta();
 refreshTutorialUI();
 syncSaveMetaLine();
 if (saveRecovered === 'corrupt' || saveRecovered === 'missing'){
-showHintToast('主存檔' + (saveRecovered === 'corrupt' ? '損壞' : '遺失') +
+showHintToast(slotName(activeSlot) + '主存檔' + (saveRecovered === 'corrupt' ? '損壞' : '遺失') +
 '，已用上一份備份還原進度 — 到設定產生存檔碼再備份一次更保險。', 6000);
-saveMsg('主存檔異常，已用上一份備份還原。建議現在產生存檔碼保存。', 'err');
+saveMsg(slotName(activeSlot) + '主存檔異常，已用上一份備份還原。建議現在產生存檔碼保存。', 'err');
 } else if (saveRecovered === 'lost'){
-showHintToast('主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。', 6000);
-saveMsg('主存檔損壞且無可用備份，已從新進度開始（損壞資料保留中）。', 'err');
+showHintToast(slotName(activeSlot) + '主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他槽不受影響。', 6000);
+saveMsg(slotName(activeSlot) + '主存檔損壞且無可用備份，已從新進度開始（損壞資料保留中）。', 'err');
 } else if (saveRecovered === 'future'){
 showHintToast('這份存檔來自較新的遊戲版本 — 進度已完整保留，建議更新到最新版再繼續玩。', 6000);
 }

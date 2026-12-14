@@ -18,12 +18,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.30 -->
-<!-- v0.1.21 slim pass: only the home background preloads at high
-     priority. Sprite sheets / portraits / weapons used to preload too
-     and competed with the background, fonts and the page itself on
-     first load; they still load right after via Image() in the game
-     script, just behind the first screen instead of in front of it. -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.32 -->
+<!-- v0.2.31: the cover gate is the first screen, so the key visual
+     preloads at high priority; the home background (next screen)
+     preloads behind it. Sprite sheets / portraits / weapons load
+     via Image() in the game script, behind the first screen. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -49,12 +48,49 @@
 <script src="assets/a18.js"></script>
 <script src="assets/a19.js"></script>
 <script src="assets/a20.js"></script>
+<script src="assets/a21.js"></script>
 <script src="assets/bgm0_0.js"></script>
 <script src="assets/bgm0_1.js"></script>
 <script src="assets/bgm1_0.js"></script>
 <script src="assets/bgm1_1.js"></script>
 </head>
 <body>
+<!-- v0.2.31 cover gate: shown on open, never auto-skips. Tap anywhere
+     to enter home; that same tap unlocks audio via the document-level
+     gesture listener in the game script. Save loading and the update
+     check run behind it untouched. -->
+<div id="coverGate" role="button" tabindex="0">
+  <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script>
+  <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
+  <div class="coverPrompt"><span class="coverZh">點一下繼續</span><span class="coverEn">TAP TO CONTINUE</span></div>
+</div>
+<script>
+(function(){
+  var gate = document.getElementById('coverGate');
+  window.__tcsCoverGate = { dismissed: !gate };
+  if (!gate) return;
+  function dismiss(){
+    if (window.__tcsCoverGate.dismissed) return;
+    window.__tcsCoverGate.dismissed = true;
+    document.removeEventListener('keydown', onKey, true);
+    gate.classList.add('gone');
+    gate.setAttribute('aria-hidden', 'true');
+    document.dispatchEvent(new Event('tcs-cover-dismissed'));
+    setTimeout(function(){
+      if (gate.parentNode) gate.parentNode.removeChild(gate);
+    }, 520);
+  }
+  function onKey(ev){
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    var t = ev.target;
+    if (t && t !== gate && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+    ev.preventDefault();
+    dismiss();
+  }
+  gate.addEventListener('click', dismiss);
+  document.addEventListener('keydown', onKey, true);
+})();
+</script>
 <div id="app">
   <canvas id="game" aria-label="臺北城倖存者遊戲畫面"></canvas>
   <div id="vignette"></div>
@@ -171,7 +207,7 @@
 
   <!-- Start -->
   <section class="overlay open" id="startOverlay">
-    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.getElementById("homeBg").src=window.__A[0];</script>
+    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
     <svg id="skyline" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1160" stop-opacity=".18"/><stop offset=".62" stop-color="#120a33" stop-opacity=".42"/><stop offset="1" stop-color="#03020f" stop-opacity=".94"/></linearGradient>
 <radialGradient id="moonG"><stop offset="0" stop-color="#eaffff"/><stop offset=".72" stop-color="#9beaff"/><stop offset="1" stop-color="#00e5ee" stop-opacity="0"/></radialGradient></defs>
@@ -212,7 +248,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.30 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.32 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -271,9 +307,15 @@
       <div class="guildHome" id="guildHome" aria-label="幫派總覽"></div>
       <div class="loadoutHome" id="homeLoadout" aria-label="目前裝備總覽"></div>
 
-      <div class="saveCodePanel" aria-label="存檔碼">
+      <div class="saveCodePanel" aria-label="存檔槽與存檔碼">
+        <div class="scSlots" id="saveSlotsBox">
+          <div class="scHead"><span class="scTitle">存檔槽</span>
+            <span class="scSub">目前使用：<span id="saveSlotLabel">槽一</span></span></div>
+          <p class="scNote">三個存檔槽的進度完全獨立，互不影響。切換前會自動保存目前槽；空槽切過去就是新玩家重新開始（新手教學會出現）。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前槽。</p>
+          <div id="saveSlotList"></div>
+        </div>
         <div class="scHead"><span class="scTitle">存檔碼 · 換手機還原</span>
-          <span class="scSub">街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派 / 設定，一串文字帶著走</span></div>
+          <span class="scSub">目前槽：<span id="saveCodeSlotLabel">槽一</span> · 街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派，一串文字帶著走</span></div>
         <div class="scMeta" id="saveMetaLine" role="status"></div>
         <p class="scNote">進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。</p>
         <div class="scRow">
@@ -303,6 +345,30 @@
           <div class="scMeta" id="saveBackupLine" role="status"></div>
           <div class="scRow">
             <button class="ghostBtn" id="saveBackupRestoreBtn" type="button">還原上一份備份…</button>
+          </div>
+        </div>
+        <div class="scDangerZone" id="saveDeleteBox">
+          <div class="scDangerTitle">刪除存檔槽</div>
+          <p class="scNote">在上方存檔槽卡片按「刪除此槽」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。</p>
+          <div class="scDeleteConfirm" id="saveDeleteConfirm" hidden>
+            <div class="scConfirmTitle">⚠ 第一步：確認要刪除的進度</div>
+            <div class="scSummary" id="saveDeleteSummary"></div>
+            <p class="scNote" id="saveDeleteWarn"></p>
+            <div class="scRow">
+              <button class="ghostBtn" id="saveDeleteExportBtn" type="button">先產生存檔碼備份</button>
+              <button class="ghostBtn" id="saveDeleteCancelBtn" type="button">取消，不刪了</button>
+            </div>
+            <div class="scRow">
+              <button class="ghostBtn scDeleteNextBtn" id="saveDeleteNextBtn" type="button">我了解，繼續刪除…</button>
+            </div>
+          </div>
+          <div class="scDeleteConfirm" id="saveDeleteFinal" hidden>
+            <div class="scConfirmTitle">⚠ 最後確認：真的要重新開始？</div>
+            <p class="scNote" id="saveDeleteFinalText"></p>
+            <div class="scRow">
+              <button class="gearBtn" id="saveDeleteFinalCancelBtn" type="button">取消，保留進度</button>
+              <button class="scDeleteBtn" id="saveDeleteConfirmBtn" type="button">確定刪除，重新開始</button>
+            </div>
           </div>
         </div>
         <div class="scMsg" id="saveMsg" role="status" aria-live="polite"></div>
@@ -490,7 +556,7 @@
         <button class="navBackBtn" id="blackMarketCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
       <div class="bmHero">
-        <img class="bmPortrait" src="" alt="黑市商人妮彩：粉紫色哥特 Alt girl 像素角色" decoding="async" loading="lazy"><script>document.querySelector(".bmPortrait").src=window.__A[1];</script>
+        <img class="bmPortrait" src="" alt="黑市商人妮彩：粉紫色哥特 Alt girl 像素角色" decoding="async" loading="lazy"><script>document.currentScript.previousElementSibling.src=window.__A[2];</script>
         <div class="bmHeroMain">
           <div class="bmName">妮彩<span>NICAI · 黑市商人</span></div>
           <div class="bmLine" id="bmLine">「沒有命運，只有你擲出的結果。」</div>
@@ -720,8 +786,17 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.30';
+  var GAME_VERSION = '0.2.32';
   var CHANGELOG = [
+    { version:'CBT v0.2.32', date:'2026-12-14', items:[
+'新增三個存檔槽：設定頁存檔碼區上方新增「存檔槽」，三槽進度完全獨立、互不影響；每槽卡片顯示街頭等級、P幣、裝備數、出戰局數與最後保存時間，空槽會標示。現有進度自動成為槽一並繼續使用，不需任何操作；首頁檔案列也會標示目前存檔槽。',
+'切換存檔槽：切換前自動保存目前槽，確認寫入成功才切換；切到空槽就是新玩家重新開始（新手教學會出現），切回舊槽進度原樣保留。語言、音量與其他設定三槽共用，切換不會變。',
+'刪除單一存檔槽：每槽卡片可刪除此槽，兩段確認（先顯示該槽街頭等級、P幣與裝備數並警告不可逆，再做最後確認），不會誤觸。刪除前該槽進度自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；刪除目前槽會在同槽以新玩家重新開始，刪除其他槽則變成空槽，其他槽不受影響。',
+'匯出、匯入與備份還原標明槽號：存檔碼區、最後保存時間與上一份備份都標示目前槽，匯出訊息與匯入對照（目前進度／存檔碼來源槽）也寫明槽號；三者都只作用於目前槽，其他槽不受影響。'
+    ]},
+    { version:'CBT v0.2.31', date:'2026-12-14', items:[
+'新增進場封面：打開遊戲先看到主視覺封面（黃色男主角霞構持刀、雨夜臺北），底部有「點一下繼續」提示，點任意處進首頁，不會自動跳過。這一 tap 同時解鎖音樂與音效，進首頁就有聲音；英文模式提示顯示 TAP TO CONTINUE。更新提醒橫幅與更新公告照常顯示，不會被封面擋住——公告會等你點進首頁後再跳出。'
+    ]},
     { version:'CBT v0.2.30', date:'2026-12-14', items:[
 '新手引導：第一次進遊戲的玩家，首頁會出現教學卡（三步講完：選職業、出戰只要移動、撿經驗升級），並推薦重裝傭兵一鍵出戰；職業卡先只顯示一句話簡介，流派與角色數值第一場打完才展開。其他系統入口照常可點，不鎖任何功能；教學可跳過，設定頁「新手教學與系統簡介」可重看，並有一句話版的各系統說明（點開看詳細）。已有進度的玩家不會被強制教學，首頁與入口完全不變。',
 '戰鬥內首次提示：第一次進場、第一次升級、精神病值接近滿格、第一次暴走、神經緩時第一次充滿時，各跳一次短提示講清機制，之後不再重複。第一場打完回首頁，教學卡會指向裝備背包與核心強化，講清收益怎麼變強；打滿三場自動結束教學。',
@@ -1280,7 +1355,14 @@
   var seen = seenVersion();
   if (seen !== GAME_VERSION) {
     if (clBtn) clBtn.classList.add('hasNew');
-    if (seen) setTimeout(openChangelog, 900);
+    if (seen) {
+      /* cover gate first: patch notes wait until the player taps in */
+      if (window.__tcsCoverGate && !window.__tcsCoverGate.dismissed)
+        document.addEventListener('tcs-cover-dismissed', function(){
+          setTimeout(openChangelog, 400);
+        }, { once: true });
+      else setTimeout(openChangelog, 900);
+    }
   }
 })();
 </script>
