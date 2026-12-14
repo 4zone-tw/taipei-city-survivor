@@ -9193,7 +9193,7 @@ return ok;
     syncUnicornBtn();
     showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分 ' +
       totalScoreSplitText() + '），街頭 Lv.' + meta.streetLevel +
-      '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
+      '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）。不是每個人都能成神。');
   }
   function deactivateCheat(){
     if (!meta.cheat) return;
@@ -16961,7 +16961,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTkiLCAidmVyc2lvbiI6ICIwLjIuNTkifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjAiLCAidmVyc2lvbiI6ICIwLjIuNjAifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
