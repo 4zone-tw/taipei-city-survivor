@@ -469,40 +469,59 @@
      itself is never cropped (title sits near the art's edges): a
      blurred copy of the same art fills whatever the poster doesn't,
      on tall phones and desktop alike. */
-  #coverGate{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;
+  #coverGate{--posterW:min(100vw,calc((100dvh - 76px)*9/16));
+    position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;
     background:#05070b;cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
   #coverGate:focus-visible{outline:2px solid #fcee0a;outline-offset:-2px}
   .coverBlur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     filter:blur(26px) brightness(.42) saturate(1.1);transform:scale(1.18)}
-  .coverArt{position:relative;flex:1;min-height:0;display:flex;
-    align-items:center;justify-content:center}
-  .coverArt img{max-width:100%;max-height:100%;display:block;
+  /* Portrait: poster pinned to the top and the prompt directly under
+     it, next to the character — never stranded at the screen bottom. */
+  .coverArt{position:relative;flex:none;display:flex;
+    align-items:flex-start;justify-content:center}
+  .coverArt img{width:var(--posterW);height:auto;display:block;
     box-shadow:0 0 60px rgba(0,0,0,.85)}
   .coverPrompt{position:relative;flex:none;text-align:center;
-    padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:linear-gradient(180deg,transparent,rgba(3,4,8,.9) 42%);
     font-size:clamp(16px,4.6vw,20px);font-weight:900;letter-spacing:.42em;text-indent:.42em;
     color:#fcee0a;text-shadow:0 0 16px rgba(252,238,10,.55),0 2px 6px #000;
     animation:coverBreath 1.7s ease-in-out infinite alternate}
   @keyframes coverBreath{from{opacity:.3}to{opacity:1}}
+  @keyframes coverTagBreath{from{opacity:.55}to{opacity:1}}
   .coverEn{display:none;font-family:"Share Tech Mono",monospace;letter-spacing:.3em;text-indent:.3em}
   html[lang="en"] .coverZh{display:none}
   html[lang="en"] .coverEn{display:inline}
   .coverTitle{display:none}
-  /* v0.2.44 desktop / landscape cover: the portrait poster shrank to a
-     narrow centre strip on wide screens. Wide viewports instead get the
-     art full-bleed (cover crop centred on the swordsman, baked-in poster
-     title cropped out) with the title set in type, centred up top, and
-     the prompt centred at the bottom. Portrait phones keep the poster
-     exactly as before. */
-  @media(min-width:760px) and (min-aspect-ratio:6/5){
-    .coverBlur{filter:brightness(.86) saturate(1.05);transform:none;
-      object-position:50% 40%}
+  /* 「現實無法按下退回鍵」 itself is the enter button: it blinks to
+     invite the tap, no separate 點一下繼續 text. Portrait phones use
+     the tagline baked into the poster, framed by a pulsing glow over
+     that exact band of the art; wide screens set it in type instead. */
+  .coverTag{display:none}
+  .coverPrompt{display:none}
+  .coverTagPulse{position:absolute;z-index:2;pointer-events:none;
+    left:50%;transform:translateX(-50%);width:calc(var(--posterW)*.84);
+    top:calc(var(--posterW)*16/9*.855);height:calc(var(--posterW)*16/9*.105);
+    border:2px solid rgba(252,238,10,.85);border-radius:6px;
+    box-shadow:0 0 22px rgba(252,238,10,.45),inset 0 0 22px rgba(252,238,10,.18);
+    animation:coverBreath 1.7s ease-in-out infinite alternate}
+  /* v0.2.45 desktop / landscape cover: the portrait poster shrank to a
+     narrow centre strip on wide screens. Any wide viewport (desktop
+     window or landscape) instead gets the art itself full-bleed: one
+     image sized to the whole viewport with object-fit:cover (crop
+     centred on the swordsman, baked-in poster title cropped out), no
+     centred poster and no blurred side fill. The title is set in type,
+     centred up top, and the prompt sits low over the character's chest,
+     not at the very bottom edge. Portrait phones keep the poster. */
+  @media(min-width:760px),(min-width:560px) and (orientation:landscape){
+    .coverBlur{width:100vw;height:100dvh;object-fit:cover;
+      filter:brightness(.86) saturate(1.05);transform:none;
+      object-position:50% 48%}
     #coverGate::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
       background:linear-gradient(180deg,rgba(3,4,8,.82) 0%,rgba(3,4,8,.38) 24%,
         transparent 42%,transparent 68%,rgba(3,4,8,.55) 86%,rgba(3,4,8,.92) 100%)}
-    .coverArt{display:none}
+    .coverArt{display:none !important}
     .coverTitle{display:block;position:absolute;z-index:2;top:clamp(26px,6vh,64px);
       left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
     .coverTitle h1{margin:0;font-size:clamp(48px,7.2vw,96px);font-weight:900;
@@ -511,11 +530,20 @@
     .coverTitle p{margin:12px 0 0;font-family:"Share Tech Mono",monospace;
       font-size:clamp(14px,1.7vw,22px);letter-spacing:.52em;text-indent:.52em;
       color:#2bffa8;text-shadow:0 0 16px rgba(43,255,168,.6),0 2px 8px #000}
-    .coverPrompt{position:absolute;z-index:2;left:0;right:0;bottom:0;background:none;
-      padding-bottom:calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    /* the tagline itself, blinking in the lower-middle band over the
+       character's chest, is the enter button */
+    .coverTagPulse{display:none}
+    .coverPrompt{display:block;position:absolute;z-index:2;left:0;right:0;bottom:9dvh;background:none;animation:none;
+      padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .coverTag{display:block;margin:0;font-size:clamp(22px,2.8vw,38px);
+      animation:coverTagBreath 1.7s ease-in-out infinite alternate;
+      font-weight:900;letter-spacing:.14em;text-indent:.14em;color:#fff;
+      text-shadow:0 2px 14px #000,0 0 26px rgba(0,200,216,.35),0 0 6px #000}
+    .coverTag span{display:block;margin-top:8px;font-size:.72em;color:#ff4d6d;
+      letter-spacing:.42em;text-indent:.42em;text-shadow:0 2px 12px #000,0 0 20px rgba(255,0,60,.5)}
   }
   @media(prefers-reduced-motion:reduce){#coverGate{transition:none}
-    .coverPrompt{animation:none}}
+    .coverPrompt,.coverTag,.coverTagPulse{animation:none}}
   .settleBox { margin:18px auto 0; max-width:520px; text-align:left; border:1px solid rgba(252,238,10,.5);
     background:rgba(10,10,2,.75); padding:14px 18px; font-size:14px; line-height:1.95; color:#fff6cf; }
   .settleBox b { color:#fcee0a; }

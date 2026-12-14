@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.44 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.45 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -64,11 +64,12 @@
      to enter home; that same tap unlocks audio via the document-level
      gesture listener in the game script. Save loading and the update
      check run behind it untouched. -->
-<div id="coverGate" role="button" tabindex="0">
+<div id="coverGate" role="button" tabindex="0" aria-label="現實無法按下退回鍵，點一下進入遊戲">
   <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script>
   <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
-  <div class="coverPrompt"><span class="coverZh">點一下繼續</span><span class="coverEn">TAP TO CONTINUE</span></div>
+  <div class="coverTagPulse" aria-hidden="true"></div>
+  <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵。<span>屠龍者終成惡龍</span></div></div>
 </div>
 <script>
 (function(){
@@ -267,7 +268,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.44 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.45 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -858,8 +859,12 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.44';
+  var GAME_VERSION = '0.2.45';
   var CHANGELOG = [
+    { version:'CBT v0.2.45', date:'2026-12-14', items:[
+'封面桌機版：電腦寬螢幕打開時，封面圖整張鋪滿整個視窗（以刀客為中心裁切），標題置中在上方。手機直式封面維持海報。',
+'封面改由「現實無法按下退回鍵。屠龍者終成惡龍」本身閃爍提示進入，移除「點一下繼續」文字：桌機在畫面中間偏下、角色胸前，手機是海報原字加閃爍光框，點封面任意處進遊戲。'
+    ]},
     { version:'CBT v0.2.44', date:'2026-12-14', items:[
 '封面桌機版修復：電腦寬螢幕打開時，封面圖改為全螢幕鋪滿（以刀客為中心裁切），標題置中在上方、「點一下繼續」置中在下方，不再只有中間一條。手機直式封面維持原樣。'
     ]},
