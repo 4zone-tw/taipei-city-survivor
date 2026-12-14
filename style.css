@@ -2970,7 +2970,9 @@
     #dashBtn{width:70px;height:70px}
   }
 
-  /* 刀客造型 skin bar (v0.2.83): class select / equip / profile */
+  /* 刀客造型 skin bar (v0.2.83): class select / profile only —
+     v0.2.86 removed it from the equip page (Black: 裝備欄不要出現造型);
+     skins switch on the 造型 page, the equip doll just wears the result */
   .skinBar{margin-top:12px;border:2px solid rgba(252,238,10,.55);
     background:rgba(20,16,2,.88);padding:10px 12px}
   .skinBar .skHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -5784,4 +5786,45 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .sysNavBtn{font-size:12.5px;padding:8px 6px}
     .sysHint{flex-wrap:wrap}
     .sysHint p{flex-basis:calc(100% - 84px)}
+  }
+  /* ===== v0.2.86 equip page tidy (Black: 裝備欄卡位置很亂) =====
+     The skin switch bar left the equip page (skins live on the 造型
+     page; class select / profile keep their bar, the doll still
+     wears the result), so the sticky worn strip is one row again
+     instead of a tall block covering the backpack on phones.
+     Cards now share one rhythm: section heads wrap their meta
+     cleanly, worn / backpack / codex grids stretch to equal row
+     heights with pinned foot buttons, and the cross-nav + first-
+     visit hint span the full desktop grid instead of auto-placing
+     into the 292px loadout column. Opening the page no longer
+     smooth-scrolls from wherever it was left (亂跳). */
+  #equipOverlay{scroll-behavior:auto}
+  #equipOverlay .equipSection>h3{display:flex;flex-wrap:wrap;
+    align-items:baseline;gap:2px 8px}
+  #equipOverlay .equipSection>h3 small{margin-left:0}
+  #equipOverlay .wornStrip{align-items:stretch}
+  #equipOverlay .wornStrip .charTile{min-width:0}
+  #equipOverlay .wornStrip .slotTile{display:flex;flex-direction:column;
+    align-items:center;min-width:0}
+  #equipOverlay .invGrid,#equipOverlay .codexGrid{align-items:stretch}
+  #equipOverlay .codexCell{display:flex;flex-direction:column;min-width:0}
+  #equipOverlay .codexCell button{margin-top:auto}
+  @media(min-width:900px){
+    #equipOverlay .sysNav,#equipOverlay .sysHint{grid-column:1/-1}
+    #equipOverlay .sysNav{margin:12px 0 0}
+    #equipOverlay .sysHint{margin:10px 0 0}
+    #equipOverlay .equipMsg{margin-top:10px}
+    #equipOverlay .wornSection,#equipOverlay #invSection{margin-top:14px}
+    #equipOverlay #codexSection{margin-top:20px}
+    #equipOverlay .wornStrip .slotTile .stMeta{margin-bottom:8px}
+    #equipOverlay .wornStrip .slotTile .unequipBtn{margin-top:auto}
+  }
+  @media(max-width:899px){
+    #equipOverlay .sysNav,#equipOverlay .sysHint{margin:10px 0 0}
+    #equipOverlay .equipMsg{margin-top:8px}
+    #equipOverlay #invSection{margin-top:14px}
+    #equipOverlay #codexSection{margin-top:18px}
+    #equipOverlay .invFilters,#equipOverlay .invToolbar{margin-bottom:8px}
+    #equipOverlay .invLegend{margin-top:10px}
+    #equipOverlay .codexGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   }
