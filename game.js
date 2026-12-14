@@ -3015,11 +3015,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return p;
   }
 
-  function paintSamurai(p,pose,poseName,berserk,gear){
+  function paintSamurai(p,pose,poseName,berserk,gear,skin){
     var bob = pose.bob, K = p.K, hair = '#1a120c', hairHi = '#5a3a22';
+    /* 月球武士: same face/hair/skeleton, brighter yellow jacket,
+       silver reflective collar, black tee + silver-green ZV, wide pants */
+    var hd = skin && skin.hd ? skin.hd : {};
+    var JK = hd.jk || '#e0aa10', JKL = hd.jkl || '#f6cf3a',
+        JKD = hd.jkd || '#8a6408', JKM = hd.jkm || '#c9960e',
+        JKS = hd.jks || '#a87c0a';
     var iai = poseName.indexOf('iai') === 0;
     /* long legs: slim dark work pants, knee pads, heavy boots */
-    p.limb(pose.legL,3,'#171922','#3a4048'); p.limb(pose.legR,3,'#1e212b','#454e5e');
+    p.limb(pose.legL,skin&&skin.widePants?4:3,'#171922','#3a4048'); p.limb(pose.legR,skin&&skin.widePants?4:3,'#1e212b','#454e5e');
+    if (skin && skin.widePants) [pose.legL,pose.legR].forEach(function(leg){ /* wide-pants flare */
+      p.r(leg[2][0]-4,leg[2][1]-6,9,5,K); p.r(leg[2][0]-3,leg[2][1]-5,7,4,'#1e212b');
+      p.r(leg[2][0]-3,leg[2][1]-2,7,1,'#3a4048');
+    });
     [pose.legL,pose.legR].forEach(function(leg){
       p.r(leg[1][0]-2,leg[1][1]-2,5,4,K); p.r(leg[1][0]-1,leg[1][1]-1,3,2,'#3a4048');
       p.px(leg[1][0],leg[1][1],'#fcee0a');
@@ -3028,8 +3038,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.boots(pose,'#0c0d10','#fcee0a',6);
     /* jacket tails streaming behind the legs: sway + hem lift per pose */
     var sw = pose.sway || 0, hem = pose.hem || 0;
-    p.line(15,29+bob,6+sw,43-hem+bob,5,K); p.line(15,29+bob,6+sw,43-hem+bob,3,'#c9960e');
-    p.line(25,29+bob,21+sw,44-hem+bob,5,K); p.line(25,29+bob,21+sw,44-hem+bob,3,'#8a6408');
+    p.line(15,29+bob,6+sw,43-hem+bob,5,K); p.line(15,29+bob,6+sw,43-hem+bob,3,JKM);
+    p.line(25,29+bob,21+sw,44-hem+bob,5,K); p.line(25,29+bob,21+sw,44-hem+bob,3,JKD);
     p.line(13,30+bob,5+sw,42-hem+bob,1,'#14151c');      /* black hem piping */
     p.r(4+sw,42-hem+bob,4,2,'#fcee0a'); p.r(19+sw,43-hem+bob,4,2,'#fcee0a');
     /* yellow high-collar jacket: broad shoulders, pinched waist, flared
@@ -3037,36 +3047,47 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var yy, w;
     for (yy=15;yy<30;yy++){
       w = yy<18 ? 7 : (yy<25 ? 5 : 7);
-      p.span(yy+bob,20-w-1,19+w+1,K); p.span(yy+bob,20-w,19+w,'#e0aa10');
-      p.r(20-w,yy+bob,2,1,'#f6cf3a');              /* lit left panel */
+      p.span(yy+bob,20-w-1,19+w+1,K); p.span(yy+bob,20-w,19+w,JK);
+      p.r(20-w,yy+bob,2,1,JKL);              /* lit left panel */
       p.px(20-w,yy+bob,'#fff0a0');
-      p.r(18+w,yy+bob,2,1,'#8a6408');              /* shaded right panel */
+      p.r(18+w,yy+bob,2,1,JKD);              /* shaded right panel */
       p.r(17+w,yy+bob,1,1,'#14151c');              /* black side stripe */
       if (yy>17 && yy<26) p.px(19+w,yy+bob,'#14151c');
     }
-    p.dither(22,19+bob,3,8,'#b8860b');
+    p.dither(22,19+bob,3,8,JKD);
     /* leather sheen + chest strap + dog tag: street-merc jacket */
     p.line(15,17+bob,17,25+bob,1,'#454e5e'); p.line(24,17+bob,22,24+bob,1,'#2c3138');
     p.line(14,20+bob,26,27+bob,2,'#2a2018'); p.r(19,23+bob,2,2,'#c8ccd2');
     p.px(20,21+bob,'#c8ccd2'); p.px(20,22+bob,'#8a94a2');
     /* high collar standing behind the jaw, yellow inner edge */
-    p.r(11,9+bob,5,9,K); p.r(12,10+bob,3,7,'#e0aa10'); p.r(14,10+bob,1,7,'#14151c');
-    p.r(24,9+bob,5,9,K); p.r(25,10+bob,3,7,'#b8860b'); p.r(25,10+bob,1,7,'#14151c');
-    p.r(11,9+bob,18,1,'#f6cf3a'); p.px(12,10+bob,'#fff0a0');
+    p.r(11,9+bob,5,9,K); p.r(12,10+bob,3,7,hd.collar || JK); p.r(14,10+bob,1,7,'#14151c');
+    p.r(24,9+bob,5,9,K); p.r(25,10+bob,3,7,hd.collarD || JKD); p.r(25,10+bob,1,7,'#14151c');
+    p.r(11,9+bob,18,1,hd.collar ? '#f4fafc' : JKL); p.px(12,10+bob,'#fff0a0');
+    if (skin){ p.r(12,13+bob,3,1,'#8fa3b0'); p.r(25,13+bob,3,1,'#7d8f9c'); }
     p.r(13,24+bob,2,2,'#ff2e88');                  /* pink neon tag */
-    p.r(22,14+bob,6,3,'#e0aa10'); p.r(22,14+bob,6,1,'#f6cf3a'); p.r(27,14+bob,1,3,'#14151c'); /* yellow shoulder */
+    p.r(22,14+bob,6,3,JK); p.r(22,14+bob,6,1,JKL); p.r(27,14+bob,1,3,'#14151c'); /* yellow shoulder */
     p.r(12,15+bob,3,2,'#262a32'); p.px(12,15+bob,'#fcee0a');
     /* white tee V + red cord */
     [[15,18,21],[16,18,21],[17,18,21],[18,19,20],[19,19,20]].forEach(function(rw){
       p.span(rw[0]+bob,rw[1],rw[2],'#14151c');   /* black tee under the jacket */
     });
     p.r(16,15+bob,2,6,'#14151c'); p.r(22,15+bob,2,6,'#14151c'); /* open jacket front */
-    p.r(19,20+bob,2,2,'#ff003c'); p.px(20,22+bob,'#fcee0a');
-    p.line(15,16+bob,18,24+bob,1,'#14151c'); p.line(25,16+bob,22,24+bob,1,'#8a6408'); /* lapels */
+    if (skin && skin.logo){
+      /* chest logo: Z over V, one straight line through both */
+      [[2,skin.logo.glow],[1,skin.logo.core]].forEach(function(pass){
+        p.line(16,17+bob,23,17+bob,pass[0],pass[1]);
+        p.line(23,17+bob,16,20+bob,pass[0],pass[1]);
+        p.line(16,20+bob,23,20+bob,pass[0],pass[1]);
+        p.line(16,21+bob,19,25+bob,pass[0],pass[1]);
+        p.line(23,21+bob,19,25+bob,pass[0],pass[1]);
+        p.line(19,15+bob,19,26+bob,pass[0],pass[1]);
+      });
+    } else { p.r(19,20+bob,2,2,'#ff003c'); p.px(20,22+bob,'#fcee0a'); }
+    p.line(15,16+bob,18,24+bob,1,'#14151c'); p.line(25,16+bob,22,24+bob,1,JKD); /* lapels */
     p.r(13,26+bob,14,4,K); p.r(14,27+bob,12,2,'#2a2018');      /* belt */
     p.r(18,26+bob,4,4,'#fcee0a'); p.r(19,27+bob,2,2,K);
     /* sleeves + fists */
-    p.limb(pose.armL,3,'#c9960e','#f6cf3a'); p.limb(pose.armR,3,'#a87c0a','#e0aa10');
+    p.limb(pose.armL,3,JKM,JKL); p.limb(pose.armR,3,JKS,JK);
     [pose.armL,pose.armR].forEach(function(arm){
       p.r(arm[2][0]-2,arm[2][1]-4,5,2,'#14151c');
       /* cyberware seam running down each forearm to the hand */
@@ -3178,6 +3199,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.r(14,8+bob,13,4,K);
     p.r(15,9+bob,5,2,'#fcee0a'); p.r(21,9+bob,5,2,'#fcee0a');
     p.r(15,9+bob,2,1,'#ffffff'); p.r(21,9+bob,2,1,'#ffffff');
+    if (skin && skin.redGlow && !berserk){ p.r(16,10+bob,3,1,'#ff1744'); p.r(22,10+bob,3,1,'#ff1744'); }
     if (berserk){ p.r(15,1+bob,10,1,'#ff1744');
       p.r(15,10+bob,5,1,'#ff1744'); p.r(21,10+bob,5,1,'#ff1744'); }
   }
@@ -3619,7 +3641,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       else paintEnemyHD(p,id,variant || 0,pose,poseName);
     } else if (id === 'netrunner') paintNetrunner(p,pose,poseName,berserk,gear);
     else if (id === 'merc') paintMerc(p,pose,poseName,berserk,gear);
-    else paintSamurai(p,pose,poseName,berserk,gear);
+    else paintSamurai(p,pose,poseName,berserk,gear,skinDef(variant));
     /* baked silhouette: forward hunch shear + low crouch squash anchored
        at the feet — head and shoulders pitch ahead of the hips, legs stay
        planted wide. Swordsman hunches deepest, heavy least. */
@@ -4573,10 +4595,99 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      the hero sheet, baked lazily once per sheet — the clone wears the
      player's exact figure in inverted colours (yellow->blue, cyan->red,
      black coat->white). Alpha untouched so the silhouette stays clean. */
-  function sheetNegative(sh, idx){
-    if (!sh.negFrames) sh.negFrames = {};
-    if (sh.negFrames[idx]) return sh.negFrames[idx];
+  /* 月球武士換皮烘焙 (v0.2.83): per-pixel outfit swap on the
+     samurai's own 8-direction frames — same face, hair, pose and
+     proportions, only the clothes change. Dark jacket pixels in the
+     torso band become bright yellow (luminance ramp keeps the
+     shading), the collar band turns silver-reflective, and the
+     front/diagonal frames gain the black tee + silver-green ZV
+     (Z over V, one vertical line through both). Baked lazily once
+     per frame, like the negative-film frames below. */
+  function sheetSkinFrame(sh, idx, skinId){
+    var def = skinDef(skinId);
+    if (!def || !def.sheet) return sh.frames[idx];
+    if (!sh.skinFrames) sh.skinFrames = {};
+    var cacheKey = skinId + ':' + idx;
+    if (sh.skinFrames[cacheKey]) return sh.skinFrames[cacheKey];
+    var pal = def.sheet;
     var src = sh.frames[idx], cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    var c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    try {
+      var W = cv.width, H = cv.height;
+      var img = c.getImageData(0, 0, W, H), d = img.data;
+      var origA = new Uint8ClampedArray(W * H);
+      var teeCx = idx === 0 ? 0.5 : (idx === 1 ? 0.455 : (idx === 7 ? 0.545 : -1));
+      var teeScale = idx === 0 ? 1 : 0.62;
+      for (var y = 0; y < H; y++){
+        var fy = y / H;
+        for (var x = 0; x < W; x++){
+          var i = (y * W + x) * 4, a = d[i+3];
+          origA[y * W + x] = a;
+          if (a < 40) continue;
+          var r = d[i], g = d[i+1], b = d[i+2];
+          var L = 0.299 * r + 0.587 * g + 0.114 * b;
+          var isSkin = r > 150 && g > 90 && g < 200 && b < 160 && r > g + 20;
+          var isYellow = r > 170 && g > 140 && b < 130;
+          if (fy >= 0.575 && fy <= 0.805 && !isSkin && !isYellow){
+            var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            var sat = mx === 0 ? 0 : (mx - mn) / mx;
+            if (L < 125 && sat < 0.55){
+              if (L < 16){ d[i] = 30; d[i+1] = 23; d[i+2] = 4; }
+              else {
+                var t = Math.max(0, Math.min(1, (L - 8) / 100));
+                d[i]   = pal.jacket[0] + (pal.jacket[3] - pal.jacket[0]) * t;
+                d[i+1] = pal.jacket[1] + (pal.jacket[4] - pal.jacket[1]) * t;
+                d[i+2] = pal.jacket[2] + (pal.jacket[5] - pal.jacket[2]) * t;
+              }
+            }
+          }
+          if (fy >= 0.548 && fy <= 0.602 && !isSkin && !isYellow && L < 115){
+            var t2 = Math.max(0, Math.min(1, L / 115));
+            d[i]   = pal.collar[0] + (pal.collar[3] - pal.collar[0]) * t2;
+            d[i+1] = pal.collar[1] + (pal.collar[4] - pal.collar[1]) * t2;
+            d[i+2] = pal.collar[2] + (pal.collar[5] - pal.collar[2]) * t2;
+          }
+          /* black tee panel (front / diagonal frames only) */
+          if (teeCx > 0 && fy >= 0.602 && fy <= 0.795 &&
+              Math.abs(x - W * teeCx) <= W * 0.078 * teeScale){
+            d[i] = pal.tee[0]; d[i+1] = pal.tee[1]; d[i+2] = pal.tee[2];
+          }
+        }
+      }
+      c.putImageData(img, 0, 0);
+      if (teeCx > 0){
+        var cx = W * teeCx, zx0 = cx - W * 0.052 * teeScale,
+            zx1 = cx + W * 0.052 * teeScale;
+        var zy0 = H * 0.632, zy1 = H * 0.692, vy0 = H * 0.700, vy1 = H * 0.778;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        [[7, pal.logoGlow], [3.2, pal.logoCore]].forEach(function(pass){
+          c.strokeStyle = pass[1];
+          c.lineWidth = Math.max(2, pass[0] * teeScale * H / 240);
+          c.beginPath();
+          c.moveTo(zx0, zy0); c.lineTo(zx1, zy0); c.lineTo(zx0, zy1);
+          c.lineTo(zx1, zy1);
+          c.moveTo(zx0, vy0); c.lineTo(cx, vy1); c.lineTo(zx1, vy0);
+          c.moveTo(cx, H * 0.615); c.lineTo(cx, H * 0.788);
+          c.stroke();
+        });
+        /* clip the logo back inside the figure silhouette */
+        var img2 = c.getImageData(0, 0, W, H), d2 = img2.data;
+        for (var j = 0; j < W * H; j++)
+          if (origA[j] < 40) d2[j * 4 + 3] = 0;
+        c.putImageData(img2, 0, 0);
+      }
+    } catch (err) { /* tainted canvas: fall back to the plain frame */ }
+    sh.skinFrames[cacheKey] = cv;
+    return cv;
+  }
+  function sheetNegative(sh, idx, skin){
+    var cache = sh.negFrames = sh.negFrames || {};
+    var cacheKey = (skin || 'base') + ':' + idx;
+    if (cache[cacheKey]) return cache[cacheKey];
+    var src = skin ? sheetSkinFrame(sh, idx, skin) : sh.frames[idx],
+        cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
     var c = cv.getContext('2d');
     c.drawImage(src, 0, 0);
@@ -4588,7 +4699,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
       c.putImageData(img, 0, 0);
     } catch (err) { /* tainted canvas: fall back to the plain frame */ }
-    sh.negFrames[idx] = cv;
+    cache[cacheKey] = cv;
     return cv;
   }
   /* draw one frame anchored at feet (x, feetY); height = figure height.
@@ -4617,11 +4728,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -4631,7 +4742,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
     var src = opts.tint ? sheetTint(sh, idx, opts.tint)
-      : (opts.negative ? sheetNegative(sh, idx) : sh.frames[idx]);
+      : (opts.negative ? sheetNegative(sh, idx, opts.skin)
+      : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin) : sh.frames[idx]));
     var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
        sub-pixel placement (no rounding) so slow movement glides */
@@ -4645,7 +4757,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var gA = Math.min(0.5, 0.24 + gl * 0.14) *
         (opts.alpha != null ? opts.alpha : 1);
       var gBase = { face:opts.face, lean:opts.lean, rot:opts.rot,
-        sx:opts.sx, sy:opts.sy };
+        sx:opts.sx, sy:opts.sy, skin:opts.skin };
       gBase.alpha = gA; gBase.tint = gCols[0];
       drawSheet(c, key, idx, x - gOff, feetY, height, gBase);
       gBase.alpha = gA * 0.85; gBase.tint = gCols[1];
@@ -9075,7 +9187,8 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       slotEnh:defaultSlotEnh(),
       guild:defaultGuildState(),
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
-      core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } } };
+      core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } },
+      skins:{ samurai:'default', seen:{} } };
   }
   var meta = defaultMeta(), bestTime = 0;
   /* 金手指 P幣無限: whenever cheat is on, P幣 is pinned to an
@@ -9721,7 +9834,9 @@ return ok;
     { id:'dragon',    name:'龍',       cond:'全破主線三關（成就「龍」）',
       prog:function(){ return [mainlineClearedCount(), 3]; } },
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
-      prog:function(){ return [meta.streetLevel || 1, 30]; } }
+      prog:function(){ return [meta.streetLevel || 1, 30]; } },
+    { id:'edgeSamurai', name:'月球武士', cond:'遞迴塔攻下第 10 樓',
+      prog:function(){ return [towerBestFloor(), 10]; } }
   ];
   function maxSlotEnh(){
     var m = 1;
@@ -9875,7 +9990,9 @@ return ok;
           (legendaryOwned() >= r.legend ? 1 : 0) + (totalGearScore() >= r.score ? 1 : 0);
         return [got, 3]; } },
     { id:'legend21', name:'傳奇之路框', cond:'街頭等級 Lv.21（傳奇之路）',
-      prog:function(){ return [meta.streetLevel || 1, 21]; } }
+      prog:function(){ return [meta.streetLevel || 1, 21]; } },
+    { id:'recursion', name:'遞迴框', cond:'遞迴塔攻下第 5 樓',
+      prog:function(){ return [towerBestFloor(), 5]; } }
   ];
   var AVATAR_BGS = [
     { id:'void',     name:'暗夜底' },
@@ -9990,9 +10107,9 @@ return ok;
         prog:[diffClearCount('nightmare'), 1] },
       { name:'噩夢全破', desc:'三場噩夢都醒了。黑牆還在看你。', cond:'噩夢難度通關主線三關', reward:'稱號「噩夢全破」',
         prog:[diffClearCount('nightmare'), 3] },
-      { name:'遞迴塔五樓', desc:'往上爬的人，影子都比較長。', cond:'遞迴塔攻下第 5 樓', reward:'稱號「遞迴塔五樓」',
+      { name:'遞迴塔五樓', desc:'往上爬的人，影子都比較長。', cond:'遞迴塔攻下第 5 樓', reward:'稱號「遞迴塔五樓」· 邊框「遞迴框」',
         prog:[towerBestFloor(), 5] },
-      { name:'遞迴者', desc:'第十樓的守門人，長得跟你一模一樣。', cond:'遞迴塔攻下第 10 樓', reward:'稱號「遞迴者」',
+      { name:'遞迴者', desc:'第十樓的守門人，長得跟你一模一樣。', cond:'遞迴塔攻下第 10 樓', reward:'稱號「遞迴者」· 刀客造型「月球武士」· 頭貼「月球武士」',
         prog:[towerBestFloor(), 10] },
       { name:'部位鍛造師', desc:'強化失敗保持原樣——你保持得比裝備久。', cond:'任一部位強化至 Lv.10', reward:'稱號「部位鍛造師」',
         prog:[maxSlotEnh(), 10] },
@@ -10064,7 +10181,136 @@ return ok;
     if (!cosmeticUnlocked(bgById(pf.bg))) pf.bg = 'void';
     pf.frame = frameById(pf.frame).id;
     pf.bg = bgById(pf.bg).id;
+    ensureSkins();
     return pf;
+  }
+  /* ===== 造型系統 (v0.2.83): 資料驅動 =====
+     新增造型只需在 SKINS 加一筆資料（名稱／職業／解鎖條件／
+     頭像／立繪／配色參數），造型頁與各切換列自動列出，解鎖後
+     直接換上，不用改其他程式。造型原則（Black 定）：同一張臉、
+     同一髮型、同一比例、同一動作骨架，只換衣服——換造型不是
+     換一個角色。純外觀、無數值。存檔 meta.skins[職業] = 造型 id
+     （'default' = 原造型），seen 記錄解鎖慶祝是否已提示。 */
+  var SKINS = [
+    { id:'edge', cls:'samurai', name:'月球武士',
+      desc:'致敬一位討厭喝氣泡飲料的傳奇。黃夾克高反光領、黑T銀光綠 ZV（Z 上 V 下、直線穿起）、寬褲。',
+      cond:'遞迴塔攻下第 10 樓',
+      prog:function(){ return [towerBestFloor(), 10]; },
+      avatar:'edgeSamurai',
+      portrait:window.__A[36],
+      /* combat sheet recolor params (sheetSkinFrame) */
+      sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
+              tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
+      /* HD painter palette (paintSamurai) */
+      hd:{ jk:'#ffd60a', jkl:'#ffe95c', jkd:'#c9960e', jkm:'#f0bc00',
+           jks:'#d9a400', collar:'#d7e2ea', collarD:'#aebbc6' },
+      logo:{ glow:'#1edc5a', core:'#e1ffeb' }, widePants:true, redGlow:true }
+  ];
+  function skinDef(id){
+    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+    return null;
+  }
+  function skinsForClass(clsId){
+    return SKINS.filter(function(d){ return d.cls === clsId; });
+  }
+  function skinUnlocked(def){
+    if (!def) return true;
+    if (typeof meta !== 'undefined' && meta && meta.cheat) return true;
+    if (!def.prog) return true;
+    var pr = def.prog();
+    return pr[0] >= pr[1];
+  }
+  function ensureSkins(){
+    if (!meta.skins || typeof meta.skins !== 'object') meta.skins = {};
+    var sk = meta.skins;
+    if (!sk.seen || typeof sk.seen !== 'object') sk.seen = {};
+    ['samurai','netrunner','merc'].forEach(function(clsId){
+      var def = skinDef(sk[clsId]);
+      if (!def || def.cls !== clsId || !skinUnlocked(def))
+        sk[clsId] = 'default';
+    });
+    return sk;
+  }
+  /* worn skin id for a class, or null for 原造型 */
+  function wornSkinId(clsId){
+    if (typeof meta === 'undefined' || !meta) return null;
+    var id = ensureSkins()[clsId];
+    return id && id !== 'default' ? id : null;
+  }
+  function skinEquipped(clsId){ return !!wornSkinId(clsId); }
+  function setSkin(clsId, id){
+    var def = skinDef(id);
+    if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
+      return;
+    ensureSkins()[clsId] = id;
+    saveMeta(); ensureAudio(); sfx('gem');
+    portraitKey = '';
+    if (typeof drawPortraits === 'function') drawPortraits();
+    renderLoadout(); renderSkinBars(); renderSkinPage(); renderProfile();
+    showToast(def
+      ? '已換上「' + def.name + '」— ' + def.desc
+      : '已換回' + CLASSES[clsId].name + '原造型');
+  }
+  /* unlock celebration: fires once per reward, whether it was just
+     earned this run or long before the skin existed (retroactive
+     by recorded progress). Seen flags live in the save. */
+  var skinCelebrationBusy = false;
+  function checkSkinCelebration(){
+    if (skinCelebrationBusy || typeof meta === 'undefined' || !meta ||
+        meta.cheat) return;
+    var gate = document.getElementById('coverGate');
+    if (gate && !gate.classList.contains('gone')){
+      setTimeout(checkSkinCelebration, 900); /* wait for 點一下繼續 */
+      return;
+    }
+    var sk = ensureSkins(), got = [];
+    if (towerBestFloor() >= 5 && !sk.seen.frame5){
+      sk.seen.frame5 = true; got.push({ frame5:true });
+    }
+    SKINS.forEach(function(def){
+      var key = 'skin:' + def.id;
+      if (skinUnlocked(def) && !sk.seen[key] && !sk.seen[def.id + '10']){
+        sk.seen[key] = true; got.push({ def:def });
+      }
+    });
+    if (!got.length) return;
+    skinCelebrationBusy = true;
+    saveMeta();
+    var firstSkin = null;
+    got.forEach(function(g){ if (g.def && !firstSkin) firstSkin = g.def; });
+    var body = got.map(function(g){
+      if (g.frame5)
+        return '★ 遞迴塔第 5 樓攻下 — 頭貼邊框「<b>遞迴框</b>」解鎖！<br>' +
+          '到檔案頁的「頭貼邊框」就能換上。攻下第 10 樓還有刀客限定造型等著。';
+      var d = g.def;
+      return '★ ' + d.cond + ' — ' + CLASSES[d.cls].name + '造型「<b>' +
+        d.name + '</b>」解鎖！<br>' + d.desc + '<br>' +
+        '同一個' + CLASSES[d.cls].name + '，只是換了一套衣服。純外觀、無數值，' +
+        '主選單「造型」頁隨時可換上／換回原造型' +
+        (d.avatar ? '；同名頭貼也一起解鎖（檔案頁更換）' : '') + '。';
+    }).join('<br><br>');
+    askPickConfirm('★ 造型獎勵解鎖', body,
+      firstSkin && firstSkin.avatar
+        ? '<canvas class="pfAvatar" data-pavatar="' + firstSkin.avatar +
+          '" data-pframe="' + (meta.profile ? meta.profile.frame : 'neon') +
+          '" data-pbg="' + (meta.profile ? meta.profile.bg : 'void') +
+          '" width="224" height="224" aria-hidden="true"></canvas>'
+        : '',
+      function(){
+        skinCelebrationBusy = false;
+        if (firstSkin) setSkin(firstSkin.cls, firstSkin.id);
+      });
+    /* 取消 = 先不換，造型留在「造型」頁隨時可穿 */
+    var noBtn = $('pickConfirmNo'), yesBtn = $('pickConfirmYes');
+    if (noBtn) noBtn.textContent = firstSkin ? '先不換' : '知道了';
+    if (yesBtn) yesBtn.textContent = firstSkin ? '立刻換上' : '好';
+    var resetLabels = function(){
+      if (noBtn) noBtn.textContent = '取消';
+      if (yesBtn) yesBtn.textContent = '確認';
+      skinCelebrationBusy = false;
+    };
+    if (noBtn) noBtn.addEventListener('click', resetLabels, { once:true });
+    if (yesBtn) yesBtn.addEventListener('click', resetLabels, { once:true });
   }
   function titleById(id){
     for (var i = 0; i < TITLES.length; i++) if (TITLES[i].id === id) return TITLES[i];
@@ -10203,6 +10449,24 @@ return ok;
     };
     im.decoding = 'async'; loadAssetImg(im, HOLO_PORTRAITS[k]);
   });
+  /* 造型立繪: each SKINS entry with a portrait loads its own
+     re-dressed big art (same face/hair/proportions, clothes only);
+     class card + avatar crop read def._img when that skin is worn */
+  SKINS.forEach(function(def){
+    if (!def.portrait) return;
+    var im = new Image();
+    im.onload = function(){
+      def._img = im;
+      deferAfterPaint(function(){
+        portraitKey = ''; drawPortraits();
+        if (def.avatar)
+          document.querySelectorAll('canvas[data-pavatar="' + def.avatar + '"]')
+            .forEach(function(cv){ paintPlayerAvatar(cv, def.avatar); });
+      });
+    };
+    im.decoding = 'async';
+    scheduleWarm(function(){ loadAssetImg(im, def.portrait, false, 'low'); });
+  });
   /* head crop per hero as [x, y, side] fractions of the square big art,
      measured on the current portraits so the face fills the avatar */
   var AVATAR_HEAD_CROP = {
@@ -10214,7 +10478,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e' };
+    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     if (bgId === 'void'){
@@ -10363,7 +10627,8 @@ return ok;
       circuit:'#00e5ee', berserk:'#ff1744', gold:'#fcee0a',
       blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
       hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
-      collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a' };
+      collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a',
+      recursion:'#ff4060' };
     var col = cols[frameId] || accent;
     c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
     c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
@@ -10517,6 +10782,19 @@ return ok;
       [[0.07,0.93],[0.93,0.93]].forEach(function(p){
         cornerDiamond(W*p[0], W*p[1], W*0.03, '#fcee0a');
       });
+    } else if (frameId === 'recursion'){
+      /* 遞迴框: red brackets, silver-green inner line, five ascending
+         floor ticks along the bottom — the tower, in miniature */
+      brackets('#ff4060', 0.22);
+      c.strokeStyle = '#39ff6a'; c.lineWidth = Math.max(2, W*0.02);
+      c.strokeRect(W*0.055, W*0.055, W*0.89, W*0.89);
+      [[0.07,0.07],[0.93,0.07]].forEach(function(p){
+        cornerDiamond(W*p[0], W*p[1], W*0.03, '#d7e2ea');
+      });
+      c.fillStyle = '#ff4060';
+      for (i3 = 0; i3 < 5; i3++)
+        c.fillRect(W*(0.36 + i3*0.065), W*(0.955 - (i3+1)*0.028),
+          W*0.045, W*(i3+1)*0.028);
     } else if (frameId === 'berserk'){
       teeth(col, 9, true);
     } else if (frameId === 'blackwall'){
@@ -10629,6 +10907,21 @@ return ok;
     } else if (id === 'dragon'){
       if (DRAGON_IMG.img){
         c.drawImage(DRAGON_IMG.img, m, m, iw, iw);
+        drew = true;
+      }
+    } else if (id === 'edgeSamurai'){
+      /* same samurai face wearing the skin: head+chest crop of the
+         re-dressed portrait so the ZV reads in the avatar too */
+      var eimg = (skinDef('edge') && skinDef('edge')._img) || portraitImgs.samurai || cutoutImgs.samurai;
+      if (eimg){
+        var ew = eimg.naturalWidth;
+        c.drawImage(eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
+        drew = true;
+      } else if (SHEETS['hero-samurai'] && SHEETS['hero-samurai'].frames){
+        var esh = SHEETS['hero-samurai'];
+        var efr = sheetSkinFrame(esh, 0, 'edge'), eside = efr.height * 0.64;
+        var esx = clamp(efr.width / 2 - eside / 2, 0, efr.width - eside);
+        c.drawImage(efr, esx, 0, eside, eside, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'medic'){
@@ -10882,6 +11175,8 @@ return ok;
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
+      '<h3>刀客造型（遞迴塔第 10 樓解鎖，純外觀）</h3>' +
+      '<div class="skinBar" id="skinBarProfile" aria-label="刀客造型"></div>' +
       '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
       '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
       '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
@@ -10903,6 +11198,7 @@ return ok;
       (achStats.rescueDenied || 0) + '</b>）</p>' +
       '<div class="titleList">' + achCards + '</div>';
     paintSkillIcons(panel);
+    renderSkinBars();
     $('pfNameSave').addEventListener('click', function(){
       var v = $('pfNameInput').value.trim().slice(0, 16);
       meta.profile.name = v || '無名傭兵';
@@ -11235,13 +11531,14 @@ return ok;
     if (sheetReady('hero-' + clsId)){
       c.imageSmoothingEnabled = false;
       drawSheet(c, 'hero-' + clsId, 0, cx, feetY + 4, fh,
-        { face:1, alpha:0.16, tint:accent, sy:-0.30 });
+        { face:1, alpha:0.16, tint:accent, sy:-0.30, skin:wornSkinId(clsId) });
       drawSheet(c, 'hero-' + clsId, 0, cx - 3, feetY, fh * 1.004,
-        { face:1, alpha:0.30, tint:'#ff2e9e' });
+        { face:1, alpha:0.30, tint:'#ff2e9e', skin:wornSkinId(clsId) });
       drawSheet(c, 'hero-' + clsId, 0, cx + 3, feetY, fh * 1.004,
-        { face:1, alpha:0.30, tint:'#00e5ee' });
+        { face:1, alpha:0.30, tint:'#00e5ee', skin:wornSkinId(clsId) });
       drawSheet(c, 'hero-' + clsId, 0, cx, feetY, fh,
-        { face:1, glitch:0.55, gSeed:clsId.length * 3.3, frozen:true });
+        { face:1, glitch:0.55, gSeed:clsId.length * 3.3, frozen:true,
+          skin:wornSkinId(clsId) });
       c.save();
       c.globalCompositeOperation = 'lighter';
       var key = c.createRadialGradient(cx, feetY-fh*0.86, 0,
@@ -11265,6 +11562,7 @@ return ok;
   }
   function drawDollCanvases(){
     var key = selectedClass + ':' + chosenStyle().id + ':' +
+      ((wornSkinId(selectedClass) || '') + ':') +
       (sheetReady('hero-' + selectedClass) ? 1 : 0) + ':' +
       SLOTS.map(function(sl){ return meta.equipped[sl.id] || '-'; }).join(',');
     document.querySelectorAll('.dollCanvas').forEach(function(cv){
@@ -11453,6 +11751,106 @@ return ok;
     drawDollCanvases();
     if (typeof drawPortraits === 'function') drawPortraits();
     if (typeof renderWeaponPick === 'function') renderWeaponPick();
+    renderSkinBars();
+  }
+  /* 刀客造型切換列: same bar on class select / equip / profile.
+     Locked state shows the condition + tower progress; unlocked
+     toggles 原造型 <-> 月球武士. Pure cosmetic, no stats. */
+  function skinPickHTML(clsId, def, pf){
+    var wornId = wornSkinId(clsId);
+    var id = def ? def.id : 'default';
+    var on = def ? wornId === id : !wornId;
+    var locked = def ? !skinUnlocked(def) : false;
+    var cond;
+    if (!def) cond = on ? '目前穿著中' : '點選換回原造型';
+    else if (locked){
+      var pr = def.prog ? def.prog() : [0, 1];
+      cond = '解鎖條件：' + def.cond + '（目前 ' +
+        Math.min(pr[0], pr[1]) + ' / ' + pr[1] + '）';
+    } else cond = on ? '目前穿著中' : '已解鎖 · 點選換上';
+    return '<button type="button" class="skinPick' + (on ? ' on' : '') +
+      (locked ? ' locked' : '') + '" data-skin-cls="' + clsId +
+      '" data-skin-pick="' + id + '"' + (locked ? ' disabled' : '') +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
+      '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg +
+      '" width="104" height="104" aria-hidden="true"></canvas>' +
+      '<span><span class="skName">' + (locked ? '🔒 ' : '') +
+      (def ? def.name : '原造型') + '</span>' +
+      '<span class="skCond">' + cond + '</span></span></button>';
+  }
+  function skinBarHTML(){
+    var pf = ensureProfile();
+    var picks = [skinPickHTML('samurai', null, pf)].concat(
+      skinsForClass('samurai').map(function(def){
+        return skinPickHTML('samurai', def, pf);
+      })).join('');
+    return '<div class="skHead"><span class="skTitle">刀客造型 · <b>SKIN</b></span>' +
+      '<span class="skDesc">主選單「造型」頁可看全部造型。同一個刀客，只換衣服——純外觀、無數值。</span></div>' +
+      '<div class="skRow">' + picks + '</div>';
+  }
+  function bindSkinPicks(el){
+    el.querySelectorAll('[data-skin-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (b.disabled) return;
+        var clsId = b.getAttribute('data-skin-cls');
+        var pickId = b.getAttribute('data-skin-pick');
+        if ((wornSkinId(clsId) || 'default') === pickId) return;
+        setSkin(clsId, pickId);
+      });
+    });
+  }
+  function renderSkinBars(){
+    ['skinBarClass', 'skinBarEquip', 'skinBarProfile'].forEach(function(id){
+      var el = $(id); if (!el) return;
+      el.innerHTML = skinBarHTML();
+      paintSkillIcons(el);
+      bindSkinPicks(el);
+    });
+  }
+  /* ===== 造型頁: wardrobe — every skin in SKINS, grouped by class.
+     New skins appear here automatically from their data entry. ===== */
+  function skinCardHTML(clsId, def, pf){
+    var wornId = wornSkinId(clsId);
+    var id = def ? def.id : 'default';
+    var on = def ? wornId === id : !wornId;
+    var locked = def ? !skinUnlocked(def) : false;
+    var pr = def && def.prog ? def.prog() : null;
+    var pct = pr ? Math.min(100, Math.round(pr[0] / pr[1] * 100)) : 100;
+    return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + '">' +
+      '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
+      '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg +
+      '" width="224" height="224" aria-hidden="true"></canvas>' +
+      '<div class="scName">' + (locked ? '🔒 ' : '') +
+      (def ? def.name : '原造型') + (on ? ' · 穿著中' : '') + '</div>' +
+      '<div class="scDesc">' + (def ? def.desc
+        : CLASSES[clsId].name + '的原始造型。') + '</div>' +
+      (def
+        ? '<div class="scCond">' + (locked
+            ? '解鎖條件：' + def.cond + '（目前 ' + Math.min(pr[0], pr[1]) +
+              ' / ' + pr[1] + '）'
+            : '已解鎖：' + def.cond) + '</div>' +
+          '<div class="scBar"><i style="width:' + pct + '%"></i></div>'
+        : '<div class="scCond">預設可用</div>') +
+      '<button type="button" class="scBtn" data-skin-cls="' + clsId +
+      '" data-skin-pick="' + id + '"' + (locked || on ? ' disabled' : '') + '>' +
+      (locked ? '尚未解鎖' : (on ? '穿著中' : '換上這套')) + '</button></div>';
+  }
+  function renderSkinPage(){
+    var body = $('skinPageBody'); if (!body) return;
+    var pf = ensureProfile();
+    body.innerHTML = ['samurai','netrunner','merc'].map(function(clsId){
+      var defs = skinsForClass(clsId);
+      return '<div class="skinClsHead">' + CLASSES[clsId].name +
+        ' <small>' + (defs.length
+          ? defs.length + ' 套造型 · 純外觀、無數值'
+          : '尚無其他造型') + '</small></div>' +
+        '<div class="skinGrid">' + skinCardHTML(clsId, null, pf) +
+        defs.map(function(def){ return skinCardHTML(clsId, def, pf); }).join('') +
+        '</div>';
+    }).join('');
+    paintSkillIcons(body);
+    bindSkinPicks(body);
   }
   /* v0.2.53 slot enhancement fees (Black: 費用提高抵制通膨，+9 前
      還好、+10/11/12 困難): one fixed curve per slot, independent of
@@ -18357,6 +18755,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
                   ? ' · ' + RARITIES[result.firstClear.gear].name + '裝備 ×1（見下方掉落）' : '') +
                 '</div>' : '')
           : '<div>黑牆之外存活 <b>' + fmtTime(G.t) + '</b></div>') +
+        (result.towerClear && result.towerClear.floor >= 10
+          ? '<div><b>★ 刀客造型「月球武士」已解鎖</b> — 致敬一位討厭喝氣泡飲料的傳奇。' +
+            '選角／裝備頁可換上，同名頭貼在檔案頁。</div>'
+          : (result.towerClear && result.towerClear.floor >= 5
+            ? '<div><b>★ 頭貼邊框「遞迴框」已解鎖</b> — 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。</div>'
+            : '')) +
         '<div>街頭聲望 <b>+' + result.streetXp + '</b>' +
         (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '！</b>' +
           (function(){
@@ -18389,6 +18793,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       triggerGlitch(true);
       $('overOverlay').classList.add('open');
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
+      checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
       /* update check: if a new version was found mid-run, it now starts
          the settle-then-reload countdown on this screen */
       if (window.__tcsOnRunSettled) window.__tcsOnRunSettled();
@@ -18397,7 +18802,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODIiLCAidmVyc2lvbiI6ICIwLjIuODIifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODMiLCAidmVyc2lvbiI6ICIwLjIuODMifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18456,7 +18861,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (atk > 0) poseName = (kind === 'iaido' ? 'iai' : 'atk') + stage;
     else if (o.moving) poseName = 'run' + (Math.floor((o.walk || 0) / (Math.PI / 4)) % 8);
     else poseName = 'idle' + (Math.floor(t * 2.2) % 4);
-    var img = hdImage('hero', clsId, poseName, !!o.berserk, o.clean ? null : hdGearInfo(), 0);
+    var img = hdImage('hero', clsId, poseName, !!o.berserk, o.clean ? null : hdGearInfo(),
+      wornSkinId(clsId) || 0);
     /* dx / leanFx are facing-relative; sx/sy squash around the feet */
     var dx = 0, leanFx = 0, sx = 1, sy = 1, bobY = 0, rec = o.recoil || 0;
     if ((o.hurt || 0) > 0){
@@ -18515,7 +18921,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (!o.ghost) pxShadow(c, o.x, o.y + 2, 36 * s * clamp(1 + bobY * 0.012, 0.88, 1.08));
     /* strike afterimages: the raised/hold pose still hanging behind the chop */
     if (!o.ghost && !o.topOnly && atk > 0 && stage >= 2 && kind !== 'gun'){
-      var holdImg = hdImage('hero', clsId, kind === 'iaido' ? 'iai1' : 'atk1', !!o.berserk, o.clean ? null : hdGearInfo(), 0);
+      var holdImg = hdImage('hero', clsId, kind === 'iaido' ? 'iai1' : 'atk1', !!o.berserk, o.clean ? null : hdGearInfo(),
+        wornSkinId(clsId) || 0);
       var resA = stage === 2 ? 0.34 : 0.16 * (1 - (pr - 0.66) / 0.34);
       drawHD(c, holdImg, o.x - face * 7, gy0 - 3, s, face, resA,
         kind === 'hack' ? '#00e5ee' : '#ff2e88', { lean:-6, sx:body.sx, sy:1.02 * body.sy });
@@ -18884,6 +19291,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (useSheet)
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
           { face:1, alpha:alpha, tint:tint, negative:!!e.mirror && !tint,
+            skin:e.mirror ? wornSkinId(e.mCls) : null,
             lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
@@ -20600,7 +21008,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var ps = heroPose(x, feetY, height);
         var hOpts = { face:ps.opts.face, alpha:alpha, tint:tint,
           lean:ps.opts.lean, rot:ps.opts.rot, sx:ps.opts.sx, sy:ps.opts.sy,
-          phase:main ? ps.phase : null, blend:!!main };
+          phase:main ? ps.phase : null, blend:!!main,
+          skin:wornSkinId(p.cls.id) };
         if (main && !tint) {
           /* the original figure, digital-glitch finish: moderate RGB
              dispersion + slice bursts at rest, tearing harder in
@@ -20994,7 +21403,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             var gFrame = tr.dir != null ? tr.dir : dirIndex(tr.ang || 0);
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,tint:gt,lean:10});
+                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id)});
             }
             if (tr.kind === 'berserk') {
               ghost(tr.x+perpX*split,tr.y+perpY*split+4,trAlpha*0.5,'#ff1744');
@@ -22168,7 +22577,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   function drawPortraits() {
     var key = ['samurai','netrunner','merc'].map(function(id){
       return id + ':' + chosenStyle(id).id + ':' + (sheetReady('hero-' + id) ? 1 : 0) +
-        ':' + (portraitImgs[id] ? 1 : 0);
+        ':' + (portraitImgs[id] ? 1 : 0) +
+        ':' + (wornSkinId(id) || '') +
+        ':' + (skinDef(wornSkinId(id)) && skinDef(wornSkinId(id))._img ? 1 : 0);
     }).join('|');
     if (key === portraitKey) return; /* nothing changed: skip repaint */
     portraitKey = key;
@@ -22177,7 +22588,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       var c = cv.getContext('2d');
       var w = cv.width, h = cv.height;
       var neon = CLASSES[clsId].color;
-      var pimg = portraitImgs[clsId];
+      var wornDef = skinDef(wornSkinId(clsId));
+      var pimg = (wornDef && wornDef._img) ? wornDef._img : portraitImgs[clsId];
       if (pimg){
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
         c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
@@ -23974,7 +24386,13 @@ Object.assign(I18N, {
       panel.appendChild(d); return d;
     }
     var pages = { game:mkPage('game'), char:mkPage('char'),
-      profile:mkPage('profile'), settings:mkPage('settings') };
+      skin:mkPage('skin'), profile:mkPage('profile'),
+      settings:mkPage('settings') };
+    pages.skin.innerHTML =
+      '<div class="skinPageHead"><div class="spTitle">造型 · <b>WARDROBE</b></div>' +
+      '<div class="spSub">換衣服，不換人——同一張臉、同一髮型、同一動作，只換造型。' +
+      '純外觀、無數值，解鎖後一鍵換上、隨時換回原造型。戰鬥、選角、裝備頁同步顯示。</div></div>' +
+      '<div id="skinPageBody"></div>';
     function move(sel, page){
       var el = typeof sel === 'string' ? panel.querySelector(sel) : sel;
       if (el) pages[page].appendChild(el);
@@ -23983,7 +24401,8 @@ Object.assign(I18N, {
     move('.deployPanel','game'); move('.subtitle','game');
     move('.hazard','game'); move('.flowSteps','game');
     move('#classHead','char');
-    move('#classGrid','char'); move('#weaponPick','char'); move('#charStats','char');
+    move('#classGrid','char'); move('#skinBarClass','char');
+    move('#weaponPick','char'); move('#charStats','char');
     move(profilePanel,'profile'); /* dedicated archive page: avatar / name / titles */
     if (profilePanel) profilePanel.hidden = false;
     /* v0.2.68: 裝備 node opens the equip page directly （身上裝備 +
@@ -24024,6 +24443,7 @@ Object.assign(I18N, {
     var nodes = [
       { page:'game', icon:'▶', label:'進入遊戲', sub:'選關出戰，活到打倒 Boss', primary:true },
       { page:'char', icon:'◉', label:'角色', sub:'選職業與武器' },
+      { page:'skin', icon:'⬣', label:'造型', sub:'換衣服，不換人 · 純外觀' },
       { page:'gear', icon:'⚙', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'core', icon:'⬢', label:'核心強化', sub:'永久加成，越打越強' },
       { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
@@ -24084,6 +24504,7 @@ Object.assign(I18N, {
     if (name === 'char') deferAfterPaint(function(){
       if (menuPage === 'char') drawPortraits();
     });
+    if (name === 'skin') renderSkinPage();
     if (name === 'profile') deferAfterPaint(function(){
       if (menuPage === 'profile') updateStreetUI();
     });
@@ -24612,6 +25033,7 @@ restoreSettings(); syncSoundButtons(); applyVolumes();
 function refreshAfterSlotChange(){
 scoreMemo = {};
 syncUnicornBtn(); updateStreetUI(); syncClassSelection();
+checkSkinCelebration(); /* 已通關過塔10層的玩家追溯解鎖提示 */
 syncSoundButtons(); applyVolumes(); drawPortraits();
 refreshTutorialUI();
 saveLineCache = ''; syncSaveMetaLine(); syncSlotPanel();
