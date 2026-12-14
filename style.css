@@ -3411,6 +3411,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1px solid rgba(255,255,255,.16);border-radius:999px;
     padding:2px 9px;font-size:10px}
   .hudCol.right .mainStats .chip.magenta{border-color:rgba(255,46,136,.38)}
+  .hudCol.right .mainStats .chip.coinChip{border-color:rgba(252,238,10,.55);color:#ffeeb0;white-space:nowrap}
+  .hudCol.right .mainStats .chip.coinChip b{color:#fcee0a}
   .iconBtn{min-height:34px;padding:4px 10px;font-size:11px;border-radius:999px;
     background:rgba(4,8,12,.52);border:1px solid rgba(255,255,255,.22);
     box-shadow:none;clip-path:none}
