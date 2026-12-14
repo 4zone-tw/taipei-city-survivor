@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.62 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.63 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority. v0.2.62: exactly one cover file per
      layout (the <picture> below picks the same way), so a phone no
@@ -278,7 +278,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.62 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.63 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -870,8 +870,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.62';
+  var GAME_VERSION = '0.2.63';
   var CHANGELOG = [
+    { version:'CBT v0.2.63', date:'2026-12-14', items:[
+'威脅方向箭頭更清楚：Boss／鎮靜組／菁英在畫面外時，邊緣標記牌與箭頭稍微放大、距離數字加大，邊框帶柔和發光並緩慢呼吸脈動——畫面再亂也找得到，但不搶眼。顏色不變：紅色 BOSS、綠色「鎮」、黃色「菁」。'
+    ]},
     { version:'CBT v0.2.62', date:'2026-12-14', items:[
 '優化減肥、遊戲更順：封面只下載目前版式的那一張圖（手機直式／寬螢幕各一），首頁背景改低優先載入，開場不再跟封面搶頻寬。',
 '兩首背景音樂不再開場同時預載：選單曲在閒置時預載、戰鬥曲進場才載入；頭像去背圖、幫派徽章與妮彩／龍頭像改閒置低優先載入，Boss／鎮靜組與急救小隊圖也降優先權，主角與敵人圖先到。企業保安與重裝共用同一張圖，不再重複解碼。',
