@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.57 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.59 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -276,7 +276,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.57 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.59 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -868,8 +868,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.57';
+  var GAME_VERSION = '0.2.59';
   var CHANGELOG = [
+    { version:'CBT v0.2.59', date:'2026-12-14', items:[
+'部位強化 Lv.12 MAX 改黑紅電弧故障黑牆感：已裝備部位格子外圈浮著斷裂的紅色電弧框（白色火花點、角落斜切、內層細弧），格內有掃描線、故障切片與暗紅裂紋，電弧偶爾閃爍錯位、紅光呼吸帶故障頓挫；多個 Lv.12 部位不會同步閃。Lv.5–11 維持電子綠發光，裝備外框顏色仍只代表稀有度，黑紅電弧的黑色間隔也和不朽的血紅實框分得開。Lv.12 角落標籤、「部位 Lv.12/12」文字、換裝保留標籤、對比區、裝備詳情與圖示內框同步改黑紅掃描線；衝 11→12 的強化按鈕與強化成功特效也改黑紅，失敗仍是紅色警示。背包圖例更新為「Lv.5–11 綠光、Lv.12 黑紅電弧＝部位強化」。'
+    ]},
+    { version:'CBT v0.2.58', date:'2026-12-14', items:[
+'裝備外框顏色只代表稀有度：白素體、藍改裝、紫稀有、金傳說、血紅不朽——背包格子、已裝備欄、裝備詳情與圖示框同步，傳說裝外框就是金色、稀有裝就是紫色，不再被強化色蓋掉。部位強化改用電子綠發光表示（綠色不在稀有度色系內，不會混淆）：已裝備的部位格子 Lv.5 起發綠光，等級越高光越強、框越粗，Lv.11 多一道綠色內框、Lv.12 綠光呼吸脈動；背包穿戴中的格子右側有綠色「Lv.」角落標籤，「部位 Lv.」文字、對比區與換裝保留標籤同步改綠色系。背包下方圖例也寫明「外框顏色＝稀有度、綠色發光＋標籤＝部位強化」。強化按鈕與強化成功特效同步改綠色系，等級越高綠光越強；強化失敗仍是紅色警示。'
+    ]},
     { version:'CBT v0.2.57', date:'2026-12-14', items:[
 '神經緩時期間擊殺不再充能（充能效率由 25% 改為 0）：緩時裡殺再多、菁英與 Boss 也不會幫下一發充能；緩時結束後照常進入職業神經冷卻（刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒），冷卻結束才開始靠擊殺重新充能——空窗更明確，頂峰狀態也接不上無縫，刀客間隔最短、駭客最長的排序不變。'
     ]},
