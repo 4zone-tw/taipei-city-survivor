@@ -333,7 +333,7 @@
   /* network-interface status strip on every menu panel */
   (function addNetStrips(){
     var labels = {
-      startOverlay:'主機介面', equipOverlay:'裝備資料庫', guildOverlay:'幫派頻道',
+      startOverlay:'主機介面', equipOverlay:'裝備資料庫', guildOverlay:'幫派頻道', clinicOverlay:'無牌診所',
       levelOverlay:'義體安裝', pauseOverlay:'戰鬥凍結', overOverlay:'訊號中斷'
     };
     Object.keys(labels).forEach(function(id){
@@ -9954,6 +9954,7 @@ return ok;
     { id:'boss',      name:'艾登・史密斯',   title:'gangbane' },
     { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
       prog:function(){ return [meta.parts || 0, 1000]; } },
+    { id:'promi',     name:'普蘿米' },
     { id:'sedative',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'medic',       name:'急救醫療員', cond:'被急救小隊救起 1 次',
@@ -10528,6 +10529,7 @@ return ok;
         var keys = dotUnlockedKeys();
         keys.profile.concat(keys.skin).forEach(function(k){ seen[k] = 1; });
         delete seen['avatar:bajiu']; /* new this version: point at it once */
+        delete seen['avatar:promi'];
       }
       meta.dots = { init:1, seen:seen,
         catSeen:(meta.stats && meta.stats.catMet) || 0,
@@ -10758,7 +10760,10 @@ return ok;
     edgeSamurai:window.__A[37],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
-    bajiu:window.__A[65]
+    bajiu:window.__A[65],
+    /* 普蘿米大頭貼 (v0.2.94): full-body cutout of the clinic sprite,
+       same proportion as the other character avatars */
+    promi:window.__A[67]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -10912,7 +10917,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', bajiu:'#ffb02e' };
+    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', bajiu:'#ffb02e', promi:'#ff5c8a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -11402,7 +11407,7 @@ return ok;
         c.drawImage(efr, esx, 0, eside, eside, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'medic' || id === 'bajiu'){
+    } else if (id === 'medic' || id === 'bajiu' || id === 'promi'){
       /* square cutout drawn whole in the inset; the chosen
          background shows around it (巴玖的銅鈴在畫面正下方) */
       if (cutoutImgs[id]){
@@ -19958,7 +19963,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTMiLCAidmVyc2lvbiI6ICIwLjIuOTMifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTQiLCAidmVyc2lvbiI6ICIwLjIuOTQifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -24111,13 +24116,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   });
 
   /* ================= flow / wiring ================= */
-  var equipReturnTo='startOverlay', guildReturnTo='startOverlay', guildCdTimer=null;
+  var equipReturnTo='startOverlay', guildReturnTo='startOverlay', clinicReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
     if (id && typeof sysHintOverlay === 'function') sysHintOverlay(id);
     /* leaving the black market mid-spin (any path) voids + refunds */
     if (id !== 'blackMarketOverlay') slotVoidRefund();
     if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
-    ['startOverlay','equipOverlay','guildOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
+    ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
     });
     if (typeof refreshDots === 'function') refreshDots();
@@ -24132,6 +24137,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         renderGuild('冷卻中，還要 ' + cooldownLeft() + ' 秒才能加入幫派。');
       },1000);
     }
+  }
+  function openClinic(from){
+    clinicReturnTo=from;
+    showOverlay('clinicOverlay');
+    $('clinicOverlay').scrollTop=0;
   }
   function openGuild(from){
     guildReturnTo=from;
@@ -24810,6 +24820,10 @@ skipped:false, seen:{} };
   $('guildBtnOver').addEventListener('click',function(){ ensureAudio(); openGuild('overOverlay'); });
   $('guildCloseBtn').addEventListener('click',function(){
     showOverlay(guildReturnTo);
+    deferAfterPaint(updateStreetUI);
+  });
+  $('clinicCloseBtn').addEventListener('click',function(){
+    showOverlay(clinicReturnTo);
     deferAfterPaint(updateStreetUI);
   });
   $('blackMarketCloseBtn').addEventListener('click',function(){
@@ -25528,6 +25542,16 @@ Object.assign(I18N, {
     "每日重置改為凌晨 4:20（臺北時間）：每日任務、成員對話與送禮、黑市貨架都在凌晨 4:20 一起重置，頁面開著跨過 4:20 也會即時重置並提示。這座城的時間，停在 4:20。":"The daily reset moves to 04:20 Taipei time: daily quests, member talks and gifts, and black-market stock all reset together at 04:20, and if the page stays open across 04:20 it resets live with a notice. This city's time stops at 4:20.",
     "新增頭貼「巴玖」：精緻虎斑貓臉、電子項圈掛著銅鈴、去背乾淨，跟月球系列同等質感。與巴玖相遇（摸到牠）1 次就解鎖，檔案頁可選；已經遇過巴玖的玩家直接擁有，檔案入口會有紅點帶你去看。":"New “Bajiu” avatar: a refined tabby face, electronic collar with a brass bell, cleanly cut out at the same quality as the Moon set. Meet Bajiu (pet him) once to unlock it on the Profile page; players who already met him own it right away, with a red dot on the Profile entrance to show the way."
   });
+  Object.assign(I18N, {
+    "無牌診所":"Unlicensed Clinic","普蘿米":"Promi","義體醫生":"Ripperdoc",
+    "普蘿米 · 暫停營業":"Promi · Closed for Now","暫停營業":"CLOSED",
+    "開張籌備中":"Opening Soon",
+    "「神不救人，我救。——但今天不營業。」":"\u201cGods don't save people. I do. — But not today.\u201d",
+    "無牌診所開張籌備中。普蘿米還在整理手術台與義體零件，暫時不接客。開張之後這裡會做什麼，她還沒打算說——先記住這張臉，開張那天別走錯門。":"The Unlicensed Clinic is getting ready to open. Promi is still sorting her operating table and cyberware parts, so no patients yet. What this place will do once it opens, she is not saying — remember this face, and don't walk into the wrong door on opening day.",
+    "無牌診所開張籌備中":"Unlicensed Clinic — Opening Soon",
+        "主選單新增「無牌診所」入口，就在幫派旁邊。義體醫生普蘿米已經在裡面等著：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂。目前暫停營業、開張籌備中，先進去跟她打個招呼——她說神不救人，她救，但今天不營業。":"A new “Unlicensed Clinic” entrance joins the main menu, right beside Gang. Ripperdoc Promi is already inside waiting: pink hair, white coat, mechanical left arm, magnifier goggles pushed up on her head. The clinic is closed for now and getting ready to open — drop in and say hello. She says gods don't save people, she does — just not today.",
+    "新增頭貼「普蘿米」：全身小人去背，跟其他角色頭貼同等比例，檔案頁直接可選，不用解鎖。":"New “Promi” avatar: her full-body sprite, cleanly cut out at the same proportion as the other character avatars. Selectable right away on the Profile page, no unlock needed."
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
@@ -25707,6 +25731,7 @@ Object.assign(I18N, {
       { page:'gear', icon:'⚙', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'core', icon:'⬢', label:'核心強化', sub:'永久加成，越打越強' },
       { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
+      { page:'clinic', icon:'✚', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
       { page:'blackmarket', icon:'☠', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
       { page:'settings', icon:'✦', label:'設定/語言', sub:'音量、語言、存檔' }
     ];
@@ -25810,6 +25835,7 @@ Object.assign(I18N, {
     if (page === 'core'){ var c = $('coreBtn'); if (c) c.click(); }
     else if (page === 'gear'){ ensureAudio(); invFilter='all'; openEquip('startOverlay'); }
     else if (page === 'guild'){ ensureAudio(); openGuild('startOverlay'); }
+    else if (page === 'clinic'){ ensureAudio(); openClinic('startOverlay'); }
     else if (page === 'blackmarket'){ ensureAudio(); openBlackMarket('startOverlay'); }
     else showMenuPage(page);
     /* no fullscreen portal flash: the page switch itself is the feedback,
@@ -25928,11 +25954,13 @@ var SYS_NAV = [
 { key:'equip', overlay:'equipOverlay', label:'⚙ 裝備' },
 { key:'core', overlay:'coreOverlay', label:'⬢ 核心強化' },
 { key:'guild', overlay:'guildOverlay', label:'◆ 幫派' },
+{ key:'clinic', overlay:'clinicOverlay', label:'✚ 無牌診所' },
 { key:'blackmarket', overlay:'blackMarketOverlay', label:'☠ 黑市' }
 ];
 function sysOriginOf(overlayId){
 var from = { equipOverlay:equipReturnTo, guildOverlay:guildReturnTo,
-coreOverlay:coreReturnTo, blackMarketOverlay:bmReturnTo }[overlayId];
+coreOverlay:coreReturnTo, blackMarketOverlay:bmReturnTo,
+clinicOverlay:clinicReturnTo }[overlayId];
 return (from === 'overOverlay' || from === 'startOverlay') ? from : 'startOverlay';
 }
 function switchSys(targetKey, currentOverlay){
@@ -25947,6 +25975,7 @@ deferAfterPaint(updateStreetUI); return;
 if (targetKey === 'equip'){ invFilter = 'all'; openEquip(origin); }
 else if (targetKey === 'core') openCore(origin);
 else if (targetKey === 'guild') openGuild(origin);
+else if (targetKey === 'clinic') openClinic(origin);
 else if (targetKey === 'blackmarket') openBlackMarket(origin);
 }
 function initSysGuideUI(){
@@ -26937,7 +26966,8 @@ initSocialGift();
     var vp = $('volPanel');
     if (vp && vp.classList.contains('on')) return;
     var pairs = [['equipOverlay','equipCloseBtn'],['guildOverlay','guildCloseBtn'],
-      ['coreOverlay','coreCloseBtn'],['blackMarketOverlay','blackMarketCloseBtn']];
+      ['coreOverlay','coreCloseBtn'],['blackMarketOverlay','blackMarketCloseBtn'],
+      ['clinicOverlay','clinicCloseBtn']];
     for (var i = 0; i < pairs.length; i++){
       if ($(pairs[i][0]).classList.contains('open')){ $(pairs[i][1]).click(); return; }
     }
