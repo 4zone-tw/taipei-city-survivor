@@ -10387,7 +10387,7 @@ return ok;
     saveMeta(); ensureAudio(); sfx('gem');
     portraitKey = '';
     if (typeof drawPortraits === 'function') drawPortraits();
-    renderLoadout(); renderSkinBars(); renderSkinPage(); renderProfile();
+    renderLoadout(); renderSkinPage(); renderProfile();
     showToast(def
       ? '已換上「' + def.name + '」— ' + def.desc
       : '已換回' + CLASSES[clsId].name + '原造型');
@@ -10570,7 +10570,10 @@ return ok;
   function dotState(){
     var d = ensureDots(), fresh = dotNewKeys(), gi = guildDotInfo();
     return {
-      guild:gi.joined && (gi.unfinished.length > 0 || gi.untalked.length > 0),
+      /* red dot means one thing everywhere: a reward is waiting.
+         Tasks light it only when finished-but-unclaimed; talk is
+         one-tap completable, so untalked members light it too. */
+      guild:gi.joined && (gi.claimable.length > 0 || gi.untalked.length > 0),
       gear:betterNewGear().length > 0 ||
         (!meta.cheat && enhAffordSig() > d.enhSig),
       core:!meta.cheat && coreAffordSig() > d.coreSig,
@@ -10593,22 +10596,7 @@ return ok;
     document.querySelectorAll('.menuNode[data-node]').forEach(function(b){
       setDot(b, nodeMap[b.getAttribute('data-node')]);
     });
-    document.querySelectorAll('[data-quick]').forEach(function(b){
-      var q = b.getAttribute('data-quick');
-      setDot(b, q === 'equip' ? st.gear : q === 'core' ? st.core :
-        q === 'guild' ? st.guild : false);
-    });
-    document.querySelectorAll('.sysNavBtn[data-sysnav]').forEach(function(b){
-      var k = b.getAttribute('data-sysnav');
-      setDot(b, k === 'equip' ? st.gear : k === 'core' ? st.core :
-        k === 'guild' ? st.guild : k === 'blackmarket' ? st.blackmarket : false);
-    });
     setDot($('profileEditBtn'), st.profile);
-    setDot($('coreBtn'), st.core);
-    setDot($('equipBtnOver'), st.gear);
-    setDot($('coreBtnOver'), st.core);
-    setDot($('guildBtnOver'), st.guild);
-    setDot($('bmBtnOver'), st.blackmarket);
     var gh = document.querySelector('#guildHome [data-gact="open"]');
     setDot(gh, st.guild);
     var cl = $('changelogBtn');
@@ -11529,7 +11517,7 @@ return ok;
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
       ' · 街頭 Lv.' + meta.streetLevel + '</span>' +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
-      '<button class="ghostBtn" id="profileEditBtn" type="button">✎ 檔案 · 換頭貼 / 稱號 / 成就</button>' +
+      '<button class="ghostBtn" id="profileEditBtn" type="button">✎ 檔案 · 頭貼 / 稱號</button>' +
       '</div>';
     paintSkillIcons(bar);
     var saveBtn = $('homeSaveBtn');
@@ -11673,8 +11661,6 @@ return ok;
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
-      '<h3>刀客造型（遞迴塔第 10 樓解鎖，純外觀）</h3>' +
-      '<div class="skinBar" id="skinBarProfile" aria-label="刀客造型"></div>' +
       '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
       '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
       '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
@@ -11696,7 +11682,6 @@ return ok;
       (achStats.rescueDenied || 0) + '</b>）</p>' +
       '<div class="titleList">' + achCards + '</div>';
     paintSkillIcons(panel);
-    renderSkinBars();
     $('pfNameSave').addEventListener('click', function(){
       var v = $('pfNameInput').value.trim().slice(0, 16);
       meta.profile.name = v || '無名傭兵';
@@ -11900,10 +11885,15 @@ return ok;
   function slotTileHTML(slot, inDoll){
     var g = gearById(meta.equipped[slot.id]);
     var flash = pendingSlotFlash === slot.id ? ' flash' : '';
-    /* enhance-affordable dot, equip page only (v0.2.93) */
-    var enhLvNow = slotEnhLevel(slot.id);
-    var enhDot = inDoll && !meta.cheat && enhLvNow < UPGRADE_MAX &&
-      meta.parts >= upgradeCostAt(enhLvNow) ? ' redDot' : '';
+    /* slot dot = a NEW piece stronger than worn waits in the bag for
+       this slot (same meaning as the 裝備 entrance dot), equip page
+       only. It was enhance-affordable (v0.2.93), which stayed lit
+       forever for a rich player — equipping the best piece never
+       cleared it, so it read as a stuck notification. Now 換裝 /
+       一鍵換最強 clears it the moment the stronger piece goes on. */
+    var enhDot = inDoll && typeof betterNewGear === 'function' &&
+      betterNewGear().some(function(x){ return x.slot === slot.id; })
+      ? ' redDot' : '';
     var area = g ? ' style="--rc:' + RARITIES[g.rarity].color + '"' : '';
     var openAttr = inDoll
       ? ' data-slot-filter="' + slot.id + '" role="button" tabindex="0" title="點此只看背包的' + slot.name + '"'
@@ -12264,47 +12254,6 @@ return ok;
     drawDollCanvases();
     if (typeof drawPortraits === 'function') drawPortraits();
     if (typeof renderWeaponPick === 'function') renderWeaponPick();
-    renderSkinBars();
-  }
-  /* 刀客造型切換列: same bar on class select / profile (not equip).
-     Locked state shows the condition + tower progress; unlocked
-     toggles 原造型 <-> 月球武士. Pure cosmetic, no stats. */
-  function skinPickHTML(clsId, def, pf){
-    var wornId = wornSkinId(clsId);
-    var id = def ? def.id : 'default';
-    var on = def ? wornId === id : !wornId;
-    var locked = def ? !skinUnlocked(def) : false;
-    var cond;
-    if (!def) cond = on ? '目前穿著中' : '點選換回原造型';
-    else if (locked){
-      var pr = def.prog ? def.prog() : [0, 1];
-      cond = '解鎖條件：' + def.cond + '（目前 ' +
-        Math.min(pr[0], pr[1]) + ' / ' + pr[1] + '）';
-    } else cond = on ? '目前穿著中' : '已解鎖 · 點選換上';
-    return '<button type="button" class="skinPick' + (on ? ' on' : '') +
-      (locked ? ' locked' : '') +
-      (def && !locked && dotNewKeys().skin.indexOf('skin:' + def.id) >= 0
-        ? ' redDot' : '') +
-      '" data-skin-cls="' + clsId +
-      '" data-skin-pick="' + id + '"' + (locked ? ' disabled' : '') +
-      ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
-      '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
-      '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
-      '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
-      '" width="104" height="104" aria-hidden="true"></canvas>' +
-      '<span><span class="skName">' + (locked ? '🔒 ' : '') +
-      (def ? def.name : '原造型') + '</span>' +
-      '<span class="skCond">' + cond + '</span></span></button>';
-  }
-  function skinBarHTML(){
-    var pf = ensureProfile();
-    var picks = [skinPickHTML('samurai', null, pf)].concat(
-      skinsForClass('samurai').map(function(def){
-        return skinPickHTML('samurai', def, pf);
-      })).join('');
-    return '<div class="skHead"><span class="skTitle">刀客造型 · <b>SKIN</b></span>' +
-      '<span class="skDesc">主選單「造型」頁可看全部造型。同一個刀客，只換衣服——純外觀、無數值。</span></div>' +
-      '<div class="skRow">' + picks + '</div>';
   }
   function bindSkinPicks(el){
     el.querySelectorAll('[data-skin-pick]').forEach(function(b){
@@ -12315,14 +12264,6 @@ return ok;
         if ((wornSkinId(clsId) || 'default') === pickId) return;
         setSkin(clsId, pickId);
       });
-    });
-  }
-  function renderSkinBars(){
-    ['skinBarClass', 'skinBarProfile'].forEach(function(id){
-      var el = $(id); if (!el) return;
-      el.innerHTML = skinBarHTML();
-      paintSkillIcons(el);
-      bindSkinPicks(el);
     });
   }
   /* ===== 造型頁: wardrobe — every skin in SKINS, grouped by class.
@@ -12731,8 +12672,14 @@ return ok;
       });
       if (best && meta.equipped[slot.id] !== best.id &&
           baseGearScore(best) > baseGearScore(gearById(meta.equipped[slot.id]))){
+        var swappedOut = gearById(meta.equipped[slot.id]);
+        if (swappedOut) swappedOut.isNew = false; /* worn = seen */
         meta.equipped[slot.id] = best.id; changed++;
       }
+      /* whatever ends up worn is seen: clear isNew so the gear red
+         dot (betterNewGear) dies the moment 一鍵換裝 finishes */
+      var wornNow = gearById(meta.equipped[slot.id]);
+      if (wornNow) wornNow.isNew = false;
     });
     return changed;
   }
@@ -13030,7 +12977,14 @@ return ok;
     renderInvDetail();
     renderCodex();
     paintGearIcons($('equipOverlay'));
-    if (typeof refreshDots === 'function') refreshDots();
+    /* while the equip page is open the player is looking at it, so
+       re-mark enhance-affordability as seen on every render: in-page
+       actions that raise the signature (upgrade levels up, dismantle
+       P幣 in) must not relight the 裝備 entrance dot behind them —
+       換裝當下紅點就消失，不等離開頁面 */
+    if ($('equipOverlay').classList.contains('open') &&
+        typeof dotMarkAfford === 'function') dotMarkAfford('enh');
+    else if (typeof refreshDots === 'function') refreshDots();
   }
   /* ---------- guild UI: badges, avatars, page rendering, actions ---------- */
   /* gang badge canvases paint the same emblem files as the gang
@@ -13201,15 +13155,19 @@ return ok;
         '</div><div><button type="button" class="gearBtn danger" data-gact="leave">' +
         (guildLeaveArmed ? '確定退出？再按一次' : '退出幫派') + '</button>' +
         '<div class="guildNote">退出後 30 秒冷卻<br>等級與好感保留</div></div></div>';
-      /* one-tap: finish every remaining daily task / talk to everyone
-         left. Rewards land directly, nothing stays pending (v0.2.93). */
+      /* one-tap, corrected (v0.2.95): claim-all only collects tasks
+         already finished — it never completes one for you. Talk is
+         not a task: one tap chats with everyone left and the
+         affinity lands directly. */
       var gi = guildDotInfo();
       html += '<div class="guildOneTap">' +
-        '<button type="button" class="gearBtn' + (gi.unfinished.length ? ' redDot' : '') +
-        '" data-gact="claimAll"' + (gi.unfinished.length ? '' : ' disabled') + '>' +
-        (gi.unfinished.length
-          ? '一鍵完成任務 · 還剩 ' + gi.unfinished.length + ' 個'
-          : '一鍵完成任務 · 今日全完成') + '</button>' +
+        '<button type="button" class="gearBtn' + (gi.claimable.length ? ' redDot' : '') +
+        '" data-gact="claimAll"' + (gi.claimable.length ? '' : ' disabled') + '>' +
+        (gi.claimable.length
+          ? '一鍵領獎 · 可領 ' + gi.claimable.length + ' 個'
+          : (gi.unfinished.length
+            ? '一鍵領獎 · 還沒完成任務'
+            : '一鍵領獎 · 今日全領完')) + '</button>' +
         '<button type="button" class="gearBtn' + (gi.untalked.length ? ' redDot' : '') +
         '" data-gact="talkAll"' + (gi.untalked.length ? '' : ' disabled') + '>' +
         (gi.untalked.length
@@ -13218,14 +13176,14 @@ return ok;
       /* daily tasks */
       html += '<div class="equipSection"><h3>每日任務 · ' + g.daily.date +
         '（凌晨 4:20 重置，結算自動累積）' +
-        (gi.unfinished.length ? '<span class="dotMark" aria-hidden="true"></span>' : '') +
+        (gi.claimable.length ? '<span class="dotMark" aria-hidden="true"></span>' : '') +
         '</h3><div class="taskList">' +
         GUILD_TASKS.map(function(t){
           var prog = Math.floor(g.daily.prog[t.id] || 0), done = prog >= t.target, claimed = !!g.daily.claimed[t.id];
           var reward = '代幣 +' + t.reward.tokens +
             (t.reward.parts ? ' · P幣 +' + t.reward.parts : '') +
             (t.reward.gear ? ' · ' + RARITIES[t.reward.gear].name + '裝備 ×1' : '');
-          return '<div class="taskRow' + (claimed ? ' claimed' : (done ? ' done redDot' : ' redDot')) + '">' +
+          return '<div class="taskRow' + (claimed ? ' claimed' : (done ? ' done redDot' : '')) + '">' +
             '<canvas class="tIcon" data-icon="' + t.icon + '" width="44" height="44" aria-hidden="true"></canvas>' +
             '<div class="tMain"><div class="tName">' + t.name + (claimed ? ' · 已領取' : (done ? ' · 可領獎' : '')) + '</div>' +
             '<div class="tDesc">' + t.desc + ' ' + t.target + t.unit + '</div>' +
@@ -13344,18 +13302,22 @@ return ok;
         renderGuild('任務「' + task.name + '」完成：' + got + '。目前代幣 ' + g.tokens + '。');
         return;
       }
-      var ready = guildDotInfo().unfinished;
-      if (!ready.length) return;
+      var ready = guildDotInfo().claimable;
+      if (!ready.length){
+        renderGuild('還沒有完成、可以領的任務 — 未完成的任務不會被一鍵完成，打完再來領。');
+        return;
+      }
       var lines = ready.map(function(t){
-        g.daily.prog[t.id] = Math.max(g.daily.prog[t.id] || 0, t.target);
         return '「' + t.name + '」' + claimOne(t);
       });
       saveMeta(); sfx('levelup'); updateStreetUI();
-      renderGuild('一鍵完成任務 ' + ready.length + ' 個：' + lines.join('；') +
-        '。獎勵已直接入帳，目前代幣 ' + g.tokens + '。');
+      renderGuild('一鍵領獎 ' + ready.length + ' 個：' + lines.join('；') +
+        '。目前代幣 ' + g.tokens + '。');
       return;
     }
     if (act === 'talkAll'){
+      /* talk is not a task: one tap completes today's chats and
+         the affinity (plus any milestone) lands directly */
       if (!g.id) return;
       var left = guildDotInfo().untalked;
       if (!left.length) return;
@@ -13559,7 +13521,10 @@ return ok;
     var wasEquipped = meta.equipped[g.slot] === g.id;
     var swapCmp = (act === 'equip' && !wasEquipped) ? compareGear(g) : null;
     if (act === 'equip'){
+      var prevWorn = gearById(meta.equipped[g.slot]);
+      if (prevWorn && prevWorn.id !== g.id) prevWorn.isNew = false;
       meta.equipped[g.slot] = g.id;
+      g.isNew = false; /* equipped = seen: gear red dot clears now */
       msg = '已裝備「' + g.name + '」（' + equipSlotName(g.slot) + '）。';
     } else if (act === 'unequip'){
       if (wasEquipped) meta.equipped[g.slot] = null;
@@ -13811,10 +13776,18 @@ return ok;
     return mix[0][0];
   }
 
-  function newGame(classId){
+  function newGame(classId, tutorial){
     var cls = CLASSES[classId], gear = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(classId), tb = titleBonuses();
-    var stage = runStage(selectedStage);
-    var boost = ensureGuild().pendingBoost;
+    /* v0.2.95 新手關卡: a controlled run on the stage-1 street. The
+       director (tutDirector) owns every spawn and trigger; nothing
+       here may consume a guild boost or settle into progress. */
+    var stage = tutorial
+      ? Object.assign({}, STAGES[0], { name:'新手關卡', no:'TUTORIAL',
+          time:90, diff:1, dmgMult:1, bossMult:1, loot:0, shards:0,
+          clearParts:0, starKills:0, diffId:'normal', diffName:'',
+          spawnMult:1, eliteMult:1, spdMult:1, legChance:0 })
+      : runStage(selectedStage);
+    var boost = tutorial ? null : ensureGuild().pendingBoost;
     if (boost){ meta.guild.pendingBoost = null; saveMeta(); } /* one-run shop boost, consumed now */
     var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + (boost === 'hp' ? 40 : 0);
     var gearFx = wornFx();
@@ -13868,20 +13841,26 @@ return ok;
        a denser, harder street, but the wall is half as tall and
        fades faster (gear score 200 or ~11 runs) — pressure stays,
        the inverted-difficulty cliff goes. */
-    var freshF = clamp(1 - totalGearScore()/200 - (meta.runs||0)*0.09, 0, 1);
+    var freshF = tutorial ? 0
+      : clamp(1 - totalGearScore()/200 - (meta.runs||0)*0.09, 0, 1);
     G = {
       state:'playing', t:0, kills:0, streak:0, streakAt:0, bestStreak:0,
       player:p, skills:{}, fresh:freshF, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[], rescue:null, noInsurance:false,
       timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
-      spawnAt:2.2, eliteAt:(freshF > 0.55 ? 86 : 92), bossAt:(stage.time || 300), boss:null, bossCount:0, bossKills:0,
+      spawnAt:tutorial ? Infinity : 2.2,
+      eliteAt:tutorial ? Infinity : (freshF > 0.55 ? 86 : 92),
+      bossAt:tutorial ? Infinity : (stage.time || 300),
+      boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
-      waveIdx:-1, ringAt:118, bossWarned:false, demoAt:(meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
+      waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
+      demoAt:tutorial ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
       runParts:0, runLoot:[], settled:false, levelQueue:0, codeFx:[],
-      skillRerolls: coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
+      skillRerolls: tutorial ? 0
+        : coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
       arm: (function(){
         var ag = gearById(meta.equipped.arms), at = armTypeOf(ag);
         if (!at) return null;
@@ -13894,7 +13873,13 @@ return ok;
       })(),
       berserkCount:0, neuralSlowCount:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null,
       gearFx: gearFx, deepAt: 180,
-      cat:null, catCheckAt:75, catTouches:0, hearts:[], catPrints:[]
+      cat:null, catCheckAt:tutorial ? Infinity : 75, catTouches:0, hearts:[], catPrints:[],
+      /* director state; psychCap/chargeCap keep every system from
+         firing before its lesson (see addPsych/addNeuralSlowCharge) */
+      tutorial: tutorial ? { phase:'move', t:0, phaseT:0, spawnAt:0.4,
+        moved:0, lastX:0, lastY:0, psychCap:35, allowLevel:false,
+        slowUsed:false, berserkSeen:false, weakSeen:false,
+        elite:null, eliteAddAt:0, done:false } : null
     };
     if (p.diceRoll) setTimeout(function(){
       showToast('黑市骰子：本局' +
@@ -13903,7 +13888,10 @@ return ok;
     /* basic attack is separate from upgrade skills: no starting skill
        granted (v0.2.42: street Lv.4 random starting skill replaced by
        +1 skill reroll per run, see skillRerolls above) */
-    for (var si=0;si<4;si++) spawnEnemy('punk', false, { angle:si/4*Math.PI*2 + 0.6 }); /* gentle opening ring */
+    for (var si=0;si<4;si++){
+      var opening = spawnEnemy('punk', false, { angle:si/4*Math.PI*2 + 0.6 }); /* gentle opening ring */
+      if (tutorial) tutWeaken(opening, 0.85, 0.3);
+    }
     for (var i=0;i<36;i++) G.rain.push({ x:rand(0,2000), y:rand(0,1200), s:rand(520,860), l:rand(12,26) });
     buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
     return G;
@@ -14570,11 +14558,13 @@ return ok;
     var was = p.neuralSlowCharge >= need;
     var eff = (p.neuralSlow > 0 ? 0 : 1) * (p.gearNeuralSlowGain || 1); /* v0.2.57: no charging during slow-time */
     p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * eff, 0, need);
+    if (G.tutorial && (G.tutorial.phase === 'move' || G.tutorial.phase === 'skill'))
+      p.neuralSlowCharge = Math.min(p.neuralSlowCharge, Math.max(0, need - 1));
     if (!was && p.neuralSlowCharge >= need && p.neuralSlow <= 0 && !p.neuralSlowReadyNotified){
       p.neuralSlowReadyNotified = true;
       if (!neuralSlowAuto){ /* auto mode fires next frame; no manual prompt */
         sfx('neuralSlowReady'); pulseNeuralSlowBtn();
-        if (tutActive() && !tutSeen('neuralSlow')){
+        if (!G.tutorial && tutActive() && !tutSeen('neuralSlow')){
 tutMark('neuralSlow');
 showHintToast('神經緩時充滿了 — 靠擊殺充能的小招：' +
 (matchMedia('(pointer:coarse)').matches ? '點右下霓虹圓環' : '按空白鍵') +
@@ -14593,9 +14583,10 @@ showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? 
     var gain = amount * p.psychMult * (1 + skillLv('overclock') * 0.08);
     if (p.weak > 0) gain *= 0.5;
     p.psych = clamp(p.psych + gain, 0, 100);
+    if (G.tutorial) p.psych = Math.min(p.psych, G.tutorial.psychCap);
     if (p.psych >= 75 && !p.psychWarned && G.state === 'playing'){
       p.psychWarned = true;
-      if (tutActive() && !tutSeen('psych')){
+      if (!G.tutorial && tutActive() && !tutSeen('psych')){
 tutMark('psych');
 showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。', 5400);
 } else showToast('暴走即將就緒 — 精神病值接近滿格');
@@ -14613,12 +14604,13 @@ showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿
     p.weak = 0;
     p.psychWarned = false;
     p.basicCd = Math.min(p.basicCd, 0.04); /* transformed basic fires at once */
-    if (tutActive() && !tutSeen('berserk'))
+    if (!G.tutorial && tutActive() && !tutSeen('berserk'))
 setTimeout(function(){
 if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。', 4600);
 }, 2300);
-showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、' + (skillLv('inhibitor') > 0 ? '抑制裝置壓制中，回血剩三分之一' : '回血反轉扣血') + '，鎮靜特勤組出動追殺');
+if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
+    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、' + (skillLv('inhibitor') > 0 ? '抑制裝置壓制中，回血剩三分之一' : '回血反轉扣血') + '，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       p.neuralSlow = neuralSlowTime();
@@ -14639,7 +14631,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     burst(p.x, p.y - 18, '#ff1744', 20, 340, 0.6, 5);
     burst(p.x, p.y - 18, '#fcee0a', 14, 260, 0.5, 4);
     dmgText(p.x, p.y - 72, '暴走變身', true, '#ff1744');
-    spawnBerserkHunt();
+    if (!G.tutorial) spawnBerserkHunt(); /* tutorial: drain + heartbeat teach the danger, no taskforce pile-on */
     updateHud(true);
   }
   /* Going berserk lights you up: the sedative taskforce deploys a
@@ -14753,7 +14745,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     p.psychWarned = false;
     $('berserkFx').classList.remove('on');
     if (p.neuralSlow <= 0) $('neuralSlowFx').classList.remove('on');
-    showToast('暴走結束 — 虛弱 ' + p.weak.toFixed(1) + ' 秒：防禦 -10%、閃避縮短、移速與傷害下降');
+    showToast(G.tutorial ? '暴走結束 — 虛弱了，拉開距離'
+      : '暴走結束 — 虛弱 ' + p.weak.toFixed(1) + ' 秒：防禦 -10%、閃避縮短、移速與傷害下降');
     sfx('berserkEnd');
     ringFx(p.x, p.y, 104, '#8a94a2', 5);
     burst(p.x, p.y - 16, '#8a94a2', 10, 170, 0.45, 4);
@@ -15282,6 +15275,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     return [vx, vy];
   }
   function updateSpawning(dt){
+    if (G.tutorial) return; /* 新手關卡: tutDirector spawns everything */
     var t = G.t;
     /* faction wave transitions */
     var wi = 0, wt = waveClock(t);
@@ -16078,7 +16072,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
        heal spray is genuinely scarce, specials are events */
     var heartLv = skillLv('heart');
     var healChance = 0.009 + heartLv*0.0035 + (heartLv>=5?0.016:0);
-    if (e.elite || e.type==='boss' || e.type==='sedative'){
+    if (G.tutorial){
+      /* teaching street drops nothing bankable — no gear, no P幣,
+         no farming the 90 seconds; XP chips above still teach pickups */
+    } else if (e.elite || e.type==='boss' || e.type==='sedative'){
       var mtFull = e.type==='sedative' && e.fullUnit; /* post-10:00 berserk unit only */
       if (e.type==='boss' || mtFull || Math.random()<0.45)
         G.pickups.push({ kind:'heal', x:e.x-38, y:e.y+6, t:0, vx:-70, vy:-60 });
@@ -16836,6 +16833,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         return false;
       });
     }
+    if (G.tutorial && p.hp < p.maxHp * 0.10)
+      p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
     if (p.hp <= 0){
       if (hasFx('set5_netrunner') && p.rewriteLeft > 0){
         p.rewriteLeft--;
@@ -19073,11 +19072,18 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     G.shake = Math.max(0, G.shake - dt*27);
     G.flash = Math.max(0, G.flash - dt*2.4);
     G.camX = p.x - W/2; G.camY = p.y - H/2;
+    if (G.tutorial && G.state === 'playing') tutDirector(dt);
     updateHud();
   }
 
   function gainXp(v){
     var p = G.player;
+    if (G.tutorial && !G.tutorial.allowLevel){
+      /* chips still fly in and the bar fills, but the picker only
+         opens at the 選技能 lesson — never mid-berserk */
+      p.xp = Math.min(p.xp + v * p.xpMult, Math.max(0, p.xpNext - 0.01));
+      return;
+    }
     var xl = skillLv('xplearn');
     p.xp += v * p.xpMult * (1 + xl*0.12 + (xl>=5?0.2:0));
     while (p.xp >= p.xpNext){
@@ -19206,7 +19212,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
     var bossWrap = hudEl('bossWrap');
-    if (G.boss && !G.boss.dead){
+    if (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead){
+      hudClass(bossWrap, 'show', true);
+      hudBar('bossFill', G.tutorial.elite.hp / G.tutorial.elite.maxHp);
+      hudText('bossName', '小混混菁英');
+      hudText('bossSub', '打倒它，就完成教學');
+      hudClass(hudEl('bossNeuralSlowFx'), 'on', false);
+    } else if (G.boss && !G.boss.dead){
       hudClass(bossWrap, 'show', true);
       hudBar('bossFill', G.boss.hp/G.boss.maxHp);
       hudText('bossName', G.stage.bossName + (G.bossFinal ? ' · 終點 Boss' : ''));
@@ -19413,8 +19425,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     burst(G.player.x, G.player.y-20, '#ff2e88', 14, 280, 0.6, 4);
     burst(G.player.x, G.player.y-20, '#00e5ee', 14, 280, 0.6, 4);
     dmgText(G.player.x, G.player.y - 92, 'LEVEL UP!', true, '#fcee0a');
-    $('levelTitle').textContent = '等級 ' + G.player.level;
-    $('levelSub').textContent = ((tutActive() && !tutSeen('levelup'))
+    $('levelTitle').textContent = G.tutorial ? '選一個技能' : '等級 ' + G.player.level;
+    $('levelOverlay').classList.toggle('tutLevel', !!G.tutorial);
+    $('levelSub').textContent = G.tutorial
+      ? '點 ★推薦 那張就好'
+      : ((tutActive() && !tutSeen('levelup'))
 ? (tutMark('levelup'), '升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。')
 : '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
@@ -19461,6 +19476,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (cand.length && picks.length >= pickN)
         picks[picks.length - 1] = cand[Math.floor(rand(0, cand.length))];
     });
+    /* 新手關卡: the recommended card must actually be on the table —
+       a class-favoured active skill, ringed with a ★推薦 badge */
+    var tutRecId = null;
+    if (G.tutorial){
+      var favActive = pool.filter(function(x){
+        return x.kind === 'active' && cls.favored.indexOf(x.id) >= 0; });
+      if (favActive.length && !picks.some(function(x){
+            return favActive.indexOf(x) >= 0; }))
+        picks[picks.length - 1] = favActive[0];
+      var rec = picks.filter(function(x){
+        return x.kind === 'active' && cls.favored.indexOf(x.id) >= 0; })[0]
+        || picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0]
+        || picks.filter(function(x){ return x.kind === 'active'; })[0]
+        || picks[0];
+      tutRecId = rec ? rec.id : null;
+    }
     if (!picks.length){
       /* everything maxed: heal + parts instead of a dead choice */
       var fullApplied = applyPlayerHeal(G.player.maxHp - G.player.hp, true, true);
@@ -19513,7 +19544,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
       return '<button type="button" class="card kind-' + s.kind + ' ' + tier +
         (s.magenta?' magenta':'') + (willEvo?' evo':'') +
+        (s.id === tutRecId ? ' tutRec' : '') +
         '" data-skill="' + s.id + '">' +
+        (s.id === tutRecId ? '<span class="tutRecBadge">★ 推薦 · 點這張</span>' : '') +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
         '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
         '<span class="tierTag">' + tierName + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
@@ -19551,6 +19584,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
   }
   function rerollSkills(){
+    if (G && G.tutorial) return; /* one choice, no reroll confusion */
     if (!G || G.state !== 'levelup' || !(G.skillRerolls > 0)) return;
     if (!renderLevelCards()) return; /* pool empty: no charge spent */
     G.skillRerolls--;
@@ -19640,6 +19674,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     $('levelOverlay').classList.remove('open');
     if (G.levelQueue > 0){ openLevelUp(); }
     else { G.state = 'playing'; resumeJoy(); }
+    if (G.tutorial && G.tutorial.phase === 'skill' && G.state === 'playing')
+      tutAdvance('slow');
     /* dock rebuild + HUD after the tap has painted, so choosing a card
        never waits on DOM work before combat resumes */
     deferAfterPaint(function(){ if (G){ renderSkillsRow(); updateHud(true); } });
@@ -19669,6 +19705,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       (1 + coreEff('coinCore')*5/100));
   }
   function settle(){
+    if (G.tutorial){
+      /* teaching run: no P幣, no shards, no runs, no stats, no guild */
+      G.settled = true;
+      return { streetXp:0, parts:0, shards:0, loot:[], leveled:false,
+        newLv:meta.streetLevel, oldLv:meta.streetLevel, guild:null,
+        cleared:false, stars:0, stage:G.stage, firstClear:null,
+        unlockedDiff:null, towerClear:null, dragonJustEarned:false };
+    }
     if (G.settled) return null;
     G.settled = true;
     var minutes = G.t/60, stage = G.stage || STAGES[0];
@@ -19963,7 +20007,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTQiLCAidmVyc2lvbiI6ICIwLjIuOTQifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTUiLCAidmVyc2lvbiI6ICIwLjIuOTUifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19976,7 +20020,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
        settling (no run / already over / first seconds), caller may
        reload straight away */
     settleForUpdate: function(){
-      if (!G || G.state === 'over') return false;
+      if (!G || G.state === 'over' || G.tutorial) return false;
       showOverlay(null);
       if (G.cleared) { endRun(true); return true; }
       if (G.t <= 5) return false;
@@ -24122,7 +24166,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* leaving the black market mid-spin (any path) voids + refunds */
     if (id !== 'blackMarketOverlay') slotVoidRefund();
     if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
-    ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay'].forEach(function(x){
+    ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay','tutDoneOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
     });
     if (typeof refreshDots === 'function') refreshDots();
@@ -24152,8 +24196,20 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if ($('guildOverlay').classList.contains('open')) renderGuild('');
     });
   }
+  var tutRunPending = false;
+  function startTutorialRun(keepClass){
+    /* first run ever: the forgiving class, no questions asked */
+    if (!keepClass && (meta.runs || 0) === 0 && selectedClass !== 'merc'){
+      selectedClass = 'merc'; meta.selectedClass = 'merc';
+      saveMeta(); syncClassSelection(true);
+    }
+    tutRunPending = true;
+    startRun();
+  }
   function startRun(){
-    if (!stageUnlocked(selectedStage)){
+    var isTutorial = tutRunPending;
+    tutRunPending = false;
+    if (!isTutorial && !stageUnlocked(selectedStage)){
       showToast(selectedStage === 'tower'
         ? '遞迴塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 — 目前 Lv.' + meta.streetLevel +
           '，先把街頭等級打上去'
@@ -24169,7 +24225,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     syncSpeedBtn(); syncNeuralSlowModeBtns();
     if (tutActive() && tutState().replay && !tutSeen('replayRun'))
       tutMark('replayRun'); /* replayed run started: advance the card */
-    newGame(selectedClass);
+    newGame(selectedClass, isTutorial);
     showOverlay(null);
     $('hud').classList.remove('hidden');
     $('classChip').textContent=CLASSES[selectedClass].name+' · '+chosenStyle().name;
@@ -24179,7 +24235,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
     var gg = ensureGuild();
     triggerGlitch(false);
-    showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
+    if (isTutorial){
+      $('tutDoneOverlay').classList.remove('open');
+      $('hint').style.display = 'none'; /* the guide is the only instruction */
+      tutGuideShow('move');
+    } else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
       (G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
@@ -24187,7 +24247,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
-if (tutActive() && !tutSeen('move'))
+if (!isTutorial && tutActive() && !tutSeen('move'))
 setTimeout(function(){
 if (G && G.state === 'playing')
 tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
@@ -24196,6 +24256,7 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
   function pauseGame(){
     if (!G || G.state!=='playing') return;
     G.state='paused'; stopNeuralSlowHum(); suspendJoy();
+    if (G.tutorial){ $('tutGuide').hidden = true; $('tutArrow').hidden = true; }
     var p = G.player;
     $('pauseSummary').innerHTML =
       '<span>' + p.cls.name + '</span><span>' + G.stage.name +
@@ -24211,6 +24272,7 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
   function resumeGame(){
     if (!G || G.state!=='paused') return;
     G.state='playing'; showOverlay(null); resumeJoy();
+    if (G.tutorial) tutGuideCache = ''; /* director repaints the guide */
   }
   /* ===== pick confirm modal =====
      Character / avatar / frame / background / stage picks ask first;
@@ -24250,6 +24312,7 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
   });
   function backToStart(){
     stopNeuralSlowHum();
+    if (G && G.tutorial){ tutExitToHome(); return; }
     if (G && (G.state==='playing'||G.state==='paused') && G.t>5){
       /* mid-run exit: show the settlement screen, never settle silently */
       showOverlay(null);
@@ -24721,7 +24784,6 @@ skipped:false, seen:{} };
         renderStageGrid();
       });
   });
-  $('coreBtn').addEventListener('click',function(){ ensureAudio(); openCore('startOverlay'); });
   function setUnlockPanel(open){
     var panel = $('unlockPanel'), btn = $('unlockBtn');
     if (!panel || !btn) return;
@@ -24743,7 +24805,6 @@ skipped:false, seen:{} };
     $('unlockBtn').focus();
   });
   $('rerollBtn').addEventListener('click',function(){ ensureAudio(); rerollSkills(); });
-  $('coreBtnOver').addEventListener('click',function(){ ensureAudio(); openCore('overOverlay'); });
   $('coreCloseBtn').addEventListener('click',function(){
     showOverlay(coreReturnTo);
     deferAfterPaint(updateStreetUI);
@@ -24810,14 +24871,12 @@ skipped:false, seen:{} };
     }
     startRun();
   });
-  $('equipBtnOver').addEventListener('click',function(){ invFilter='all'; openEquip('overOverlay'); });
   $('equipCloseBtn').addEventListener('click',function(){
     bulkArm = null;
     closeInvDetail();
     showOverlay(equipReturnTo);
     deferAfterPaint(updateStreetUI);
   });
-  $('guildBtnOver').addEventListener('click',function(){ ensureAudio(); openGuild('overOverlay'); });
   $('guildCloseBtn').addEventListener('click',function(){
     showOverlay(guildReturnTo);
     deferAfterPaint(updateStreetUI);
@@ -25003,7 +25062,9 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
     b.addEventListener('click',function(){ ensureAudio(); setOverheadHp(!overheadHp); });
   });
   $('resumeBtn').addEventListener('click',resumeGame);
-  $('restartBtn1').addEventListener('click',function(){ if (G&&G.t>5) settle(); startRun(); });
+  $('restartBtn1').addEventListener('click',function(){
+    if (G && G.tutorial){ startTutorialRun(); return; }
+    if (G&&G.t>5) settle(); startRun(); });
   $('restartBtn2').addEventListener('click',startRun);
   $('changeClassBtn1').addEventListener('click',backToStart);
   $('changeClassBtn2').addEventListener('click',backToStart);
@@ -25112,16 +25173,6 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
     ensureAudio(); sfx('mark', b.classList.contains('bigBtn')?0.82:1.12);
     if(navigator.vibrate&&ev.pointerType==='touch') navigator.vibrate(6);
   },{passive:true});
-  document.querySelectorAll('[data-quick]').forEach(function(b){
-    b.addEventListener('click',function(){
-      var q=b.getAttribute('data-quick');
-      if(q==='equip'){ ensureAudio(); invFilter='all'; openEquip('startOverlay'); }
-      else if(q==='core') $('coreBtn').click();
-      else if(q==='guild'){ ensureAudio(); openGuild('startOverlay'); }
-      else { var el=$('classHead'); if(el) el.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'start'}); }
-    });
-  });
-
   /* ================= i18n: 繁體中文 / English =================
      Dictionary-driven translation layer: DOM text nodes + attributes and
      canvas fillText/strokeText/measureText all pass through trText, so
@@ -25178,6 +25229,41 @@ Object.assign(I18N, {"加入 LINE 群組 · 點此領 50 P幣":"Join LINE Group 
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
+Object.assign(I18N, {
+"新手關卡":"Tutorial","90 秒 · 跟著圖示走":"90 seconds · follow the icons",
+"按住拖曳":"Press and Drag","WASD 移動":"Move with WASD",
+"攻擊會自己打":"Attacks fire on their own","繼續走":"Keep Moving",
+"選一個技能":"Pick a Skill","點 ★推薦 那張就好":"Tap the ★ Recommended card",
+"★ 推薦 · 點這張":"★ Recommended · Tap This",
+"點閃電！":"Tap the Bolt!","按空白鍵":"Press Space",
+"敵人會變慢":"Enemies slow down","就是現在！":"Now!","衝過去打":"Charge in",
+"紅條快滿了":"Red Bar Almost Full","要暴走了！":"Going Berserk!",
+"準備暴走":"Get ready","暴走！衝！":"Berserk! Charge!",
+"血在掉，看血條":"HP is draining — watch it","血快沒了！":"HP almost gone!",
+"暴走！":"Berserk!","衝進敵群 — 但血在掉":"Charge in — but your HP drains",
+"虛弱了":"Weakened","拉開距離":"Back away",
+"暴走結束 — 虛弱了，拉開距離":"Berserk over — weakened, back away",
+"打倒大混混！":"Beat the Big Punk!","就是他，別停":"That's him — keep hitting",
+"小混混菁英":"Punk Elite","打倒他，就完成教學":"Beat him to finish",
+"打倒它，就完成教學":"Beat it to finish the tutorial",
+"學會了！":"You Got It!","先跳過":"Skipped",
+"接下來，選一個":"Next, pick one",
+"想學再回來 · 接下來，選一個":"Come back anytime · Next, pick one",
+"打正式關卡，拿裝備和 P幣":"Play real stages, earn gear and P-Coin",
+"穿上裝備，變得更強":"Equip gear, get stronger",
+"加入一個，拿專屬加成":"Join one for its bonus",
+"第一次玩？":"First Time?","90 秒，邊打邊學。跟著圖示走就好。":"90 seconds, learn by playing. Just follow the icons.",
+"▶ 開始新手關卡":"▶ Start Tutorial","跳過":"Skip","跳過 ✕":"Skip ✕",
+"接下來，選一個":"Next, Pick One","▶ 選關出戰":"▶ Pick a Stage",
+"◎ 新手關卡":"◎ Tutorial","90 秒學會怎麼玩":"Learn in 90 seconds",
+"▶ 玩新手關卡（90 秒）":"▶ Play Tutorial (90s)",
+"教學已跳過 — 設定頁可隨時玩新手關卡":"Tutorial skipped — play it anytime in Settings",
+"移動":"Move","選技能":"Skill","緩時":"Slow-Time","暴走":"Berserk","菁英":"Elite",
+"一鍵領獎 · 可領":"Claim All · Ready","一鍵領獎 · 還沒完成任務":"Claim All · None Finished",
+"一鍵領獎 · 今日全領完":"Claim All · All Claimed",
+"去對話 · 還沒聊":"Go Talk · Not Yet","去對話 · 今日都聊過了":"Go Talk · Done for Today",
+"還沒有完成、可以領的任務 — 未完成的任務不會被一鍵完成，打完再來領。":"No finished quests to claim yet — unfinished quests are never completed for you.",
+"還沒聊的人在這裡 — 點「對話」跟":"Here they are — tap Talk to chat with "});
 Object.assign(I18N, {
 "第一次來臺北城？":"First time in Taipei City?",
 "雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。":"Rainy Taipei City, gangs coming in waves. Survive, and clear the whole street.",
@@ -25683,9 +25769,9 @@ Object.assign(I18N, {
       return el;
     }
     move('.deployPanel','game'); move('.subtitle','game');
-    move('.hazard','game'); move('.flowSteps','game');
+    move('.hazard','game');
     move('#classHead','char');
-    move('#classGrid','char'); move('#skinBarClass','char');
+    move('#classGrid','char');
     move('#weaponPick','char'); move('#charStats','char');
     move(profilePanel,'profile'); /* dedicated archive page: avatar / name / titles */
     if (profilePanel) profilePanel.hidden = false;
@@ -25706,9 +25792,6 @@ Object.assign(I18N, {
       audioBlock = audioBlock.parentElement;
     if (audioBlock) pages.settings.appendChild(audioBlock);
     move('.legend','settings');
-    var quick = panel.querySelector('.quickNav');
-    if (quick) quick.style.display = 'none';
-
     /* language row at the top of settings */
     var langRow = document.createElement('div');
     langRow.className = 'langRow';
@@ -25832,7 +25915,7 @@ Object.assign(I18N, {
     /* Switch NOW, in the same frame as the tap; the portal ripple is a
        non-blocking overlay that plays over the transition instead of
        gating it (the old 210ms wait read as input lag on phones). */
-    if (page === 'core'){ var c = $('coreBtn'); if (c) c.click(); }
+    if (page === 'core'){ ensureAudio(); openCore('startOverlay'); }
     else if (page === 'gear'){ ensureAudio(); invFilter='all'; openEquip('startOverlay'); }
     else if (page === 'guild'){ ensureAudio(); openGuild('startOverlay'); }
     else if (page === 'clinic'){ ensureAudio(); openClinic('startOverlay'); }
@@ -25842,6 +25925,312 @@ Object.assign(I18N, {
        and a clip-path repaint over it read as lag on phones */
   }
   
+/* ================= v0.2.95 新手關卡 (90-second tutorial level) =================
+   One lesson at a time, in the order a first run actually needs them:
+     移動 15s -> 選技能 10s -> 緩時 15s -> 暴走 30s -> 小混混菁英 20s
+   Every gate is "did the thing", never "read the thing": a pictogram,
+   <=8 characters, progress dots, and a bouncing arrow when a specific
+   button is the lesson. Slow readers are never rushed (phases wait),
+   fast players are never held (gates open the moment they act).
+   The run is fully isolated: no settlement, no drops, no taskforce,
+   no death screen (HP floors low with a heartbeat instead). */
+var TUT_ICONS = {
+  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3.2 3.2M12 3l3.2 3.2M12 21l-3.2-3.2M12 21l3.2-3.2M3 12l3.2-3.2M3 12l3.2 3.2M21 12l-3.2-3.2M21 12l-3.2 3.2"/></svg>',
+  skill:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 1 4 13.2h5.4L8 23l9.8-12.4h-5.6L13.5 1z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/><path d="M5 12h4l1.6-3 2.4 5L14.6 12H19"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>'
+};
+var TUT_PHASE_IDX = { move:0, skill:1, slow:2, berserk:3, elite:4 };
+function tutTouch(){ return matchMedia('(pointer:coarse)').matches; }
+function tutWeaken(e, hpK, dmgK){
+  e.hp = e.maxHp = Math.max(1, e.maxHp * hpK);
+  e.dmg *= dmgK;
+  return e;
+}
+function tutAlive(){
+  var n = 0;
+  for (var i = 0; i < G.enemies.length; i++) if (!G.enemies[i].dead) n++;
+  return n;
+}
+function tutSpawn(type, dist, hpK, dmgK, ang){
+  var p = G.player;
+  var a = ang != null ? ang : rand(0, Math.PI * 2);
+  var e = spawnEnemy(type, false, {
+    x:p.x + Math.cos(a) * dist, y:p.y + Math.sin(a) * dist * 0.82 });
+  e.speed *= 0.92;
+  return tutWeaken(e, hpK, dmgK);
+}
+/* guide DOM: cached writes only, so the i18n observer stays quiet */
+var tutGuideCache = '';
+function tutGuideSet(icon, main, sub, cls, phase, frac, arrow){
+  var key = icon + '|' + main + '|' + sub + '|' + cls + '|' + phase + '|' + !!arrow;
+  var guide = $('tutGuide');
+  if (!guide) return;
+  guide.hidden = false;
+  if (key !== tutGuideCache){
+    tutGuideCache = key;
+    $('tutGuideIcon').innerHTML = TUT_ICONS[icon] || '';
+    $('tutGuideMain').textContent = main;
+    $('tutGuideSub').textContent = sub;
+    guide.className = cls || '';
+    var idx = TUT_PHASE_IDX[phase] || 0;
+    var dots = $('tutGuideDots').children;
+    for (var i = 0; i < dots.length; i++)
+      dots[i].className = i < idx ? 'done' : (i === idx ? 'now' : '');
+    $('tutArrow').hidden = !arrow;
+  }
+  $('tutGuideBar').style.width =
+    Math.round(clamp(frac || 0, 0, 1) * 100) + '%';
+}
+function tutGuideHide(){
+  var guide = $('tutGuide');
+  if (guide) guide.hidden = true;
+  $('tutArrow').hidden = true;
+  $('tutHeartFx').classList.remove('on');
+  tutGuideCache = '';
+}
+function tutGuideShow(phase){
+  if (phase === 'move')
+    tutGuideSet('move', tutTouch() ? '按住拖曳' : 'WASD 移動',
+      '攻擊會自己打', '', 'move', 0, false);
+  else if (phase === 'slow')
+    tutGuideSet('bolt', tutTouch() ? '點閃電！' : '按空白鍵',
+      '敵人會變慢', 'slow', 'slow', 0, true);
+  else if (phase === 'berserk')
+    tutGuideSet('heart', '紅條快滿了', '準備暴走', '', 'berserk', 0, false);
+  else if (phase === 'elite')
+    tutGuideSet('target', '打倒大混混！', '就是他，別停', 'danger', 'elite', 0, false);
+}
+function tutAdvance(next){
+  if (!G || !G.tutorial || G.tutorial.done) return;
+  var T = G.tutorial, p = G.player;
+  T.phase = next; T.phaseT = 0; T.spawnAt = 0.6; T.sub = '';
+  if (next === 'skill'){
+    tutGuideHide(); /* the picker itself is the instruction */
+    T.allowLevel = true;
+    gainXp(Math.max(0.01, (p.xpNext - p.xp) / Math.max(0.01, p.xpMult)) + 0.01);
+    T.allowLevel = false;
+    if (G.state !== 'levelup') tutAdvance('slow'); /* pool empty: never stall */
+  } else if (next === 'slow'){
+    /* charge is simply full: the lesson is pressing it, not farming it */
+    p.neuralSlowCharge = neuralSlowNeed();
+    p.neuralSlowReadyNotified = true;
+    p.neuralSlowCd = 0;
+    T.slowUsed = false; T.slowEndT = 0; T.slowCount0 = G.neuralSlowCount || 0;
+    sfx('neuralSlowReady'); pulseNeuralSlowBtn();
+    for (var i = 0; i < 8; i++)
+      tutSpawn(i % 3 === 2 ? 'runner' : 'punk', rand(300, 385),
+        0.8, 0.3, i / 8 * Math.PI * 2 + rand(-0.2, 0.2));
+    tutGuideShow('slow');
+    updateHud(true);
+  } else if (next === 'berserk'){
+    T.psychCap = 100;
+    p.psych = Math.max(p.psych, 35);
+    tutGuideShow('berserk');
+  } else if (next === 'elite'){
+    T.psychCap = 80;
+    /* clear the street, patch the player up, one target only */
+    G.enemies.forEach(function(e){
+      if (!e.dead) burst(e.x, e.y - 12, '#fcee0a', 6, 220, 0.4, 4);
+    });
+    G.enemies = []; G.ebullets = [];
+    p.hp = Math.max(p.hp, p.maxHp * 0.65);
+    p.shield = Math.max(p.shield, p.maxShield);
+    var elite = spawnEnemy('punk', true, { x:p.x, y:p.y - 340 });
+    elite.hp = elite.maxHp =
+      Math.round(650 * clamp(p.dmgMult || 1, 1, 2.2));
+    elite.dmg *= 0.5; elite.speed *= 0.95; elite.r = 24;
+    elite.eliteSkillAt = rand(3.2, 4.2);
+    T.elite = elite; T.eliteAddAt = 6;
+    showBanner('小混混菁英', '打倒他，就完成教學');
+    sfx('berserk'); triggerGlitch(true); addShake(8);
+    ringFx(elite.x, elite.y, 150, '#ff1744', 8, { tier:3 });
+    dmgText(elite.x, elite.y - 70, '小混混菁英', true, '#ff1744');
+    tutGuideShow('elite');
+    updateHud(true);
+  }
+}
+function tutDirector(dt){
+  var T = G.tutorial, p = G.player;
+  if (!T || T.done) return;
+  T.t += dt; T.phaseT += dt;
+  var dx = p.x - T.lastX, dy = p.y - T.lastY;
+  T.moved += Math.sqrt(dx * dx + dy * dy);
+  T.lastX = p.x; T.lastY = p.y;
+  T.spawnAt -= dt;
+
+  if (T.phase === 'move'){
+    if (T.spawnAt <= 0 && tutAlive() < 6){
+      T.spawnAt = 2.4;
+      tutSpawn('punk', rand(330, 430), 0.85, 0.3);
+    }
+    var frac = clamp(0.6 * T.moved / 650 +
+      0.4 * Math.min(G.kills, 4) / 4, 0, 1);
+    tutGuideSet('move', tutTouch() ? '按住拖曳' : 'WASD 移動',
+      G.kills >= 4 ? '繼續走' : '攻擊會自己打', '', 'move', frac, false);
+    if ((T.moved >= 650 && G.kills >= 4) || T.phaseT >= 24)
+      tutAdvance('skill');
+  }
+  else if (T.phase === 'skill'){
+    if (T.phaseT > 1 && G.state === 'playing') tutAdvance('slow');
+  }
+  else if (T.phase === 'slow'){
+    if (!T.slowUsed){
+      p.neuralSlowCharge = neuralSlowNeed(); /* stays full until pressed */
+      if (T.spawnAt <= 0 && tutAlive() < 9){
+        T.spawnAt = 3;
+        tutSpawn('punk', rand(330, 420), 0.8, 0.3);
+      }
+      tutGuideSet('bolt', tutTouch() ? '點閃電！' : '按空白鍵',
+        '敵人會變慢', 'slow', 'slow',
+        clamp(T.phaseT / 15, 0, 0.92), true);
+      if ((G.neuralSlowCount || 0) > T.slowCount0 || p.neuralSlow > 0){
+        T.slowUsed = true;
+        tutGuideSet('bolt', '就是現在！', '衝過去打', 'slow', 'slow', 0.55, false);
+      }
+    } else if (p.neuralSlow > 0){
+      tutGuideSet('bolt', '就是現在！', '衝過去打', 'slow', 'slow',
+        clamp(0.55 + T.phaseT / 30, 0, 0.9), false);
+    } else {
+      T.slowEndT += dt;
+      if (T.slowEndT >= 1.2) tutAdvance('berserk');
+    }
+  }
+  else if (T.phase === 'berserk'){
+    if (!T.berserkSeen){
+      /* the red bar fills where the player can watch it happen */
+      p.psych = clamp(p.psych + dt * 13, 0, 100);
+      if (T.spawnAt <= 0 && tutAlive() < 8){
+        T.spawnAt = 2.2;
+        tutSpawn('punk', rand(320, 420), 0.8, 0.3);
+      }
+      tutGuideSet('heart', p.psych >= 72 ? '要暴走了！' : '紅條快滿了',
+        '準備暴走', p.psych >= 72 ? 'danger' : '', 'berserk',
+        p.psych / 100 * 0.3, false);
+      if (p.psych >= 100){
+        T.berserkSeen = true;
+        startBerserk();
+        p.berserk = 13; /* a real taste: longer than the normal 8s */
+        $('tutHeartFx').classList.add('on');
+        for (var i = 0; i < 10; i++)
+          tutSpawn('punk', rand(260, 385), 0.55, 0.25,
+            i / 10 * Math.PI * 2 + rand(-0.25, 0.25));
+        tutGuideSet('heart', '暴走！衝！', '血在掉，看血條',
+          'danger', 'berserk', 0.3, false);
+      }
+    } else if (p.berserk > 0){
+      /* fast, visible drain on top of the normal burn — the danger
+         is the lesson, the HP floor is the safety net */
+      p.hp -= p.maxHp * 0.011 * dt;
+      if (p.hp < p.maxHp * 0.15) p.hp = p.maxHp * 0.15;
+      var hpFrac = clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
+      $('tutHeartFx').style.animationDuration =
+        (0.5 + hpFrac * 0.55).toFixed(2) + 's'; /* heartbeat races as HP falls */
+      if (T.spawnAt <= 0 && tutAlive() < 14){
+        T.spawnAt = 1.15;
+        tutSpawn('punk', rand(300, 410), 0.5, 0.22);
+        tutSpawn('punk', rand(300, 410), 0.5, 0.22);
+      }
+      tutGuideSet('heart', '暴走！衝！',
+        hpFrac < 0.35 ? '血快沒了！' : '血在掉，看血條',
+        'danger', 'berserk',
+        0.3 + clamp(1 - p.berserk / 13, 0, 1) * 0.5, false);
+    } else if (!T.weakSeen){
+      T.weakSeen = true;
+      $('tutHeartFx').classList.remove('on');
+      tutGuideSet('heart', '虛弱了', '拉開距離', '', 'berserk', 0.85, false);
+    } else if (p.weak <= 0){
+      var healed = applyPlayerHeal(p.maxHp * 0.4, true, true);
+      if (healed > 0)
+        dmgText(p.x, p.y - 60, '+' + Math.round(healed), true, '#37e08b');
+      tutAdvance('elite');
+    } else {
+      tutGuideSet('heart', '虛弱了', '拉開距離', '', 'berserk',
+        0.85 + clamp(1 - p.weak / 6, 0, 1) * 0.15, false);
+    }
+  }
+  else if (T.phase === 'elite'){
+    var elite = T.elite;
+    T.eliteAddAt -= dt;
+    if (T.eliteAddAt <= 0 && tutAlive() < 4){
+      T.eliteAddAt = 6;
+      tutSpawn('punk', rand(340, 430), 0.8, 0.3);
+    }
+    if (elite && !elite.dead){
+      if (T.phaseT > 35) /* quiet help, never a wall */
+        elite.hp -= elite.maxHp * 0.02 * dt;
+      tutGuideSet('target', '打倒大混混！', '就是他，別停',
+        'danger', 'elite', 1 - clamp(elite.hp / elite.maxHp, 0, 1), false);
+      if (elite.hp <= 0) killEnemy(elite);
+    }
+    if (!elite || elite.dead) tutFinishRun(false);
+  }
+}
+function tutCleanupRun(){
+  tutGuideHide();
+  $('hint').style.display = '';
+  stopNeuralSlowHum(); resetJoy(true);
+  $('hud').classList.add('hidden');
+  $('berserkFx').classList.remove('on');
+  $('neuralSlowFx').classList.remove('on');
+  $('bossNeuralSlowFx').classList.remove('on');
+  $('bossWrap').classList.remove('show');
+  G = null;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
+function tutFinishRun(skipped){
+  if (!G || !G.tutorial || G.tutorial.done) return;
+  G.tutorial.done = true;
+  G.state = 'over';
+  tutGuideHide();
+  $('hint').style.display = '';
+  stopNeuralSlowHum(); resetJoy(true);
+  $('hud').classList.add('hidden');
+  $('berserkFx').classList.remove('on');
+  $('neuralSlowFx').classList.remove('on');
+  $('bossWrap').classList.remove('show');
+  tutFinish(!!skipped);
+  $('tutDoneTitle').textContent = skipped ? '先跳過' : '學會了！';
+  $('tutDoneSub').textContent = skipped
+    ? '想學再回來 · 接下來，選一個' : '接下來，選一個';
+  sfx(skipped ? 'gem' : 'levelup');
+  if (navigator.vibrate && !skipped) navigator.vibrate(35);
+  showOverlay('tutDoneOverlay');
+}
+function tutExitToHome(){
+  tutCleanupRun();
+  showOverlay('startOverlay');
+  showMenuPage('home');
+  refreshTutorialUI();
+  deferAfterPaint(function(){ updateStreetUI(); drawPortraits(); });
+}
+function tutDoneGo(where){
+  ensureAudio(); sfx('gem');
+  tutCleanupRun();
+  if (where === 'deploy'){
+    showOverlay('startOverlay'); showMenuPage('game');
+  } else if (where === 'equip'){
+    invFilter = 'all'; openEquip('startOverlay');
+  } else if (where === 'guild'){
+    openGuild('startOverlay');
+  } else {
+    showOverlay('startOverlay'); showMenuPage('home');
+    refreshTutorialUI();
+  }
+  deferAfterPaint(function(){ updateStreetUI(); });
+}
+var TUT_PICS_HTML =
+  '<div class="tutPics" aria-hidden="true">' +
+  [['move','移動'],['skill','選技能'],['bolt','緩時'],
+   ['heart','暴走'],['target','菁英']].map(function(x, i){
+    return (i ? '<span class="tpArrow">›</span>' : '') +
+      '<span class="tp"><i>' + TUT_ICONS[x[0]] + '</i><b>' + x[1] + '</b></span>';
+  }).join('') + '</div>';
+
+
 /* ================= v0.2.30 onboarding + save panel =================
 Progressive disclosure for first-time players only: a guide card on
 home, simplified class cards, in-combat first-trigger hints, and a
@@ -25893,18 +26282,18 @@ function syncCharDeployBtn(){
 var b = $('tutDeployCur');
 if (b) b.textContent = '▶ 用' + CLASSES[selectedClass].name + '出戰';
 }
-/* ===== v0.2.75 首次提示 + 系統直達 =====
-Feedback: 爽感成立、看不懂系統是最大卡點. Three fixes:
+/* ===== v0.2.75 首次提示 (系統直達列已移除) =====
+Feedback: 爽感成立、看不懂系統是最大卡點. Two fixes stay:
 (1) 入口一句話 on the home nodes (above);
 (2) 首次提示 — the first time each system page opens, one plain
     sentence at the top says what the page is for and what to do
     first; 知道了 dismisses it for good (seen.sys_* in the save, so
     existing players get it once too; replaying the tutorial resets
-    seen and brings them back);
-(3) 減少跳頁 — equip/core/guild/blackmarket carry a direct cross-nav
-    strip, so moving between systems never routes back through home
-    or settlement first. The origin (home vs settlement) is preserved
-    across switches, so 返回上一頁 still lands where you came from. */
+    seen and brings them back).
+The v0.2.75 cross-nav strip (系統直達 on every system page) and the
+settlement cross-page buttons were removed at Black's call
+(各分頁不要把其他分頁放進去): each page holds only its own content
+plus 返回上一頁, and navigation goes through the home menu. */
 var SYS_HINTS = {
 equip:'先看身上已裝備，再從背包挑更強的穿上；弱裝分解換 P幣，部位強化換裝不掉、不用重練。',
 core:'花結算帶回的 P幣與核心碎片換永久加成，下一局自動生效；街頭等級越高，解鎖越多節點。',
@@ -25939,7 +26328,7 @@ if (!key) return;
 var panel = document.querySelector('#' + id + ' .equipPanel');
 if (!panel) return;
 sysHintShow(key, panel,
-panel.querySelector('.sysNav') || panel.querySelector('.equipHead'));
+panel.querySelector('.equipHead'));
 }
 function sysHintPage(name){
 if (typeof SYS_HINTS === 'undefined' || !SYS_HINTS[name]) return;
@@ -25949,63 +26338,7 @@ if ((name === 'char' || name === 'game') && tutActive()) return;
 var page = document.querySelector('.menuPage[data-page="' + name + '"]');
 if (page) sysHintShow(name, page, null);
 }
-var SYS_NAV = [
-{ key:'home', overlay:'startOverlay', label:'⌂ 首頁' },
-{ key:'equip', overlay:'equipOverlay', label:'⚙ 裝備' },
-{ key:'core', overlay:'coreOverlay', label:'⬢ 核心強化' },
-{ key:'guild', overlay:'guildOverlay', label:'◆ 幫派' },
-{ key:'clinic', overlay:'clinicOverlay', label:'✚ 無牌診所' },
-{ key:'blackmarket', overlay:'blackMarketOverlay', label:'☠ 黑市' }
-];
-function sysOriginOf(overlayId){
-var from = { equipOverlay:equipReturnTo, guildOverlay:guildReturnTo,
-coreOverlay:coreReturnTo, blackMarketOverlay:bmReturnTo,
-clinicOverlay:clinicReturnTo }[overlayId];
-return (from === 'overOverlay' || from === 'startOverlay') ? from : 'startOverlay';
-}
-function switchSys(targetKey, currentOverlay){
-if (currentOverlay === 'equipOverlay'){ bulkArm = null; closeInvDetail(); }
-if (currentOverlay === 'blackMarketOverlay') slotSetAutoSpin(false);
-var origin = sysOriginOf(currentOverlay);
-ensureAudio();
-if (targetKey === 'home'){
-showOverlay('startOverlay'); showMenuPage('home');
-deferAfterPaint(updateStreetUI); return;
-}
-if (targetKey === 'equip'){ invFilter = 'all'; openEquip(origin); }
-else if (targetKey === 'core') openCore(origin);
-else if (targetKey === 'guild') openGuild(origin);
-else if (targetKey === 'clinic') openClinic(origin);
-else if (targetKey === 'blackmarket') openBlackMarket(origin);
-}
 function initSysGuideUI(){
-/* cross-nav strip under each system overlay's header */
-SYS_NAV.forEach(function(cur){
-if (cur.key === 'home') return;
-var panel = document.querySelector('#' + cur.overlay + ' .equipPanel');
-if (!panel || panel.querySelector('.sysNav')) return;
-var nav = document.createElement('nav');
-nav.className = 'sysNav'; nav.setAttribute('aria-label', '系統直達');
-SYS_NAV.forEach(function(nd){
-var b = document.createElement('button');
-b.type = 'button';
-b.className = 'sysNavBtn' + (nd.key === cur.key ? ' on' : '');
-b.setAttribute('data-sysnav', nd.key);
-b.textContent = nd.label;
-if (nd.key === cur.key) b.setAttribute('aria-current', 'page');
-else b.addEventListener('click', function(){ switchSys(nd.key, cur.overlay); });
-nav.appendChild(b);
-});
-var head = panel.querySelector('.equipHead');
-if (head && head.parentNode === panel)
-panel.insertBefore(nav, head.nextSibling);
-else panel.insertBefore(nav, panel.firstChild);
-});
-/* settlement: black market direct (was home -> node -> black market) */
-var bmOver = $('bmBtnOver');
-if (bmOver) bmOver.addEventListener('click', function(){
-ensureAudio(); openBlackMarket('overOverlay');
-});
 /* deploy page: one plain line up front, the long briefing folds away
    instead of walling the page (full text kept, one tap to open) */
 var sub = document.querySelector('.menuPage[data-page="game"] .subtitle');
@@ -26037,40 +26370,35 @@ if (!tutActive()){ card.style.display = 'none'; return; }
 card.style.display = '';
 if (tutPhaseA()){
 card.innerHTML =
-'<h3>第一次來臺北城？</h3>' +
-'<p>雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。</p>' +
-'<ol class="tutSteps">' +
-'<li><b>1</b> 直接出戰 — 先用<b>重裝傭兵</b>，血厚容錯高（想換職業按「選職業」）</li>' +
-'<li><b>2</b> 只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手</li>' +
-'<li><b>3</b> 撿經驗晶片升級選義體，活到擊敗終點 Boss</li></ol>' +
+'<h3>第一次玩？</h3>' +
+TUT_PICS_HTML +
+'<p style="text-align:center">90 秒，邊打邊學。跟著圖示走就好。</p>' +
 '<div class="tutBtns">' +
-'<button class="bigBtn" id="tutStartBtn" type="button">▶ 直接出戰（重裝傭兵）</button>' +
+'<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始新手關卡</button>' +
 '<button class="ghostBtn" id="tutClassBtn" type="button">選職業</button>' +
-'<button class="ghostBtn" id="tutSkipBtn" type="button">跳過教學</button></div>';
+'<button class="ghostBtn" id="tutSkipBtn" type="button">跳過</button></div>';
 $('tutStartBtn').addEventListener('click', function(){
-selectedClass = 'merc'; meta.selectedClass = 'merc';
-saveMeta(); syncClassSelection(true); startRun();
+startTutorialRun();
 });
 $('tutClassBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); showMenuPage('char');
 });
 $('tutSkipBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); tutFinish(true);
-showToast('教學已跳過 — 設定頁可隨時重看新手教學');
+showToast('教學已跳過 — 設定頁可隨時玩新手關卡');
 });
 } else {
 card.innerHTML =
-'<h3>第一場打完了 — 收益這樣變強</h3>' +
-'<p>每局帶回的 P幣、裝備與核心碎片不會消失：點<b>裝備</b>穿上掉落的裝備，' +
-'<b>核心強化</b>是永久加成。幫派、黑市與遞迴塔之後慢慢開，不用一次全部懂。</p>' +
+'<h3>接下來，選一個</h3>' +
 '<div class="tutBtns">' +
-'<button class="bigBtn" id="tutAgainBtn" type="button">▶ 再打一局</button>' +
-'<button class="ghostBtn" id="tutGearBtn" type="button">⚙ 去裝備</button>' +
-'<button class="ghostBtn" id="tutCoreBtn" type="button">⬢ 核心強化</button>' +
+'<button class="bigBtn" id="tutAgainBtn" type="button">▶ 選關出戰</button>' +
+'<button class="ghostBtn" id="tutGearBtn" type="button">⚙ 裝備</button>' +
+'<button class="ghostBtn" id="tutGuildBtn" type="button">◆ 幫派</button>' +
 '<button class="ghostBtn" id="tutDoneBtn" type="button">完成教學</button></div>';
-$('tutAgainBtn').addEventListener('click', function(){ startRun(); });
+$('tutAgainBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); showMenuPage('game'); });
 $('tutGearBtn').addEventListener('click', function(){ ensureAudio(); invFilter='all'; openEquip('startOverlay'); });
-$('tutCoreBtn').addEventListener('click', function(){ $('coreBtn').click(); });
+$('tutGuildBtn').addEventListener('click', function(){ ensureAudio(); openGuild('startOverlay'); });
 $('tutDoneBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); tutFinish(false);
 });
@@ -26119,6 +26447,27 @@ card.className = 'tutCard'; card.id = 'tutCard';
 card.setAttribute('aria-label', '新手教學');
 panel.insertBefore(card, menu);
 }
+/* deploy page: the tutorial door sits above the stage grid, always
+   there for anyone who wants the 90 seconds again */
+var deployPanel = document.querySelector('.deployPanel');
+if (deployPanel && !$('tutDeployBtn')){
+var tutBtn = document.createElement('button');
+tutBtn.type = 'button'; tutBtn.id = 'tutDeployBtn';
+tutBtn.innerHTML = '<span>◎ 新手關卡</span><small>90 秒學會怎麼玩</small>';
+tutBtn.addEventListener('click', function(){ startTutorialRun(); });
+var stageGrid = $('stageGrid');
+if (stageGrid && stageGrid.parentNode === deployPanel)
+deployPanel.insertBefore(tutBtn, stageGrid);
+else deployPanel.appendChild(tutBtn);
+}
+/* finish screen doors + in-run skip */
+$('tutGuideSkipBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); tutFinishRun(true);
+});
+$('tutDoneDeploy').addEventListener('click', function(){ tutDoneGo('deploy'); });
+$('tutDoneEquip').addEventListener('click', function(){ tutDoneGo('equip'); });
+$('tutDoneGuild').addEventListener('click', function(){ tutDoneGo('guild'); });
+$('tutDoneHomeBtn').addEventListener('click', function(){ tutDoneGo('home'); });
 /* simplified one-line class summaries (new players only, via CSS) */
 var shorts = {
 samurai:'近戰爆發 — 貼身切割，越打越瘋，暴走比別人早。',
@@ -26147,9 +26496,12 @@ charPage.appendChild(strip); /* sticky bottom deploy bar, every player */
 syncCharDeployBtn();
 $('tutDeployMerc').addEventListener('click', function(){
 selectedClass = 'merc'; meta.selectedClass = 'merc';
-saveMeta(); syncClassSelection(true); startRun();
+saveMeta(); syncClassSelection(true);
+if ((meta.runs || 0) === 0) startTutorialRun(true); else startRun();
 });
-$('tutDeployCur').addEventListener('click', function(){ startRun(); });
+$('tutDeployCur').addEventListener('click', function(){
+if ((meta.runs || 0) === 0) startTutorialRun(true); else startRun();
+});
 }
 /* settings: replay + expandable system briefs */
 var settingsPage = document.querySelector('.menuPage[data-page="settings"]');
@@ -26173,7 +26525,7 @@ guide.innerHTML =
 '<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
-'<button class="ghostBtn" id="tutReplayBtn" type="button">重看新手教學</button>';
+'<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';
 var savePanel = settingsPage.querySelector('.saveCodePanel');
 if (savePanel && savePanel.nextSibling)
 settingsPage.insertBefore(guide, savePanel.nextSibling);
@@ -26181,8 +26533,8 @@ else settingsPage.appendChild(guide);
 $('tutReplayBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem');
 meta.tutorial = { done:false, skipped:false, seen:{}, replay:true };
-saveMeta(); refreshTutorialUI(); showMenuPage('home');
-showToast('新手教學已重開 — 首頁的教學卡與戰鬥提示會再出現一次');
+saveMeta();
+startTutorialRun();
 });
 }
 /* backup restore: two-step confirm, current progress becomes backup */
