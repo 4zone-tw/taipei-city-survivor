@@ -5676,6 +5676,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var invSort = 'rarity';       /* backpack sort: rarity | score | level */
   var invSelectedId = null;     /* gear id shown in the detail sheet */
   var invDetailMsg = '';        /* last action result shown inside the sheet */
+  var invDetailFx = null;       /* {kind:'success'|'fail', level, high, token} burst */
+  var invDetailFxToken = 0;
+  /* enhancement frame tier (v0.2.39 cap Lv.12): +5 green rail, +8 dual
+     rails, +10 sharp yellow neon, +11 double rail, +12 exclusive frame */
+  function enhTierClass(lv){
+    return lv >= 12 ? 'enh12' : lv === 11 ? 'enh11' : lv === 10 ? 'enh10'
+      : lv >= 8 ? 'enh8' : lv >= 5 ? 'enh5' : '';
+  }
+  function enhClassAttr(g){ var c = enhTierClass(g && g.level); return c ? ' ' + c : ''; }
+  function enhTagHTML(g, label){
+    return '<span class="enhTag ' + enhTierClass(g.level) + '">' + label +
+      ' Lv.' + g.level + '/12</span>';
+  }
+  function upgradeFxHTML(){
+    if (!invDetailFx) return '';
+    var fx = invDetailFx, sparks = '', n = fx.high ? 16 : 10;
+    for (var i = 0; i < n; i++)
+      sparks += '<span class="fxSpark" style="--a:' + Math.round(i * 360 / n) + 'deg"></span>';
+    var label = fx.kind === 'fail' ? '✕ 強化失敗 Lv.' + fx.level
+      : '▲ 強化成功 Lv.' + fx.level + (fx.level >= 12 ? ' MAX' : '');
+    return '<div class="upgradeFx ' + fx.kind + (fx.high ? ' high' : '') +
+      '" aria-hidden="true"><span class="fxRing"></span>' + sparks +
+      '<span class="fxLabel">' + label + '</span></div>';
+  }
   var bulkArm = null;           /* armed one-tap dismantle: common | rare | smart */
   var invStrongOnly = false;    /* backpack: only pieces stronger than worn */
   var bulkArmTimer = 0;
@@ -8912,7 +8936,7 @@ return ok;
      god-gear test mode): tap the unicorn under the title 10 times to
      toggle. 5 taps = dense trainer success blips, 10 = full jingle.
      ON: snapshot the whole pre-cheat save first (meta.cheatSnapshot),
-     then grant one perfect immortal Lv.10 set per class into the bag (current
+     then grant one perfect immortal Lv.12 set per class into the bag (current
      class equipped), every core node maxed, street level 16, and every
      stage + difficulty unlocked (virtual via meta.cheat, no fake stars
      or stage.unlocked written), every avatar / frame / background /
@@ -8926,7 +8950,7 @@ return ok;
   /* cheat gear = the real blood-red immortal sets at their strongest:
      generated through makeGear (same names / affix families / piece
      effects as dropped pieces), then every base roll and affix pinned
-     to its maximum (完整度 100% 完美) and upgraded to Lv.10. The old
+     to its maximum (完整度 100% 完美) and upgraded to Lv.12. The old
      hand-written stat table only wore an immortal label over the
      previous god-gear names and two-stat lines, so it still read as
      the old set. */
@@ -8945,7 +8969,7 @@ return ok;
       });
       g.stats = stats;
       g.id = 'cheat-' + clsId + '-' + slot.id;
-      g.level = 10;
+      g.level = 12;
       g.q = 1;
       g.lock = true;
       delete g.isNew;
@@ -8955,7 +8979,7 @@ return ok;
   function isCurrentCheatPiece(g, clsId, slotId){
     var pc = IMMORTAL_SETS[clsId] && IMMORTAL_SETS[clsId].pieces[slotId];
     return !!(g && pc && g.rarity === 'immortal' && g.setId === clsId &&
-      g.name === pc.name && g.level === 10 && g.q === 1 &&
+      g.name === pc.name && g.level === 12 && g.q === 1 &&
       Array.isArray(g.affixes) && g.affixes.length === pc.affixes.length);
   }
   /* A save that already had cheat ON before the immortal sets existed
@@ -9026,7 +9050,7 @@ return ok;
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
-    showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · Lv.10）已入背包（當前職業已裝備，總評分 ' +
+    showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · Lv.12）已入背包（當前職業已裝備，總評分 ' +
       totalGearScore() + '），街頭 Lv.' + meta.streetLevel +
       '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）');
   }
@@ -9099,7 +9123,7 @@ return ok;
     });
   })();
   if (refreshCheatGear())
-    showToast('金手指裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · Lv.10），當前職業已裝備');
+    showToast('金手指裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · Lv.12），當前職業已裝備');
 
   /* ================= profile / mercenary rank / titles =================
      Endgame goal: collect top gear -> become 傳奇傭兵. Rank is driven by
@@ -10292,15 +10316,17 @@ return ok;
   function compareBoxHTML(g){
     var c = compareGear(g);
     var head = c.cur
-      ? '與目前穿戴比較：「' + c.cur.name + '」（' + RARITIES[c.cur.rarity].name + ' · 強化 ' + c.cur.level + '）'
+      ? '與目前穿戴比較：「' + c.cur.name + '」（' + RARITIES[c.cur.rarity].name + '）'
       : '目前「' + equipSlotName(g.slot) + '」欄位未裝備 — 裝上即全部提升';
+    var enhTags = '<span class="enhTags">' +
+      (c.cur ? enhTagHTML(c.cur, '目前') : '') + enhTagHTML(g, '換上') + '</span>';
     var rows = c.rows.map(function(r){
       return '<div class="cmpRow"><span>' + STAT_LABEL[r.k] + '</span>' +
         '<span class="cmpVals">目前 +' + fmtNum(r.cur) + statUnit(r.k) + ' → 換上 +' + fmtNum(r.next) + statUnit(r.k) + '</span>' +
         deltaHTML(r.diff, r.k) + '</div>';
     }).join('');
-    return '<div class="compareBox"><div class="cbHead"><span>' + head + '</span>' +
-      '<span class="recTag ' + c.verdictClass + '">' + c.verdict + '</span></div>' + rows +
+    return '<div class="compareBox' + enhClassAttr(g) + '"><div class="cbHead"><span>' + head + '</span>' +
+      enhTags + '<span class="recTag ' + c.verdictClass + '">' + c.verdict + '</span></div>' + rows +
       '<div class="scoreLine">裝備評分 ' + c.scoreCur + ' → ' + c.scoreNew + '　' +
       deltaHTML(c.scoreDiff, 'hp') + '</div></div>';
   }
@@ -10342,7 +10368,7 @@ return ok;
       var hint = bag > 0
         ? '背包 <b>' + bag + ' 件</b>可裝'
         : '菁英 / Boss / 結算掉落';
-      var emptyInner = '<div class="stSlot">' + slot.name + '</div>' +
+      var emptyInner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
         '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="48" height="48" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       return inDoll
@@ -10350,15 +10376,15 @@ return ok;
         : '<button type="button" class="slotTile empty' + flash + '"' + area + openAttr + '>' + emptyInner + '</button>';
     }
     var r = RARITIES[g.rarity];
-    var inner = '<div class="stSlot">' + slot.name + ' · ' + r.name + '</div>' +
+    var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="48" height="48" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
-      '<div class="stMeta">Lv.' + g.level + '/10 · 評分 <span class="stScore">' + gearScore(g) + '</span>' +
+      '<div class="stMeta"><span class="enhLv ' + enhTierClass(g.level) + '">Lv.' + g.level + '/12</span> · 評分 <span class="stScore">' + gearScore(g) + '</span>' +
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
       (inDoll ? '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>' : '');
     return inDoll
-      ? '<div class="slotTile rarity-' + g.rarity + flash + '"' + area + openAttr + '>' + inner + '</div>'
-      : '<button type="button" class="slotTile rarity-' + g.rarity + flash + '"' + area + openAttr + '>' + inner + '</button>';
+      ? '<div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</div>'
+      : '<button type="button" class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</button>';
   }
   function dollCenterHTML(compact){
     var cls = CLASSES[selectedClass];
@@ -10689,7 +10715,7 @@ return ok;
   function upgradeCost(g){ return upgradeCostAt(g.rarity, g.level); }
   function upgradeCostN(g, n){
     var total = 0;
-    for (var lv = g.level; lv < Math.min(10, g.level + n); lv++)
+    for (var lv = g.level; lv < Math.min(12, g.level + n); lv++)
       total += upgradeCostAt(g.rarity, lv);
     return total;
   }
@@ -10697,13 +10723,18 @@ return ok;
      past the Lv.5 milestone the odds fall off (5->6 85%, 6->7 70%,
      7->8 55%, 8->9 42%, 9->10 30%) and a failure drops the piece one
      level, fee kept. Lv.5 is the floor — the milestone itself is never
-     lost, so the gamble is always for the levels above it. */
-  var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30 };
+     lost, so the gamble is always for the levels above it.
+     v0.2.39 cap raised Lv.10 -> Lv.12: 10->11 is 22%, 11->12 is 15%,
+     failure still drops one level but never below Lv.10, and the fee
+     keeps following the same (8 + lv^2 * 1.6) * rarity curve. Pieces
+     already at Lv.10 in old saves can simply keep gambling. */
+  var UPGRADE_MAX = 12;
+  var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30, 10:0.22, 11:0.15 };
   function upgradeChance(g){
     if (typeof meta !== 'undefined' && meta && meta.cheat) return 1;
     return UPGRADE_CHANCE[g.level] != null ? UPGRADE_CHANCE[g.level] : 1;
   }
-  function upgradeFailLevel(g){ return Math.max(5, g.level - 1); }
+  function upgradeFailLevel(g){ return Math.max(g.level >= 10 ? 10 : 5, g.level - 1); }
   function upgradeInvested(g){
     var total = 0;
     for (var lv = 1; lv < g.level; lv++) total += upgradeCostAt(g.rarity, lv);
@@ -10819,8 +10850,8 @@ return ok;
     }).join('') + '</div>';
   }
   function upgradePreviewHTML(g){
-    if (g.level >= 10)
-      return '<div class="upgradePreview">已達強化上限 Lv.10（里程碑加成全開）· 已投入 ' +
+    if (g.level >= UPGRADE_MAX)
+      return '<div class="upgradePreview enh12">已達強化上限 Lv.12 MAX（里程碑加成全開）· 已投入 ' +
         upgradeInvested(g) + ' P幣，分解返還 60%</div>';
     var now = effectiveStats(g), f = upgradeFactor(g.level + 1), parts = [];
     Object.keys(g.stats).forEach(function(k){
@@ -10830,14 +10861,17 @@ return ok;
     });
     var mile = g.level + 1 === 5 ? ' · ★ Lv.5 里程碑：全屬性額外 +10%'
       : g.level + 1 === 10 ? ' · ★ Lv.10 里程碑：全屬性額外 +25%'
-      : ' · 里程碑 Lv.5 +10% / Lv.10 +25%';
+      : g.level + 1 === 11 ? ' · 高階強化：上限 Lv.12，失敗守住 Lv.10'
+      : g.level + 1 === 12 ? ' · 高階強化：拚滿階 Lv.12 MAX，失敗降至 Lv.11'
+      : ' · 里程碑 Lv.5 +10% / Lv.10 +25% · 上限 Lv.12';
     var chance = Math.round(upgradeChance(g) * 100);
     var risk = chance >= 100
       ? ' · 成功率 100%（Lv.5 前必成）'
       : ' · <b class="riskWarn">成功率 ' + chance + '%，失敗降至 Lv.' +
-        upgradeFailLevel(g) + (g.level === 5 ? '（里程碑守住）' : '') +
+        upgradeFailLevel(g) + (g.level === 5 ? '（里程碑守住）'
+          : g.level === 10 ? '（Lv.10 地板守住）' : '') +
         '，費用不退</b>';
-    return '<div class="upgradePreview">強化 Lv.' + (g.level + 1) + ' 後：' +
+    return '<div class="upgradePreview ' + enhTierClass(g.level + 1) + '">強化 Lv.' + (g.level + 1) + ' 後：' +
       parts.join(' · ') + mile + risk + '</div>';
   }
   function qualityGrade(g){
@@ -10871,7 +10905,7 @@ return ok;
       '，評分 ' + gearScore(g) + (equipped ? '，目前穿戴中' : '') + '。點選看詳細與比較。';
     var qg = qualityGrade(g);
     var qPct = gearQualityPct(g);
-    return '<button type="button" class="invCell rarity-' + g.rarity +
+    return '<button type="button" class="invCell rarity-' + g.rarity + enhClassAttr(g) +
       (equipped ? ' isEquipped' : '') + (invSelectedId === g.id ? ' selected' : '') +
       '" style="--rc:' + r.color + ';--sc:' + SLOT_COLOR[g.slot] + '"' +
       ' data-inv-cell="' + g.id + '" aria-label="' + label + '" aria-pressed="' +
@@ -10887,7 +10921,7 @@ return ok;
       (g.rarity === 'immortal' && g.setId && IMMORTAL_SETS[g.setId]
         ? '<span class="setTag">◎ 套裝《' + IMMORTAL_SETS[g.setId].name + '》</span>' : '') +
       '<span class="cellMain">' + mainStatHTML(g) + '</span>' +
-      '<span class="cellMeta"><span>Lv.' + g.level +
+      '<span class="cellMeta"><span><span class="enhLv ' + enhTierClass(g.level) + '">Lv.' + g.level + '/12</span>' +
       (qPct != null ? ' <span class="qTag' + (qPct >= 85 ? ' qTop' : '') + '">' +
         qualityLabel(qPct) + ' ' + qPct + '%</span>' : '') + '</span>' +
       '<span>評分 <span class="cmScore">' + gearScore(g) + '</span></span></span>' +
@@ -11101,11 +11135,42 @@ return ok;
     }
     var r = RARITIES[g.rarity], equipped = meta.equipped[g.slot] === g.id, cost = upgradeCost(g);
     sheet.style.setProperty('--rc', r.color);
-    sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '');
+    sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '') + enhClassAttr(g);
     if (section) section.classList.add('sheetOpen');
+    var upTarget = Math.min(UPGRADE_MAX, g.level + 1);
+    var upBtnClass = 'gearBtn upgradeBtn' + (upTarget >= 10 ? ' high' : '') +
+      (upTarget >= 12 ? ' to12' : '') +
+      (invDetailFx && invDetailFx.kind === 'success' ? ' justSuccess'
+        : invDetailFx && invDetailFx.kind === 'fail' ? ' justFail' : '');
+    var upBtnHTML = g.level >= UPGRADE_MAX
+      ? '<button type="button" class="' + upBtnClass + '" data-act="upgrade" data-id="' + g.id +
+        '" disabled>▲ 已達上限 Lv.12 MAX</button>'
+      : '<button type="button" class="' + upBtnClass + '" data-act="upgrade" data-id="' + g.id + '"' +
+        (meta.parts < cost ? ' disabled' : '') + '>▲ 強化 Lv.' + g.level +
+        '→' + upTarget + ' · <span class="upChance">成功率 ' +
+        Math.round(upgradeChance(g) * 100) + '%</span> · ' + cost + ' P幣' +
+        (meta.parts < cost ? '（P幣不足）' : '') + '</button>';
     sheet.innerHTML =
+      upgradeFxHTML() +
       '<div class="sheetGrip" aria-hidden="true"></div>' +
-      '<div class="detailTop"><div class="detailIconWrap">' + gearIconHTML(g, 'detailIcon', 112) + '</div>' +
+      '<div class="gearBtns gearActionBar">' +
+        upBtnHTML +
+        (!equipped ? '<button type="button" class="gearBtn equipBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
+                    : '<button type="button" class="gearBtn ghost equipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
+        (g.level < 5
+          ? '<button type="button" class="gearBtn ghost" data-act="upgrade5" data-id="' + g.id + '"' +
+            (meta.parts < cost ? ' disabled' : '') + '>▲▲ 連升至 Lv.5（必成）· ' +
+            upgradeCostN(g, 5 - g.level) + ' P幣</button>' : '') +
+        '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
+          (g.lock ? '🔓 解除鎖定' : '🔒 鎖定保護') + '</button>' +
+        '<button type="button" class="gearBtn danger" data-act="dismantle" data-id="' + g.id + '"' +
+          (g.lock ? ' disabled' : '') + '>分解 +' + dismantleValue(g) + ' P幣' +
+          (dismantleShards(g) ? ' · 不朽碎片 +' + dismantleShards(g) : '') +
+          (g.lock ? '（先解鎖）' : '') + '</button>' +
+      '</div>' +
+      (invDetailMsg ? '<div class="detailMsg' +
+        (invDetailFx ? ' ' + invDetailFx.kind : '') + '" role="status">' + invDetailMsg + '</div>' : '') +
+      '<div class="detailTop"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 112) + '</div>' +
       '<div class="detailMain"><div class="detailTags">' +
         '<span class="slotTag" style="--sc:' + SLOT_COLOR[g.slot] + ';background:' + SLOT_COLOR[g.slot] + '">' +
           SLOT_SHORT[g.slot] + ' · ' + equipSlotName(g.slot) + '</span>' +
@@ -11114,7 +11179,7 @@ return ok;
         weaponTagHTML(g) + armTagHTML(g) +
       '</div>' +
       '<div class="detailName">' + escHtml(g.name) + '</div>' +
-      '<div class="detailSub">強化 Lv.' + g.level + '/10 · 評分 <b>' + gearScore(g) + '</b>' +
+      '<div class="detailSub">強化 <span class="enhLv ' + enhTierClass(g.level) + '">Lv.' + g.level + '/12</span> · 評分 <b>' + gearScore(g) + '</b>' +
         (gearQualityPct(g) != null ? ' · 完整度 <b>' + qualityLabel(gearQualityPct(g)) +
           ' ' + gearQualityPct(g) + '%</b>' : '') +
         ' · 分解 +' + dismantleValue(g) + ' P幣' +
@@ -11127,31 +11192,11 @@ return ok;
         ? '<div class="compareBox"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
           '<span class="recTag good">穿戴中</span></div></div>'
         : compareBoxHTML(g)) +
-      upgradePreviewHTML(g) +
-      '<div class="gearBtns">' +
-        (!equipped ? '<button type="button" class="gearBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
-                    : '<button type="button" class="gearBtn ghost" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
-        '<button type="button" class="gearBtn ghost" data-act="upgrade" data-id="' + g.id + '"' +
-          (g.level >= 10 || meta.parts < cost ? ' disabled' : '') + '>▲ 強化 Lv.' + g.level +
-          '→' + Math.min(10, g.level + 1) + ' · 成功率 ' +
-          Math.round(upgradeChance(g) * 100) + '% · ' + cost + ' P幣' +
-          (g.level < 10 && meta.parts < cost ? '（P幣不足）' : '') + '</button>' +
-        (g.level < 5
-          ? '<button type="button" class="gearBtn ghost" data-act="upgrade5" data-id="' + g.id + '"' +
-            (meta.parts < cost ? ' disabled' : '') + '>▲▲ 連升至 Lv.5（必成）· ' +
-            upgradeCostN(g, 5 - g.level) + ' P幣</button>' : '') +
-        '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
-          (g.lock ? '🔓 解除鎖定' : '🔒 鎖定保護') + '</button>' +
-        '<button type="button" class="gearBtn danger" data-act="dismantle" data-id="' + g.id + '"' +
-          (g.lock ? ' disabled' : '') + '>分解 +' + dismantleValue(g) + ' P幣' +
-          (dismantleShards(g) ? ' · 不朽碎片 +' + dismantleShards(g) : '') +
-          (g.lock ? '（先解鎖）' : '') + '</button>' +
-      '</div>' +
-      (invDetailMsg ? '<div class="detailMsg" role="status">' + invDetailMsg + '</div>' : '');
+      upgradePreviewHTML(g);
     paintGearIcons(sheet);
   }
   function closeInvDetail(){
-    invSelectedId = null; invDetailMsg = '';
+    invSelectedId = null; invDetailMsg = ''; invDetailFx = null;
     renderInvDetail();
     document.querySelectorAll('.invCell.selected').forEach(function(c){
       c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false');
@@ -11688,7 +11733,7 @@ return ok;
          milestone every attempt is a deliberate single gamble. */
       var want = act === 'upgrade5' ? Math.max(1, 5 - g.level) : 1;
       var tries = 0, wins = 0, fails = 0, spent = 0, startLv = g.level;
-      while (tries < want && g.level < 10 && meta.parts >= upgradeCost(g)){
+      while (tries < want && g.level < UPGRADE_MAX && meta.parts >= upgradeCost(g)){
         var fee = upgradeCost(g);
         meta.parts -= fee; spent += fee; tries++;
         if (Math.random() < upgradeChance(g)){ g.level++; wins++; }
@@ -11698,11 +11743,13 @@ return ok;
       if (!tries) msg = 'P幣不足，無法強化。';
       else if (!fails)
         msg = '「' + g.name + '」強化成功到 Lv.' + g.level +
-          (g.level === 5 ? ' ★ 里程碑全屬性 +10%！' : g.level === 10 ? ' ★ 滿級里程碑全屬性 +25%！' : '') +
+          (g.level === 5 ? ' ★ 里程碑全屬性 +10%！' : g.level === 10 ? ' ★ 里程碑全屬性 +25%！'
+            : g.level === 12 ? ' ★ 滿階 Lv.12 MAX！' : '') +
           (wasEquipped ? '' : '（未裝備，比較評分已更新）') + '。';
       else
         msg = '✕ 強化失敗：「' + g.name + '」Lv.' + startLv + ' → Lv.' + g.level +
-          (startLv === 5 && g.level === 5 ? '（里程碑守住，沒掉級）' : '（降 1 級）') +
+          (startLv === 5 && g.level === 5 ? '（里程碑守住，沒掉級）'
+            : startLv === 10 && g.level === 10 ? '（Lv.10 地板守住，沒掉級）' : '（降 1 級）') +
           '，花費 ' + spent + ' P幣不退。再拚一次？';
     } else if (act === 'lock'){
       g.lock = !g.lock;
@@ -11721,6 +11768,21 @@ return ok;
         (shardGain ? ' · 不朽碎片 +' + shardGain + '（共 ' + meta.immortalShards + '）' : '') +
         (wasEquipped ? '；原本穿戴中，「' + equipSlotName(g.slot) + '」欄位變空。' : '。');
     } else return;
+    if ((act === 'upgrade' || act === 'upgrade5') && typeof tries !== 'undefined' && tries > 0){
+      invDetailFx = { kind: upgradeFailed ? 'fail' : 'success', level: g.level,
+        high: !upgradeFailed && g.level >= 10, token: ++invDetailFxToken };
+      (function(token){
+        setTimeout(function(){
+          if (invDetailFx && invDetailFx.token === token){
+            invDetailFx = null;
+            var fxEl = document.querySelector('#invDetail .upgradeFx');
+            if (fxEl) fxEl.remove();
+            var b = document.querySelector('#invDetail .upgradeBtn');
+            if (b) b.classList.remove('justSuccess', 'justFail');
+          }
+        }, 1050);
+      })(invDetailFx.token);
+    } else invDetailFx = null;
     var diff = bonusDiff(before, gearBonuses());
     pendingDeltas = Object.keys(diff).length ? diff : null;
     pendingSlotFlash = g.slot;
@@ -11732,7 +11794,9 @@ return ok;
       invSelectedId = g.id; invDetailMsg = msg;
     }
     saveMeta(); renderEquip(msg);
-    if (typeof sfx === 'function') sfx(act === 'dismantle' || upgradeFailed ? 'hurt' : 'level');
+    if (typeof sfx === 'function')
+      sfx(act === 'dismantle' || upgradeFailed ? 'hurt'
+        : (invDetailFx && invDetailFx.high) ? 'evo' : 'level');
   });
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Escape' && invSelectedId &&
@@ -16058,7 +16122,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzgiLCAidmVyc2lvbiI6ICIwLjIuMzgifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMzkiLCJ2ZXJzaW9uIjoiMC4yLjM5In0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20229,7 +20293,7 @@ skipped:false, seen:{} };
             STAT_DECIMAL[k] ? Math.round(v*10)/10 : Math.round(v)));
       });
       var out = { id:g.id.replace(/[^A-Za-z0-9_-]/g,'').slice(0,64) || 'gear', slot:g.slot, rarity:g.rarity,
-        level:Math.max(1, Math.min(10, Math.floor(g.level) || 1)),
+        level:Math.max(1, Math.min(12, Math.floor(g.level) || 1)),
         name:String(g.name || '裝備').replace(/[<>&"']/g,'').slice(0,40), stats:stats };
       out._origId = g.id;
       if (g.slot === 'weapon') out.wtype = WEAPON_TYPES[g.wtype] ? g.wtype : gearWtype(out);
@@ -20874,6 +20938,13 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   Object.assign(I18N, {"妮彩拉霸":"Nicai Slots","本次淨輸贏":"Session Net","本次盈虧":"Session P&L","押注":"Bet","轉動中":"Spinning","三同":"Three of a Kind","兩同":"Pair","單7":"Single 7","大獎":"Jackpot","二獎":"Second Prize","其他三同":"Other Three of a Kind","77兩同":"Pair of 7s","BAR兩同":"Pair of BARs","BAR三同":"Three BARs","一般兩同":"Ordinary Pair","一般符號":"ordinary symbols","兩同是任意兩個位置":"pairs count in any two positions","一百二十倍":"120x","二十倍":"20x","十倍":"10x","三倍":"Triple","兩倍":"Double","小獎也是獎":"A small win is still a win","妮彩敲了敲機台":"Nicai taps the cabinet","倍率含押注":"Multipliers include your stake","退回押注":"stake returned","純賭P幣":"Pure P-Coin wager","拉霸轉輪":"Slot reels","拉霸賠率表":"Slot paytable","押注金額":"Bet amount","菱形":"Diamond","星星":"Star","骷髏":"Skull","愛心":"Heart","黑桃":"Spade","圓圈":"Circle","三角":"Triangle","停輪方式":"Stop Mode","手動停":"Manual Stop","自動停":"Auto Stop","自己按三次":"Press Three Times","自己轉到停":"Stops Itself","獨角獸":"Unicorn","銜尾蛇":"Ouroboros","武士刀":"Katana","晶片":"Chip","骰子":"Dice","逐格停輪":"Stop each reel","三格都不會自己停，按三次、每格時機你決定。":"No reel stops on its own — three presses, every timing is yours.","三格由左到右自己轉到停，想提早停一樣可以按。":"Reels lock left to right on their own — press early to stop one by hand."});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
+  Object.assign(I18N, {"已達上限":"Maxed","目前":"Worn","換上":"New",
+    "高階強化：上限 Lv.12，失敗守住 Lv.10":"High-tier: cap Lv.12, failure holds Lv.10",
+    "高階強化：拚滿階 Lv.12 MAX，失敗降至 Lv.11":"High-tier: push for Lv.12 MAX, failure drops to Lv.11",
+    "里程碑 Lv.5 +10% / Lv.10 +25% · 上限 Lv.12":"Milestones Lv.5 +10% / Lv.10 +25% · Cap Lv.12",
+    "Lv.10 地板守住":"Lv.10 floor held","Lv.10 地板守住，沒掉級":"Lv.10 floor held, no drop",
+    "滿階 Lv.12 MAX":"Lv.12 MAX","強化成功":"Upgrade Success","強化失敗":"Upgrade Failed",
+    "已達強化上限 Lv.12 MAX（里程碑加成全開）":"Upgrade cap Lv.12 MAX reached (all milestones on)"});
   Object.assign(I18N, {
 "✎ 試玩回饋 · 點此領補給":"✎ Feedback · Tap to Claim Supply",
 "知道了":"Got It",
