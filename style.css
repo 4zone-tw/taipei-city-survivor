@@ -6032,3 +6032,53 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .memberCard{padding:13px}
   }
 
+  /* ===== v0.2.95 home util alignment fix =====
+     The 12-col row gave fullscreen/reload/changelog a quarter each;
+     with install hidden (standalone) that left a gap on the right and
+     squeezed 退出全螢幕 (5 chars + icon, nowrap) until its icon was
+     clipped, while reload/changelog had their icons hidden on phones
+     — three buttons, three different alignments. Now every util
+     button centres icon+label as one group (no letter-spacing tail
+     shifting it off-centre, symmetric room for the corner red dot),
+     long labels wrap instead of clipping, and on phones row 2 is
+     three even thirds with all icons shown at one size. Install, when
+     offered, takes a third-width slot on its own row below. */
+  .homePage .homeUtilRow .utilBtn{align-items:center;justify-content:center;
+    text-align:center;letter-spacing:0;gap:6px;overflow:visible}
+  .homePage .homeUtilRow .utilBtn>span{min-width:0}
+  .homePage .homeUtilRow .utilBtn.giftDot{padding-left:22px;padding-right:22px}
+  /* NEW pill (top-right) + red dot (top-left) get symmetric corner
+     room; reserving 40px on the right only shoved 更新公告
+     off-centre and wrapped it */
+  .homePage .homeUtilRow #changelogBtn.hasNew{padding-left:22px;padding-right:22px}
+  .homePage .homeUtilRow #changelogBtn.hasNew::after{white-space:nowrap}
+  @media(max-width:640px){
+    .homePage .homeUtilRow{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+    .homePage .homeUtilRow #feedbackBtn{grid-column:span 3;order:1}
+    .homePage .homeUtilRow #lineGroupBtn{grid-column:span 3;order:2}
+    .homePage .homeUtilRow #fullscreenBtn{grid-column:span 2;order:3}
+    .homePage .homeUtilRow #reloadBtn{grid-column:span 2;order:4}
+    .homePage .homeUtilRow #changelogBtn{grid-column:span 2;order:5}
+    .homePage .homeUtilRow #installBtn{grid-column:span 2;order:6}
+    .homePage .homeUtilRow .utilBtn{min-height:44px;padding:6px 5px;
+      font-size:12px;line-height:1.25;white-space:normal}
+    .homePage .homeUtilRow .utilBtn svg{width:15px;height:15px;flex:none;display:block}
+    .homePage .homeUtilRow #changelogBtn svg,
+    .homePage .homeUtilRow #reloadBtn svg{display:block}
+    .homePage .homeUtilRow #installBtn img{display:block;width:16px;height:16px;flex:none}
+    .homePage .homeUtilRow #changelogBtn{font-size:12px}
+    .homePage .homeUtilRow .utilBtn.giftDot{padding-left:22px;padding-right:22px}
+    /* dot + icon + label + NEW pill cannot share a third-width phone
+       button: in the NEW state the icon steps aside, label stays centred */
+    .homePage .homeUtilRow #changelogBtn.hasNew svg{display:none}
+    .homePage .homeUtilRow #changelogBtn.hasNew::after{top:3px;right:4px;
+      font-size:8px;letter-spacing:0;padding:1px 4px}
+  }
+  @media(max-width:380px){
+    .homePage .homeUtilRow .utilBtn{font-size:11.5px;padding:6px 3px;gap:5px}
+    .homePage .homeUtilRow .utilBtn svg{width:14px;height:14px}
+    .homePage .homeUtilRow .utilBtn.giftDot{padding-left:22px;padding-right:22px}
+    .homePage .homeUtilRow #changelogBtn.hasNew{font-size:11px;
+      padding-left:20px;padding-right:20px}
+  }
+
