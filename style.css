@@ -590,7 +590,7 @@
     .card { grid-template-columns: 56px 1fr; }
   }
 
-  /* ===== UI REDO: yellow/black cyberpunk, layered panels, tactile buttons ===== */
+  /* ===== UI REDO: yellow/black neon-noir, layered panels, tactile buttons ===== */
   :root { --yel:#fcee0a; --grn:#00c8d8; --cyn:#39c2d7; --mag:#ff003c; --ink:#05070b; }
   .overlay { scrollbar-width:thin; scrollbar-color:var(--yel) #0a0f14; }
   .overlay::-webkit-scrollbar { width:8px; }
@@ -776,13 +776,13 @@
     #overOverlay .btnRow .bigBtn { flex:1 1 100%; min-height:52px; }
     #overOverlay .btnRow .ghostBtn { flex:1 1 40%; min-height:46px; padding:10px 8px; font-size:13px; }
   }
-  /* ===== SANDEVISTAN + CYBERPSYCHOSIS TRANSFORM ===== */
-  #sandeFx { position:absolute; inset:0; pointer-events:none; z-index:4; opacity:0; transition:opacity .18s;
+  /* ===== NEURAL SLOWTIME + CYBERPSYCHOSIS TRANSFORM ===== */
+  #neuralSlowFx { position:absolute; inset:0; pointer-events:none; z-index:4; opacity:0; transition:opacity .18s;
     box-shadow: inset 0 0 90px 18px rgba(57,194,215,.38), inset 0 0 34px rgba(255,0,60,.28);
     background:
       repeating-linear-gradient(0deg, rgba(57,194,215,.05) 0 2px, transparent 2px 7px),
       radial-gradient(ellipse 88% 80% at 50% 48%, transparent 62%, rgba(4,20,28,.42) 100%); }
-  #sandeFx.on { opacity:1; }
+  #neuralSlowFx.on { opacity:1; }
   #berserkFx.on { opacity:1; animation:pulseRed .55s ease-in-out infinite alternate;
     box-shadow: inset 0 0 110px 26px rgba(255,30,60,.55), inset 0 0 42px rgba(255,0,80,.42); }
   @keyframes psychWarn { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.9); } }
@@ -791,12 +791,12 @@
   .bar.psych.critical { animation-duration:.24s; }
   .bar.psych.berserk { border-color:#fff; box-shadow:0 0 0 1px #ff1744, 0 0 20px rgba(255,23,68,.95); }
   .barLabel.psych.warn { color:#fff; text-shadow:0 0 10px rgba(255,23,68,.95), 0 1px 4px #000; }
-  .bar.sande { height:9px; border-color:rgba(57,194,215,.65); }
-  #sandeFill { background:repeating-linear-gradient(90deg,#39c2d7 0 8px,#ff003c 8px 11px,#1f6f7a 11px 16px); }
-  .bar.sande.active { border-color:#fff; box-shadow:0 0 0 1px rgba(57,194,215,.9), 0 0 18px rgba(57,194,215,.8); }
-  .bar.sande.ready { border-color:rgba(216,242,245,.9); box-shadow:0 0 12px rgba(57,194,215,.45); }
-  .barLabel.sande { color:#a8ecf7; }
-  .barLabel.sande.active { color:#fff; text-shadow:0 0 10px rgba(57,194,215,.95), 0 1px 4px #000; }
+  .bar.neuralSlow { height:9px; border-color:rgba(57,194,215,.65); }
+  #neuralSlowFill { background:repeating-linear-gradient(90deg,#39c2d7 0 8px,#ff003c 8px 11px,#1f6f7a 11px 16px); }
+  .bar.neuralSlow.active { border-color:#fff; box-shadow:0 0 0 1px rgba(57,194,215,.9), 0 0 18px rgba(57,194,215,.8); }
+  .bar.neuralSlow.ready { border-color:rgba(216,242,245,.9); box-shadow:0 0 12px rgba(57,194,215,.45); }
+  .barLabel.neuralSlow { color:#a8ecf7; }
+  .barLabel.neuralSlow.active { color:#fff; text-shadow:0 0 10px rgba(57,194,215,.95), 0 1px 4px #000; }
   #dashBtn.active { background:#39c2d7; border-color:#fff; color:#04141a;
     box-shadow:0 0 30px rgba(57,194,215,.9), 4px 4px 0 rgba(0,0,0,.65); }
   @media (prefers-reduced-motion: reduce) {
@@ -1640,7 +1640,7 @@
   .bar.shieldBar{height:9px;border-color:rgba(57,194,215,.72)}
   #shieldFill{position:static;background:repeating-linear-gradient(90deg,#39c2d7 0 8px,#1f8aa0 8px 16px)}
   .barLabel.shield{color:#a8ecf7}
-  .bar.psych{height:10px}.bar.sande{height:9px}
+  .bar.psych{height:10px}.bar.neuralSlow{height:9px}
   .timerRow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(252,238,10,.32);padding-bottom:7px}
   #timer{font-size:clamp(28px,4vw,40px);padding:0;background:none;border:0;box-shadow:none;color:#fff;
     text-shadow:3px 3px 0 rgba(122,92,0,.85),0 0 18px rgba(252,238,10,.42)}
@@ -1686,7 +1686,7 @@
     .hudPanelHead{font-size:9px;letter-spacing:.12em;padding-bottom:4px}
     .hudHeadSub{font-size:8.5px}
     .barLabel{font-size:9.5px;letter-spacing:.04em}
-    .bar{height:11px;border-width:1px}.bar.shieldBar,.bar.psych{height:7px}.bar.sande{height:7px}
+    .bar{height:11px;border-width:1px}.bar.shieldBar,.bar.psych{height:7px}.bar.neuralSlow{height:7px}
     .timerRow{gap:5px;padding-bottom:5px}
     #timer{font-size:23px}
     #waveLabel{font-size:9.5px;letter-spacing:.06em;padding:3px 5px;white-space:normal;line-height:1.35}
@@ -1750,7 +1750,7 @@
   #glitchFx{background:
     repeating-linear-gradient(0deg,transparent 0 34px,rgba(252,238,10,.17) 34px 38px,transparent 38px 71px,rgba(252,238,10,.16) 71px 75px,transparent 75px 118px),
     linear-gradient(90deg,rgba(255,23,68,.09),transparent 28%,transparent 72%,rgba(252,238,10,.10))}
-  #sandeFx{box-shadow:inset 0 0 90px 18px rgba(252,238,10,.36),inset 0 0 34px rgba(252,238,10,.26);
+  #neuralSlowFx{box-shadow:inset 0 0 90px 18px rgba(252,238,10,.36),inset 0 0 34px rgba(252,238,10,.26);
     background:repeating-linear-gradient(0deg,rgba(252,238,10,.05) 0 2px,transparent 2px 7px),
       radial-gradient(ellipse 88% 80% at 50% 48%,transparent 62%,rgba(4,20,8,.42) 100%)}
 
@@ -1904,12 +1904,12 @@
     repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px 12px),
     linear-gradient(90deg,#fcee0a,#fcee0a 62%,#ff1744)}
   .barLabel.psych{color:#ececea}
-  .bar.sande{border-color:rgba(252,238,10,.68)}
-  #sandeFill{background:repeating-linear-gradient(90deg,#00c8d8 0 8px,#fcee0a 8px 11px,#fcee0a 11px 16px)}
-  .bar.sande.active{border-color:#fff;box-shadow:0 0 0 1px rgba(252,238,10,.9),0 0 18px rgba(252,238,10,.8)}
-  .bar.sande.ready{border-color:rgba(234,255,122,.92);box-shadow:0 0 12px rgba(252,238,10,.45)}
-  .barLabel.sande{color:#c9cbce}
-  .barLabel.sande.active{color:#fff;text-shadow:0 0 10px rgba(252,238,10,.95),0 1px 4px #000}
+  .bar.neuralSlow{border-color:rgba(252,238,10,.68)}
+  #neuralSlowFill{background:repeating-linear-gradient(90deg,#00c8d8 0 8px,#fcee0a 8px 11px,#fcee0a 11px 16px)}
+  .bar.neuralSlow.active{border-color:#fff;box-shadow:0 0 0 1px rgba(252,238,10,.9),0 0 18px rgba(252,238,10,.8)}
+  .bar.neuralSlow.ready{border-color:rgba(234,255,122,.92);box-shadow:0 0 12px rgba(252,238,10,.45)}
+  .barLabel.neuralSlow{color:#c9cbce}
+  .barLabel.neuralSlow.active{color:#fff;text-shadow:0 0 10px rgba(252,238,10,.95),0 1px 4px #000}
   .timerRow{border-bottom-color:rgba(252,238,10,.34)}
   #timer{color:#fff;text-shadow:3px 3px 0 rgba(90,107,0,.88),0 0 18px rgba(252,238,10,.45)}
   #waveLabel{background:rgba(252,238,10,.12);border-color:rgba(252,238,10,.58);color:#ffeeb0}
@@ -1991,7 +1991,7 @@
   .scMsg.err{color:#ffb3c8;font-weight:700}
   .scMsg.ok{color:#fcee0a;font-weight:700}
 
-  /* ===== 2077 UI: black / signature yellow / red warning / sparse cyan =====
+  /* ===== SIGNATURE UI: black / signature yellow / red warning / sparse cyan =====
      Restrained game-interface palette. Yellow = primary & emphasis,
      red = danger only, cyan = small info accents, gray-white text.
      Cut-corner panels, thin frames, scanlines kept. No green gradients. */
@@ -2183,12 +2183,12 @@
   .bar.psych{border-color:rgba(255,0,60,.65)}
   #psychFill{background:repeating-linear-gradient(90deg,#7a0a24 0 10px,var(--red) 10px 20px)}
   .barLabel.psych{color:#ff8fa8}
-  .bar.sande{border-color:rgba(0,200,216,.6)}
-  #sandeFill{background:repeating-linear-gradient(90deg,var(--cyn) 0 8px,#0090a0 8px 16px)}
-  .bar.sande.active{border-color:#fff;box-shadow:0 0 0 1px rgba(0,200,216,.9),0 0 16px rgba(0,200,216,.75)}
-  .bar.sande.ready{border-color:rgba(168,230,238,.9);box-shadow:none}
-  .barLabel.sande{color:#a8e6ee}
-  .barLabel.sande.active{color:#fff;text-shadow:0 0 10px rgba(0,200,216,.95),0 1px 4px #000}
+  .bar.neuralSlow{border-color:rgba(0,200,216,.6)}
+  #neuralSlowFill{background:repeating-linear-gradient(90deg,var(--cyn) 0 8px,#0090a0 8px 16px)}
+  .bar.neuralSlow.active{border-color:#fff;box-shadow:0 0 0 1px rgba(0,200,216,.9),0 0 16px rgba(0,200,216,.75)}
+  .bar.neuralSlow.ready{border-color:rgba(168,230,238,.9);box-shadow:none}
+  .barLabel.neuralSlow{color:#a8e6ee}
+  .barLabel.neuralSlow.active{color:#fff;text-shadow:0 0 10px rgba(0,200,216,.95),0 1px 4px #000}
   .timerRow{border-bottom:1px solid rgba(255,255,255,.18)}
   #timer{color:#fff;text-shadow:3px 3px 0 rgba(90,76,0,.9)}
   #waveLabel{background:rgba(252,238,10,.10);border:1px solid rgba(252,238,10,.55);color:var(--yel)}
@@ -2227,7 +2227,7 @@
   #toast{background:rgba(5,5,7,.92);border:1px solid var(--yel);color:var(--yel);
     box-shadow:4px 4px 0 rgba(0,0,0,.65);
     clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
-  #sandeFx{box-shadow:inset 0 0 90px 18px rgba(0,200,216,.34),inset 0 0 34px rgba(255,0,60,.22);
+  #neuralSlowFx{box-shadow:inset 0 0 90px 18px rgba(0,200,216,.34),inset 0 0 34px rgba(255,0,60,.22);
     background:repeating-linear-gradient(0deg,rgba(0,200,216,.045) 0 2px,transparent 2px 7px),
       radial-gradient(ellipse 88% 80% at 50% 48%,transparent 62%,rgba(2,16,20,.42) 100%)}
   /* awakening screen-edge burst, tinted per skill via --evo */
@@ -2400,14 +2400,14 @@
     .qualityBtns button{padding:9px 10px;font-size:12.5px}
   }
 
-  /* ===== SANDEVISTAN v2: kill-charge small ult, neon ring button ===== */
+  /* ===== NEURAL SLOWTIME v2: kill-charge small ult, neon ring button ===== */
   #dashBtn{display:block;width:94px;height:94px;right:16px;border:0;padding:0;background:transparent;
     bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     box-shadow:none;filter:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #dashBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);
     filter:drop-shadow(0 0 5px rgba(0,200,216,.55))}
   #dashBtn .ringTrack{fill:rgba(3,10,14,.72);stroke:rgba(140,170,180,.28);stroke-width:6}
-  #dashBtn .ringProg{fill:none;stroke:url(#sandeGrad);stroke-width:6;stroke-linecap:butt;
+  #dashBtn .ringProg{fill:none;stroke:url(#neuralSlowGrad);stroke-width:6;stroke-linecap:butt;
     stroke-dasharray:264;stroke-dashoffset:calc(264 * (1 - var(--charge,0)));
     transition:stroke-dashoffset .18s ease-out}
   #dashBtn .ringTicks{fill:none;stroke:rgba(255,255,255,.35);stroke-width:2;
@@ -2429,11 +2429,11 @@
     box-shadow:inset 0 0 16px rgba(255,255,255,.65),0 0 26px rgba(252,238,10,.75),0 0 44px rgba(0,200,216,.55)}
   #dashBtn.ready .bolt path{fill:#0a0a0a}
   #dashBtn.ready .dCount{color:#06333d}
-  #dashBtn.ready{animation:sandePulse .72s ease-in-out infinite alternate}
+  #dashBtn.ready{animation:neuralSlowPulse .72s ease-in-out infinite alternate}
   #dashBtn.ready .ring{filter:drop-shadow(0 0 9px rgba(252,238,10,.95)) drop-shadow(0 0 16px rgba(0,200,216,.8))}
-  @keyframes sandePulse{from{transform:scale(1)}to{transform:scale(1.07)}}
-  #dashBtn.readyPop{animation:sandeReadyPop .45s ease-out}
-  @keyframes sandeReadyPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes neuralSlowPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  #dashBtn.readyPop{animation:neuralSlowReadyPop .45s ease-out}
+  @keyframes neuralSlowReadyPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.96)}100%{transform:scale(1)}}
   #dashBtn.active{animation:none;filter:none}
   #dashBtn.active .core{color:#eaffff;border-color:#fff;
     background:radial-gradient(circle at 36% 28%,#bffcff,#00c8d8 52%,#06333d 125%);
@@ -2441,17 +2441,17 @@
   #dashBtn.active .bolt path{fill:#fff}
   #dashBtn.active .dCount{color:#fff}
   #dashBtn.active .ring{filter:drop-shadow(0 0 11px rgba(0,200,216,1))}
-  #dashBtn.denied{animation:sandeDenied .3s ease-in-out}
-  @keyframes sandeDenied{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+  #dashBtn.denied{animation:neuralSlowDenied .3s ease-in-out}
+  @keyframes neuralSlowDenied{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
   #dashBtn:active{transform:scale(.93)}
   #hint{right:122px}
   /* time-stop wash: desaturated cyan-grey world, scanlines, deep vignette */
-  #sandeFx{background:
+  #neuralSlowFx{background:
       repeating-linear-gradient(0deg,rgba(0,200,216,.075) 0 2px,transparent 2px 6px),
       radial-gradient(ellipse 82% 76% at 50% 48%,rgba(90,130,140,.10) 55%,rgba(2,14,20,.62) 100%);
     box-shadow:inset 0 0 130px 30px rgba(0,160,190,.42),inset 0 0 44px rgba(0,200,216,.30);
     transition:opacity .12s}
-  .bar.sande.ready{border-color:#fcee0a;box-shadow:0 0 0 1px rgba(252,238,10,.8),0 0 16px rgba(252,238,10,.65)}
+  .bar.neuralSlow.ready{border-color:#fcee0a;box-shadow:0 0 0 1px rgba(252,238,10,.8),0 0 16px rgba(252,238,10,.65)}
   @media(max-width:640px){
     #dashBtn{width:88px;height:88px;right:10px;
       bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -2459,13 +2459,13 @@
   }
   @media(prefers-reduced-motion:reduce){#dashBtn.ready,#dashBtn.denied{animation:none}}
   /* boss neural slow-time: hostile red/cyan glitch frame while it dashes */
-  #bossSandeFx{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .15s;
+  #bossNeuralSlowFx{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .15s;
     background:repeating-linear-gradient(0deg,rgba(255,23,68,.06) 0 2px,transparent 2px 7px),
       radial-gradient(ellipse 86% 78% at 50% 48%,transparent 58%,rgba(40,2,10,.55) 100%);
     box-shadow:inset 0 0 110px 26px rgba(255,23,68,.5),inset 0 0 40px rgba(0,200,216,.4)}
-  #bossSandeFx.on{opacity:1}
+  #bossNeuralSlowFx.on{opacity:1}
 
-  /* ===== CYBERPUNK TITLE TYPE =====
+  /* ===== NEON-NOIR TITLE TYPE =====
      Main title only: heavy cut/skewed Chinese, Orbitron English,
      glitch slices, neon-yellow glow + red offset. Body type unchanged. */
   .titleBlock{position:relative;margin-bottom:14px}
@@ -2751,7 +2751,7 @@
 
   /* ===== SLIM HUD + SD presentation (2026-12-12) =====
      Compact, panel-less HUD — but every attribute label stays readable:
-     HP / shield / psych / sande / arm bars all carry name + value, the
+     HP / shield / psych / neuralSlow / arm bars all carry name + value, the
      right side keeps timer, wave, kills, level, street, class and the
      speed toggle, and skill chips keep their names. Small translucent
      chips, no big panels, so the fight stays visible. */
@@ -2768,7 +2768,7 @@
     color:#dcdedd;text-shadow:0 1px 4px #000;margin-bottom:1px;white-space:nowrap}
   .vitalRow .barLabel .val{font-size:10.5px}
   .bar.hpBar{height:12px;border-width:2px}
-  .bar.shieldBar,.bar.psych,.bar.sande,.bar.armBar{height:6px;border-width:1px;margin-top:1px}
+  .bar.shieldBar,.bar.psych,.bar.neuralSlow,.bar.armBar{height:6px;border-width:1px;margin-top:1px}
   #attrLine{margin-top:3px;padding:2px 7px;background:rgba(0,0,0,.52);
     border:1px solid rgba(255,255,255,.22);font-size:10px;letter-spacing:.04em;
     color:#e8f6ff;line-height:1.55;word-break:keep-all;text-shadow:0 1px 3px #000}
@@ -3096,7 +3096,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #skillsRow .skillChip.major .glyph{width:34px;height:34px}
   #skillsRow .skillChip.major .glyph .pxIcon{width:32px;height:32px}
   #skillsRow .skillChip.major .lv{font-size:10px}
-  #skillsRow .skillChip.major.sande{border-color:#00e5ee;box-shadow:0 0 14px rgba(0,229,238,.45),2px 2px 0 rgba(0,0,0,.5)}
+  #skillsRow .skillChip.major.neuralSlow{border-color:#00e5ee;box-shadow:0 0 14px rgba(0,229,238,.45),2px 2px 0 rgba(0,0,0,.5)}
   #skillsRow .skillChip.major.psych{border-color:#ff1744;box-shadow:0 0 14px rgba(255,23,68,.40),2px 2px 0 rgba(0,0,0,.5)}
   #skillsRow .skillChip.major.ready{animation:majorReady .7s ease-in-out infinite alternate}
   @keyframes majorReady{from{filter:brightness(1)}to{filter:brightness(1.45)}}
@@ -3266,7 +3266,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .hudCol.left{width:min(212px,42vw);gap:3px}
   .bar{height:10px;border-width:1px;border-color:rgba(255,255,255,.28);
     background:rgba(0,0,0,.55);clip-path:none}
-  .bar.psych,.bar.sande,.bar.armBar{height:7px}
+  .bar.psych,.bar.neuralSlow,.bar.armBar{height:7px}
   .vitalRow .barLabel{font-size:9px;letter-spacing:.08em;color:rgba(220,228,236,.78);
     text-shadow:0 1px 3px rgba(0,0,0,.8)}
   .vitalRow .barLabel .val{font-size:10px}
@@ -3966,7 +3966,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      enlargement (94px phone) still read as small/invisible in play, so
      this goes further: 110px phone / 116px desktop, charging state no
      longer dimmed, and the switch is a bright labelled pill. */
-  #sandeWrap{position:absolute;right:12px;z-index:9;pointer-events:none;
+  #neuralSlowWrap{position:absolute;right:12px;z-index:9;pointer-events:none;
     bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     display:flex;flex-direction:column;align-items:flex-end;gap:10px}
   #dashBtn{position:relative;right:auto;bottom:auto;width:116px;height:116px;flex:none}
@@ -3977,33 +3977,33 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #dashBtn .dCount{font-size:17px;color:#aee9f2}
   #dashBtn.charging{filter:none}
   #hint{right:146px}
-  #sandeAutoBtn{pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  #neuralSlowAutoBtn{pointer-events:auto;cursor:pointer;touch-action:manipulation;
     -webkit-tap-highlight-color:transparent;font:inherit;
     display:inline-flex;align-items:center;gap:8px;min-height:44px;
     padding:6px 12px 6px 14px;color:#eaffff;background:rgba(3,16,22,.94);
     border:2.5px solid #00e5ee;border-radius:999px;
     box-shadow:0 0 16px rgba(0,229,238,.55),0 4px 14px rgba(0,0,0,.55);
     font-size:14.5px;font-weight:900;letter-spacing:.12em}
-  #sandeAutoBtn .saTrack{position:relative;width:46px;height:25px;flex:none;
+  #neuralSlowAutoBtn .saTrack{position:relative;width:46px;height:25px;flex:none;
     border-radius:999px;background:rgba(120,140,150,.45);
     border:1.5px solid rgba(255,255,255,.55);transition:background .15s}
-  #sandeAutoBtn .saKnob{position:absolute;top:2px;left:2px;width:18px;height:18px;
+  #neuralSlowAutoBtn .saKnob{position:absolute;top:2px;left:2px;width:18px;height:18px;
     border-radius:50%;background:#d7f6fb;transition:transform .15s,background .15s}
-  #sandeAutoBtn .saState{font-family:"DotGothic16",monospace;font-size:14.5px;
+  #neuralSlowAutoBtn .saState{font-family:"DotGothic16",monospace;font-size:14.5px;
     letter-spacing:.06em;color:#bfeef5;min-width:1.2em;text-align:left}
-  #sandeAutoBtn.on{color:#0a0a0a;background:linear-gradient(180deg,#fff35c,var(--yel,#fcee0a) 60%,#e6cf00);
+  #neuralSlowAutoBtn.on{color:#0a0a0a;background:linear-gradient(180deg,#fff35c,var(--yel,#fcee0a) 60%,#e6cf00);
     border-color:#000;box-shadow:0 0 16px rgba(252,238,10,.55),0 4px 14px rgba(0,0,0,.5)}
-  #sandeAutoBtn.on .saTrack{background:rgba(0,90,100,.55);border-color:rgba(0,0,0,.4)}
-  #sandeAutoBtn.on .saKnob{transform:translateX(21px);background:#00e5ee;
+  #neuralSlowAutoBtn.on .saTrack{background:rgba(0,90,100,.55);border-color:rgba(0,0,0,.4)}
+  #neuralSlowAutoBtn.on .saKnob{transform:translateX(21px);background:#00e5ee;
     box-shadow:0 0 8px rgba(0,229,238,.9)}
-  #sandeAutoBtn.on .saState{color:#06333d}
-  #sandeAutoBtn:active{transform:scale(.95)}
+  #neuralSlowAutoBtn.on .saState{color:#06333d}
+  #neuralSlowAutoBtn:active{transform:scale(.95)}
   #skillsRow{max-width:min(680px,calc(100vw - 176px))}
   @media(max-width:640px){
-    #sandeWrap{right:10px;
+    #neuralSlowWrap{right:10px;
       bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     #dashBtn{width:110px;height:110px}
-    #sandeAutoBtn{min-height:46px;font-size:15.5px}
+    #neuralSlowAutoBtn{min-height:46px;font-size:15.5px}
     #skillsRow{max-width:calc(100vw - 146px)}
   }
   @media(max-height:560px) and (min-width:640px){
@@ -4012,10 +4012,10 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #dashBtn .bolt{width:24px;height:24px}
     #dashBtn .dLabel{font-size:14px}
     #dashBtn .dCount{font-size:14px}
-    #sandeAutoBtn{min-height:38px;padding:4px 10px 4px 12px;font-size:13px}
+    #neuralSlowAutoBtn{min-height:38px;padding:4px 10px 4px 12px;font-size:13px}
   }
   @media(prefers-reduced-motion:reduce){
-    #sandeAutoBtn .saTrack,#sandeAutoBtn .saKnob{transition:none}}
+    #neuralSlowAutoBtn .saTrack,#neuralSlowAutoBtn .saKnob{transition:none}}
 
   /* ===== v0.1.25 SANDE LIFT + SHORT AUTO SWITCH =====
      The enlarged ring sat in the bottom corner and covered the end of
@@ -4025,25 +4025,25 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      leaves a clear gap), the dock reclaims the full bottom width, and
      the switch is a short 自動 + ON/OFF pill exactly as wide as the
      ring under it, so the right column lines up edge to edge. */
-  #sandeWrap{gap:8px;
+  #neuralSlowWrap{gap:8px;
     bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #sandeAutoBtn{width:116px;min-height:38px;padding:4px 8px;gap:5px;
+  #neuralSlowAutoBtn{width:116px;min-height:38px;padding:4px 8px;gap:5px;
     justify-content:space-between;font-size:13px;letter-spacing:.04em}
-  #sandeAutoBtn .saTrack{width:32px;height:20px}
-  #sandeAutoBtn .saKnob{width:14px;height:14px}
-  #sandeAutoBtn.on .saKnob{transform:translateX(12px)}
-  #sandeAutoBtn .saState{min-width:1.9em;font-size:12px;text-align:right}
+  #neuralSlowAutoBtn .saTrack{width:32px;height:20px}
+  #neuralSlowAutoBtn .saKnob{width:14px;height:14px}
+  #neuralSlowAutoBtn.on .saKnob{transform:translateX(12px)}
+  #neuralSlowAutoBtn .saState{min-width:1.9em;font-size:12px;text-align:right}
   #skillsRow{max-width:min(680px,calc(100vw - 72px))}
   @media(max-width:640px){
-    #sandeWrap{bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    #sandeAutoBtn{width:110px;min-height:38px;font-size:13px}
+    #neuralSlowWrap{bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #neuralSlowAutoBtn{width:110px;min-height:38px;font-size:13px}
     #skillsRow{max-width:calc(100vw - 66px)}
   }
   @media(max-height:560px) and (min-width:640px){
     /* short landscape: ring shrinks to 90px, switch follows and drops
        the track so 自動 + ON/OFF still fits the same width */
-    #sandeAutoBtn{width:90px;min-height:34px}
-    #sandeAutoBtn .saTrack{display:none}
+    #neuralSlowAutoBtn{width:90px;min-height:34px}
+    #neuralSlowAutoBtn .saTrack{display:none}
   }
 
   /* ===== pick confirm modal: character / avatar / frame / bg / stage
@@ -4280,7 +4280,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      in-combat surface opts out of browser gestures so a second
      finger on the slow-time cluster cannot make the browser cancel
      the joystick pointer (pinch / double-tap zoom takeover). */
-  #hud,#banner,#toast,#joyBase,#joyKnob,#sandeAutoBtn,#hudTextBtn{
+  #hud,#banner,#toast,#joyBase,#joyKnob,#neuralSlowAutoBtn,#hudTextBtn{
     touch-action:none}
   #banner,#toast,#bossWrap,#skillsRow,#hudTop{pointer-events:none}
   /* lowest quality tier also drops the fullscreen scan/glitch layers:
@@ -4646,3 +4646,37 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #fsBtnHud[aria-pressed="true"] .fsIcoExit{display:block}
   #fsBtnHud:active{transform:translateY(1px)}
   #fsBtnHud[hidden]{display:none!important}
+
+  /* ===== v0.2.36 newcomer fixes =====
+     HUD hint restored (a later redesign rule hid it entirely);
+     char-page deploy bar sticks to the bottom for every player and
+     names the current class; tutorial card compacts on small
+     screens so its buttons fit without scrolling. */
+  #hint{display:block;right:146px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    max-width:340px;pointer-events:none}
+  .tutStrip{display:block;position:sticky;z-index:6;margin:14px 0 4px;
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .tutStrip .tutGuide{display:none}
+  .panel.wide.newPlayer .tutStrip .tutGuide{display:block}
+  .tutStrip #tutDeployMerc{display:none}
+  .panel.wide.newPlayer .tutStrip #tutDeployMerc{display:block}
+  @media(max-width:640px){
+    #hint{left:8px;right:auto;text-align:left;max-width:60vw;font-size:11px;
+      bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      background:rgba(2,12,10,.78);border:1px solid rgba(252,238,10,.4);
+      padding:5px 9px}
+    #hint .hintRest{display:none}
+    .tutCard{margin:10px auto 2px;padding:10px 12px}
+    .tutCard h3{font-size:16px;margin-bottom:4px}
+    .tutCard p{font-size:12.5px;line-height:1.55}
+    .tutSteps{font-size:12.5px;line-height:1.6;margin-top:5px}
+    .tutBtns{margin-top:8px}
+    .tutBtns .bigBtn,.tutBtns .ghostBtn{min-height:48px;font-size:15px}
+    .tutStrip{padding:10px 12px}
+    .tutStrip p{font-size:12.5px;line-height:1.6;margin-bottom:8px}
+  }
+  @media(max-height:700px){
+    .tutCard{margin-top:10px;padding:10px 14px}
+    .tutSteps{line-height:1.65}
+    .tutBtns{margin-top:8px}
+  }
