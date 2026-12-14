@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.59 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.60 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -276,7 +276,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.59 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.60 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -868,8 +868,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.59';
+  var GAME_VERSION = '0.2.60';
   var CHANGELOG = [
+    { version:'CBT v0.2.60', date:'2026-12-14', items:[
+'加入文本更新。'
+    ]},
     { version:'CBT v0.2.59', date:'2026-12-14', items:[
 '部位強化 Lv.12 MAX 改黑紅電弧故障黑牆感：已裝備部位格子外圈浮著斷裂的紅色電弧框（白色火花點、角落斜切、內層細弧），格內有掃描線、故障切片與暗紅裂紋，電弧偶爾閃爍錯位、紅光呼吸帶故障頓挫；多個 Lv.12 部位不會同步閃。Lv.5–11 維持電子綠發光，裝備外框顏色仍只代表稀有度，黑紅電弧的黑色間隔也和不朽的血紅實框分得開。Lv.12 角落標籤、「部位 Lv.12/12」文字、換裝保留標籤、對比區、裝備詳情與圖示內框同步改黑紅掃描線；衝 11→12 的強化按鈕與強化成功特效也改黑紅，失敗仍是紅色警示。背包圖例更新為「Lv.5–11 綠光、Lv.12 黑紅電弧＝部位強化」。'
     ]},
