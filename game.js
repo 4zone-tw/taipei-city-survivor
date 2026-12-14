@@ -57,7 +57,7 @@
     { name:'標準', partCap:140, textCap:12, fxCap:48, rainN:16, dprCap:1.15, spawn:0.7 },
     { name:'華麗', partCap:220, textCap:16, fxCap:80, rainN:24, dprCap:1.5,  spawn:1 }
   ];
-  var sandeAuto = false; /* 神經緩時釋放方式：false=手動，true=充滿自動開啟 */
+  var neuralSlowAuto = false; /* 神經緩時釋放方式：false=手動，true=充滿自動開啟 */
   var overheadHp = true; /* 主角頭上血條：預設開，設定／暫停可關，偏好保留 */
   var perf = { speed:1, quality:'auto', level:1,
     partCap:140, textCap:12, fxCap:48, rainN:16, dprCap:1.15, spawn:0.7,
@@ -132,21 +132,21 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
-  /* v0.1.22: the auto switch lives above the sande button in the HUD
+  /* v0.1.22: the auto switch lives above the neuralSlow button in the HUD
      (settings rows removed); this syncs its knob + ON/OFF label
      (v0.1.25: short 自動 ON/OFF pill, same width as the ring). */
-  function syncSandeModeBtns(){
-    var b = $('sandeAutoBtn'); if (!b) return;
-    b.classList.toggle('on', sandeAuto);
-    b.setAttribute('aria-pressed', sandeAuto ? 'true' : 'false');
-    var st = $('sandeAutoState');
-    if (st) st.textContent = sandeAuto ? 'ON' : 'OFF';
+  function syncNeuralSlowModeBtns(){
+    var b = $('neuralSlowAutoBtn'); if (!b) return;
+    b.classList.toggle('on', neuralSlowAuto);
+    b.setAttribute('aria-pressed', neuralSlowAuto ? 'true' : 'false');
+    var st = $('neuralSlowAutoState');
+    if (st) st.textContent = neuralSlowAuto ? 'ON' : 'OFF';
   }
-  function setSandeMode(mode){
-    sandeAuto = mode === 'auto';
-    syncSandeModeBtns();
+  function setNeuralSlowMode(mode){
+    neuralSlowAuto = mode === 'auto';
+    syncNeuralSlowModeBtns();
     persistSettings();
-    showToast(sandeAuto ? '神經緩時：自動 — 充能充滿立刻開啟'
+    showToast(neuralSlowAuto ? '神經緩時：自動 — 充能充滿立刻開啟'
       : '神經緩時：手動 — 充滿後按空白鍵或點右下按鈕開啟');
     sfx('gem');
   }
@@ -167,7 +167,7 @@
   function persistSettings(){
     /* speed + auto slow-time are per-run toggles: always stored as the
        defaults (1x / OFF) so entering the game never inherits them */
-    meta.settings = { speed:1, quality:perf.quality, sandeAuto:false,
+    meta.settings = { speed:1, quality:perf.quality, neuralSlowAuto:false,
       overheadHp:overheadHp,
       lang:(meta.settings && meta.settings.lang) || 'zh' };
     saveMeta();
@@ -200,7 +200,7 @@
     perf.speed = 1;
     perf.quality = ['auto','smooth','standard','fancy'].indexOf(s.quality) >= 0
       ? s.quality : 'auto';
-    sandeAuto = false;
+    neuralSlowAuto = false;
     overheadHp = s.overheadHp !== false; /* 預設開，關過才記得關 */
     if (perf.quality === 'auto')
       applyQualityLevel(window.innerWidth < 760 ? 1 : 2, false);
@@ -209,7 +209,7 @@
         : (perf.quality === 'standard' ? 1 : 2), false);
     syncSpeedBtn();
     syncQualityBtns();
-    syncSandeModeBtns();
+    syncNeuralSlowModeBtns();
     syncOverheadHpBtns();
   }
   /* FPS watchdog for auto quality: downgrade fast, upgrade only when the
@@ -342,12 +342,12 @@
       strip.innerHTML = '<span class="netDot"></span><b>神經接口已連線</b>' +
         '<span class="sig">訊號 ▰▰▰▰▱</span><span>延遲 12ms</span>' +
         '<span>NC-NET // ' + labels[id] + '</span>' +
-        '<span class="warnTxt">數據流 0x4E43·2077</span>';
+        '<span class="warnTxt">數據流 0x4E43·0420</span>';
       panel.insertBefore(strip, panel.firstChild);
     });
   })();
 
-  /* ================= audio: layered SFX + dark industrial cyberpunk score =================
+  /* ================= audio: layered SFX + dark industrial neon-noir score =================
      Music is an original WebAudio composition (no sampled / copyrighted melody).
      Music and SFX have separate buses, toggles and volume sliders. */
   var audio = { ctx:null, on:true, musicOn:true, musicVol:0.6, sfxVol:0.6, lastShoot:0, lastHit:0, lastGem:0,
@@ -596,12 +596,12 @@
     noiseHit(dur, freq, vol, sweepTo, 'bandpass', null, audio.sfxGain, 0.8);
   }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
-  var SFX_PRIO = { awaken:3, berserk:3, maxtacAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
-    sande:3, sandeReady:3, sandeEnd:3, hurt:3, cheatHalf:3, cheatFull:3,
-    crit:2, kill:2, boom:2, slashHeavy:2, mantis:2, hackBoom:2 };
+  var SFX_PRIO = { awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
+    neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3,
+    crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2 };
   var SFX_THROTTLE = { hit:70, kill:90, crit:110, boom:150, hurt:180, shoot:90,
-    gun:80, slash:90, mantis:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
-    bladeWind:200, maxtacAlarm:5000 };
+    gun:80, slash:90, twinScythe:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
+    bladeWind:200, sedativeAlarm:5000 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -685,7 +685,7 @@
       noise2(0.24, 2600, 0.24, 300, 'bandpass', 0.03, 1.2);
       noise2(0.14, 5400, 0.1, 900, 'highpass', 0, 0.8);
       beep2(880, 0.16, 'sawtooth', 0.07, 140); thump2(120, 0.18, 0.4); }
-    else if (name === 'mantis') { noise2(0.2, 720, 0.1, 2900, 'bandpass', 0, 1.0);
+    else if (name === 'twinScythe') { noise2(0.2, 720, 0.1, 2900, 'bandpass', 0, 1.0);
       noise2(0.18, 4800, 0.16, 700, 'bandpass', 0.015, 1.7);
       noise2(0.18, 3000, 0.13, 420, 'bandpass', 0.055, 1.5);
       /* metallic clang partials, one per blade */
@@ -703,8 +703,8 @@
     else if (name === 'hackBoom') { beep2(1800, 0.2, 'sawtooth', 0.1, 90);
       noise2(0.18, 5600, 0.12, 800, 'highpass', 0, 0.7); thump2(105, 0.2, 0.45); }
     else if (name === 'dash') noise2(0.16, 1900, 0.09, 480, 'bandpass', 0, 1.1);
-    else if (name === 'sande') { /* neural slow-time activation, original
-         synth in the spirit of the Edgerunners cue: sharp implant
+    else if (name === 'neuralSlow') { /* neural slow-time activation, original
+         synth in the spirit of a street-anime cue: sharp implant
          trigger, metallic spool-up whine, then the whole world pitch
          stretches and dives as time brakes */
       /* trigger: hard electronic click + zap over a heavy chest thump
@@ -751,12 +751,12 @@
       /* clock ticks stretching apart, pitch sinking with them */
       var tkF=[1180,960,760,580,420], tkD=[0.18,0.27,0.38,0.52,0.7];
       for (var tk=0;tk<5;tk++) beep2(tkF[tk], 0.045, 'square', 0.03-tk*0.003, tkF[tk]*0.8, tkD[tk]); }
-    else if (name === 'sandeReady') { beep2(880, 0.08, 'square', 0.045, 880);
+    else if (name === 'neuralSlowReady') { beep2(880, 0.08, 'square', 0.045, 880);
       beep2(1175, 0.08, 'square', 0.045, 1175, 0.07);
       beep2(1568, 0.1, 'square', 0.045, 1568, 0.14);
       beep2(2093, 0.22, 'triangle', 0.08, 2637, 0.21);
       beep2(3136, 0.18, 'sine', 0.035, 3136, 0.21); }
-    else if (name === 'sandeEnd') { /* time snapping back: world pitch
+    else if (name === 'neuralSlowEnd') { /* time snapping back: world pitch
          rebounds up, ticks compress, then a re-lock click and metallic
          ring as normal speed catches */
       beep2(120, 0.34, 'sawtooth', 0.05, 3100);
@@ -797,7 +797,7 @@
       for (var al=0;al<3;al++) beep2(988, 0.09, 'square', 0.07, 988, al*0.13); }
     else if (name === 'berserkEnd') { beep2(660, 0.5, 'sawtooth', 0.1, 82);
       noise2(0.4, 1600, 0.09, 160, 'lowpass', 0, 0.7); thump2(58, 0.4, 0.42); }
-    else if (name === 'armMantis') { noise2(0.22, 680, 0.12, 3100, 'bandpass', 0, 1.0);
+    else if (name === 'armTwinScythe') { noise2(0.22, 680, 0.12, 3100, 'bandpass', 0, 1.0);
       noise2(0.2, 5200, 0.2, 600, 'bandpass', 0.015, 1.8);
       noise2(0.2, 3400, 0.16, 400, 'bandpass', 0.06, 1.6);
       beep2(2600, 0.1, 'triangle', 0.06, 500); thump2(140, 0.16, 0.4); }
@@ -805,14 +805,14 @@
       noise2(0.24, 900, 0.09, 3800, 'bandpass', 0, 1.1);
       noise2(0.26, 6800, 0.14, 900, 'highpass', 0, 0.8);
       beep2(1200, 0.2, 'square', 0.04, 2400, 0.05); }
-    else if (name === 'armGorilla') { thump2(72, 0.5, 0.8);
+    else if (name === 'armHeavyFist') { thump2(72, 0.5, 0.8);
       noise2(0.42, 380, 0.36, 60, 'lowpass', 0, 0.5);
       burst2(0.14, 1800, 0.12, 300); }
     else if (name === 'armCannon') { beep2(300, 0.34, 'sawtooth', 0.07, 1500);
       thump2(88, 0.42, 0.7); noise2(0.3, 900, 0.3, 90, 'lowpass', 0, 0.6); }
     else if (name === 'reflect') { beep2(rand(1900,2400) * pitch, 0.12, 'triangle', 0.09, 700);
       noise2(0.1, 6200, 0.12, 1600, 'bandpass', 0, 2); }
-    else if (name === 'maxtacAlarm') { /* sedative taskforce arrival —
+    else if (name === 'sedativeAlarm') { /* sedative taskforce arrival —
          low sub-bass hum / buzz (底鳴蜂鳴) with an air-raid siren's
          slow rise-and-fall (空襲警報嗡嗡底鳴), kept down in the floor
          register: a drone rooted at 55Hz whose detuned harmonics beat
@@ -861,11 +861,11 @@
   /* pre-render every SFX to a buffer in idle slices after first audio
      unlock — never on the combat main thread path */
   var SFX_DUR = { shoot:0.16, hit:0.2, crit:0.26, kill:0.34, boom:0.56, hurt:0.32,
-    gem:0.18, zap:0.24, bladeWind:0.34, slash:0.32, slashHeavy:0.42, mantis:0.38, gun:0.3,
-    mark:0.22, hackBoom:0.32, dash:0.26, sande:1.2, sandeReady:0.55, sandeEnd:0.85,
+    gem:0.18, zap:0.24, bladeWind:0.34, slash:0.32, slashHeavy:0.42, twinScythe:0.38, gun:0.3,
+    mark:0.22, hackBoom:0.32, dash:0.26, neuralSlow:1.2, neuralSlowReady:0.55, neuralSlowEnd:0.85,
     level:0.52, awaken:0.92, evo:0.82, berserk:0.78, berserkEnd:0.62, cheatHalf:0.62, cheatFull:1.35,
-    armMantis:0.38, armWire:0.4, armGorilla:0.58, armCannon:0.56, reflect:0.22, die:1.0,
-    slotStop:0.36, slotTease:0.55, maxtacAlarm:2.85 };
+    armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
+    slotStop:0.36, slotTease:0.55, sedativeAlarm:2.85 };
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
@@ -913,7 +913,7 @@
       if (now - audio.lastGem < 80) return; audio.lastGem = now;
     } else if (name === 'zap') {
       if (now - audio.lastZap < 90) return; audio.lastZap = now;
-    } else if (name === 'slash' || name === 'slashHeavy' || name === 'mantis') {
+    } else if (name === 'slash' || name === 'slashHeavy' || name === 'twinScythe') {
       if (name === 'slash' && now - audio.lastSlash < 75) return;
       audio.lastSlash = now;
     }
@@ -940,7 +940,7 @@
   /* ---- Neural slow-time hum: a live low-frequency layer that runs for
      the WHOLE slow-time window (duration varies with cores / game speed,
      so it cannot be a pre-rendered buffer). Pitch glides down into the
-     hum as time brakes; stopSandeHum fades it out as time snaps back.
+     hum as time brakes; stopNeuralSlowHum fades it out as time snaps back.
      Peak gain is capped (~0.10 into the sfx bus, before the master
      limiter) and the music bus ducks underneath, so the layer reads
      clearly without stacking into clipping. Two more layers ride the
@@ -948,9 +948,9 @@
      and trail at 0.32s, repeats darkening), and a low pulse thumps
      嘟、嘟、嘟 on that same 0.32s grid, so each pulse's echo lands on
      the next beat and the sustain has a heartbeat. ---- */
-  var sandeHum = null;
-  function startSandeHum(){
-    if (sandeHum || !audio.on || !audio.ctx || !audio.sfxGain) return;
+  var neuralSlowHum = null;
+  function startNeuralSlowHum(){
+    if (neuralSlowHum || !audio.on || !audio.ctx || !audio.sfxGain) return;
     try {
       var ctx = audio.ctx, t = ctx.currentTime;
       var lp = ctx.createBiquadFilter();
@@ -983,7 +983,7 @@
       lfo.type = 'sine'; lfo.frequency.value = 1.55; lfoG.gain.value = 0.02;
       lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start(t);
       nodes.push(lfo);
-      sandeHum = { gain:g, nodes:nodes };
+      neuralSlowHum = { gain:g, nodes:nodes };
       if (audio.musicGain && audio.appliedMusicGain >= 0)
         audio.musicGain.gain.setTargetAtTime(audio.appliedMusicGain * 0.22, t, 0.1);
       if (audio.musicFilter) /* world muffled and stretched underneath */
@@ -1000,7 +1000,7 @@
          period after the activation hit, then keeps thumps (sine
          drop 86->40Hz + a low triangle harmonic so phone speakers still
          feel it). Scheduled on the audio clock, short lookahead so
-         stopSandeHum can cut it cleanly at the snap-back. */
+         stopNeuralSlowHum can cut it cleanly at the snap-back. */
       var pulseGain = ctx.createGain(); pulseGain.gain.value = 1;
       pulseGain.connect(audio.sfxGain);
       var nextPulse = t + 0.32;
@@ -1018,22 +1018,22 @@
             o.start(pt); o.stop(pt + 0.28);
           });
       }
-      sandeHum.pulseGain = pulseGain;
-      sandeHum.pulseTimer = setInterval(function(){
-        if (!sandeHum) return;
+      neuralSlowHum.pulseGain = pulseGain;
+      neuralSlowHum.pulseTimer = setInterval(function(){
+        if (!neuralSlowHum) return;
         while (nextPulse < ctx.currentTime + 0.14){
           schedulePulse(nextPulse);
           nextPulse += 0.32;
         }
       }, 70);
     } catch (e) {
-      if (sandeHum && sandeHum.pulseTimer) clearInterval(sandeHum.pulseTimer);
-      sandeHum = null;
+      if (neuralSlowHum && neuralSlowHum.pulseTimer) clearInterval(neuralSlowHum.pulseTimer);
+      neuralSlowHum = null;
     }
   }
-  function stopSandeHum(){
-    if (!sandeHum) return;
-    var hum = sandeHum; sandeHum = null;
+  function stopNeuralSlowHum(){
+    if (!neuralSlowHum) return;
+    var hum = neuralSlowHum; neuralSlowHum = null;
     try {
       var t = audio.ctx.currentTime;
       if (hum.pulseTimer) clearInterval(hum.pulseTimer);
@@ -1064,7 +1064,7 @@
         audio.musicFilter.frequency.setTargetAtTime(18000, t, 0.045);
     } catch (e) {}
   }
-  function pulseSandeBtn(){
+  function pulseNeuralSlowBtn(){
     var btn = $('dashBtn'); if (!btn) return;
     btn.classList.remove('readyPop'); void btn.offsetWidth;
     btn.classList.add('readyPop');
@@ -1100,7 +1100,7 @@
      the relaxed arrangement; leaving to the menu returns to menu. */
   var MUSIC_TRACKS = {
     /* menu = main-screen WAITING track: Blade Runner analog
-       electronics meets a 2077-opening industrial pulse — original
+       electronics meets a industrial-pulse industrial pulse — original
        composition, no copied melody. C minor at 80 BPM, no swing:
        huge detuned CS-style pad swells breathing through a slow-LFO
        filter, a resonant 16th-note sequencer arpeggio (the tech
@@ -1148,7 +1148,7 @@
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
   }
   /* Auditioned file tracks (Black's pick): A「Neon Rain」= main-screen
-     waiting BGM, B「2077 Opening Industrial」= 黑牆之外 (endless) BGM.
+     waiting BGM, B「雨夜工業脈衝」= 黑牆之外 (endless) BGM.
      The exact audition mp3s loop as plain media elements — NOT routed
      through WebAudio. The first version used createMediaElementSource
      into the music bus and only called play() from the 50ms scheduler
@@ -1397,7 +1397,7 @@
       'highpass', t + hash2(seed, 13) * 0.05, audio.musicGain, 0.7);
   }
   /* ---- main-screen waiting track voices ----
-     Blade Runner analog electronics + 2077-opening industrial pulse,
+     Blade Runner analog electronics + industrial-pulse industrial pulse,
      original composition. CS-style detuned pad swell, resonant
      sequencer arpeggio, distorted bass pulse, lone saw lead. */
   var MENU_LEAD = [ /* sparse long-note lead phrase, absolute MIDI;
@@ -1538,7 +1538,7 @@
       var seqMidi = pool[MENU_SEQ[s16] % pool.length] + 12;
       seqNote(seqMidi, t, stepDur,
         (s16 % 4 === 0 ? 0.052 : 0.03) * arc, s16 % 4 === 0);
-      /* distorted bass pulse on the 8ths (2077-opening pressure) */
+      /* distorted bass pulse on the 8ths (industrial-pulse pressure) */
       if (s16 % 2 === 0)
         bassNote(ch.root + (s16 === 14 ? 10 : 0), t, stepDur * 1.7,
           (s16 % 4 === 0 ? 0.17 : 0.12) * arc);
@@ -1886,7 +1886,7 @@ katana:{pal:{K:'#05070a',W:'#ffd7f2',M:'#ff2e9e',Y:'#d8c832',H:'#3a2a1c'},rows:[
 ".KKK............",
 "................",
 "................"]},
-mantis:{pal:{K:'#05070a',W:'#c8f6ff',M:'#ff2e9e',D:'#8a5a6b'},rows:[
+twinScythe:{pal:{K:'#05070a',W:'#c8f6ff',M:'#ff2e9e',D:'#8a5a6b'},rows:[
 "..KK........KK..",
 ".KWWK......KWWK.",
 "KWWWK......KWWWK",
@@ -2175,7 +2175,7 @@ armWire:{pal:{K:'#05070a',G:'#00c8d8',W:'#c8f6ff',D:'#123a44'},rows:[
 "................",
 "................",
 "................"]},
-armGorilla:{pal:{K:'#05070a',A:'#c98f6d',D:'#5c3a22',O:'#ff7a1a',Y:'#fcee0a'},rows:[
+armHeavyFist:{pal:{K:'#05070a',A:'#c98f6d',D:'#5c3a22',O:'#ff7a1a',Y:'#fcee0a'},rows:[
 "....KKKKKKKK....",
 "..KKAAAAAAAAKK..",
 ".KAAKAAAAAAKAAK.",
@@ -2355,7 +2355,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* punk hair/jacket variants */
   SPRITES.punk1 = { pal:Object.assign({}, SPRITES.punk.pal, { H:'#00c8d8', J:'#23282c' }), rows:SPRITES.punk.rows };
   SPRITES.punk2 = { pal:Object.assign({}, SPRITES.punk.pal, { H:'#7a9a2e', J:'#3d4a26' }), rows:SPRITES.punk.rows };
-  /* Night City faction variants (all original pixel designs):
+  /* Taipei City faction variants (all original pixel designs):
      sakura = acid-green katana duelist, hacker = hooded deep-net cultist,
      corp = white/red corporate security, brute = steel-beast heavy. */
   SPRITES.sakura = { pal:Object.assign({}, SPRITES.samurai.pal,
@@ -2399,7 +2399,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     "..C..Y.WW.Y..C..","..C..Y....Y..C..","..C..Y....Y..C..","..C..YYYYYY..C..",
     "..C..........C..","..CCCCCCCCCCCC..","C..............C","CC............CC"] };
   ICONS.iaido = { pal:Object.assign({}, ICONS.katana.pal, { M:'#ffffff', W:'#fcee0a', Y:'#ffffff' }), rows:ICONS.katana.rows };
-  ICONS.shadow = { pal:Object.assign({}, ICONS.mantis.pal, { W:'#a8ecf7', M:'#00e5ee' }), rows:ICONS.mantis.rows };
+  ICONS.shadow = { pal:Object.assign({}, ICONS.twinScythe.pal, { W:'#a8ecf7', M:'#00e5ee' }), rows:ICONS.twinScythe.rows };
   ICONS.cyclone = { pal:Object.assign({}, ICONS.bomb.pal, { Y:'#ff9100', O:'#fcee0a' }), rows:ICONS.bomb.rows };
   ICONS.virus = { pal:Object.assign({}, ICONS.chip.pal, { Y:'#39ff6a', C:'#7dff6a', O:'#0a3d16' }), rows:ICONS.chip.rows };
   ICONS.puppet = { pal:Object.assign({}, ICONS.hack.pal, { G:'#ff2e9e', C:'#b388ff', Y:'#ffffff' }), rows:ICONS.hack.rows };
@@ -2640,11 +2640,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (e.dead) continue;
       if (e.state === 'windup'){
         var wMax = e.demo ? 0.95 : (e.type === 'boss' ? 0.65
-          : (e.type === 'maxtac' ? 0.42
+          : (e.type === 'sedative' ? 0.42
           : (e.elite ? (e.type === 'sakura' ? 0.48 : 0.52) : 0.38)));
         drawTeleLane(c, e.x, e.y - 4, e.lockDx, e.lockDy,
-          e.type === 'boss' ? 540 : (e.type === 'maxtac' ? 380 : (e.elite ? 400 : 300)),
-          e.type === 'boss' ? 66 : (e.type === 'maxtac' ? 44 : (e.elite ? 48 : 36)),
+          e.type === 'boss' ? 540 : (e.type === 'sedative' ? 380 : (e.elite ? 400 : 300)),
+          e.type === 'boss' ? 66 : (e.type === 'sedative' ? 44 : (e.elite ? 48 : 36)),
           clamp(1 - e.stateT / wMax, 0, 1), t);
       } else if (e.state === 'scatterWind'){
         drawTeleFan(c, e.x, e.y - 14, Math.atan2(e.lockDy, e.lockDx),
@@ -2654,7 +2654,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         drawTeleDisc(c, e.x, e.y + 6, sR, sR * 0.62,
           clamp(1 - e.stateT / (e.type === 'boss' || e.elite ? 0.58 : 0.48), 0, 1),
           t, false);
-      } else if (e.state === 'sandeWind'){
+      } else if (e.state === 'neuralSlowWind'){
         /* boss slow-time incoming: red rings contract + deepen */
         var sp = clamp(1 - e.stateT / 0.75, 0, 1);
         var bwR = 128 - sp * 44;
@@ -2666,9 +2666,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           redRamp(0.55 + sp * 0.45), 3.5 + sp * 3, 0.88, 10);
         pxRect(c, e.x - 4, e.y - 108, 9, 26, redRamp(0.6 + sp * 0.4));
         pxRect(c, e.x - 4, e.y - 74, 9, 9, redRamp(0.6 + sp * 0.4));
-      } else if (e.state === 'sandeDash' && e.dashT <= 0){
+      } else if (e.state === 'neuralSlowDash' && e.dashT <= 0){
         drawTeleLane(c, e.x, e.y - 6, e.lockDx, e.lockDy, 340, 46,
-          clamp(1 - (e.sandeDashAt || 0) / 0.64, 0, 1), t);
+          clamp(1 - (e.neuralSlowDashAt || 0) / 0.64, 0, 1), t);
       }
     }
   }
@@ -2734,7 +2734,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (!g) return;
       out[slot] = { rarity:g.rarity, color:HD_RARITY_COLOR[g.rarity] || '#8a8f96',
         type:(slot === 'weapon' && typeof gearWtype === 'function') ? gearWtype(g) : null,
-        sub:(slot === 'weapon') ? (/螳螂/.test(g.name) ? 'mantis'
+        sub:(slot === 'weapon') ? (/雙鐮/.test(g.name) ? 'twinScythe'
           : /手槍/.test(g.name) ? 'pistol'
           : (typeof gearWtype === 'function' && gearWtype(g) === 'heavy') ? 'heavy'
           : (typeof gearWtype === 'function' && gearWtype(g) === 'hackdev') ? 'hack'
@@ -2884,7 +2884,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var ddx = hx2 - ex2, ddy = hy2 - ey2, dl = Math.max(1, Math.sqrt(ddx*ddx + ddy*ddy));
         ddx /= dl; ddy /= dl;
         var classDefault = clsId === 'samurai' ? 'katana' : (clsId === 'netrunner' ? 'hack' : 'heavy');
-        if (sub === 'mantis'){
+        if (sub === 'twinScythe'){
           /* twin forearm blades housed along both arms, tips past the fists */
           [pose.armL, pose.armR].forEach(function(arm){
             var ax = arm[2][0] - arm[1][0], ay = arm[2][1] - arm[1][1];
@@ -3161,7 +3161,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.r(pose.armR[1][0]-1,pose.armR[1][1]-1,3,3,'#00e5ee');
     p.fist(pose.armL[2][0],pose.armL[2][1],'#f0b183','#c47a4a');
     p.fist(pose.armR[2][0],pose.armR[2][1],'#565e68','#1e222c');
-    /* cyberdeck on hip + electric arc from the tech hand */
+    /* neural deck on hip + electric arc from the tech hand */
     var wsubN = gear && gear.weapon ? gear.weapon.sub : null;
     if (!wsubN || wsubN === 'hack'){ p.box(5,24+bob,6,8,'#0c1014'); p.r(6,25+bob,4,4,'#00e5ee'); p.px(7,30+bob,'#fcee0a'); }
     var hx = pose.armR[2][0], hy = pose.armR[2][1];
@@ -3651,7 +3651,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   var SKILL_GLYPH = {
     katana:['#fcee0a','#ff2e9e','a'], hack:['#00e5ee','#b388ff','a'],
-    mantis:['#ff2e9e','#ffffff','a'], smart:['#00c8d8','#fcee0a','a'],
+    twinScythe:['#ff2e9e','#ffffff','a'], smart:['#00c8d8','#fcee0a','a'],
     pulse:['#ff2e9e','#00e5ee','a'], iaido:['#ffffff','#fcee0a','a'],
     shadow:['#00e5ee','#b388ff','a'], cyclone:['#ff9100','#fcee0a','a'],
     virus:['#39ff6a','#00e5ee','a'], puppet:['#b388ff','#ff2e9e','a'],
@@ -3669,7 +3669,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     executioner:['#ff1744','#fcee0a','p'], reroll:['#ff2e9e','#00e5ee','p'],
     dice:['#b388ff','#fcee0a','p'], pcoin:['#fcee0a','#ff9100','p'],
     rifle:['#ff7a1a','#fcee0a','a'], armWire:['#00e5ee','#ffffff','a'],
-    armGorilla:['#ff7a1a','#ff1744','a'], armCannon:['#ff2e9e','#fcee0a','a']
+    armHeavyFist:['#ff7a1a','#ff1744','a'], armCannon:['#ff2e9e','#fcee0a','a']
   };
   var skillGlyphCache = {};
   function drawSkillGlyph(c, id, evo){
@@ -3920,7 +3920,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         L([[28, 70], [42, 52]], A, 3); L([[54, 44], [68, 28]], A, 3);
         P([[55, 18], [33, 53], [45, 53], [39, 78], [65, 41], [52, 41]], M);
         C(28, 70, 6, A, 4); C(68, 28, 6, A, 4); break;
-      case 'mantis': /* X cross-slash */
+      case 'twinScythe': /* X cross-slash */
         L([[27, 25], [69, 71]], M, 8); L([[69, 25], [27, 71]], A, 8);
         L([[27, 25], [69, 71]], W, 2.5); D(48, 48, 5, W); break;
       case 'smart': /* homing darts curving into a target */
@@ -4114,7 +4114,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         L([[53, 58], [76, 18]], M, 3.4);
         D(18, 20, 3.6, A); D(44, 14, 3.6, A); D(76, 18, 3.6, A);
         C(48, 66, 13, M, 6); D(48, 66, 5, W); break;
-      case 'armGorilla': /* seismic fist: knuckle bars over shock arcs */
+      case 'armHeavyFist': /* seismic fist: knuckle bars over shock arcs */
         [34, 48, 62].forEach(function(x, k){
           L([[x, 24 + (k === 1 ? -4 : 2)], [x, 46]], M, 9); });
         L([[28, 50], [68, 50]], A, 6);
@@ -4274,7 +4274,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      The holo8-*.webp hero textures themselves carry, per 8-direction frame:
      the merc-style sunglasses (black frame, trapezoid lenses, bridge,
      temple arms diving under the hair, contact shadow on the cheek) in
-     samurai yellow / netrunner cyan / merc red, plus 2077-style cheek-jaw
+     samurai yellow / netrunner cyan / merc red, plus signature-style cheek-jaw
      implant seams with glow nodes (amber zigzag / cyan curve / red jaw
      seam), clipped to the face and tilted with each head pose. Nothing
      is drawn over the heroes at runtime, so the glasses can never lag,
@@ -4456,7 +4456,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [0.640, 0.325, 0, 1],     [0.655, 0.475, 0, 1]]), 8);
   /* holo enemies, 8-direction sheets at hero spec (270x240 cells since v0.1.21,
      fig .9375 / feet .9625, frames [down, down-left, left, up-left,
-     up, up-right, right, down-right]): green-mohawk mantis street
+     up, up-right, right, down-right]): green-mohawk twinScythe street
      punk, pink night-sakura katana, hooded deep-net cult, armoured
      brute (corp security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
@@ -4469,7 +4469,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('boss-heavy',   window.__A[9],  0.9375, 0.9625, ENEMY8_ANCH, 8);
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-maxtac', window.__A[10], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-sedative', window.__A[10], 0.9375, 0.9625, ENEMY8_ANCH, 8);
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color){
     var k = idx + '|' + color;
@@ -5022,12 +5022,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
   /* ================= classes & skills ================= */
   var CLASSES = {
-    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    sande:2.0, favored:['katana','mantis','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, sande:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:2.0, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:195, speed:224, shield:60, armor:0.22, psychMult:0.9,  xpMult:1,    sande:2.5, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:195, speed:224, shield:60, armor:0.22, psychMult:0.9,  xpMult:1,    neuralSlow:2.5, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -5042,7 +5042,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var WEAPON_STYLES = {
     samurai: [
       { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢後一閃拔刀，突進長距離斬擊，單發傷害最高、冷卻最長。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
-      { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'mantis', desc:'左右雙刀高速交替連斬，第四斬雙刀交叉，貼身絞肉機。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
+      { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'twinScythe', desc:'左右雙刀高速交替連斬，第四斬雙刀交叉，貼身絞肉機。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
       { id:'odachi',name:'大太刀', style:'大範圍重擊', icon:'katana', desc:'慢速大弧橫掃，範圍與擊退最大，一刀清出空間。', stats:'傷害 ★★★★ · 攻速 ★ · 範圍 ★★★★★' },
       { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊命中後電弧跳向附近敵人，越密集越痛。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
     ],
@@ -5084,11 +5084,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* cyberarms: NOT class-bound. Equipping one adds an auto-triggered arm
      skill; the recommended class gets shorter cooldown + more damage. */
   var ARM_TYPES = {
-    mantis:  { id:'mantis', name:'螳螂刀', skill:'突進雙斬', rec:'samurai', icon:'mantis', color:'#fcee0a',
+    twinScythe:  { id:'twinScythe', name:'雙鐮刃', skill:'突進雙斬', rec:'samurai', icon:'twinScythe', color:'#fcee0a',
       cd:5.2, dmg:64, desc:'自動突進到最近敵人面前，雙臂 X 型交叉斬，強力擊退。' },
     wire:    { id:'wire', name:'粒子鎌線', skill:'扇形線切', rec:'netrunner', icon:'armWire', color:'#00c8d8',
       cd:6.0, dmg:48, desc:'甩出粒子鎌線扇形切割前方大片敵人，並使其減速。' },
-    gorilla: { id:'gorilla', name:'金剛手臂', skill:'震地重拳', rec:'merc', icon:'armGorilla', color:'#ff7a1a',
+    heavyFist: { id:'heavyFist', name:'液壓重拳', skill:'震地重拳', rec:'merc', icon:'armHeavyFist', color:'#ff7a1a',
       cd:7.0, dmg:82, desc:'重拳砸地，範圍震波傷害並擊退所有近身敵人。' },
     cannon:  { id:'cannon', name:'手炮', skill:'蓄力炮擊', rec:null, icon:'armCannon', color:'#ff2e88',
       cd:6.4, dmg:95, desc:'短暫蓄力後轟出穿透炮彈，命中範圍爆炸。全職業通用。' }
@@ -5097,10 +5097,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!g || g.slot !== 'arms') return null;
     if (g.armType && ARM_TYPES[g.armType]) return ARM_TYPES[g.armType];
     var n = g.name || '';
-    if (n.indexOf('螳螂')>=0) return ARM_TYPES.mantis;
+    if (n.indexOf('雙鐮')>=0) return ARM_TYPES.twinScythe;
     if (n.indexOf('鎌線')>=0 || n.indexOf('碳纖維')>=0) return ARM_TYPES.wire;
     if (n.indexOf('手炮')>=0) return ARM_TYPES.cannon;
-    return ARM_TYPES.gorilla; /* legacy 液壓義臂 / 震盪拳套 */
+    return ARM_TYPES.heavyFist; /* legacy 液壓義臂 / 震盪拳套 */
   }
   function armTagHTML(g, short){
     var at = armTypeOf(g); if (!at) return '';
@@ -5120,7 +5120,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var n = g.name || '';
     if (/衝鋒槍|駭客|入侵|黑牆介面|故障發射/.test(n)) return 'hackdev';
     if (/散彈|霰彈|步槍|機槍|手槍|重槍/.test(n)) return 'heavy';
-    return 'blade'; /* legacy blades: 武士刀 / 短刀 / 螳螂刃 */
+    return 'blade'; /* legacy blades: 武士刀 / 短刀 / 雙鐮刃 */
   }
   function isClassWeapon(g, classId){
     return !!g && g.slot === 'weapon' &&
@@ -5165,9 +5165,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'hack', kind:'active', pair:'overclock', name:'黑牆電弧', evoName:'黑牆崩落', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
         : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
-    { id:'mantis', kind:'active', pair:'speed', name:'處刑螳螂刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙臂 X 型交叉斬，第三次大弧光範圍 ' + skillRange('mantis',5) + '，每斬 ' + mantisDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血）。'
-        : '雙臂交叉揮出 X 型光軌斬擊，斬擊範圍 ' + skillRange('mantis',lv) + '（隨等級擴大），' + mantisDmg(lv) + ' 傷害並擊退。'; } },
+    { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙臂 X 型交叉斬，第三次大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血）。'
+        : '雙臂交叉揮出 X 型光軌斬擊，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
         : '定期發射 ' + (lv+1) + ' 枚自動追蹤彈，每枚 ' + smartDmg(lv) + ' 傷害，命中爆炸範圍 ' + skillRange('smart',lv) + '（隨等級擴大）。'; } },
@@ -5196,8 +5196,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點，擊殺回血機率大幅提升。暴走中回復反轉扣血。'
         : '生命上限 +30，並立即回復 36 點生命（暴走中反轉扣血）。'; } },
     { id:'range', kind:'passive', name:'領域擴張', evoName:'全域覆蓋', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、螳螂斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
-        : '全技能範圍 +' + Math.round((rangeMultFor(lv)-1)*100) + '%：劍氣半徑、脈衝範圍、電弧跳躍、螳螂斬距離、導彈爆炸、反入侵光環一起擴大。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
+        : '全技能範圍 +' + Math.round((rangeMultFor(lv)-1)*100) + '%：劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環一起擴大。'; } },
     { id:'overclock', kind:'passive', name:'超頻奇點', evoName:'奇點超頻', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：所有傷害 +88%，射速 +44%，暴擊率 +18%。擊殺會引發連鎖爆炸。'
         : '所有傷害 +' + (lv*14) + '%，射速 +' + (lv*6) + '%。精神病值累積更快。'; } },
@@ -5255,7 +5255,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : '暴擊傷害倍率 +' + (lv*0.15).toFixed(2) + '，對菁英／Boss／鎮靜組傷害 +' + (lv*6) + '%。'; } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
-     never rolls katana/mantis, heavy never rolls hack/katana/mantis.
+     never rolls katana/twinScythe, heavy never rolls hack/katana/twinScythe.
      Signature passives follow the same identity (overclock = hacker,
      lifesteal = blade/heavy, shield = heavy/hacker); the rest are shared.
      Awakening pairs stay inside each pool. */
@@ -5265,7 +5265,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (virus / puppet / rift), merc holds ground (turret / quake). */
   var LOADOUT_MAX = { active:5, passive:5 };
   var CLASS_POOLS = {
-    samurai:   ['katana','mantis','iaido','shadow','cyclone','quake',
+    samurai:   ['katana','twinScythe','iaido','shadow','cyclone','quake',
                 'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner'],
     netrunner: ['hack','pulse','smart','virus','puppet','swarm','rift','shadow',
                 'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner'],
@@ -5298,7 +5298,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function katanaRad(lv){ return lv>=5 ? 168 : 64 + lv * 14; } /* Lv1 78, Lv2 92, Lv3 106, Lv4 120, evo outer 168 */
   function hackDmg(lv){ return Math.round(24 * Math.pow(1.45, lv-1)); }
   function hackJumps(lv){ return 2 + lv; }
-  function mantisDmg(lv){ return Math.round(36 * Math.pow(1.45, lv-1)); }
+  function twinScytheDmg(lv){ return Math.round(36 * Math.pow(1.45, lv-1)); }
   function smartDmg(lv){ return Math.round(20 * Math.pow(1.42, lv-1)); }
   /* anti-intrusion aura: radius grows every level; reflected shots and
      the aura tick both deal deliberately small damage. Reflects run on
@@ -5327,12 +5327,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function rng(base){ return Math.round(base * rangeMult()); }
   function hackJumpRad(lv){ return lv >= 5 ? 205 : 150 + lv * 9; }
   function hackTargetRad(lv){ return lv >= 5 ? 330 : 260 + lv * 12; }
-  function mantisRad(lv){ return lv >= 5 ? 218 : 112 + lv * 11; }
+  function twinScytheRad(lv){ return lv >= 5 ? 218 : 112 + lv * 11; }
   function smartAoe(lv){ return lv >= 5 ? 78 : 18 + lv * 7; }
   function baseRange(id, lv){
     if (id === 'katana') return katanaRad(lv) + coreEff('katanaCore') * 11;
     if (id === 'hack') return hackJumpRad(lv);
-    if (id === 'mantis') return mantisRad(lv);
+    if (id === 'twinScythe') return twinScytheRad(lv);
     if (id === 'smart') return smartAoe(lv);
     if (id === 'pulse') return lv >= 5 ? 250 : pulseRad(lv);
     if (id === 'firewall') return firewallRad(lv);
@@ -5360,12 +5360,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
 
   /* Skill FX tiers: Lv1-2 base, Lv3-4 particles/light-trails, Lv5 awakening
-     (form change + dual-colour burst). Colours stay inside the 2077 palette:
+     (form change + dual-colour burst). Colours stay inside the signature palette:
      yellow primary, red danger, cyan info, gray-white steel. */
   var SKILL_FX = {
     katana:    { base:'#d8dde2', mid:'#fcee0a', evo:'#fcee0a', evo2:'#ff003c' },
     hack:      { base:'#c2183a', mid:'#ff1744', evo:'#ff003c', evo2:'#0a0a0c' },
-    mantis:    { base:'#d8dde2', mid:'#fcee0a', evo:'#ff003c', evo2:'#fcee0a' },
+    twinScythe:    { base:'#d8dde2', mid:'#fcee0a', evo:'#ff003c', evo2:'#fcee0a' },
     smart:     { base:'#c9bd00', mid:'#fcee0a', evo:'#fcee0a', evo2:'#e06a1e' },
     speed:     { base:'#3fa7bd', mid:'#00c8d8', evo:'#00c8d8', evo2:'#ffffff' },
     shield:    { base:'#3fa7bd', mid:'#00c8d8', evo:'#00c8d8', evo2:'#fcee0a' },
@@ -5409,7 +5409,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var mid = {
       katana:'特效進階：攻擊輪盤轉速提升，劍氣爪拖出風切軌跡，定期揮出扇形劍氣',
       hack:'特效進階：黑紅閃電變雙股，黑芯紅邊，每跳迸出火花',
-      mantis:'特效進階：改為二連 X 斬，刀光帶殘影拖尾',
+      twinScythe:'特效進階：改為二連 X 斬，刀光帶殘影拖尾',
       smart:'特效進階：追蹤彈帶光軌，命中小範圍爆炸',
       speed:'特效進階：移動拖出青色速度線與粒子',
       shield:'特效進階：護盾變雙層旋轉力場環',
@@ -5442,7 +5442,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var evo = {
       katana:'覺醒特效：雙層戰鬥陀螺輪盤，外環 8 爪＋內環 6 爪反轉，熱能劍氣與風切拖尾，三向劍氣齊發',
       hack:'覺醒特效：三股黑紅閃電＋黑牆故障爆發，連鎖 9 人',
-      mantis:'覺醒特效：三連處刑斬，終斬紅黃大弧光＋螢幕邊緣紅光',
+      twinScythe:'覺醒特效：三連處刑斬，終斬紅黃大弧光＋螢幕邊緣紅光',
       smart:'覺醒特效：7 枚蜂群導彈螺旋齊射，大範圍連環爆炸',
       speed:'滿階特效：神經緩時所需擊殺 -8，衝刺留下青白傷害殘影鏈',
       shield:'滿階特效：青黃雙環反擊力場，被打爆釋放衝擊波',
@@ -5498,24 +5498,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var RARITY_KEYS = ['common','rare','epic','legendary','immortal'];
   var SLOTS = [
     { id:'weapon',  name:'武器', bases:['居合刀','追蹤衝鋒槍','泵動散彈槍'] },
-    { id:'arms',    name:'義體手臂', bases:['螳螂刀義臂','粒子鎌線義臂','金剛手臂','手炮義臂'] },
+    { id:'arms',    name:'義體手臂', bases:['雙鐮刃義臂','粒子鎌線義臂','液壓重拳','手炮義臂'] },
     { id:'nervous', name:'神經系統', bases:['加速神經束','過載神經網','反射增幅器','狂化晶片組'] },
     { id:'armor',   name:'護甲', bases:['防彈夾克','奈米護甲衣','街頭裝甲背心','複合纖維外套'] },
-    { id:'os',      name:'作業系統 / Cyberdeck', bases:['黑市作業系統','街頭 Cyberdeck','超頻核心系統','幽靈協議系統'] }
+    { id:'os',      name:'作業系統 / 神經甲板', bases:['黑市作業系統','街頭神經甲板','超頻核心系統','幽靈協議系統'] }
   ];
   var GEAR_PREFIX = ['霓虹','雨夜','黑市','街頭','幽靈','鉻合金','午夜','故障'];
   var STAT_LABEL = { atk:'傷害', crit:'暴擊率', critDmg:'暴擊傷害', atkSpd:'攻速',
     eliteDmg:'菁英傷害', lifesteal:'吸血', killHeal:'擊殺回血', speed:'移速',
     psychRes:'暴走充能', hp:'生命上限', shield:'護盾上限', armor:'減傷', dodge:'閃避',
-    xp:'經驗值', pickup:'拾取範圍', sande:'緩時充能', partsGain:'P幣掉落', dropRate:'掉裝率' };
+    xp:'經驗值', pickup:'拾取範圍', neuralSlow:'緩時充能', partsGain:'P幣掉落', dropRate:'掉裝率' };
   var STAT_ORDER = ['atk','crit','critDmg','atkSpd','eliteDmg','hp','shield','armor',
-    'dodge','speed','lifesteal','killHeal','xp','pickup','sande','psychRes','partsGain','dropRate'];
+    'dodge','speed','lifesteal','killHeal','xp','pickup','neuralSlow','psychRes','partsGain','dropRate'];
   var STAT_CAP = { atk:80, crit:35, critDmg:120, atkSpd:40, eliteDmg:80, lifesteal:4,
     killHeal:3, speed:30, psychRes:60, hp:180, shield:160, armor:30, dodge:15,
-    xp:80, pickup:80, sande:80, partsGain:80, dropRate:40 };
+    xp:80, pickup:80, neuralSlow:80, partsGain:80, dropRate:40 };
   var STAT_WEIGHT = { atk:3, crit:4, critDmg:1.1, atkSpd:2.2, eliteDmg:1.6, lifesteal:26,
     killHeal:30, speed:2.5, psychRes:1, hp:0.6, shield:0.7, armor:4, dodge:5,
-    xp:1.5, pickup:0.7, sande:1.2, partsGain:0.8, dropRate:2 };
+    xp:1.5, pickup:0.7, neuralSlow:1.2, partsGain:0.8, dropRate:2 };
   var STAT_DECIMAL = { lifesteal:1, killHeal:1 };
   /* affix pool: prefixes = offence, suffixes = survival / utility.
      One family per piece. Tier (drop source) scales the range. */
@@ -5533,7 +5533,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { k:'armor',     pre:0, name:'鐵壁',   lo:1,   hi:3 },
     { k:'shield',    pre:0, name:'幽靈',   lo:6,   hi:14 },
     { k:'pickup',    pre:0, name:'磁吸',   lo:4,   hi:10 },
-    { k:'sande',     pre:0, name:'緩時',   lo:3,   hi:8 },
+    { k:'neuralSlow',     pre:0, name:'緩時',   lo:3,   hi:8 },
     { k:'xp',        pre:0, name:'學者',   lo:3,   hi:8 },
     { k:'partsGain', pre:0, name:'黑市',   lo:3,   hi:8 },
     { k:'dropRate',  pre:0, name:'幸運',   lo:2,   hi:5 },
@@ -5548,7 +5548,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['atk','critDmg','crit','atkSpd'] },
     { id:'glitchbride', name:'故障新娘', slot:'weapon', cls:'netrunner', fx:'glitch',
       fxText:'暴擊有 30% 機率返還神經緩時充能 +6（故障不消耗，只回饋）',
-      affixes:['atk','crit','sande','xp'] },
+      affixes:['atk','crit','neuralSlow','xp'] },
     { id:'lasttrain', name:'最後一班車', slot:'weapon', cls:'merc', fx:'lasttrain',
       fxText:'距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉',
       affixes:['atk','eliteDmg','critDmg','armor'] },
@@ -5563,7 +5563,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 2 次）',
-      affixes:['psychRes','sande','speed','crit'] },
+      affixes:['psychRes','neuralSlow','speed','crit'] },
     { id:'eyetear', name:'義眼淚痕', slot:'nervous', fx:'eyetear',
       fxText:'暴擊標記目標：受傷 +15%，可疊 3 層，持續 4 秒',
       affixes:['crit','critDmg','eliteDmg','speed'] },
@@ -5581,10 +5581,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['hp','armor','killHeal','partsGain'] },
     { id:'midnight', name:'午夜頻率', slot:'os', fx:'midnight',
       fxText:'神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退',
-      affixes:['atk','sande','crit','xp'] },
+      affixes:['atk','neuralSlow','crit','xp'] },
     { id:'silent', name:'靜默頻道', slot:'os', fx:'silent',
       fxText:'受擊反彈傷害給周圍敵人，神經緩時充能 +30%',
-      affixes:['armor','sande','shield','dodge'] },
+      affixes:['armor','neuralSlow','shield','dodge'] },
     { id:'bmdice', name:'黑市骰子', slot:'os', fx:'dice',
       fxText:'每局開始隨機一項屬性 +20%（傷害／移速／暴擊／經驗）',
       affixes:['partsGain','dropRate','xp','atk'] }
@@ -5596,10 +5596,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     samurai: { id:'samurai', name:'無明雨', color:'#fcee0a', pieces:{
       weapon:{ name:'無明雨・核心', fx:'rainCore', fxText:'暴擊留下雨痕：對周圍敵人追加 40% 範圍傷害',
         affixes:['atk','critDmg','crit','atkSpd'] },
-      arms:{ name:'無明雨・螳螂義臂', fx:'rainArm', fxText:'擊殺菁英／Boss 返還義體技能冷卻',
+      arms:{ name:'無明雨・雙鐮義臂', fx:'rainArm', fxText:'擊殺菁英／Boss 返還義體技能冷卻',
         affixes:['atk','crit','speed','eliteDmg'] },
       nervous:{ name:'無明雨・神經束', fx:'rainNerve', fxText:'緩時期間移速 +20%，緩時結束第一擊必暴擊',
-        affixes:['speed','sande','crit','psychRes'] },
+        affixes:['speed','neuralSlow','crit','psychRes'] },
       armor:{ name:'無明雨・雨衣夾克', fx:'rainCoat', fxText:'移動中減傷 +12%（停下消失）——武士不站樁',
         affixes:['armor','hp','speed','dodge'] },
       os:{ name:'無明雨・作業系統', fx:'rainOs', fxText:'擊殺菁英／Boss 時全場經驗晶片自動吸附',
@@ -5611,20 +5611,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       weapon:{ name:'牆外回聲・核心', fx:'echoCore', fxText:'暴擊時黑紅電弧跳向最近的敵人（60% 傷害）',
         affixes:['atk','crit','critDmg','xp'] },
       arms:{ name:'牆外回聲・鎌線義臂', fx:'echoArm', fxText:'擊殺有 12% 機率放出黑牆電弧打擊周圍敵人',
-        affixes:['atk','eliteDmg','sande','crit'] },
+        affixes:['atk','eliteDmg','neuralSlow','crit'] },
       nervous:{ name:'牆外回聲・神經網', fx:'echoNerve', fxText:'經驗 +25% · 升級三選一變四選一',
-        affixes:['xp','sande','psychRes','speed'] },
+        affixes:['xp','neuralSlow','psychRes','speed'] },
       armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵',
         affixes:['shield','armor','dodge','hp'] },
       os:{ name:'牆外回聲・作業系統', fx:'echoOs', fxText:'緩時充能 +40% · 暴擊傷害 +25%',
-        affixes:['sande','critDmg','atk','dropRate'] } },
+        affixes:['neuralSlow','critDmg','atk','dropRate'] } },
       set2:{ text:'傷害 +10% · 經驗 +20%', stats:{ atk:10, xp:20 } },
-      set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.5 秒', stats:{ sande:50 } },
+      set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.5 秒', stats:{ neuralSlow:50 } },
       set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命——系統預測你會死，你決定不' } },
     merc: { id:'merc', name:'不退的牆', color:'#ff8a2a', pieces:{
       weapon:{ name:'不退的牆・核心', fx:'wallCore', fxText:'貼臉傷害 +25%（120 距離內）——牆不後退',
         affixes:['atk','eliteDmg','critDmg','hp'] },
-      arms:{ name:'不退的牆・金剛義臂', fx:'wallArm', fxText:'義體技能傷害 +30%',
+      arms:{ name:'不退的牆・重拳義臂', fx:'wallArm', fxText:'義體技能傷害 +30%',
         affixes:['atk','hp','armor','crit'] },
       nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +40%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
@@ -5732,7 +5732,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         cv.getAttribute('data-gear-rarity') || 'common');
     });
   }
-  /* sharp cyberpunk chart icons on a dark plate: steel silhouette,
+  /* sharp neon-noir chart icons on a dark plate: steel silhouette,
      one accent, rarity edge + corner mark. Cached per name+rarity. */
   function paintGearIconArt(cv, name, rarity){
     var key = name + '|' + rarity;
@@ -6298,7 +6298,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     else if (name === 'w-auto') shotgun(Y, 'auto');
     else if (name === 'w-fire') shotgun('#ff5a1a', 'fire');
     else if (name === 'w-shock') shotgun(CY, 'shock');
-    else if (name === 'a-mantis'){
+    else if (name === 'a-twinScythe'){
       blade(40, 66, 54, 5, -1.85, Y); blade(56, 66, 54, 5, -1.3, Y);
       poly([[33, 84], [63, 84], [59, 61], [37, 61]], steel);
       line([[36, 70], [60, 70]], 'rgba(20,28,38,.6)', 2.2);
@@ -6322,7 +6322,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
       dot(48, 67, 6.4, CY);
     }
-    else if (name === 'a-gorilla' || name === 'arm') fist(OR);
+    else if (name === 'a-heavyFist' || name === 'arm') fist(OR);
     else if (name === 'a-cannon'){
       poly([[20, 36], [50, 36], [57, 47], [55, 76], [29, 83], [18, 65]], steel);
       line([[24, 46], [50, 46]], 'rgba(20,28,38,.55)', 2.2);
@@ -6569,7 +6569,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       armType = (recArm && Math.random() < 0.48) ? recArm
         : armKeys[Math.floor(rand(0,armKeys.length))];
       baseName = GEAR_PREFIX[Math.floor(rand(0,GEAR_PREFIX.length))] +
-        ARM_TYPES[armType].name + (armType === 'gorilla' ? '' : '義臂');
+        ARM_TYPES[armType].name + (armType === 'heavyFist' ? '' : '義臂');
     } else {
       baseName = fixed || (GEAR_PREFIX[Math.floor(rand(0,GEAR_PREFIX.length))] +
         slot.bases[Math.floor(rand(0,slot.bases.length))]);
@@ -6594,7 +6594,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       else { g.wtype = wtype || gearWtype(g); if (wstyle) g.wstyle = wstyle; }
     }
     if (slotId === 'arms'){
-      if (setDef) g.armType = { samurai:'mantis', netrunner:'wire', merc:'gorilla' }[setDef.id];
+      if (setDef) g.armType = { samurai:'twinScythe', netrunner:'wire', merc:'heavyFist' }[setDef.id];
       else if (armType) g.armType = armType;
     }
     /* top rolls lock themselves so bulk cleanup never eats them */
@@ -6764,7 +6764,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var GUILD_TASKS = [
     { id:'kills',   icon:'katana', name:'清街行動',   desc:'今日累計擊殺敵人', target:150, unit:' 名', reward:{ tokens:30, parts:20 } },
     { id:'survive', icon:'shield', name:'站穩腳步',   desc:'今日累計存活時間', target:300, unit:' 秒', reward:{ tokens:30, parts:20 } },
-    { id:'sande',   icon:'speed',  name:'時間竊賊',   desc:'今日開啟神經緩時次數', target:8, unit:' 次', reward:{ tokens:25, parts:15 } },
+    { id:'neuralSlow',   icon:'speed',  name:'時間竊賊',   desc:'今日開啟神經緩時次數', target:8, unit:' 次', reward:{ tokens:25, parts:15 } },
     { id:'berserk', icon:'heart',  name:'與瘋狂共舞', desc:'今日賽博精神病暴走次數', target:2, unit:' 次', reward:{ tokens:40, parts:25 } },
     { id:'elite',   icon:'bomb',   name:'獵殺菁英',   desc:'今日擊殺菁英或 Boss', target:1, unit:' 名', reward:{ tokens:50, gear:'rare' } }
   ];
@@ -6829,23 +6829,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAGES = [
     { id:'sanchong', no:'STAGE 01', name:'三重街區', time:260, diff:1, dmgMult:1, bossMult:1,
       loot:1, shards:6, clearParts:60, clearRarity:'rare', starKills:420,
-      bossName:'亞當・碎骨型', bossSub:'全義體化企業殺手',
+      bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
       desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗終點 Boss 通關。' },
     { id:'corp', no:'STAGE 02', name:'企業園區', time:360, diff:1.34, dmgMult:1.14, bossMult:1.55,
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:620,
-      bossName:'亞當・碎骨型 MK-II', bossSub:'企業園區鎮壓型 · 裝甲與火力強化',
+      bossName:'艾登・史密斯 MK-II', bossSub:'企業園區鎮壓型 · 裝甲與火力強化',
       desc:'玻璃帷幕高樓與全息廣告下，企業保安主場，敵人更硬更痛。撐到 <b>6:00</b> 擊敗 MK-II 通關，掉落明顯更好。' },
     { id:'blackwall', no:'STAGE 03', name:'黑牆邊界', time:420, diff:1.78, dmgMult:1.28, bossMult:2.25,
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:850,
-      bossName:'亞當・碎骨型 · 黑牆型', bossSub:'黑牆邊界守門人 · 最終鎮壓規格',
+      bossName:'艾登・史密斯 · 黑牆型', bossSub:'黑牆邊界守門人 · 最終鎮壓規格',
       desc:'紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>7:00</b> 擊敗黑牆型通關——最高掉落與碎片。' },
     { id:'endless', no:'BEYOND THE BLACKWALL', name:'黑牆之外', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
-      bossName:'亞當・碎骨型', bossSub:'全義體化企業殺手',
-      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 碎骨型登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
+      bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
+      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
     { id:'tower', no:'TAIPEI 101 // DEEP TOWER', name:'黑牆深層塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
-      bossName:'亞當・碎骨型 · 101守門型', bossSub:'黑牆深層塔守門人 · 八節塔身的鎮壓規格',
+      bossName:'艾登・史密斯 · 101守門型', bossSub:'黑牆深層塔守門人 · 八節塔身的鎮壓規格',
       desc:'台灣101八節塔身被黑牆吞成深層塔，<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門型通關解鎖上一樓；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
   /* 黑牆深層塔 (P4): unlocks at street Lv.10 — NOT by clearing
@@ -6950,7 +6950,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
       out.starKills = Math.round(500 * out.spawnMult);
-      out.bossName = '亞當・碎骨型 · 101守門型';
+      out.bossName = '艾登・史密斯 · 101守門型';
       out.bossSub = '黑牆深層塔 第' + f + '樓守門人 · 八節塔身的鎮壓規格';
       out.immortalChance = Math.min(0.10, 0.02 + 0.004 * (f - 1));
       return out;
@@ -7011,7 +7011,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'critCore', group:'核心屬性', kind:'暴擊核心', name:'弱點核心', icon:'smart', color:'#fcee0a',
       max:10, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（深層每級 +0.75%）',
       fx:function(lv){ return '暴擊率 +' + (coreEffLv(this,lv)*1.5) + '%'; } },
-    { id:'psychCore', group:'核心屬性', kind:'精神核心', name:'充能核心', icon:'mantis', color:'#ff003c',
+    { id:'psychCore', group:'核心屬性', kind:'精神核心', name:'充能核心', icon:'twinScythe', color:'#ff003c',
       max:10, baseMax:5, tier:'attr', unlock:5, per:'暴走充能 +8%（深層每級 +4%，精神病值累積加快）',
       note:'暴走是大招：充能越高，精神病值漲得越快、越早變身暴走。',
       fx:function(lv){ return '暴走充能 +' + (coreEffLv(this,lv)*8) + '%（累積加快）'; } },
@@ -7027,13 +7027,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +18、減傷 +1.2%（深層減半）',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '護盾 +' + (e*18) + ' · 減傷 +' + (e*1.2).toFixed(1) + '%'; } },
-    { id:'sandeCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
+    { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
       max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.25 秒（深層減半）',
       note:'小招靠擊殺充能：核心讓它更常可用、停得更久。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '所需擊殺 ' + (42-e*4) + ' 名 · 緩時 ' +
-          (sandeTime(selectedClass)-coreEff('sandeCore')*0.25+e*0.25).toFixed(2) + ' 秒（依職業）'; } },
-    { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'mantis', color:'#ff003c',
+          (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.25+e*0.25).toFixed(2) + ' 秒（依職業）'; } },
+    { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
       max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
     { id:'xpCore', group:'養成核心', kind:'經驗核心', name:'拾光核心', icon:'xplearn', color:'#00ff41',
@@ -7260,7 +7260,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     if (!st.time){
       row.innerHTML = '<div class="diffNote"><b>黑牆之外</b>沒有難度分級 — ' +
-        '5:00 碎骨型登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
+        '5:00 艾登・史密斯登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
         '掉落 ×' + st.loot + '，Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
       return;
     }
@@ -7538,7 +7538,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '三個7，420倍。妮彩的機器記得這個數字。',
     '她叫妮彩。不是玲。名字裡藏著一個哲學家。',
     '暴走二十次的人，眼睛會記得那個紅色。',
-    '打倒三十個菁英，碎骨的臉就是你的。',
+    '打倒三十個菁英，艾登的臉就是你的。',
     '有些頭像不在清單裡。它們在你做過的事裡。',
     '幸運不是玄學。星骰點滿的人，機器都會讓路。',
     '傳說裝不會保底。它只出現在你沒在等它的時候。',
@@ -8668,6 +8668,49 @@ function validMetaShape(p){
 return !!(p && Array.isArray(p.inventory) && p.equipped &&
 typeof p.equipped === 'object');
 }
+
+/* v0.2.36 name originalisation: renamed internal ids and gear names
+   migrate in place so existing progress, gear, core levels, daily
+   progress and the sedative avatar survive the rename. Runs on the
+   initial load (migrateMeta) and before import validation
+   (sanitizeImportedMeta), which covers slot switches, backup and
+   pre-delete restores and save codes. Idempotent. */
+function migrateLegacyIds(m){
+if (!m || typeof m !== 'object') return m;
+function renameKey(obj, from, to){
+if (obj && typeof obj === 'object' && from in obj){
+if (!(to in obj)) obj[to] = obj[from];
+delete obj[from];
+}
+}
+function fixGear(g){
+if (!g || typeof g !== 'object') return;
+if (g.armType === 'mantis') g.armType = 'twinScythe';
+if (g.armType === 'gorilla') g.armType = 'heavyFist';
+renameKey(g.stats, 'sande', 'neuralSlow');
+renameKey(g.rolls, 'sande', 'neuralSlow');
+if (Array.isArray(g.affixes)) g.affixes.forEach(function(a){
+if (a && a.k === 'sande') a.k = 'neuralSlow';
+});
+if (typeof g.name === 'string')
+g.name = g.name.split('螳螂刀').join('雙鐮刃').split('螳螂').join('雙鐮')
+.split('金剛手臂').join('液壓重拳').split('金剛').join('重拳')
+.split('Cyberdeck').join('神經甲板');
+}
+if (Array.isArray(m.inventory)) m.inventory.forEach(fixGear);
+if (m.blackMarket && Array.isArray(m.blackMarket.items))
+m.blackMarket.items.forEach(function(it){ if (it) fixGear(it.gear); });
+renameKey(m.stats, 'sande', 'neuralSlow');
+if (m.core) renameKey(m.core.nodes, 'sandeCore', 'neuralSlowCore');
+if (m.guild && m.guild.daily){
+renameKey(m.guild.daily.prog, 'sande', 'neuralSlow');
+renameKey(m.guild.daily.claimed, 'sande', 'neuralSlow');
+}
+if (m.tutorial) renameKey(m.tutorial.seen, 'sande', 'neuralSlow');
+if (m.profile && m.profile.avatar === 'maxtac') m.profile.avatar = 'sedative';
+if (m.cheatSnapshot && m.cheatSnapshot !== m) migrateLegacyIds(m.cheatSnapshot);
+return m;
+}
 function migrateMeta(raw){
 /* raw decides: defaults already filled meta.tutorial, so checking
 meta alone would force the tutorial on every veteran */
@@ -8682,6 +8725,7 @@ seen:(raw && raw.tutorial && raw.tutorial.seen &&
 typeof raw.tutorial.seen === 'object') ? raw.tutorial.seen : {}
 };
 }
+migrateLegacyIds(meta);
 meta.lastSavedAt = Math.max(0, Number(meta.lastSavedAt) || 0);
 if ((Number(meta.saveVer) || 0) > SAVE_VER) saveRecovered = 'future';
 meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
@@ -9110,10 +9154,10 @@ return ok;
     { id:'gangEye',   name:'深網教團' },
     { id:'gangClaw',  name:'鋼獸幫' },
     { id:'heart',     name:'暴走紅眼', title:'berserker' },
-    { id:'boss',      name:'碎骨型',   title:'gangbane' },
+    { id:'boss',      name:'艾登・史密斯',   title:'gangbane' },
     { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
       prog:function(){ return [meta.parts || 0, 1000]; } },
-    { id:'maxtac',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
+    { id:'sedative',    name:'鎮靜組',   cond:'賽博精神病暴走 5 次',
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'dragon',    name:'龍',       cond:'全破主線三關（成就「龍」）',
       prog:function(){ return [mainlineClearedCount(), 3]; } },
@@ -9137,7 +9181,7 @@ return ok;
     { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +8%（精神病值累積加快）',
       cond:'賽博精神病暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
     { id:'slowmaster', name:'神經緩時大師', bonus:{ speed:3 }, bonusText:'移速 +3%',
-      cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.sande, 30]; } },
+      cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.neuralSlow, 30]; } },
     { id:'rich',      name:'P幣富豪', bonus:{ xp:5 }, bonusText:'經驗值 +5%',
       cond:'持有 P幣 2,000', prog:function(){ return [meta.parts, 2000]; } },
     { id:'collector', name:'傳說收藏家', bonus:{ atk:3 }, bonusText:'傷害 +3%',
@@ -9163,7 +9207,7 @@ return ok;
     { id:'neon',     name:'霓虹框' },
     { id:'chrome',   name:'鍍鉻框',   cond:'出戰 5 局', prog:function(){ return [meta.runs || 0, 5]; } },
     { id:'sakura',   name:'夜櫻框',   cond:'累積擊殺 500 名', prog:function(){ return [meta.stats.kills, 500]; } },
-    { id:'circuit',  name:'電路框',   cond:'開啟神經緩時 15 次', prog:function(){ return [meta.stats.sande, 15]; } },
+    { id:'circuit',  name:'電路框',   cond:'開啟神經緩時 15 次', prog:function(){ return [meta.stats.neuralSlow, 15]; } },
     { id:'berserk',  name:'暴走框',   cond:'賽博精神病暴走 10 次', prog:function(){ return [meta.stats.berserk, 10]; } },
     { id:'gold',     name:'傳說金框', cond:'累積獲得傳說裝備 3 件', prog:function(){ return [meta.stats.legendaryGot, 3]; } },
     { id:'blackwall',name:'黑牆框',   cond:'通關「黑牆邊界」', prog:function(){
@@ -9171,7 +9215,7 @@ return ok;
     { id:'street',   name:'街頭框',   cond:'出戰 10 局', prog:function(){ return [meta.runs || 0, 10]; } },
     { id:'punk',     name:'龐克框',   cond:'累積擊殺 2,000 名', prog:function(){ return [meta.stats.kills, 2000]; } },
     { id:'hunter',   name:'獵手框',   cond:'累積擊敗菁英與 Boss 30 名', prog:function(){ return [meta.stats.eliteKills, 30]; } },
-    { id:'slow',     name:'緩時框',   cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.sande, 30]; } },
+    { id:'slow',     name:'緩時框',   cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.neuralSlow, 30]; } },
     { id:'rich',     name:'富豪框',   cond:'持有 P幣 2,000', prog:function(){ return [meta.parts || 0, 2000]; } },
     { id:'collector',name:'收藏框',   cond:'累積獲得傳說裝備 5 件', prog:function(){ return [meta.stats.legendaryGot, 5]; } },
     { id:'legend',   name:'傳奇框',   cond:'達成最高階級「傳奇傭兵」', prog:function(){
@@ -9222,7 +9266,7 @@ return ok;
       { name:'菁英獵手', cond:'累積擊敗菁英與 Boss 15 名', reward:'背景「櫻花夜」',
         prog:[st.eliteKills || 0, 15] },
       { name:'幫派剋星', cond:'累積擊敗菁英與 Boss 30 名',
-        reward:'稱號「幫派剋星」· 頭貼「碎骨型」· 邊框「獵手框」',
+        reward:'稱號「幫派剋星」· 頭貼「艾登・史密斯」· 邊框「獵手框」',
         prog:[st.eliteKills || 0, 30] },
       { name:'第一次暴走', cond:'賽博精神病暴走 5 次', reward:'頭貼「鎮靜組」',
         prog:[st.berserk || 0, 5] },
@@ -9232,10 +9276,10 @@ return ok;
         reward:'稱號「暴走者」· 頭貼「暴走紅眼」· 背景「黑牆裂」',
         prog:[st.berserk || 0, 20] },
       { name:'緩時入門', cond:'開啟神經緩時 15 次', reward:'邊框「電路框」',
-        prog:[st.sande || 0, 15] },
+        prog:[st.neuralSlow || 0, 15] },
       { name:'神經緩時大師', cond:'開啟神經緩時 30 次',
         reward:'稱號「神經緩時大師」· 邊框「緩時框」',
-        prog:[st.sande || 0, 30] },
+        prog:[st.neuralSlow || 0, 30] },
       { name:'首次通關', cond:'通關任意關卡 1 次', reward:'背景「深網格」',
         prog:[st.clears || 0, 1] },
       { name:'黑牆行者', cond:'通關「黑牆邊界」',
@@ -9289,7 +9333,7 @@ return ok;
   }
   function ensureProfile(){
     if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
-    ['kills','eliteKills','bossKills','clears','berserk','sande','legendaryGot'].forEach(function(k){
+    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow','legendaryGot'].forEach(function(k){
       meta.stats[k] = Math.max(0, Math.floor(meta.stats[k]) || 0);
     });
     if (!meta.profile || typeof meta.profile !== 'object') meta.profile = {};
@@ -9339,7 +9383,7 @@ return ok;
   var AVATAR_ENEMY = { /* id -> [sheetKey, head centre xFrac] */
     punk:['enemy-punk',0.5], sakura:['enemy-katana',0.5],
     eye:['enemy-hacker',0.5], claw:['enemy-heavy',0.5],
-    boss:['boss-heavy',0.55], maxtac:['enemy-maxtac',0.5] };
+    boss:['boss-heavy',0.55], sedative:['enemy-sedative',0.5] };
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
@@ -9421,7 +9465,7 @@ return ok;
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
-    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', maxtac:'#39ff6a', dragon:'#ff2a3c',
+    heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', dragon:'#ff2a3c',
     ouroboros:'#fcee0a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
@@ -10128,7 +10172,7 @@ return ok;
       (achStats.kills || 0).toLocaleString() + '</b> · 菁英/Boss <b>' +
       (achStats.eliteKills || 0) + '</b> · 通關 <b>' + (achStats.clears || 0) +
       '</b> 次 · 暴走 <b>' + (achStats.berserk || 0) + '</b> 次 · 神經緩時 <b>' +
-      (achStats.sande || 0) + '</b> 次</p>' +
+      (achStats.neuralSlow || 0) + '</b> 次</p>' +
       '<div class="titleList">' + achCards + '</div>';
     paintSkillIcons(panel);
     $('pfNameSave').addEventListener('click', function(){
@@ -10529,7 +10573,7 @@ return ok;
       '<div class="tpSub" style="margin-top:8px">裝備詞綴：暴擊傷害 +' + (b.critDmg||0) + '% · 攻速 +' +
       (b.atkSpd||0) + '% · 菁英傷害 +' + (b.eliteDmg||0) + '% · 護盾上限 +' + (b.shield||0) +
       ' · 閃避 +' + (b.dodge||0) + '% · 吸血 ' + (b.lifesteal||0) + '% · 擊殺回血 ' +
-      (b.killHeal||0) + ' · 拾取範圍 +' + (b.pickup||0) + '% · 緩時充能 +' + (b.sande||0) +
+      (b.killHeal||0) + ' · 拾取範圍 +' + (b.pickup||0) + '% · 緩時充能 +' + (b.neuralSlow||0) +
       '% · P幣掉落 +' + ((b.partsGain||0)+cb.coin) + '% · 掉裝率 +' + (b.dropRate||0) + '%</div>' +
       '<div class="tpSub" style="margin-top:8px">' + coreLine + '</div>' +
       (guildName ? '<div class="tpSub" style="margin-top:8px">幫派：「' + guildName + '」Lv.' + guildProg(meta.guild.id).level + ' 加成已計入</div>' : '');
@@ -11774,9 +11818,9 @@ return ok;
       mix:[['corp',4],['drone',3],['punk',3]] },
     { at:225, label:'幫派混戰', banner:'全幫派混戰', sub:'刀手突進、駭客遠射、重裝砸地 — 神經緩時留給包圍圈',
       mix:[['sakura',3],['hacker',2],['brute',2],['corp',2],['drone',1],['punk',2]] },
-    { at:270, label:'碎骨訊號', banner:'⚠ 神經接口警報', sub:'亞當・碎骨型訊號接近 — 企業保安正在清場，30 秒後登場',
+    { at:270, label:'艾登訊號', banner:'⚠ 神經接口警報', sub:'艾登・史密斯訊號接近 — 企業保安正在清場，30 秒後登場',
       mix:[['corp',4],['drone',3],['hacker',2],['sakura',2]] },
-    { at:300, label:'亞當・碎骨型', banner:'亞當・碎骨型', sub:'全義體化企業殺手已鎖定你',
+    { at:300, label:'艾登・史密斯', banner:'艾登・史密斯', sub:'全義體化企業殺手已鎖定你',
       mix:[['corp',3],['drone',2],['sakura',2],['hacker',1]] },
     { at:390, label:'全城追殺', banner:'全城追殺', sub:'所有幫派與企業部隊同時壓上 — 活下去就是傳說',
       mix:[['sakura',3],['hacker',2],['brute',2],['corp',3],['drone',2],['punk',2]] }
@@ -11835,7 +11879,7 @@ return ok;
       speed: cls.speed * (1 + (gear.speed + gb.speed + cb.speed + tb.speed)/100),
       armor: clamp(cls.armor + (gear.armor + gb.armor + cb.armor)/100, 0, 0.6),
       psych:0, berserk:0, weak:0, psychWarned:false, hurtCd:0, hurtT:0, hurtAng:0, hurtDirT:0, hurtMag:0, dashCd:0, dashCdMax:2.4, dashTime:0, dashDx:1, dashDy:0, dashSpeed:1020,
-      sande:0, sandeCharge:0, sandeReadyNotified:false, sandeSeen:false, trailAt:0,
+      neuralSlow:0, neuralSlowCharge:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, trailAt:0,
       weaponStyle: chosenStyle(classId).id,
       level:1, xp:0, xpNext: xpNeed(1),
       dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk)/100) * (boost === 'atk' ? 1.15 : 1),
@@ -11850,7 +11894,7 @@ return ok;
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
       gearLifesteal: gear.lifesteal || 0, gearKillHeal: gear.killHeal || 0,
       gearDodge: gear.dodge || 0, gearPickup: gear.pickup || 0,
-      gearSandeGain: 1 + (gear.sande||0)/100 + (gearFx.silent ? 0.3 : 0) +
+      gearNeuralSlowGain: 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) +
         (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0),
       gearPartsGain: (gear.partsGain || 0) + cb.coin,
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
@@ -11875,13 +11919,13 @@ return ok;
     G = {
       state:'playing', t:0, kills:0, streak:0, streakAt:0, bestStreak:0,
       player:p, skills:{}, fresh:freshF, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[],
-      timers:{ katana:0, katanaWind:0.3, hack:0.6, mantis:0.4, smart:0.3, nova:0, pulse:1.2,
+      timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
       spawnAt:2.2, eliteAt:(freshF > 0.55 ? 78 : 92), bossAt:(stage.time || 300), boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
       waveIdx:-1, ringAt:118, bossWarned:false, demoAt:(meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
-      overdriveWarned:false, overdriveLv:0, maxtacKills:0, huntAlive:0, berserkHunts:0,
+      overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
       runParts:0, runLoot:[], settled:false, levelQueue:0, codeFx:[],
       skillRerolls: coreLv('refreshCore'), /* 重抽核心: rerolls per run, max 3 */
@@ -11895,7 +11939,7 @@ return ok;
             (1 + (RARITIES[ag.rarity].mult - 1) * 0.18) *
             (gearFx.wallArm ? 1.3 : 1), charge:0 };
       })(),
-      berserkCount:0, sandeCount:0, eliteKills:0, enemyT:0, sandeDeniedAt:-9, boostUsed:boost || null,
+      berserkCount:0, neuralSlowCount:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null,
       gearFx: gearFx, deepAt: 180
     };
     if (p.diceRoll) setTimeout(function(){
@@ -11925,7 +11969,7 @@ return ok;
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
     if (G.player.berserk > 0) m *= 2.6;
     else if (G.player.weak > 0) m *= 0.72;
-    if (hasFx('midnight') && G.player.sande > 0) m *= 1.25;
+    if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     return m;
   }
@@ -11944,7 +11988,7 @@ return ok;
     var m = (1 + sp*0.08 + (sp>=5?0.05:0)) * (1 + (G.player.tri ? G.player.tri.spd * 0.01 : 0));
     if (G.player.berserk > 0) m *= 1.32;
     else if (G.player.weak > 0) m *= 0.76;
-    if (G.player.sande > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
+    if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
     return G.player.speed * m;
   }
   function magnetRadius(){
@@ -11978,7 +12022,7 @@ return ok;
   }
   /* Single gate for ALL player healing. Outside berserk it heals.
      During berserk the same amount is dealt back as damage instead:
-     continuous sources (lifesteal / regen / mantis) are capped per
+     continuous sources (lifesteal / regen / twinScythe) are capped per
      second so a lifesteal build cannot one-shot itself, one-off
      bursts (spray / level / heart) cap at 10% max HP per proc, and
      inverted healing alone never drops the player below 1 HP (the
@@ -12017,30 +12061,30 @@ return ok;
   }
   /* slow-time duration by class: samurai normal 2.0s, netrunner
      -0.5s (1.5s), merc +0.5s (2.5s); core adds +0.25s/lv on top */
-  function sandeTime(clsId){
+  function neuralSlowTime(clsId){
     var id = clsId || (G && G.player ? G.player.cls.id : selectedClass);
-    var base = (CLASSES[id] && CLASSES[id].sande) || 2.0;
-    return base + coreEff('sandeCore')*0.25 +
+    var base = (CLASSES[id] && CLASSES[id].neuralSlow) || 2.0;
+    return base + coreEff('neuralSlowCore')*0.25 +
       ((typeof G !== 'undefined' && G && hasFx('set3_netrunner')) ? 0.5 : 0);
   }
   /* Neural slow-time is a small ult charged by kills only — no time
      cooldown. 42 kills to fill (core -4/lv, awakened speed skill -8);
      elite +8, boss fills. Deliberately slower so it stays a saved tool. */
-  function sandeNeed(){
-    return Math.max(18, 42 - coreEff('sandeCore')*4 - (skillLv('speed')>=5 ? 8 : 0));
+  function neuralSlowNeed(){
+    return Math.max(18, 42 - coreEff('neuralSlowCore')*4 - (skillLv('speed')>=5 ? 8 : 0));
   }
-  function sandeReady(){ return G && G.player.sandeCharge >= sandeNeed(); }
-  function addSandeCharge(n){
+  function neuralSlowReady(){ return G && G.player.neuralSlowCharge >= neuralSlowNeed(); }
+  function addNeuralSlowCharge(n){
     if (!G || G.state === 'over') return;
-    var p = G.player, need = sandeNeed();
-    var was = p.sandeCharge >= need;
-    p.sandeCharge = clamp(p.sandeCharge + n * (p.gearSandeGain || 1), 0, need);
-    if (!was && p.sandeCharge >= need && p.sande <= 0 && !p.sandeReadyNotified){
-      p.sandeReadyNotified = true;
-      if (!sandeAuto){ /* auto mode fires next frame; no manual prompt */
-        sfx('sandeReady'); pulseSandeBtn();
-        if (tutActive() && !tutSeen('sande')){
-tutMark('sande');
+    var p = G.player, need = neuralSlowNeed();
+    var was = p.neuralSlowCharge >= need;
+    p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * (p.gearNeuralSlowGain || 1), 0, need);
+    if (!was && p.neuralSlowCharge >= need && p.neuralSlow <= 0 && !p.neuralSlowReadyNotified){
+      p.neuralSlowReadyNotified = true;
+      if (!neuralSlowAuto){ /* auto mode fires next frame; no manual prompt */
+        sfx('neuralSlowReady'); pulseNeuralSlowBtn();
+        if (tutActive() && !tutSeen('neuralSlow')){
+tutMark('neuralSlow');
 showHintToast('神經緩時充滿了 — 靠擊殺充能的小招：' +
 (matchMedia('(pointer:coarse)').matches ? '點右下霓虹圓環' : '按空白鍵') +
 '開啟，敵人與敵彈變慢，你維持高速。', 5000);
@@ -12084,10 +12128,10 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。', 4600);
 }, 2300);
 showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、回血反轉扣血，鎮靜特勤組出動追殺');
-    if (hasFx('wallmail') && p.wallmailLeft > 0 && p.sande <= 0){
+    if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
-      p.sande = sandeTime();
-      $('sandeFx').classList.add('on');
+      p.neuralSlow = neuralSlowTime();
+      $('neuralSlowFx').classList.add('on');
       showToast('牆外來信：暴走觸發自動緩時（剩 ' + p.wallmailLeft + ' 次）');
     }
     triggerGlitch(true);
@@ -12120,20 +12164,20 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (!G || G.cleared || G.state === 'over') return;
     var aliveMt = 0;
     for (var i = 0; i < G.enemies.length; i++)
-      if (!G.enemies[i].dead && G.enemies[i].type === 'maxtac') aliveMt++;
+      if (!G.enemies[i].dead && G.enemies[i].type === 'sedative') aliveMt++;
     var want = G.t >= OVERDRIVE_AT ? 3 : 2 + (G.t >= 240 ? 1 : 0) + (G.t >= 480 ? 1 : 0);
     var cap = G.t >= OVERDRIVE_AT ? 7 : 5;
     var squad = Math.min(want, Math.max(0, cap - aliveMt));
     if (squad <= 0){
       showToast('⚠ 鎮靜特勤組仍在追殺 — 暴走訊號已被鎖定');
-      sfx('maxtacAlarm');
+      sfx('sedativeAlarm');
       return;
     }
     /* 空降出場: siren + banner first, green drop markers ring the
        player, then they slam down with shockwave, dust and a beat of
        slow-motion — the street knows they have arrived */
     showBanner('⚠ 鎮靜特勤組空降', '暴走訊號鎖定 — ' + squad + ' 名特勤組正在空降，虛弱時他們還在');
-    triggerGlitch(true); sfx('maxtacAlarm');
+    triggerGlitch(true); sfx('sedativeAlarm');
     addShake(8.5); G.flash = Math.max(G.flash, 0.22);
     var p0 = G.player, sqAng = rand(0, Math.PI * 2);
     for (var sq = 0; sq < squad; sq++){
@@ -12145,7 +12189,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         G.huntAlive = (G.huntAlive || 0) + 1;
         G.pending.push({ t: 0.95 + idx * 0.14, fn: function(){
           if (!G || G.state === 'over' || G.cleared){ G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1); return; }
-          var mt = spawnEnemy('maxtac', false, { x:lx, y:ly });
+          var mt = spawnEnemy('sedative', false, { x:lx, y:ly });
           mt.berserkHunt = true;
           mt.fullUnit = G.t >= OVERDRIVE_AT;
           if (G.t < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.72; mt.xp = 36; }
@@ -12173,7 +12217,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     p.weak = hasFx('set3_samurai') ? WEAK_TIME/2 : WEAK_TIME;
     p.psychWarned = false;
     $('berserkFx').classList.remove('on');
-    if (p.sande <= 0) $('sandeFx').classList.remove('on');
+    if (p.neuralSlow <= 0) $('neuralSlowFx').classList.remove('on');
     showToast('暴走結束 — 虛弱 ' + p.weak + ' 秒：防禦 -15%、閃避縮短、移速與傷害下降');
     sfx('berserkEnd');
     ringFx(p.x, p.y, 104, '#8a94a2', 5);
@@ -12195,15 +12239,15 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* sedative taskforce hunter (10:00+ only): black armour, honeycomb
        green multi-eye mask. Fast, knockback-resistant, burst fire +
        telegraphed lunge. HP base is tuned against enemyScale(600). */
-    maxtac:{ hp:560, speed:134, dmg:17, r:15, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'maxtac' },
-    boss:  { hp:9800, speed:76, dmg:54, r:38, xp:160, color:'#ff1744', faction:'亞當・碎骨型', role:'boss' }
+    sedative:{ hp:560, speed:134, dmg:17, r:15, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
+    boss:  { hp:9800, speed:76, dmg:54, r:38, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
   };
   function spawnEnemy(type, elite, opts){
     opts = opts || {};
     var p = G.player, base = ENEMY_TYPES[type], sc = enemyScale(G.t);
     var ang = opts.angle != null ? opts.angle : rand(0, Math.PI*2);
     var hp = base.hp * sc * rand(0.92,1.12);
-    if (type !== 'boss' && type !== 'maxtac') hp *= 1 + 0.16 * (G.fresh || 0); /* 白手起家 */
+    if (type !== 'boss' && type !== 'sedative') hp *= 1 + 0.16 * (G.fresh || 0); /* 白手起家 */
     if (type==='boss') hp = base.hp * G.stage.bossMult * (1 + Math.max(0,G.bossCount-1)*0.9);
     var ex = opts.x != null ? opts.x : p.x + Math.cos(ang)*(W/2+rand(46,140));
     var ey = opts.y != null ? opts.y : p.y + Math.sin(ang)*(H/2+rand(46,140));
@@ -12219,7 +12263,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       variant:Math.floor(rand(0,3)),
       atkCd:rand(0.8,2.2), state:'', stateT:0, lockDx:0, lockDy:0,
       burstLeft:0, burstT:0, missileAt:3.4, summonAt:7, slamAt:4.2, phase:1,
-      eliteSkillAt:rand(2.4,3.8), sandeAt:10, dashT:0, sandeDashAt:0,
+      eliteSkillAt:rand(2.4,3.8), neuralSlowAt:10, dashT:0, neuralSlowDashAt:0,
       slotAng:rand(0,Math.PI*2),
       faceAng:Math.atan2(p.y-ey, p.x-ex)
     };
@@ -12241,7 +12285,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         else if (af[0] === 'giant'){ e.hp = e.maxHp = e.hp * 1.7; e.r *= 1.3; e.speed *= 0.85; }
       }
     }
-    if (type === 'maxtac'){
+    if (type === 'sedative'){
       /* relentless but escapable: capped just above base player speed,
          dash / slow-time still breaks contact. First lunge comes soon
          after arrival so the hunt reads immediately. */
@@ -12296,7 +12340,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         oe.hp *= hpK; oe.maxHp *= hpK;
         oe.dmg *= firstOd ? 1.22 : 1.12;
         oe.speed = Math.min(oe.speed * (firstOd ? 1.08 : 1.03),
-          oe.type === 'maxtac' ? 288 : 300);
+          oe.type === 'sedative' ? 288 : 300);
       }
       showBanner(firstOd ? '⚠ 全場急速強化' : '⚠ 強化 Lv' + odLv,
         firstOd
@@ -12399,7 +12443,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       G.bossCount++;
       G.boss = spawnEnemy('boss', false, {
         x:G.player.x, y:G.player.y - Math.max(320,H/2+60) });
-      G.boss.chargeAt = 4.2; G.boss.missileAt = 2.8; G.boss.summonAt = 6; G.boss.slamAt = 5; G.boss.sandeAt = 9;
+      G.boss.chargeAt = 4.2; G.boss.missileAt = 2.8; G.boss.summonAt = 6; G.boss.slamAt = 5; G.boss.neuralSlowAt = 9;
       showBanner(G.stage.bossName,
         G.stage.bossSub + ' — 飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來' +
         (G.bossFinal ? '。打倒它，通關「' + G.stage.name + '」！' : ''));
@@ -12484,7 +12528,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         kind:'spark', floorY:y+rand(14,44), bounce:1, settled:false }));
     }
   }
-  function isMech(e){ return e.type==='drone' || e.type==='boss' || e.type==='corp' || e.type==='brute' || e.type==='maxtac' || e.elite; }
+  function isMech(e){ return e.type==='drone' || e.type==='boss' || e.type==='corp' || e.type==='brute' || e.type==='sedative' || e.elite; }
   /* slash aftermath: directional spray — blood for flesh, sparks/shards/oil
      for machines. Crit = big spray. Particles fall, bounce on the street,
      then settle as a short-lived stain. */
@@ -12675,7 +12719,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var dot = Math.cos(ang)*Math.cos(p.moveAng) + Math.sin(ang)*Math.sin(p.moveAng);
     if (!p.moving || dot > -0.25) p.face = Math.cos(ang) >= 0 ? 1 : -1;
   }
-  /* iaido / mantis travel: a velocity glide, NOT position interpolation.
+  /* iaido / twinScythe travel: a velocity glide, NOT position interpolation.
      The old absolute-position ease-out locked input for the whole slide,
      arrived at zero velocity, then normal movement yanked the body back
      toward the held direction — jump out, run back. Now the lunge is a
@@ -12729,9 +12773,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     opts = opts || {};
     if ((e.puppetT || 0) > 0 && !opts.puppetHit) return; /* your puppet is not a target */
     var exLv = skillLv('executioner');
-    if (exLv && (e.elite || e.type === 'boss' || e.type === 'maxtac'))
+    if (exLv && (e.elite || e.type === 'boss' || e.type === 'sedative'))
       raw *= 1 + exLv * 0.06 + (exLv >= 5 ? 0.15 : 0);
-    if ((e.elite || e.type === 'boss' || e.type === 'maxtac') && G.player.gearEliteDmg)
+    if ((e.elite || e.type === 'boss' || e.type === 'sedative') && G.player.gearEliteDmg)
       raw *= 1 + G.player.gearEliteDmg/100;
     if ((e.eyeMark || 0) > 0 && G.t < (e.eyeMarkUntil || 0))
       raw *= 1 + 0.15 * e.eyeMark;
@@ -12764,7 +12808,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         e.eyeMark = Math.min(3, (e.eyeMark || 0) + 1);
         e.eyeMarkUntil = G.t + 4;
       }
-      if (hasFx('glitch') && Math.random() < 0.3) addSandeCharge(6);
+      if (hasFx('glitch') && Math.random() < 0.3) addNeuralSlowCharge(6);
       if (hasFx('origami')) explodeAt(e.x, e.y, 92, dmg * 0.6 / Math.max(0.01, globalDmg()), '#ececea', 1);
       if (hasFx('rainCore')) explodeAt(e.x, e.y, 76, dmg * 0.4 / Math.max(0.01, globalDmg()), '#fcee0a', 1);
       if (hasFx('echoCore')){
@@ -12815,12 +12859,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if ((e.hpGhostT || 0) <= 0 || hpBeforeFrac > (e.hpGhostFrac || 0))
       e.hpGhostFrac = hpBeforeFrac;
     e.hpGhostT = 0.5;
-    var kb = e.type==='boss' ? 0.05 : (e.type==='maxtac' ? 0.16 : (e.elite||e.type==='brute' ? 0.42 : (e.type==='corp'?0.75:1.4)));
+    var kb = e.type==='boss' ? 0.05 : (e.type==='sedative' ? 0.16 : (e.elite||e.type==='brute' ? 0.42 : (e.type==='corp'?0.75:1.4)));
     var kMag = Math.sqrt((kx||0)*(kx||0) + (ky||0)*(ky||0));
     var kMin = opts.quiet ? 0 : (heavyHit ? 330 : 215);
     if (kMag < kMin){ kx = Math.cos(sprayAng) * kMin; ky = Math.sin(sprayAng) * kMin; }
     e.kx += (kx||0)*kb; e.ky += (ky||0)*kb;
-    var kCap = e.type==='boss' ? 150 : (e.type==='maxtac' ? 240 : ((e.elite||e.type==='brute') ? 520 : 920));
+    var kCap = e.type==='boss' ? 150 : (e.type==='sedative' ? 240 : ((e.elite||e.type==='brute') ? 520 : 920));
     var kNow = Math.sqrt(e.kx*e.kx + e.ky*e.ky);
     if (kNow > kCap){ e.kx *= kCap / kNow; e.ky *= kCap / kNow; }
     if (!opts.quiet && (crit || dmg >= 26 || opts.showText)) dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff');
@@ -12867,8 +12911,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         showToast('分裂詞綴 — 菁英碎成三隻小怪！');
       }});
     }
-    if (e.elite || e.type==='boss' || e.type==='maxtac') G.eliteKills = (G.eliteKills || 0) + 1;
-    if (e.type==='maxtac') G.maxtacKills = (G.maxtacKills || 0) + 1;
+    if (e.elite || e.type==='boss' || e.type==='sedative') G.eliteKills = (G.eliteKills || 0) + 1;
+    if (e.type==='sedative') G.sedativeKills = (G.sedativeKills || 0) + 1;
     if (e.berserkHunt) G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1);
     G.streak++; G.streakAt = G.t;
     if (G.streak > G.bestStreak) G.bestStreak = G.streak;
@@ -12876,7 +12920,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var p = G.player;
     if (p.gearKillHeal && p.hp > 0)
       applyPlayerHeal(p.gearKillHeal *
-        ((e.elite || e.type === 'boss' || e.type === 'maxtac') ? 4 : 1), false, true);
+        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false, true);
     p.killCounter = (p.killCounter || 0) + 1;
     if (hasFx('platform') && p.killCounter % 42 === 0){
       p.nextCrit = true;
@@ -12886,7 +12930,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       p.rainLineReady = true;
       dmgText(p.x, p.y - 84, '雨停之前：下一擊全屏斬線', true, '#fcee0a');
     }
-    if (e.elite || e.type === 'boss' || e.type === 'maxtac'){
+    if (e.elite || e.type === 'boss' || e.type === 'sedative'){
       if ((hasFx('funeral') || hasFx('rainArm')) && G.arm) G.arm.cd = 0;
       if (hasFx('funeral')) Object.keys(G.timers).forEach(function(k){
         G.timers[k] = Math.min(G.timers[k], 0.4); });
@@ -12897,19 +12941,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var lsKill = skillLv('lifesteal');
     if (lsKill && p.hp > 0)
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
-        ((e.elite || e.type === 'boss' || e.type === 'maxtac') ? 4 : 1), false);
-    addSandeCharge(e.type==='boss' ? sandeNeed() : ((e.elite || e.type==='maxtac') ? 8 : 1));
-    addPsych(e.type==='boss' ? 7 : ((e.elite || e.type==='maxtac') ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
+        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
+    addNeuralSlowCharge(e.type==='boss' ? neuralSlowNeed() : ((e.elite || e.type==='sedative') ? 8 : 1));
+    addPsych(e.type==='boss' ? 7 : ((e.elite || e.type==='sedative') ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
        keep the signature holo shatter and drop the extra chunk+spray
        layers (three particle systems per kill was the main spike) */
-    var killLoad = crowdLoad(), killBig = !!(e.elite || e.type === 'boss' || e.type === 'maxtac');
+    var killLoad = crowdLoad(), killBig = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
     if (killBig || killLoad < 2) chunkBurst(e);
     holoShatter(e);
     if (killBig || killLoad === 0)
       sprayHit(e, rand(0,Math.PI*2), killBig, true);
-    if (e.elite || e.type === 'boss' || e.type === 'maxtac')
-      dmgText(e.x, e.y - e.r - 26, e.type === 'maxtac' ? '特勤組擊破！' : '擊破！', true, ENEMY_TYPES[e.type].color);
+    if (e.elite || e.type === 'boss' || e.type === 'sedative')
+      dmgText(e.x, e.y - e.r - 26, e.type === 'sedative' ? '特勤組擊破！' : '擊破！', true, ENEMY_TYPES[e.type].color);
     else if (G.streak > 0 && G.streak % 10 === 0)
       dmgText(e.x, e.y - e.r - 22, '擊破 ×' + G.streak, true, ENEMY_TYPES[e.type].color);
     burst(e.x, e.y, '#ffffff', 4, 180, 0.28, 4);
@@ -12918,7 +12962,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     burst(e.x, e.y - 10, ENEMY_TYPES[e.type].color, 10 + streakTier * 6, 360 + streakTier * 70, 0.5, 5);
     if (streakTier >= 2) burst(e.x, e.y - 10, '#ff2e88', 6, 360, 0.4, 3);
     if (killBig || killLoad < 2 || G.streak % 3 === 0)
-      ringFx(e.x, e.y, (e.elite||e.type==='maxtac')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
+      ringFx(e.x, e.y, (e.elite||e.type==='sedative')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
     sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
     if (G.streak >= 15 && !REDUCED){
       /* right-edge counter pops on every kill (throttled so a swarm
@@ -12934,13 +12978,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     if (G.streak > 0 && G.streak % 25 === 0)
       dmgText(p.x, p.y - 84, G.streak + ' 連殺！', true, '#fcee0a');
-    if (e.elite || e.type==='boss' || e.type==='maxtac') { addShake(9); G.hitstop = Math.max(G.hitstop,0.05); }
+    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(9); G.hitstop = Math.max(G.hitstop,0.05); }
     else if (G.streak % 10 === 0) G.hitstop = Math.max(G.hitstop, 0.022);
     /* XP chips: one chip per kill; normal kills merge into a nearby
        resting chip (it grows a tier) instead of carpeting the street.
        Value is never lost, entity count stays low. */
     var gemVal = e.xp, chipMerged = false;
-    if (!e.elite && e.type !== 'boss' && e.type !== 'maxtac'){
+    if (!e.elite && e.type !== 'boss' && e.type !== 'sedative'){
       for (var mi = 0; mi < G.gems.length; mi++){
         var mg = G.gems[mi];
         if (!mg.vacuum && mg.v < 60 && dist2(e.x, e.y, mg.x, mg.y) < 72*72){
@@ -12956,8 +13000,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
        heal spray is genuinely scarce, specials are events */
     var heartLv = skillLv('heart');
     var healChance = 0.009 + heartLv*0.0035 + (heartLv>=5?0.016:0);
-    if (e.elite || e.type==='boss' || e.type==='maxtac'){
-      var mtFull = e.type==='maxtac' && e.fullUnit; /* post-10:00 berserk unit only */
+    if (e.elite || e.type==='boss' || e.type==='sedative'){
+      var mtFull = e.type==='sedative' && e.fullUnit; /* post-10:00 berserk unit only */
       if (e.type==='boss' || mtFull || Math.random()<0.45)
         G.pickups.push({ kind:'heal', x:e.x-38, y:e.y+6, t:0, vx:-70, vy:-60 });
       if (e.type==='boss' || mtFull || Math.random()<0.5)
@@ -12965,7 +13009,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (e.type==='boss') G.pickups.push({ kind:'bomb', x:e.x, y:e.y-42, t:0, vx:0, vy:-90 });
       /* gear: boss always (epic+, rarely legendary); elite 68% rare+
          with an epic bump — fewer, better. v0.2.5: boss legendary was
-         a flat 35% direct roll (maxtac 20%) on top of settlement's
+         a flat 35% direct roll (sedative 20%) on top of settlement's
          20% tower roll, so two legendaries in a first tower run was
          ~21%, not luck. Boss now 4% + half the stage legChance
          (tower F1 ~5.5%, nightmare ~9%); elite drop chance capped
@@ -13005,7 +13049,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         ringFx(e.x, e.y, drop.gear.rarity === 'legendary' ? 150 : 105, drCol, 6, { tier:2 });
         sfx(drop.gear.rarity === 'legendary' || drop.gear.rarity === 'epic' ? 'evo' : 'level');
       }
-      if (drop) showToast((e.type==='boss'?'Boss 掉落裝備：':(e.type==='maxtac'?'特勤組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
+      if (drop) showToast((e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'特勤組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
         '（' + RARITIES[drop.gear.rarity].name + '）— 靠近拾取');
     } else if (Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
@@ -13154,8 +13198,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         p.hp = Math.round(p.maxHp * 0.25);
         p.hurtCd = 1.5;
         G.ebullets.length = 0;
-        p.sande = Math.max(p.sande, sandeTime());
-        $('sandeFx').classList.add('on');
+        p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
+        $('neuralSlowFx').classList.add('on');
         showBanner('預測不等於決定', '改寫 ' + (3 - p.rewriteLeft) + '/3：致命傷被改寫，緩時開啟、敵彈全清');
         ringFx(p.x, p.y, 240, '#00c8d8', 9, { tier:3 });
         sfx('awaken'); updateHud(true);
@@ -13427,25 +13471,25 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     arm.cd-=dt/fr*(hasFx('redalert') && G.player.hp < G.player.maxHp*0.3 ? 2 : 1);
     if (arm.cd>0) return;
-    var range = arm.type==='gorilla' ? 150 : (arm.type==='wire' ? 235 : (arm.type==='mantis' ? 265 : 400));
+    var range = arm.type==='heavyFist' ? 150 : (arm.type==='wire' ? 235 : (arm.type==='twinScythe' ? 265 : 400));
     var tgt=nearestEnemy(p.x,p.y,range);
     if (!tgt){ arm.cd=0.12; return; }
     var ang=Math.atan2(tgt.y-p.y,tgt.x-p.x);
     faceToward(ang);
     var dmg=arm.dmg*(p.berserk>0?1.6:1);
     arm.cd=arm.cdMax;
-    if (arm.type==='mantis'){
+    if (arm.type==='twinScythe'){
       /* slide to the target, X cross slash on arrival */
       var d=Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y));
       var step=Math.max(0,d-46);
       var lDur=clamp(step/980,0.11,0.24);
-      setAtk('mantis',lDur+0.36,1,ang);
+      setAtk('twinScythe',lDur+0.36,1,ang);
       sfx('dash');
       startLunge(ang, step, lDur, function(){
         if (!G || G.state==='over') return;
         var pp=G.player;
-        setAtk('mantis',0.4,1,ang);
-        sfx('armMantis');
+        setAtk('twinScythe',0.4,1,ang);
+        sfx('armTwinScythe');
         xSlashFx(pp.x,pp.y-8,ang,168,'#fcee0a',true,{tier:2,color2:'#ff2e88'});
         slashFx(pp.x,pp.y-6,ang-0.45,1.7,150,'#ffffff',-1,true,{tier:2,color2:'#fcee0a'});
         slashFx(pp.x,pp.y-6,ang+0.45,1.7,150,'#ff2e88',1,true,{tier:2,color2:'#fcee0a'});
@@ -13456,7 +13500,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           {tier:2,color2:'#ff2e88'});
         var mh=coneHit(ang,2.1,138,dmg,640,{heavy:true,showText:true,spark:'#fcee0a',noHitstop:true});
         if (mh){ G.hitstop=Math.max(G.hitstop,0.02); addShake(6); }
-        dmgText(pp.x,pp.y-78,'螳螂刀 · 突進雙斬',true,'#fcee0a');
+        dmgText(pp.x,pp.y-78,'雙鐮刃 · 突進雙斬',true,'#fcee0a');
       });
     } else if (arm.type==='wire'){
       setAtk('hack',0.44,1,ang);
@@ -13478,9 +13522,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       });
       if (wh) G.hitstop=Math.max(G.hitstop,0.03);
       dmgText(p.x,p.y-78,'粒子鎌線 · 扇形線切',true,'#00c8d8');
-    } else if (arm.type==='gorilla'){
+    } else if (arm.type==='heavyFist'){
       setAtk('slashHeavy',0.52,1,ang);
-      sfx('armGorilla'); addShake(10);
+      sfx('armHeavyFist'); addShake(10);
       ringFx(p.x,p.y,150,'#ff7a1a',9,{tier:2,color2:'#fcee0a'});
       ringFx(p.x,p.y,96,'#fcee0a',6);
       burst(p.x,p.y,'#ff7a1a',18,380,0.5,5);
@@ -13494,7 +13538,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         return false;
       });
       G.hitstop=Math.max(G.hitstop,0.045);
-      dmgText(p.x,p.y-84,'金剛手臂 · 震地重拳',true,'#ff7a1a');
+      dmgText(p.x,p.y-84,'液壓重拳 · 震地重拳',true,'#ff7a1a');
     } else { /* cannon: charge first, fire in updateArmSkill charge branch */
       arm.charge=0.55;
       setAtk('gun',0.55,1,ang);
@@ -13631,14 +13675,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
     }
 
-    /* mantis blades: double-arm X cross slash (directional, never a plain ring) */
-    var mLv = skillLv('mantis'), mEvo = skillEvo('mantis');
+    /* twinScythe blades: double-arm X cross slash (directional, never a plain ring) */
+    var mLv = skillLv('twinScythe'), mEvo = skillEvo('twinScythe');
     if (mLv){
-      G.timers.mantis -= dt;
-      if (G.timers.mantis <= 0){
+      G.timers.twinScythe -= dt;
+      if (G.timers.twinScythe <= 0){
         var target = nearestEnemy(p.x,p.y, rng(mEvo?275:205));
         if (target){
-          G.timers.mantis = (mEvo?1.9:(mLv>=3?1.85:1.55))/fr;
+          G.timers.twinScythe = (mEvo?1.9:(mLv>=3?1.85:1.55))/fr;
           var strikes = mEvo ? 3 : (mLv>=3 ? 2 : 1);
           for (var ms=0; ms<strikes; ms++){
             (function(idx){
@@ -13649,11 +13693,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
                 var ang=tgt?Math.atan2(tgt.y-pp.y,tgt.x-pp.x):pp.atkDir;
                 faceToward(ang);
                 var big=(mEvo && idx===2);
-                setAtk('mantis', big?0.5:0.42, idx%2?-1:1, ang);
-                sfx(big?'slashHeavy':'mantis');
-                var range=rng(big?218:mantisRad(mLv)), arc=big?2.45:1.7;
-                var mTier=fxTier(mEvo?5:Math.min(mLv,4)), mCol=skillFxColor('mantis',mEvo?5:Math.min(mLv,4)),
-                    mCol2=skillFxColor2('mantis',mEvo?5:Math.min(mLv,4));
+                setAtk('twinScythe', big?0.5:0.42, idx%2?-1:1, ang);
+                sfx(big?'slashHeavy':'twinScythe');
+                var range=rng(big?218:twinScytheRad(mLv)), arc=big?2.45:1.7;
+                var mTier=fxTier(mEvo?5:Math.min(mLv,4)), mCol=skillFxColor('twinScythe',mEvo?5:Math.min(mLv,4)),
+                    mCol2=skillFxColor2('twinScythe',mEvo?5:Math.min(mLv,4));
                 xSlashFx(pp.x,pp.y-8,ang,range,mCol,big,{ tier:mTier, color2:mCol2 });
                 slashFx(pp.x,pp.y-6,ang-0.5,arc*0.8,range*0.92,'#ffffff',-1,big,
                   { tier:mTier, color2:mCol });
@@ -13679,12 +13723,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
                     xSlashFx(pp.x,pp.y-8,ang,range*1.08,mCol2,true,{ tier:3, color2:mCol });
                     glitchFx(tipX,tipY-8,mCol,{ tier:3, color2:mCol2 });
                   }});
-                  evoEdgeFx('mantis');
+                  evoEdgeFx('twinScythe');
                   ringFx(pp.x+Math.cos(ang)*range*0.5,pp.y+Math.sin(ang)*range*0.4,
                     130,mCol,8,{ tier:3, color2:mCol2 });
                   burst(pp.x+Math.cos(ang)*range*0.5,pp.y-16,mCol2,16,340,0.5,4);
                 }
-                var mDmg=mantisDmg(mLv)*((mLv>=3&&!mEvo)?0.72:1);
+                var mDmg=twinScytheDmg(mLv)*((mLv>=3&&!mEvo)?0.72:1);
                 var hits=coneHit(ang,arc,range,mDmg,big?680:520,
                   { heavy:big, showText:big, spark:mCol });
                 if (hits){ G.hitstop=Math.max(G.hitstop,big?0.045:0.025); if (big) addShake(8); }
@@ -13694,7 +13738,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
               else G.pending.push({ t:idx*0.15, fn:doStrike });
             })(ms);
           }
-        } else G.timers.mantis = 0.15;
+        } else G.timers.twinScythe = 0.15;
       }
     }
 
@@ -13862,7 +13906,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           var shdEvo = skillEvo('shadow');
           G.timers.shadow = (shdEvo ? 2.8 : 3.4) / fr;
           var shdN = shadowCount(shdLv);
-          sfx('mantis');
+          sfx('twinScythe');
           for (var sci2 = 0; sci2 < shdN; sci2++){
             (function(idx){
               G.pending.push({ t: idx * 0.11, fn: function(){
@@ -13962,7 +14006,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (G.timers.puppet <= 0){
         var puTgt = null, puBest = -1;
         queryEnemies(p.x, p.y, rng(skillRange('puppet', pu2Lv)), function(e){
-          if (e.dead || e.type === 'boss' || e.type === 'maxtac' || (e.puppetT || 0) > 0) return false;
+          if (e.dead || e.type === 'boss' || e.type === 'sedative' || (e.puppetT || 0) > 0) return false;
           if (e.elite && pu2Lv < 3) return false;
           if (e.maxHp > puBest){ puBest = e.maxHp; puTgt = e; }
           return false;
@@ -14028,7 +14072,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         if (e.dead || e.type === 'boss' || (e.puppetT || 0) > 0) return false;
         var d7 = Math.sqrt(dist2(rf.x, rf.y, e.x, e.y)) || 1;
         if (d7 < rf.r + e.r){
-          var pull = (e.elite || e.type === 'maxtac') ? 90 : 300;
+          var pull = (e.elite || e.type === 'sedative') ? 90 : 300;
           e.kx += (rf.x - e.x) / d7 * pull * rdt * 3.2;
           e.ky += (rf.y - e.y) / d7 * pull * rdt * 3.2;
           if (rfTick) damageEnemy(e, riftDmg(rf.lv), 0, 0, { quiet:true, color:'#ff1744' });
@@ -14120,16 +14164,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     buildEnemyGrid(); /* weapons / targeting query nearby cells only */
     G.t += dt;
     if (G.t - G.streakAt > 3.5) G.streak = 0;
-    /* Sandevistan: player time stays real, enemy time drops to ~15% —
+    /* Neural Slowtime: player time stays real, enemy time drops to ~15% —
        near time-stop. eDt drives enemy movement, attack rhythm, charges,
        enemy bullets, hazards and the enemy animation clock (G.enemyT). */
-    if (p.sande > 0){
-      p.sande -= dt;
-      if (p.sande <= 0){
-        p.sande = 0;
-        $('sandeFx').classList.remove('on');
-        stopSandeHum();
-        sfx('sandeEnd');               /* time snaps back: rebound */
+    if (p.neuralSlow > 0){
+      p.neuralSlow -= dt;
+      if (p.neuralSlow <= 0){
+        p.neuralSlow = 0;
+        $('neuralSlowFx').classList.remove('on');
+        stopNeuralSlowHum();
+        sfx('neuralSlowEnd');               /* time snaps back: rebound */
         triggerGlitch(false);
         G.flash = Math.max(G.flash, 0.2);
         G.hitstop = Math.max(G.hitstop, 0.028);
@@ -14145,19 +14189,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         }
         if (hasFx('rainNerve')) p.nextCrit = true;
         /* kills during slow-time may already have refilled the charge */
-        if (sandeReady() && !p.sandeReadyNotified){
-          p.sandeReadyNotified = true;
-          if (!sandeAuto){ sfx('sandeReady'); pulseSandeBtn();
+        if (neuralSlowReady() && !p.neuralSlowReadyNotified){
+          p.neuralSlowReadyNotified = true;
+          if (!neuralSlowAuto){ sfx('neuralSlowReady'); pulseNeuralSlowBtn();
             showToast('神經緩時已再次充滿'); }
         }
       }
     }
-    if (p.sande > 0) startSandeHum(); /* no-op while already humming */
+    if (p.neuralSlow > 0) startNeuralSlowHum(); /* no-op while already humming */
     /* auto slow-time: full charge releases itself (waits out dash/lunge
        and level-up/pause because update only runs while playing) */
-    if (sandeAuto && G.state === 'playing' && p.sande <= 0 &&
-        p.dashTime <= 0 && p.lungeT <= 0 && sandeReady()) tryDash();
-    var eDt = dt * (p.sande > 0 ? ENEMY_TIME_SCALE : 1);
+    if (neuralSlowAuto && G.state === 'playing' && p.neuralSlow <= 0 &&
+        p.dashTime <= 0 && p.lungeT <= 0 && neuralSlowReady()) tryDash();
+    var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
     if (p.fortressT > 0) p.fortressT -= dt;
     if (hasFx('vending')){
       p.vendingAt -= dt;
@@ -14316,16 +14360,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     p.hurtCd = Math.max(0, p.hurtCd - dt);
     p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
     p.hurtDirT = Math.max(0, (p.hurtDirT || 0) - dt);
-    /* afterimages: Sandevistan leaves a dense chain of RGB-split ghosts
+    /* afterimages: Neural Slowtime leaves a dense chain of RGB-split ghosts
        (David-style, original drawing); berserk leaves red glitch ghosts */
     p.trailAt -= dt;
     var wantTrail = p.lungeT > 0 ||
-                    (p.sande > 0 && (p.dashTime > 0 || p.moving)) ||
+                    (p.neuralSlow > 0 && (p.dashTime > 0 || p.moving)) ||
                     (p.berserk > 0 && (p.dashTime > 0 || p.moving)) ||
                     (skillLv('speed')>=5 && p.dashTime > 0);
     /* lunge/dash ghosts spawn by DISTANCE travelled (every ~13px), so
        the chain is continuous at any speed instead of time-spaced gaps;
-       ambient sande/berserk ghosts stay time-spaced */
+       ambient neuralSlow/berserk ghosts stay time-spaced */
     var trailDue = false;
     if (wantTrail && (p.lungeT > 0 || p.dashTime > 0)){
       var tdx = p.x - (p.trailX || 0), tdy = p.y - (p.trailY || 0);
@@ -14334,7 +14378,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (trailDue){
       p.trailAt = 0.068;
       p.trailX = p.x; p.trailY = p.y;
-      var tKind = p.sande > 0 ? 'sande' : (p.berserk > 0 ? 'berserk' : 'speed');
+      var tKind = p.neuralSlow > 0 ? 'neuralSlow' : (p.berserk > 0 ? 'berserk' : 'speed');
       var tLife = p.dashTime > 0 ? 0.6 : (p.lungeT > 0 ? 0.4 : 0.52);
       p.trail.push({ x:p.x, y:p.y + 4, face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
         walk:p.walkPhase, kind:tKind,
@@ -14418,7 +14462,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       G.dropFx[dfi].t -= dt;
       if (G.dropFx[dfi].t <= 0){ G.dropFx[dfi] = G.dropFx[G.dropFx.length-1]; G.dropFx.pop(); }
     }
-    /* missile / slam hazard zones: telegraphed, Sandevistan slows them too */
+    /* missile / slam hazard zones: telegraphed, Neural Slowtime slows them too */
     for (var hi=G.hazards.length-1;hi>=0;hi--){
       var hz=G.hazards[hi]; hz.t-=eDt;
       if (hz.t<=0){
@@ -14499,15 +14543,15 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var newPhase = frac > 0.66 ? 1 : (frac > 0.33 ? 2 : 3);
         if (newPhase > e.phase){
           e.phase = newPhase;
-          showBanner(newPhase===2 ? '碎骨型 · 第二階段' : '碎骨型 · 最終階段',
+          showBanner(newPhase===2 ? '艾登・史密斯 · 第二階段' : '艾登・史密斯 · 最終階段',
             newPhase===2 ? '飛彈齊射加密 — 它也會開神經緩時了' : '全義體超載 — 飛彈、彈幕與神經緩時全開');
           triggerGlitch(true); sfx('berserk'); addShake(9);
           e.missileAt = Math.min(e.missileAt,0.7); e.summonAt = Math.min(e.summonAt,1.2);
-          e.sandeAt = Math.min(e.sandeAt==null?9:e.sandeAt, newPhase===3?4.5:6);
+          e.neuralSlowAt = Math.min(e.neuralSlowAt==null?9:e.neuralSlowAt, newPhase===3?4.5:6);
           ringFx(e.x,e.y,220,'#ff1744',8); glitchFx(e.x,e.y-44,'#ff1744');
         }
         e.chargeAt-=eDt; e.missileAt-=eDt; e.summonAt-=eDt; e.slamAt-=eDt; e.shootAt-=eDt;
-        e.sandeAt=(e.sandeAt==null?9:e.sandeAt)-eDt;
+        e.neuralSlowAt=(e.neuralSlowAt==null?9:e.neuralSlowAt)-eDt;
         e.stateT-=eDt;
         if (e.state==='windup'){
           vx=-ux*26; vy=-uy*26; e.glitchT=Math.max(e.glitchT,0.08);
@@ -14525,19 +14569,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             sfx('boom'); addShake(10);
             if (d<188) hurtPlayer(e.dmg*1.15, e.x, e.y);
           }
-        } else if (e.state==='sandeWind'){
+        } else if (e.state==='neuralSlowWind'){
           /* boss neural slow-time: 0.75s glitch warning, then dash slashes.
              Driven by eDt, so the player's own slow-time counters it. */
           vx=ux*14; vy=uy*14; e.glitchT=Math.max(e.glitchT,0.1);
           if (Math.random()<0.8) trailParticle(e.x+rand(-30,30),e.y-rand(0,70),Math.random()<0.5?'#ff8a80':'#ff1744');
           if (e.stateT<=0){
-            e.state='sandeDash'; e.stateT=e.phase===3?2.0:1.7;
-            e.dashT=0; e.sandeDashAt=0.12;
+            e.state='neuralSlowDash'; e.stateT=e.phase===3?2.0:1.7;
+            e.dashT=0; e.neuralSlowDashAt=0.12;
             triggerGlitch(true); sfx('slashHeavy');
             ringFx(e.x,e.y,150,'#ff8a80',7); ringFx(e.x,e.y,96,'#ff1744',6);
           }
-        } else if (e.state==='sandeDash'){
-          e.sandeDashAt-=eDt; e.glitchT=Math.max(e.glitchT,0.06);
+        } else if (e.state==='neuralSlowDash'){
+          e.neuralSlowDashAt-=eDt; e.glitchT=Math.max(e.glitchT,0.06);
           if (e.dashT>0){
             e.dashT-=eDt;
             vx=e.lockDx*1040; vy=e.lockDy*1040;
@@ -14546,20 +14590,20 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           } else {
             /* orbit in fast, re-aim at the player's predicted spot */
             vx=(ux-uy*0.55)*380; vy=(uy+ux*0.55)*380;
-            if (e.sandeDashAt<=0 && e.stateT>0.25){
+            if (e.neuralSlowDashAt<=0 && e.stateT>0.25){
               var aimX=p.x+(p.moving?Math.cos(p.moveAng)*playerSpeed()*0.32:0);
               var aimY=p.y+(p.moving?Math.sin(p.moveAng)*playerSpeed()*0.32:0);
               var adx=aimX-e.x, ady=aimY-e.y, ad=Math.sqrt(adx*adx+ady*ady)||1;
               e.lockDx=adx/ad; e.lockDy=ady/ad;
-              e.dashT=0.30; e.sandeDashAt=0.64;
+              e.dashT=0.30; e.neuralSlowDashAt=0.64;
               slashFx(e.x,e.y-24,Math.atan2(e.lockDy,e.lockDx),1.5,150,'#ff1744',1,true);
               glitchFx(e.x,e.y-40,'#ff2e63'); sfx('slash');
             }
           }
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.75; e.dashT=0;
-            e.sandeAt=e.phase===3?8:(e.phase===2?9.5:11.5); /* long cooldown, no chaining */
-            showToast('碎骨型神經緩時結束 — 反擊窗口！');
+            e.neuralSlowAt=e.phase===3?8:(e.phase===2?9.5:11.5); /* long cooldown, no chaining */
+            showToast('艾登・史密斯神經緩時結束 — 反擊窗口！');
           }
         } else if (e.state==='recover'){
           vx=ux*e.speed*0.35; vy=uy*e.speed*0.35;
@@ -14567,22 +14611,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         } else {
           var bSpd=e.speed*(e.phase===3?1.3:1.05);
           vx=ux*bSpd; vy=uy*bSpd;
-          if (e.sandeAt<=0 && d>170 && d<740){
-            e.state='sandeWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
-            showToast('⚠ 碎骨型開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
+          if (e.neuralSlowAt<=0 && d>170 && d<740){
+            e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
+            showToast('⚠ 艾登・史密斯開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
             dmgText(e.x,e.y-96,'神經緩時',true,'#ff5252');
             triggerGlitch(true); sfx('berserk'); addShake(8);
             ringFx(e.x,e.y,190,'#ff1744',8); glitchFx(e.x,e.y-48,'#ff2e63');
           } else if (d<150 && e.slamAt<=0){
             e.state='slamWind'; e.stateT=0.58; e.slamAt=e.phase===3?3.4:4.4;
-            showToast('碎骨型重擊蓄勢 — 離開紅圈！'); sfx('mark');
+            showToast('艾登・史密斯重擊蓄勢 — 離開紅圈！'); sfx('mark');
           } else if (d>215 && d<680 && e.chargeAt<=0){
             e.state='windup'; e.stateT=0.65; e.lockDx=ux; e.lockDy=uy;
             e.chargeAt=e.phase===3?3.6:4.6;
-            showToast('碎骨型衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
+            showToast('艾登・史密斯衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
           }
         }
-        if (e.missileAt<=0 && e.state!=='charge' && e.state!=='sandeDash' && e.state!=='sandeWind' && d<800){
+        if (e.missileAt<=0 && e.state!=='charge' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
           /* signature missile volley: red ground circles, 1.05s to walk out.
              One locks the player's predicted spot, the rest ring around with
              gaps — always dodgeable by moving, never a guaranteed hit. */
@@ -14598,17 +14642,17 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           /* launch flares from the shoulder pods */
           burst(e.x-46,e.y-84,'#ff8a80',7,260,0.4,5);
           burst(e.x+46,e.y-84,'#ff1744',7,260,0.4,5);
-          showToast('碎骨型飛彈齊射 — 離開地面紅圈！'); sfx('mark');
+          showToast('艾登・史密斯飛彈齊射 — 離開地面紅圈！'); sfx('mark');
         }
-        if (e.summonAt<=0 && G.enemies.length<64 && e.state!=='sandeDash'){
+        if (e.summonAt<=0 && G.enemies.length<64 && e.state!=='neuralSlowDash'){
           e.summonAt=e.phase===3?9:12;
           spawnEnemy('corp',false,{x:e.x-90,y:e.y+40});
           spawnEnemy('corp',false,{x:e.x+90,y:e.y+40});
           if (e.phase>=3) spawnEnemy('drone',false,{x:e.x,y:e.y-90});
-          showToast('碎骨型召喚企業保安'); glitchFx(e.x,e.y-50,'#ff1744');
+          showToast('艾登・史密斯召喚企業保安'); glitchFx(e.x,e.y-50,'#ff1744');
         }
         if (e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' &&
-            e.state!=='sandeDash' && e.state!=='sandeWind'){
+            e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind'){
           e.shootAt=e.phase===3?2.5:3.0;
           var fan=e.phase===3?14:(e.phase===2?11:8);
           for (var bs=0;bs<fan;bs++){
@@ -14618,8 +14662,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           }
           sfx('shoot');
         }
-        e.walkPhase+=eDt*((e.state==='charge'||e.state==='sandeDash')?17:clamp(e.speed/13,6,13));
-      } else if (e.type === 'maxtac'){
+        e.walkPhase+=eDt*((e.state==='charge'||e.state==='neuralSlowDash')?17:clamp(e.speed/13,6,13));
+      } else if (e.type === 'sedative'){
         /* sedative taskforce hunter: relentless chase, 4-round burst
            suppression at mid range, scatter fan, and a telegraphed
            lunge slash. Never gives up the pursuit; far away it
@@ -14813,14 +14857,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         e.walkPhase+=eDt*(e.type==='brute'?clamp(e.speed/15,5,9):clamp(e.speed/12.5,7,15));
       }
 
-      if ((e.slowT||0)>0){ var slowF=e.type==='boss'?0.72:(e.type==='maxtac'?0.6:0.42); vx*=slowF; vy*=slowF; }
+      if ((e.slowT||0)>0){ var slowF=e.type==='boss'?0.72:(e.type==='sedative'?0.6:0.42); vx*=slowF; vy*=slowF; }
       /* hitstun: a landed hit visibly stalls the enemy for a beat.
          Committed lunges/charges keep their line — telegraphs stay true. */
       if ((e.hitT || 0) > 0 && e.state !== 'lunge' && e.state !== 'charge' &&
-          e.state !== 'sandeDash'){
+          e.state !== 'neuralSlowDash'){
         var hkU = clamp(e.hitT / (e.hitDur || 0.23), 0, 1);
         var stunF = e.type === 'boss' ? 1 - 0.08 * hkU
-          : (e.type === 'maxtac' ? 1 - 0.16 * hkU
+          : (e.type === 'sedative' ? 1 - 0.16 * hkU
           : ((e.elite || e.type === 'brute') ? 1 - 0.34 * hkU : 1 - 0.58 * hkU));
         vx *= stunF; vy *= stunF;
       }
@@ -14830,7 +14874,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          through the diagonal frames instead of snapping. */
       var faceTx = vx, faceTy = vy;
       if (e.state==='windup' || e.state==='scatterWind' ||
-          e.state==='lunge' || e.state==='charge' || e.state==='sandeDash'){
+          e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash'){
         faceTx = e.lockDx; faceTy = e.lockDy;
       }
       var faceSp = Math.sqrt(faceTx*faceTx + faceTy*faceTy);
@@ -14849,11 +14893,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var earlyK = G.t<90 ? 1 - G.t/90 : 0;
         e.touchCd=0.62 + earlyK*0.38;
         p.hurtCd=(p.cls.id==='merc'?0.5:0.36) + earlyK*(p.cls.id==='merc'?0.3:0.24);
-        var contactMult=(e.state==='sandeDash' && e.dashT>0)?1.5:((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='maxtac'?1.55:1.35):1);
+        var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?1.5:((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
         hurtPlayer(e.dmg*contactMult, e.x, e.y);
         e.kx-=ux*(170+earlyK*110); e.ky-=uy*(170+earlyK*110);
       }
-      if (d>Math.max(W,H)*1.45 && e.type!=='boss' && e.type!=='maxtac' && !e.elite){
+      if (d>Math.max(W,H)*1.45 && e.type!=='boss' && e.type!=='sedative' && !e.elite){
         var a2=rand(0,Math.PI*2);
         e.x=p.x+Math.cos(a2)*(W/2+110); e.y=p.y+Math.sin(a2)*(H/2+110);
       }
@@ -15141,7 +15185,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       var cf=G.codeFx[ci2]; cf.life-=dt; cf.y+=46*dt;
       if (cf.life<=0){ G.codeFx[ci2]=G.codeFx[G.codeFx.length-1]; G.codeFx.pop(); }
     }
-    updateParticles(dt * (p.sande > 0 ? 0.16 : 1)); /* sparks hang frozen mid-air */
+    updateParticles(dt * (p.neuralSlow > 0 ? 0.16 : 1)); /* sparks hang frozen mid-air */
     for (var txi=G.texts.length-1;txi>=0;txi--){
       var tx=G.texts[txi]; tx.life-=dt; tx.y-=62*dt; tx.x+=tx.vx*dt;
       if (tx.life<=0){
@@ -15150,14 +15194,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
     }
     /* rain + splashes (screen space) */
-    var rainDt = dt * (p.sande > 0 ? 0.1 : 1); /* raindrops hang in the air */
+    var rainDt = dt * (p.neuralSlow > 0 ? 0.1 : 1); /* raindrops hang in the air */
     for (var ri=0;ri<G.rain.length;ri++){
       var rn=G.rain[ri];
       rn.y += rn.s*rainDt; rn.x -= rn.s*0.22*rainDt;
       if (rn.y > H+30){ rn.y = -30; rn.x = rand(0,W+200); }
       if (rn.x < -40) rn.x += W+240;
     }
-    if (Math.random()<(p.sande>0?0.02:0.3) && G.splashes.length<16)
+    if (Math.random()<(p.neuralSlow>0?0.02:0.3) && G.splashes.length<16)
       G.splashes.push({ x:rand(0,W), y:rand(0,H), life:0.4, maxLife:0.4 });
     for (var si=G.splashes.length-1;si>=0;si--){
       G.splashes[si].life-=dt;
@@ -15243,16 +15287,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       : (p.weak>0 ? 'WEAK ' + p.weak.toFixed(1) + 's'
       : (psychWarn ? '⚠ ' + Math.floor(p.psych) + '%'
                    : Math.floor(p.psych) + '%')));
-    var sandeBar = hudEl('sandeBar'), sandeLabel = hudEl('sandeLabel');
-    var need = sandeNeed(), ready = p.sandeCharge >= need;
-    var sandeFrac = p.sande>0 ? clamp(p.sande/sandeTime(),0,1)
-      : clamp(p.sandeCharge/need,0,1);
-    hudBar('sandeFill', sandeFrac);
-    hudClass(sandeBar, 'active', p.sande>0);
-    hudClass(sandeBar, 'ready', p.sande<=0 && ready);
-    hudClass(sandeLabel, 'active', p.sande>0 || ready);
-    hudText('sandeText', p.sande>0 ? '緩時 ' + p.sande.toFixed(1) + 's'
-      : (ready ? '就緒！' : '擊殺 ' + Math.floor(p.sandeCharge) + '/' + need));
+    var neuralSlowBar = hudEl('neuralSlowBar'), neuralSlowLabel = hudEl('neuralSlowLabel');
+    var need = neuralSlowNeed(), ready = p.neuralSlowCharge >= need;
+    var neuralSlowFrac = p.neuralSlow>0 ? clamp(p.neuralSlow/neuralSlowTime(),0,1)
+      : clamp(p.neuralSlowCharge/need,0,1);
+    hudBar('neuralSlowFill', neuralSlowFrac);
+    hudClass(neuralSlowBar, 'active', p.neuralSlow>0);
+    hudClass(neuralSlowBar, 'ready', p.neuralSlow<=0 && ready);
+    hudClass(neuralSlowLabel, 'active', p.neuralSlow>0 || ready);
+    hudText('neuralSlowText', p.neuralSlow>0 ? '緩時 ' + p.neuralSlow.toFixed(1) + 's'
+      : (ready ? '就緒！' : '擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + need));
     var armRow=hudEl('armRow');
     if (G.arm){
       armRow.hidden=false;
@@ -15281,29 +15325,29 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       hudBar('streakFill', 1 - (G.t - G.streakAt) / 3.5);
     }
     var dashBtn = hudEl('dashBtn');
-    hudClass(dashBtn, 'charging', p.sande <= 0 && !ready);
-    hudClass(dashBtn, 'ready', p.sande <= 0 && ready);
-    hudClass(dashBtn, 'active', p.sande > 0);
-    var ringQ = Math.round(sandeFrac * 100);
+    hudClass(dashBtn, 'charging', p.neuralSlow <= 0 && !ready);
+    hudClass(dashBtn, 'ready', p.neuralSlow <= 0 && ready);
+    hudClass(dashBtn, 'active', p.neuralSlow > 0);
+    var ringQ = Math.round(neuralSlowFrac * 100);
     if (hudCache.dashRing !== ringQ){
       hudCache.dashRing = ringQ;
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
-    hudText('dashLabel', p.sande > 0 ? '緩時中' : (ready ? '就緒' : '緩時'));
-    hudText('dashCount', p.sande > 0 ? p.sande.toFixed(1) + 's'
-      : Math.floor(p.sandeCharge) + '/' + need);
+    hudText('dashLabel', p.neuralSlow > 0 ? '緩時中' : (ready ? '就緒' : '緩時'));
+    hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
+      : Math.floor(p.neuralSlowCharge) + '/' + need);
     updateSkillDock();
     var bossWrap = hudEl('bossWrap');
     if (G.boss && !G.boss.dead){
       hudClass(bossWrap, 'show', true);
       hudBar('bossFill', G.boss.hp/G.boss.maxHp);
       hudText('bossName', G.stage.bossName + (G.bossFinal ? ' · 終點 Boss' : ''));
-      var bossSande = G.boss.state==='sandeWind' || G.boss.state==='sandeDash';
+      var bossNeuralSlow = G.boss.state==='neuralSlowWind' || G.boss.state==='neuralSlowDash';
       hudText('bossSub', G.stage.bossSub + ' · ' + bossPhaseName(G.boss) +
-        (bossSande ? ' · ⚠ 神經緩時' : '') +
+        (bossNeuralSlow ? ' · ⚠ 神經緩時' : '') +
         ' · ' + Math.ceil(G.boss.hp) + ' / ' + Math.round(G.boss.maxHp));
-      hudClass(hudEl('bossSandeFx'), 'on', bossSande);
-    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossSandeFx'), 'on', false); }
+      hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
+    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false); }
   }
   /* compact skill dock (bottom-left): icon + level badge + cooldown
      ring only. Neural slow-time and cyberpsychosis get larger major
@@ -15321,7 +15365,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (!G) return 1;
     var t = G.timers[id];
     if (t == null) return 1;                    /* passive: ring full */
-    var period = { katana:0.22, hack:1.3, mantis:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.55, rift:5.5, turret:6, quake:3.2 }[id] || 1;
+    var period = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.55, rift:5.5, turret:6, quake:3.2 }[id] || 1;
     return clamp(1 - t / period, 0, 1);
   }
   function renderSkillsRow(){
@@ -15338,7 +15382,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         '<span class="lv">' + o.lv + '</span>' + (o.pair || '') + '</span>';
     }
     var majors =
-      tile({ major:'sande', cd:'sande', icon:'speed', col:'#00e5ee',
+      tile({ major:'neuralSlow', cd:'neuralSlow', icon:'speed', col:'#00e5ee',
              name:'神經緩時', lv:'0%' }) +
       tile({ major:'psych', cd:'psych', icon:'heart', col:'#ff1744',
              name:'賽博精神病', lv:'0%' });
@@ -15383,13 +15427,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var p = G.player;
     for (var i = 0; i < skillTiles.length; i++){
       var el = skillTiles[i], id = el._cdId || (el._cdId = el.getAttribute('data-cd')), frac, lvTxt = null;
-      if (id === 'sande'){
-        var need = sandeNeed();
-        frac = p.sande > 0 ? clamp(p.sande / sandeTime(), 0, 1)
-                           : clamp(p.sandeCharge / need, 0, 1);
-        lvTxt = p.sande > 0 ? p.sande.toFixed(1) + 's'
-              : (p.sandeCharge >= need ? 'OK' : Math.floor(frac * 100) + '%');
-        if (el._ready !== (p.sande > 0 || p.sandeCharge >= need)){ el._ready = p.sande > 0 || p.sandeCharge >= need; el.classList.toggle('ready', el._ready); }
+      if (id === 'neuralSlow'){
+        var need = neuralSlowNeed();
+        frac = p.neuralSlow > 0 ? clamp(p.neuralSlow / neuralSlowTime(), 0, 1)
+                           : clamp(p.neuralSlowCharge / need, 0, 1);
+        lvTxt = p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
+              : (p.neuralSlowCharge >= need ? 'OK' : Math.floor(frac * 100) + '%');
+        if (el._ready !== (p.neuralSlow > 0 || p.neuralSlowCharge >= need)){ el._ready = p.neuralSlow > 0 || p.neuralSlowCharge >= need; el.classList.toggle('ready', el._ready); }
       } else if (id === 'psych'){
         frac = p.berserk > 0 ? clamp(p.berserk / berserkTime(), 0, 1)
                              : clamp(p.psych / 100, 0, 1);
@@ -15441,7 +15485,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     function d(label, a, b, suffix){ out.push(label + ' ' + a + ' <b>→ ' + b + (suffix||'') + '</b>'); }
     if (s.id==='katana'){ d('刀數', cur+1, next>=5?'8+6 雙層':next+1); d('傷害', katanaDmg(Math.max(1,cur)), katanaDmg(next)); d('範圍半徑', skillRange('katana',Math.max(1,cur)), skillRange('katana',next)); }
     else if (s.id==='hack'){ d('跳躍', hackJumps(Math.max(1,cur)), next>=5?9:hackJumps(next), ' 名'); d('跳躍範圍', skillRange('hack',Math.max(1,cur)), skillRange('hack',next)); d('每跳傷害', hackDmg(Math.max(1,cur)), hackDmg(next)); }
-    else if (s.id==='mantis'){ d('斬擊傷害', mantisDmg(Math.max(1,cur)), mantisDmg(next)); d('斬擊範圍', skillRange('mantis',Math.max(1,cur)), skillRange('mantis',next)); if (next>=5) out.push('回血 <b>開啟</b>'); }
+    else if (s.id==='twinScythe'){ d('斬擊傷害', twinScytheDmg(Math.max(1,cur)), twinScytheDmg(next)); d('斬擊範圍', skillRange('twinScythe',Math.max(1,cur)), skillRange('twinScythe',next)); if (next>=5) out.push('回血 <b>開啟</b>'); }
     else if (s.id==='smart'){ d('追蹤彈', cur+1, next>=5?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
     else if (s.id==='speed'){ d('移速', '+'+(cur*8)+'%', '+'+(next*8)+'%'); d('拾取範圍', '+'+(cur*10)+'%', '+'+(next*10)+'%'); }
     else if (s.id==='shield'){ d('護盾', cur*22, next*22 + (next>=5?22:0)); }
@@ -15451,12 +15495,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (s.id==='range'){
       d('全技能範圍', '+'+Math.round((rangeMultFor(cur)-1)*100)+'%',
         '+'+Math.round((rangeMultFor(next)-1)*100)+'%');
-      var exId = ['katana','pulse','mantis','hack','smart']
+      var exId = ['katana','pulse','twinScythe','hack','smart']
         .filter(function(id){ return skillLv(id) > 0; })[0];
       if (exId) d(skillById(exId).name+'範圍',
         Math.round(baseRange(exId, skillLv(exId)) * rangeMultFor(cur)),
         Math.round(baseRange(exId, skillLv(exId)) * rangeMultFor(next)));
-      else out.push('劍氣／脈衝／電弧／螳螂／導彈 <b>全部擴大</b>');
+      else out.push('劍氣／脈衝／電弧／雙鐮／導彈 <b>全部擴大</b>');
     }
     else if (s.id==='lifesteal'){ d('命中吸血', (cur*0.35).toFixed(2)+'%', next>=5?'3.50%':(next*0.35).toFixed(2)+'%'); d('擊殺回復', cur*0.5, next>=5?5:next*0.5); }
     else if (s.id==='critup'){ d('暴擊率', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?4:0))+'%'); d('暴擊倍率', '+'+(cur*0.12).toFixed(2), '+'+(next*0.12+(next>=5?0.2:0)).toFixed(2)); }
@@ -15487,7 +15531,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   function openLevelUp(){
     G.state = 'levelup';
     suspendJoy(); /* v0.2.1: thumb may still be down — keep tracking it through the pick, zeroed, so choosing a card never disconnects movement */
-    stopSandeHum();
+    stopNeuralSlowHum();
     triggerGlitch(false);
     sfx('level');
     G.flash = Math.max(G.flash, 0.3);
@@ -15795,7 +15839,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     meta.stats.eliteKills += (G.eliteKills || 0);
     meta.stats.bossKills += (G.bossKills || 0);
     meta.stats.berserk += (G.berserkCount || 0);
-    meta.stats.sande += (G.sandeCount || 0);
+    meta.stats.neuralSlow += (G.neuralSlowCount || 0);
     if (G.cleared && stage.time) meta.stats.clears++;
     var oldLv = meta.streetLevel;
     meta.streetXp += streetXp;
@@ -15808,14 +15852,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var guildResult = null, gg = ensureGuild();
     if (gg.id){
       var contrib = Math.round(G.kills*0.35 + minutes*22 + (G.berserkCount||0)*6 +
-        (G.sandeCount||0)*1.5 + (G.eliteKills||0)*25);
+        (G.neuralSlowCount||0)*1.5 + (G.eliteKills||0)*25);
       var gp = guildProg(gg.id), oldGuildLv = gp.level;
       gp.xp += contrib; gg.totalContrib = (gg.totalContrib||0) + contrib;
       while (gp.level < 10 && gp.xp >= guildXpNext(gp.level)){
         gp.xp -= guildXpNext(gp.level); gp.level++;
       }
       if (gp.level >= 10) gp.xp = Math.min(gp.xp, guildXpNext(10));
-      var add = { kills:G.kills, survive:Math.floor(G.t), sande:G.sandeCount||0,
+      var add = { kills:G.kills, survive:Math.floor(G.t), neuralSlow:G.neuralSlowCount||0,
         berserk:G.berserkCount||0, elite:G.eliteKills||0 };
       Object.keys(add).forEach(function(k){
         gg.daily.prog[k] = (gg.daily.prog[k]||0) + add[k];
@@ -15857,12 +15901,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var updateSettle = reason === 'update';
     if (G.state==='over') return;
     G.state = 'over';
-    stopSandeHum(); resetJoy(true);
+    stopNeuralSlowHum(); resetJoy(true);
     if (cleared){ sfx('levelup'); }
     else if (retreated){ sfx('mark'); }
     else { sfx('die'); addShake(10); G.flash = 0.25;
       burst(G.player.x, G.player.y, G.player.cls.color, 32, 340, 0.85, 4); }
-    $('berserkFx').classList.remove('on'); $('sandeFx').classList.remove('on'); $('bossSandeFx').classList.remove('on');
+    $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
     var result = settle();
     var stage = G.stage || STAGES[0];
     setTimeout(function(){
@@ -15923,7 +15967,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         : cleared
         ? (result.stars>=3 ? ['S','完美通關'] : result.stars===2 ? ['A','漂亮通關'] : ['B','險勝通關'])
         : (G.t>=420 || G.kills>=900) ? ['S','臺北城傳說']
-        : (G.t>=300 || G.kills>=550) ? ['A','碎骨型剋星']
+        : (G.t>=300 || G.kills>=550) ? ['A','艾登・史密斯剋星']
         : (G.t>=180 || G.kills>=300) ? ['B','街頭狠角色']
         : (G.t>=90 || G.kills>=120) ? ['C','站穩腳步'] : ['D','街頭新血'];
       $('rankLetter').textContent = rank[0];
@@ -15990,7 +16034,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           ? '<div>' + result.guild.name + '貢獻 <b>+' + result.guild.contrib + '</b>' +
             (result.guild.leveled ? ' — <b>幫派升到 Lv.' + result.guild.level + '，專屬加成提升！</b>'
               : '（幫派 Lv.' + result.guild.level + '）') +
-            ' · 暴走 ' + (G.berserkCount||0) + ' 次 · 神經緩時 ' + (G.sandeCount||0) + ' 次' +
+            ' · 暴走 ' + (G.berserkCount||0) + ' 次 · 神經緩時 ' + (G.neuralSlowCount||0) + ' 次' +
             (result.guild.claimable.length
               ? '<br><b>每日任務可領獎：' + result.guild.claimable.join('、') + '</b>（到幫派頁領取）' : '') +
             '</div>'
@@ -16013,7 +16057,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzUiLCAidmVyc2lvbiI6ICIwLjIuMzUifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzYiLCAidmVyc2lvbiI6ICIwLjIuMzYifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -16045,7 +16089,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     c.restore();
   }
   /* opts: x,y (feet), s pixel scale, face, walk, moving, atk 0..1, t,
-     alpha, ghost tint, hurt seconds, berserk / weak / sande states, turn.
+     alpha, ghost tint, hurt seconds, berserk / weak / neuralSlow states, turn.
      Motion language: idle breathes and shifts weight side to side; running
      leans into the stride with landing squash and airborne stretch;
      attacks coil back (raise), tremble (hold), lunge through (strike) and
@@ -16173,7 +16217,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         }
       }
     }
-    if (!o.ghost && o.sande && !o.topOnly) {
+    if (!o.ghost && o.neuralSlow && !o.topOnly) {
       drawHD(c, img, o.x + lean - face * 3, gy0, s, face, 0.16, '#00c8d8', fx);
       drawHD(c, img, o.x + lean + face * 3, gy0 - 2, s, face, 0.13, '#fcee0a', fx);
     }
@@ -16237,8 +16281,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           c.restore();
         }
       }
-    } else if (kind === 'slash' || kind === 'slashHeavy' || kind === 'mantis') {
-      if (kind === 'mantis'){
+    } else if (kind === 'slash' || kind === 'slashHeavy' || kind === 'twinScythe') {
+      if (kind === 'twinScythe'){
         /* both forearms split open into long curved arm-blades that cross
            in an X in front of the body — housed, jointed, neon-edged */
         var mSweep = clamp((pr - 0.34) / 0.3, 0, 1);
@@ -16269,7 +16313,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           c.restore();
         });
       }
-      var blades = kind === 'mantis' ? [-1, 1] : [side];
+      var blades = kind === 'twinScythe' ? [-1, 1] : [side];
       /* blade stays cocked overhead through raise+hold, then sweeps the
          full overhead arc in the strike window and trails into recover */
       var sweep = clamp((pr - 0.4) / 0.28, 0, 1);
@@ -16327,7 +16371,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   }
   /* ================= art: pixel enemies (red outline = hostile) ================= */
   var ENEMY_SPRITE = { punk:'punk', sakura:'sakura', hacker:'hacker', runner:'runner',
-    brute:'brute', corp:'corp', drone:'drone', boss:'boss', maxtac:'brute' };
+    brute:'brute', corp:'corp', drone:'drone', boss:'boss', sedative:'brute' };
   var ENEMY_SCALE = { punk:0.76, sakura:0.84, hacker:0.81, runner:0.71,
     brute:1.02, corp:0.84, drone:0.66, boss:1.29 };
   /* combat sprite sheets per enemy type (drone keeps its programmatic
@@ -16336,11 +16380,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   var ENEMY_SHEET = { punk:'enemy-punk', runner:'enemy-punk',
     sakura:'enemy-katana', hacker:'enemy-hacker', corp:'corp-heavy',
     brute:'enemy-heavy', elite:'enemy-heavy', boss:'boss-heavy',
-    maxtac:'enemy-maxtac' };
+    sedative:'enemy-sedative' };
   /* tiny proportion band: hero 56px, street enemies 42-48px just under
      it, brute/elite step up, boss ~110px — screen stays breathable */
   var ENEMY_H = { punk:44, runner:42, sakura:46, hacker:48, corp:44,
-    brute:60, elite:66, boss:110, maxtac:62 };
+    brute:60, elite:66, boss:110, sedative:62 };
   /* same sheet, different faction read: a light colour wash */
   var ENEMY_WASH = { runner:'#ff8ac2', corp:'#fcee0a' };
   /* faction outline colours: every gang reads by its rim at a glance —
@@ -16349,16 +16393,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
      The player never uses these: white + class-colour tech ring. */
   var FACTION_COL = { punk:'#8ee63a', runner:'#ff2e9e', sakura:'#ff2e9e',
     hacker:'#00e5ee', brute:'#ff7a1a', corp:'#fcee0a', drone:'#b388ff',
-    elite:'#ff7a1a', maxtac:'#39ff6a', boss:'#ff1744' };
+    elite:'#ff7a1a', sedative:'#39ff6a', boss:'#ff1744' };
   function drawEnemy(c, e, t) {
     var p = G.player;
     var face = e.x < p.x ? 1 : -1;
     var name = ENEMY_SPRITE[e.type] || 'punk';
     var ePose, winding = e.state==='windup' || e.state==='scatterWind' ||
-      e.state==='slamWind' || e.state==='sandeWind';
+      e.state==='slamWind' || e.state==='neuralSlowWind';
     if (e.flash > 0.06) ePose = 'hurt';
     else if (winding) ePose = (e.stateT || 0) < 0.22 ? 'atk1' : 'atk0';  /* raise, then hold */
-    else if (e.state==='lunge' || e.state==='charge' || e.state==='sandeDash') ePose = 'atk2';
+    else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash') ePose = 'atk2';
     else if (e.state==='recover') ePose = 'atk3';
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
@@ -16387,7 +16431,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       eDx = -6 * hkP; bob = -2 * hkP;
     } else if (winding){
       eLeanFx = -7 + Math.sin(t * 64 + e.seed) * 1.2; eSy = 0.95; eSx = 1.04; bob = 2; eDx = -3;
-    } else if (e.state==='lunge' || e.state==='charge' || e.state==='sandeDash'){
+    } else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash'){
       eLeanFx = 13; eSy = 0.93; eSx = 1.07; bob = 2; eDx = 8;
     } else if (e.state==='recover'){
       eLeanFx = 3; eSy = 1.02; bob = -1;
@@ -16422,7 +16466,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       var bp = 1 + Math.sin(t * 5 + e.seed) * 0.07;
       pxEllipse(c, e.x, e.y + 7, (e.r + 16) * bp, (e.r + 16) * 0.34 * bp, '#ff1744', 7, 0.95, 9);
       pxEllipse(c, e.x, e.y + 7, (e.r + 6) * bp, (e.r + 6) * 0.34 * bp, '#ff7a1a', 5, 0.9, 11);
-    } else if (e.type === 'maxtac'){
+    } else if (e.type === 'sedative'){
       /* taskforce marker: pulsing green double ring inside a red
          hostile ring — readable as "hunter" at a glance, distinct
          from gold elite and red boss */
@@ -16473,14 +16517,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
        frame rate holds — elites/boss always keep the full effect.
        In neural slow-time the glitch freezes solid on the body. */
     var eGlitch = 0.55;
-    if (e.elite || e.type === 'boss' || e.type === 'maxtac') eGlitch = 0.85;
+    if (e.elite || e.type === 'boss' || e.type === 'sedative') eGlitch = 0.85;
     if ((crowd > 26 || perf.level === 0) && !e.elite && e.type !== 'boss')
       eGlitch = crowd >= 52 ? 0 : 0.22;
     /* slow-time freeze glitch: full RGB split only when the street is
        thin enough to afford 3 stamps per enemy */
-    if (p.sande > 0 && (crowd <= 36 || e.elite || e.type === 'boss'))
+    if (p.neuralSlow > 0 && (crowd <= 36 || e.elite || e.type === 'boss'))
       eGlitch = Math.max(eGlitch, 0.8);
-    else if (p.sande > 0) eGlitch = Math.max(eGlitch, 0.3);
+    else if (p.neuralSlow > 0) eGlitch = Math.max(eGlitch, 0.3);
     if ((e.glitchT || 0) > 0) eGlitch = 1.5;
     function drawBody(bx, by, alpha, tint, hMul, main){
       if (useSheet)
@@ -16488,8 +16532,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           { face:1, alpha:alpha, tint:tint, lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
-            frozen:p.sande > 0,
-            gCols:p.sande > 0 ? ['#00e5ee', '#a8ecf7'] : null });
+            frozen:p.neuralSlow > 0,
+            gCols:p.neuralSlow > 0 ? ['#00e5ee', '#a8ecf7'] : null });
       else
         drawHD(c, eImg, bx, by, scale * (hMul || 1), face, alpha, tint, eFx);
     }
@@ -16506,10 +16550,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     if (useSheet){
       /* elite / boss aura: breathing tinted silhouette behind the body */
-      if (e.elite || e.type === 'boss' || e.type === 'maxtac'){
+      if (e.elite || e.type === 'boss' || e.type === 'sedative'){
         var auraA = 0.26 + Math.sin(t * 6 + e.seed) * 0.1;
         var auraCol = e.type === 'boss' ? '#ff1744'
-          : (e.type === 'maxtac' ? '#39ff6a' : '#fcee0a');
+          : (e.type === 'sedative' ? '#39ff6a' : '#fcee0a');
         drawBody(bodyX, bodyFeetY, auraA, auraCol, 1.07);
         pxEllipse(c, bodyX, bodyFeetY - bodyH * 0.52, bodyH * 0.42, bodyH * 0.56,
           auraCol, 3, 0.28, 16);
@@ -16522,12 +16566,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* faction outline: tinted silhouette stamps around the body so
          each gang's rim colour is unmistakable (puppet = magenta) */
       var outCol = (e.puppetT || 0) > 0 ? '#ff2e9e' : (FACTION_COL[e.type] || '#e02040');
-      var outW = (e.elite || e.type === 'boss' || e.type === 'maxtac') ? 3 : 2;
+      var outW = (e.elite || e.type === 'boss' || e.type === 'sedative') ? 3 : 2;
       /* swarm: ordinary enemies drop outline stamps (3-5 image draws
          each was the late-game frame cost); faction feet-ring + red
          hostile ring keep gang/hostile readable. Elites/boss keep it. */
       var outOffs = (crowd >= 60 && !e.elite && e.type !== 'boss' &&
-          e.type !== 'maxtac') ? []
+          e.type !== 'sedative') ? []
         : (crowd > 38 && !e.elite && e.type !== 'boss'
         ? [[-outW,0],[outW,0]] : [[-outW,0],[outW,0],[0,-outW],[0,outW]]);
       for (var oi2 = 0; oi2 < outOffs.length; oi2++)
@@ -16566,8 +16610,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
       /* same glitch language on the programmatic sprite: seeded
          slice bars, frozen while slow-time holds it */
-      var dBucket = p.sande > 0 ? 0 : Math.floor(performance.now() / 110);
-      if (p.sande > 0 ||
+      var dBucket = p.neuralSlow > 0 ? 0 : Math.floor(performance.now() / 110);
+      if (p.neuralSlow > 0 ||
           hash2(e.seed * 13.73 + 4.1, dBucket * 0.917) < 0.16) {
         var dr = hash2(e.seed * 7.31, dBucket);
         c.save(); c.globalAlpha = 0.55;
@@ -16610,7 +16654,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       c.moveTo(e.x, bodyFeetY - bodyH + 2); c.lineTo(e.x, bodyFeetY - bodyH - 50);
       c.stroke(); c.restore();
     }
-    if (skillLv('executioner') >= 3 && (e.elite || e.type === 'boss' || e.type === 'maxtac')){
+    if (skillLv('executioner') >= 3 && (e.elite || e.type === 'boss' || e.type === 'sedative')){
       /* executioner eye over high-value targets */
       var exY = bodyFeetY - bodyH - 34 + Math.sin(t * 6 + e.seed) * 2;
       pxRect(c, e.x - 9, exY, 18, 9, '#05070a');
@@ -16627,7 +16671,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         drawBody(gxE+7,gyE,0.32,'#00c8d8');
         drawBody(gxE-7,gyE-3,0.28,'#fcee0a');
       }
-      if (e.state==='sandeDash' || e.state==='sandeWind'){
+      if (e.state==='neuralSlowDash' || e.state==='neuralSlowWind'){
         var gDir=e.dashT>0?-e.lockDx:0;
         drawBody(gxE+gDir*34,gyE,0.5,'#00c8d8');
         drawBody(gxE+gDir*62,gyE-3,0.34,'#ff1744');
@@ -16636,7 +16680,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         pxRect(c,gxE-3,gyE-76,5,14,'#ffffff');
       }
     }
-    if (p.sande > 0) {
+    if (p.neuralSlow > 0) {
       /* frozen hostile: cyan ring + static glitch pixels that do not move */
       pxEllipse(c, e.x, e.y + 7, e.r + 14, (e.r + 14) * 0.34, '#00c8d8', 3, 0.8, 16);
       for (var fz = 0; fz < (crowd >= 46 ? 2 : 4); fz++)
@@ -16666,7 +16710,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         c.fillRect(bx + Math.round(w * hpFrac), by,
           Math.max(2, Math.round(w * (ghostFrac - hpFrac))), bh);
       }
-      c.fillStyle = e.type === 'maxtac' ? '#39ff6a' : (e.elite ? '#d8c832' : '#e02040');
+      c.fillStyle = e.type === 'sedative' ? '#39ff6a' : (e.elite ? '#d8c832' : '#e02040');
       c.fillRect(bx, by, Math.round(w * hpFrac), bh);
       if (hitK > 0){
         c.fillStyle = '#ffffff';
@@ -16675,7 +16719,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
   }
 
-  /* ================= art: themed Night City backgrounds =================
+  /* ================= art: themed Taipei City backgrounds =================
      One muted street per stage, never fighting gameplay readability:
        sanchong  台灣夜市街景 — 騎樓、鐵皮屋簷、機車、電線桿、檳榔攤、濕柏油倒影
        corp      企業園區 — 玻璃帷幕高樓、全息廣告、巡邏無人機、警戒線
@@ -18007,7 +18051,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           var dx = sway * p.face, dy = -bob;
           var kind = p.atkKind || '';
           var isSlash = kind==='slash' || kind==='slashHeavy' ||
-            kind==='iaido' || kind==='mantis';
+            kind==='iaido' || kind==='twinScythe';
           if (atkP>0 && isSlash){
             /* katana: torso twists through the cut, body steps into it */
             lean += pulse * 17;
@@ -18084,10 +18128,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
              dispersion + slice bursts at rest, tearing harder in
              berserk (red/yellow), streaking cyan in slow-time */
           hOpts.glitch = p.berserk > 0 ? (REDUCED ? 1.7 : 2.7)
-            : (p.sande > 0 ? 1.1 : 0.65);
+            : (p.neuralSlow > 0 ? 1.1 : 0.65);
           hOpts.gSeed = 7.7;
           hOpts.gCols = p.berserk > 0 ? ['#ff1744', '#fcee0a']
-            : (p.sande > 0 ? ['#00e5ee', '#fcee0a'] : null);
+            : (p.neuralSlow > 0 ? ['#00e5ee', '#fcee0a'] : null);
         }
         return drawSheet(ctx, 'hero-' + p.cls.id, ps.frame, ps.hx, ps.feetY, height, hOpts);
       }
@@ -18334,10 +18378,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         ctx.restore();
       }
       function drawPlayer() {
-        /* Sandevistan speed lines: pixel streaks rushing past the player */
-        if (p.sande > 0 && G.state !== 'over') {
+        /* Neural Slowtime speed lines: pixel streaks rushing past the player */
+        if (p.neuralSlow > 0 && G.state !== 'over') {
           var sAng = Math.atan2(p.dashDy, p.dashDx);
-          var sFade = clamp(p.sande / sandeTime(), 0, 1);
+          var sFade = clamp(p.neuralSlow / neuralSlowTime(), 0, 1);
           ctx.save();
           for (var sli = 0; sli < 9; sli++) {
             var seedT = Math.floor(t * 26);
@@ -18601,7 +18645,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             pxEllipse(ctx, p.x, p.y - 17, 16, 21, '#3fa7bd', 4, 0.4, 14);
           }
         }
-        if (p.sande > 0)
+        if (p.neuralSlow > 0)
           pxEllipse(ctx, p.x, p.y + 3, 20, 8, '#00c8d8', 5, 0.75, 10);
         if (p.berserk > 0) {
           pxEllipse(ctx, p.x, p.y + 3, 22, 9, '#ff1744', 5, 0.85, 10);
@@ -18616,7 +18660,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             drawHeroImage(p.x-Math.cos(dragA)*15, p.y+4-Math.sin(dragA)*7, hh, 0.10, p.cls.color);
             drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17, p.cls.color);
           }
-          if (p.sande > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, '#00c8d8');
+          if (p.neuralSlow > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, '#00c8d8');
           drawHeroImage(p.x, p.y + 4, hh * 1.04, 0.32, p.cls.color);
           /* body itself is stamped once by drawHeroTop, above all fx */
           if (p.berserk > 0){
@@ -18630,7 +18674,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             face:p.face, walk:p.walkPhase,
             moving:p.moving, atk:p.atkAnim > 0 ? clamp(p.atkAnim / (p.atkDur || 0.26), 0, 1) : 0,
             atkKind:p.atkKind, atkSide:p.atkSide, atkDir:p.atkDir, recoil:p.recoil, t:t,
-            berserk:p.berserk > 0, weak:p.weak > 0 && p.berserk <= 0, sande:p.sande > 0, hurt:p.hurtT || 0, turn:p.turnT || 0 });
+            berserk:p.berserk > 0, weak:p.weak > 0 && p.berserk <= 0, neuralSlow:p.neuralSlow > 0, hurt:p.hurtT || 0, turn:p.turnT || 0 });
         }
       }
       /* FINAL HERO LAYER: after bullets / fx / particles / damage numbers,
@@ -18653,7 +18697,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           var styleId = p.weaponStyle || chosenStyle(p.cls.id).id;
           var atkP2 = ps2.atkP, q2 = ps2.q;
           var isSlash2 = p.atkKind === 'slash' || p.atkKind === 'slashHeavy' ||
-            p.atkKind === 'iaido' || p.atkKind === 'mantis';
+            p.atkKind === 'iaido' || p.atkKind === 'twinScythe';
           var attacking = atkP2 > 0 && (isSlash2 || p.atkKind === 'gun');
           var behind = !attacking && (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
           function drawHeldWeapon(){
@@ -18808,7 +18852,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
               if (attacking && isSlash2){
                 var snapQ = p.atkKind === 'iaido' ? 0.50
                   : p.atkKind === 'slashHeavy' ? 0.38
-                  : p.atkKind === 'mantis' ? 0.42
+                  : p.atkKind === 'twinScythe' ? 0.42
                   : styleId === 'dual' ? 0.35 : 0.32;
                 var startU = styleId === 'odachi' ? -1.45
                   : styleId === 'dual' ? -1.10 : -1.28;
@@ -19001,7 +19045,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             s:sHero, face:p.face, walk:p.walkPhase,
             moving:p.moving, atk:p.atkAnim > 0 ? clamp(p.atkAnim / (p.atkDur || 0.26), 0, 1) : 0,
             atkKind:p.atkKind, atkSide:p.atkSide, atkDir:p.atkDir, recoil:p.recoil, t:t,
-            berserk:p.berserk > 0, weak:p.weak > 0 && p.berserk <= 0, sande:p.sande > 0, hurt:p.hurtT || 0, turn:p.turnT || 0 });
+            berserk:p.berserk > 0, weak:p.weak > 0 && p.berserk <= 0, neuralSlow:p.neuralSlow > 0, hurt:p.hurtT || 0, turn:p.turnT || 0 });
           if (p.hurtT > 0.03)
             drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4, hero:true, topOnly:true,
               s:sHero, face:p.face, walk:p.walkPhase, moving:p.moving, atk:0, t:t,
@@ -19130,8 +19174,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
          desaturates to cyan-grey; bullets, fx and the hero top layer drawn
          after stay saturated and pop — you are the only thing still moving
-         in colour. One composite fill, only while Sandevistan runs. */
-      if (p.sande > 0 && G.state !== 'over') {
+         in colour. One composite fill, only while Neural Slowtime runs. */
+      if (p.neuralSlow > 0 && G.state !== 'over') {
         /* slow-motion noir: world drains to indigo, hero stays saturated,
            cinematic letterbox bars with neon pink/cyan edges slide in */
         ctx.save();
@@ -19192,7 +19236,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var eb = G.ebullets[ebi];
         if (offView(eb.x,eb.y)) continue;
         var ebCol = eb.color || '#e02040';
-        if (p.sande > 0) {
+        if (p.neuralSlow > 0) {
           /* frozen in time: dotted trail hanging behind the bullet and a
              cyan halo — the shot is still there, it just cannot arrive */
           var ebSpd = Math.sqrt(eb.vx*eb.vx + eb.vy*eb.vy) || 1;
@@ -19306,7 +19350,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             ctx.restore();
           }
         } else if (fx.kind === 'xslash') {
-          /* mantis X: two crossing blade lines in front of the player */
+          /* twinScythe X: two crossing blade lines in front of the player */
           var cx3 = fx.x + Math.cos(fx.ang) * fx.r * 0.52;
           var cy3 = fx.y - 22 + Math.sin(fx.ang) * fx.r * 0.45;
           var grow = 0.55 + pr * 0.6;
@@ -19608,7 +19652,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if ((k===' '||k==='shift') && G.state==='playing') tryDash();
     if (k==='f' && !ev.repeat && (G.state==='playing'||G.state==='paused')) cycleSpeed();
     if (k==='g' && !ev.repeat && (G.state==='playing'||G.state==='paused'))
-      setSandeMode(sandeAuto ? 'manual' : 'auto');
+      setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
     if (k==='p'||k==='escape'){
       if (G.state==='playing') pauseGame();
       else if (G.state==='paused') resumeGame();
@@ -19624,14 +19668,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
   function tryDash(){
     var p=G.player;
-    if (p.sande>0 || p.dashTime>0 || p.lungeT>0) return;
-    if (!sandeReady()){ /* not charged: shake the ring, show the count */
+    if (p.neuralSlow>0 || p.dashTime>0 || p.lungeT>0) return;
+    if (!neuralSlowReady()){ /* not charged: shake the ring, show the count */
       var btn=$('dashBtn');
       btn.classList.remove('denied'); void btn.offsetWidth; btn.classList.add('denied');
-      if (G.t - (G.sandeDeniedAt||-9) > 1.6){
-        G.sandeDeniedAt = G.t;
+      if (G.t - (G.neuralSlowDeniedAt||-9) > 1.6){
+        G.neuralSlowDeniedAt = G.t;
         sfx('mark');
-        showToast('充能中 — 擊殺 ' + Math.floor(p.sandeCharge) + '/' + sandeNeed() + '（菁英 +8）');
+        showToast('充能中 — 擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed() + '（菁英 +8）');
       }
       return;
     }
@@ -19645,17 +19689,17 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var weakDash = p.weak > 0 && p.berserk <= 0;
     p.dashTime = weakDash ? 0.14 : 0.24;   /* weak: dodge window shrinks */
     p.dashSpeed = weakDash ? 760 : 1020;   /* weak: dodge distance shrinks */
-    /* Sandevistan small ult: spend the kill charge, ~2s near time-stop */
-    p.sandeCharge=0; p.sandeReadyNotified=false;
-    G.sandeCount = (G.sandeCount || 0) + 1;
-    p.sande=sandeTime()*(weakDash ? 0.6 : 1); /* weak: slow-time only 60% */
+    /* Neural Slowtime small ult: spend the kill charge, ~2s near time-stop */
+    p.neuralSlowCharge=0; p.neuralSlowReadyNotified=false;
+    G.neuralSlowCount = (G.neuralSlowCount || 0) + 1;
+    p.neuralSlow=neuralSlowTime()*(weakDash ? 0.6 : 1); /* weak: slow-time only 60% */
     if (weakDash) showToast('虛弱中 — 閃避縮短，神經緩時只剩六成');
     G.hitstop = Math.max(G.hitstop, 0.035); /* time catches */
     p.trailAt=0;
-    $('sandeFx').classList.add('on');
+    $('neuralSlowFx').classList.add('on');
     /* hum/delay/pulse first so the activation hit itself feeds the
        echo from its first sample and trails through the sustain */
-    startSandeHum(); sfx('sande');
+    startNeuralSlowHum(); sfx('neuralSlow');
     burst(p.x,p.y-10,'#00c8d8',8,200,0.32,4);
     burst(p.x,p.y-10,'#fcee0a',6,170,0.3,4);
     ringFx(p.x,p.y,230,'#00e5ee',8,{ tier:3 });
@@ -19663,8 +19707,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     ringFx(p.x,p.y,96,'#fcee0a',6);
     burst(p.x,p.y-18,'#00e5ee',16,340,0.5,4);
     burst(p.x,p.y-18,'#ff2e88',10,280,0.45,3);
-    if (!p.sandeSeen){
-      p.sandeSeen=true;
+    if (!p.neuralSlowSeen){
+      p.neuralSlowSeen=true;
       showToast('神經緩時 — 時間幾乎暫停');
     }
     addPsych(0.3); /* neural load: slow-time dash also feeds cyberpsychosis */
@@ -19892,16 +19936,18 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* a fresh run must never be yanked by a pending update countdown;
        the update script cancels it and re-checks for a new version */
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
-    ensureAudio(); stopSandeHum(); resetJoy(true);
+    ensureAudio(); stopNeuralSlowHum(); resetJoy(true);
     /* every run starts clean: speed 1x, auto slow-time OFF */
-    perf.speed = 1; sandeAuto = false;
-    syncSpeedBtn(); syncSandeModeBtns();
+    perf.speed = 1; neuralSlowAuto = false;
+    syncSpeedBtn(); syncNeuralSlowModeBtns();
+    if (tutActive() && tutState().replay && !tutSeen('replayRun'))
+      tutMark('replayRun'); /* replayed run started: advance the card */
     newGame(selectedClass);
     showOverlay(null);
     $('hud').classList.remove('hidden');
     $('classChip').textContent=CLASSES[selectedClass].name+' · '+chosenStyle().name;
     $('classChip').style.borderColor=CLASSES[selectedClass].color;
-    $('berserkFx').classList.remove('on'); $('sandeFx').classList.remove('on'); $('bossSandeFx').classList.remove('on');
+    $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
     renderSkillsRow(); updateHud(true);
     $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
     var gg = ensureGuild();
@@ -19910,19 +19956,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       (G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
-        : '黑牆之外 — 5:00 碎骨型登場，之後每 3 分鐘一隻') +
+        : '黑牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
 if (tutActive() && !tutSeen('move'))
 setTimeout(function(){
 if (G && G.state === 'playing')
-tutHint('move', '只要移動就好 — 普攻會自動朝最近的敵人出手。撿金色經驗晶片升級，別被包圍。', 4600);
+tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
 }, 2300);
   }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
-    G.state='paused'; stopSandeHum(); suspendJoy();
+    G.state='paused'; stopNeuralSlowHum(); suspendJoy();
     var p = G.player;
     $('pauseSummary').innerHTML =
       '<span>' + p.cls.name + '</span><span>' + G.stage.name +
@@ -19932,7 +19978,7 @@ tutHint('move', '只要移動就好 — 普攻會自動朝最近的敵人出手�
       '<span>生命 ' + Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp) + '</span>' +
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
       (ensureGuild().id ? '<span>' + GUILDS[meta.guild.id].name + ' Lv.' + guildProg(meta.guild.id).level + '</span>' : '') +
-      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.sandeCount||0) + ' 次</span>';
+      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>';
     showOverlay('pauseOverlay');
   }
   function resumeGame(){
@@ -19976,7 +20022,7 @@ tutHint('move', '只要移動就好 — 普攻會自動朝最近的敵人出手�
     if (ev.key === 'Escape' && !$('pickConfirm').hidden) closePickConfirm();
   });
   function backToStart(){
-    stopSandeHum();
+    stopNeuralSlowHum();
     if (G && (G.state==='playing'||G.state==='paused') && G.t>5){
       /* mid-run exit: show the settlement screen, never settle silently */
       showOverlay(null);
@@ -19988,7 +20034,7 @@ tutHint('move', '只要移動就好 — 普攻會自動朝最近的敵人出手�
     ctx.fillStyle = '#05070b'; ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.restore();
     $('hud').classList.add('hidden');
-    $('berserkFx').classList.remove('on'); $('sandeFx').classList.remove('on'); $('bossSandeFx').classList.remove('on');
+    $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
     showOverlay('startOverlay');
     if (window.__tcsOnBackToStart) window.__tcsOnBackToStart();
     showMenuPage('home');   /* straight to the home menu, not a sub-page */
@@ -20022,7 +20068,7 @@ refreshTutorialUI();
   function toggleSound(){
     ensureAudio();
     audio.on=!audio.on;
-    if (!audio.on) stopSandeHum();
+    if (!audio.on) stopNeuralSlowHum();
     persistAudio();
     syncSoundButtons();
     if (audio.on) sfx('gem');
@@ -20039,7 +20085,7 @@ refreshTutorialUI();
     ensureAudio();
     var target = !(audio.on || audio.musicOn);   /* any on -> all off; all off -> all on */
     audio.on = target; audio.musicOn = target;
-    if (!audio.on) stopSandeHum();
+    if (!audio.on) stopNeuralSlowHum();
     persistAudio();
     if (audio.ctx) audio.nextStep = audio.ctx.currentTime + 0.06;
     kickFileBgm();
@@ -20153,6 +20199,7 @@ refreshTutorialUI();
   }
   function sanitizeImportedMeta(parsed, isSnapshot){
     if (!parsed || typeof parsed !== 'object') return null;
+    migrateLegacyIds(parsed); /* v0.2.36 renamed ids, before validation */
     if (!Array.isArray(parsed.inventory) || !parsed.equipped ||
         typeof parsed.equipped !== 'object') return null;
     if (parsed.inventory.length > 200) return null;
@@ -20364,6 +20411,7 @@ skipped:false, seen:{} };
       x.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     syncDeploy();
+    if (typeof syncCharDeployBtn === 'function') syncCharDeployBtn();
     if (deferHeavy) deferAfterPaint(renderLoadout);
     else renderLoadout();
   }
@@ -20689,9 +20737,9 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
       ensureAudio(); setQualityMode(b.getAttribute('data-quality'));
     });
   });
-  $('sandeAutoBtn').addEventListener('click',function(ev){
+  $('neuralSlowAutoBtn').addEventListener('click',function(ev){
     ev.stopPropagation(); ensureAudio();
-    setSandeMode(sandeAuto ? 'manual' : 'auto');
+    setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
   });
   document.querySelectorAll('.overheadHpBtn').forEach(function(b){
     b.addEventListener('click',function(){ ensureAudio(); setOverheadHp(!overheadHp); });
@@ -20821,7 +20869,7 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
      canvas fillText/strokeText/measureText all pass through trText, so
      static markup, dynamically generated UI and in-game canvas labels
      switch together. Originals are kept per node to restore Chinese. */
-  var I18N = {"全螢幕被瀏覽器擋下 — 再點一次試試":"Fullscreen blocked by the browser — tap again","這個瀏覽器不支援全螢幕":"Fullscreen is not supported in this browser","確認":"Confirm","確認 · 回首頁":"Confirm · Home","自動緩時":"Auto Slow","頭上血條 開":"Overhead HP On","頭上血條 關":"Overhead HP Off","頭上血條":"Overhead HP Bar","頭上血條：開 — 主角頭頂顯示血量":"Overhead HP: On — HP bar above your head","頭上血條：關 — 只看左上 HUD 血條":"Overhead HP: Off — HUD bar only","返回上一頁":"Back","公開機率 · 每件上架獨立判定":"Published Odds · Rolled Per Piece","任何稀有度都可能上架，越高等越罕見，傳說更是天價":"Any rarity can appear — the higher, the rarer, and Legendary is priced like it","黑市 · 妮彩":"Black Market · Nicai","黑市商人":"Black Market Dealer","妮彩":"Nicai","點數返回":"Refund Points","賭骰打折":"Dice for Discount","刷新貨架":"Restock","已售出":"Sold","已賭過":"Gambled","購買":"Buy","原價":"Was","加價一成":"Price +10%","五同":"Five of a Kind","鐵支":"Four of a Kind","葫蘆":"Full House","順子":"Straight","三條":"Three of a Kind","兩對":"Two Pair","一對":"One Pair","散牌":"High Card","平手":"Tie","你贏了":"You Win","妮彩贏了":"Nicai Wins","擲骰中":"Rolling","霓虹骰局":"Neon Dice Duel","今日貨架":"Today's Stock","明日自動刷新":"Restocks Tomorrow","P幣不足":"Not Enough P-Coin","買定離手":"Sold, No Refunds","黑牆之外":"Beyond the Blackwall","噩夢":"Nightmare","首通獎勵":"First-Clear Bonus","一鍵裝最強":"Equip Best","清理弱裝":"Clean Weak Gear","只看更強":"Upgrades Only","鎖定保護":"Lock","解除鎖定":"Unlock","已鎖定":"Locked","品質":"Quality","連升至":"Upgrade to","保底":"Pity","一般掉落率":"Base drop rates","困難":"Hard","普通":"Normal","換頭貼改名":"Change Avatar / Name","換頭貼":"Change Avatar","改名":"Rename","目前頭貼":"Current Avatar","點選立即更換":"Tap to apply instantly","臺北城倖存者":"TAIPEI CITY SURVIVOR","臺北城":"Taipei City","P幣":"P-Coin","神經緩時":"Neural Slowtime","賽博精神病":"Cyberpsychosis","精神病值":"Psychosis","精神病":"Psychosis","暴走":"Berserk","緩時":"Slowtime","街頭武士":"Street Samurai","網路行者":"Netrunner","重裝傭兵":"Heavy Merc","刀客":"Bladesman","駭客":"Hacker","重裝":"Heavy","夜櫻會":"Night Sakura","深網教團":"Deep Net Cult","鋼獸幫":"Steel Beast Gang","企業保安":"Corp Security","亞當・碎骨型":"Adam the Bonebreaker","碎骨型":"Bonebreaker","街頭混混":"Street Punk","無人機":"Drone","三重街區":"Sanchong District","企業園區":"Corporate Park","黑牆邊界":"Blackwall Border","黑牆之外":"Beyond the Blackwall","出戰":"Deploy","選擇關卡":"Select Stage","選擇職業":"Select Class","選職業":"Class","裝備養成":"Gear","裝備背包":"Backpack","回首頁":"Home","角色數值":"Character Stats","已裝備":"Equipped","總能力":"Total Stats","核心強化":"Core Upgrades","幫派":"Gang","選幫派":"Choose Guild","裝備":"Gear","核心":"Core","幫派":"Gang","背包":"Backpack","商店":"Shop","結算":"Results","存檔碼":"Save Code","街頭等級":"Street Level","街頭聲望":"Street Cred","核心碎片":"Core Shards","傳說裝備":"Legendary Gear","傳奇傭兵":"Legendary Merc","無名傭兵":"Nameless Merc","傭兵階級":"Merc Rank","武器":"Weapon","義體手臂":"Cyberarms","神經系統":"Nervous System","護甲":"Armor","作業系統":"Operating System","未裝備":"Not Equipped","已裝備":"Equipped","裝備完整度":"Loadout","總評分":"Total Score","評分":"Score","傷害":"Damage","暴擊率":"Crit Rate","暴擊":"Crit","生命上限":"Max HP","生命":"HP","護盾":"Shield","移速":"Move Speed","移動速度":"Move Speed","攻擊速度":"Attack Speed","攻速":"Atk Speed","射速":"Fire Rate","經驗值":"XP","經驗":"XP","拾取範圍":"Pickup Range","回復":"Regen","減傷":"Damage Reduction","受傷":"Damage Taken","擊殺":"Kills","存活":"Survival","目標":"Goal","通關":"Clear","未通關":"Not Cleared","尚未通關":"Not Cleared","已解鎖":"Unlocked","未解鎖":"Locked","解鎖":"Unlock","升級":"Level Up","等級":"Level","技能":"Skill","主動技能":"Active Skill","被動技能":"Passive Skill","主動":"Active","被動":"Passive","新技能":"New Skill","覺醒":"Awakening","滿階":"Max Rank","冷卻":"Cooldown","音樂":"Music","音效":"SFX","音量":"Volume","全部靜音":"Mute All","取消靜音":"Unmute","音量設定":"Volume Settings","畫質":"Quality","自動":"Auto","流暢":"Smooth","標準":"Standard","華麗":"Fancy","開":"On","關":"Off","暫停":"Pause","繼續":"Resume","返回":"Back","確定":"Confirm","取消":"Cancel","關閉":"Close","語言":"Language","繁體中文":"繁體中文","設定":"Settings","操作":"Controls","音效與操作":"Audio & Controls","普通":"Common","稀有":"Rare","史詩":"Epic","傳說":"Legendary","強化":"Upgrade","卸下":"Unequip","裝上":"Equip","欄位":"Slot","格子":"Slot","目前":"Current","身上":"Equipped","比較":"Compare","上升":"Up","下降":"Down","成員":"Members","好感度":"Affinity","好感":"Affinity","對話":"Talk","送禮":"Gift","里程碑":"Milestone","獎勵":"Reward","每日任務":"Daily Quests","任務":"Quests","貢獻":"Contribution","代幣":"Tokens","加入":"Join","退出":"Leave","成就":"Achievements","已達成":"Completed","獎勵":"Reward","累積擊殺":"Total Kills","首次通關":"First Clear","初次出戰":"First Run","稱號":"Title","檔案":"Profile","名字":"Name","頭像":"Avatar","紙娃娃":"Paper Doll","中央角色":"Center Character","今晚的威脅":"Tonight's Threats","你":"You","敵人":"Enemies","幫派":"Gang","關卡":"Stage","下一關":"Next Stage","最佳存活":"Best Survival","最佳":"Best","紀錄":"Record","時間":"Time","波次":"Wave","連殺":"Kill Streak","經驗條":"XP Bar","血條":"HP Bar","充能":"Charge","滿格":"Full","變身":"Transform","虛弱":"Weakened","義體":"Cyberware","流派":"Style","專屬武器":"Signature Weapon","專屬":"Signature","普攻":"Basic Attack","範圍":"Range","射程":"Range","連鎖":"Chain","控制":"Control","追蹤":"Homing","持續":"Sustain","燃燒":"Burn","擊退":"Knockback","爆發":"Burst","速度":"Speed","攻擊":"Attack","生存":"Survival","屬性":"Stats","全屬性":"All Stats","提升":"Boost","增加":"Increase","減少":"Reduce","獲得":"Gain","掉落":"Drop","拾取":"Pickup","磁吸":"Magnet","修復噴霧":"Repair Spray","磁吸核心":"Magnet Core","清場彈":"EMP Charge","道具":"Items","晶片":"Chips","菁英":"Elite","飛彈":"Missiles","衝鋒":"Charge","砸地":"Slam","散射":"Scatter","彈幕":"Barrage","預警":"Telegraph","走位":"Reposition","閃":"Dodge","清場":"Clearing","包圍":"Surround","突進":"Dash","斬擊":"Slash","射擊":"Shoot","子彈":"Bullets","敵彈":"Enemy Bullets","反彈":"Reflect","爆炸":"Explode","連鎖爆炸":"Chain Explosion","吸血":"Lifesteal","命中":"Hit","回復生命":"Heal","回血":"Heal","再生":"Regen","衝擊波":"Shockwave","殘影":"Afterimage","衝刺":"Dash","電弧":"Arc","麻痺":"Paralyze","中毒":"Poison","標記":"Tag","引爆":"Detonate","黑牆":"Blackwall","企業":"Corp","街頭":"Street","雨夜":"Rainy Night","巷口":"Alley","騎樓":"Arcade","鐵皮屋簷":"Tin Eaves","檳榔攤":"Betel Stand","濕柏油":"Wet Asphalt","像素":"Pixel","霓虹":"Neon","夜市":"Night Market","武士刀":"Katana","散彈槍":"Shotgun","智能衝鋒槍":"Smart SMG","居合刀":"Iaido Blade","雙刀":"Twin Blades","大太刀":"Odachi","電磁刀":"Arc Blade","智能彈":"Smart Rounds","病毒彈":"Virus Rounds","蜂群導彈":"Swarm Missiles","螳螂刃":"Mantis Blades","螳螂刀":"Mantis Blades","粒子鎌線":"Particle Scythe","金剛手臂":"Gorilla Arms","手炮":"Hand Cannon","奈米護盾":"Nano Shield","反入侵光環防護罩":"Anti-Intrusion Aura Shield","反入侵光環":"Anti-Intrusion Aura","黑牆絕對防壁":"Blackwall Absolute Barrier","新手推薦":"Beginner Pick","容錯最高":"Most Forgiving","操作最簡單":"Simplest to Play","噬血義體":"Blooddrinker","加速義體":"Speedware","武士刀旋風":"Katana Vortex","駭客電弧":"Hacker Arc","智慧槍追蹤彈":"Smart Homing Rounds","超頻核心":"Overclock Core","緩時核心":"Slowtime Core","不死核心":"Undying Core","疾風核心":"Gale Core","刀氣核心":"Blade Aura Core","弱點核心":"Weakpoint Core","充能核心":"Charge Core","堡壘核心":"Fortress Core","狂化核心":"Frenzy Core","核心節點":"Core Node","街頭武士刀":"Street Katana","防彈夾克":"Bulletproof Jacket","四流派":"Four Styles","拔刀爆發":"Draw Burst","攻速連斬":"Rapid Slashes","大範圍重擊":"Wide Heavy Strike","斬擊電弧鏈":"Arc Slash Chain","覺醒特效":"Awakened FX","特效進階":"FX Upgrade","特效":"FX","光軌":"Light Trail","刀氣":"Blade Aura","刀光":"Blade Flash","力場":"Force Field","脈衝":"Pulse","光環":"Aura","粒子":"Particles","火花":"Sparks","閃光":"Flash","下一局":"Next Run","本局":"This Run","每局":"Each Run","局外":"Meta","局內":"In-Run","開局":"Run Start","結算帶回":"Results Bring Back","帶回":"Bring Back","累積":"Accumulate","生效":"Active","永久生效":"Permanent","產生存檔碼並複製":"Generate & Copy Save Code","產生存檔碼":"Generate Save Code","存檔碼並複製":"Save Code & Copy","複製":"Copy","貼上":"Paste","匯入":"Import","驗證":"Verify","覆蓋":"Overwrite","還原":"Restore","備份":"Backup","目前進度":"Current Progress","進度":"Progress","保存":"Saved","保存在":"Saved in","這台裝置":"This Device","瀏覽器":"Browser","換手機":"Switch Phone","清除":"Clears","資料":"Data","校驗":"Checksum","格式":"Format","失敗":"Failed","成功":"Success","錯誤":"Error","損壞":"Corrupted","不支援":"Unsupported","版本":"Version","請再試一次":"Please Try Again","再試一次":"Try Again","不受影響":"Unaffected","沒有被覆蓋":"Not Overwritten","長按":"Long-Press","全選":"Select All","文字":"Text","按鈕":"Button","上方":"Above","下方":"Below","選擇一項":"Choose One","裝上身體":"Install","每次升級":"Each Level-Up","變強":"Strengthens","打不贏就跑":"Run If You Can't Win","跑不掉就拼":"Fight If You Can't Run","記得喊我名字":"Call My Name","消息有價，信任無價":"Info Has a Price, Trust Doesn't","暴走不是詛咒，是警報":"Berserk Isn't a Curse, It's an Alarm","聽懂警報的人，活得比較久":"Those Who Hear the Alarm Live Longer","三連發":"Triple Burst","空中壓制":"Air Suppression","保持移動":"Keep Moving","別在直線上停留":"Don't Stay in the Line","同時壓上":"Push at Once","活下去就是傳說":"Surviving Is the Legend","減速":"Slow","扇形":"Fan","切割":"Cut","前方":"Ahead","大片":"Wide Area","敵群":"Enemy Pack","紅色防火牆光幕":"Red Firewall Curtain","數據廢墟":"Data Ruins","訊號全是雜訊":"Signal Is All Noise","訊號":"Signal","雜訊":"Noise","防火牆":"Firewall","廢墟":"Ruins","玻璃帷幕高樓":"Glass Towers","全息廣告":"Holo Ads","主場":"Home Turf","更硬更痛":"Tougher and Deadlier","掉落明顯更好":"Much Better Drops","最高掉落":"Best Drops","鎮壓型":"Suppression Type","守門人":"Gatekeeper","最終":"Final","規格":"Spec","階段":"Phase","第一階段":"Phase One","全義體":"Full-Cyberware","企業殺手":"Corp Killer","超載":"Overload","全開":"Full Blast","安靜了三秒":"Went Quiet for Three Seconds","整條街":"Whole Street","清掉":"Clear Out","腳下職業色光圈":"Class-Colour Ring Underfoot","方向光錐箭頭":"Direction Light-Cone Arrow","頭頂職業色三角":"Class-Colour Triangle Overhead","被打時畫面紅閃震動，紅色箭簇指向攻擊來源":"When hit the screen flashes red and shakes; red chevrons point at the attacker","腳下黃圈":"Yellow Ring Underfoot","頭頂黃色標記":"Yellow Marker Overhead","紅色標記環":"Red Marker Rings","特效也不會蓋住你":"FX Won't Bury You","輪番壓上":"Take Turns Pushing In","遠射":"Ranged Fire","三連發加":"Triple Burst Plus","別被堵死":"Don't Get Cornered","四面八方包圍":"Surround From All Sides","莫西干與球棒":"Mohawks and Bats","球棒":"Bat","釘棒":"Nail Bat","紫褲":"Purple Pants","螢光綠":"Neon Green","暗紅刀光":"Dark-Red Blade Flash","蓄勢":"Wind-Up","閃爍":"Flashing","橫移":"Sidestep","故障彈":"Glitch Rounds","推高":"Raise","後排":"Back Line","優先切掉":"Kill First","頭頂金環":"Gold Ring Overhead","血厚攻高":"Tanky and Hard-Hitting","依幫派有":"By Gang:","地面與直線紅色預警可閃":"Dodge Red Ground and Line Telegraphs","地面紅圈":"Red Ground Circle","紅圈":"Red Circle","離開":"Leave","立刻":"Instantly","出現":"Appears","重擊地面":"Ground Slam","重拳砸地":"Heavy Ground Punch","範圍震波":"Shockwave","近身敵人":"Nearby Enemies","近身":"Melee","心跳脈衝":"Heartbeat Pulse","不死引擎":"Undying Engine","血月光環":"Blood Moon Aura","綠色回復粒子":"Green Heal Particles","全知晶片":"Omniscience Chip","青金光環":"Cyan-Gold Aura","自動吸附":"Auto-Attract","吸附":"Attract","數值再強化":"Stats Boosted Further","下一級覺醒":"Awakens Next Level","強化形態":"Enhanced Form","還沒覺醒":"Not Yet Awakened","覺醒需要搭配被動":"Awakening Needs Passive","需搭配指定被動":"Needs Designated Passive","指定":"Designated","紅標":"Red Tag","青標":"Cyan Tag","升級卡":"Level-Up Card","顯示":"Shows","缺的被動":"Missing Passive","缺":"Missing","處刑斬":"Execution Slash","終斬":"Final Slash","大弧光":"Great Arc","處刑標記":"Execution Mark","紅白爆閃":"Red-White Burst Flash","暴擊數字更大":"Bigger Crit Numbers","暴擊傷害倍率":"Crit Damage Multiplier","倍率":"Multiplier","立即回復":"Instantly Heal","點生命":"HP","點護盾":"Shield","快速再生":"Fast Regen","被打爆":"When Broken","反擊衝擊波":"Counter Shockwave","反擊力場":"Counter Field","青黃雙環":"Cyan-Yellow Twin Rings","紅黃雙重":"Red-Yellow Double","電弧光環纏身":"Arc Aura","纏身":"Wreathed","連鎖跳躍":"Chain Jumps","每跳":"Per Jump","跳向":"Jumps To","附近敵人":"Nearby Enemies","越密集越痛":"Denser Packs Hurt More","宿主死亡時擴散":"Spreads on Host Death","鄰居":"Neighbors","持續掉血":"Damage Over Time","植入病毒":"Implants a Virus","病毒":"Virus","擴散":"Spread","一發七顆彈丸":"Seven Pellets per Shot","彈丸":"Pellets","貼臉":"Point-Blank","冷卻長":"Long Cooldown","高速連發散彈":"Rapid-Fire Scatter","火力不停":"Nonstop Firepower","壓著整條街打":"Suppress the Whole Street","燃燒彈丸":"Incendiary Pellets","點燃敵人":"Ignites Enemies","持續燒血":"Burns Over Time","照亮夜街":"Lights the Night Street","衝擊彈丸":"Impact Pellets","強力擊退並震地":"Heavy Knockback and Ground Shake","震地":"Ground Shake","誰都別想貼身":"Nobody Gets Close","智能彈自動修正彈道":"Smart Rounds Auto-Correct","修正彈道":"Course-Correct","追蹤目標":"Track Targets","跑不掉":"No Escape","疊駭入標記":"Stack Hack Marks","駭入":"Hack","疊滿三層":"At Three Stacks","三層":"Three Stacks","範圍傷害":"Area Damage","慢速大弧橫掃":"Slow Wide Arc Sweep","一刀清出空間":"One Swing Clears Space","清出空間":"Clear Space","蓄勢後一閃拔刀":"Charged Iai Draw","突進長距離斬擊":"Long-Range Dash Slash","單發傷害最高":"Highest Single Hit","冷卻最長":"Longest Cooldown","左右雙刀高速交替連斬":"Alternating Twin-Blade Slashes","第四斬雙刀交叉":"Fourth Slash Crosses Both Blades","貼身絞肉機":"Point-Blank Meat Grinder","短暫蓄力後轟出穿透炮彈":"Charged Piercing Shell","蓄力":"Charge","穿透炮彈":"Piercing Shell","命中範圍爆炸":"Explodes on Hit","全職業通用":"All Classes","通用":"Universal","不綁職業":"Not Class-Bound","額外多一個自動技能":"Grants an Extra Auto Skill","自動技能":"Auto Skill","推薦":"Recommended","加成生效":"Bonus Active","推薦加成":"Recommended Bonus","無懲罰":"No Penalty","懲罰":"Penalty","目前職業":"Current Class","照常觸發":"Triggers Normally","觸發":"Trigger","無專屬加成":"No Signature Bonus","專屬加成":"Signature Bonus","材料不足":"Not Enough Materials","打一局":"Play a Run","保證掉一件裝備":"Guaranteed Gear Drop","先打一局":"Play a Run First","隨機一件":"Random","直接進背包":"Straight to Backpack","已進背包":"Added to Backpack","到裝備頁可裝備":"Equip It on the Gear Page","兌換":"Exchange","補給包":"Supply Pack","立即獲得":"Gain Now","強化裝備用":"For Gear Upgrades","購買後自動裝備":"Auto-Equips on Purchase","開局消耗":"Consumed at Run Start","自動生效並消耗":"Auto-Activates and Is Consumed","已裝備，下一局開局":"Equipped, Next Run","商店換裝備":"Trade for Gear","下一局增益":"Next-Run Buff","增益":"Buff","火力全開":"Full Firepower","神經超頻":"Neural Overclock","鋼鐵之軀":"Body of Steel","小招靠擊殺充能":"Minor Skill Charges on Kills","核心讓它更常可用、停得更久":"Core Makes It More Available and Longer","更常可用":"More Available","停得更久":"Lasts Longer","所需擊殺":"Kills Required","衝刺留下":"Dash Leaves","傷害殘影":"Damage Afterimage","青白傷害殘影鏈":"Cyan-White Afterimage Chain","殘影鏈":"Afterimage Chain","速度線":"Speed Lines","青色":"Cyan","黃色":"Yellow","紅色":"Red","雙股青色光軌":"Twin Cyan Trails","每跳迸出火花":"Sparks per Jump","二連":"Double","刀光帶殘影拖尾":"Blade Flash with Afterimage Trail","拖尾":"Trail","環繞半徑":"Orbit Radius","半徑":"Radius","外環":"Outer Ring","內環":"Inner Ring","反向環繞":"Counter-Orbit","雙層龍捲":"Double Tornado","龍捲":"Tornado","三向刀氣齊發":"Three-Way Blade Aura","齊發":"Volley","齊射":"Volley","螺旋齊射":"Spiral Volley","連環爆炸":"Chain Explosions","大範圍":"Wide Area","超新星脈衝":"Supernova Pulse","雙重":"Double","每波":"Per Wave","追蹤彈帶光軌":"Homing Rounds with Trails","命中小範圍爆炸":"Small Explosion on Hit","小範圍":"Small Area","雙臂交叉揮出":"Crossed-Arms Swing","雙臂":"Both Arms","交叉斬":"Cross Slash","自動突進到最近敵人面前":"Dash to Nearest Enemy","最近敵人":"Nearest Enemy","連續三次":"Three Times in a Row","第三次大弧光":"Third Is a Great Arc","每斬":"Per Slash","覺醒：朝敵群":"Awakening: Into the Pack","覺醒：雙重":"Awakening: Double","覺醒：一次齊射":"Awakening: One Volley of","覺醒：連鎖跳躍":"Awakening: Chain Jumps to","覺醒：":"Awakening: ","暴走結束":"Berserk Ended","精神病值歸零":"Psychosis Reset","歸零":"Reset","暴走即將就緒":"Berserk Almost Ready","接近滿格":"Nearly Full","就緒":"Ready","反擊窗口":"Counter Window","窗口":"Window","飛彈齊射加密":"Denser Missile Volley","它也會開神經緩時了":"It Can Use Neural Slowtime Too","它也會開":"It Can Use It Too","留好你的神經緩時":"Save Your Neural Slowtime","鎖定":"Lock-On","衝鋒鎖定":"Charge Lock-On","重擊蓄勢":"Heavy Strike Wind-Up","登場":"Arrives","之後每":"Then Every","分鐘一隻":"Minutes","難度陡升":"Difficulty Spikes","拚最佳存活與核心碎片":"Chase Best Survival and Core Shards","拚存活與刷碎片":"Survive and Farm Shards","刷碎片":"Farm Shards","訊號接近":"Signal Approaching","正在清場":"Clearing the Field","秒後登場":"Seconds Until Arrival","終點":"Endpoint","打倒它就通關":"Defeat It to Clear","打倒它有裝備":"Defeat It for Gear","打倒它通關":"Defeat It to Clear","星 — 終點":"Star — Endpoint","擊墜":"Defeated","帶著":"Bring Home","回家強化":"and Upgrade","回家":"Home","現實無法按下退回鍵，但可以再打一次":"Reality Has No Undo Key, but You Can Run It Again","退回鍵":"Undo Key","義體全滿":"Cyberware Full","生命全回復":"Full Heal","全回復":"Full Heal","角色裝備總覽":"Loadout Overview","目前穿什麼、缺什麼":"What You're Wearing, What's Missing","穿什麼":"Wearing","這件正穿在身上":"Currently Worn","正穿在身上":"Currently Worn","能力已計入上方總能力面板":"Stats Included in the Panel Above","總能力面板":"Total Stats Panel","總能力":"Total Stats","能力":"Stats","面板":"Panel","計入":"Included","裝備貢獻：無":"Gear Contribution: None","裝備貢獻":"Gear Contribution","相關欄位未裝備或詞條為":"Slot Empty or Stat Is","詞條":"Stat","貢獻：無":"Contribution: None","無（":"None (","點欄位可篩選背包同欄位裝備":"Tap a Slot to Filter Backpack Gear","篩選":"Filter","同欄位":"Same Slot","點格看完整數值與逐項比較":"Tap for Full Stats and Comparison","完整數值":"Full Stats","數值":"Stats","逐項比較":"Line-by-Line Comparison","穿戴中":"Worn","穿戴":"Worn","目前穿戴":"Currently Worn","評分差":"Score Difference","格子底下是":"Below Each Slot Is","格子底是":"Slot Footer Shows","圖示下是等級與評分":"Level and Score Under Icons","圖示":"Icon","欄位未裝備 — 裝上即全部提升":"Slot Empty — Equip for a Full Boost","裝上即全部提升":"Equip for a Full Boost","背包是空的":"Backpack Is Empty","空的":"Empty","掉的裝備會落在這些格子裡":"Dropped Gear Lands in These Slots","菁英、Boss 與結算會掉落裝備":"Elites, Bosses and Results Drop Gear","菁英、Boss 與每局結算掉落":"Dropped by Elites, Bosses and Run Results","取得方式":"How to Get","取得":"Get","方式":"How","想換幫派先退出":"Leave Your Gang First to Switch","秒後加入":"Seconds Then Join","舊進度保留":"Old Progress Kept","舊幫派等級與成員好感都保留":"Old Gang Level and Affinity Kept","等級與好感保留":"Level and Affinity Kept","內不能加入任何幫派":"Cannot Join Any Gang Yet","各幫派的等級與好感會保留":"Gang Levels and Affinity Are Kept","確定退出":"Confirm Leave","再按一次":"Press Again","退出後":"After Leaving","秒冷卻":"s Cooldown","尚未加入幫派":"No Gang Yet","選一個幫派加入":"Choose a Gang to Join","選一個":"Choose One","加入後每局結算累積貢獻與每日任務":"Join to Earn Contribution and Daily Quests Each Run","戰鬥結算會自動累積":"Auto-Earns at Results","自動累積":"Auto-Earn","任務獎勵的":"Quest Reward","進度，幫派升級後專屬加成變強":"Progress; Gang Level-Ups Strengthen Its Bonus","幫派升級":"Gang Level-Up","成員都是":"Members Are","對話、送禮提升好感":"Talk and Gift to Raise Affinity","提升好感":"Raise Affinity","好感里程碑有獎勵":"Affinity Milestones Give Rewards","里程碑有獎勵":"Milestones Give Rewards","可在商店換裝備、P幣與下一局增益":"Trade for Gear, P-Coin and Next-Run Buffs","分解":"Salvage","一鍵分解低稀有度裝備":"Salvage Low-Rarity Gear","低稀有度":"Low Rarity","稀有度":"Rarity","背包容量":"Backpack Capacity","容量":"Capacity","圖例":"Legend","排序":"Sort","排最前":"First","永遠排最前":"Always First","其餘依":"Rest By","穿戴中永遠排最前":"Worn Always First","穿戴中的不會被分解":"Worn Gear Won't Be Salvaged","穿戴中的裝備未受影響":"Worn Gear Unaffected","再點一次紅色按鈕，確定分解":"Tap the Red Button Again to Salvage","紅色按鈕":"Red Button","覺醒條件達成":"Awakening Condition Met","覺醒條件":"Awakening Condition","條件達成":"Condition Met","還沒覺醒 — 缺搭配被動":"Not Awakened — Missing Passive","缺搭配被動":"Missing Paired Passive","搭配被動":"Paired Passive","覺醒搭檔：與主動技能":"Awakening Partner: Active Skill","覺醒搭檔":"Awakening Partner","搭檔":"Partner","湊齊後自動覺醒成":"Complete the Pair to Awaken Into","湊齊":"Complete","自動覺醒":"Auto-Awaken","三關全通，你是這座城的傳說":"All Three Stages Cleared — Legend of This City","三關全通":"All Three Stages Cleared","這座城的傳說":"Legend of This City","神經緩時 — 時間幾乎暫停":"Neural Slowtime — Time Nearly Stops","時間幾乎暫停":"Time Nearly Stops","遊戲速度切換":"Game Speed Toggle","遊戲速度":"Game Speed","速度切換":"Speed Toggle","倍":"x","計時與冷卻加速，背景音樂維持原速":"Timer and Cooldowns Speed Up; BGM Stays at Normal Tempo","背景音樂維持原速":"BGM Stays at Normal Tempo","計時":"Timer","加速（計時與冷卻加速、背景音樂維持原速，暫停與升級時不加速）":"Speed-Up (Timer and Cooldowns; BGM Stays at Normal Tempo; Not While Paused or Leveling)","暫停與升級時不加速":"Not While Paused or Leveling","每升一級解鎖新的核心節點":"Each Level Unlocks New Core Nodes","下一個節點":"Next Node","全部核心節點已解鎖":"All Core Nodes Unlocked","新核心節點可能已解鎖":"New Core Node May Be Unlocked","未解鎖 — 街頭聲望升到":"Locked — Raise Street Cred to","聲望升到":"Cred to","街頭等級升到":"Street Level Up to","先站得住，才有資格談夢想":"Stand Your Ground Before Talking Dreams","今日擊殺菁英或 Boss":"Defeat Elites or Bosses Today","今日":"Today","擊敗終點 Boss 通關":"Defeat the Endpoint Boss to Clear","賽博精神病暴走":"Cyberpsychosis Berserk","累積獲得傳說裝備":"Collect Legendary Gear","累積擊敗":"Defeat in Total","開啟神經緩時":"Activated Neural Slowtime","今日開啟神經緩時次數":"Neural Slowtime Uses Today","今日賽博精神病暴走次數":"Berserk Count Today","次數":"Count","次":"Times","今日累計擊殺敵人":"Enemies Defeated Today","今日累計存活時間":"Survival Time Today","累計":"Total","凌晨重置，結算自動累積":"Resets at Dawn, Auto-Counts at Results","凌晨重置":"Resets at Dawn","重置":"Reset","個每日任務可領獎":"Daily Quests Ready to Claim","可領獎":"Ready to Claim","領獎":"Claim","領取":"Claim","到幫派頁領取":"Claim on the Gang Page","每日任務賺取代幣":"Daily Quests Earn Tokens","賺取":"Earn","接近持平 · 看詞條取捨":"Nearly Even — Judge by Stats","接近持平":"Nearly Even","看詞條取捨":"Judge by Stats","點此打開裝備頁，看背包的":"Tap to Open Gear Page and View Backpack","點此打開裝備頁":"Tap to Open Gear Page","點此只看背包的":"Tap to View Backpack Only","點此查看與比較":"Tap to View and Compare","查看與比較":"View and Compare","點選看詳細與比較":"Tap for Details and Comparison","詳細與比較":"Details and Comparison","詳細":"Details","已裝備，總能力同步上升":"Equipped — Total Stats Up","總能力同步上升":"Total Stats Up","未裝備，先不影響總能力":"Not Equipped — No Effect on Total Stats Yet","先不影響總能力":"No Effect on Total Stats Yet","不影響":"No Effect","未裝備，比較評分已更新":"Not Equipped — Comparison Updated","比較評分已更新":"Comparison Updated","已更新":"Updated","與目前穿戴比較":"Compared to Worn","目前穿戴比較":"Worn Comparison","每局起始多帶一項隨機技能":"Start Each Run with a Random Skill","每局起始":"Run Start","多帶一項隨機技能":"Extra Random Skill","隨機技能":"Random Skill","隨機":"Random","菁英出現更頻繁，掉落更好":"Elites Appear More Often with Better Drops","出現更頻繁":"Appear More Often","更頻繁":"More Often","掉落更好":"Better Drops","更好":"Better","你在此幫派的舊進度":"Your Old Progress in This Gang","在此幫派":"In This Gang","舊進度":"Old Progress","全義體化企業殺手已鎖定你":"Full-Cyberware Corp Killer Has Locked Onto You","已鎖定你":"Has Locked Onto You","鎖定你":"Locked Onto You","倒下 — 這條街今晚歸你":"Down — This Street Is Yours Tonight","今晚歸你":"Yours Tonight","這條街今晚歸你":"This Street Is Yours Tonight","冷卻結束，可以加入幫派了":"Cooldown Over — You Can Join a Gang","冷卻結束":"Cooldown Over","可以加入幫派了":"You Can Join a Gang","永久生效，下一局自動套用":"Permanent, Auto-Applies Next Run","下一局自動套用":"Auto-Applies Next Run","自動套用":"Auto-Apply","套用":"Apply","永久生效、所有職業共用":"Permanent, Shared by All Classes","所有職業共用":"Shared by All Classes","共用":"Shared","存檔碼 · 換手機還原":"Save Code · Restore on a New Phone","換手機還原":"Restore on a New Phone","四種流派，普攻型態不同":"Four Styles, Different Basic Attacks","普攻型態不同":"Different Basic Attacks","普攻型態":"Basic Attack Form","普攻型態依流派":"Basic Attack by Style","依流派":"By Style","出戰武器流派":"Deploy Weapon Style","選擇出戰武器流派":"Select Deploy Weapon Style","出戰武器":"Deploy Weapon","每關終點":"Endpoint of Each Stage","把武士刀繞身旋轉":"Katana Orbits Around You","繞身旋轉":"Orbits Around You","定期釋放環形脈衝":"Periodic Ring Pulse","定期":"Periodic","環形脈衝":"Ring Pulse","環形":"Ring","三股青紅電弧":"Triple Cyan-Red Arcs","清彈，青黃雙環擴散全場":"Clears Bullets, Cyan-Yellow Rings Expand","清彈":"Clears Bullets","擴散全場":"Expand Across the Field","全場":"Whole Field","肉身是終端，靈魂是訊號":"Body Is the Terminal, Soul Is the Signal","肉身是終端":"Body Is the Terminal","靈魂是訊號":"Soul Is the Signal","門我看著。你去打你的仗":"I'll Watch the Door. Go Fight Your Fight","頭像（部分由稱號解鎖）":"Avatars (Some Unlocked by Titles)","部分由稱號解鎖":"Some Unlocked by Titles","編輯玩家檔案與稱號":"Edit Profile and Title","玩家檔案":"Player Profile","檔案 · 稱號":"Profile · Title","好感滿格：代幣":"Affinity Max: Tokens","聊了一會，好感":"Chatted a While, Affinity","聊了一會":"Chatted a While","已進背包，到裝備頁裝備":"Added to Backpack — Equip on Gear Page","到裝備頁裝備":"Equip on Gear Page","裝備頁":"Gear Page","扇形線切":"Fan Line Cut","震地重拳":"Ground-Slam Fist","突進雙斬":"Dash Twin Slash","蓄力炮擊":"Charged Cannon Shot","再打一次（刷星與碎片）":"Run Again (Farm Stars and Shards)","再打一次":"Run Again","刷星與碎片":"Farm Stars and Shards","刷星":"Farm Stars","臺北城倖存者遊戲畫面":"Taipei City Survivor Game Screen","遊戲畫面":"Game Screen","定期三向扇形刀氣齊發":"Periodic Three-Way Blade Aura Volley","三向扇形":"Three-Way Fan","傷害，強力擊退並回血":"Damage, Heavy Knockback and Heal","並回血":"and Heal","強力擊退":"Heavy Knockback","肌肉會騙人，傷疤不會":"Muscles Lie, Scars Don't","情報 · 檳榔攤眼線":"Intel · Betel Stand Informant","眼線":"Informant","情報":"Intel","別跟凜說我偷喝她的酒":"Don't Tell Rin I Drank Her Wine","教主 · 黑牆守門人":"Cult Leader · Blackwall Gatekeeper","教主":"Cult Leader","傳教士 · 街頭廣播":"Preacher · Street Broadcast","傳教士":"Preacher","街頭廣播":"Street Broadcast","肉身會倒下，頻率不會":"Bodies Fall, Frequencies Don't","重裝系加成：生命上限":"Heavy Bonus: Max HP","重裝系加成":"Heavy Bonus","近戰系加成：全傷害":"Melee Bonus: All Damage","近戰系加成":"Melee Bonus","駭客系加成：經驗值":"Hacker Bonus: XP","駭客系加成":"Hacker Bonus","系加成":"Bonus","全傷害":"All Damage","幫主 · 人形裝甲車":"Gang Leader · Human Armored Vehicle","幫主":"Gang Leader","人形裝甲車":"Human Armored Vehicle","改裝師 · 義體工匠":"Modder · Cyberware Craftsman","改裝師":"Modder","義體工匠":"Cyberware Craftsman","隊醫 · 兼舉重冠軍":"Medic · Weightlifting Champion","隊醫":"Medic","舉重冠軍":"Weightlifting Champion","守門人 · 夜班警衛":"Gatekeeper · Night Guard","夜班警衛":"Night Guard","會長 · 一刀流":"President · One-Blade Style","會長":"President","一刀流":"One-Blade Style","元老 · 磨刀師":"Elder · Blade Sharpener","元老":"Elder","磨刀師":"Blade Sharpener","副手 · 巷戰教官":"Lieutenant · Alley Combat Instructor","副手":"Lieutenant","巷戰教官":"Alley Combat Instructor","下一局 · 火力全開":"Next Run · Full Firepower","下一局 · 鋼鐵之軀":"Next Run · Body of Steel","下一局 · 神經超頻":"Next Run · Neural Overclock","推薦裝備 · 空欄位":"Recommended Gear · Empty Slot","空欄位":"Empty Slot","欄位目前未裝備，評分":"Slot Empty, Score","可裝，點此查看與比較":"Can Equip — Tap to View and Compare","可裝":"Can Equip","傷害 +8% 已計入":"Damage +8% Included","專屬武器類別":"Signature Weapon Category","武器類別":"Weapon Category","基礎 8% + 裝備":"Base 8% + Gear","基礎":"Base","紙娃娃 · 目前裝備":"Paper Doll · Current Gear","穿戴中排最前，其餘依":"Worn First, Rest By","送禮 · 15 P幣":"Gift · 15 P-Coin","碎骨型 · 第二階段":"Bonebreaker · Phase Two","碎骨型 · 最終階段":"Bonebreaker · Final Phase","第二階段":"Phase Two","最終階段":"Final Phase","碎骨型 MK-II":"Bonebreaker MK-II","碎骨型 · 黑牆型":"Bonebreaker · Blackwall Type","黑牆型":"Blackwall Type","選擇 · 點卡片裝上":"Select · Tap Card to Equip","點卡片裝上":"Tap Card to Equip","卡片":"Card","背包已滿，轉P幣":"Backpack Full — Converted to P-Coin","背包已滿":"Backpack Full","轉P幣":"Converted to P-Coin","職業色光圈是你，紅邊是敵人":"Class-Colour Ring Is You, Red Edge Is Enemy","紅邊是敵人":"Red Edge Is Enemy","黃圈是你":"Yellow Ring Is You","還原完成：街頭":"Restore Complete: Street","還原完成":"Restore Complete","護盾 SHIELD":"Shield SHIELD","結算帶回P幣與碎片":"Results Bring Back P-Coin and Shards","確認覆蓋目前進度":"Confirm Overwrite Current Progress","確認覆蓋並還原":"Confirm Overwrite and Restore","要匯入的存檔碼":"Save Code to Import","匯入：貼上存檔碼":"Import: Paste Save Code","把存檔碼貼在這裡":"Paste Save Code Here","貼在這裡":"Paste Here","開頭的那串文字貼進匯入欄位":"Paste the Text Into the Import Field","匯入欄位":"Import Field","還沒貼上存檔碼 — 把":"No Save Code Pasted Yet — Paste the","沒有待匯入的存檔碼 — 先貼上並驗證":"No Save Code to Import — Paste and Verify First","待匯入":"To Import","先貼上並驗證":"Paste and Verify First","驗證通過 — 確認下方內容無誤":"Verified — Check the Details Below","驗證通過":"Verified","確認下方內容無誤":"Check the Details Below","內容無誤":"Details Correct","再按":"Then Press","覆蓋後無法復原":"Cannot Be Undone After Overwrite","無法復原":"Cannot Be Undone","還沒備份目前進度的話":"If You Haven't Backed Up Yet","先按「取消」，產生目前的存檔碼保存，再回來匯入":"Press Cancel, Generate a Save Code, Then Come Back to Import","已取消匯入，目前進度沒有被覆蓋":"Import Cancelled — Progress Not Overwritten","已取消匯入":"Import Cancelled","尚未產生 — 按上方按鈕產生":"Not Generated Yet — Press the Button Above","按上方按鈕產生":"Press the Button Above","還沒有存檔碼 — 先按":"No Save Code Yet — Press First","自動複製被擋下 — 長按存檔碼文字全選複製":"Auto-Copy Blocked — Long-Press to Select and Copy","自動複製被擋下":"Auto-Copy Blocked","長按存檔碼文字全選複製":"Long-Press to Select All and Copy","你的存檔碼（產生後出現，長按可全選複製）":"Your Save Code (Appears After Generating; Long-Press to Copy)","產生後出現":"Appears After Generating","長按可全選複製":"Long-Press to Select and Copy","已再次複製存檔碼":"Save Code Copied Again","再次複製":"Copy Again","產生存檔碼失敗，請再試一次。目前進度不受影響":"Failed to Generate Save Code — Try Again. Progress Unaffected","校驗失敗：存檔碼可能複製不完整或被改過。請整串重新複製再貼一次。目前進度沒有被覆蓋":"Checksum Failed: Code May Be Incomplete or Altered. Copy the Whole String and Paste Again. Progress Not Overwritten","校驗失敗":"Checksum Failed","可能複製不完整或被改過":"May Be Incomplete or Altered","請整串重新複製再貼一次":"Copy the Whole String and Paste Again","這不是有效的存檔碼（格式錯誤）。請確認整串貼上、沒有少字。目前進度沒有被覆蓋":"Not a Valid Save Code (Bad Format). Paste the Whole String. Progress Not Overwritten","不是有效的存檔碼":"Not a Valid Save Code","有效的":"Valid","格式錯誤":"Bad Format","請確認整串貼上、沒有少字":"Paste the Whole String, Nothing Missing","這串存檔碼的版本不支援（需要 NCS1 開頭）。目前進度沒有被覆蓋":"Unsupported Save Code Version (Needs NCS1 Prefix). Progress Not Overwritten","版本不支援":"Unsupported Version","需要":"Needs","開頭":"Prefix","存檔碼內容損壞或不是本遊戲的進度。目前進度沒有被覆蓋":"Save Code Corrupted or Not From This Game. Progress Not Overwritten","內容損壞":"Content Corrupted","不是本遊戲的進度":"Not From This Game","本遊戲":"This Game","這台裝置的瀏覽器太舊，解不開壓縮存檔碼。換新版瀏覽器再匯入。目前進度沒有被覆蓋":"This Browser Is Too Old to Decode Compressed Save Codes. Use a Newer Browser. Progress Not Overwritten","瀏覽器太舊":"Browser Too Old","解不開壓縮存檔碼":"Cannot Decode Compressed Save Code","壓縮":"Compressed","換新版瀏覽器再匯入":"Use a Newer Browser to Import","字），但自動複製被擋下 — 長按上方文字全選複製保存":"Chars), but Auto-Copy Was Blocked — Long-Press to Copy and Save","長按上方文字全選複製保存":"Long-Press to Select, Copy and Save","字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原":"Chars) — Save It in Notes or Send It to Yourself; Paste It Back on a New Phone to Restore","貼到備忘錄或傳給自己保存":"Save It in Notes or Send It to Yourself","備忘錄":"Notes","傳給自己":"Send to Yourself","換手機貼回來就能還原":"Paste Back on a New Phone to Restore","件裝備 · 設定已套用。可以直接出戰":"Gear · Settings Applied. Ready to Deploy","設定已套用":"Settings Applied","可以直接出戰":"Ready to Deploy","材料不足：需要P幣":"Not Enough Materials: Need P-Coin","需要P幣":"Need P-Coin","軍火箱開啟：獲得":"Arsenal Crate Opened: Got","軍火箱":"Arsenal Crate","開啟：獲得":"Opened: Got","獲得「":"Got “","幫派商店 · 代幣":"Gang Shop · Tokens","神經緩時已再次充滿":"Neural Slowtime Fully Charged Again","已再次充滿":"Fully Charged Again","碎骨型召喚企業保安":"Bonebreaker Summons Corp Security","召喚":"Summon","幫派頁":"Gang Page","畫質自動調整為":"Quality Auto-Adjusted to","自動調整為":"Auto-Adjusted to","優先保順暢":"Smoothness First","依 FPS 調整":"Adjusted by FPS","自動依 FPS 調整，手機建議自動或流暢":"Auto-Adjusts by FPS; Auto or Smooth Recommended on Mobile","手機建議自動或流暢":"Auto or Smooth Recommended on Mobile","手機建議":"Mobile Recommended","自動會依 FPS 調整特效與解析度，怪多技能多時優先保順暢":"Auto-Adjusts FX and Resolution by FPS; Smoothness First When Crowded","調整特效與解析度":"Adjust FX and Resolution","解析度":"Resolution","怪多技能多時":"When Crowded","戰鬥中按":"In Combat Press","或 F 切換":"or F to Toggle","切換":"Toggle","神經接口已連線":"Neural Link Connected","神經接口":"Neural Link","已連線":"Connected","延遲":"Latency","常用功能快捷列":"Quick Actions","快捷列":"Quick Bar","街頭等級與裝備":"Street Level and Gear","角色裝備欄位圖":"Loadout Slots","依欄位篩選背包":"Filter Backpack by Slot","篩選背包":"Filter Backpack","同流派再":"Same Style Extra","同流派":"Same Style","傷害並範圍爆炸":"Damage and Area Explosion","傷害並擊退敵人":"Damage and Knockback","擊殺給核心碎片":"Kills Grant Core Shards","持有 P幣":"P-Coin Held","持有":"Held","五個欄位已裝滿":"All Five Slots Filled","五個欄位":"Five Slots","已裝滿":"Filled","史詩裝備開始掉落":"Epic Gear Starts Dropping","傳說裝備開始掉落":"Legendary Gear Starts Dropping","開始掉落":"Starts Dropping","尚未加入幫派":"No Gang Yet","下一局增益已裝備":"Next-Run Buff Equipped","顯示背包全部裝備":"Show All Backpack Gear","顯示背包":"Show Backpack","全部裝備":"All Gear","街頭混混圍上來了":"Street Punks Closing In","圍上來了":"Closing In","深網教團駭客接入":"Deep Net Hacker Jacked In","接入":"Jacked In","企業保安與無人機":"Corp Security and Drones","神經緩時充滿":"Neural Slowtime Full","暴走反彈！敵彈被":"Berserk Reflect! Enemy Bullets","暴走反彈":"Berserk Reflect","就能讓主動技能":"Lets the Active Skill","未通關 — 目標":"Not Cleared — Goal","充能中 — 擊殺":"Charging — Kills","充能中":"Charging","黑牆之外 —":"Endless Mode —","核心強化：傷害":"Core Upgrade: Damage","已強化到上限":"Upgraded to Max","上限":"Max","已裝備 · 穿戴中":"Equipped · Worn","確定退出？再按一次":"Confirm Leave? Press Again","未解鎖 — 通關":"Locked — Clear","通關「黑牆邊界」":"Clear “Blackwall Border”","通關「":"Clear “","精神病值累積更快":"Psychosis Builds Faster","累積更快":"Builds Faster","精神病值累積加快":"Psychosis Builds Faster","累積加快":"Builds Faster","暴走充能":"Berserk Charge","經驗拾取範圍":"XP Pickup Range","命中回復造成傷害的":"Heals for a Portion of Damage Dealt","造成傷害的":"of Damage Dealt","命中吸血":"On-Hit Lifesteal","擊殺再回復":"Kills Heal Extra","再回復":"Heal Extra","生命，擊殺再回復":"HP, Kills Heal Extra","枚自動追蹤彈，每枚":"Auto-Homing Rounds, Each","自動追蹤彈":"Auto-Homing Rounds","每枚":"Each","刀氣外圈，接觸傷害":"Blade Aura Outer Ring, Contact Damage","接觸傷害":"Contact Damage","外圈":"Outer Ring","起連鎖 +1 跳":"Chain +1 Jump","連鎖 +1 跳":"Chain +1 Jump","跳）":"Jumps)","傷害，被擊殺者會爆炸連鎖":"Damage; Slain Enemies Explode and Chain","被擊殺者會爆炸連鎖":"Slain Enemies Explode and Chain","覺醒：外環 8 把刀半徑":"Awakening: Outer Ring of 8 Blades, Radius","把刀":"Blades","覺醒特效：雙重超新星脈衝":"Awakened FX: Double Supernova Pulse","覺醒特效：三股青紅電弧":"Awakened FX: Triple Cyan-Red Arcs","街頭 Cyberdeck":"Street Cyberdeck","護盾 +18、減傷":"Shield +18, Damage Reduction","全職業通用、無加成無懲罰":"All Classes, No Bonus No Penalty","無加成無懲罰":"No Bonus No Penalty","無加成":"No Bonus","專屬，非專屬無加成":"Signature; Non-Signature No Bonus","非專屬":"Non-Signature","專屬 傷害+8%":"Signature Damage +8%","專屬武器類別 +8%":"Signature Weapon Category +8%","推薦，目前職業照常觸發、無懲罰":"Recommended; Triggers Normally, No Penalty","推薦，目前職業無加成也不懲罰":"Recommended; No Bonus, No Penalty","無加成也不懲罰":"No Bonus, No Penalty","推薦：冷卻-20%、傷害+25%":"Recommended: Cooldown -20%, Damage +25%","冷卻-20% 傷害+25%":"Cooldown -20% Damage +25%","推薦加成生效：冷卻-20%、傷害+25%":"Recommended Bonus Active: Cooldown -20%, Damage +25%","自動觸發":"Auto-Triggers","已計入進場能力":"Included in Entry Stats","進場能力":"Entry Stats","進場自動套用":"Auto-Applies on Entry","進場":"Enter","幫派加成來自":"Gang Bonus From","幫派加成":"Gang Bonus","升級幫派可提升":"Upgrade Gang to Improve","升級幫派":"Upgrade Gang","背包裡還沒有":"Backpack Has No","還沒有":"None Yet","每日任務進行中":"Daily Quest in Progress","進行中":"In Progress","回歸直接恢復":"Restored on Return","秒才能加入幫派":"Seconds Before Joining a Gang","才能加入幫派":"Before Joining a Gang","完成：代幣":"Complete: Tokens","原本穿戴中":"Was Worn","夜櫻會刀手參戰":"Night Sakura Blades Join the Fight","夜櫻會刀手":"Night Sakura Blade","鋼獸幫重裝壓境":"Steel Beast Heavies Advance","鋼獸幫重裝":"Steel Beast Heavy","神經接口被鎖定":"Neural Link Locked","被鎖定":"Locked","打倒它，通關":"Defeat It to Clear","反擊力場爆發":"Counter Field Burst","覺醒搭檔：把":"Awakening Partner: Pair","配合（它":"Together (It","配合":"Together","覺醒條件湊齊":"Awakening Conditions Complete","幫派升到":"Gang Level Up to","專屬加成提升":"Signature Bonus Improved","加成提升":"Bonus Improved","每日任務可領獎":"Daily Quest Ready to Claim","件 · 已穿戴":"Gear · Worn","已穿戴":"Worn","核心節點總等級":"Total Core Node Level","總等級":"Total Level","存檔碼已複製":"Save Code Copied","存檔碼已產生":"Save Code Generated","已複製":"Copied","已產生":"Generated","義體手臂技能":"Cyberarm Skill","目前裝備總覽":"Current Loadout","裝備總覽":"Loadout","產生的存檔碼":"Generated Save Code","驗證並匯入":"Verify and Import","選擇出戰武器":"Select Deploy Weapon","街頭等級解鎖":"Street Level Unlock","裝備詳細資料":"Gear Details","詳細資料":"Details","局外永久強化":"Permanent Meta Upgrades","永久強化":"Permanent Upgrades","自動（目前":"Auto (Currently","智能衝鋒槍類":"Smart SMG Class","連鎖電弧跳躍":"Chain Arc Jumps","名敵人，每跳":"Enemies, Per Jump","弱點全在眼裡":"Weakpoints in Plain Sight","神經學習晶片":"Neural Learning Chip","學習晶片":"Learning Chip","螢幕邊緣紅光":"Red Screen-Edge Glow","螢幕邊緣":"Screen Edge","粒子鎌線義臂":"Particle Scythe Arm","街頭裝甲背心":"Street Armor Vest","裝甲背心":"Armor Vest","複合纖維外套":"Composite Fiber Coat","纖維外套":"Fiber Coat","黑市作業系統":"Black Market OS","黑市":"Black Market","超頻核心系統":"Overclock Core System","幽靈協議系統":"Ghost Protocol System","幽靈協議":"Ghost Protocol","幹部專屬軍火":"Officer-Only Arsenal","幹部":"Officer","軍火":"Arsenal","街頭武士核心":"Street Samurai Core","網路行者核心":"Netrunner Core","重裝傭兵核心":"Heavy Merc Core","神經緩時核心":"Neural Slowtime Core","電擊傷害":"Shock Damage","刀氣傷害":"Blade Aura Damage","無盡生存":"Endless Survival","出戰 1 局":"Deploy 1 Run","累積擊殺":"Total Kills","神經緩時大師":"Neural Slowtime Master","以目前職業":"With Current Class","職業倍率":"Class Multiplier","強化到":"Upgrade to","關閉裝備詳細":"Close Gear Details","選擇你的幫派":"Choose Your Gang","秒後可加入":"Seconds Until You Can Join","可加入":"Can Join","貢獻升":"Contribution Level Up","已有增益待用":"Buff Ready to Use","待用":"Ready","冷卻中，還要":"On Cooldown,","冷卻中":"On Cooldown","還要":"Remaining","確定要退出":"Confirm Leaving","一鍵分解完成":"Salvage Complete","一鍵分解":"Salvage All","神經接口警報":"Neural Link Alert","警報":"Alert","包圍圈形成":"Encirclement Forming","包圍圈":"Encirclement","菁英掉落裝備":"Elite Dropped Gear","打向最近敵人":"Fires at Nearest Enemy","選它直接覺醒":"Pick It to Awaken Now","直接覺醒":"Awaken Now","本被動":"This Passive","大招形態解放":"Ultimate Form Unleashed","滿階形態解放":"Max-Rank Form Unleashed","形態解放":"Form Unleashed","大招形態":"Ultimate Form","大招":"Ultimate","黑牆之外存活":"Endless Survival","存檔產生時間":"Save Generated At","產生時間":"Generated At","選關卡出戰":"Select Stage and Deploy","裝備資料庫":"Gear Database","資料庫":"Database","追蹤衝鋒槍":"Homing SMG","電磁衝鋒槍":"Arc SMG","病毒衝鋒槍":"Virus SMG","駭入衝鋒槍":"Hack SMG","泵動散彈槍":"Pump Shotgun","自動散彈槍":"Auto Shotgun","燃燒散彈槍":"Incendiary Shotgun","衝擊散彈槍":"Impact Shotgun","故障發射":"Glitch Launch","霓虹超新星":"Neon Supernova","螳螂刀義臂":"Mantis Blade Arm","加速神經束":"Speed Nerve Bundle","神經束":"Nerve Bundle","過載神經網":"Overload Neural Net","神經網":"Neural Net","反射增幅器":"Reflex Amplifier","增幅器":"Amplifier","狂化晶片組":"Frenzy Chipset","晶片組":"Chipset","奈米護甲衣":"Nano Armor Suit","護甲衣":"Armor Suit","回來了就好":"Good to Have You Back","與瘋狂共舞":"Dance with Madness","幫派軍火箱":"Gang Arsenal Crate","初入臺北城":"New to Taipei City","臺北城傭兵":"Taipei City Merc","傳說收藏家":"Legend Collector","收藏家":"Collector","解鎖稱號":"Title Unlocked","總能力不變":"Total Stats Unchanged","不變":"Unchanged","目前穿戴中":"Currently Worn","今日已送禮":"Gifted Today","已送禮":"Gifted","件未穿戴的":"Unworn Gear","未穿戴":"Unworn","全幫派混戰":"All-Gang Melee","混戰":"Melee","點右下按鈕":"Tap the Bottom-Right Button","右下按鈕":"Bottom-Right Button","企業無人機":"Corp Drone","手炮蓄力":"Hand Cannon Charging","搭檔已就緒":"Partner Ready","已就緒":"Ready","臺北城傳說":"Taipei City Legend","碎骨型剋星":"Bonebreaker Bane","剋星":"Bane","街頭狠角色":"Street Tough","狠角色":"Tough","未加入幫派":"No Gang","出戰目標":"Deploy Target","角色狀態":"Character Status","戰鬥資訊":"Combat Info","目前技能":"Current Skills","方向箭頭":"Direction Arrow","遊戲流程":"Game Flow","選關卡出戰 › 選職業 › 裝備養成 › 核心強化 › 幫派 › 結算帶回P幣與碎片":"Select Stage › Class › Gear › Core › Gang › Results Bring Back P-Coin and Shards","選關卡":"Select Stage","深網故障彈命中 — 精神病值上升":"Deep Net Glitch Round Hit — Psychosis Rising","精神病值上升":"Psychosis Rising","磁吸核心 — 全場經驗晶片飛來":"Magnet Core — All XP Chips Fly In","全場經驗晶片飛來":"All XP Chips Fly In","飛來":"Fly In","經驗晶片":"XP Chips","晶片飛向你時拖出青色光軌":"Chips Trail Cyan Light Toward You","飛向你時":"Toward You","移動拖出青色速度線與粒子":"Movement Trails Cyan Speed Lines and Particles","拖出":"Trails","胸口透出紅色心跳脈衝環":"Red Heartbeat Ring From the Chest","胸口":"Chest","透出":"Emits","心跳":"Heartbeat","全身迸出黃色電火花粒子":"Yellow Electric Sparks Burst Out","全身":"Whole Body","迸出":"Burst Out","電火花":"Electric Sparks","護盾變雙層旋轉力場環":"Shield Becomes Double Rotating Field Rings","雙層旋轉力場環":"Double Rotating Field Rings","旋轉":"Rotating","脈衝變雙環，擊退更強":"Pulse Becomes Double Ring, Stronger Knockback","擊退更強":"Stronger Knockback","命中迸出紅色血霧粒子":"Hits Burst Red Blood-Mist Particles","血霧":"Blood Mist","刀身拖出黃色光軌，定期揮出扇形刀氣":"Blade Trails Yellow Light, Periodic Fan Blade Aura","刀身":"Blade","揮出":"Swings Out","電弧變雙股青色光軌，每跳迸出火花":"Arc Becomes Twin Cyan Trails, Sparks per Jump","改為二連 X 斬，刀光帶殘影拖尾":"Becomes Double X Slash with Afterimage Trail","改為":"Becomes","追蹤彈帶光軌，命中小範圍爆炸":"Homing Rounds with Trails, Small Explosion on Hit","青黃雙環反擊力場，被打爆釋放衝擊波":"Cyan-Yellow Counter Field, Shockwave When Broken","被打爆釋放":"When Broken, Releases","釋放":"Releases","紅黃雙重心跳脈衝，不死引擎全開":"Red-Yellow Double Heartbeat Pulse, Undying Engine Full Blast","紅黃電弧光環纏身，擊殺連鎖爆炸":"Red-Yellow Arc Aura, Kills Chain-Explode","擊殺連鎖爆炸":"Kills Chain-Explode","血月光環，擊殺迸出綠色回復粒子":"Blood Moon Aura, Kills Burst Green Heal Particles","擊殺迸出":"Kills Burst","全知晶片青金光環，晶片自動吸附":"Omniscience Chip Cyan-Gold Aura, Chips Auto-Attract","處刑標記，暴擊紅白爆閃":"Execution Mark, Crit Red-White Burst","暴擊紅白爆閃":"Crit Red-White Burst","暴擊數字更大、紅色閃光":"Bigger Crit Numbers, Red Flash","三連處刑斬，終斬紅黃大弧光":"Triple Execution Slash, Final Red-Yellow Great Arc","外環 8 刀大半徑":"Outer Ring 8 Blades, Large Radius","大半徑":"Large Radius","7 枚蜂群導彈螺旋齊射，大範圍連環爆炸":"7 Swarm Missiles Spiral Volley, Wide Chain Explosions","一次齊射 7 枚蜂群導彈，每枚":"One Volley of 7 Swarm Missiles, Each","連續三次雙臂 X 型交叉斬，第三次大弧光，每斬":"Three Crossed-Arms X Slashes, Third a Great Arc, Per Slash","雙重超新星脈衝半徑":"Double Supernova Pulse Radius","連鎖跳躍 9 名敵人，每跳":"Chain Jumps to 9 Enemies, Per Jump","名敵人":"Enemies","黑牆故障爆發，連鎖 9 人":"Blackwall Glitch Burst, Chains 9 Targets","故障爆發":"Glitch Burst","人":"Targets","內環 6 刀反轉，刀氣外圈與粒子拖尾，三向刀氣齊發":"Inner Ring 6 Blades Reverse, Aura Outer Ring and Particle Trails, Three-Way Volley","反轉":"Reverse","刀氣外圈":"Aura Outer Ring","粒子拖尾":"Particle Trails","滿階：移速 +45%，拾取範圍 +65%，神經緩時所需擊殺 -8，緩時衝刺留下傷害殘影":"Max: Move Speed +45%, Pickup +65%, Slowtime Kills -8, Slowtime Dash Leaves Damage Afterimage","滿階：所有傷害 +88%，射速 +44%，暴擊率 +18%。擊殺會引發連鎖爆炸":"Max: All Damage +88%, Fire Rate +44%, Crit +18%. Kills Trigger Chain Explosions","所有傷害":"All Damage","擊殺會引發連鎖爆炸":"Kills Trigger Chain Explosions","引發":"Trigger","滿階：生命上限 +150，每秒回復 3 點，擊殺回血機率大幅提升":"Max: Max HP +150, Regen 3/s, Kill Heal Chance Greatly Up","每秒回復":"Regen per Second","每秒":"Per Second","點，擊殺回血機率大幅提升":"Kill Heal Chance Greatly Up","擊殺回血機率":"Kill Heal Chance","機率":"Chance","大幅提升":"Greatly Up","滿階：經驗值 +80%，拾取範圍 +45%，升級像喝水":"Max: XP +80%, Pickup +45%, Level-Ups Like Water","升級像喝水":"Level-Ups Like Water","滿階：110 點護盾快速再生，護盾被打爆時釋放反擊衝擊波":"Max: 110 Shield Fast Regen, Counter Shockwave When Broken","護盾被打爆時":"When Shield Breaks","滿階：暴擊率 +24%，暴擊傷害倍率":"Max: Crit +24%, Crit Damage Multiplier","滿階特效：神經緩時所需擊殺 -8，衝刺留下青白傷害殘影鏈":"Max FX: Slowtime Kills -8, Dash Leaves Cyan-White Afterimage Chain","特效維持進階形態，數值再強化；下一級覺醒":"FX Stays Enhanced, Stats Up; Awakens Next Level","維持進階形態":"Stays Enhanced Form","進階形態":"Enhanced Form","強化形態：數值提升到 5 級，但還沒覺醒。覺醒需要搭配被動":"Enhanced: Stats to Level 5, Not Yet Awakened. Awakening Needs Passive","數值提升到":"Stats to","級，但還沒覺醒":"Level, Not Yet Awakened","幫派總覽":"Gang Overview","總覽":"Overview","音樂音量":"Music Volume","音效音量":"SFX Volume","畫質模式":"Quality Mode","範圍砸地":"Area Slam","左上色標":"Top-Left Color Tag","色標":"Color Tag","背包排序":"Backpack Sort","背包格子":"Backpack Slots","幫派貢獻":"Gang Contribution","幫派代幣":"Gang Tokens","義體升級":"Cyberware Upgrade","繼續戰鬥":"Continue Fighting","重新開始":"Restart","你倒下了":"You Fell","本局評級":"Run Rating","評級":"Rating","街頭新血":"Street Newblood","新血":"Newblood","存活時間":"Survival Time","再來一局":"One More Run","主機介面":"Host Interface","幫派頻道":"Gang Channel","頻道":"Channel","義體安裝":"Cyberware Install","戰鬥凍結":"Combat Frozen","訊號中斷":"Signal Lost","武士刀類":"Katana Class","散彈槍類":"Shotgun Class","子彈追蹤":"Bullet Homing","麻痺連鎖":"Paralyze Chain","中毒擴散":"Poison Spread","標記引爆":"Mark Detonation","近距爆發":"Close-Range Burst","近距":"Close Range","連發壓制":"Rapid Suppression","火焰燃燒":"Flame Burn","擊退震地":"Knockback Quake","電磁衝鋒":"Arc SMG","自動散彈":"Auto Shotgun","黑牆介面":"Blackwall Interface","千刃龍捲":"Thousand-Blade Tornado","千刃":"Thousand Blades","黑牆崩落":"Blackwall Collapse","崩落":"Collapse","處刑弧光":"Execution Arc","定期發射":"Periodic Fire","清屏脈衝":"Screen-Clear Pulse","擴張協議":"Expansion Protocol","全域覆蓋":"Full Coverage","全技能範圍":"All Skill Range","範圍半徑":"Range Radius","跳躍範圍":"Jump Range","斬擊範圍":"Slash Range","爆炸範圍":"Blast Range","脈衝範圍":"Pulse Range","隨等級擴大":"grows with level","全部擴大":"All Expanded","整條街都在你的射程內":"the whole street is in range","覆蓋環擴大，技能邊緣拖出青色光軌":"coverage ring widens, cyan trails on skill edges","全域覆蓋環罩住整條街，青黃雙環標出最大射程":"coverage ring spans the street, cyan-yellow rings mark max range","清屏":"Screen Clear","血月引擎":"Blood Moon Engine","獵殺協議":"Hunt Protocol","處刑協議":"Execution Protocol","協議":"Protocol","疾風殘影":"Gale Afterimage","義體心臟":"Cyber Heart","奇點超頻":"Singularity Overclock","奇點":"Singularity","手炮義臂":"Hand Cannon Arm","首席駭客":"Chief Hacker","首席":"Chief","神經醫師":"Neural Doctor","醫師":"Doctor","清街行動":"Street-Clearing Op","站穩腳步":"Find Your Footing","時間竊賊":"Time Thief","獵殺菁英":"Elite Hunter","幣補給包":"Coin Supply Pack","核心屬性":"Core Stats","攻擊核心":"Attack Core","火力核心":"Firepower Core","生命核心":"Life Core","速度核心":"Speed Core","暴擊核心":"Crit Core","精神核心":"Psych Core","職業核心":"Class Core","神經核心":"Neural Core","暴走核心":"Berserk Core","目前裝備":"Current Gear","升級費用":"Upgrade Cost","費用":"Cost","街頭新星":"Street Rising Star","新星":"Rising Star","菁英獵手":"Elite Hunter","獵手":"Hunter","黑牆行者":"Blackwall Walker","行者":"Walker","夜櫻刀手":"Night Sakura Blade","深網駭客":"Deep Net Hacker","鋼獸重裝":"Steel Beast Heavy","暴走紅眼":"Berserk Red Eyes","紅眼":"Red Eyes","幫派剋星":"Gang Bane","下一階":"Next Rank","裝備加成":"Gear Bonus","卸下稱號":"Unequip Title","裝備稱號":"Equip Title","玩家名稱":"Player Name","儲存名稱":"Save Name","儲存":"Save","推薦換裝":"Recommended Swap","換裝":"Swap","保留目前":"Keep Current","換上":"Swap In","裝備評分":"Gear Score","能力相同":"Same Stats","相同":"Same","武器裝備":"Weapon Gear","裝備上身":"Gear Equipped","幣不足":"Not Enough Coin","不足":"Not Enough","背包（共":"Backpack (Total","共":"Total","貢獻進度":"Contribution Progress","累計貢獻":"Total Contribution","退出幫派":"Leave Gang","領取獎勵":"Claim Reward","生死之交":"Life-and-Death Bond","點頭之交":"Acquaintance","今日已聊":"Chatted Today","已聊":"Chatted","代幣不足":"Not Enough Tokens","其他幫派":"Other Gangs","已加入":"Joined","已退出":"Left","目前代幣":"Current Tokens","代幣剩餘":"Tokens Left","剩餘":"Left","已裝備「":"Equipped “","已卸下「":"Unequipped “","欄位變空":"Slot Emptied","變空":"Emptied","幫派混戰":"Gang Melee","碎骨訊號":"Bonebreaker Signal","全城追殺":"Citywide Hunt","追殺":"Hunt","按空白鍵":"Press Space","空白鍵":"Space","暴走變身":"Berserk Transform","菁英出現":"Elite Appears","掉落裝備":"Gear Drop","靠近拾取":"Walk Over to Pick Up","靠近":"Approach","時間回彈":"Time Rebound","散射蓄勢":"Scatter Wind-Up","刀光斬回":"Blade Slash Back","駭入轉向":"Hack Redirect","轉向":"Redirect","裝甲彈開":"Armor Deflect","彈開":"Deflect","拾取裝備":"Pick Up Gear","欄位空著":"Slot Empty","空著":"Empty","即將暴走":"Berserk Imminent","即將":"Imminent","每跳傷害":"Damage per Jump","斬擊傷害":"Slash Damage","每枚傷害":"Damage per Missile","脈衝傷害":"Pulse Damage","擊殺回復":"Kill Heal","暴擊倍率":"Crit Multiplier","立刻覺醒":"Awaken Now","覺醒形態":"Awakened Form","滿階形態":"Max-Rank Form","挑戰失敗":"Challenge Failed","完美通關":"Perfect Clear","漂亮通關":"Clean Clear","險勝通關":"Narrow Clear","險勝":"Narrow Win","漂亮":"Clean","完美":"Perfect","下一關「":"Next Stage “","已解鎖「":"Unlocked “","義體維修":"Cyberware Repair","維修":"Repair","幣交易所":"Coin Exchange","交易所":"Exchange","義體中心":"Cyberware Center","神經連結":"Neural Link","企業安保":"Corp Security","未來義體":"Future Cyberware","緩時體驗":"Slowtime Trial","訊號遺失":"Signal Lost","遺失":"Lost","體驗":"Trial","安保":"Security","連結":"Link","中心":"Center","下一階「街頭新星」：街頭":"Next Rank “Street Rising Star”: Street","收集頂級裝備，成為傳奇傭兵":"Collect Top Gear, Become a Legendary Merc","頂級裝備":"Top Gear","頂級":"Top","傳說裝備 0 件":"Legendary Gear 0","件":"Gear","裝備總評分":"Total Gear Score","再":"More","出戰 · 三重街區":"Deploy · Sanchong District","目標 05:00":"Goal 05:00","騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到":"Rainy-night district of arcades, tin eaves and betel stands; gangs push in turns. Survive to","玻璃帷幕高樓與全息廣告下，企業保安主場，敵人更硬更痛。撐到":"Glass towers and holo ads, corp security turf, tougher and deadlier. Survive to","擊敗 MK-II 通關，掉落明顯更好":"Defeat MK-II to Clear, Much Better Drops","未解鎖 — 通關「三重街區」後開啟":"Locked — Clear “Sanchong District” to Unlock","後開啟":"to Unlock","開啟":"Unlock","紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到":"Between red firewall curtains and data ruins, signal is all noise. Survive to","擊敗黑牆型通關——最高掉落與碎片":"Defeat Blackwall Type to Clear — Best Drops and Shards","臺北城通用街景，沒有終點。":"Taipei City streets, no endpoint.","沒有終點":"No Endpoint","碎骨型登場，之後每 3 分鐘再來一隻，難度陡升——拚存活與刷碎片":"Bonebreaker arrives, then one every 3 minutes, difficulty spikes — survive and farm shards","最佳存活 00:00":"Best Survival 00:00","像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——一直移動，普攻自動朝最近的敵人出手，把整條街清掉。":"Pixel rainy night, tin eaves, betel stands, wet asphalt. Pick an identity and enter — keep moving, basic attacks auto-target the nearest enemy, clear the whole street.","選一個身分進場":"Pick an Identity and Enter","身分":"Identity","一直移動":"Keep Moving","普攻自動朝最近的敵人出手":"Basic Attacks Auto-Target the Nearest Enemy","朝最近的敵人出手":"Target the Nearest Enemy","出手":"Strike","把整條街清掉":"Clear the Whole Street","你是全場唯一腳下職業色光圈＋方向光錐箭頭＋頭頂職業色三角標記，敵人腳下都是紅色標記環，特效也不會蓋住你。":"You're the only one with a class-colour ground ring, direction light-cone arrow and class-colour overhead triangle; enemies have red rings, and FX won't bury you.","你是全場唯一":"You're the Only One","唯一":"Only","臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；5 分鐘後敵人血量、傷害與密度陡升，別戀戰。":"Taipei City gangs push in turns: Night Sakura dashes, Deep Net snipes, Steel Beast slams, corp security triple-bursts. Stages have endpoints: survive to the goal time and defeat the endpoint Boss to unlock the next stage (Endless stays). After 5 minutes enemy HP, damage and density spike — don't linger.","關卡有終點":"Stages Have Endpoints","撐到目標時間":"Survive to the Goal Time","目標時間":"Goal Time","就通關解鎖下一關":"to Clear and Unlock the Next Stage","黑牆之外保留":"Endless Stays","保留":"Stays","分鐘後敵人血量、傷害與密度陡升，別戀戰":"Minutes In, Enemy HP, Damage and Density Spike — Don't Linger","血量":"HP","密度":"Density","別戀戰":"Don't Linger","戀戰":"Linger","菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，碎骨型有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。":"Elites and Bosses are much stronger: elites have charge/slam/scatter skills; the Bonebreaker has missile red circles, charge telegraphs, fan barrages, and Neural Slowtime dash slashes — watch telegraphs and reposition.","明顯變強":"Much Stronger","飛彈齊射紅圈":"Missile Red Circles","衝鋒預警":"Charge Telegraphs","扇形彈幕":"Fan Barrages","還會開神經緩時突進連斬":"And Neural Slowtime Dash Slashes","突進連斬":"Dash Slashes","全部看預警走位閃":"Watch Telegraphs and Reposition","看預警":"Watch Telegraphs","走位閃":"Reposition","義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。":"Stronger cyberware, hotter brain: psychosis builds slowly, full meter transforms into Berserk (Berserk-charge gear and core speed it up).","義體越強，腦子越燙":"Stronger Cyberware, Hotter Brain","腦子越燙":"Hotter Brain","慢慢累積":"Builds Slowly","滿格變身暴走":"Full Meter Transforms into Berserk","暴走充能裝備與核心可加快累積":"Berserk-Charge Gear and Core Speed It Up","可加快累積":"Speed It Up","加快":"Speed Up","神經緩時是小招：靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿後開啟約 2 秒緩時——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。":"Neural Slowtime is the minor skill: charges on kills (42 to full, elites +8, Boss instant full), about 2s of slowtime — enemies and bullets drop to ~15% speed, nearly frozen, while you move at full speed.","神經緩時是小招":"Neural Slowtime Is the Minor Skill","是小招":"Is the Minor Skill","小招":"Minor Skill","靠擊殺充能":"Charges on Kills","名充滿":"Kills to Full","直接充滿":"Instant Full","充滿後開啟約":"When Full, About","秒緩時":"s of Slowtime","敵人與敵彈降至約":"Enemies and Bullets Drop to About","速度、幾乎凝固":"Speed, Nearly Frozen","幾乎凝固":"Nearly Frozen","凝固":"Frozen","你維持高速穿梭":"You Move at Full Speed","維持高速":"Full Speed","穿梭":"Move","每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點":"P-Coin and Core Shards brought back each run upgrade meta Core Upgrades — each Street Cred level unlocks new core nodes","每局帶回的":"Brought Back Each Run","用來升級局外":"Upgrade Meta","街頭聲望每升一級":"Each Street Cred Level","解鎖新的核心節點":"Unlocks New Core Nodes","新的":"New","桌面：":"Desktop: ","或方向鍵移動；":"or Arrow Keys to Move; ","方向鍵移動":"Arrow Keys to Move","方向鍵":"Arrow Keys","移動":"Move","神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按":"Neural Slowtime is the minor skill, charges on kills (42 to full, elites +8, Boss instant), press","開啟約 2 秒緩時：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影":"for about 2s slowtime: enemies and bullets at ~15% speed, motion and particles nearly frozen, you stay fast leaving cyan-yellow afterimages","動作與粒子幾乎凝固":"Motion and Particles Nearly Frozen","動作":"Motion","並留下青黃殘影":"Leaving Cyan-Yellow Afterimages","留下":"Leaving","青黃殘影":"Cyan-Yellow Afterimages","手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時":"Mobile: hold and drag to move; the bottom-right neon ring shows charge, glows when full — tap to activate slowtime","手機：":"Mobile: ","按住畫面拖曳移動":"Hold and Drag to Move","按住畫面":"Hold Screen","拖曳":"Drag","右下霓虹圓環按鈕顯示充能進度":"Bottom-Right Neon Ring Shows Charge","圓環按鈕":"Ring Button","充能進度":"Charge Progress","充滿發光脈動，點按開啟緩時":"Glows When Full — Tap to Activate Slowtime","發光脈動":"Glows and Pulses","點按開啟緩時":"Tap to Activate Slowtime","點按":"Tap","開啟緩時":"Activate Slowtime","賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長），結束歸零並虛弱 3 秒":"Cyberpsychosis builds from kills, damage taken, Neural Slowtime and installed cyberware (base rate is slow; Berserk-charge gear, gang and Charge Core speed it up). At 75/100 it flashes Berserk-ready; full meter transforms (base 8s, Frenzy Core extends), then resets with 3s weakness","靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積":"Builds From Kills, Damage Taken, Neural Slowtime and Cyberware","裝義體":"Installed Cyberware","基礎累積偏慢":"Base Rate Is Slow","累積偏慢":"Slow Rate","偏慢":"Slow","暴走充能裝備、幫派與「充能核心」加成會明顯加快":"Berserk-Charge Gear, Guild and Charge Core Speed It Up","加成會明顯加快":"Bonuses Speed It Up","明顯加快":"Speed Up Notably","起閃爍提示暴走即將就緒":"Flashes Berserk-Ready","閃爍提示":"Flashes","提示":"Hint","基礎 8 秒，狂化核心可延長":"Base 8s, Frenzy Core Extends","可延長":"Extends","延長":"Extend","結束歸零並虛弱":"Then Resets with Weakness","結束":"End","並虛弱":"with Weakness","撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；":"Pick up XP chips to level up (black chips with gold trim; bigger means more XP, nearby chips merge), choose 1 of 3 cyberware. Item drops are rare — Repair Spray heals, Magnet Core pulls all chips, EMP clears the field; elites and Bosses drop gear and P-Coin, few but high quality. Active skills (red) at Lv.5 need their designated passive (cyan) at Lv.3 to awaken into ultimate form; level-up cards show awakening progress and missing passives;","撿經驗晶片升級":"Pick Up XP Chips to Level Up","黑底金邊晶片":"Black Chips with Gold Trim","黑底金邊":"Black with Gold Trim","金邊":"Gold Trim","越大顆經驗越多":"Bigger Means More XP","附近的晶片會合併":"Nearby Chips Merge","附近":"Nearby","合併":"Merge","三選一裝上新義體":"Choose 1 of 3 Cyberware","三選一":"Choose 1 of 3","新義體":"New Cyberware","道具掉落偏稀有":"Item Drops Are Rare","偏稀有":"Rare","修復噴霧回血":"Repair Spray Heals","磁吸核心吸全場晶片":"Magnet Core Pulls All Chips","吸全場晶片":"Pulls All Chips","清場彈清場":"EMP Clears the Field","掉裝備與":"Drop Gear and","量少但品質好":"Few but High Quality","品質好":"High Quality","品質":"Quality","量少":"Few","才覺醒成大招形態":"to Awaken into Ultimate Form","覺醒成大招形態":"Awaken into Ultimate Form","升級卡會顯示覺醒進度與缺的被動":"Level-Up Cards Show Awakening Progress and Missing Passives","覺醒進度":"Awakening Progress","暫停，":"Pause, ","或戰鬥中":"or in Combat","按鈕切換":"Button Toggles","音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速":"Music and SFX toggle separately: dark synthwave / lo-fi jazz score — jazz ninth-chord EP, heavy bassline, retro drum machine and vinyl crackle; relaxed on the menu, driving in combat, faster in Berserk and Boss fights","音樂與音效可分開開關":"Music and SFX Toggle Separately","可分開開關":"Toggle Separately","分開":"Separately","暗色":"Dark","爵士配樂":"Jazz Score","配樂":"Score","爵士九和弦":"Jazz Ninth Chords","九和弦":"Ninth Chords","沉重貝斯線":"Heavy Bassline","貝斯線":"Bassline","復古鼓機":"Retro Drum Machine","鼓機":"Drum Machine","黑膠雜訊":"Vinyl Crackle","黑膠":"Vinyl","主畫面放鬆":"Relaxed on the Menu","主畫面":"Menu","放鬆":"Relaxed","戰鬥加層驅動":"Driving in Combat","加層驅動":"Layered Drive","驅動":"Drive","暴走與 Boss 再加速":"Faster in Berserk and Boss Fights","再加速":"Faster","你 — 腳下職業色光圈＋方向光錐箭頭＋頭頂職業色三角與頭上血條（預設開，設定／暫停可關），永遠找得到自己；敵人腳下是紅色標記環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源":"You — class-colour ground ring, direction light-cone arrow and class-colour overhead triangle; always find yourself. Enemies have red rings. When hit, the screen flashes red and shakes, and red chevrons point at the attacker","永遠找得到自己":"Always Find Yourself","找得到自己":"Find Yourself","敵人腳下是紅色標記環":"Enemies Have Red Rings","腳下是":"Underfoot","街頭混混 — 螢光綠莫西干、機械臂螳螂刀，成群包圍撲上來":"Street Punks — neon-green mohawks, purple pants, nail bats; they swarm and surround you","成群包圍撲上來":"Swarm and Surround You","撲上來":"Lunge In","夜櫻會刀手 — 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線":"Night Sakura Blades — pink-white hair, magenta kimono, neon pink blades; wind-up dash slash, don't stand in line","粉白長髮":"Pink-White Hair","長髮":"Long Hair","洋紅和服":"Magenta Kimono","和服":"Kimono","霓虹粉刀":"Neon Pink Blade","粉刀":"Pink Blade","蓄勢後突進斬擊":"Wind-Up Dash Slash","別站直線":"Don't Stand in Line","站直線":"Stand in Line","直線":"Line","深網教團駭客 — 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高精神病值":"Deep Net Hackers — pointed-hood robes, cyan arcs; ranged glitch rounds raise psychosis on hit","尖兜帽長袍":"Pointed-Hood Robes","兜帽":"Hood","長袍":"Robes","青色電弧":"Cyan Arcs","遠程故障彈":"Ranged Glitch Rounds","遠程":"Ranged","被打中會推高精神病值":"Raise Psychosis on Hit","被打中":"On Hit","推高精神病值":"Raise Psychosis","鋼獸幫重裝 — 灰黑巨型重裝甲、黃色電路紋與機械臂，近身會重擊地面":"Steel Beast Heavies — orange giant armor, horned red mask; ground slam up close","橘色巨型重裝":"Orange Giant Armor","橘色":"Orange","巨型":"Giant","牛角紅面甲":"Horned Red Mask","牛角":"Horns","面甲":"Mask","近身會重擊地面":"Ground Slam Up Close","重擊":"Heavy Strike","企業保安＋無人機 — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位":"Corp Security + Drones — white-yellow uniforms, yellow-black drones; triple bursts and air suppression force you to move","白黃制服白帽":"White-Yellow Uniforms and Caps","制服":"Uniform","白帽":"White Cap","黃黑無人機":"Yellow-Black Drones","三連發與空中壓制":"Triple Bursts and Air Suppression","專門逼你走位":"Force You to Move","逼你走位":"Force You to Move","菁英 — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），地面與直線紅色預警可閃；掉裝備":"Elites — gold ring overhead, tanky and hard-hitting, gang skills (charge / area slam / scatter); dodge red ground and line telegraphs; drop gear","衝鋒／範圍砸地／散射彈":"Charge / Area Slam / Scatter","散射彈":"Scatter Rounds","地面與直線":"Ground and Line","紅色預警":"Red Telegraphs","可閃":"Dodgeable","掉裝備":"Drop Gear","亞當・碎骨型 — 每關終點 Boss（4:20／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關":"Adam the Bonebreaker — endpoint Boss of each stage (5:00/6:00/7:00, later stages enhanced): signature missile volleys (red ground circles explode after telegraphs — reposition), line charge telegraphs, fan barrages, heavy strikes, summons security; it also uses Neural Slowtime dash slashes — answer with your own slowtime or positioning. Three phases, madder as it goes; defeat it to clear","後兩關是強化型":"Later Stages Enhanced","強化型":"Enhanced Type","招牌飛彈齊射":"Signature Missile Volleys","招牌":"Signature","多個地面紅圈預警後爆炸，走位閃":"Red Ground Circles Explode After Telegraphs — Reposition","多個":"Multiple","預警後爆炸":"Explode After Telegraphs","直線衝鋒預警":"Line Charge Telegraphs","召喚保安":"Summons Security","保安":"Security","它也會開啟神經緩時高速連斬":"It Also Uses Neural Slowtime Dash Slashes","高速連斬":"Dash Slashes","用你的神經緩時或走位應對":"Answer with Your Own Slowtime or Positioning","應對":"Answer","走位應對":"Positioning","三階段越打越瘋":"Three Phases, Madder as It Goes","越打越瘋":"Madder the Longer He Fights","禁止穿越":"No Crossing","數據回收":"Data Recovery","未知時間":"Unknown Time","背包裝備":"Backpack Gear","關卡解鎖":"Stage Unlocked","產生中":"Generating","驗證中":"Verifying","已選擇":"Selected","倖存者":"Survivor","綠更強":"Green Stronger","紅更弱":"Red Weaker","更強":"Stronger","更弱":"Weaker","升級花":"Upgrade Costs","花":"Costs","換職業":"Switch Class","碳纖維":"Carbon Fiber","鉻合金":"Chrome Alloy","衝鋒槍":"SMG","手槍":"Pistol","步槍":"Rifle","機槍":"Machine Gun","重槍":"Heavy Gun","霰彈":"Buckshot","散彈":"Scatter","居合":"Iaido","泵動":"Pump","鎌線":"Scythe","入侵":"Intrusion","已通關":"Cleared","無終點":"Endless","下一級":"Next Level","已滿級":"Max Level","暴走者":"Berserker","幣富豪":"Coin Tycoon","富豪":"Tycoon","後可用":"Available Later","裝備中":"Equipping","背包有":"Backpack Has","只看":"Show Only","送你":"Gives You","送禮給":"Gift to","背包依":"Backpack By","件換得":"Gear Exchanged For","接近中":"Approaching","連殺！":"Kill Streak!","蓄力中":"Charging","緩時中":"Slowtime Active","待覺醒":"Awaiting Awakening","還缺":"Still Missing","時覺醒":"Awakens Then","變強了":"Got Stronger","你撐到":"You Survived To","已出戰":"Deployed","機車行":"Scooter Shop","邊框":"Border","白底":"White Base","阿健":"A-Jian","雪乃":"Yukino","老刀":"Old Blade","機母":"Machine Mother","零號":"Zero","米拉":"Mira","回聲":"Echo","鐵牛":"Iron Ox","阿達":"A-Da","小美":"Xiaomei","石頭":"Stone","凜":"Rin","擊敗":"Defeat","每級":"Per Level","全部":"All","件換":"Gear For","信賴":"Trusted","熟識":"Familiar","陌生":"Stranger","刀數":"Blade Count","跳躍":"Jump","檳榔":"Betel","拉麵":"Ramen","修車":"Auto Repair","旅社":"Inn","五金":"Hardware","淨水":"Water","噴霧":"Spray","開打":"Fight","玩家":"Player","手臂":"Arms","神經":"Neural","系統":"System","義臂":"Cyberarm","午夜":"Midnight","故障":"Glitch","幽靈":"Ghost","北城":"Taipei City","清空":"Clear","桌面":"Desktop","已領取":"Claimed","任務「":"Quest “","增益「":"Buff “","分解「":"Salvage “","技能「":"Skill “","武器「":"Weapon “","稱號「":"Title “","出戰「":"Deploy “","解鎖「":"Unlock “","缺「":"Missing “","只看「":"Show Only “","目前「":"Current “","同流派「":"Same Style “","義體手臂「":"Cyberarms “","覺醒搭檔「":"Awakening Partner “","搭配被動「":"Paired Passive “","已加入「":"Joined “","已退出「":"Left “","送你「":"Gives You “","進入遊戲":"Enter Game","角色":"Character","設定/語言":"Settings / Language","返回主選單":"Back to Main Menu","主選單":"Main Menu","半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。":"Half-shaved black hair, yellow-black high-collar jacket, cyber lines on his face, neon katana never leaves his hand. Iaido bursts, twin-blade combos, odachi sweeps, arc blade lightning — point-blank cutting, madder the longer he fights.","半剃黑髮":"Half-Shaved Black Hair","黃黑高領夾克":"Yellow-Black High-Collar Jacket","高領夾克":"High-Collar Jacket","臉側義體線路":"Cyber Lines on Face","霓虹武士刀不離手":"Neon Katana Never Leaves His Hand","不離手":"Never Leaves His Hand","居合爆發":"Iaido Bursts","雙刀連斬":"Twin-Blade Combos","大太刀橫掃":"Odachi Sweeps","電磁刀帶電弧":"Arc Blade Lightning","帶電弧":"With Arcs","貼身切割":"Point-Blank Cutting","被動：精神病累積 +40%，暴走來得更快；移速最高。":"Passive: Psychosis builds +40%, Berserk comes faster; highest move speed.","暴走來得更快":"Berserk Comes Faster","來得更快":"Comes Faster","移速最高":"Highest Move Speed","最高":"Highest","紫色長髮、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。":"Purple long hair, black jacket wrapped in cyan arcs, circuit tattoos on her face. Smart SMG rounds track, paralyze, poison, stack marks and detonate; she never touches you, yet burns your nerves.","紫色長髮":"Purple Long Hair","紫色":"Purple","黑夾克纏著青色電弧":"Black Jacket Wrapped in Cyan Arcs","黑夾克":"Black Jacket","纏著":"Wrapped In","臉側電路紋":"Circuit Tattoos on Face","電路紋":"Circuit Tattoos","智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆":"Smart SMG Rounds Track, Paralyze, Poison, Stack Marks and Detonate","子彈會追蹤":"Rounds Track","放毒":"Poison","疊標記引爆":"Stack Marks and Detonate","不碰你，也能燒掉你的神經":"Never Touches You, Yet Burns Your Nerves","不碰你":"Never Touches You","燒掉你的神經":"Burns Your Nerves","你的神經":"Your Nerves","被動：經驗值 +35%，升級最快；生命較低。":"Passive: XP +35%, fastest leveling; lower HP.","升級最快":"Fastest Leveling","生命較低":"Lower HP","較低":"Lower","橘紅長髮、紅色墨鏡，紅色重型戰術夾克掛滿彈藥包。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。":"Orange-red long hair, sunglasses, cybernetic face, high-collar heavy jacket, humanoid cyberarms with visible seams. Shotgun close bursts, rapid suppression, burning, impact quakes; he eats the fire standing, then returns it.","橘紅長髮":"Orange-Red Long Hair","橘紅":"Orange-Red","墨鏡":"Sunglasses","面部義體化":"Cybernetic Face","面部":"Face","高領重型夾克":"High-Collar Heavy Jacket","重型夾克":"Heavy Jacket","人形義體手臂看得出接縫":"Humanoid Cyberarms with Visible Seams","人形義體手臂":"Humanoid Cyberarms","看得出接縫":"Visible Seams","接縫":"Seams","散彈槍近距爆發":"Shotgun Close Bursts","衝擊震地":"Impact Quakes","站著把火力吃下來，再還回去":"Eats the Fire Standing, Then Returns It","站著把火力吃下來":"Eats the Fire Standing","火力":"Firepower","再還回去":"Then Returns It","還回去":"Returns It","被動：生命 175、自帶 40 護盾、受傷 -18%；移速較慢。":"Passive: HP 175, built-in 40 shield, damage taken -18%; slower move speed.","自帶":"Built-In","移速較慢":"Slower Move Speed","較慢":"Slower","三職業各有專屬武器類別與四種流派（下方選出戰武器，普攻型態跟著變）· 專屬武器傷害 +8%、同流派再 +6% · 義體手臂不綁職業，裝上多一個自動技能":"Three classes, each with a signature weapon category and four styles (pick deploy weapon below, basic attack changes) · Signature weapon damage +8%, same style +6% more · Cyberarms aren't class-bound and grant an extra auto skill","三職業各有專屬武器類別與四種流派":"Three Classes, Each with a Signature Weapon Category and Four Styles","各有":"Each With","下方選出戰武器，普攻型態跟著變":"Pick Deploy Weapon Below, Basic Attack Changes","下方選":"Pick Below","跟著變":"Changes","專屬武器傷害":"Signature Weapon Damage","義體手臂不綁職業，裝上多一個自動技能":"Cyberarms Aren't Class-Bound and Grant an Extra Auto Skill","裝上多一個自動技能":"Grant an Extra Auto Skill","多一個":"Extra","刀客 · 專屬武器：武士刀（四流派）":"Bladesman · Signature: Katana (Four Styles)","駭客 · 專屬武器：智能衝鋒槍（四流派）":"Hacker · Signature: Smart SMG (Four Styles)","重裝 · 專屬武器：散彈槍（四流派）":"Heavy · Signature: Shotgun (Four Styles)","街頭武士 · 武士刀類四流派，普攻型態不同 · 同流派武器裝備再 +6% 傷害":"Street Samurai · Four Katana Styles, Different Basic Attacks · Same-Style Gear +6% Damage","武士刀類四流派":"Four Katana Styles","同流派武器裝備再":"Same-Style Gear Extra","武器裝備再":"Gear Extra","蓄勢後一閃拔刀，突進長距離斬擊，單發傷害最高、冷卻最長。":"Charged flash draw, long-range dash slash, highest single-hit damage, longest cooldown.","左右雙刀高速交替連斬，第四斬雙刀交叉，貼身絞肉機。":"Alternating twin-blade slashes at high speed; fourth slash crosses both blades. Point-blank meat grinder.","慢速大弧橫掃，範圍與擊退最大，一刀清出空間。":"Slow wide arc sweep, max range and knockback, one swing clears space.","範圍與擊退最大":"Max Range and Knockback","斬擊命中後電弧跳向附近敵人，越密集越痛。":"On slash hit, arcs jump to nearby enemies; denser packs hurt more.","義體手臂（不綁職業，裝上額外多一個自動技能）：螳螂刀「突進雙斬」（街頭武士推薦） · 粒子鎌線「扇形線切」（網路行者推薦） · 金剛手臂「震地重拳」（重裝傭兵推薦） · 手炮「蓄力炮擊」（全職業通用）":"Cyberarms (not class-bound, grant an extra auto skill): Mantis Blades “Dash Twin Slash” (Samurai recommended) · Particle Scythe “Fan Line Cut” (Netrunner recommended) · Gorilla Arms “Ground-Slam Fist” (Heavy recommended) · Hand Cannon “Charged Cannon Shot” (all classes)","裝上額外多一個自動技能":"Grant an Extra Auto Skill","額外":"Extra","推薦）":"Recommended)","目前未裝備義體手臂 — 到「裝備養成」裝上任一型，戰鬥中自動觸發技能（HUD 顯示冷卻）。":"No cyberarms equipped — equip any type in Gear; it auto-triggers in combat (HUD shows cooldown).","目前未裝備義體手臂":"No Cyberarms Equipped","到「裝備養成」裝上任一型":"Equip Any Type in Gear","裝上任一型":"Equip Any Type","任一型":"Any Type","戰鬥中自動觸發技能":"Auto-Triggers in Combat","戰鬥中":"In Combat","顯示冷卻":"Shows Cooldown","雨夜巷口的刀手結社。不收保護費，只收「說到做到」的人。花瓣落地的速度，就是他們出手的速度——近身、乾淨、不留第二刀的機會。":"A bladesmen's society in rainy-night alleys. They don't take protection money, only people who keep their word. Petals fall at the speed they strike — close, clean, no second blade.","雨夜巷口的刀手結社":"Bladesmen's Society in Rainy-Night Alleys","刀手結社":"Bladesmen's Society","結社":"Society","不收保護費，只收「說到做到」的人":"They Don't Take Protection Money, Only People Who Keep Their Word","保護費":"Protection Money","說到做到":"Keep Their Word","花瓣落地的速度，就是他們出手的速度":"Petals Fall at the Speed They Strike","花瓣":"Petals","落地":"Fall","出手的速度":"Speed They Strike","近身、乾淨、不留第二刀的機會":"Close, Clean, No Second Blade","乾淨":"Clean","不留第二刀的機會":"No Second Blade","第二刀":"Second Blade","機會":"Chance","藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、黑牆之後的東西。":"A hacker cult hidden in abandoned server rooms, believing consciousness will upload and streets are only temporary servers. They don't fight; they rewrite the rules of fighting — XP, information, and what lies beyond the Blackwall.","藏在廢棄機房裡的駭客教團":"Hacker Cult Hidden in Abandoned Server Rooms","廢棄機房":"Abandoned Server Rooms","機房":"Server Rooms","教團":"Cult","相信意識終將上傳":"Believing Consciousness Will Upload","意識":"Consciousness","終將上傳":"Will Upload","上傳":"Upload","街道只是暫時的伺服器":"Streets Are Only Temporary Servers","街道":"Streets","暫時的伺服器":"Temporary Servers","暫時":"Temporary","伺服器":"Servers","他們不打架，他們改寫打架的規則":"They Don't Fight; They Rewrite the Rules of Fighting","不打架":"Don't Fight","改寫":"Rewrite","打架的規則":"Rules of Fighting","規則":"Rules","經驗、資訊、黑牆之後的東西":"XP, Information, and What Lies Beyond the Blackwall","資訊":"Information","黑牆之後的東西":"What Lies Beyond the Blackwall","之後":"Beyond","東西":"Things","健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。":"A society of giants from gyms, auto shops and construction sites. Cyberware isn't decoration; it forges the body into a wall. One rule only: before our own fall, you don't fall.","健身房、修車廠與工地出身的巨漢結社":"Society of Giants From Gyms, Auto Shops and Construction Sites","健身房":"Gyms","修車廠":"Auto Shops","工地":"Construction Sites","出身":"From","巨漢":"Giants","義體不是裝飾，是把身體鍛造成牆":"Cyberware Isn't Decoration; It Forges the Body into a Wall","不是裝飾":"Isn't Decoration","裝飾":"Decoration","把身體鍛造成牆":"Forges the Body into a Wall","身體":"Body","鍛造":"Forge","牆":"Wall","他們的規矩只有一條：自己人倒下之前，你不准倒":"One Rule Only: Before Our Own Fall, You Don't Fall","規矩只有一條":"One Rule Only","規矩":"Rule","只有一條":"Only One","自己人倒下之前":"Before Our Own Fall","自己人":"Our Own","倒下之前":"Before Falling","你不准倒":"You Don't Fall","不准":"Don't","夜櫻會（近戰）· 深網教團（駭客/經驗）· 鋼獸幫（生命/護盾）——加入後每局結算累積貢獻與每日任務，換代幣、裝備與增益。":"Night Sakura (melee) · Deep Net Cult (hacker/XP) · Steel Beast Gang (HP/shield) — join to earn contribution and daily quests each run, trade for tokens, gear and buffs.","近戰":"Melee","換代幣、裝備與增益":"Trade for Tokens, Gear and Buffs","尚未加入幫派——到「幫派」選一個，每局結算累積貢獻與每日任務。":"No gang yet — pick one in Gang; earn contribution and daily quests each run.","到「幫派」選一個":"Pick One in Gang","每局結算累積貢獻與每日任務":"Earn Contribution and Daily Quests Each Run","街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。":"Street level, P-Coin, stage progress, core upgrades, gear and gang are saved in this device's browser (localStorage); back up with the Save Code below before switching devices or clearing browser data.","關卡進度":"Stage Progress","保存在這台裝置的瀏覽器":"Saved in This Device's Browser","換裝置或清除瀏覽資料前":"Before Switching Devices or Clearing Browser Data","換裝置":"Switching Devices","裝置":"Device","清除瀏覽資料":"Clearing Browser Data","瀏覽資料":"Browser Data","先用下方「存檔碼」備份":"Back Up With the Save Code Below","先用下方":"Use Below First","進度保存在這台裝置的瀏覽器（localStorage）。每局結算依存活時間與擊殺獲得街頭聲望；菁英、Boss 與結算會掉落裝備與P幣。":"Progress is saved in this device's browser (localStorage). Each run grants Street Cred by survival time and kills; elites, Bosses and results drop gear and P-Coin.","進度保存在":"Progress Saved in","每局結算依存活時間與擊殺獲得街頭聲望":"Each Run Grants Street Cred by Survival Time and Kills","依存活時間與擊殺":"By Survival Time and Kills","獲得街頭聲望":"Grants Street Cred","中央紙娃娃是目前職業與五個欄位的實際外觀：換武器、護甲、義體手臂、神經系統或作業系統，角色身上立刻跟著變。點任一欄位打開裝備頁看背包同欄位與逐項比較（▲ 上升 / ▼ 下降）。":"The center paper doll shows your current class and five slots as they really look: swap weapon, armor, cyberarms, nervous system or OS and the character changes instantly. Tap any slot to open the gear page for same-slot backpack items and line-by-line comparison (▲ up / ▼ down).","中央紙娃娃是目前職業與五個欄位的實際外觀":"Center Paper Doll Shows Current Class and Five Slots","中央紙娃娃":"Center Paper Doll","中央":"Center","實際外觀":"Real Appearance","外觀":"Appearance","換武器、護甲、義體手臂、神經系統或作業系統":"Swap Weapon, Armor, Cyberarms, Nervous System or OS","角色身上立刻跟著變":"Character Changes Instantly","身上立刻":"Instantly","點任一欄位打開裝備頁看背包同欄位與逐項比較":"Tap Any Slot to Open Gear Page for Same-Slot Items and Comparison","點任一欄位":"Tap Any Slot","任一":"Any","打開裝備頁":"Open Gear Page","看背包同欄位":"View Same-Slot Backpack","中央角色即時反映武器、護甲、義體手臂、神經與系統外觀":"Center Character Instantly Reflects Weapon, Armor, Cyberarms, Neural and System Look","即時反映":"Instantly Reflects","反映":"Reflects","神經與系統外觀":"Neural and System Look","進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。":"Progress normally lives on this device. Press Generate Save Code to copy and save it (notes or send to yourself); after switching phones or clearing data, paste it here to restore. Save codes carry version and checksum; incomplete copies are rejected and won't overwrite.","進度平常存在這台裝置":"Progress Normally Lives on This Device","平常存在":"Normally Lives On","按「產生存檔碼」複製保存":"Press Generate Save Code to Copy and Save","複製保存":"Copy and Save","貼到備忘錄或傳給自己":"Notes or Send to Yourself","換手機或清資料後":"After Switching Phones or Clearing Data","清資料":"Clearing Data","在這裡貼上匯入就能還原":"Paste Here to Restore","在這裡":"Here","貼上匯入":"Paste to Import","就能還原":"to Restore","存檔碼含版本標記與校驗":"Save Codes Carry Version and Checksum","含版本標記與校驗":"Carry Version and Checksum","版本標記":"Version Tag","複製不完整會被擋下，不會覆蓋":"Incomplete Copies Are Rejected and Won't Overwrite","複製不完整":"Incomplete Copies","不完整":"Incomplete","會被擋下":"Are Rejected","被擋下":"Rejected","不會覆蓋":"Won't Overwrite","街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派 / 設定，一串文字帶著走":"Street Level / P-Coin / Stages / Core / Gear / Backpack / Gang / Settings — one string to carry","一串文字帶著走":"One String to Carry","一串文字":"One String","帶著走":"To Carry","缺：義體手臂、神經系統、作業系統 / Cyberdeck":"Missing: Cyberarms, Nervous System, OS / Cyberdeck","出戰武器：居合刀（拔刀爆發）":"Deploy Weapon: Iaido Blade (Draw Burst)","武器裝備：街頭武士刀":"Weapon: Street Katana","義體手臂：未裝備（裝上多一個自動技能）":"Cyberarms: Not Equipped (Grants an Extra Auto Skill)","護甲：防彈夾克":"Armor: Bulletproof Jacket","缺：":"Missing: ","計算：大數字是進場時的實際能力，底下拆出每個欄位貢獻多少。裝備、卸下、升級後這裡即時更新，▲▼ 是剛才的變化。":"How it's calculated: big numbers are your real entry stats; below breaks down each slot's contribution. Equipping, unequipping and upgrading update instantly; ▲▼ shows the latest change.","計算：大數字是進場時的實際能力":"How It's Calculated: Big Numbers Are Real Entry Stats","計算":"Calculation","大數字":"Big Numbers","進場時的實際能力":"Real Entry Stats","實際能力":"Real Stats","底下拆出每個欄位貢獻多少":"Below Breaks Down Each Slot's Contribution","底下拆出":"Below Breaks Down","每個欄位貢獻多少":"Each Slot's Contribution","每個":"Each","貢獻多少":"Contribution","裝備、卸下、升級後這裡即時更新":"Equipping, Unequipping and Upgrading Update Instantly","升級後":"After Upgrading","這裡即時更新":"Update Instantly","即時更新":"Update Instantly","是剛才的變化":"Shows the Latest Change","剛才的變化":"Latest Change","變化":"Change","成員 · 好感度（對話 +2/日 · 送禮 15 P幣 +8/日 · 里程碑 30/60/100 有獎勵）":"Members · Affinity (Talk +2/day · Gift 15 P-Coin +8/day · Milestones 30/60/100 give rewards)","對話 +2/日":"Talk +2/day","送禮 15 P幣 +8/日":"Gift 15 P-Coin +8/day","里程碑 30/60/100 有獎勵":"Milestones 30/60/100 Give Rewards","有獎勵":"Give Rewards","日":"Day","可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後":"Trade in the shop for gear, P-Coin and next-run buffs. Members are NPCs — talk and gift to raise affinity; milestones give rewards. After leaving","成員都是 NPC":"Members Are NPCs","兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心加成":"Both come from run results: longer runs, elite/Boss kills and stage clears bring back more. Core bonuses","兩者都靠每局結算帶回":"Both Come From Run Results","兩者":"Both","都靠":"Come From","打得越久":"Longer Runs","越久":"Longer","殺菁英與 Boss":"Elite/Boss Kills","通關關卡":"Stage Clears","帶回越多":"Bring Back More","越多":"More","核心加成":"Core Bonuses","欄位 — 格子底下是和目前穿戴同欄位裝備的評分差，點格看逐項比較。":"Slots — below each slot is the score difference vs your worn same-slot gear; tap for line-by-line comparison.","格子底下是和目前穿戴同欄位裝備的評分差":"Below Each Slot Is Score Difference vs Worn Same-Slot Gear","和目前穿戴同欄位裝備的評分差":"Score Difference vs Worn Same-Slot Gear","點格看逐項比較":"Tap for Line-by-Line Comparison","點格看":"Tap to View","欄位、圖示下是等級與評分。格子底是和身上同欄位裝備比的評分差。":"Slots and icons show level and score below. Slot footer is score difference vs worn same-slot gear.","格子底是和身上同欄位裝備比的評分差":"Slot Footer Is Score Difference vs Worn Gear","和身上同欄位裝備比的評分差":"Score Difference vs Worn Gear","比的":"vs","背包是空的。打一局，菁英、Boss 與結算會掉裝備，掉的裝備會落在這些格子裡。":"Backpack is empty. Play a run — elites, Bosses and results drop gear into these slots.","會掉裝備":"Drop Gear","落在這些格子裡":"Into These Slots","落在":"Into","這些格子":"These Slots","全屬性提升：傷害 +3% · 生命上限 +4 · 回復 6 — 再選一項義體":"All Stats Up: Damage +3% · Max HP +4 · Heal 6 — Choose Another Cyberware","再選一項義體":"Choose Another Cyberware","再選一項":"Choose Another","一項":"One","選擇一項裝上身體 — 每次升級，全屬性都會變強":"Choose One to Install — Each Level-Up, All Stats Grow Stronger","全屬性都會變強":"All Stats Grow Stronger","都會變強":"Grow Stronger","你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你":"I watched your movement yesterday — a hole at minute three. I wrote you a movement script — kidding, scripts can't save you","普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x":"Auto basic attacks · Full psychosis = Berserk · P pause · F or ▶▶ speed 1x","方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）":"Arrow keys move · Kills charge Neural Slowtime, press Space when full (enemies and bullets to 15%)","十六歲破解了企業的門禁系統，從此被通緝，也從此有了家。講話像打字，快且沒標點":"Cracked a corp access system at sixteen; wanted ever since, and home ever since. Talks like typing — fast, no punctuation","每天凌晨在天橋下用改裝喇叭播報「深網福音」。路人當他瘋子，教團當他是活的備份":"Every dawn under the overpass he broadcasts the Deep Net Gospel through a modded speaker. Passersby call him mad; the cult calls him a living backup","沒人知道她的真名，聲音永遠帶著一點合成器的尾音。她說黑牆那邊，有東西在回應":"Nobody knows her real name; her voice always trails a synth tail. She says something beyond the Blackwall answers back","專門處理義體排斥與精神病前兆。她的診所沒有招牌，只有一個永遠亮著的綠色十字":"Specializes in cyberware rejection and psychosis signs. Her clinic has no sign, only an ever-lit green cross","修車廠長大的天才，什麼義體到他手裡都能多擠出 10% 性能。嘴巴比電鑽還吵":"Genius raised in an auto shop; any cyberware in his hands squeezes out 10% more performance. Mouth louder than a drill","能單手把傷員扛回來的隊醫。她的急救包比別人的武器箱還重，笑容比急救包還亮":"Medic who carries the wounded back one-handed. Her medkit is heavier than others' weapon cases; her smile brighter than the medkit","磨了四十年刀，眼睛比刀還利。新人的刀，他看一眼就知道主人是什麼貨色":"Forty years sharpening blades, eyes sharper than steel. One look at a rookie's blade and he knows what its owner is worth","兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外":"Two meters ten, half muscle half alloy. Surprisingly gentle voice — except when hitting walls","長髮總是遮著半張臉，刀鞘上纏著褪色的櫻色繩。沒人看過她出第二刀":"Long hair always covers half her face; faded sakura cord wraps her scabbard. Nobody has seen her second blade","退役的地下拳手，改拿短刀後脾氣反而變好。負責把新人打到站得起來":"Retired underground boxer; temper improved after switching to short blades. Beats rookies until they can stand","白天在檳榔攤上班，晚上整條街的消息都經過她的耳朵。笑起來最危險":"Betel stand by day; by night every street rumor passes her ears. Most dangerous when smiling","聽說企業的人最近在三重晃。你出門小心點，我可不想少個聊天對象":"Heard corp people are around Sanchong lately. Watch yourself — I don't want to lose a chat partner","話最少的人，守了據點大門十年。據說他睡著的時候，耳朵還醒著":"Fewest words of anyone; guarded the base gate ten years. They say his ears stay awake while he sleeps","你的訊號越來越清晰了，孩子。黑牆那邊……也有人注意到你了":"Your signal grows clearer, child. Beyond the Blackwall… someone has noticed you too","手伸出來。嗯，神經傳導又快了——但你的睡眠還是跟垃圾一樣":"Hand out. Hm, neural conduction faster again — but your sleep is still garbage","你的護甲接縫有問題，我三分鐘幫你焊好——別動，火花不長眼":"Your armor seam is off; three minutes to weld it — don't move, sparks don't aim","不要害怕精神病值。那是肉身在抗議，而我們，終將離開肉身":"Don't fear the psychosis meter. It's the flesh protesting; we will leave the flesh behind","聽見了嗎？城市的心跳是 142 BPM，跟你的戰鬥一樣":"Hear it? The city's heartbeat is 142 BPM, same as your fighting","傷口我看了，死不了。下次記得，帥氣地倒下不如醜陋地活著":"Checked the wound — you won't die. Remember: falling beautifully beats nothing; living ugly wins","經驗值這種東西，就是別人用命換來的資料。撿好，別浪費":"XP is data others paid for with their lives. Pick it up, don't waste it","你身上的殺氣比昨天乾淨。很好，刀要收得住，才配出鞘":"Your killing intent is cleaner than yesterday. Good — a blade that can stay sheathed deserves to be drawn","哇靠這P幣！你從哪弄的？不管了，今晚加班幫你改裝":"Whoa, this P-Coin! Where'd you get it? Whatever — overtime tonight modding for you","打不贏就跑，跑不掉就拼，拼不過——記得喊我名字":"Run if you can't win, fight if you can't run, and if that fails — call my name","消息有價，信任無價。你在我這裡，兩樣都存了不少":"Info has a price, trust doesn't. You've banked plenty of both with me","謝謝。這個正好能用在下一個躺上手術台的笨蛋身上":"Thanks. This will serve the next idiot on my operating table","哦哦這個型號！你怎麼知道我缺這個？好感度加爆":"Ooh, this model! How'd you know I needed it? Affinity maxed","我把你的名字編進了今晚的廣播。訊號會替你記住":"I wove your name into tonight's broadcast. The signal will remember for you","這份心意，我會編成一段旋律，今晚播給整條街聽":"I'll weave this kindness into a melody and play it for the whole street tonight","他點了點頭。這在石頭的語言裡，是一篇演講。":"He nodded. In Stone's language, that was a speech.","雨夜的街道最誠實——滑倒的人，藉口也站不住":"Rainy-night streets are the most honest — when you slip, excuses can't stand either","櫻餅？我收下了。今晚的巷口，我替你留一盞燈":"Sakura mochi? Accepted. Tonight at the alley mouth, I'll keep a light for you","哈哈！好兄弟！今晚健身房，我親自幫你補重量":"Haha! Brother! Gym tonight — I'll spot your weights myself","你這把刀的缺口……昨晚砍了不該砍的東西吧":"This nick in your blade… you cut something you shouldn't have last night","吃飽了沒？沒吃飽不准上街。蛋白質就是彈藥":"Eaten yet? No street on an empty stomach. Protein is ammunition","站姿！你剛才那局最後三十秒，腳步全亂了":"Stance! Last thirty seconds of that run, your footwork fell apart","哈！這我喜歡。走，我教你一招巷子裡用的":"Ha! I like this. Come, I'll teach you an alley trick","你又瘦了。走，我請你吃滷肉飯，加兩顆蛋":"You lost weight again. Come, braised pork rice on me, two eggs","謝啦！你這樣我會想把最好的急救包留給你":"Thanks! Keep this up and I'll save my best medkit for you","哎呀，懂我。這份人情我記在帳本第一頁":"Ah, you get me. This favor goes on page one of my ledger","站我後面。這句話我對自己人說了一輩子":"Stand behind me. I've said that to my own people all my life","裝備不是穿好看的，是穿來活命的。記住":"Gear isn't for looks, it's for staying alive. Remember that","下次撿到好裝備先給我看，我給你友情價":"Next good gear you find, show me first — friend price","嗯。有心。你的刀，下次我免費幫你磨":"Hm. Thoughtful. Your blade — next sharpening is free","他把禮物收進胸前口袋，拍了兩下。":"He put the gift in his chest pocket and patted it twice.","想學我的步法？先學會在出手前閉嘴":"Want my footwork? First learn to shut up before striking","下次滿格之前，先想想你想保護什麼":"Before the next full meter, think about what you want to protect","今晚的封包很乾淨。像雨後的街道":"Tonight's packets are clean. Like streets after rain","供品收到了。願你的訊號永不中斷":"Offering received. May your signal never break","噓。我在聽一台無人機的自言自語":"Shh. I'm listening to a drone talk to itself","你的心跳很穩。穩的人，路走得遠":"Your heartbeat is steady. Steady people go far","刀出鞘之前，先想好要為誰收刀":"Before the blade leaves the sheath, decide who you'll sheath it for","刀鈍了是小事，心鈍了才是大事":"A dull blade is small; a dull heart is the real problem","來，這罐營養劑喝掉，不准皺眉":"Here, drink this nutrient can. No frowning","城市不會等你，但這一刻可以":"The city won't wait for you, but this moment can","慢慢來。櫻花也不是一天開的":"Take it slow. Sakura doesn't bloom in a day either","散射專屬技能，碎骨型有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。":"Scatter skills; the Bonebreaker has missile red circles, charge telegraphs, fan barrages and Neural Slowtime dash slashes — watch telegraphs and reposition.","散射專屬技能":"Scatter Skills","嗎？再按一次「確定退出」。退出後 30 秒冷卻，等級與好感保留":"? Press Confirm Leave again. 30s cooldown after leaving; level and affinity kept","冷卻 30 秒，之後可加入其他幫派；舊幫派等級與成員好感都保留":"30s cooldown, then you may join another gang; old gang level and member affinity kept","傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死":"Damage, kills heal 5 (elites/Bosses x4) — the more you kill, the harder to die","四倍":"x4","越殺越不死":"Harder to Die the More You Kill","秒 — 普攻暴增，專屬大招範圍反彈敵彈打回去，生命持續燃燒":"s — basic attacks surge, signature ultimate reflects enemy bullets in an area, HP keeps burning","普攻暴增":"Basic Attacks Surge","暴增":"Surge","專屬大招範圍反彈敵彈打回去":"Signature Ultimate Reflects Enemy Bullets","打回去":"Back","生命持續燃燒":"HP Keeps Burning","持續燃燒":"Keeps Burning","出戰按鈕在主畫面最上方 · 音樂 / 音效分開開關與音量":"Deploy button at top of menu · Music / SFX separate toggles and volume","出戰按鈕在主畫面最上方":"Deploy Button at Top of Menu","最上方":"Top","分開開關與音量":"Separate Toggles and Volume","碎骨型開啟神經緩時 — 保持移動，或開你的神經緩時對抗！":"Bonebreaker activated Neural Slowtime — keep moving, or counter with your own!","或開你的神經緩時對抗":"Or Counter with Your Own Slowtime","對抗":"Counter","星 — 終點 Boss 擊墜，帶著P幣與核心碎片回家強化":"Star — Endpoint Boss defeated; bring P-Coin and Core Shards home to upgrade","飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來":"Missile volleys, charges, fan barrages, Neural Slowtime dashes — don't stop","還會開神經緩時突進":"Neural Slowtime Dashes","別停下來":"Don't Stop","停下來":"Stop","自動突進到最近敵人面前，雙臂 X 型交叉斬，強力擊退":"Auto-dash to the nearest enemy, crossed-arms X slash, heavy knockback","暴走是大招：充能越高，精神病值漲得越快、越早變身暴走":"Berserk is the ultimate: higher charge, faster psychosis growth, earlier transformation","暴走是大招":"Berserk Is the Ultimate","充能越高":"Higher Charge","越高":"Higher","精神病值漲得越快":"Faster Psychosis Growth","漲得越快":"Grows Faster","越早變身暴走":"Earlier Transformation","越早":"Earlier","核心節點「緩時核心」解鎖：神經緩時充能更快、緩時延長":"Core node “Slowtime Core” unlocked: faster Neural Slowtime charge, longer slowtime","神經緩時充能更快":"Faster Neural Slowtime Charge","充能更快":"Faster Charge","緩時延長":"Longer Slowtime","刀手突進、駭客遠射、重裝砸地 — 神經緩時留給包圍圈":"Blade dashes, hacker sniping, heavy slams — save Neural Slowtime for encirclement","刀手突進":"Blade Dashes","駭客遠射":"Hacker Sniping","重裝砸地":"Heavy Slams","神經緩時留給包圍圈":"Save Neural Slowtime for Encirclement","留給":"Save For","稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）":"Titles (equip one for a small bonus, shown on menu and results)","裝備一個":"Equip One","獲得小額加成":"Small Bonus","小額加成":"Small Bonus","小額":"Small","並顯示在主畫面與結算":"Shown on Menu and Results","顯示在":"Shown On","精神病值累積加快，到「核心強化」升級，永久生效":"Psychosis builds faster; upgrade in Core Upgrades, permanent","到「核心強化」升級":"Upgrade in Core Upgrades","升級局外核心":"Upgrade Meta Core","局外核心":"Meta Core","最高連殺":"Best Kill Streak","護盾來自職業被動、幫派加成與局內技能「奈米護盾」":"Shield comes from class passive, gang bonus and in-run skill “Nano Shield”","護盾來自":"Shield Comes From","來自":"From","職業被動":"Class Passive","局內技能":"In-Run Skill","莫西干與球棒 — 他們會從四面八方包圍，別被堵死":"Mohawks and bats — they surround from all sides; don't get cornered","他們會從四面八方包圍":"They Surround From All Sides","從四面八方":"From All Sides","四面八方":"All Sides","暗紅刀光蓄勢突進 — 看到閃爍就橫移或開神經緩時":"Dark-red blade flash wind-up dash — sidestep on the flash or use Neural Slowtime","看到閃爍就橫移":"Sidestep on the Flash","看到閃爍":"On the Flash","就橫移":"Sidestep","或開神經緩時":"Or Use Neural Slowtime","通關解鎖下一關 · 收集傳說裝備，成為傳奇傭兵":"Clear to unlock the next stage · Collect legendary gear, become a legendary merc","所有幫派與企業部隊同時壓上 — 活下去就是傳說":"All gangs and corp forces push at once — surviving is the legend","所有幫派與企業部隊":"All Gangs and Corp Forces","企業部隊":"Corp Forces","部隊":"Forces","甩出粒子鎌線扇形切割前方大片敵人，並使其減速":"Fling a particle scythe fan-cutting a wide area ahead and slowing enemies","甩出粒子鎌線":"Fling a Particle Scythe","扇形切割前方大片敵人":"Fan-Cutting a Wide Area Ahead","並使其減速":"And Slowing Enemies","使其":"Making Them","子彈植入病毒持續掉血，宿主死亡時擴散給鄰居":"Rounds implant a virus dealing damage over time; spreads to neighbors on host death","一發七顆彈丸近距全吃，貼臉傷害爆炸，冷卻長":"Seven pellets per shot, all hit up close; point-blank damage explosion, long cooldown","近距全吃":"All Hit Up Close","全吃":"All Hit","貼臉傷害爆炸":"Point-Blank Damage Explosion","生命上限 +30，並立即回復 36 點生命":"Max HP +30 and instantly heal 36 HP","並立即回復":"And Instantly Heal","故障彈會推高精神病值 — 優先切掉後排駭客":"Glitch rounds raise psychosis — kill back-line hackers first","螢光綠莫西干、機械臂螳螂刀，成群包圍撲上來":"Neon-green mohawks, purple pants, nail bats — swarming in to surround you","重拳砸地，範圍震波傷害並擊退所有近身敵人":"Heavy ground punch; shockwave damages and knocks back all nearby enemies","範圍震波傷害":"Shockwave Damage","並擊退所有近身敵人":"Knocks Back All Nearby Enemies","所有":"All","每局起始P幣 +10，結算聲望 +10%":"Run-start P-Coin +10, results cred +10%","結算聲望":"Results Cred","重裝近身會砸地 — 地面紅圈出現立刻離開":"Heavies slam up close — leave the red ground circle immediately","重裝近身會砸地":"Heavies Slam Up Close","地面紅圈出現立刻離開":"Leave the Red Ground Circle Immediately","出現立刻離開":"Leave Immediately When It Appears","暴走結束 — 精神病值歸零，虛弱 3 秒":"Berserk ended — psychosis reset, weakened 3s","全義體企業殺手倒下 — 整條街安靜了三秒":"Full-cyberware corp killer down — the whole street went quiet for three seconds","全義體超載 — 飛彈、彈幕與神經緩時全開":"Full-cyberware overload — missiles, barrages and Neural Slowtime all out","斬擊命中後電弧跳向附近敵人，越密集越痛":"On slash hit, arcs jump to nearby enemies; denser packs hurt more","斬擊命中後":"On Slash Hit","命中後":"On Hit","電弧跳向附近敵人":"Arcs Jump to Nearby Enemies","核心節點「不死核心」解鎖（核心強化頁）":"Core node “Undying Core” unlocked (Core Upgrades page)","核心強化頁":"Core Upgrades Page","碎骨型衝鋒鎖定 — 橫移或開神經緩時！":"Bonebreaker charge lock-on — sidestep or use Neural Slowtime!","燃燒彈丸點燃敵人，持續燒血並照亮夜街":"Incendiary pellets ignite enemies, burning over time and lighting the night street","達成最高階級「傳奇傭兵」（街頭":"Reached top rank “Legendary Merc” (Street","達成最高階級":"Reached Top Rank","最高階級":"Top Rank","達成":"Reached","已達最高階級 — 你就是這座城的傳說":"Top rank reached — you are this city's legend","已達":"Reached","你就是這座城的傳說":"You Are This City's Legend","你就是":"You Are","菁英 — 血厚攻高，有專屬技能：衝鋒":"Elites — tanky and hard-hitting, with gang skills: charge","有專屬技能":"With Gang Skills","神經緩時：擊殺充能，充滿後開啟緩時":"Neural Slowtime: charges on kills; activate when full","充滿後開啟緩時":"Activate When Full","企業園區鎮壓型 · 裝甲與火力強化":"Corporate Park Suppression Type · Armor and Firepower Enhanced","裝甲與火力強化":"Armor and Firepower Enhanced","裝甲":"Armor","累積擊敗菁英與 Boss 30 名":"Defeat 30 Elites and Bosses in Total","名":"Count","散射，看紅色預警閃避，打倒它有裝備":"Scatter — dodge red telegraphs; defeat it for gear","看紅色預警閃避":"Dodge Red Telegraphs","閃避":"Dodge","打一局結算帶回，通關關卡給更多碎片":"Brought back from run results; stage clears give more shards","通關關卡給更多碎片":"Stage Clears Give More Shards","給更多碎片":"Give More Shards","更多":"More","命中電弧連鎖並麻痺減速，控場壓制":"Hits chain arcs, paralyze and slow — crowd control suppression","命中電弧連鎖":"Hits Chain Arcs","並麻痺減速":"Paralyze and Slow","控場壓制":"Crowd Control Suppression","控場":"Crowd Control","壓制":"Suppression","黑牆邊界守門人 · 最終鎮壓規格":"Blackwall Border Gatekeeper · Final Suppression Spec","最終鎮壓規格":"Final Suppression Spec","鎮壓":"Suppression","後難度陡升，拚最佳存活與核心碎片":"Then difficulty spikes; chase best survival and core shards","通關解鎖下一關 · 本關掉落":"Clear to unlock next stage · This stage drops","本關掉落":"This Stage Drops","本關":"This Stage","下一局結算開始累積貢獻與每日任務":"Contribution and daily quests start accumulating next run","結算開始累積":"Start Accumulating at Results","開始累積":"Start Accumulating","開始":"Start","全義體化企業殺手 · 第一階段":"Full-Cyberware Corp Killer · Phase One","全義體化":"Full-Cyberware","數據流":"Data Stream","內環 6 把反向環繞，雙層龍捲":"Inner ring 6 blades counter-orbit, double tornado","把反向環繞":"Blades Counter-Orbit","傷害並強力擊退，清除範圍內敵彈":"Damage and heavy knockback, clears enemy bullets in area","清除範圍內敵彈":"Clears Enemy Bullets in Area","範圍內":"In Area","雙臂交叉揮出 X 型光軌斬擊":"Crossed-arms X light-trail slash","交叉揮出":"Crossed Swing","型光軌斬擊":"Light-Trail Slash","點可再生護盾，先替你擋傷害":"Regenerating shield that blocks damage first","可再生護盾":"Regenerating Shield","可再生":"Regenerating","先替你擋傷害":"Blocks Damage First","擋傷害":"Block Damage","局外養成 · 每局結算累積":"Meta progression · Accumulates each run","局外養成":"Meta Progression","養成":"Progression","每局結算累積":"Accumulates Each Run","覺醒條件達成：本技能":"Awakening condition met: this skill","覺醒條件：本技能":"Awakening condition: this skill","本技能":"This Skill","稀有度圖例與背包容量":"Rarity Legend and Backpack Capacity","尚未升級 · 每級":"Not Upgraded Yet · Per Level","尚未升級":"Not Upgraded Yet","現實無法按下退回鍵":"Reality Has No Undo Key","無法按下":"No","按下":"Press","與":"and","的":"'s","了":"","是":"Is","在":"In","有":"Has","就":"Then","也":"Also","都":"All","會":"Will","被":"By","把":"Take","給":"Give","讓":"Let","使":"Make","其":"Its","之":"Of","而":"And","但":"But","或":"Or","及":"And","等":"Etc","追蹤彈":"Homing Rounds","亞當":"Adam","衝擊":"Impact","螳螂":"Mantis","加成":"Bonus","職業":"Class","雙層":"Double","深網":"Deep Net","完整度":"Completeness","幣":"Coin","安裝到桌面":"Install App","試玩回饋":"Playtest Feedback","已安裝到桌面":"Installed","加入主畫面":"Add to Home Screen","安裝應用程式":"Install App","全螢幕":"Fullscreen","退出全螢幕":"Exit Fullscreen","重整更新":"Reload / Update","有新版 · 重整更新":"Update Ready · Reload","更新公告":"Patch Notes","有新版本":"New version","已上線":"is live","重整就能更新到最新版":"Reload to get the latest build","立即重整":"Reload Now","先不要":"Not now","最新":"Latest","重整中…":"Reloading…","本局結算後自動重整更新，不打斷這一局":"This run will settle first, then auto-reload into the update","立即結算重整":"Settle & Reload Now","更新結算":"Update Settlement","偵測到新版本 — 本局收益全數結算，重整後進新版。":"New version detected — this run is fully settled; reloading into the new build.","本局已結算":"This run is settled","秒後自動重整更新":"s until auto-reload into the update","立即重整更新":"Reload Into Update Now","取消自動重整":"Cancel Auto-Reload","本局收益全數結算如下":"all run rewards settled below","素體":"Base","改裝":"Modified","不朽":"Immortal","完整度":"Completeness","殘次":"Poor","良品":"Fair","精良":"Fine","極品":"Superb","完美":"Perfect","不朽碎片":"Immortal Shards","圖鑑":"Codex","血紅不朽套裝":"Blood-Red Immortal Set","血紅不朽":"Blood-Red Immortal","暗金套裝":"Immortal Set","傳說效果":"Legendary Effect","不朽效果":"Immortal Effect","浮動範圍":"Roll Range","兌換":"Exchange"};
+  var I18N = {"全螢幕被瀏覽器擋下 — 再點一次試試":"Fullscreen blocked by the browser — tap again","這個瀏覽器不支援全螢幕":"Fullscreen is not supported in this browser","確認":"Confirm","確認 · 回首頁":"Confirm · Home","自動緩時":"Auto Slow","頭上血條 開":"Overhead HP On","頭上血條 關":"Overhead HP Off","頭上血條":"Overhead HP Bar","頭上血條：開 — 主角頭頂顯示血量":"Overhead HP: On — HP bar above your head","頭上血條：關 — 只看左上 HUD 血條":"Overhead HP: Off — HUD bar only","返回上一頁":"Back","公開機率 · 每件上架獨立判定":"Published Odds · Rolled Per Piece","任何稀有度都可能上架，越高等越罕見，傳說更是天價":"Any rarity can appear — the higher, the rarer, and Legendary is priced like it","黑市 · 妮彩":"Black Market · Nicai","黑市商人":"Black Market Dealer","妮彩":"Nicai","點數返回":"Refund Points","賭骰打折":"Dice for Discount","刷新貨架":"Restock","已售出":"Sold","已賭過":"Gambled","購買":"Buy","原價":"Was","加價一成":"Price +10%","五同":"Five of a Kind","鐵支":"Four of a Kind","葫蘆":"Full House","順子":"Straight","三條":"Three of a Kind","兩對":"Two Pair","一對":"One Pair","散牌":"High Card","平手":"Tie","你贏了":"You Win","妮彩贏了":"Nicai Wins","擲骰中":"Rolling","霓虹骰局":"Neon Dice Duel","今日貨架":"Today's Stock","明日自動刷新":"Restocks Tomorrow","P幣不足":"Not Enough P-Coin","買定離手":"Sold, No Refunds","黑牆之外":"Beyond the Blackwall","噩夢":"Nightmare","首通獎勵":"First-Clear Bonus","一鍵裝最強":"Equip Best","清理弱裝":"Clean Weak Gear","只看更強":"Upgrades Only","鎖定保護":"Lock","解除鎖定":"Unlock","已鎖定":"Locked","品質":"Quality","連升至":"Upgrade to","保底":"Pity","一般掉落率":"Base drop rates","困難":"Hard","普通":"Normal","換頭貼改名":"Change Avatar / Name","換頭貼":"Change Avatar","改名":"Rename","目前頭貼":"Current Avatar","點選立即更換":"Tap to apply instantly","臺北城倖存者":"TAIPEI CITY SURVIVOR","臺北城":"Taipei City","P幣":"P-Coin","神經緩時":"Neural Slowtime","賽博精神病":"Cyberpsychosis","精神病值":"Psychosis","精神病":"Psychosis","暴走":"Berserk","緩時":"Slowtime","街頭武士":"Street Samurai","網路行者":"Netrunner","重裝傭兵":"Heavy Merc","刀客":"Bladesman","駭客":"Hacker","重裝":"Heavy","夜櫻會":"Night Sakura","深網教團":"Deep Net Cult","鋼獸幫":"Steel Beast Gang","企業保安":"Corp Security","艾登・史密斯":"Aiden Smith","街頭混混":"Street Punk","無人機":"Drone","三重街區":"Sanchong District","企業園區":"Corporate Park","黑牆邊界":"Blackwall Border","黑牆之外":"Beyond the Blackwall","出戰":"Deploy","選擇關卡":"Select Stage","選擇職業":"Select Class","選職業":"Class","裝備養成":"Gear","裝備背包":"Backpack","回首頁":"Home","角色數值":"Character Stats","已裝備":"Equipped","總能力":"Total Stats","核心強化":"Core Upgrades","幫派":"Gang","選幫派":"Choose Guild","裝備":"Gear","核心":"Core","幫派":"Gang","背包":"Backpack","商店":"Shop","結算":"Results","存檔碼":"Save Code","街頭等級":"Street Level","街頭聲望":"Street Cred","核心碎片":"Core Shards","傳說裝備":"Legendary Gear","傳奇傭兵":"Legendary Merc","無名傭兵":"Nameless Merc","傭兵階級":"Merc Rank","武器":"Weapon","義體手臂":"Cyberarms","神經系統":"Nervous System","護甲":"Armor","作業系統":"Operating System","未裝備":"Not Equipped","已裝備":"Equipped","裝備完整度":"Loadout","總評分":"Total Score","評分":"Score","傷害":"Damage","暴擊率":"Crit Rate","暴擊":"Crit","生命上限":"Max HP","生命":"HP","護盾":"Shield","移速":"Move Speed","移動速度":"Move Speed","攻擊速度":"Attack Speed","攻速":"Atk Speed","射速":"Fire Rate","經驗值":"XP","經驗":"XP","拾取範圍":"Pickup Range","回復":"Regen","減傷":"Damage Reduction","受傷":"Damage Taken","擊殺":"Kills","存活":"Survival","目標":"Goal","通關":"Clear","未通關":"Not Cleared","尚未通關":"Not Cleared","已解鎖":"Unlocked","未解鎖":"Locked","解鎖":"Unlock","升級":"Level Up","等級":"Level","技能":"Skill","主動技能":"Active Skill","被動技能":"Passive Skill","主動":"Active","被動":"Passive","新技能":"New Skill","覺醒":"Awakening","滿階":"Max Rank","冷卻":"Cooldown","音樂":"Music","音效":"SFX","音量":"Volume","全部靜音":"Mute All","取消靜音":"Unmute","音量設定":"Volume Settings","畫質":"Quality","自動":"Auto","流暢":"Smooth","標準":"Standard","華麗":"Fancy","開":"On","關":"Off","暫停":"Pause","繼續":"Resume","返回":"Back","確定":"Confirm","取消":"Cancel","關閉":"Close","語言":"Language","繁體中文":"繁體中文","設定":"Settings","操作":"Controls","音效與操作":"Audio & Controls","普通":"Common","稀有":"Rare","史詩":"Epic","傳說":"Legendary","強化":"Upgrade","卸下":"Unequip","裝上":"Equip","欄位":"Slot","格子":"Slot","目前":"Current","身上":"Equipped","比較":"Compare","上升":"Up","下降":"Down","成員":"Members","好感度":"Affinity","好感":"Affinity","對話":"Talk","送禮":"Gift","里程碑":"Milestone","獎勵":"Reward","每日任務":"Daily Quests","任務":"Quests","貢獻":"Contribution","代幣":"Tokens","加入":"Join","退出":"Leave","成就":"Achievements","已達成":"Completed","獎勵":"Reward","累積擊殺":"Total Kills","首次通關":"First Clear","初次出戰":"First Run","稱號":"Title","檔案":"Profile","名字":"Name","頭像":"Avatar","紙娃娃":"Paper Doll","中央角色":"Center Character","今晚的威脅":"Tonight's Threats","你":"You","敵人":"Enemies","幫派":"Gang","關卡":"Stage","下一關":"Next Stage","最佳存活":"Best Survival","最佳":"Best","紀錄":"Record","時間":"Time","波次":"Wave","連殺":"Kill Streak","經驗條":"XP Bar","血條":"HP Bar","充能":"Charge","滿格":"Full","變身":"Transform","虛弱":"Weakened","義體":"Cyberware","流派":"Style","專屬武器":"Signature Weapon","專屬":"Signature","普攻":"Basic Attack","範圍":"Range","射程":"Range","連鎖":"Chain","控制":"Control","追蹤":"Homing","持續":"Sustain","燃燒":"Burn","擊退":"Knockback","爆發":"Burst","速度":"Speed","攻擊":"Attack","生存":"Survival","屬性":"Stats","全屬性":"All Stats","提升":"Boost","增加":"Increase","減少":"Reduce","獲得":"Gain","掉落":"Drop","拾取":"Pickup","磁吸":"Magnet","修復噴霧":"Repair Spray","磁吸核心":"Magnet Core","清場彈":"EMP Charge","道具":"Items","晶片":"Chips","菁英":"Elite","飛彈":"Missiles","衝鋒":"Charge","砸地":"Slam","散射":"Scatter","彈幕":"Barrage","預警":"Telegraph","走位":"Reposition","閃":"Dodge","清場":"Clearing","包圍":"Surround","突進":"Dash","斬擊":"Slash","射擊":"Shoot","子彈":"Bullets","敵彈":"Enemy Bullets","反彈":"Reflect","爆炸":"Explode","連鎖爆炸":"Chain Explosion","吸血":"Lifesteal","命中":"Hit","回復生命":"Heal","回血":"Heal","再生":"Regen","衝擊波":"Shockwave","殘影":"Afterimage","衝刺":"Dash","電弧":"Arc","麻痺":"Paralyze","中毒":"Poison","標記":"Tag","引爆":"Detonate","黑牆":"Blackwall","企業":"Corp","街頭":"Street","雨夜":"Rainy Night","巷口":"Alley","騎樓":"Arcade","鐵皮屋簷":"Tin Eaves","檳榔攤":"Betel Stand","濕柏油":"Wet Asphalt","像素":"Pixel","霓虹":"Neon","夜市":"Night Market","武士刀":"Katana","散彈槍":"Shotgun","智能衝鋒槍":"Smart SMG","居合刀":"Iaido Blade","雙刀":"Twin Blades","大太刀":"Odachi","電磁刀":"Arc Blade","智能彈":"Smart Rounds","病毒彈":"Virus Rounds","蜂群導彈":"Swarm Missiles","雙鐮刃":"Twin Scythe Blades","雙鐮刃":"Twin Scythe Blades","粒子鎌線":"Particle Scythe","液壓重拳":"Hydraulic Fists","手炮":"Hand Cannon","奈米護盾":"Nano Shield","反入侵光環防護罩":"Anti-Intrusion Aura Shield","反入侵光環":"Anti-Intrusion Aura","黑牆絕對防壁":"Blackwall Absolute Barrier","新手推薦":"Beginner Pick","容錯最高":"Most Forgiving","操作最簡單":"Simplest to Play","噬血義體":"Blooddrinker","加速義體":"Speedware","武士刀旋風":"Katana Vortex","駭客電弧":"Hacker Arc","智慧槍追蹤彈":"Smart Homing Rounds","超頻核心":"Overclock Core","緩時核心":"Slowtime Core","不死核心":"Undying Core","疾風核心":"Gale Core","刀氣核心":"Blade Aura Core","弱點核心":"Weakpoint Core","充能核心":"Charge Core","堡壘核心":"Fortress Core","狂化核心":"Frenzy Core","核心節點":"Core Node","街頭武士刀":"Street Katana","防彈夾克":"Bulletproof Jacket","四流派":"Four Styles","拔刀爆發":"Draw Burst","攻速連斬":"Rapid Slashes","大範圍重擊":"Wide Heavy Strike","斬擊電弧鏈":"Arc Slash Chain","覺醒特效":"Awakened FX","特效進階":"FX Upgrade","特效":"FX","光軌":"Light Trail","刀氣":"Blade Aura","刀光":"Blade Flash","力場":"Force Field","脈衝":"Pulse","光環":"Aura","粒子":"Particles","火花":"Sparks","閃光":"Flash","下一局":"Next Run","本局":"This Run","每局":"Each Run","局外":"Meta","局內":"In-Run","開局":"Run Start","結算帶回":"Results Bring Back","帶回":"Bring Back","累積":"Accumulate","生效":"Active","永久生效":"Permanent","產生存檔碼並複製":"Generate & Copy Save Code","產生存檔碼":"Generate Save Code","存檔碼並複製":"Save Code & Copy","複製":"Copy","貼上":"Paste","匯入":"Import","驗證":"Verify","覆蓋":"Overwrite","還原":"Restore","備份":"Backup","目前進度":"Current Progress","進度":"Progress","保存":"Saved","保存在":"Saved in","這台裝置":"This Device","瀏覽器":"Browser","換手機":"Switch Phone","清除":"Clears","資料":"Data","校驗":"Checksum","格式":"Format","失敗":"Failed","成功":"Success","錯誤":"Error","損壞":"Corrupted","不支援":"Unsupported","版本":"Version","請再試一次":"Please Try Again","再試一次":"Try Again","不受影響":"Unaffected","沒有被覆蓋":"Not Overwritten","長按":"Long-Press","全選":"Select All","文字":"Text","按鈕":"Button","上方":"Above","下方":"Below","選擇一項":"Choose One","裝上身體":"Install","每次升級":"Each Level-Up","變強":"Strengthens","打不贏就跑":"Run If You Can't Win","跑不掉就拼":"Fight If You Can't Run","記得喊我名字":"Call My Name","消息有價，信任無價":"Info Has a Price, Trust Doesn't","暴走不是詛咒，是警報":"Berserk Isn't a Curse, It's an Alarm","聽懂警報的人，活得比較久":"Those Who Hear the Alarm Live Longer","三連發":"Triple Burst","空中壓制":"Air Suppression","保持移動":"Keep Moving","別在直線上停留":"Don't Stay in the Line","同時壓上":"Push at Once","活下去就是傳說":"Surviving Is the Legend","減速":"Slow","扇形":"Fan","切割":"Cut","前方":"Ahead","大片":"Wide Area","敵群":"Enemy Pack","紅色防火牆光幕":"Red Firewall Curtain","數據廢墟":"Data Ruins","訊號全是雜訊":"Signal Is All Noise","訊號":"Signal","雜訊":"Noise","防火牆":"Firewall","廢墟":"Ruins","玻璃帷幕高樓":"Glass Towers","全息廣告":"Holo Ads","主場":"Home Turf","更硬更痛":"Tougher and Deadlier","掉落明顯更好":"Much Better Drops","最高掉落":"Best Drops","鎮壓型":"Suppression Type","守門人":"Gatekeeper","最終":"Final","規格":"Spec","階段":"Phase","第一階段":"Phase One","全義體":"Full-Cyberware","企業殺手":"Corp Killer","超載":"Overload","全開":"Full Blast","安靜了三秒":"Went Quiet for Three Seconds","整條街":"Whole Street","清掉":"Clear Out","腳下職業色光圈":"Class-Colour Ring Underfoot","方向光錐箭頭":"Direction Light-Cone Arrow","頭頂職業色三角":"Class-Colour Triangle Overhead","被打時畫面紅閃震動，紅色箭簇指向攻擊來源":"When hit the screen flashes red and shakes; red chevrons point at the attacker","腳下黃圈":"Yellow Ring Underfoot","頭頂黃色標記":"Yellow Marker Overhead","紅色標記環":"Red Marker Rings","特效也不會蓋住你":"FX Won't Bury You","輪番壓上":"Take Turns Pushing In","遠射":"Ranged Fire","三連發加":"Triple Burst Plus","別被堵死":"Don't Get Cornered","四面八方包圍":"Surround From All Sides","莫西干與球棒":"Mohawks and Bats","球棒":"Bat","釘棒":"Nail Bat","紫褲":"Purple Pants","螢光綠":"Neon Green","暗紅刀光":"Dark-Red Blade Flash","蓄勢":"Wind-Up","閃爍":"Flashing","橫移":"Sidestep","故障彈":"Glitch Rounds","推高":"Raise","後排":"Back Line","優先切掉":"Kill First","頭頂金環":"Gold Ring Overhead","血厚攻高":"Tanky and Hard-Hitting","依幫派有":"By Gang:","地面與直線紅色預警可閃":"Dodge Red Ground and Line Telegraphs","地面紅圈":"Red Ground Circle","紅圈":"Red Circle","離開":"Leave","立刻":"Instantly","出現":"Appears","重擊地面":"Ground Slam","重拳砸地":"Heavy Ground Punch","範圍震波":"Shockwave","近身敵人":"Nearby Enemies","近身":"Melee","心跳脈衝":"Heartbeat Pulse","不死引擎":"Undying Engine","血月光環":"Blood Moon Aura","綠色回復粒子":"Green Heal Particles","全知晶片":"Omniscience Chip","青金光環":"Cyan-Gold Aura","自動吸附":"Auto-Attract","吸附":"Attract","數值再強化":"Stats Boosted Further","下一級覺醒":"Awakens Next Level","強化形態":"Enhanced Form","還沒覺醒":"Not Yet Awakened","覺醒需要搭配被動":"Awakening Needs Passive","需搭配指定被動":"Needs Designated Passive","指定":"Designated","紅標":"Red Tag","青標":"Cyan Tag","升級卡":"Level-Up Card","顯示":"Shows","缺的被動":"Missing Passive","缺":"Missing","處刑斬":"Execution Slash","終斬":"Final Slash","大弧光":"Great Arc","處刑標記":"Execution Mark","紅白爆閃":"Red-White Burst Flash","暴擊數字更大":"Bigger Crit Numbers","暴擊傷害倍率":"Crit Damage Multiplier","倍率":"Multiplier","立即回復":"Instantly Heal","點生命":"HP","點護盾":"Shield","快速再生":"Fast Regen","被打爆":"When Broken","反擊衝擊波":"Counter Shockwave","反擊力場":"Counter Field","青黃雙環":"Cyan-Yellow Twin Rings","紅黃雙重":"Red-Yellow Double","電弧光環纏身":"Arc Aura","纏身":"Wreathed","連鎖跳躍":"Chain Jumps","每跳":"Per Jump","跳向":"Jumps To","附近敵人":"Nearby Enemies","越密集越痛":"Denser Packs Hurt More","宿主死亡時擴散":"Spreads on Host Death","鄰居":"Neighbors","持續掉血":"Damage Over Time","植入病毒":"Implants a Virus","病毒":"Virus","擴散":"Spread","一發七顆彈丸":"Seven Pellets per Shot","彈丸":"Pellets","貼臉":"Point-Blank","冷卻長":"Long Cooldown","高速連發散彈":"Rapid-Fire Scatter","火力不停":"Nonstop Firepower","壓著整條街打":"Suppress the Whole Street","燃燒彈丸":"Incendiary Pellets","點燃敵人":"Ignites Enemies","持續燒血":"Burns Over Time","照亮夜街":"Lights the Night Street","衝擊彈丸":"Impact Pellets","強力擊退並震地":"Heavy Knockback and Ground Shake","震地":"Ground Shake","誰都別想貼身":"Nobody Gets Close","智能彈自動修正彈道":"Smart Rounds Auto-Correct","修正彈道":"Course-Correct","追蹤目標":"Track Targets","跑不掉":"No Escape","疊駭入標記":"Stack Hack Marks","駭入":"Hack","疊滿三層":"At Three Stacks","三層":"Three Stacks","範圍傷害":"Area Damage","慢速大弧橫掃":"Slow Wide Arc Sweep","一刀清出空間":"One Swing Clears Space","清出空間":"Clear Space","蓄勢後一閃拔刀":"Charged Iai Draw","突進長距離斬擊":"Long-Range Dash Slash","單發傷害最高":"Highest Single Hit","冷卻最長":"Longest Cooldown","左右雙刀高速交替連斬":"Alternating Twin-Blade Slashes","第四斬雙刀交叉":"Fourth Slash Crosses Both Blades","貼身絞肉機":"Point-Blank Meat Grinder","短暫蓄力後轟出穿透炮彈":"Charged Piercing Shell","蓄力":"Charge","穿透炮彈":"Piercing Shell","命中範圍爆炸":"Explodes on Hit","全職業通用":"All Classes","通用":"Universal","不綁職業":"Not Class-Bound","額外多一個自動技能":"Grants an Extra Auto Skill","自動技能":"Auto Skill","推薦":"Recommended","加成生效":"Bonus Active","推薦加成":"Recommended Bonus","無懲罰":"No Penalty","懲罰":"Penalty","目前職業":"Current Class","照常觸發":"Triggers Normally","觸發":"Trigger","無專屬加成":"No Signature Bonus","專屬加成":"Signature Bonus","材料不足":"Not Enough Materials","打一局":"Play a Run","保證掉一件裝備":"Guaranteed Gear Drop","先打一局":"Play a Run First","隨機一件":"Random","直接進背包":"Straight to Backpack","已進背包":"Added to Backpack","到裝備頁可裝備":"Equip It on the Gear Page","兌換":"Exchange","補給包":"Supply Pack","立即獲得":"Gain Now","強化裝備用":"For Gear Upgrades","購買後自動裝備":"Auto-Equips on Purchase","開局消耗":"Consumed at Run Start","自動生效並消耗":"Auto-Activates and Is Consumed","已裝備，下一局開局":"Equipped, Next Run","商店換裝備":"Trade for Gear","下一局增益":"Next-Run Buff","增益":"Buff","火力全開":"Full Firepower","神經超頻":"Neural Overclock","鋼鐵之軀":"Body of Steel","小招靠擊殺充能":"Minor Skill Charges on Kills","核心讓它更常可用、停得更久":"Core Makes It More Available and Longer","更常可用":"More Available","停得更久":"Lasts Longer","所需擊殺":"Kills Required","衝刺留下":"Dash Leaves","傷害殘影":"Damage Afterimage","青白傷害殘影鏈":"Cyan-White Afterimage Chain","殘影鏈":"Afterimage Chain","速度線":"Speed Lines","青色":"Cyan","黃色":"Yellow","紅色":"Red","雙股青色光軌":"Twin Cyan Trails","每跳迸出火花":"Sparks per Jump","二連":"Double","刀光帶殘影拖尾":"Blade Flash with Afterimage Trail","拖尾":"Trail","環繞半徑":"Orbit Radius","半徑":"Radius","外環":"Outer Ring","內環":"Inner Ring","反向環繞":"Counter-Orbit","雙層龍捲":"Double Tornado","龍捲":"Tornado","三向刀氣齊發":"Three-Way Blade Aura","齊發":"Volley","齊射":"Volley","螺旋齊射":"Spiral Volley","連環爆炸":"Chain Explosions","大範圍":"Wide Area","超新星脈衝":"Supernova Pulse","雙重":"Double","每波":"Per Wave","追蹤彈帶光軌":"Homing Rounds with Trails","命中小範圍爆炸":"Small Explosion on Hit","小範圍":"Small Area","雙臂交叉揮出":"Crossed-Arms Swing","雙臂":"Both Arms","交叉斬":"Cross Slash","自動突進到最近敵人面前":"Dash to Nearest Enemy","最近敵人":"Nearest Enemy","連續三次":"Three Times in a Row","第三次大弧光":"Third Is a Great Arc","每斬":"Per Slash","覺醒：朝敵群":"Awakening: Into the Pack","覺醒：雙重":"Awakening: Double","覺醒：一次齊射":"Awakening: One Volley of","覺醒：連鎖跳躍":"Awakening: Chain Jumps to","覺醒：":"Awakening: ","暴走結束":"Berserk Ended","精神病值歸零":"Psychosis Reset","歸零":"Reset","暴走即將就緒":"Berserk Almost Ready","接近滿格":"Nearly Full","就緒":"Ready","反擊窗口":"Counter Window","窗口":"Window","飛彈齊射加密":"Denser Missile Volley","它也會開神經緩時了":"It Can Use Neural Slowtime Too","它也會開":"It Can Use It Too","留好你的神經緩時":"Save Your Neural Slowtime","鎖定":"Lock-On","衝鋒鎖定":"Charge Lock-On","重擊蓄勢":"Heavy Strike Wind-Up","登場":"Arrives","之後每":"Then Every","分鐘一隻":"Minutes","難度陡升":"Difficulty Spikes","拚最佳存活與核心碎片":"Chase Best Survival and Core Shards","拚存活與刷碎片":"Survive and Farm Shards","刷碎片":"Farm Shards","訊號接近":"Signal Approaching","正在清場":"Clearing the Field","秒後登場":"Seconds Until Arrival","終點":"Endpoint","打倒它就通關":"Defeat It to Clear","打倒它有裝備":"Defeat It for Gear","打倒它通關":"Defeat It to Clear","星 — 終點":"Star — Endpoint","擊墜":"Defeated","帶著":"Bring Home","回家強化":"and Upgrade","回家":"Home","現實無法按下退回鍵，但可以再打一次":"Reality Has No Undo Key, but You Can Run It Again","退回鍵":"Undo Key","義體全滿":"Cyberware Full","生命全回復":"Full Heal","全回復":"Full Heal","角色裝備總覽":"Loadout Overview","目前穿什麼、缺什麼":"What You're Wearing, What's Missing","穿什麼":"Wearing","這件正穿在身上":"Currently Worn","正穿在身上":"Currently Worn","能力已計入上方總能力面板":"Stats Included in the Panel Above","總能力面板":"Total Stats Panel","總能力":"Total Stats","能力":"Stats","面板":"Panel","計入":"Included","裝備貢獻：無":"Gear Contribution: None","裝備貢獻":"Gear Contribution","相關欄位未裝備或詞條為":"Slot Empty or Stat Is","詞條":"Stat","貢獻：無":"Contribution: None","無（":"None (","點欄位可篩選背包同欄位裝備":"Tap a Slot to Filter Backpack Gear","篩選":"Filter","同欄位":"Same Slot","點格看完整數值與逐項比較":"Tap for Full Stats and Comparison","完整數值":"Full Stats","數值":"Stats","逐項比較":"Line-by-Line Comparison","穿戴中":"Worn","穿戴":"Worn","目前穿戴":"Currently Worn","評分差":"Score Difference","格子底下是":"Below Each Slot Is","格子底是":"Slot Footer Shows","圖示下是等級與評分":"Level and Score Under Icons","圖示":"Icon","欄位未裝備 — 裝上即全部提升":"Slot Empty — Equip for a Full Boost","裝上即全部提升":"Equip for a Full Boost","背包是空的":"Backpack Is Empty","空的":"Empty","掉的裝備會落在這些格子裡":"Dropped Gear Lands in These Slots","菁英、Boss 與結算會掉落裝備":"Elites, Bosses and Results Drop Gear","菁英、Boss 與每局結算掉落":"Dropped by Elites, Bosses and Run Results","取得方式":"How to Get","取得":"Get","方式":"How","想換幫派先退出":"Leave Your Gang First to Switch","秒後加入":"Seconds Then Join","舊進度保留":"Old Progress Kept","舊幫派等級與成員好感都保留":"Old Gang Level and Affinity Kept","等級與好感保留":"Level and Affinity Kept","內不能加入任何幫派":"Cannot Join Any Gang Yet","各幫派的等級與好感會保留":"Gang Levels and Affinity Are Kept","確定退出":"Confirm Leave","再按一次":"Press Again","退出後":"After Leaving","秒冷卻":"s Cooldown","尚未加入幫派":"No Gang Yet","選一個幫派加入":"Choose a Gang to Join","選一個":"Choose One","加入後每局結算累積貢獻與每日任務":"Join to Earn Contribution and Daily Quests Each Run","戰鬥結算會自動累積":"Auto-Earns at Results","自動累積":"Auto-Earn","任務獎勵的":"Quest Reward","進度，幫派升級後專屬加成變強":"Progress; Gang Level-Ups Strengthen Its Bonus","幫派升級":"Gang Level-Up","成員都是":"Members Are","對話、送禮提升好感":"Talk and Gift to Raise Affinity","提升好感":"Raise Affinity","好感里程碑有獎勵":"Affinity Milestones Give Rewards","里程碑有獎勵":"Milestones Give Rewards","可在商店換裝備、P幣與下一局增益":"Trade for Gear, P-Coin and Next-Run Buffs","分解":"Salvage","一鍵分解低稀有度裝備":"Salvage Low-Rarity Gear","低稀有度":"Low Rarity","稀有度":"Rarity","背包容量":"Backpack Capacity","容量":"Capacity","圖例":"Legend","排序":"Sort","排最前":"First","永遠排最前":"Always First","其餘依":"Rest By","穿戴中永遠排最前":"Worn Always First","穿戴中的不會被分解":"Worn Gear Won't Be Salvaged","穿戴中的裝備未受影響":"Worn Gear Unaffected","再點一次紅色按鈕，確定分解":"Tap the Red Button Again to Salvage","紅色按鈕":"Red Button","覺醒條件達成":"Awakening Condition Met","覺醒條件":"Awakening Condition","條件達成":"Condition Met","還沒覺醒 — 缺搭配被動":"Not Awakened — Missing Passive","缺搭配被動":"Missing Paired Passive","搭配被動":"Paired Passive","覺醒搭檔：與主動技能":"Awakening Partner: Active Skill","覺醒搭檔":"Awakening Partner","搭檔":"Partner","湊齊後自動覺醒成":"Complete the Pair to Awaken Into","湊齊":"Complete","自動覺醒":"Auto-Awaken","三關全通，你是這座城的傳說":"All Three Stages Cleared — Legend of This City","三關全通":"All Three Stages Cleared","這座城的傳說":"Legend of This City","神經緩時 — 時間幾乎暫停":"Neural Slowtime — Time Nearly Stops","時間幾乎暫停":"Time Nearly Stops","遊戲速度切換":"Game Speed Toggle","遊戲速度":"Game Speed","速度切換":"Speed Toggle","倍":"x","計時與冷卻加速，背景音樂維持原速":"Timer and Cooldowns Speed Up; BGM Stays at Normal Tempo","背景音樂維持原速":"BGM Stays at Normal Tempo","計時":"Timer","加速（計時與冷卻加速、背景音樂維持原速，暫停與升級時不加速）":"Speed-Up (Timer and Cooldowns; BGM Stays at Normal Tempo; Not While Paused or Leveling)","暫停與升級時不加速":"Not While Paused or Leveling","每升一級解鎖新的核心節點":"Each Level Unlocks New Core Nodes","下一個節點":"Next Node","全部核心節點已解鎖":"All Core Nodes Unlocked","新核心節點可能已解鎖":"New Core Node May Be Unlocked","未解鎖 — 街頭聲望升到":"Locked — Raise Street Cred to","聲望升到":"Cred to","街頭等級升到":"Street Level Up to","先站得住，才有資格談夢想":"Stand Your Ground Before Talking Dreams","今日擊殺菁英或 Boss":"Defeat Elites or Bosses Today","今日":"Today","擊敗終點 Boss 通關":"Defeat the Endpoint Boss to Clear","賽博精神病暴走":"Cyberpsychosis Berserk","累積獲得傳說裝備":"Collect Legendary Gear","累積擊敗":"Defeat in Total","開啟神經緩時":"Activated Neural Slowtime","今日開啟神經緩時次數":"Neural Slowtime Uses Today","今日賽博精神病暴走次數":"Berserk Count Today","次數":"Count","次":"Times","今日累計擊殺敵人":"Enemies Defeated Today","今日累計存活時間":"Survival Time Today","累計":"Total","凌晨重置，結算自動累積":"Resets at Dawn, Auto-Counts at Results","凌晨重置":"Resets at Dawn","重置":"Reset","個每日任務可領獎":"Daily Quests Ready to Claim","可領獎":"Ready to Claim","領獎":"Claim","領取":"Claim","到幫派頁領取":"Claim on the Gang Page","每日任務賺取代幣":"Daily Quests Earn Tokens","賺取":"Earn","接近持平 · 看詞條取捨":"Nearly Even — Judge by Stats","接近持平":"Nearly Even","看詞條取捨":"Judge by Stats","點此打開裝備頁，看背包的":"Tap to Open Gear Page and View Backpack","點此打開裝備頁":"Tap to Open Gear Page","點此只看背包的":"Tap to View Backpack Only","點此查看與比較":"Tap to View and Compare","查看與比較":"View and Compare","點選看詳細與比較":"Tap for Details and Comparison","詳細與比較":"Details and Comparison","詳細":"Details","已裝備，總能力同步上升":"Equipped — Total Stats Up","總能力同步上升":"Total Stats Up","未裝備，先不影響總能力":"Not Equipped — No Effect on Total Stats Yet","先不影響總能力":"No Effect on Total Stats Yet","不影響":"No Effect","未裝備，比較評分已更新":"Not Equipped — Comparison Updated","比較評分已更新":"Comparison Updated","已更新":"Updated","與目前穿戴比較":"Compared to Worn","目前穿戴比較":"Worn Comparison","每局起始多帶一項隨機技能":"Start Each Run with a Random Skill","每局起始":"Run Start","多帶一項隨機技能":"Extra Random Skill","隨機技能":"Random Skill","隨機":"Random","菁英出現更頻繁，掉落更好":"Elites Appear More Often with Better Drops","出現更頻繁":"Appear More Often","更頻繁":"More Often","掉落更好":"Better Drops","更好":"Better","你在此幫派的舊進度":"Your Old Progress in This Gang","在此幫派":"In This Gang","舊進度":"Old Progress","全義體化企業殺手已鎖定你":"Full-Cyberware Corp Killer Has Locked Onto You","已鎖定你":"Has Locked Onto You","鎖定你":"Locked Onto You","倒下 — 這條街今晚歸你":"Down — This Street Is Yours Tonight","今晚歸你":"Yours Tonight","這條街今晚歸你":"This Street Is Yours Tonight","冷卻結束，可以加入幫派了":"Cooldown Over — You Can Join a Gang","冷卻結束":"Cooldown Over","可以加入幫派了":"You Can Join a Gang","永久生效，下一局自動套用":"Permanent, Auto-Applies Next Run","下一局自動套用":"Auto-Applies Next Run","自動套用":"Auto-Apply","套用":"Apply","永久生效、所有職業共用":"Permanent, Shared by All Classes","所有職業共用":"Shared by All Classes","共用":"Shared","存檔碼 · 換手機還原":"Save Code · Restore on a New Phone","換手機還原":"Restore on a New Phone","四種流派，普攻型態不同":"Four Styles, Different Basic Attacks","普攻型態不同":"Different Basic Attacks","普攻型態":"Basic Attack Form","普攻型態依流派":"Basic Attack by Style","依流派":"By Style","出戰武器流派":"Deploy Weapon Style","選擇出戰武器流派":"Select Deploy Weapon Style","出戰武器":"Deploy Weapon","每關終點":"Endpoint of Each Stage","把武士刀繞身旋轉":"Katana Orbits Around You","繞身旋轉":"Orbits Around You","定期釋放環形脈衝":"Periodic Ring Pulse","定期":"Periodic","環形脈衝":"Ring Pulse","環形":"Ring","三股青紅電弧":"Triple Cyan-Red Arcs","清彈，青黃雙環擴散全場":"Clears Bullets, Cyan-Yellow Rings Expand","清彈":"Clears Bullets","擴散全場":"Expand Across the Field","全場":"Whole Field","肉身是終端，靈魂是訊號":"Body Is the Terminal, Soul Is the Signal","肉身是終端":"Body Is the Terminal","靈魂是訊號":"Soul Is the Signal","門我看著。你去打你的仗":"I'll Watch the Door. Go Fight Your Fight","頭像（部分由稱號解鎖）":"Avatars (Some Unlocked by Titles)","部分由稱號解鎖":"Some Unlocked by Titles","編輯玩家檔案與稱號":"Edit Profile and Title","玩家檔案":"Player Profile","檔案 · 稱號":"Profile · Title","好感滿格：代幣":"Affinity Max: Tokens","聊了一會，好感":"Chatted a While, Affinity","聊了一會":"Chatted a While","已進背包，到裝備頁裝備":"Added to Backpack — Equip on Gear Page","到裝備頁裝備":"Equip on Gear Page","裝備頁":"Gear Page","扇形線切":"Fan Line Cut","震地重拳":"Ground-Slam Fist","突進雙斬":"Dash Twin Slash","蓄力炮擊":"Charged Cannon Shot","再打一次（刷星與碎片）":"Run Again (Farm Stars and Shards)","再打一次":"Run Again","刷星與碎片":"Farm Stars and Shards","刷星":"Farm Stars","臺北城倖存者遊戲畫面":"Taipei City Survivor Game Screen","遊戲畫面":"Game Screen","定期三向扇形刀氣齊發":"Periodic Three-Way Blade Aura Volley","三向扇形":"Three-Way Fan","傷害，強力擊退並回血":"Damage, Heavy Knockback and Heal","並回血":"and Heal","強力擊退":"Heavy Knockback","肌肉會騙人，傷疤不會":"Muscles Lie, Scars Don't","情報 · 檳榔攤眼線":"Intel · Betel Stand Informant","眼線":"Informant","情報":"Intel","別跟凜說我偷喝她的酒":"Don't Tell Rin I Drank Her Wine","教主 · 黑牆守門人":"Cult Leader · Blackwall Gatekeeper","教主":"Cult Leader","傳教士 · 街頭廣播":"Preacher · Street Broadcast","傳教士":"Preacher","街頭廣播":"Street Broadcast","肉身會倒下，頻率不會":"Bodies Fall, Frequencies Don't","重裝系加成：生命上限":"Heavy Bonus: Max HP","重裝系加成":"Heavy Bonus","近戰系加成：全傷害":"Melee Bonus: All Damage","近戰系加成":"Melee Bonus","駭客系加成：經驗值":"Hacker Bonus: XP","駭客系加成":"Hacker Bonus","系加成":"Bonus","全傷害":"All Damage","幫主 · 人形裝甲車":"Gang Leader · Human Armored Vehicle","幫主":"Gang Leader","人形裝甲車":"Human Armored Vehicle","改裝師 · 義體工匠":"Modder · Cyberware Craftsman","改裝師":"Modder","義體工匠":"Cyberware Craftsman","隊醫 · 兼舉重冠軍":"Medic · Weightlifting Champion","隊醫":"Medic","舉重冠軍":"Weightlifting Champion","守門人 · 夜班警衛":"Gatekeeper · Night Guard","夜班警衛":"Night Guard","會長 · 一刀流":"President · One-Blade Style","會長":"President","一刀流":"One-Blade Style","元老 · 磨刀師":"Elder · Blade Sharpener","元老":"Elder","磨刀師":"Blade Sharpener","副手 · 巷戰教官":"Lieutenant · Alley Combat Instructor","副手":"Lieutenant","巷戰教官":"Alley Combat Instructor","下一局 · 火力全開":"Next Run · Full Firepower","下一局 · 鋼鐵之軀":"Next Run · Body of Steel","下一局 · 神經超頻":"Next Run · Neural Overclock","推薦裝備 · 空欄位":"Recommended Gear · Empty Slot","空欄位":"Empty Slot","欄位目前未裝備，評分":"Slot Empty, Score","可裝，點此查看與比較":"Can Equip — Tap to View and Compare","可裝":"Can Equip","傷害 +8% 已計入":"Damage +8% Included","專屬武器類別":"Signature Weapon Category","武器類別":"Weapon Category","基礎 8% + 裝備":"Base 8% + Gear","基礎":"Base","紙娃娃 · 目前裝備":"Paper Doll · Current Gear","穿戴中排最前，其餘依":"Worn First, Rest By","送禮 · 15 P幣":"Gift · 15 P-Coin","艾登・史密斯 · 第二階段":"Aiden Smith · Phase Two","艾登・史密斯 · 最終階段":"Aiden Smith · Final Phase","第二階段":"Phase Two","最終階段":"Final Phase","艾登・史密斯 MK-II":"Aiden Smith MK-II","艾登・史密斯 · 黑牆型":"Aiden Smith · Blackwall Type","黑牆型":"Blackwall Type","選擇 · 點卡片裝上":"Select · Tap Card to Equip","點卡片裝上":"Tap Card to Equip","卡片":"Card","背包已滿，轉P幣":"Backpack Full — Converted to P-Coin","背包已滿":"Backpack Full","轉P幣":"Converted to P-Coin","職業色光圈是你，紅邊是敵人":"Class-Colour Ring Is You, Red Edge Is Enemy","紅邊是敵人":"Red Edge Is Enemy","黃圈是你":"Yellow Ring Is You","還原完成：街頭":"Restore Complete: Street","還原完成":"Restore Complete","護盾 SHIELD":"Shield SHIELD","結算帶回P幣與碎片":"Results Bring Back P-Coin and Shards","確認覆蓋目前進度":"Confirm Overwrite Current Progress","確認覆蓋並還原":"Confirm Overwrite and Restore","要匯入的存檔碼":"Save Code to Import","匯入：貼上存檔碼":"Import: Paste Save Code","把存檔碼貼在這裡":"Paste Save Code Here","貼在這裡":"Paste Here","開頭的那串文字貼進匯入欄位":"Paste the Text Into the Import Field","匯入欄位":"Import Field","還沒貼上存檔碼 — 把":"No Save Code Pasted Yet — Paste the","沒有待匯入的存檔碼 — 先貼上並驗證":"No Save Code to Import — Paste and Verify First","待匯入":"To Import","先貼上並驗證":"Paste and Verify First","驗證通過 — 確認下方內容無誤":"Verified — Check the Details Below","驗證通過":"Verified","確認下方內容無誤":"Check the Details Below","內容無誤":"Details Correct","再按":"Then Press","覆蓋後無法復原":"Cannot Be Undone After Overwrite","無法復原":"Cannot Be Undone","還沒備份目前進度的話":"If You Haven't Backed Up Yet","先按「取消」，產生目前的存檔碼保存，再回來匯入":"Press Cancel, Generate a Save Code, Then Come Back to Import","已取消匯入，目前進度沒有被覆蓋":"Import Cancelled — Progress Not Overwritten","已取消匯入":"Import Cancelled","尚未產生 — 按上方按鈕產生":"Not Generated Yet — Press the Button Above","按上方按鈕產生":"Press the Button Above","還沒有存檔碼 — 先按":"No Save Code Yet — Press First","自動複製被擋下 — 長按存檔碼文字全選複製":"Auto-Copy Blocked — Long-Press to Select and Copy","自動複製被擋下":"Auto-Copy Blocked","長按存檔碼文字全選複製":"Long-Press to Select All and Copy","你的存檔碼（產生後出現，長按可全選複製）":"Your Save Code (Appears After Generating; Long-Press to Copy)","產生後出現":"Appears After Generating","長按可全選複製":"Long-Press to Select and Copy","已再次複製存檔碼":"Save Code Copied Again","再次複製":"Copy Again","產生存檔碼失敗，請再試一次。目前進度不受影響":"Failed to Generate Save Code — Try Again. Progress Unaffected","校驗失敗：存檔碼可能複製不完整或被改過。請整串重新複製再貼一次。目前進度沒有被覆蓋":"Checksum Failed: Code May Be Incomplete or Altered. Copy the Whole String and Paste Again. Progress Not Overwritten","校驗失敗":"Checksum Failed","可能複製不完整或被改過":"May Be Incomplete or Altered","請整串重新複製再貼一次":"Copy the Whole String and Paste Again","這不是有效的存檔碼（格式錯誤）。請確認整串貼上、沒有少字。目前進度沒有被覆蓋":"Not a Valid Save Code (Bad Format). Paste the Whole String. Progress Not Overwritten","不是有效的存檔碼":"Not a Valid Save Code","有效的":"Valid","格式錯誤":"Bad Format","請確認整串貼上、沒有少字":"Paste the Whole String, Nothing Missing","這串存檔碼的版本不支援（需要 NCS1 開頭）。目前進度沒有被覆蓋":"Unsupported Save Code Version (Needs NCS1 Prefix). Progress Not Overwritten","版本不支援":"Unsupported Version","需要":"Needs","開頭":"Prefix","存檔碼內容損壞或不是本遊戲的進度。目前進度沒有被覆蓋":"Save Code Corrupted or Not From This Game. Progress Not Overwritten","內容損壞":"Content Corrupted","不是本遊戲的進度":"Not From This Game","本遊戲":"This Game","這台裝置的瀏覽器太舊，解不開壓縮存檔碼。換新版瀏覽器再匯入。目前進度沒有被覆蓋":"This Browser Is Too Old to Decode Compressed Save Codes. Use a Newer Browser. Progress Not Overwritten","瀏覽器太舊":"Browser Too Old","解不開壓縮存檔碼":"Cannot Decode Compressed Save Code","壓縮":"Compressed","換新版瀏覽器再匯入":"Use a Newer Browser to Import","字），但自動複製被擋下 — 長按上方文字全選複製保存":"Chars), but Auto-Copy Was Blocked — Long-Press to Copy and Save","長按上方文字全選複製保存":"Long-Press to Select, Copy and Save","字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原":"Chars) — Save It in Notes or Send It to Yourself; Paste It Back on a New Phone to Restore","貼到備忘錄或傳給自己保存":"Save It in Notes or Send It to Yourself","備忘錄":"Notes","傳給自己":"Send to Yourself","換手機貼回來就能還原":"Paste Back on a New Phone to Restore","件裝備 · 設定已套用。可以直接出戰":"Gear · Settings Applied. Ready to Deploy","設定已套用":"Settings Applied","可以直接出戰":"Ready to Deploy","材料不足：需要P幣":"Not Enough Materials: Need P-Coin","需要P幣":"Need P-Coin","軍火箱開啟：獲得":"Arsenal Crate Opened: Got","軍火箱":"Arsenal Crate","開啟：獲得":"Opened: Got","獲得「":"Got “","幫派商店 · 代幣":"Gang Shop · Tokens","神經緩時已再次充滿":"Neural Slowtime Fully Charged Again","已再次充滿":"Fully Charged Again","艾登・史密斯召喚企業保安":"Aiden Smith Summons Corp Security","召喚":"Summon","幫派頁":"Gang Page","畫質自動調整為":"Quality Auto-Adjusted to","自動調整為":"Auto-Adjusted to","優先保順暢":"Smoothness First","依 FPS 調整":"Adjusted by FPS","自動依 FPS 調整，手機建議自動或流暢":"Auto-Adjusts by FPS; Auto or Smooth Recommended on Mobile","手機建議自動或流暢":"Auto or Smooth Recommended on Mobile","手機建議":"Mobile Recommended","自動會依 FPS 調整特效與解析度，怪多技能多時優先保順暢":"Auto-Adjusts FX and Resolution by FPS; Smoothness First When Crowded","調整特效與解析度":"Adjust FX and Resolution","解析度":"Resolution","怪多技能多時":"When Crowded","戰鬥中按":"In Combat Press","或 F 切換":"or F to Toggle","切換":"Toggle","神經接口已連線":"Neural Link Connected","神經接口":"Neural Link","已連線":"Connected","延遲":"Latency","常用功能快捷列":"Quick Actions","快捷列":"Quick Bar","街頭等級與裝備":"Street Level and Gear","角色裝備欄位圖":"Loadout Slots","依欄位篩選背包":"Filter Backpack by Slot","篩選背包":"Filter Backpack","同流派再":"Same Style Extra","同流派":"Same Style","傷害並範圍爆炸":"Damage and Area Explosion","傷害並擊退敵人":"Damage and Knockback","擊殺給核心碎片":"Kills Grant Core Shards","持有 P幣":"P-Coin Held","持有":"Held","五個欄位已裝滿":"All Five Slots Filled","五個欄位":"Five Slots","已裝滿":"Filled","史詩裝備開始掉落":"Epic Gear Starts Dropping","傳說裝備開始掉落":"Legendary Gear Starts Dropping","開始掉落":"Starts Dropping","尚未加入幫派":"No Gang Yet","下一局增益已裝備":"Next-Run Buff Equipped","顯示背包全部裝備":"Show All Backpack Gear","顯示背包":"Show Backpack","全部裝備":"All Gear","街頭混混圍上來了":"Street Punks Closing In","圍上來了":"Closing In","深網教團駭客接入":"Deep Net Hacker Jacked In","接入":"Jacked In","企業保安與無人機":"Corp Security and Drones","神經緩時充滿":"Neural Slowtime Full","暴走反彈！敵彈被":"Berserk Reflect! Enemy Bullets","暴走反彈":"Berserk Reflect","就能讓主動技能":"Lets the Active Skill","未通關 — 目標":"Not Cleared — Goal","充能中 — 擊殺":"Charging — Kills","充能中":"Charging","黑牆之外 —":"Endless Mode —","核心強化：傷害":"Core Upgrade: Damage","已強化到上限":"Upgraded to Max","上限":"Max","已裝備 · 穿戴中":"Equipped · Worn","確定退出？再按一次":"Confirm Leave? Press Again","未解鎖 — 通關":"Locked — Clear","通關「黑牆邊界」":"Clear “Blackwall Border”","通關「":"Clear “","精神病值累積更快":"Psychosis Builds Faster","累積更快":"Builds Faster","精神病值累積加快":"Psychosis Builds Faster","累積加快":"Builds Faster","暴走充能":"Berserk Charge","經驗拾取範圍":"XP Pickup Range","命中回復造成傷害的":"Heals for a Portion of Damage Dealt","造成傷害的":"of Damage Dealt","命中吸血":"On-Hit Lifesteal","擊殺再回復":"Kills Heal Extra","再回復":"Heal Extra","生命，擊殺再回復":"HP, Kills Heal Extra","枚自動追蹤彈，每枚":"Auto-Homing Rounds, Each","自動追蹤彈":"Auto-Homing Rounds","每枚":"Each","刀氣外圈，接觸傷害":"Blade Aura Outer Ring, Contact Damage","接觸傷害":"Contact Damage","外圈":"Outer Ring","起連鎖 +1 跳":"Chain +1 Jump","連鎖 +1 跳":"Chain +1 Jump","跳）":"Jumps)","傷害，被擊殺者會爆炸連鎖":"Damage; Slain Enemies Explode and Chain","被擊殺者會爆炸連鎖":"Slain Enemies Explode and Chain","覺醒：外環 8 把刀半徑":"Awakening: Outer Ring of 8 Blades, Radius","把刀":"Blades","覺醒特效：雙重超新星脈衝":"Awakened FX: Double Supernova Pulse","覺醒特效：三股青紅電弧":"Awakened FX: Triple Cyan-Red Arcs","街頭神經甲板":"Street Neural Deck","護盾 +18、減傷":"Shield +18, Damage Reduction","全職業通用、無加成無懲罰":"All Classes, No Bonus No Penalty","無加成無懲罰":"No Bonus No Penalty","無加成":"No Bonus","專屬，非專屬無加成":"Signature; Non-Signature No Bonus","非專屬":"Non-Signature","專屬 傷害+8%":"Signature Damage +8%","專屬武器類別 +8%":"Signature Weapon Category +8%","推薦，目前職業照常觸發、無懲罰":"Recommended; Triggers Normally, No Penalty","推薦，目前職業無加成也不懲罰":"Recommended; No Bonus, No Penalty","無加成也不懲罰":"No Bonus, No Penalty","推薦：冷卻-20%、傷害+25%":"Recommended: Cooldown -20%, Damage +25%","冷卻-20% 傷害+25%":"Cooldown -20% Damage +25%","推薦加成生效：冷卻-20%、傷害+25%":"Recommended Bonus Active: Cooldown -20%, Damage +25%","自動觸發":"Auto-Triggers","已計入進場能力":"Included in Entry Stats","進場能力":"Entry Stats","進場自動套用":"Auto-Applies on Entry","進場":"Enter","幫派加成來自":"Gang Bonus From","幫派加成":"Gang Bonus","升級幫派可提升":"Upgrade Gang to Improve","升級幫派":"Upgrade Gang","背包裡還沒有":"Backpack Has No","還沒有":"None Yet","每日任務進行中":"Daily Quest in Progress","進行中":"In Progress","回歸直接恢復":"Restored on Return","秒才能加入幫派":"Seconds Before Joining a Gang","才能加入幫派":"Before Joining a Gang","完成：代幣":"Complete: Tokens","原本穿戴中":"Was Worn","夜櫻會刀手參戰":"Night Sakura Blades Join the Fight","夜櫻會刀手":"Night Sakura Blade","鋼獸幫重裝壓境":"Steel Beast Heavies Advance","鋼獸幫重裝":"Steel Beast Heavy","神經接口被鎖定":"Neural Link Locked","被鎖定":"Locked","打倒它，通關":"Defeat It to Clear","反擊力場爆發":"Counter Field Burst","覺醒搭檔：把":"Awakening Partner: Pair","配合（它":"Together (It","配合":"Together","覺醒條件湊齊":"Awakening Conditions Complete","幫派升到":"Gang Level Up to","專屬加成提升":"Signature Bonus Improved","加成提升":"Bonus Improved","每日任務可領獎":"Daily Quest Ready to Claim","件 · 已穿戴":"Gear · Worn","已穿戴":"Worn","核心節點總等級":"Total Core Node Level","總等級":"Total Level","存檔碼已複製":"Save Code Copied","存檔碼已產生":"Save Code Generated","已複製":"Copied","已產生":"Generated","義體手臂技能":"Cyberarm Skill","目前裝備總覽":"Current Loadout","裝備總覽":"Loadout","產生的存檔碼":"Generated Save Code","驗證並匯入":"Verify and Import","選擇出戰武器":"Select Deploy Weapon","街頭等級解鎖":"Street Level Unlock","裝備詳細資料":"Gear Details","詳細資料":"Details","局外永久強化":"Permanent Meta Upgrades","永久強化":"Permanent Upgrades","自動（目前":"Auto (Currently","智能衝鋒槍類":"Smart SMG Class","連鎖電弧跳躍":"Chain Arc Jumps","名敵人，每跳":"Enemies, Per Jump","弱點全在眼裡":"Weakpoints in Plain Sight","神經學習晶片":"Neural Learning Chip","學習晶片":"Learning Chip","螢幕邊緣紅光":"Red Screen-Edge Glow","螢幕邊緣":"Screen Edge","粒子鎌線義臂":"Particle Scythe Arm","街頭裝甲背心":"Street Armor Vest","裝甲背心":"Armor Vest","複合纖維外套":"Composite Fiber Coat","纖維外套":"Fiber Coat","黑市作業系統":"Black Market OS","黑市":"Black Market","超頻核心系統":"Overclock Core System","幽靈協議系統":"Ghost Protocol System","幽靈協議":"Ghost Protocol","幹部專屬軍火":"Officer-Only Arsenal","幹部":"Officer","軍火":"Arsenal","街頭武士核心":"Street Samurai Core","網路行者核心":"Netrunner Core","重裝傭兵核心":"Heavy Merc Core","神經緩時核心":"Neural Slowtime Core","電擊傷害":"Shock Damage","刀氣傷害":"Blade Aura Damage","無盡生存":"Endless Survival","出戰 1 局":"Deploy 1 Run","累積擊殺":"Total Kills","神經緩時大師":"Neural Slowtime Master","以目前職業":"With Current Class","職業倍率":"Class Multiplier","強化到":"Upgrade to","關閉裝備詳細":"Close Gear Details","選擇你的幫派":"Choose Your Gang","秒後可加入":"Seconds Until You Can Join","可加入":"Can Join","貢獻升":"Contribution Level Up","已有增益待用":"Buff Ready to Use","待用":"Ready","冷卻中，還要":"On Cooldown,","冷卻中":"On Cooldown","還要":"Remaining","確定要退出":"Confirm Leaving","一鍵分解完成":"Salvage Complete","一鍵分解":"Salvage All","神經接口警報":"Neural Link Alert","警報":"Alert","包圍圈形成":"Encirclement Forming","包圍圈":"Encirclement","菁英掉落裝備":"Elite Dropped Gear","打向最近敵人":"Fires at Nearest Enemy","選它直接覺醒":"Pick It to Awaken Now","直接覺醒":"Awaken Now","本被動":"This Passive","大招形態解放":"Ultimate Form Unleashed","滿階形態解放":"Max-Rank Form Unleashed","形態解放":"Form Unleashed","大招形態":"Ultimate Form","大招":"Ultimate","黑牆之外存活":"Endless Survival","存檔產生時間":"Save Generated At","產生時間":"Generated At","選關卡出戰":"Select Stage and Deploy","裝備資料庫":"Gear Database","資料庫":"Database","追蹤衝鋒槍":"Homing SMG","電磁衝鋒槍":"Arc SMG","病毒衝鋒槍":"Virus SMG","駭入衝鋒槍":"Hack SMG","泵動散彈槍":"Pump Shotgun","自動散彈槍":"Auto Shotgun","燃燒散彈槍":"Incendiary Shotgun","衝擊散彈槍":"Impact Shotgun","故障發射":"Glitch Launch","霓虹超新星":"Neon Supernova","雙鐮刃義臂":"Twin Scythe Arm","加速神經束":"Speed Nerve Bundle","神經束":"Nerve Bundle","過載神經網":"Overload Neural Net","神經網":"Neural Net","反射增幅器":"Reflex Amplifier","增幅器":"Amplifier","狂化晶片組":"Frenzy Chipset","晶片組":"Chipset","奈米護甲衣":"Nano Armor Suit","護甲衣":"Armor Suit","回來了就好":"Good to Have You Back","與瘋狂共舞":"Dance with Madness","幫派軍火箱":"Gang Arsenal Crate","初入臺北城":"New to Taipei City","臺北城傭兵":"Taipei City Merc","傳說收藏家":"Legend Collector","收藏家":"Collector","解鎖稱號":"Title Unlocked","總能力不變":"Total Stats Unchanged","不變":"Unchanged","目前穿戴中":"Currently Worn","今日已送禮":"Gifted Today","已送禮":"Gifted","件未穿戴的":"Unworn Gear","未穿戴":"Unworn","全幫派混戰":"All-Gang Melee","混戰":"Melee","點右下按鈕":"Tap the Bottom-Right Button","右下按鈕":"Bottom-Right Button","企業無人機":"Corp Drone","手炮蓄力":"Hand Cannon Charging","搭檔已就緒":"Partner Ready","已就緒":"Ready","臺北城傳說":"Taipei City Legend","艾登・史密斯剋星":"Aiden Smith Bane","剋星":"Bane","街頭狠角色":"Street Tough","狠角色":"Tough","未加入幫派":"No Gang","出戰目標":"Deploy Target","角色狀態":"Character Status","戰鬥資訊":"Combat Info","目前技能":"Current Skills","方向箭頭":"Direction Arrow","遊戲流程":"Game Flow","選關卡出戰 › 選職業 › 裝備養成 › 核心強化 › 幫派 › 結算帶回P幣與碎片":"Select Stage › Class › Gear › Core › Gang › Results Bring Back P-Coin and Shards","選關卡":"Select Stage","深網故障彈命中 — 精神病值上升":"Deep Net Glitch Round Hit — Psychosis Rising","精神病值上升":"Psychosis Rising","磁吸核心 — 全場經驗晶片飛來":"Magnet Core — All XP Chips Fly In","全場經驗晶片飛來":"All XP Chips Fly In","飛來":"Fly In","經驗晶片":"XP Chips","晶片飛向你時拖出青色光軌":"Chips Trail Cyan Light Toward You","飛向你時":"Toward You","移動拖出青色速度線與粒子":"Movement Trails Cyan Speed Lines and Particles","拖出":"Trails","胸口透出紅色心跳脈衝環":"Red Heartbeat Ring From the Chest","胸口":"Chest","透出":"Emits","心跳":"Heartbeat","全身迸出黃色電火花粒子":"Yellow Electric Sparks Burst Out","全身":"Whole Body","迸出":"Burst Out","電火花":"Electric Sparks","護盾變雙層旋轉力場環":"Shield Becomes Double Rotating Field Rings","雙層旋轉力場環":"Double Rotating Field Rings","旋轉":"Rotating","脈衝變雙環，擊退更強":"Pulse Becomes Double Ring, Stronger Knockback","擊退更強":"Stronger Knockback","命中迸出紅色血霧粒子":"Hits Burst Red Blood-Mist Particles","血霧":"Blood Mist","刀身拖出黃色光軌，定期揮出扇形刀氣":"Blade Trails Yellow Light, Periodic Fan Blade Aura","刀身":"Blade","揮出":"Swings Out","電弧變雙股青色光軌，每跳迸出火花":"Arc Becomes Twin Cyan Trails, Sparks per Jump","改為二連 X 斬，刀光帶殘影拖尾":"Becomes Double X Slash with Afterimage Trail","改為":"Becomes","追蹤彈帶光軌，命中小範圍爆炸":"Homing Rounds with Trails, Small Explosion on Hit","青黃雙環反擊力場，被打爆釋放衝擊波":"Cyan-Yellow Counter Field, Shockwave When Broken","被打爆釋放":"When Broken, Releases","釋放":"Releases","紅黃雙重心跳脈衝，不死引擎全開":"Red-Yellow Double Heartbeat Pulse, Undying Engine Full Blast","紅黃電弧光環纏身，擊殺連鎖爆炸":"Red-Yellow Arc Aura, Kills Chain-Explode","擊殺連鎖爆炸":"Kills Chain-Explode","血月光環，擊殺迸出綠色回復粒子":"Blood Moon Aura, Kills Burst Green Heal Particles","擊殺迸出":"Kills Burst","全知晶片青金光環，晶片自動吸附":"Omniscience Chip Cyan-Gold Aura, Chips Auto-Attract","處刑標記，暴擊紅白爆閃":"Execution Mark, Crit Red-White Burst","暴擊紅白爆閃":"Crit Red-White Burst","暴擊數字更大、紅色閃光":"Bigger Crit Numbers, Red Flash","三連處刑斬，終斬紅黃大弧光":"Triple Execution Slash, Final Red-Yellow Great Arc","外環 8 刀大半徑":"Outer Ring 8 Blades, Large Radius","大半徑":"Large Radius","7 枚蜂群導彈螺旋齊射，大範圍連環爆炸":"7 Swarm Missiles Spiral Volley, Wide Chain Explosions","一次齊射 7 枚蜂群導彈，每枚":"One Volley of 7 Swarm Missiles, Each","連續三次雙臂 X 型交叉斬，第三次大弧光，每斬":"Three Crossed-Arms X Slashes, Third a Great Arc, Per Slash","雙重超新星脈衝半徑":"Double Supernova Pulse Radius","連鎖跳躍 9 名敵人，每跳":"Chain Jumps to 9 Enemies, Per Jump","名敵人":"Enemies","黑牆故障爆發，連鎖 9 人":"Blackwall Glitch Burst, Chains 9 Targets","故障爆發":"Glitch Burst","人":"Targets","內環 6 刀反轉，刀氣外圈與粒子拖尾，三向刀氣齊發":"Inner Ring 6 Blades Reverse, Aura Outer Ring and Particle Trails, Three-Way Volley","反轉":"Reverse","刀氣外圈":"Aura Outer Ring","粒子拖尾":"Particle Trails","滿階：移速 +45%，拾取範圍 +65%，神經緩時所需擊殺 -8，緩時衝刺留下傷害殘影":"Max: Move Speed +45%, Pickup +65%, Slowtime Kills -8, Slowtime Dash Leaves Damage Afterimage","滿階：所有傷害 +88%，射速 +44%，暴擊率 +18%。擊殺會引發連鎖爆炸":"Max: All Damage +88%, Fire Rate +44%, Crit +18%. Kills Trigger Chain Explosions","所有傷害":"All Damage","擊殺會引發連鎖爆炸":"Kills Trigger Chain Explosions","引發":"Trigger","滿階：生命上限 +150，每秒回復 3 點，擊殺回血機率大幅提升":"Max: Max HP +150, Regen 3/s, Kill Heal Chance Greatly Up","每秒回復":"Regen per Second","每秒":"Per Second","點，擊殺回血機率大幅提升":"Kill Heal Chance Greatly Up","擊殺回血機率":"Kill Heal Chance","機率":"Chance","大幅提升":"Greatly Up","滿階：經驗值 +80%，拾取範圍 +45%，升級像喝水":"Max: XP +80%, Pickup +45%, Level-Ups Like Water","升級像喝水":"Level-Ups Like Water","滿階：110 點護盾快速再生，護盾被打爆時釋放反擊衝擊波":"Max: 110 Shield Fast Regen, Counter Shockwave When Broken","護盾被打爆時":"When Shield Breaks","滿階：暴擊率 +24%，暴擊傷害倍率":"Max: Crit +24%, Crit Damage Multiplier","滿階特效：神經緩時所需擊殺 -8，衝刺留下青白傷害殘影鏈":"Max FX: Slowtime Kills -8, Dash Leaves Cyan-White Afterimage Chain","特效維持進階形態，數值再強化；下一級覺醒":"FX Stays Enhanced, Stats Up; Awakens Next Level","維持進階形態":"Stays Enhanced Form","進階形態":"Enhanced Form","強化形態：數值提升到 5 級，但還沒覺醒。覺醒需要搭配被動":"Enhanced: Stats to Level 5, Not Yet Awakened. Awakening Needs Passive","數值提升到":"Stats to","級，但還沒覺醒":"Level, Not Yet Awakened","幫派總覽":"Gang Overview","總覽":"Overview","音樂音量":"Music Volume","音效音量":"SFX Volume","畫質模式":"Quality Mode","範圍砸地":"Area Slam","左上色標":"Top-Left Color Tag","色標":"Color Tag","背包排序":"Backpack Sort","背包格子":"Backpack Slots","幫派貢獻":"Gang Contribution","幫派代幣":"Gang Tokens","義體升級":"Cyberware Upgrade","繼續戰鬥":"Continue Fighting","重新開始":"Restart","你倒下了":"You Fell","本局評級":"Run Rating","評級":"Rating","街頭新血":"Street Newblood","新血":"Newblood","存活時間":"Survival Time","再來一局":"One More Run","主機介面":"Host Interface","幫派頻道":"Gang Channel","頻道":"Channel","義體安裝":"Cyberware Install","戰鬥凍結":"Combat Frozen","訊號中斷":"Signal Lost","武士刀類":"Katana Class","散彈槍類":"Shotgun Class","子彈追蹤":"Bullet Homing","麻痺連鎖":"Paralyze Chain","中毒擴散":"Poison Spread","標記引爆":"Mark Detonation","近距爆發":"Close-Range Burst","近距":"Close Range","連發壓制":"Rapid Suppression","火焰燃燒":"Flame Burn","擊退震地":"Knockback Quake","電磁衝鋒":"Arc SMG","自動散彈":"Auto Shotgun","黑牆介面":"Blackwall Interface","千刃龍捲":"Thousand-Blade Tornado","千刃":"Thousand Blades","黑牆崩落":"Blackwall Collapse","崩落":"Collapse","處刑弧光":"Execution Arc","定期發射":"Periodic Fire","清屏脈衝":"Screen-Clear Pulse","擴張協議":"Expansion Protocol","全域覆蓋":"Full Coverage","全技能範圍":"All Skill Range","範圍半徑":"Range Radius","跳躍範圍":"Jump Range","斬擊範圍":"Slash Range","爆炸範圍":"Blast Range","脈衝範圍":"Pulse Range","隨等級擴大":"grows with level","全部擴大":"All Expanded","整條街都在你的射程內":"the whole street is in range","覆蓋環擴大，技能邊緣拖出青色光軌":"coverage ring widens, cyan trails on skill edges","全域覆蓋環罩住整條街，青黃雙環標出最大射程":"coverage ring spans the street, cyan-yellow rings mark max range","清屏":"Screen Clear","血月引擎":"Blood Moon Engine","獵殺協議":"Hunt Protocol","處刑協議":"Execution Protocol","協議":"Protocol","疾風殘影":"Gale Afterimage","義體心臟":"Cyber Heart","奇點超頻":"Singularity Overclock","奇點":"Singularity","手炮義臂":"Hand Cannon Arm","首席駭客":"Chief Hacker","首席":"Chief","神經醫師":"Neural Doctor","醫師":"Doctor","清街行動":"Street-Clearing Op","站穩腳步":"Find Your Footing","時間竊賊":"Time Thief","獵殺菁英":"Elite Hunter","幣補給包":"Coin Supply Pack","核心屬性":"Core Stats","攻擊核心":"Attack Core","火力核心":"Firepower Core","生命核心":"Life Core","速度核心":"Speed Core","暴擊核心":"Crit Core","精神核心":"Psych Core","職業核心":"Class Core","神經核心":"Neural Core","暴走核心":"Berserk Core","目前裝備":"Current Gear","升級費用":"Upgrade Cost","費用":"Cost","街頭新星":"Street Rising Star","新星":"Rising Star","菁英獵手":"Elite Hunter","獵手":"Hunter","黑牆行者":"Blackwall Walker","行者":"Walker","夜櫻刀手":"Night Sakura Blade","深網駭客":"Deep Net Hacker","鋼獸重裝":"Steel Beast Heavy","暴走紅眼":"Berserk Red Eyes","紅眼":"Red Eyes","幫派剋星":"Gang Bane","下一階":"Next Rank","裝備加成":"Gear Bonus","卸下稱號":"Unequip Title","裝備稱號":"Equip Title","玩家名稱":"Player Name","儲存名稱":"Save Name","儲存":"Save","推薦換裝":"Recommended Swap","換裝":"Swap","保留目前":"Keep Current","換上":"Swap In","裝備評分":"Gear Score","能力相同":"Same Stats","相同":"Same","武器裝備":"Weapon Gear","裝備上身":"Gear Equipped","幣不足":"Not Enough Coin","不足":"Not Enough","背包（共":"Backpack (Total","共":"Total","貢獻進度":"Contribution Progress","累計貢獻":"Total Contribution","退出幫派":"Leave Gang","領取獎勵":"Claim Reward","生死之交":"Life-and-Death Bond","點頭之交":"Acquaintance","今日已聊":"Chatted Today","已聊":"Chatted","代幣不足":"Not Enough Tokens","其他幫派":"Other Gangs","已加入":"Joined","已退出":"Left","目前代幣":"Current Tokens","代幣剩餘":"Tokens Left","剩餘":"Left","已裝備「":"Equipped “","已卸下「":"Unequipped “","欄位變空":"Slot Emptied","變空":"Emptied","幫派混戰":"Gang Melee","艾登訊號":"Aiden Signal","全城追殺":"Citywide Hunt","追殺":"Hunt","按空白鍵":"Press Space","空白鍵":"Space","暴走變身":"Berserk Transform","菁英出現":"Elite Appears","掉落裝備":"Gear Drop","靠近拾取":"Walk Over to Pick Up","靠近":"Approach","時間回彈":"Time Rebound","散射蓄勢":"Scatter Wind-Up","刀光斬回":"Blade Slash Back","駭入轉向":"Hack Redirect","轉向":"Redirect","裝甲彈開":"Armor Deflect","彈開":"Deflect","拾取裝備":"Pick Up Gear","欄位空著":"Slot Empty","空著":"Empty","即將暴走":"Berserk Imminent","即將":"Imminent","每跳傷害":"Damage per Jump","斬擊傷害":"Slash Damage","每枚傷害":"Damage per Missile","脈衝傷害":"Pulse Damage","擊殺回復":"Kill Heal","暴擊倍率":"Crit Multiplier","立刻覺醒":"Awaken Now","覺醒形態":"Awakened Form","滿階形態":"Max-Rank Form","挑戰失敗":"Challenge Failed","完美通關":"Perfect Clear","漂亮通關":"Clean Clear","險勝通關":"Narrow Clear","險勝":"Narrow Win","漂亮":"Clean","完美":"Perfect","下一關「":"Next Stage “","已解鎖「":"Unlocked “","義體維修":"Cyberware Repair","維修":"Repair","幣交易所":"Coin Exchange","交易所":"Exchange","義體中心":"Cyberware Center","神經連結":"Neural Link","企業安保":"Corp Security","未來義體":"Future Cyberware","緩時體驗":"Slowtime Trial","訊號遺失":"Signal Lost","遺失":"Lost","體驗":"Trial","安保":"Security","連結":"Link","中心":"Center","下一階「街頭新星」：街頭":"Next Rank “Street Rising Star”: Street","收集頂級裝備，成為傳奇傭兵":"Collect Top Gear, Become a Legendary Merc","頂級裝備":"Top Gear","頂級":"Top","傳說裝備 0 件":"Legendary Gear 0","件":"Gear","裝備總評分":"Total Gear Score","再":"More","出戰 · 三重街區":"Deploy · Sanchong District","目標 05:00":"Goal 05:00","騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到":"Rainy-night district of arcades, tin eaves and betel stands; gangs push in turns. Survive to","玻璃帷幕高樓與全息廣告下，企業保安主場，敵人更硬更痛。撐到":"Glass towers and holo ads, corp security turf, tougher and deadlier. Survive to","擊敗 MK-II 通關，掉落明顯更好":"Defeat MK-II to Clear, Much Better Drops","未解鎖 — 通關「三重街區」後開啟":"Locked — Clear “Sanchong District” to Unlock","後開啟":"to Unlock","開啟":"Unlock","紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到":"Between red firewall curtains and data ruins, signal is all noise. Survive to","擊敗黑牆型通關——最高掉落與碎片":"Defeat Blackwall Type to Clear — Best Drops and Shards","臺北城通用街景，沒有終點。":"Taipei City streets, no endpoint.","沒有終點":"No Endpoint","艾登・史密斯登場，之後每 3 分鐘再來一隻，難度陡升——拚存活與刷碎片":"Aiden Smith arrives, then one every 3 minutes, difficulty spikes — survive and farm shards","最佳存活 00:00":"Best Survival 00:00","像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——一直移動，普攻自動朝最近的敵人出手，把整條街清掉。":"Pixel rainy night, tin eaves, betel stands, wet asphalt. Pick an identity and enter — keep moving, basic attacks auto-target the nearest enemy, clear the whole street.","選一個身分進場":"Pick an Identity and Enter","身分":"Identity","一直移動":"Keep Moving","普攻自動朝最近的敵人出手":"Basic Attacks Auto-Target the Nearest Enemy","朝最近的敵人出手":"Target the Nearest Enemy","出手":"Strike","把整條街清掉":"Clear the Whole Street","你是全場唯一腳下職業色光圈＋方向光錐箭頭＋頭頂職業色三角標記，敵人腳下都是紅色標記環，特效也不會蓋住你。":"You're the only one with a class-colour ground ring, direction light-cone arrow and class-colour overhead triangle; enemies have red rings, and FX won't bury you.","你是全場唯一":"You're the Only One","唯一":"Only","臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；5 分鐘後敵人血量、傷害與密度陡升，別戀戰。":"Taipei City gangs push in turns: Night Sakura dashes, Deep Net snipes, Steel Beast slams, corp security triple-bursts. Stages have endpoints: survive to the goal time and defeat the endpoint Boss to unlock the next stage (Endless stays). After 5 minutes enemy HP, damage and density spike — don't linger.","關卡有終點":"Stages Have Endpoints","撐到目標時間":"Survive to the Goal Time","目標時間":"Goal Time","就通關解鎖下一關":"to Clear and Unlock the Next Stage","黑牆之外保留":"Endless Stays","保留":"Stays","分鐘後敵人血量、傷害與密度陡升，別戀戰":"Minutes In, Enemy HP, Damage and Density Spike — Don't Linger","血量":"HP","密度":"Density","別戀戰":"Don't Linger","戀戰":"Linger","菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。":"Elites and Bosses are much stronger: elites have charge/slam/scatter skills; Aiden Smith has missile red circles, charge telegraphs, fan barrages, and Neural Slowtime dash slashes — watch telegraphs and reposition.","明顯變強":"Much Stronger","飛彈齊射紅圈":"Missile Red Circles","衝鋒預警":"Charge Telegraphs","扇形彈幕":"Fan Barrages","還會開神經緩時突進連斬":"And Neural Slowtime Dash Slashes","突進連斬":"Dash Slashes","全部看預警走位閃":"Watch Telegraphs and Reposition","看預警":"Watch Telegraphs","走位閃":"Reposition","義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。":"Stronger cyberware, hotter brain: psychosis builds slowly, full meter transforms into Berserk (Berserk-charge gear and core speed it up).","義體越強，腦子越燙":"Stronger Cyberware, Hotter Brain","腦子越燙":"Hotter Brain","慢慢累積":"Builds Slowly","滿格變身暴走":"Full Meter Transforms into Berserk","暴走充能裝備與核心可加快累積":"Berserk-Charge Gear and Core Speed It Up","可加快累積":"Speed It Up","加快":"Speed Up","神經緩時是小招：靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿後開啟約 2 秒緩時——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。":"Neural Slowtime is the minor skill: charges on kills (42 to full, elites +8, Boss instant full), about 2s of slowtime — enemies and bullets drop to ~15% speed, nearly frozen, while you move at full speed.","神經緩時是小招":"Neural Slowtime Is the Minor Skill","是小招":"Is the Minor Skill","小招":"Minor Skill","靠擊殺充能":"Charges on Kills","名充滿":"Kills to Full","直接充滿":"Instant Full","充滿後開啟約":"When Full, About","秒緩時":"s of Slowtime","敵人與敵彈降至約":"Enemies and Bullets Drop to About","速度、幾乎凝固":"Speed, Nearly Frozen","幾乎凝固":"Nearly Frozen","凝固":"Frozen","你維持高速穿梭":"You Move at Full Speed","維持高速":"Full Speed","穿梭":"Move","每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點":"P-Coin and Core Shards brought back each run upgrade meta Core Upgrades — each Street Cred level unlocks new core nodes","每局帶回的":"Brought Back Each Run","用來升級局外":"Upgrade Meta","街頭聲望每升一級":"Each Street Cred Level","解鎖新的核心節點":"Unlocks New Core Nodes","新的":"New","桌面：":"Desktop: ","或方向鍵移動；":"or Arrow Keys to Move; ","方向鍵移動":"Arrow Keys to Move","方向鍵":"Arrow Keys","移動":"Move","神經緩時是小招，靠擊殺充能（42 名充滿，菁英 +8、Boss 直接充滿），充滿按":"Neural Slowtime is the minor skill, charges on kills (42 to full, elites +8, Boss instant), press","開啟約 2 秒緩時：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影":"for about 2s slowtime: enemies and bullets at ~15% speed, motion and particles nearly frozen, you stay fast leaving cyan-yellow afterimages","動作與粒子幾乎凝固":"Motion and Particles Nearly Frozen","動作":"Motion","並留下青黃殘影":"Leaving Cyan-Yellow Afterimages","留下":"Leaving","青黃殘影":"Cyan-Yellow Afterimages","手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時":"Mobile: hold and drag to move; the bottom-right neon ring shows charge, glows when full — tap to activate slowtime","手機：":"Mobile: ","按住畫面拖曳移動":"Hold and Drag to Move","按住畫面":"Hold Screen","拖曳":"Drag","右下霓虹圓環按鈕顯示充能進度":"Bottom-Right Neon Ring Shows Charge","圓環按鈕":"Ring Button","充能進度":"Charge Progress","充滿發光脈動，點按開啟緩時":"Glows When Full — Tap to Activate Slowtime","發光脈動":"Glows and Pulses","點按開啟緩時":"Tap to Activate Slowtime","點按":"Tap","開啟緩時":"Activate Slowtime","賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長），結束歸零並虛弱 3 秒":"Cyberpsychosis builds from kills, damage taken, Neural Slowtime and installed cyberware (base rate is slow; Berserk-charge gear, gang and Charge Core speed it up). At 75/100 it flashes Berserk-ready; full meter transforms (base 8s, Frenzy Core extends), then resets with 3s weakness","靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積":"Builds From Kills, Damage Taken, Neural Slowtime and Cyberware","裝義體":"Installed Cyberware","基礎累積偏慢":"Base Rate Is Slow","累積偏慢":"Slow Rate","偏慢":"Slow","暴走充能裝備、幫派與「充能核心」加成會明顯加快":"Berserk-Charge Gear, Guild and Charge Core Speed It Up","加成會明顯加快":"Bonuses Speed It Up","明顯加快":"Speed Up Notably","起閃爍提示暴走即將就緒":"Flashes Berserk-Ready","閃爍提示":"Flashes","提示":"Hint","基礎 8 秒，狂化核心可延長":"Base 8s, Frenzy Core Extends","可延長":"Extends","延長":"Extend","結束歸零並虛弱":"Then Resets with Weakness","結束":"End","並虛弱":"with Weakness","撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；":"Pick up XP chips to level up (black chips with gold trim; bigger means more XP, nearby chips merge), choose 1 of 3 cyberware. Item drops are rare — Repair Spray heals, Magnet Core pulls all chips, EMP clears the field; elites and Bosses drop gear and P-Coin, few but high quality. Active skills (red) at Lv.5 need their designated passive (cyan) at Lv.3 to awaken into ultimate form; level-up cards show awakening progress and missing passives;","撿經驗晶片升級":"Pick Up XP Chips to Level Up","黑底金邊晶片":"Black Chips with Gold Trim","黑底金邊":"Black with Gold Trim","金邊":"Gold Trim","越大顆經驗越多":"Bigger Means More XP","附近的晶片會合併":"Nearby Chips Merge","附近":"Nearby","合併":"Merge","三選一裝上新義體":"Choose 1 of 3 Cyberware","三選一":"Choose 1 of 3","新義體":"New Cyberware","道具掉落偏稀有":"Item Drops Are Rare","偏稀有":"Rare","修復噴霧回血":"Repair Spray Heals","磁吸核心吸全場晶片":"Magnet Core Pulls All Chips","吸全場晶片":"Pulls All Chips","清場彈清場":"EMP Clears the Field","掉裝備與":"Drop Gear and","量少但品質好":"Few but High Quality","品質好":"High Quality","品質":"Quality","量少":"Few","才覺醒成大招形態":"to Awaken into Ultimate Form","覺醒成大招形態":"Awaken into Ultimate Form","升級卡會顯示覺醒進度與缺的被動":"Level-Up Cards Show Awakening Progress and Missing Passives","覺醒進度":"Awakening Progress","暫停，":"Pause, ","或戰鬥中":"or in Combat","按鈕切換":"Button Toggles","音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速":"Music and SFX toggle separately: dark synthwave / lo-fi jazz score — jazz ninth-chord EP, heavy bassline, retro drum machine and vinyl crackle; relaxed on the menu, driving in combat, faster in Berserk and Boss fights","音樂與音效可分開開關":"Music and SFX Toggle Separately","可分開開關":"Toggle Separately","分開":"Separately","暗色":"Dark","爵士配樂":"Jazz Score","配樂":"Score","爵士九和弦":"Jazz Ninth Chords","九和弦":"Ninth Chords","沉重貝斯線":"Heavy Bassline","貝斯線":"Bassline","復古鼓機":"Retro Drum Machine","鼓機":"Drum Machine","黑膠雜訊":"Vinyl Crackle","黑膠":"Vinyl","主畫面放鬆":"Relaxed on the Menu","主畫面":"Menu","放鬆":"Relaxed","戰鬥加層驅動":"Driving in Combat","加層驅動":"Layered Drive","驅動":"Drive","暴走與 Boss 再加速":"Faster in Berserk and Boss Fights","再加速":"Faster","你 — 腳下職業色光圈＋方向光錐箭頭＋頭頂職業色三角與頭上血條（預設開，設定／暫停可關），永遠找得到自己；敵人腳下是紅色標記環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源":"You — class-colour ground ring, direction light-cone arrow and class-colour overhead triangle; always find yourself. Enemies have red rings. When hit, the screen flashes red and shakes, and red chevrons point at the attacker","永遠找得到自己":"Always Find Yourself","找得到自己":"Find Yourself","敵人腳下是紅色標記環":"Enemies Have Red Rings","腳下是":"Underfoot","街頭混混 — 螢光綠莫西干、機械臂雙鐮刃，成群包圍撲上來":"Street Punks — neon-green mohawks, purple pants, nail bats; they swarm and surround you","成群包圍撲上來":"Swarm and Surround You","撲上來":"Lunge In","夜櫻會刀手 — 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線":"Night Sakura Blades — pink-white hair, magenta kimono, neon pink blades; wind-up dash slash, don't stand in line","粉白長髮":"Pink-White Hair","長髮":"Long Hair","洋紅和服":"Magenta Kimono","和服":"Kimono","霓虹粉刀":"Neon Pink Blade","粉刀":"Pink Blade","蓄勢後突進斬擊":"Wind-Up Dash Slash","別站直線":"Don't Stand in Line","站直線":"Stand in Line","直線":"Line","深網教團駭客 — 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高精神病值":"Deep Net Hackers — pointed-hood robes, cyan arcs; ranged glitch rounds raise psychosis on hit","尖兜帽長袍":"Pointed-Hood Robes","兜帽":"Hood","長袍":"Robes","青色電弧":"Cyan Arcs","遠程故障彈":"Ranged Glitch Rounds","遠程":"Ranged","被打中會推高精神病值":"Raise Psychosis on Hit","被打中":"On Hit","推高精神病值":"Raise Psychosis","鋼獸幫重裝 — 灰黑巨型重裝甲、黃色電路紋與機械臂，近身會重擊地面":"Steel Beast Heavies — orange giant armor, horned red mask; ground slam up close","橘色巨型重裝":"Orange Giant Armor","橘色":"Orange","巨型":"Giant","牛角紅面甲":"Horned Red Mask","牛角":"Horns","面甲":"Mask","近身會重擊地面":"Ground Slam Up Close","重擊":"Heavy Strike","企業保安＋無人機 — 重裝甲企業保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位":"Corp Security + Drones — white-yellow uniforms, yellow-black drones; triple bursts and air suppression force you to move","白黃制服白帽":"White-Yellow Uniforms and Caps","制服":"Uniform","白帽":"White Cap","黃黑無人機":"Yellow-Black Drones","三連發與空中壓制":"Triple Bursts and Air Suppression","專門逼你走位":"Force You to Move","逼你走位":"Force You to Move","菁英 — 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），地面與直線紅色預警可閃；掉裝備":"Elites — gold ring overhead, tanky and hard-hitting, gang skills (charge / area slam / scatter); dodge red ground and line telegraphs; drop gear","衝鋒／範圍砸地／散射彈":"Charge / Area Slam / Scatter","散射彈":"Scatter Rounds","地面與直線":"Ground and Line","紅色預警":"Red Telegraphs","可閃":"Dodgeable","掉裝備":"Drop Gear","艾登・史密斯 — 每關終點 Boss（4:20／6:00／7:00，後兩關是強化型）：招牌飛彈齊射（多個地面紅圈預警後爆炸，走位閃）、直線衝鋒預警、扇形彈幕、重擊、召喚保安；它也會開啟神經緩時高速連斬——用你的神經緩時或走位應對。三階段越打越瘋，打倒它通關":"Aiden Smith — endpoint Boss of each stage (5:00/6:00/7:00, later stages enhanced): signature missile volleys (red ground circles explode after telegraphs — reposition), line charge telegraphs, fan barrages, heavy strikes, summons security; it also uses Neural Slowtime dash slashes — answer with your own slowtime or positioning. Three phases, madder as it goes; defeat it to clear","後兩關是強化型":"Later Stages Enhanced","強化型":"Enhanced Type","招牌飛彈齊射":"Signature Missile Volleys","招牌":"Signature","多個地面紅圈預警後爆炸，走位閃":"Red Ground Circles Explode After Telegraphs — Reposition","多個":"Multiple","預警後爆炸":"Explode After Telegraphs","直線衝鋒預警":"Line Charge Telegraphs","召喚保安":"Summons Security","保安":"Security","它也會開啟神經緩時高速連斬":"It Also Uses Neural Slowtime Dash Slashes","高速連斬":"Dash Slashes","用你的神經緩時或走位應對":"Answer with Your Own Slowtime or Positioning","應對":"Answer","走位應對":"Positioning","三階段越打越瘋":"Three Phases, Madder as It Goes","越打越瘋":"Madder the Longer He Fights","禁止穿越":"No Crossing","數據回收":"Data Recovery","未知時間":"Unknown Time","背包裝備":"Backpack Gear","關卡解鎖":"Stage Unlocked","產生中":"Generating","驗證中":"Verifying","已選擇":"Selected","倖存者":"Survivor","綠更強":"Green Stronger","紅更弱":"Red Weaker","更強":"Stronger","更弱":"Weaker","升級花":"Upgrade Costs","花":"Costs","換職業":"Switch Class","碳纖維":"Carbon Fiber","鉻合金":"Chrome Alloy","衝鋒槍":"SMG","手槍":"Pistol","步槍":"Rifle","機槍":"Machine Gun","重槍":"Heavy Gun","霰彈":"Buckshot","散彈":"Scatter","居合":"Iaido","泵動":"Pump","鎌線":"Scythe","入侵":"Intrusion","已通關":"Cleared","無終點":"Endless","下一級":"Next Level","已滿級":"Max Level","暴走者":"Berserker","幣富豪":"Coin Tycoon","富豪":"Tycoon","後可用":"Available Later","裝備中":"Equipping","背包有":"Backpack Has","只看":"Show Only","送你":"Gives You","送禮給":"Gift to","背包依":"Backpack By","件換得":"Gear Exchanged For","接近中":"Approaching","連殺！":"Kill Streak!","蓄力中":"Charging","緩時中":"Slowtime Active","待覺醒":"Awaiting Awakening","還缺":"Still Missing","時覺醒":"Awakens Then","變強了":"Got Stronger","你撐到":"You Survived To","已出戰":"Deployed","機車行":"Scooter Shop","邊框":"Border","白底":"White Base","阿健":"A-Jian","雪乃":"Yukino","老刀":"Old Blade","機母":"Machine Mother","零號":"Zero","米拉":"Mira","回聲":"Echo","鐵牛":"Iron Ox","阿達":"A-Da","小美":"Xiaomei","石頭":"Stone","凜":"Rin","擊敗":"Defeat","每級":"Per Level","全部":"All","件換":"Gear For","信賴":"Trusted","熟識":"Familiar","陌生":"Stranger","刀數":"Blade Count","跳躍":"Jump","檳榔":"Betel","拉麵":"Ramen","修車":"Auto Repair","旅社":"Inn","五金":"Hardware","淨水":"Water","噴霧":"Spray","開打":"Fight","玩家":"Player","手臂":"Arms","神經":"Neural","系統":"System","義臂":"Cyberarm","午夜":"Midnight","故障":"Glitch","幽靈":"Ghost","北城":"Taipei City","清空":"Clear","桌面":"Desktop","已領取":"Claimed","任務「":"Quest “","增益「":"Buff “","分解「":"Salvage “","技能「":"Skill “","武器「":"Weapon “","稱號「":"Title “","出戰「":"Deploy “","解鎖「":"Unlock “","缺「":"Missing “","只看「":"Show Only “","目前「":"Current “","同流派「":"Same Style “","義體手臂「":"Cyberarms “","覺醒搭檔「":"Awakening Partner “","搭配被動「":"Paired Passive “","已加入「":"Joined “","已退出「":"Left “","送你「":"Gives You “","進入遊戲":"Enter Game","角色":"Character","設定/語言":"Settings / Language","返回主選單":"Back to Main Menu","主選單":"Main Menu","半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。":"Half-shaved black hair, yellow-black high-collar jacket, cyber lines on his face, neon katana never leaves his hand. Iaido bursts, twin-blade combos, odachi sweeps, arc blade lightning — point-blank cutting, madder the longer he fights.","半剃黑髮":"Half-Shaved Black Hair","黃黑高領夾克":"Yellow-Black High-Collar Jacket","高領夾克":"High-Collar Jacket","臉側義體線路":"Cyber Lines on Face","霓虹武士刀不離手":"Neon Katana Never Leaves His Hand","不離手":"Never Leaves His Hand","居合爆發":"Iaido Bursts","雙刀連斬":"Twin-Blade Combos","大太刀橫掃":"Odachi Sweeps","電磁刀帶電弧":"Arc Blade Lightning","帶電弧":"With Arcs","貼身切割":"Point-Blank Cutting","被動：精神病累積 +40%，暴走來得更快；移速最高。":"Passive: Psychosis builds +40%, Berserk comes faster; highest move speed.","暴走來得更快":"Berserk Comes Faster","來得更快":"Comes Faster","移速最高":"Highest Move Speed","最高":"Highest","紫色長髮、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。":"Purple long hair, black jacket wrapped in cyan arcs, circuit tattoos on her face. Smart SMG rounds track, paralyze, poison, stack marks and detonate; she never touches you, yet burns your nerves.","紫色長髮":"Purple Long Hair","紫色":"Purple","黑夾克纏著青色電弧":"Black Jacket Wrapped in Cyan Arcs","黑夾克":"Black Jacket","纏著":"Wrapped In","臉側電路紋":"Circuit Tattoos on Face","電路紋":"Circuit Tattoos","智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆":"Smart SMG Rounds Track, Paralyze, Poison, Stack Marks and Detonate","子彈會追蹤":"Rounds Track","放毒":"Poison","疊標記引爆":"Stack Marks and Detonate","不碰你，也能燒掉你的神經":"Never Touches You, Yet Burns Your Nerves","不碰你":"Never Touches You","燒掉你的神經":"Burns Your Nerves","你的神經":"Your Nerves","被動：經驗值 +35%，升級最快；生命較低。":"Passive: XP +35%, fastest leveling; lower HP.","升級最快":"Fastest Leveling","生命較低":"Lower HP","較低":"Lower","橘紅長髮、紅色墨鏡，紅色重型戰術夾克掛滿彈藥包。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。":"Orange-red long hair, sunglasses, cybernetic face, high-collar heavy jacket, humanoid cyberarms with visible seams. Shotgun close bursts, rapid suppression, burning, impact quakes; he eats the fire standing, then returns it.","橘紅長髮":"Orange-Red Long Hair","橘紅":"Orange-Red","墨鏡":"Sunglasses","面部義體化":"Cybernetic Face","面部":"Face","高領重型夾克":"High-Collar Heavy Jacket","重型夾克":"Heavy Jacket","人形義體手臂看得出接縫":"Humanoid Cyberarms with Visible Seams","人形義體手臂":"Humanoid Cyberarms","看得出接縫":"Visible Seams","接縫":"Seams","散彈槍近距爆發":"Shotgun Close Bursts","衝擊震地":"Impact Quakes","站著把火力吃下來，再還回去":"Eats the Fire Standing, Then Returns It","站著把火力吃下來":"Eats the Fire Standing","火力":"Firepower","再還回去":"Then Returns It","還回去":"Returns It","被動：生命 175、自帶 40 護盾、受傷 -18%；移速較慢。":"Passive: HP 175, built-in 40 shield, damage taken -18%; slower move speed.","自帶":"Built-In","移速較慢":"Slower Move Speed","較慢":"Slower","三職業各有專屬武器類別與四種流派（下方選出戰武器，普攻型態跟著變）· 專屬武器傷害 +8%、同流派再 +6% · 義體手臂不綁職業，裝上多一個自動技能":"Three classes, each with a signature weapon category and four styles (pick deploy weapon below, basic attack changes) · Signature weapon damage +8%, same style +6% more · Cyberarms aren't class-bound and grant an extra auto skill","三職業各有專屬武器類別與四種流派":"Three Classes, Each with a Signature Weapon Category and Four Styles","各有":"Each With","下方選出戰武器，普攻型態跟著變":"Pick Deploy Weapon Below, Basic Attack Changes","下方選":"Pick Below","跟著變":"Changes","專屬武器傷害":"Signature Weapon Damage","義體手臂不綁職業，裝上多一個自動技能":"Cyberarms Aren't Class-Bound and Grant an Extra Auto Skill","裝上多一個自動技能":"Grant an Extra Auto Skill","多一個":"Extra","刀客 · 專屬武器：武士刀（四流派）":"Bladesman · Signature: Katana (Four Styles)","駭客 · 專屬武器：智能衝鋒槍（四流派）":"Hacker · Signature: Smart SMG (Four Styles)","重裝 · 專屬武器：散彈槍（四流派）":"Heavy · Signature: Shotgun (Four Styles)","街頭武士 · 武士刀類四流派，普攻型態不同 · 同流派武器裝備再 +6% 傷害":"Street Samurai · Four Katana Styles, Different Basic Attacks · Same-Style Gear +6% Damage","武士刀類四流派":"Four Katana Styles","同流派武器裝備再":"Same-Style Gear Extra","武器裝備再":"Gear Extra","蓄勢後一閃拔刀，突進長距離斬擊，單發傷害最高、冷卻最長。":"Charged flash draw, long-range dash slash, highest single-hit damage, longest cooldown.","左右雙刀高速交替連斬，第四斬雙刀交叉，貼身絞肉機。":"Alternating twin-blade slashes at high speed; fourth slash crosses both blades. Point-blank meat grinder.","慢速大弧橫掃，範圍與擊退最大，一刀清出空間。":"Slow wide arc sweep, max range and knockback, one swing clears space.","範圍與擊退最大":"Max Range and Knockback","斬擊命中後電弧跳向附近敵人，越密集越痛。":"On slash hit, arcs jump to nearby enemies; denser packs hurt more.","義體手臂（不綁職業，裝上額外多一個自動技能）：雙鐮刃「突進雙斬」（街頭武士推薦） · 粒子鎌線「扇形線切」（網路行者推薦） · 液壓重拳「震地重拳」（重裝傭兵推薦） · 手炮「蓄力炮擊」（全職業通用）":"Cyberarms (not class-bound, grant an extra auto skill): Twin Scythe Blades “Dash Twin Slash” (Samurai recommended) · Particle Scythe “Fan Line Cut” (Netrunner recommended) · Hydraulic Fists “Ground-Slam Fist” (Heavy recommended) · Hand Cannon “Charged Cannon Shot” (all classes)","裝上額外多一個自動技能":"Grant an Extra Auto Skill","額外":"Extra","推薦）":"Recommended)","目前未裝備義體手臂 — 到「裝備養成」裝上任一型，戰鬥中自動觸發技能（HUD 顯示冷卻）。":"No cyberarms equipped — equip any type in Gear; it auto-triggers in combat (HUD shows cooldown).","目前未裝備義體手臂":"No Cyberarms Equipped","到「裝備養成」裝上任一型":"Equip Any Type in Gear","裝上任一型":"Equip Any Type","任一型":"Any Type","戰鬥中自動觸發技能":"Auto-Triggers in Combat","戰鬥中":"In Combat","顯示冷卻":"Shows Cooldown","雨夜巷口的刀手結社。不收保護費，只收「說到做到」的人。花瓣落地的速度，就是他們出手的速度——近身、乾淨、不留第二刀的機會。":"A bladesmen's society in rainy-night alleys. They don't take protection money, only people who keep their word. Petals fall at the speed they strike — close, clean, no second blade.","雨夜巷口的刀手結社":"Bladesmen's Society in Rainy-Night Alleys","刀手結社":"Bladesmen's Society","結社":"Society","不收保護費，只收「說到做到」的人":"They Don't Take Protection Money, Only People Who Keep Their Word","保護費":"Protection Money","說到做到":"Keep Their Word","花瓣落地的速度，就是他們出手的速度":"Petals Fall at the Speed They Strike","花瓣":"Petals","落地":"Fall","出手的速度":"Speed They Strike","近身、乾淨、不留第二刀的機會":"Close, Clean, No Second Blade","乾淨":"Clean","不留第二刀的機會":"No Second Blade","第二刀":"Second Blade","機會":"Chance","藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、黑牆之後的東西。":"A hacker cult hidden in abandoned server rooms, believing consciousness will upload and streets are only temporary servers. They don't fight; they rewrite the rules of fighting — XP, information, and what lies beyond the Blackwall.","藏在廢棄機房裡的駭客教團":"Hacker Cult Hidden in Abandoned Server Rooms","廢棄機房":"Abandoned Server Rooms","機房":"Server Rooms","教團":"Cult","相信意識終將上傳":"Believing Consciousness Will Upload","意識":"Consciousness","終將上傳":"Will Upload","上傳":"Upload","街道只是暫時的伺服器":"Streets Are Only Temporary Servers","街道":"Streets","暫時的伺服器":"Temporary Servers","暫時":"Temporary","伺服器":"Servers","他們不打架，他們改寫打架的規則":"They Don't Fight; They Rewrite the Rules of Fighting","不打架":"Don't Fight","改寫":"Rewrite","打架的規則":"Rules of Fighting","規則":"Rules","經驗、資訊、黑牆之後的東西":"XP, Information, and What Lies Beyond the Blackwall","資訊":"Information","黑牆之後的東西":"What Lies Beyond the Blackwall","之後":"Beyond","東西":"Things","健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。":"A society of giants from gyms, auto shops and construction sites. Cyberware isn't decoration; it forges the body into a wall. One rule only: before our own fall, you don't fall.","健身房、修車廠與工地出身的巨漢結社":"Society of Giants From Gyms, Auto Shops and Construction Sites","健身房":"Gyms","修車廠":"Auto Shops","工地":"Construction Sites","出身":"From","巨漢":"Giants","義體不是裝飾，是把身體鍛造成牆":"Cyberware Isn't Decoration; It Forges the Body into a Wall","不是裝飾":"Isn't Decoration","裝飾":"Decoration","把身體鍛造成牆":"Forges the Body into a Wall","身體":"Body","鍛造":"Forge","牆":"Wall","他們的規矩只有一條：自己人倒下之前，你不准倒":"One Rule Only: Before Our Own Fall, You Don't Fall","規矩只有一條":"One Rule Only","規矩":"Rule","只有一條":"Only One","自己人倒下之前":"Before Our Own Fall","自己人":"Our Own","倒下之前":"Before Falling","你不准倒":"You Don't Fall","不准":"Don't","夜櫻會（近戰）· 深網教團（駭客/經驗）· 鋼獸幫（生命/護盾）——加入後每局結算累積貢獻與每日任務，換代幣、裝備與增益。":"Night Sakura (melee) · Deep Net Cult (hacker/XP) · Steel Beast Gang (HP/shield) — join to earn contribution and daily quests each run, trade for tokens, gear and buffs.","近戰":"Melee","換代幣、裝備與增益":"Trade for Tokens, Gear and Buffs","尚未加入幫派——到「幫派」選一個，每局結算累積貢獻與每日任務。":"No gang yet — pick one in Gang; earn contribution and daily quests each run.","到「幫派」選一個":"Pick One in Gang","每局結算累積貢獻與每日任務":"Earn Contribution and Daily Quests Each Run","街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。":"Street level, P-Coin, stage progress, core upgrades, gear and gang are saved in this device's browser (localStorage); back up with the Save Code below before switching devices or clearing browser data.","關卡進度":"Stage Progress","保存在這台裝置的瀏覽器":"Saved in This Device's Browser","換裝置或清除瀏覽資料前":"Before Switching Devices or Clearing Browser Data","換裝置":"Switching Devices","裝置":"Device","清除瀏覽資料":"Clearing Browser Data","瀏覽資料":"Browser Data","先用下方「存檔碼」備份":"Back Up With the Save Code Below","先用下方":"Use Below First","進度保存在這台裝置的瀏覽器（localStorage）。每局結算依存活時間與擊殺獲得街頭聲望；菁英、Boss 與結算會掉落裝備與P幣。":"Progress is saved in this device's browser (localStorage). Each run grants Street Cred by survival time and kills; elites, Bosses and results drop gear and P-Coin.","進度保存在":"Progress Saved in","每局結算依存活時間與擊殺獲得街頭聲望":"Each Run Grants Street Cred by Survival Time and Kills","依存活時間與擊殺":"By Survival Time and Kills","獲得街頭聲望":"Grants Street Cred","中央紙娃娃是目前職業與五個欄位的實際外觀：換武器、護甲、義體手臂、神經系統或作業系統，角色身上立刻跟著變。點任一欄位打開裝備頁看背包同欄位與逐項比較（▲ 上升 / ▼ 下降）。":"The center paper doll shows your current class and five slots as they really look: swap weapon, armor, cyberarms, nervous system or OS and the character changes instantly. Tap any slot to open the gear page for same-slot backpack items and line-by-line comparison (▲ up / ▼ down).","中央紙娃娃是目前職業與五個欄位的實際外觀":"Center Paper Doll Shows Current Class and Five Slots","中央紙娃娃":"Center Paper Doll","中央":"Center","實際外觀":"Real Appearance","外觀":"Appearance","換武器、護甲、義體手臂、神經系統或作業系統":"Swap Weapon, Armor, Cyberarms, Nervous System or OS","角色身上立刻跟著變":"Character Changes Instantly","身上立刻":"Instantly","點任一欄位打開裝備頁看背包同欄位與逐項比較":"Tap Any Slot to Open Gear Page for Same-Slot Items and Comparison","點任一欄位":"Tap Any Slot","任一":"Any","打開裝備頁":"Open Gear Page","看背包同欄位":"View Same-Slot Backpack","中央角色即時反映武器、護甲、義體手臂、神經與系統外觀":"Center Character Instantly Reflects Weapon, Armor, Cyberarms, Neural and System Look","即時反映":"Instantly Reflects","反映":"Reflects","神經與系統外觀":"Neural and System Look","進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。":"Progress normally lives on this device. Press Generate Save Code to copy and save it (notes or send to yourself); after switching phones or clearing data, paste it here to restore. Save codes carry version and checksum; incomplete copies are rejected and won't overwrite.","進度平常存在這台裝置":"Progress Normally Lives on This Device","平常存在":"Normally Lives On","按「產生存檔碼」複製保存":"Press Generate Save Code to Copy and Save","複製保存":"Copy and Save","貼到備忘錄或傳給自己":"Notes or Send to Yourself","換手機或清資料後":"After Switching Phones or Clearing Data","清資料":"Clearing Data","在這裡貼上匯入就能還原":"Paste Here to Restore","在這裡":"Here","貼上匯入":"Paste to Import","就能還原":"to Restore","存檔碼含版本標記與校驗":"Save Codes Carry Version and Checksum","含版本標記與校驗":"Carry Version and Checksum","版本標記":"Version Tag","複製不完整會被擋下，不會覆蓋":"Incomplete Copies Are Rejected and Won't Overwrite","複製不完整":"Incomplete Copies","不完整":"Incomplete","會被擋下":"Are Rejected","被擋下":"Rejected","不會覆蓋":"Won't Overwrite","街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派 / 設定，一串文字帶著走":"Street Level / P-Coin / Stages / Core / Gear / Backpack / Gang / Settings — one string to carry","一串文字帶著走":"One String to Carry","一串文字":"One String","帶著走":"To Carry","缺：義體手臂、神經系統、作業系統 / 神經甲板":"Missing: Cyberarms, Nervous System, OS / Neural Deck","出戰武器：居合刀（拔刀爆發）":"Deploy Weapon: Iaido Blade (Draw Burst)","武器裝備：街頭武士刀":"Weapon: Street Katana","義體手臂：未裝備（裝上多一個自動技能）":"Cyberarms: Not Equipped (Grants an Extra Auto Skill)","護甲：防彈夾克":"Armor: Bulletproof Jacket","缺：":"Missing: ","計算：大數字是進場時的實際能力，底下拆出每個欄位貢獻多少。裝備、卸下、升級後這裡即時更新，▲▼ 是剛才的變化。":"How it's calculated: big numbers are your real entry stats; below breaks down each slot's contribution. Equipping, unequipping and upgrading update instantly; ▲▼ shows the latest change.","計算：大數字是進場時的實際能力":"How It's Calculated: Big Numbers Are Real Entry Stats","計算":"Calculation","大數字":"Big Numbers","進場時的實際能力":"Real Entry Stats","實際能力":"Real Stats","底下拆出每個欄位貢獻多少":"Below Breaks Down Each Slot's Contribution","底下拆出":"Below Breaks Down","每個欄位貢獻多少":"Each Slot's Contribution","每個":"Each","貢獻多少":"Contribution","裝備、卸下、升級後這裡即時更新":"Equipping, Unequipping and Upgrading Update Instantly","升級後":"After Upgrading","這裡即時更新":"Update Instantly","即時更新":"Update Instantly","是剛才的變化":"Shows the Latest Change","剛才的變化":"Latest Change","變化":"Change","成員 · 好感度（對話 +2/日 · 送禮 15 P幣 +8/日 · 里程碑 30/60/100 有獎勵）":"Members · Affinity (Talk +2/day · Gift 15 P-Coin +8/day · Milestones 30/60/100 give rewards)","對話 +2/日":"Talk +2/day","送禮 15 P幣 +8/日":"Gift 15 P-Coin +8/day","里程碑 30/60/100 有獎勵":"Milestones 30/60/100 Give Rewards","有獎勵":"Give Rewards","日":"Day","可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後":"Trade in the shop for gear, P-Coin and next-run buffs. Members are NPCs — talk and gift to raise affinity; milestones give rewards. After leaving","成員都是 NPC":"Members Are NPCs","兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心加成":"Both come from run results: longer runs, elite/Boss kills and stage clears bring back more. Core bonuses","兩者都靠每局結算帶回":"Both Come From Run Results","兩者":"Both","都靠":"Come From","打得越久":"Longer Runs","越久":"Longer","殺菁英與 Boss":"Elite/Boss Kills","通關關卡":"Stage Clears","帶回越多":"Bring Back More","越多":"More","核心加成":"Core Bonuses","欄位 — 格子底下是和目前穿戴同欄位裝備的評分差，點格看逐項比較。":"Slots — below each slot is the score difference vs your worn same-slot gear; tap for line-by-line comparison.","格子底下是和目前穿戴同欄位裝備的評分差":"Below Each Slot Is Score Difference vs Worn Same-Slot Gear","和目前穿戴同欄位裝備的評分差":"Score Difference vs Worn Same-Slot Gear","點格看逐項比較":"Tap for Line-by-Line Comparison","點格看":"Tap to View","欄位、圖示下是等級與評分。格子底是和身上同欄位裝備比的評分差。":"Slots and icons show level and score below. Slot footer is score difference vs worn same-slot gear.","格子底是和身上同欄位裝備比的評分差":"Slot Footer Is Score Difference vs Worn Gear","和身上同欄位裝備比的評分差":"Score Difference vs Worn Gear","比的":"vs","背包是空的。打一局，菁英、Boss 與結算會掉裝備，掉的裝備會落在這些格子裡。":"Backpack is empty. Play a run — elites, Bosses and results drop gear into these slots.","會掉裝備":"Drop Gear","落在這些格子裡":"Into These Slots","落在":"Into","這些格子":"These Slots","全屬性提升：傷害 +3% · 生命上限 +4 · 回復 6 — 再選一項義體":"All Stats Up: Damage +3% · Max HP +4 · Heal 6 — Choose Another Cyberware","再選一項義體":"Choose Another Cyberware","再選一項":"Choose Another","一項":"One","選擇一項裝上身體 — 每次升級，全屬性都會變強":"Choose One to Install — Each Level-Up, All Stats Grow Stronger","全屬性都會變強":"All Stats Grow Stronger","都會變強":"Grow Stronger","你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你":"I watched your movement yesterday — a hole at minute three. I wrote you a movement script — kidding, scripts can't save you","普攻自動攻擊 · 精神病滿格變身暴走 · P 暫停 · F 或 ▶▶ 加速 1x":"Auto basic attacks · Full psychosis = Berserk · P pause · F or ▶▶ speed 1x","方向鍵移動 · 擊殺充能神經緩時，充滿按空白鍵開啟（敵人與敵彈降至 15%）":"Arrow keys move · Kills charge Neural Slowtime, press Space when full (enemies and bullets to 15%)","十六歲破解了企業的門禁系統，從此被通緝，也從此有了家。講話像打字，快且沒標點":"Cracked a corp access system at sixteen; wanted ever since, and home ever since. Talks like typing — fast, no punctuation","每天凌晨在天橋下用改裝喇叭播報「深網福音」。路人當他瘋子，教團當他是活的備份":"Every dawn under the overpass he broadcasts the Deep Net Gospel through a modded speaker. Passersby call him mad; the cult calls him a living backup","沒人知道她的真名，聲音永遠帶著一點合成器的尾音。她說黑牆那邊，有東西在回應":"Nobody knows her real name; her voice always trails a synth tail. She says something beyond the Blackwall answers back","專門處理義體排斥與精神病前兆。她的診所沒有招牌，只有一個永遠亮著的綠色十字":"Specializes in cyberware rejection and psychosis signs. Her clinic has no sign, only an ever-lit green cross","修車廠長大的天才，什麼義體到他手裡都能多擠出 10% 性能。嘴巴比電鑽還吵":"Genius raised in an auto shop; any cyberware in his hands squeezes out 10% more performance. Mouth louder than a drill","能單手把傷員扛回來的隊醫。她的急救包比別人的武器箱還重，笑容比急救包還亮":"Medic who carries the wounded back one-handed. Her medkit is heavier than others' weapon cases; her smile brighter than the medkit","磨了四十年刀，眼睛比刀還利。新人的刀，他看一眼就知道主人是什麼貨色":"Forty years sharpening blades, eyes sharper than steel. One look at a rookie's blade and he knows what its owner is worth","兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外":"Two meters ten, half muscle half alloy. Surprisingly gentle voice — except when hitting walls","長髮總是遮著半張臉，刀鞘上纏著褪色的櫻色繩。沒人看過她出第二刀":"Long hair always covers half her face; faded sakura cord wraps her scabbard. Nobody has seen her second blade","退役的地下拳手，改拿短刀後脾氣反而變好。負責把新人打到站得起來":"Retired underground boxer; temper improved after switching to short blades. Beats rookies until they can stand","白天在檳榔攤上班，晚上整條街的消息都經過她的耳朵。笑起來最危險":"Betel stand by day; by night every street rumor passes her ears. Most dangerous when smiling","聽說企業的人最近在三重晃。你出門小心點，我可不想少個聊天對象":"Heard corp people are around Sanchong lately. Watch yourself — I don't want to lose a chat partner","話最少的人，守了據點大門十年。據說他睡著的時候，耳朵還醒著":"Fewest words of anyone; guarded the base gate ten years. They say his ears stay awake while he sleeps","你的訊號越來越清晰了，孩子。黑牆那邊……也有人注意到你了":"Your signal grows clearer, child. Beyond the Blackwall… someone has noticed you too","手伸出來。嗯，神經傳導又快了——但你的睡眠還是跟垃圾一樣":"Hand out. Hm, neural conduction faster again — but your sleep is still garbage","你的護甲接縫有問題，我三分鐘幫你焊好——別動，火花不長眼":"Your armor seam is off; three minutes to weld it — don't move, sparks don't aim","不要害怕精神病值。那是肉身在抗議，而我們，終將離開肉身":"Don't fear the psychosis meter. It's the flesh protesting; we will leave the flesh behind","聽見了嗎？城市的心跳是 142 BPM，跟你的戰鬥一樣":"Hear it? The city's heartbeat is 142 BPM, same as your fighting","傷口我看了，死不了。下次記得，帥氣地倒下不如醜陋地活著":"Checked the wound — you won't die. Remember: falling beautifully beats nothing; living ugly wins","經驗值這種東西，就是別人用命換來的資料。撿好，別浪費":"XP is data others paid for with their lives. Pick it up, don't waste it","你身上的殺氣比昨天乾淨。很好，刀要收得住，才配出鞘":"Your killing intent is cleaner than yesterday. Good — a blade that can stay sheathed deserves to be drawn","哇靠這P幣！你從哪弄的？不管了，今晚加班幫你改裝":"Whoa, this P-Coin! Where'd you get it? Whatever — overtime tonight modding for you","打不贏就跑，跑不掉就拼，拼不過——記得喊我名字":"Run if you can't win, fight if you can't run, and if that fails — call my name","消息有價，信任無價。你在我這裡，兩樣都存了不少":"Info has a price, trust doesn't. You've banked plenty of both with me","謝謝。這個正好能用在下一個躺上手術台的笨蛋身上":"Thanks. This will serve the next idiot on my operating table","哦哦這個型號！你怎麼知道我缺這個？好感度加爆":"Ooh, this model! How'd you know I needed it? Affinity maxed","我把你的名字編進了今晚的廣播。訊號會替你記住":"I wove your name into tonight's broadcast. The signal will remember for you","這份心意，我會編成一段旋律，今晚播給整條街聽":"I'll weave this kindness into a melody and play it for the whole street tonight","他點了點頭。這在石頭的語言裡，是一篇演講。":"He nodded. In Stone's language, that was a speech.","雨夜的街道最誠實——滑倒的人，藉口也站不住":"Rainy-night streets are the most honest — when you slip, excuses can't stand either","櫻餅？我收下了。今晚的巷口，我替你留一盞燈":"Sakura mochi? Accepted. Tonight at the alley mouth, I'll keep a light for you","哈哈！好兄弟！今晚健身房，我親自幫你補重量":"Haha! Brother! Gym tonight — I'll spot your weights myself","你這把刀的缺口……昨晚砍了不該砍的東西吧":"This nick in your blade… you cut something you shouldn't have last night","吃飽了沒？沒吃飽不准上街。蛋白質就是彈藥":"Eaten yet? No street on an empty stomach. Protein is ammunition","站姿！你剛才那局最後三十秒，腳步全亂了":"Stance! Last thirty seconds of that run, your footwork fell apart","哈！這我喜歡。走，我教你一招巷子裡用的":"Ha! I like this. Come, I'll teach you an alley trick","你又瘦了。走，我請你吃滷肉飯，加兩顆蛋":"You lost weight again. Come, braised pork rice on me, two eggs","謝啦！你這樣我會想把最好的急救包留給你":"Thanks! Keep this up and I'll save my best medkit for you","哎呀，懂我。這份人情我記在帳本第一頁":"Ah, you get me. This favor goes on page one of my ledger","站我後面。這句話我對自己人說了一輩子":"Stand behind me. I've said that to my own people all my life","裝備不是穿好看的，是穿來活命的。記住":"Gear isn't for looks, it's for staying alive. Remember that","下次撿到好裝備先給我看，我給你友情價":"Next good gear you find, show me first — friend price","嗯。有心。你的刀，下次我免費幫你磨":"Hm. Thoughtful. Your blade — next sharpening is free","他把禮物收進胸前口袋，拍了兩下。":"He put the gift in his chest pocket and patted it twice.","想學我的步法？先學會在出手前閉嘴":"Want my footwork? First learn to shut up before striking","下次滿格之前，先想想你想保護什麼":"Before the next full meter, think about what you want to protect","今晚的封包很乾淨。像雨後的街道":"Tonight's packets are clean. Like streets after rain","供品收到了。願你的訊號永不中斷":"Offering received. May your signal never break","噓。我在聽一台無人機的自言自語":"Shh. I'm listening to a drone talk to itself","你的心跳很穩。穩的人，路走得遠":"Your heartbeat is steady. Steady people go far","刀出鞘之前，先想好要為誰收刀":"Before the blade leaves the sheath, decide who you'll sheath it for","刀鈍了是小事，心鈍了才是大事":"A dull blade is small; a dull heart is the real problem","來，這罐營養劑喝掉，不准皺眉":"Here, drink this nutrient can. No frowning","城市不會等你，但這一刻可以":"The city won't wait for you, but this moment can","慢慢來。櫻花也不是一天開的":"Take it slow. Sakura doesn't bloom in a day either","散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。":"Scatter skills; Aiden Smith has missile red circles, charge telegraphs, fan barrages and Neural Slowtime dash slashes — watch telegraphs and reposition.","散射專屬技能":"Scatter Skills","嗎？再按一次「確定退出」。退出後 30 秒冷卻，等級與好感保留":"? Press Confirm Leave again. 30s cooldown after leaving; level and affinity kept","冷卻 30 秒，之後可加入其他幫派；舊幫派等級與成員好感都保留":"30s cooldown, then you may join another gang; old gang level and member affinity kept","傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死":"Damage, kills heal 5 (elites/Bosses x4) — the more you kill, the harder to die","四倍":"x4","越殺越不死":"Harder to Die the More You Kill","秒 — 普攻暴增，專屬大招範圍反彈敵彈打回去，生命持續燃燒":"s — basic attacks surge, signature ultimate reflects enemy bullets in an area, HP keeps burning","普攻暴增":"Basic Attacks Surge","暴增":"Surge","專屬大招範圍反彈敵彈打回去":"Signature Ultimate Reflects Enemy Bullets","打回去":"Back","生命持續燃燒":"HP Keeps Burning","持續燃燒":"Keeps Burning","出戰按鈕在主畫面最上方 · 音樂 / 音效分開開關與音量":"Deploy button at top of menu · Music / SFX separate toggles and volume","出戰按鈕在主畫面最上方":"Deploy Button at Top of Menu","最上方":"Top","分開開關與音量":"Separate Toggles and Volume","艾登・史密斯開啟神經緩時 — 保持移動，或開你的神經緩時對抗！":"Aiden Smith activated Neural Slowtime — keep moving, or counter with your own!","或開你的神經緩時對抗":"Or Counter with Your Own Slowtime","對抗":"Counter","星 — 終點 Boss 擊墜，帶著P幣與核心碎片回家強化":"Star — Endpoint Boss defeated; bring P-Coin and Core Shards home to upgrade","飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來":"Missile volleys, charges, fan barrages, Neural Slowtime dashes — don't stop","還會開神經緩時突進":"Neural Slowtime Dashes","別停下來":"Don't Stop","停下來":"Stop","自動突進到最近敵人面前，雙臂 X 型交叉斬，強力擊退":"Auto-dash to the nearest enemy, crossed-arms X slash, heavy knockback","暴走是大招：充能越高，精神病值漲得越快、越早變身暴走":"Berserk is the ultimate: higher charge, faster psychosis growth, earlier transformation","暴走是大招":"Berserk Is the Ultimate","充能越高":"Higher Charge","越高":"Higher","精神病值漲得越快":"Faster Psychosis Growth","漲得越快":"Grows Faster","越早變身暴走":"Earlier Transformation","越早":"Earlier","核心節點「緩時核心」解鎖：神經緩時充能更快、緩時延長":"Core node “Slowtime Core” unlocked: faster Neural Slowtime charge, longer slowtime","神經緩時充能更快":"Faster Neural Slowtime Charge","充能更快":"Faster Charge","緩時延長":"Longer Slowtime","刀手突進、駭客遠射、重裝砸地 — 神經緩時留給包圍圈":"Blade dashes, hacker sniping, heavy slams — save Neural Slowtime for encirclement","刀手突進":"Blade Dashes","駭客遠射":"Hacker Sniping","重裝砸地":"Heavy Slams","神經緩時留給包圍圈":"Save Neural Slowtime for Encirclement","留給":"Save For","稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）":"Titles (equip one for a small bonus, shown on menu and results)","裝備一個":"Equip One","獲得小額加成":"Small Bonus","小額加成":"Small Bonus","小額":"Small","並顯示在主畫面與結算":"Shown on Menu and Results","顯示在":"Shown On","精神病值累積加快，到「核心強化」升級，永久生效":"Psychosis builds faster; upgrade in Core Upgrades, permanent","到「核心強化」升級":"Upgrade in Core Upgrades","升級局外核心":"Upgrade Meta Core","局外核心":"Meta Core","最高連殺":"Best Kill Streak","護盾來自職業被動、幫派加成與局內技能「奈米護盾」":"Shield comes from class passive, gang bonus and in-run skill “Nano Shield”","護盾來自":"Shield Comes From","來自":"From","職業被動":"Class Passive","局內技能":"In-Run Skill","莫西干與球棒 — 他們會從四面八方包圍，別被堵死":"Mohawks and bats — they surround from all sides; don't get cornered","他們會從四面八方包圍":"They Surround From All Sides","從四面八方":"From All Sides","四面八方":"All Sides","暗紅刀光蓄勢突進 — 看到閃爍就橫移或開神經緩時":"Dark-red blade flash wind-up dash — sidestep on the flash or use Neural Slowtime","看到閃爍就橫移":"Sidestep on the Flash","看到閃爍":"On the Flash","就橫移":"Sidestep","或開神經緩時":"Or Use Neural Slowtime","通關解鎖下一關 · 收集傳說裝備，成為傳奇傭兵":"Clear to unlock the next stage · Collect legendary gear, become a legendary merc","所有幫派與企業部隊同時壓上 — 活下去就是傳說":"All gangs and corp forces push at once — surviving is the legend","所有幫派與企業部隊":"All Gangs and Corp Forces","企業部隊":"Corp Forces","部隊":"Forces","甩出粒子鎌線扇形切割前方大片敵人，並使其減速":"Fling a particle scythe fan-cutting a wide area ahead and slowing enemies","甩出粒子鎌線":"Fling a Particle Scythe","扇形切割前方大片敵人":"Fan-Cutting a Wide Area Ahead","並使其減速":"And Slowing Enemies","使其":"Making Them","子彈植入病毒持續掉血，宿主死亡時擴散給鄰居":"Rounds implant a virus dealing damage over time; spreads to neighbors on host death","一發七顆彈丸近距全吃，貼臉傷害爆炸，冷卻長":"Seven pellets per shot, all hit up close; point-blank damage explosion, long cooldown","近距全吃":"All Hit Up Close","全吃":"All Hit","貼臉傷害爆炸":"Point-Blank Damage Explosion","生命上限 +30，並立即回復 36 點生命":"Max HP +30 and instantly heal 36 HP","並立即回復":"And Instantly Heal","故障彈會推高精神病值 — 優先切掉後排駭客":"Glitch rounds raise psychosis — kill back-line hackers first","螢光綠莫西干、機械臂雙鐮刃，成群包圍撲上來":"Neon-green mohawks, purple pants, nail bats — swarming in to surround you","重拳砸地，範圍震波傷害並擊退所有近身敵人":"Heavy ground punch; shockwave damages and knocks back all nearby enemies","範圍震波傷害":"Shockwave Damage","並擊退所有近身敵人":"Knocks Back All Nearby Enemies","所有":"All","每局起始P幣 +10，結算聲望 +10%":"Run-start P-Coin +10, results cred +10%","結算聲望":"Results Cred","重裝近身會砸地 — 地面紅圈出現立刻離開":"Heavies slam up close — leave the red ground circle immediately","重裝近身會砸地":"Heavies Slam Up Close","地面紅圈出現立刻離開":"Leave the Red Ground Circle Immediately","出現立刻離開":"Leave Immediately When It Appears","暴走結束 — 精神病值歸零，虛弱 3 秒":"Berserk ended — psychosis reset, weakened 3s","全義體企業殺手倒下 — 整條街安靜了三秒":"Full-cyberware corp killer down — the whole street went quiet for three seconds","全義體超載 — 飛彈、彈幕與神經緩時全開":"Full-cyberware overload — missiles, barrages and Neural Slowtime all out","斬擊命中後電弧跳向附近敵人，越密集越痛":"On slash hit, arcs jump to nearby enemies; denser packs hurt more","斬擊命中後":"On Slash Hit","命中後":"On Hit","電弧跳向附近敵人":"Arcs Jump to Nearby Enemies","核心節點「不死核心」解鎖（核心強化頁）":"Core node “Undying Core” unlocked (Core Upgrades page)","核心強化頁":"Core Upgrades Page","艾登・史密斯衝鋒鎖定 — 橫移或開神經緩時！":"Aiden Smith charge lock-on — sidestep or use Neural Slowtime!","燃燒彈丸點燃敵人，持續燒血並照亮夜街":"Incendiary pellets ignite enemies, burning over time and lighting the night street","達成最高階級「傳奇傭兵」（街頭":"Reached top rank “Legendary Merc” (Street","達成最高階級":"Reached Top Rank","最高階級":"Top Rank","達成":"Reached","已達最高階級 — 你就是這座城的傳說":"Top rank reached — you are this city's legend","已達":"Reached","你就是這座城的傳說":"You Are This City's Legend","你就是":"You Are","菁英 — 血厚攻高，有專屬技能：衝鋒":"Elites — tanky and hard-hitting, with gang skills: charge","有專屬技能":"With Gang Skills","神經緩時：擊殺充能，充滿後開啟緩時":"Neural Slowtime: charges on kills; activate when full","充滿後開啟緩時":"Activate When Full","企業園區鎮壓型 · 裝甲與火力強化":"Corporate Park Suppression Type · Armor and Firepower Enhanced","裝甲與火力強化":"Armor and Firepower Enhanced","裝甲":"Armor","累積擊敗菁英與 Boss 30 名":"Defeat 30 Elites and Bosses in Total","名":"Count","散射，看紅色預警閃避，打倒它有裝備":"Scatter — dodge red telegraphs; defeat it for gear","看紅色預警閃避":"Dodge Red Telegraphs","閃避":"Dodge","打一局結算帶回，通關關卡給更多碎片":"Brought back from run results; stage clears give more shards","通關關卡給更多碎片":"Stage Clears Give More Shards","給更多碎片":"Give More Shards","更多":"More","命中電弧連鎖並麻痺減速，控場壓制":"Hits chain arcs, paralyze and slow — crowd control suppression","命中電弧連鎖":"Hits Chain Arcs","並麻痺減速":"Paralyze and Slow","控場壓制":"Crowd Control Suppression","控場":"Crowd Control","壓制":"Suppression","黑牆邊界守門人 · 最終鎮壓規格":"Blackwall Border Gatekeeper · Final Suppression Spec","最終鎮壓規格":"Final Suppression Spec","鎮壓":"Suppression","後難度陡升，拚最佳存活與核心碎片":"Then difficulty spikes; chase best survival and core shards","通關解鎖下一關 · 本關掉落":"Clear to unlock next stage · This stage drops","本關掉落":"This Stage Drops","本關":"This Stage","下一局結算開始累積貢獻與每日任務":"Contribution and daily quests start accumulating next run","結算開始累積":"Start Accumulating at Results","開始累積":"Start Accumulating","開始":"Start","全義體化企業殺手 · 第一階段":"Full-Cyberware Corp Killer · Phase One","全義體化":"Full-Cyberware","數據流":"Data Stream","內環 6 把反向環繞，雙層龍捲":"Inner ring 6 blades counter-orbit, double tornado","把反向環繞":"Blades Counter-Orbit","傷害並強力擊退，清除範圍內敵彈":"Damage and heavy knockback, clears enemy bullets in area","清除範圍內敵彈":"Clears Enemy Bullets in Area","範圍內":"In Area","雙臂交叉揮出 X 型光軌斬擊":"Crossed-arms X light-trail slash","交叉揮出":"Crossed Swing","型光軌斬擊":"Light-Trail Slash","點可再生護盾，先替你擋傷害":"Regenerating shield that blocks damage first","可再生護盾":"Regenerating Shield","可再生":"Regenerating","先替你擋傷害":"Blocks Damage First","擋傷害":"Block Damage","局外養成 · 每局結算累積":"Meta progression · Accumulates each run","局外養成":"Meta Progression","養成":"Progression","每局結算累積":"Accumulates Each Run","覺醒條件達成：本技能":"Awakening condition met: this skill","覺醒條件：本技能":"Awakening condition: this skill","本技能":"This Skill","稀有度圖例與背包容量":"Rarity Legend and Backpack Capacity","尚未升級 · 每級":"Not Upgraded Yet · Per Level","尚未升級":"Not Upgraded Yet","現實無法按下退回鍵":"Reality Has No Undo Key","無法按下":"No","按下":"Press","與":"and","的":"'s","了":"","是":"Is","在":"In","有":"Has","就":"Then","也":"Also","都":"All","會":"Will","被":"By","把":"Take","給":"Give","讓":"Let","使":"Make","其":"Its","之":"Of","而":"And","但":"But","或":"Or","及":"And","等":"Etc","追蹤彈":"Homing Rounds","衝擊":"Impact","雙鐮":"Twin Scythes","加成":"Bonus","職業":"Class","雙層":"Double","深網":"Deep Net","完整度":"Completeness","幣":"Coin","安裝到桌面":"Install App","試玩回饋":"Playtest Feedback","已安裝到桌面":"Installed","加入主畫面":"Add to Home Screen","安裝應用程式":"Install App","全螢幕":"Fullscreen","退出全螢幕":"Exit Fullscreen","重整更新":"Reload / Update","有新版 · 重整更新":"Update Ready · Reload","更新公告":"Patch Notes","有新版本":"New version","已上線":"is live","重整就能更新到最新版":"Reload to get the latest build","立即重整":"Reload Now","先不要":"Not now","最新":"Latest","重整中…":"Reloading…","本局結算後自動重整更新，不打斷這一局":"This run will settle first, then auto-reload into the update","立即結算重整":"Settle & Reload Now","更新結算":"Update Settlement","偵測到新版本 — 本局收益全數結算，重整後進新版。":"New version detected — this run is fully settled; reloading into the new build.","本局已結算":"This run is settled","秒後自動重整更新":"s until auto-reload into the update","立即重整更新":"Reload Into Update Now","取消自動重整":"Cancel Auto-Reload","本局收益全數結算如下":"all run rewards settled below","素體":"Base","改裝":"Modified","不朽":"Immortal","完整度":"Completeness","殘次":"Poor","良品":"Fair","精良":"Fine","極品":"Superb","完美":"Perfect","不朽碎片":"Immortal Shards","圖鑑":"Codex","血紅不朽套裝":"Blood-Red Immortal Set","血紅不朽":"Blood-Red Immortal","暗金套裝":"Immortal Set","傳說效果":"Legendary Effect","不朽效果":"Immortal Effect","浮動範圍":"Roll Range","兌換":"Exchange"};
   Object.assign(I18N, {"妮彩拉霸":"Nicai Slots","本次淨輸贏":"Session Net","本次盈虧":"Session P&L","押注":"Bet","轉動中":"Spinning","三同":"Three of a Kind","兩同":"Pair","單7":"Single 7","大獎":"Jackpot","二獎":"Second Prize","其他三同":"Other Three of a Kind","77兩同":"Pair of 7s","BAR兩同":"Pair of BARs","BAR三同":"Three BARs","一般兩同":"Ordinary Pair","一般符號":"ordinary symbols","兩同是任意兩個位置":"pairs count in any two positions","一百二十倍":"120x","二十倍":"20x","十倍":"10x","三倍":"Triple","兩倍":"Double","小獎也是獎":"A small win is still a win","妮彩敲了敲機台":"Nicai taps the cabinet","倍率含押注":"Multipliers include your stake","退回押注":"stake returned","純賭P幣":"Pure P-Coin wager","拉霸轉輪":"Slot reels","拉霸賠率表":"Slot paytable","押注金額":"Bet amount","菱形":"Diamond","星星":"Star","骷髏":"Skull","愛心":"Heart","黑桃":"Spade","圓圈":"Circle","三角":"Triangle","停輪方式":"Stop Mode","手動停":"Manual Stop","自動停":"Auto Stop","自己按三次":"Press Three Times","自己轉到停":"Stops Itself","獨角獸":"Unicorn","銜尾蛇":"Ouroboros","武士刀":"Katana","晶片":"Chip","骰子":"Dice","逐格停輪":"Stop each reel","三格都不會自己停，按三次、每格時機你決定。":"No reel stops on its own — three presses, every timing is yours.","三格由左到右自己轉到停，想提早停一樣可以按。":"Reels lock left to right on their own — press early to stop one by hand."});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
@@ -20841,7 +20889,7 @@ Object.assign(I18N, {
 "雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。":"Rainy Taipei City, gangs coming in waves. Survive, and clear the whole street.",
 "選職業 — 第一次玩推薦":"Pick a class — first run, try the",
 "重裝傭兵":"Heavy Merc","血厚容錯高":"tanky and forgiving",
-"出戰 — 只要移動，普攻自動朝最近的敵人出手":"Deploy — just move; your basic attack auto-fires at the nearest enemy",
+"出戰 — WASD／方向鍵或按住拖曳移動，普攻自動朝最近的敵人出手":"Deploy — move with WASD / arrow keys, or press and drag; your basic attack auto-fires at the nearest enemy",
 "撿經驗晶片升級選義體，活到擊敗終點 Boss":"Pick up XP shards to level up and choose cyberware; survive to the end Boss",
 "▶ 開始第一場":"▶ Start First Run","跳過教學":"Skip Tutorial",
 "第一場打完了 — 收益這樣變強":"First run done — turn loot into power",
@@ -20851,7 +20899,7 @@ Object.assign(I18N, {
 "⚙ 去裝備背包":"⚙ Open Backpack","⬢ 核心強化":"⬢ Core Upgrades","完成教學":"Finish Tutorial",
 "教學已跳過 — 設定頁可隨時重看新手教學":"Tutorial skipped — replay it anytime in Settings",
 "選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦":"Just pick an identity; styles and stats can wait. First run, try the",
-"▶ 用重裝傭兵出戰":"▶ Deploy as Heavy Merc","用目前職業出戰":"Deploy as Current Class",
+"▶ 用重裝傭兵出戰":"▶ Deploy as Heavy Merc","▶ 用":"▶ Deploy as ",
 "近戰爆發 — 貼身切割，越打越瘋，暴走比別人早。":"Melee burst — close-range cutting, berserks sooner than anyone.",
 "遠程追蹤 — 子彈自己找人，經驗 +35% 升級最快，血較薄。":"Ranged homing — bullets find targets, +35% XP, fragile.",
 "★ 新手推薦 — 血厚自帶護盾，寬幅散彈自動轟，站錯位置也不容易暴斃。":"★ Beginner pick — tanky with a shield, wide auto shotgun, hard to die by mistake.",
@@ -20879,7 +20927,7 @@ Object.assign(I18N, {
 "還原上一份備份…":"Restore Previous Backup…",
 "確定還原備份？目前進度會先存成備份":"Restore backup? Current progress is backed up first",
 "目前進度":"Current Progress","匯入存檔":"Imported Save",
-"只要移動就好 — 普攻會自動朝最近的敵人出手。撿金色經驗晶片升級，別被包圍。":"Just move — your basic attack auto-fires at the nearest enemy. Grab gold XP shards to level up, and don't get surrounded.",
+"只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。":"Just move — WASD / arrow keys, or press and drag. Your basic attack auto-fires at the nearest enemy; grab gold XP shards to level up, and don't get surrounded.",
 "升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。":"Level up! Pick 1 of 3 cyberware (red Active = attack skill, cyan Passive = boost), then back to the fight.",
 "賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns, healing reverses, and the sedation squad hunts you.",
 "暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。":"Berserk: dive in and reap, but your HP is burning — you'll be weak for 6s after, so keep some HP to retreat.",
@@ -21342,7 +21390,14 @@ tutMark(key);
 showHintToast(msg, ms);
 }
 function tutPhaseA(){
-return (meta.runs || 0) === 0 || !!tutState().replay;
+/* replay: phase A until the replayed run actually starts, then
+   phase B (gear/core pointer) — never stuck on the first card */
+return (meta.runs || 0) === 0 ||
+(!!tutState().replay && !tutState().seen.replayRun);
+}
+function syncCharDeployBtn(){
+var b = $('tutDeployCur');
+if (b) b.textContent = '▶ 用' + CLASSES[selectedClass].name + '出戰';
 }
 function refreshTutorialUI(){
 var panel = document.querySelector('#startOverlay .panel.wide');
@@ -21362,7 +21417,7 @@ card.innerHTML =
 '<p>雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。</p>' +
 '<ol class="tutSteps">' +
 '<li><b>1</b> 選職業 — 第一次玩推薦<b>重裝傭兵</b>，血厚容錯高</li>' +
-'<li><b>2</b> 出戰 — 只要移動，普攻自動朝最近的敵人出手</li>' +
+'<li><b>2</b> 出戰 — WASD／方向鍵或按住拖曳移動，普攻自動朝最近的敵人出手</li>' +
 '<li><b>3</b> 撿經驗晶片升級選義體，活到擊敗終點 Boss</li></ol>' +
 '<div class="tutBtns">' +
 '<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始第一場</button>' +
@@ -21453,11 +21508,12 @@ if (charPage && !$('tutCharStrip')){
 var strip = document.createElement('div');
 strip.className = 'tutStrip'; strip.id = 'tutCharStrip';
 strip.innerHTML =
-'<p>選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦<b>重裝傭兵</b>。</p>' +
+'<p class="tutGuide">選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦<b>重裝傭兵</b>。出戰後只要移動：WASD／方向鍵，或按住畫面拖曳。</p>' +
 '<div class="tutBtns">' +
 '<button class="bigBtn" id="tutDeployMerc" type="button">▶ 用重裝傭兵出戰</button>' +
-'<button class="ghostBtn" id="tutDeployCur" type="button">用目前職業出戰</button></div>';
-charPage.insertBefore(strip, charPage.firstChild);
+'<button class="bigBtn" id="tutDeployCur" type="button">▶ 用目前職業出戰</button></div>';
+charPage.appendChild(strip); /* sticky bottom deploy bar, every player */
+syncCharDeployBtn();
 $('tutDeployMerc').addEventListener('click', function(){
 selectedClass = 'merc'; meta.selectedClass = 'merc';
 saveMeta(); syncClassSelection(true); startRun();
@@ -22219,7 +22275,7 @@ initFeedbackGift();
   syncSoundButtons();
   syncSpeedBtn();
   syncQualityBtns();
-  syncSandeModeBtns();
+  syncNeuralSlowModeBtns();
   applyVolumes();
   drawPortraits();
   /* Pre-render the hidden core / guild / gear pages in idle chunks so
