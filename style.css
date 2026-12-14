@@ -5307,3 +5307,54 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .upgradeFx .fxRing,.upgradeFx .fxSpark{animation:none}
     .upgradeFx .fxLabel{animation:none;opacity:1}
     .upgradeFx .fxSpark{display:none}}
+
+  /* ===== v0.2.61 mobile P0 pass =====
+     Home: title never clips (fluid size + no skew overflow), badge
+     row wraps instead of overlapping, and the whole stack compacts
+     so 進入遊戲 + the node menu start inside the first phone screen.
+     Backpack: fewer, wider cells — text reads horizontally again.
+     Save/settings: heads stack, sub-pages clear the fixed buttons. */
+  @media(max-width:640px){
+    #startOverlay .panel.wide.homePage{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+    .homePage .titleKicker{font-size:9px;letter-spacing:.16em;white-space:normal}
+    .homePage h1.title{font-size:clamp(34px,10.6vw,46px);letter-spacing:.02em;
+      white-space:nowrap;max-width:100%}
+    .homePage .titleEn{font-size:11px;letter-spacing:.26em;margin-top:5px}
+    .homePage .titleCredit{flex-wrap:wrap;gap:8px;margin-top:2px}
+    .homePage #unicornBtn svg{width:40px}
+    .homePage .verCredit{white-space:normal;font-size:11px;letter-spacing:.14em}
+    .homePage .homeUtilRow .utilBtn{min-height:36px;font-size:11.5px}
+    .homePage #feedbackBtn,.homePage .homeUtilRow .lineGroupBtn{font-size:11px;line-height:1.3}
+    /* worn strip five tiles: one line per fact, score split in detail */
+    #equipOverlay .wornStrip .slotTile .stSlot{white-space:nowrap;font-size:10px}
+    #equipOverlay .wornStrip .slotTile .stMeta{font-size:10.5px;line-height:1.4}
+    #equipOverlay .wornStrip .slotTile .stScoreWrap{display:none}
+    .homePage .profileBar{margin-top:5px;padding:5px 2px;gap:9px}
+    .homePage .profileBar .pfAvatar{width:48px;height:48px}
+    .homePage .profileBar .pfMain{flex:1 1 calc(100% - 62px)}
+    .homePage .profileBar .pfRank .next{display:inline}
+    .homePage .nodeMenu{margin-top:7px;gap:6px}
+    .homePage .menuNode{min-height:46px;padding:7px 10px}
+    .homePage .menuNode.primary{min-height:56px}
+    .homePage .menuNode[data-node="blackmarket"]{min-height:50px}
+    .homePage .menuNode[data-node="settings"]{min-height:42px}
+    /* backpack: 3 wide cells, score split lives in the detail sheet */
+    #equipOverlay .invGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    #equipOverlay .invCell .cellScoreSplit{display:none}
+    #equipOverlay .invCell .cellName{overflow-wrap:break-word;font-size:12px}
+    #equipOverlay .invCell .cellMeta{flex-wrap:wrap;justify-content:center}
+    #equipOverlay .invCell .cellDelta{white-space:normal;line-height:1.35}
+    /* save / settings heads stack instead of squeezing */
+    .scHead{flex-direction:column;align-items:flex-start;gap:2px}
+    .saveSlotHead{flex-wrap:wrap}
+    .saveSlotHead h2{font-size:18px;letter-spacing:.1em;min-width:0}
+    #saveSlotOverlay{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+    .menuPage{padding-top:64px}
+  }
+  @media(max-width:400px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .homePage h1.title{font-size:clamp(30px,10.2vw,40px)}
+  }
+  @media(max-width:899px) and (min-width:641px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }

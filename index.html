@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.60 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.61 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -122,9 +122,9 @@
     <div id="xpWrap"><div id="xpBar"></div><div id="xpText">EXP</div></div>
     <div id="hudTop">
       <div class="hudPanel hudCol left" aria-label="角色狀態">
-        <div class="hudPanelHead"><span class="netDot"></span>神經接口<span class="hudHeadSub" id="netLine">NET ▰▰▰▰▱ 12ms</span></div>
+        <div class="hudPanelHead"><span class="netDot"></span>神經接口<span class="hudHeadSub" id="netLine">NET ▱▱▱▱▱ —ms</span></div>
         <div class="vitalRow">
-          <div class="barLabel"><span>生命 HP</span><span class="val" id="hpText">120 / 120</span></div>
+          <div class="barLabel"><span>生命 HP</span><span class="val" id="hpText">— / —</span></div>
           <div class="bar hpBar"><div class="fill" id="hpFill"></div></div>
         </div>
         <div class="vitalRow">
@@ -140,10 +140,10 @@
           <div class="bar armBar"><div class="fill" id="armFill"></div></div>
         </div>
         <div class="vitalRow">
-          <div class="barLabel neuralSlow" id="neuralSlowLabel"><span>神經緩時</span><span class="val" id="neuralSlowText">0 / 56</span></div>
+          <div class="barLabel neuralSlow" id="neuralSlowLabel"><span>神經緩時</span><span class="val" id="neuralSlowText">0 / —</span></div>
           <div class="bar neuralSlow ready" id="neuralSlowBar"><div class="fill" id="neuralSlowFill"></div></div>
         </div>
-        <div id="attrLine" aria-label="角色屬性">攻擊 <b>×1.00</b> · 減傷 <b>0%</b> · 暴擊 <b>8%</b> · 移速 <b>0</b></div>
+        <div id="attrLine" aria-label="角色屬性">攻擊 <b>×1.00</b> · 減傷 <b>0%</b> · 暴擊 <b>8%</b> · 移速 <b>—</b></div>
       </div>
       <div class="hudPanel hudCol right" aria-label="戰鬥資訊">
         <div class="timerRow"><div class="timerTop"><button id="fsBtnHud" type="button" aria-pressed="false" aria-label="全螢幕" title="全螢幕"><svg class="fsIcoEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fsIcoExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><div id="timer">00:00</div></div><div id="waveLabel">街頭混混</div></div>
@@ -178,7 +178,7 @@
       <span class="core">
         <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1 4 13.2h5.4L8 23l9.8-12.4h-5.6L13.5 1z"/></svg>
         <span class="dLabel" id="dashLabel">緩時</span>
-        <span class="dCount" id="dashCount">0/56</span>
+        <span class="dCount" id="dashCount">0/—</span>
       </span>
     </button>
     </div>
@@ -276,7 +276,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.60 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.61 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -287,7 +287,7 @@
           <!-- official community entry: LINE only for now; add one
                .socialBtn anchor per platform (Discord / Threads /
                YouTube / TikTok) when its real link exists -->
-          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer" aria-label="官方社群"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 點此領 100 P幣</span></a>
+          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer" aria-label="官方社群"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 點此領 50 P幣</span></a>
         </div>
         <div id="installHint" role="status" aria-live="polite" hidden></div>
         <div class="titleRule" aria-hidden="true"></div>
@@ -308,7 +308,7 @@
         <button type="button" data-quick="core">⬢ 核心</button>
         <button type="button" data-quick="guild">◆ 幫派</button>
       </nav>
-      <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會黃、深網教團青、鋼獸幫橘、企業保安黃、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；街頭 Lv.10 開放「黑牆深層塔」——台灣101八節塔身形象，從第1樓開始逐樓往上攻、無上限，每樓 4:00 擊敗守門型解鎖上一樓，菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），越往上掉落與血紅不朽機率越高；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。白手起家前幾場壓力最大，有裝備後自然降壓。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／殘影協議走位、駭客病毒蔓延／傀儡協議／黑牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（刀客 56 名／重裝 60 名／駭客 64 名充滿，菁英 +5、Boss 直接充滿），充滿後開啟緩時（刀客 1.6 秒／重裝 2 秒／駭客 1.3 秒）；緩時期間擊殺不充能，結束後神經冷卻依職業——刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒（不充能、不能再開），不能無縫常駐——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點，包含經驗、金幣、技能刷新（核心每局最多重抽三次升級選卡，街頭 Lv.4 另 +1 次）與幸運核心（影響拉霸、骰子與掉落）。</p>
+      <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會黃、深網教團青、鋼獸幫橘、企業保安冰白、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、企業保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（黑牆之外保留）；街頭 Lv.10 開放「黑牆深層塔」——台灣101八節塔身形象，從第1樓開始逐樓往上攻、無上限，每樓 4:00 擊敗守門型解鎖上一樓，菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），越往上掉落與血紅不朽機率越高；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。白手起家前幾場壓力最大，有裝備後自然降壓。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／殘影協議走位、駭客病毒蔓延／傀儡協議／黑牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：精神病值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿），充滿後開啟緩時（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒）；緩時期間擊殺不充能，結束後神經冷卻依職業——刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒（不充能、不能再開），不能無縫常駐——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點，包含經驗、金幣、技能刷新（核心每局最多重抽三次升級選卡，街頭 Lv.4 另 +1 次）與幸運核心（影響拉霸、骰子與掉落）。</p>
       <div class="hazard" aria-hidden="true"></div>
       <nav class="flowSteps" aria-label="遊戲流程">
         <span class="on">選關卡出戰</span><i>›</i><span>選職業</span><i>›</i><span>裝備背包</span><i>›</i><span>核心強化</span><i>›</i><span>幫派</span><i>›</i><span>結算帶回P幣與碎片</span>
@@ -342,12 +342,12 @@
       <div class="socialPanel" aria-label="官方社群">
         <div class="scHead"><span class="scTitle">官方社群</span>
           <span class="scSub">OFFICIAL COMMUNITY</span></div>
-        <p class="scNote">官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 100 P幣（同時開啟群組），每份人格備份限領一次。</p>
+        <p class="scNote">官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 50 P幣（同時開啟群組），每份人格備份限領一次。</p>
         <!-- one .socialBtn anchor per platform; add Discord / Threads /
              YouTube / TikTok here (and the home compact row) only when
              its real link exists -->
         <div class="socialRow">
-          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtnSettings" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 點此領 100 P幣</span></a>
+          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtnSettings" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 點此領 50 P幣</span></a>
         </div>
       </div>
 
@@ -428,7 +428,7 @@
           <div class="clsEn">STREET SAMURAI</div>
           <h3>街頭武士</h3>
           <span class="weapon">刀客 · 專屬武器：武士刀（四流派）</span>
-          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：精神病累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（循環最快）。</span></p>
+          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：精神病累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短）。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:86%"></i></div><div>速度<i style="--v:84%"></i></div><div>生存<i style="--v:58%"></i></div>
           </div>
@@ -438,7 +438,7 @@
           <div class="clsEn">NETRUNNER</div>
           <h3>網路行者</h3>
           <span class="weapon">駭客 · 專屬武器：智能衝鋒槍（四流派）</span>
-          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命較低；神經緩時 1.3 秒、充能 64 名、冷卻 1.5 秒（最慢）。</span></p>
+          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命較低；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快）。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:74%"></i></div><div>速度<i style="--v:68%"></i></div><div>生存<i style="--v:48%"></i></div>
           </div>
@@ -448,9 +448,9 @@
           <div class="clsEn">HEAVY MERC</div>
           <h3>重裝傭兵</h3>
           <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：散彈槍（四流派）</span>
-          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 195、自帶 60 護盾（回盾更快）、受傷 -22%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長）。</span></p>
+          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 40 護盾（回盾更快）、受傷 -15%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長）。</span></p>
           <div class="statBars">
-            <div>攻擊<i style="--v:78%"></i></div><div>速度<i style="--v:52%"></i></div><div>生存<i style="--v:100%"></i></div>
+            <div>攻擊<i style="--v:78%"></i></div><div>速度<i style="--v:52%"></i></div><div>生存<i style="--v:88%"></i></div>
           </div>
         </button>
       </div>
@@ -484,9 +484,9 @@
             <span class="qualityNote">自動依 FPS 調整，手機建議自動或流暢</span>
           </div>
           <div class="controls">
-            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 64 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +60%），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.3 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
+            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +60%），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
             手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）<br>
-            賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -15%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
+            賽博精神病靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；副作用：生命燃燒 2.2/秒，所有回血——吸血、每秒回復、修復噴霧——全部反轉扣血），結束歸零並虛弱 6 秒（防禦 -10%、閃避衝刺與神經緩時縮短、移速/傷害/攻速下降）；每次暴走都會引來鎮靜特勤組空降追殺（前期 2 名、4 分鐘後 3 名、8 分鐘後 4 名：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
             撿經驗晶片升級（黑底金邊晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、磁吸核心吸全場晶片、EMP 清場彈清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x 加速（計時與冷卻加速、背景音樂維持原速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
           </div>
         </div>
@@ -767,8 +767,8 @@
       <h2 id="feedbackGiftTitle">回饋補給</h2>
       <p class="fgNote">點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。</p>
       <div class="fgRewards">
-        <div class="fgReward"><b>+400</b><span>P幣</span></div>
-        <div class="fgReward"><b>+20</b><span>核心碎片</span></div>
+        <div class="fgReward"><b>+150</b><span>P幣</span></div>
+        <div class="fgReward"><b>+10</b><span>核心碎片</span></div>
         <div class="fgReward crate"><b>紫裝</b><span>補給箱 ×1</span></div>
       </div>
       <div class="fgBtns">
@@ -784,12 +784,12 @@
     <div class="fgPanel" id="socialGiftPanel">
       <div class="fgKicker">COMMUNITY</div>
       <h2 id="socialGiftTitle">社群獎勵</h2>
-      <p class="fgNote">點下入口 100 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。</p>
+      <p class="fgNote">點下入口 50 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。</p>
       <div class="fgRewards">
-        <div class="fgReward"><b>+100</b><span>P幣</span></div>
+        <div class="fgReward"><b>+50</b><span>P幣</span></div>
       </div>
       <div class="fgBtns">
-        <button id="socialGiftClaimBtn" type="button">領取 100 P幣</button>
+        <button id="socialGiftClaimBtn" type="button">領取 50 P幣</button>
         <button id="socialGiftLaterBtn" type="button">知道了</button>
       </div>
       <div class="fgMsg" id="socialGiftMsg" role="status"></div>
@@ -868,8 +868,18 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.60';
+  var GAME_VERSION = '0.2.61';
   var CHANGELOG = [
+    { version:'CBT v0.2.61', date:'2026-12-14', items:[
+'強化失敗規則改版：Lv.5 前照舊必成；Lv.6 之後失敗時 50% 保持原樣、50% 降 1 級，最多掉到 Lv.6——到 Lv.6 就不會再往下掉；拚 Lv.6 或在 Lv.6 失敗也保持原樣、不掉級。強化預覽與失敗訊息會明寫保持／降級結果，成功率與費用不變。',
+'手機版面修正：首頁標題不再被切、徽章列不再重疊，主選單（進入遊戲與各入口）回到首屏內；背包格子改寬欄、文字橫排可讀（評分拆分在詳情頁看）；存檔與設定頁頂欄改堆疊，不再與固定按鈕重疊。',
+'新手補給下調：回饋補給改 150 P幣＋10 核心碎片＋紫裝補給箱，LINE 群組獎勵改 50 P幣——兩份合計不再跳過白手起家的前幾場。已領過的不受影響。',
+'核心碎片產出提高：結算碎片改時間每分鐘 2.5、菁英每名 2、Boss 每名 6，第一關通關約帶回 28 顆，與核心頁標示的每局 25–40 對齊。',
+'職業平衡：重裝傭兵生命 195→175、護盾 60→40、受傷 -22%→-15%，仍是容錯最高但不再全面碾壓；駭客神經緩時充能 64→60 名、持續 1.3→1.6 秒，冷卻 1.5 秒與循環最慢的定位不變——不再三項全墊底，經驗最快的交換關係保留。',
+'暴走虛弱減輕：虛弱 6 秒不變，期間防禦 -10%（原 -15%）、傷害／攻速／移速下降幅度縮小；生命燃燒、回血反轉與鎮靜組追殺不變。',
+'不一致修正：HUD 初始值不再顯示假數字；企業保安敵人外框改冰白、菁英改洋紅，不再與夜櫻會／鋼獸幫撞色；深層塔說明統一為往上攻；成就「第一次暴走」改名「五度暴走」（條件本來就是 5 次）。',
+'成就與稱號擴充：新增 24 個稱號與對應成就（每項帶一句街頭註腳）——五千人斬、萬人斬、百戰獵手、艾登剋星、通關常客、困難全破、噩夢生還者、噩夢全破、深層塔五樓、101 登頂者、部位鍛造師、滿階鍛造師、狂化不滅、緩時行者、五十戰老兵、街頭大佬、傳說獵人、黑牆倖存者、P幣大亨、三星全制霸、現實沒有退回鍵、屠龍者終成惡龍、黑牆低語者、輪迴未破，各帶小幅裝備加成，進度在檔案頁看。'
+    ]},
     { version:'CBT v0.2.60', date:'2026-12-14', items:[
 '加入文本更新。'
     ]},
