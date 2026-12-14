@@ -6982,12 +6982,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
       desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
-    { id:'tower', no:'TAIPEI 101 // DEEP TOWER', name:'黑牆深層塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
+    { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
-      bossName:'艾登・史密斯 · 101守門型', bossSub:'黑牆深層塔守門人 · 八節塔身的鎮壓規格',
-      desc:'台灣101八節塔身被黑牆吞成深層塔，<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門型通關解鎖上一樓；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      bossName:'艾登・史密斯 · 遞迴型', bossSub:'遞迴塔守門人 · 你的上一份備份',
+      desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門型通關解鎖上一樓；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
-  /* 黑牆深層塔 (P4): unlocks at street Lv.10 — NOT by clearing
+  /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
      nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
      each clear unlocks the next, no cap. Progress lives in
      meta.stage.tower so saves / cheat snapshot carry it. */
@@ -7089,8 +7089,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
       out.starKills = Math.round(500 * out.spawnMult);
-      out.bossName = '艾登・史密斯 · 101守門型';
-      out.bossSub = '黑牆深層塔 第' + f + '樓守門人 · 八節塔身的鎮壓規格';
+      out.bossName = '艾登・史密斯 · 遞迴型';
+      out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份';
       out.immortalChance = Math.min(0.10, 0.02 + 0.004 * (f - 1));
       return out;
     }
@@ -7406,7 +7406,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (st.id === 'tower'){
       var tw = towerState(), eff = runStage('tower'), fc = towerFirstBonus(tw.floor);
       row.innerHTML = '<div class="towerPick">' +
-        '<div class="twHead"><span class="twTitle">黑牆深層塔 · <b>TAIPEI 101</b></span>' +
+        '<div class="twHead"><span class="twTitle">遞迴塔 · <b>RECURSION</b></span>' +
         '<span class="twStep"><button type="button" class="twBtn" data-tower="-1"' +
           (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下一層">◀</button>' +
         '<span class="twFloor">第' + tw.floor + '樓</span>' +
@@ -7544,7 +7544,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ' · 街頭 Lv.' + meta.streetLevel + ' · 核心碎片 ' + meta.core.shards;
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
-      ? '黑牆深層塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
+      ? '遞迴塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
         ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
         (st.floor > towerState().best ? ' · 首通另有獎勵' : ' · 已攻下')
       : st.time
@@ -7694,8 +7694,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     endless:'訊號遺失。歡迎來到沒人管的地方。'
   };
   function towerQuote(floor){
-    if (floor > 101) return '塔只有101樓。你爬的，是別的東西。';
-    if (floor >= 101) return '頂樓沒有神。只有風，和還站著的你。';
+    if (floor >= 100) return '一百樓了。塔還在往上長——或者，是你在往下掉。';
     if (floor >= 50) return '一半了。回頭的路還在，只是沒人走。';
     if (floor === 42) return '42。答案不在這一樓，但問題在。';
     if (floor >= 20) return '高度不代表自由。只是摔下去比較久。';
@@ -7708,8 +7707,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (stage.id === 'tower') return towerQuote(stage.floor || 1);
     return STAGE_QUOTES[stage.id] || '';
   }
-  /* wall writing on the profile page: one hint at a time, rotating
-     with runs + achievements so it changes as you play */
+  /* wall writing on the profile page: one sentence only —
+     「你的意識已同步。」(hints below kept for later use) */
   var EASTER_HINTS = [
     '是獨角獸，還是毒教授？',
     '銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。',
@@ -7738,7 +7737,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '「P幣多到花不完的人，通常活不久。」',
     '「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」',
     '「是獨角獸，還是毒教授？」',
-    '「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」'
+    '「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」',
+    '「酷者恆酷。」'
   ];
   var bmReturnTo = 'startOverlay';
   var bmRolling = false;
@@ -9772,11 +9772,11 @@ return ok;
   { id:'nightmareAll', name:'噩夢全破', bonus:{ atk:5, crit:2, hp:30 },
     bonusText:'傷害 +5% · 暴擊率 +2% · 生命上限 +30',
     cond:'噩夢難度通關主線三關', prog:function(){ return [diffClearCount('nightmare'), 3]; } },
-  { id:'tower5', name:'深層塔五樓', bonus:{ shield:20 }, bonusText:'護盾 +20',
-    cond:'黑牆深層塔攻下第 5 樓', prog:function(){ return [towerBestFloor(), 5]; } },
-  { id:'tower10', name:'101 登頂者', bonus:{ speed:3, shield:30 },
+  { id:'tower5', name:'遞迴塔五樓', bonus:{ shield:20 }, bonusText:'護盾 +20',
+    cond:'遞迴塔攻下第 5 樓', prog:function(){ return [towerBestFloor(), 5]; } },
+  { id:'tower10', name:'遞迴者', bonus:{ speed:3, shield:30 },
     bonusText:'移速 +3% · 護盾 +30',
-    cond:'黑牆深層塔攻下第 10 樓', prog:function(){ return [towerBestFloor(), 10]; } },
+    cond:'遞迴塔攻下第 10 樓', prog:function(){ return [towerBestFloor(), 10]; } },
   { id:'enh10', name:'部位鍛造師', bonus:{ hp:25 }, bonusText:'生命上限 +25',
     cond:'任一部位強化至 Lv.10', prog:function(){ return [maxSlotEnh(), 10]; } },
   { id:'enh12', name:'滿階鍛造師', bonus:{ atk:4, hp:25 },
@@ -9808,7 +9808,7 @@ return ok;
     cond:'累積擊敗 Boss 50 名', prog:function(){ return [meta.stats.bossKills || 0, 50]; } },
   { id:'wallWhisper', name:'黑牆低語者', bonus:{ shield:40, speed:2 },
     bonusText:'護盾 +40 · 移速 +2%',
-    cond:'黑牆深層塔攻下第 15 樓', prog:function(){ return [towerBestFloor(), 15]; } },
+    cond:'遞迴塔攻下第 15 樓', prog:function(){ return [towerBestFloor(), 15]; } },
   { id:'ouroborosLoop', name:'輪迴未破', bonus:{ xp:10 }, bonusText:'經驗值 +10%',
     cond:'街頭等級 Lv.25', prog:function(){ return [meta.streetLevel || 1, 25]; } },
   { id:'taipeiLegend', name:'臺北城傳說', bonus:{},
@@ -9955,9 +9955,9 @@ return ok;
         prog:[diffClearCount('nightmare'), 1] },
       { name:'噩夢全破', desc:'三場噩夢都醒了。黑牆還在看你。', cond:'噩夢難度通關主線三關', reward:'稱號「噩夢全破」',
         prog:[diffClearCount('nightmare'), 3] },
-      { name:'深層塔五樓', desc:'往上爬的人，影子都比較長。', cond:'黑牆深層塔攻下第 5 樓', reward:'稱號「深層塔五樓」',
+      { name:'遞迴塔五樓', desc:'往上爬的人，影子都比較長。', cond:'遞迴塔攻下第 5 樓', reward:'稱號「遞迴塔五樓」',
         prog:[towerBestFloor(), 5] },
-      { name:'101 登頂者', desc:'站在 101 上面，城市看起來像電路板。', cond:'黑牆深層塔攻下第 10 樓', reward:'稱號「101 登頂者」',
+      { name:'遞迴者', desc:'第十樓的守門人，長得跟你一模一樣。', cond:'遞迴塔攻下第 10 樓', reward:'稱號「遞迴者」',
         prog:[towerBestFloor(), 10] },
       { name:'部位鍛造師', desc:'強化失敗保持原樣——你保持得比裝備久。', cond:'任一部位強化至 Lv.10', reward:'稱號「部位鍛造師」',
         prog:[maxSlotEnh(), 10] },
@@ -9986,7 +9986,7 @@ return ok;
         cond:'累積擊敗 Boss 50 名', reward:'稱號「屠龍者終成惡龍」',
         prog:[st.bossKills || 0, 50] },
       { name:'黑牆低語者', desc:'第十五樓，牆開始跟你說話。你假裝沒聽見。',
-        cond:'黑牆深層塔攻下第 15 樓', reward:'稱號「黑牆低語者」',
+        cond:'遞迴塔攻下第 15 樓', reward:'稱號「黑牆低語者」',
         prog:[towerBestFloor(), 15] },
       { name:'輪迴未破', desc:'銜尾蛇閉著眼。你也是。先升到 Lv.25 再說。',
         cond:'街頭等級 Lv.25', reward:'稱號「輪迴未破」',
@@ -10854,10 +10854,7 @@ return ok;
       '<input id="pfNameInput" maxlength="16" value="' + escHtml(typedName != null ? typedName : pf.name) +
       '" aria-label="玩家名稱" placeholder="無名傭兵">' +
       '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
-      '<h3>牆上的字</h3><p class="achSummary">' +
-      WORLD_LAWS.map(function(q){ return '「' + q + '」'; }).join(' ') +
-      '<br>' + EASTER_HINTS[Math.abs((meta.runs || 0) + achDone) % EASTER_HINTS.length] +
-      '</p>' +
+      '<h3>牆上的字</h3><p class="achSummary">「你的意識已同步。」</p>' +
       '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
       '<div class="titleList">' + titles + '</div>' +
       '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，已達成的排在前面）</h3>' +
@@ -11346,11 +11343,11 @@ return ok;
     [7,'傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）'],
     [8,'菁英更頻繁，掉落更好'],
     [8,'養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）'],
-    [10,'「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限'],
+    [10,'「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限'],
     [10,'核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
     [10,'檔案背景「黎明街道」解鎖'],
     [10,'傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）'],
-    [11,'101塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）'],
+    [11,'遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）'],
     [11,'「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）'],
     [12,'職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
     [13,'傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）'],
@@ -13243,7 +13240,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       e.hp = e.maxHp = base.hp*sc*3.6*(1+Math.max(0,G.t-300)/220); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
       if (G.stage && G.stage.id === 'tower'){
-        /* 深層塔菁英詞綴: one random affix per elite, named in the banner */
+        /* 遞迴塔菁英詞綴: one random affix per elite, named in the banner */
         var affixes = [
           ['swift','加速','移速大幅提升'], ['fury','狂暴','傷害與移速提升'],
           ['giant','巨化','血量大增、體型變大、移速下降'],
@@ -14047,7 +14044,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
       if (drop) G.pickups.push({ kind:'gear', x:e.x, y:e.y-8, t:0, vx:rand(-30,30), vy:-110, drop:drop });
-      /* immortal source 1: 黑牆邊界噩夢 Boss 6%; 深層塔 Boss 2% 起、
+      /* immortal source 1: 黑牆邊界噩夢 Boss 6%; 遞迴塔 Boss 2% 起、
          每上一樓 +0.4%（上限 10%） */
       if (e.type === 'boss' && ((G.stage.id === 'blackwall' &&
           stageDiffSel('blackwall') === 'nightmare' && Math.random() < 0.06) ||
@@ -15863,7 +15860,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         sfx('awaken');
       }
     }
-    /* 深層塔召喚詞綴菁英: periodic adds, capped so the street stays readable */
+    /* 遞迴塔召喚詞綴菁英: periodic adds, capped so the street stays readable */
     for (var afi = 0; afi < G.enemies.length; afi++){
       var afe = G.enemies[afi];
       if (afe.dead || afe.affix !== 'summon') continue;
@@ -17740,7 +17737,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzUiLCAidmVyc2lvbiI6ICIwLjIuNzUifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzYiLCAidmVyc2lvbiI6ICIwLjIuNzYifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18455,13 +18452,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         ['數據回收','#b88aff'],['404','#ff8aa0'],['防火牆','#ff6a3c'],['深網','#8a6bff']],
       buildH:[300,380,260,430]
     },
-    tower: { /* 黑牆深層塔: Taipei 101 swallowed by the blackwall */
+    tower: { /* 遞迴塔: consciousness uploaded, floor by floor */
       base:'#0a0406', tileA:'#1c0a10', tileB:'#12060a', walk:'#241016',
       walkEdge:'rgba(255,40,70,.09)', curb:'#3d0a12', line:'rgba(255,60,90,.13)',
       puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       build:['#180a10','#200c14','#10060c'],
       win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
-      signs:[['101','#ff1744'],['深層塔','#ff4060'],['黑牆','#ff003c'],
+      signs:[['遞迴','#ff1744'],['已同步','#ff4060'],['黑牆','#ff003c'],
         ['往上','#ff5a3c'],['禁止回頭','#ff003c'],['404','#ff8aa0'],['第1樓','#ffb3c2']],
       buildH:[380,470,320,540]
     },
@@ -18819,7 +18816,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     ctx.restore();
   }
 
-  function drawTower101(camX, camY, t) {
+  function drawRecursionTower(camX, camY, t) {
     var span = W + 560;
     var bx = ((W * 0.80 - camX * 0.10) % span + span) % span - 280;
     var baseY = H + 8, th2 = Math.min(H * 0.94, 780), tw2 = th2 * 0.30;
@@ -18966,9 +18963,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       drawBuildingLayer(camX, camY, t, themeId, th, 720, 0.82, 1.28, 0.38, true);
     /* ---- mid buildings with their signs ---- */
     drawBuildingLayer(camX, camY, t, themeId, th, 560, 0.72, 0.86, 0.60, true);
-    /* ---- 黑牆深層塔: giant Taipei 101 silhouette over the skyline,
+    /* ---- 遞迴塔: giant tower silhouette over the skyline,
        eight flaring tiers + spire, slow parallax ---- */
-    if (themeId === 'tower') drawTower101(camX, camY, t);
+    if (themeId === 'tower') drawRecursionTower(camX, camY, t);
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40) {
       var lampCell = 760;
@@ -21725,7 +21722,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   function startRun(){
     if (!stageUnlocked(selectedStage)){
       showToast(selectedStage === 'tower'
-        ? '黑牆深層塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 — 目前 Lv.' + meta.streetLevel +
+        ? '遞迴塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 — 目前 Lv.' + meta.streetLevel +
           '，先把街頭等級打上去'
         : '這一關還沒解鎖 — 先通關前一關');
       return;
@@ -22169,7 +22166,7 @@ skipped:false, seen:{} };
       '玩家 <b>' + escHtml((m.profile && m.profile.name) || '無名傭兵') + '</b>' +
       ((m.profile && m.profile.title && titleById(m.profile.title))
         ? '「' + titleById(m.profile.title).name + '」' : '') + '<br>' +
-      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : ((m.stage && m.stage.unlocked) || 1) + ' / 3') + '</b> · 深層塔 <b>' +
+      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : ((m.stage && m.stage.unlocked) || 1) + ' / 3') + '</b> · 遞迴塔 <b>' +
       (towerState(m).best ? '最高第' + towerState(m).best + '樓' : '未攻下（Lv.10 開放）') +
       '</b> · 核心碎片 <b>' + ((m.core && m.core.shards) || 0) + '</b> · 核心節點總等級 <b>' +
       CORE_NODES.reduce(function(sum,n){ return sum + ((m.core && m.core.nodes && m.core.nodes[n.id])||0); }, 0) + '</b>';
@@ -22712,7 +22709,7 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
     "五千人斬":"5,000 Kills","萬人斬":"10,000 Kills","百戰獵手":"Veteran Hunter",
     "艾登剋星":"Aiden Bane","通關常客":"Clear Regular","困難全破":"Hard All-Clear",
     "噩夢生還者":"Nightmare Survivor","噩夢全破":"Nightmare All-Clear",
-    "深層塔五樓":"Deep Tower Floor 5","101 登頂者":"101 Summiteer",
+    "遞迴塔五樓":"Recursion Tower Floor 5","遞迴者":"The Recursive",
     "部位鍛造師":"Slot Smith","滿階鍛造師":"Max-Rank Smith",
     "狂化不滅":"Undying Frenzy","緩時行者":"Slowtime Walker",
     "五十戰老兵":"50-Run Veteran","街頭大佬":"Street Boss",
@@ -22754,7 +22751,7 @@ Object.assign(I18N, {
 "第一場打完了 — 收益這樣變強":"First run done — turn loot into power",
 "每局帶回的 P幣、裝備與核心碎片不會消失：":"P-Coin, gear and core shards you bring back are kept:",
 "裝備背包":"Backpack","穿上掉落的裝備，":"equip the drops,",
-"核心強化":"Core Upgrades","是永久加成。幫派、黑市與深層塔之後慢慢開，不用一次全部懂。":"are permanent. Gangs, the black market and the deep tower open up later — no need to learn it all now.",
+"核心強化":"Core Upgrades","是永久加成。幫派、黑市與遞迴塔之後慢慢開，不用一次全部懂。":"are permanent. Gangs, the black market and the Recursion Tower open up later — no need to learn it all now.",
 "⚙ 去裝備背包":"⚙ Open Backpack","⬢ 核心強化":"⬢ Core Upgrades","完成教學":"Finish Tutorial",
 "教學已跳過 — 設定頁可隨時重看新手教學":"Tutorial skipped — replay it anytime in Settings",
 "選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦":"Just pick an identity; styles and stats can wait. First run, try the",
@@ -22772,8 +22769,8 @@ Object.assign(I18N, {
 "選一個幫派加入，結算自動累積貢獻與每日任務，幫派升級給專屬加成，代幣可在幫派商店換裝備與增益。":"Join a gang; settlements add contribution and daily-task progress, gang levels grant bonuses, tokens buy gear and buffs.",
 "黑市 · 妮彩 — 高價裝備與賭骰":"Black Market · Nicai — pricey gear and dice",
 "每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。":"Daily stock of every rarity at high prices — gamble neon dice with Nicai for discounts; slots bet P-Coin only. More features at higher street level.",
-"深層塔與黑牆之外 — 後期挑戰":"Deep Tower & Beyond the Blackwall — late game",
-"通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The deep tower opens at street Lv.10, floor by floor.",
+"遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
+"通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
 "擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns, healing reverses, and the sedation squad hunts you; 6s weak after.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
@@ -22940,7 +22937,7 @@ Object.assign(I18N, {
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
      substring stitching left Chinese residue and broken sentences */
-  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限": "“Blackwall Deep Tower” opens: the 101 tower, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "101塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "101 Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "⏫ 跳至第": "⏫ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "⏫ 樓層跳過（先攻下一樓）": "⏫ Floor Skip (clear a floor first)", "⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "⏫ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
+  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限": "“Recursion Tower” opens: consciousness uploaded, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "Recursion Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "⏫ 跳至第": "⏫ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "⏫ 樓層跳過（先攻下一樓）": "⏫ Floor Skip (clear a floor first)", "⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "⏫ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
   Object.assign(I18N, {"無明雨": "Mumei Rain", "牆外回聲": "Echo Beyond the Wall", "不退的牆": "The Wall That Won't Retreat", "樓": "", "第": "Floor ", "套裝《": "Set “", "》": "”", "《": "“", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "作者": "by"});
   Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折": "Five of a Kind 80% off · Four of a Kind 60% off · Full House 45% off · Straight 35% off · Three of a Kind 25% off · Two Pair 15% off · One Pair 10% off · High Card 5% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "◎ 血紅不朽": "◎ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被企業買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand"});
   Object.assign(I18N, {
@@ -23564,7 +23561,7 @@ showToast('教學已跳過 — 設定頁可隨時重看新手教學');
 card.innerHTML =
 '<h3>第一場打完了 — 收益這樣變強</h3>' +
 '<p>每局帶回的 P幣、裝備與核心碎片不會消失：點<b>裝備</b>穿上掉落的裝備，' +
-'<b>核心強化</b>是永久加成。幫派、黑市與深層塔之後慢慢開，不用一次全部懂。</p>' +
+'<b>核心強化</b>是永久加成。幫派、黑市與遞迴塔之後慢慢開，不用一次全部懂。</p>' +
 '<div class="tutBtns">' +
 '<button class="bigBtn" id="tutAgainBtn" type="button">▶ 再打一局</button>' +
 '<button class="ghostBtn" id="tutGearBtn" type="button">⚙ 去裝備</button>' +
@@ -23669,8 +23666,8 @@ guide.innerHTML =
 '<p>選一個幫派加入，結算自動累積貢獻與每日任務，幫派升級給專屬加成，代幣可在幫派商店換裝備與增益。</p></details>' +
 '<details><summary>黑市 — 高價裝備、賭骰與拉霸</summary>' +
 '<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
-'<details><summary>深層塔與黑牆之外 — 後期挑戰</summary>' +
-'<p>通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
+'<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
+'<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
