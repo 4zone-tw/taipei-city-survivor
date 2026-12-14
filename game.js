@@ -5044,12 +5044,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
   /* ================= classes & skills ================= */
   var CLASSES = {
-    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:2.0, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.3, neuralSlowNeed:64, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:195, speed:224, shield:60, armor:0.22, psychMult:0.9,  xpMult:1,    neuralSlow:2.5, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:195, speed:224, shield:60, armor:0.22, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -5569,7 +5569,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'暴擊時紙獸殘影沿斬線追加一次範圍傷害（該次暴擊傷害的 60%）',
       affixes:['atk','critDmg','crit','atkSpd'] },
     { id:'glitchbride', name:'故障新娘', slot:'weapon', cls:'netrunner', fx:'glitch',
-      fxText:'暴擊有 30% 機率返還神經緩時充能 +6（故障不消耗，只回饋）',
+      fxText:'暴擊有 30% 機率返還神經緩時充能 +4（故障不消耗，只回饋）',
       affixes:['atk','crit','neuralSlow','xp'] },
     { id:'lasttrain', name:'最後一班車', slot:'weapon', cls:'merc', fx:'lasttrain',
       fxText:'距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉',
@@ -5641,7 +5641,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       os:{ name:'牆外回聲・作業系統', fx:'echoOs', fxText:'緩時充能 +40% · 暴擊傷害 +25%',
         affixes:['neuralSlow','critDmg','atk','dropRate'] } },
       set2:{ text:'傷害 +10% · 經驗 +20%', stats:{ atk:10, xp:20 } },
-      set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.5 秒', stats:{ neuralSlow:50 } },
+      set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.3 秒', stats:{ neuralSlow:50 } },
       set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命——系統預測你會死，你決定不' } },
     merc: { id:'merc', name:'不退的牆', color:'#ff8a2a', pieces:{
       weapon:{ name:'不退的牆・核心', fx:'wallCore', fxText:'貼臉傷害 +25%（120 距離內）——牆不後退',
@@ -7077,11 +7077,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '護盾 +' + (e*18) + ' · 減傷 +' + (e*1.2).toFixed(1) + '%'; } },
     { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
-      max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.25 秒（深層減半）',
+      max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
       note:'小招靠擊殺充能：核心讓它更常可用、停得更久。',
       fx:function(lv){ var e=coreEffLv(this,lv);
-        return '所需擊殺 ' + (42-e*4) + ' 名 · 緩時 ' +
-          (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.25+e*0.25).toFixed(2) + ' 秒（依職業）'; } },
+        return '所需擊殺 ' + ((CLASSES[selectedClass].neuralSlowNeed||60)-e*4) + ' 名 · 緩時 ' +
+          (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.15+e*0.15).toFixed(2) + ' 秒（依職業）'; } },
     { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
       max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
@@ -12153,7 +12153,7 @@ return ok;
       speed: cls.speed * (1 + (gear.speed + gb.speed + cb.speed + tb.speed)/100),
       armor: clamp(cls.armor + (gear.armor + gb.armor + cb.armor)/100, 0, 0.6),
       psych:0, berserk:0, weak:0, psychWarned:false, hurtCd:0, hurtT:0, hurtAng:0, hurtDirT:0, hurtMag:0, dashCd:0, dashCdMax:2.4, dashTime:0, dashDx:1, dashDy:0, dashSpeed:1020,
-      neuralSlow:0, neuralSlowCharge:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, trailAt:0,
+      neuralSlow:0, neuralSlowCharge:0, neuralSlowCd:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, trailAt:0,
       weaponStyle: chosenStyle(classId).id,
       level:1, xp:0, xpNext: xpNeed(1),
       dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk)/100) * (boost === 'atk' ? 1.15 : 1),
@@ -12168,8 +12168,10 @@ return ok;
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
       gearLifesteal: gear.lifesteal || 0, gearKillHeal: gear.killHeal || 0,
       gearDodge: gear.dodge || 0, gearPickup: gear.pickup || 0,
-      gearNeuralSlowGain: 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) +
-        (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0),
+      /* v0.2.54: charge-gain stacking capped at +60% so a full
+         slow-time build cannot refill in a handful of kills */
+      gearNeuralSlowGain: Math.min(1.6, 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) +
+        (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0)),
       gearPartsGain: (gear.partsGain || 0) + cb.coin,
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
       killCounter:0, nextCrit:false, rainLineReady:false,
@@ -12330,26 +12332,42 @@ return ok;
     }
     return -dealt;
   }
-  /* slow-time duration by class: samurai normal 2.0s, netrunner
-     -0.5s (1.5s), merc +0.5s (2.5s); core adds +0.25s/lv on top */
+  /* v0.2.54 slow-time rebalance (Black: too easy to chain seamlessly;
+     keep the class ranking — samurai cycles fastest, merc second,
+     netrunner slowest — but pull the whole thing down):
+     duration samurai 1.6s / merc 2.0s / netrunner 1.3s, core
+     +0.15s per effective level, netrunner set3 +0.3s. */
   function neuralSlowTime(clsId){
     var id = clsId || (G && G.player ? G.player.cls.id : selectedClass);
-    var base = (CLASSES[id] && CLASSES[id].neuralSlow) || 2.0;
-    return base + coreEff('neuralSlowCore')*0.25 +
-      ((typeof G !== 'undefined' && G && hasFx('set3_netrunner')) ? 0.5 : 0);
+    var base = (CLASSES[id] && CLASSES[id].neuralSlow) || 1.6;
+    return base + coreEff('neuralSlowCore')*0.15 +
+      ((typeof G !== 'undefined' && G && hasFx('set3_netrunner')) ? 0.3 : 0);
   }
-  /* Neural slow-time is a small ult charged by kills only — no time
-     cooldown. 42 kills to fill (core -4/lv, awakened speed skill -8);
-     elite +8, boss fills. Deliberately slower so it stays a saved tool. */
+  /* Charge need by class: samurai 56 / merc 60 / netrunner 64 kills
+     (core -4/lv, awakened speed skill -8, floor at 55% of base);
+     elite +5, boss fills. Kills DURING slow-time charge at 25% and
+     a per-class neural cooldown after it ends (v0.2.56, Black:
+     samurai 0.5s / merc 1.0s / netrunner 1.5s — even at peak build
+     nobody re-chains seamlessly, samurai's gap is shortest) gains
+     nothing and blocks re-activation. Nothing shortens this CD. */
+  function neuralSlowCdTime(){
+    var cls = (G && G.player) ? G.player.cls : CLASSES[selectedClass];
+    return (cls && cls.neuralSlowCd) || 0.5;
+  }
   function neuralSlowNeed(){
-    return Math.max(18, 42 - coreEff('neuralSlowCore')*4 - (skillLv('speed')>=5 ? 8 : 0));
+    var cls = (G && G.player) ? G.player.cls : CLASSES[selectedClass];
+    var base = (cls && cls.neuralSlowNeed) || 60;
+    return Math.max(Math.round(base*0.55),
+      base - coreEff('neuralSlowCore')*4 - (skillLv('speed')>=5 ? 8 : 0));
   }
   function neuralSlowReady(){ return G && G.player.neuralSlowCharge >= neuralSlowNeed(); }
   function addNeuralSlowCharge(n){
     if (!G || G.state === 'over') return;
     var p = G.player, need = neuralSlowNeed();
+    if (p.neuralSlowCd > 0) return; /* neural cooldown: no charge */
     var was = p.neuralSlowCharge >= need;
-    p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * (p.gearNeuralSlowGain || 1), 0, need);
+    var eff = (p.neuralSlow > 0 ? 0.25 : 1) * (p.gearNeuralSlowGain || 1);
+    p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * eff, 0, need);
     if (!was && p.neuralSlowCharge >= need && p.neuralSlow <= 0 && !p.neuralSlowReadyNotified){
       p.neuralSlowReadyNotified = true;
       if (!neuralSlowAuto){ /* auto mode fires next frame; no manual prompt */
@@ -13085,7 +13103,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         e.eyeMark = Math.min(3, (e.eyeMark || 0) + 1);
         e.eyeMarkUntil = G.t + 4;
       }
-      if (hasFx('glitch') && Math.random() < 0.3) addNeuralSlowCharge(6);
+      if (hasFx('glitch') && Math.random() < 0.3) addNeuralSlowCharge(4);
       if (hasFx('origami')) explodeAt(e.x, e.y, 92, dmg * 0.6 / Math.max(0.01, globalDmg()), '#ececea', 1);
       if (hasFx('rainCore')) explodeAt(e.x, e.y, 76, dmg * 0.4 / Math.max(0.01, globalDmg()), '#fcee0a', 1);
       if (hasFx('echoCore')){
@@ -13236,7 +13254,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (lsKill && p.hp > 0)
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
-    addNeuralSlowCharge(e.type==='boss' ? neuralSlowNeed() : ((e.elite || e.type==='sedative') ? 8 : 1));
+    addNeuralSlowCharge(e.type==='boss' ? neuralSlowNeed() : ((e.elite || e.type==='sedative') ? 5 : 1));
     addPsych(e.type==='boss' ? 7 : ((e.elite || e.type==='sedative') ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
        keep the signature holo shatter and drop the extra chunk+spray
@@ -15030,6 +15048,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       p.neuralSlow -= dt;
       if (p.neuralSlow <= 0){
         p.neuralSlow = 0;
+        p.neuralSlowCd = neuralSlowCdTime(); /* refractory: no instant re-chain */
         $('neuralSlowFx').classList.remove('on');
         stopNeuralSlowHum();
         sfx('neuralSlowEnd');               /* time snaps back: rebound */
@@ -15051,14 +15070,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         if (neuralSlowReady() && !p.neuralSlowReadyNotified){
           p.neuralSlowReadyNotified = true;
           if (!neuralSlowAuto){ sfx('neuralSlowReady'); pulseNeuralSlowBtn();
-            showToast('神經緩時已再次充滿'); }
+            showToast('神經緩時已再次充滿 — 冷卻結束即可再開'); }
         }
       }
     }
+    if (p.neuralSlowCd > 0) p.neuralSlowCd = Math.max(0, p.neuralSlowCd - dt);
     if (p.neuralSlow > 0) startNeuralSlowHum(); /* no-op while already humming */
     /* auto slow-time: full charge releases itself (waits out dash/lunge
        and level-up/pause because update only runs while playing) */
     if (neuralSlowAuto && G.state === 'playing' && p.neuralSlow <= 0 &&
+        p.neuralSlowCd <= 0 &&
         p.dashTime <= 0 && p.lungeT <= 0 && neuralSlowReady()) tryDash();
     var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
     if (p.fortressT > 0) p.fortressT -= dt;
@@ -16157,11 +16178,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var neuralSlowFrac = p.neuralSlow>0 ? clamp(p.neuralSlow/neuralSlowTime(),0,1)
       : clamp(p.neuralSlowCharge/need,0,1);
     hudBar('neuralSlowFill', neuralSlowFrac);
+    var cooling = p.neuralSlow<=0 && p.neuralSlowCd>0;
     hudClass(neuralSlowBar, 'active', p.neuralSlow>0);
-    hudClass(neuralSlowBar, 'ready', p.neuralSlow<=0 && ready);
-    hudClass(neuralSlowLabel, 'active', p.neuralSlow>0 || ready);
+    hudClass(neuralSlowBar, 'ready', p.neuralSlow<=0 && !cooling && ready);
+    hudClass(neuralSlowLabel, 'active', p.neuralSlow>0 || (!cooling && ready));
     hudText('neuralSlowText', p.neuralSlow>0 ? '緩時 ' + p.neuralSlow.toFixed(1) + 's'
-      : (ready ? '就緒！' : '擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + need));
+      : (cooling ? '冷卻 ' + p.neuralSlowCd.toFixed(1) + 's'
+      : (ready ? '就緒！' : '擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + need)));
     var armRow=hudEl('armRow');
     if (G.arm){
       armRow.hidden=false;
@@ -16190,17 +16213,19 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       hudBar('streakFill', 1 - (G.t - G.streakAt) / 3.5);
     }
     var dashBtn = hudEl('dashBtn');
-    hudClass(dashBtn, 'charging', p.neuralSlow <= 0 && !ready);
-    hudClass(dashBtn, 'ready', p.neuralSlow <= 0 && ready);
+    hudClass(dashBtn, 'charging', p.neuralSlow <= 0 && (!ready || cooling));
+    hudClass(dashBtn, 'ready', p.neuralSlow <= 0 && !cooling && ready);
     hudClass(dashBtn, 'active', p.neuralSlow > 0);
     var ringQ = Math.round(neuralSlowFrac * 100);
     if (hudCache.dashRing !== ringQ){
       hudCache.dashRing = ringQ;
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
-    hudText('dashLabel', p.neuralSlow > 0 ? '緩時中' : (ready ? '就緒' : '緩時'));
+    hudText('dashLabel', p.neuralSlow > 0 ? '緩時中'
+      : (cooling ? '冷卻' : (ready ? '就緒' : '緩時')));
     hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
-      : Math.floor(p.neuralSlowCharge) + '/' + need);
+      : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
+      : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
     var bossWrap = hudEl('bossWrap');
     if (G.boss && !G.boss.dead){
@@ -16297,8 +16322,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         frac = p.neuralSlow > 0 ? clamp(p.neuralSlow / neuralSlowTime(), 0, 1)
                            : clamp(p.neuralSlowCharge / need, 0, 1);
         lvTxt = p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
-              : (p.neuralSlowCharge >= need ? 'OK' : Math.floor(frac * 100) + '%');
-        if (el._ready !== (p.neuralSlow > 0 || p.neuralSlowCharge >= need)){ el._ready = p.neuralSlow > 0 || p.neuralSlowCharge >= need; el.classList.toggle('ready', el._ready); }
+              : (p.neuralSlowCd > 0 ? p.neuralSlowCd.toFixed(1) + 's'
+              : (p.neuralSlowCharge >= need ? 'OK' : Math.floor(frac * 100) + '%'));
+        if (el._ready !== (p.neuralSlow > 0 || (p.neuralSlowCd <= 0 && p.neuralSlowCharge >= need))){ el._ready = p.neuralSlow > 0 || (p.neuralSlowCd <= 0 && p.neuralSlowCharge >= need); el.classList.toggle('ready', el._ready); }
       } else if (id === 'psych'){
         frac = p.berserk > 0 ? clamp(p.berserk / berserkTime(), 0, 1)
                              : clamp(p.psych / 100, 0, 1);
@@ -16924,7 +16950,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTMiLCAidmVyc2lvbiI6ICIwLjIuNTMifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTYiLCAidmVyc2lvbiI6ICIwLjIuNTYifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20618,13 +20644,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   function tryDash(){
     var p=G.player;
     if (p.neuralSlow>0 || p.dashTime>0 || p.lungeT>0 || p.dead || (p.rescueDownT||0)>0) return;
-    if (!neuralSlowReady()){ /* not charged: shake the ring, show the count */
+    if (p.neuralSlowCd > 0 || !neuralSlowReady()){
+      /* cooling down / not charged: shake the ring, show the state */
       var btn=$('dashBtn');
       btn.classList.remove('denied'); void btn.offsetWidth; btn.classList.add('denied');
       if (G.t - (G.neuralSlowDeniedAt||-9) > 1.6){
         G.neuralSlowDeniedAt = G.t;
         sfx('mark');
-        showToast('充能中 — 擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed() + '（菁英 +8）');
+        showToast(p.neuralSlowCd > 0
+          ? '神經冷卻中 — ' + p.neuralSlowCd.toFixed(1) + ' 秒後才能再次緩時'
+          : '充能中 — 擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed() + '（菁英 +5）');
       }
       return;
     }
