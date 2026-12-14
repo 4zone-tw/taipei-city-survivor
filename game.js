@@ -812,6 +812,19 @@
       thump2(88, 0.42, 0.7); noise2(0.3, 900, 0.3, 90, 'lowpass', 0, 0.6); }
     else if (name === 'reflect') { beep2(rand(1900,2400) * pitch, 0.12, 'triangle', 0.09, 700);
       noise2(0.1, 6200, 0.12, 1600, 'bandpass', 0, 2); }
+    else if (name === 'rescue') { /* 急救小隊 VTOL arrival: rotor
+         chop swelling in, rising two-tone medical siren, radio chirp */
+      for (var rc2 = 0; rc2 < 9; rc2++)
+        noise2(0.07, 300, 0.10 + rc2 * 0.012, 140, 'lowpass', rc2 * 0.11, 0.6);
+      beep2(660, 0.22, 'triangle', 0.12, 880, 0.05);
+      beep2(880, 0.22, 'triangle', 0.12, 660, 0.30);
+      beep2(660, 0.26, 'triangle', 0.10, 990, 0.55);
+      beep2(1560, 0.06, 'square', 0.05, 1560, 0.86);
+      beep2(2090, 0.07, 'square', 0.045, 2090, 0.95); }
+    else if (name === 'denied') { /* 無醫療保險 verdict buzz */
+      beep2(392, 0.16, 'square', 0.10, 392, 0);
+      beep2(311, 0.22, 'square', 0.10, 262, 0.18);
+      noise2(0.12, 500, 0.06, 200, 'lowpass', 0.18, 0.7); }
     else if (name === 'sedativeAlarm') { /* sedative taskforce arrival —
          low sub-bass hum / buzz (底鳴蜂鳴) with an air-raid siren's
          slow rise-and-fall (空襲警報嗡嗡底鳴), kept down in the floor
@@ -2414,7 +2427,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   ICONS.bloodrage = { pal:Object.assign({}, ICONS.heart.pal, { R:'#ff1744', D:'#3a060f', G:'#fcee0a' }), rows:ICONS.heart.rows };
   ICONS.fortress = { pal:Object.assign({}, ICONS.shield.pal, { C:'#c9cbce', D:'#ff7a1a', W:'#ffffff' }), rows:ICONS.shield.rows };
   ICONS.coolant = { pal:Object.assign({}, ICONS.chip.pal, { Y:'#a8ecf7', C:'#ffffff', O:'#00c8d8' }), rows:ICONS.chip.rows };
-  ICONS.backup = { pal:Object.assign({}, ICONS.heal.pal, { g:'#a8ecf7', R:'#00e5ee', G:'#ffffff' }), rows:ICONS.heal.rows };
+  ICONS.backup = { pal:{ K:'#05070a', W:'#f4f7f5', R:'#ff2138', C:'#00e5ee', G:'#37e08b' }, rows:[
+    "................",".CCC........CCC.","....K......K....","...KKKKKKKKKK...","..KWWWWWWWWWWK..","..KWWWWRRWWWWK..","..KWWWRRRRWWWK..","..KWWWWRRWWWWK..","...KKKKKKKKKK...","....K......K....","...KWK....KWK...","...KRK....KRK...","..K.K.K..K.K.K..","................","...GG......GG...","................"] };
   ICONS.thorns = { pal:Object.assign({}, ICONS.shield.pal, { C:'#8a94a2', D:'#39ff6a' }), rows:ICONS.shield.rows };
   ICONS.executioner = { pal:Object.assign({}, ICONS.smart.pal, { Y:'#ff1744', C:'#ffffff', R:'#ff003c' }), rows:ICONS.smart.rows };
   var spriteCache = {}, tintCache = {};
@@ -3665,7 +3679,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     overclock:['#ff9100','#fcee0a','p'], power:['#ff1744','#ff9100','p'],
     regen:['#37e08b','#ffffff','p'], bloodrage:['#ff1744','#ff9100','p'],
     fortress:['#c9cbce','#ff7a1a','p'], coolant:['#a8ecf7','#ffffff','p'],
-    backup:['#00e5ee','#b388ff','p'], thorns:['#39ff6a','#ff2e9e','p'],
+    backup:['#ffffff','#ff2138','p'], thorns:['#39ff6a','#ff2e9e','p'],
     executioner:['#ff1744','#fcee0a','p'], reroll:['#ff2e9e','#00e5ee','p'],
     dice:['#b388ff','#fcee0a','p'], pcoin:['#fcee0a','#ff9100','p'],
     rifle:['#ff7a1a','#fcee0a','a'], armWire:['#00e5ee','#ffffff','a'],
@@ -4073,11 +4087,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           L([[mx, my], [mx + Math.cos(a - .8) * 9, my + Math.sin(a - .8) * 9]], A, 3.5);
           D(ex, ey, 3.5, W); }
         D(48, 48, 5, W); break;
-      case 'backup': /* copied consciousness */
-        [[[[40,22],[62,44],[40,66],[18,44]], A],
-         [[[58,32],[80,54],[58,76],[36,54]], M]].forEach(function(dm){
-          tube(function(){ path(dm[0]); c.closePath(); }, dm[1], 4.6); });
-        D(58, 54, 5, W); break;
+      case 'backup': /* rescue VTOL, red cross, two medics on ropes */
+        L([[14,22],[42,22]], M, 4); L([[54,22],[82,22]], M, 4);
+        L([[28,22],[28,32]], A, 4); L([[68,22],[68,32]], A, 4);
+        P([[16,36],[80,36],[70,58],[26,58]], M);
+        P([[44,40],[52,40],[52,54],[44,54]], A);
+        P([[40,44],[56,44],[56,50],[40,50]], A);
+        L([[30,58],[30,72]], M, 3); L([[66,58],[66,72]], M, 3);
+        D(30, 76, 4.5, A); D(66, 76, 4.5, A); break;
       case 'thorns': /* thorn vine arc */
         ARC(48, 48, 23, .7, 5.6, M, 6);
         for (i = 0; i < 5; i++){ a = 1.1 + i * 1.05;
@@ -5245,8 +5262,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：全部主動技能冷卻 -38%，青白霜氣纏身，技能像不用冷卻。'
         : '全部主動技能冷卻 -' + (lv*6) + '%。'; } },
-    { id:'backup', kind:'passive', name:'備份意識', evoName:'不死備份', magenta:false, max:5,
-      desc:function(lv){ return '每局一次：致命傷時意識備份重啟，以 ' + (35+lv*5) + '% 生命復活並釋放清彈衝擊波。'; } },
+    { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
+      desc:function(lv){ return '每局一次：致命傷時急救小隊空降救援，以 ' + (35+lv*5) + '% 生命站起並短暫無敵、敵彈全清；兩名醫療員落地停留 10 秒跟隨掩護射擊與治療脈衝，之後繩索撤離。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊時灰色荊棘爆射反傷周圍敵人。'
         : '減傷 +' + (lv*1.5) + '%，受擊時荊棘反傷周圍敵人。'; } },
@@ -5435,7 +5452,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       bloodrage:'特效進階：殘血時全身紅色血霧粒子加密',
       fortress:'特效進階：站定時腳下橙灰六角力場逐格亮起',
       coolant:'特效進階：青白霜氣粒子環繞，技能圖示轉速提升',
-      backup:'特效進階：頭頂白色備份菱形緩緩旋轉',
+      backup:'特效進階：頭頂紅十字合約標記浮動，飛行器進場更快、醫療員火力更強',
       thorns:'特效進階：受擊時灰色荊棘尖刺向外爆射',
       executioner:'特效進階：菁英與 Boss 頭頂出現紅色處刑眼標記'
     };
@@ -5468,7 +5485,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       bloodrage:'滿階特效：血怒引擎——殘血時紅黃血霧光環全開',
       fortress:'滿階特效：鋼鐵壁壘——橙灰六角力場全亮，站著就是堡壘',
       coolant:'滿階特效：絕對零度——青白霜環纏身，冷卻幾乎消失',
-      backup:'滿階特效：不死備份——白色菱形光環，重啟衝擊波清場',
+      backup:'滿階特效：王牌急救隊——飛行器探照燈全開，醫療員掩護火力最強',
       thorns:'滿階特效：荊棘裝甲——灰綠尖刺環繞，受擊全場反傷',
       executioner:'滿階特效：處刑者之眼——紅白眼標記鎖定所有菁英'
     };
@@ -5559,7 +5576,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'生命低於 30% 時全傷害 +40%、義體技能冷卻減半',
       affixes:['atk','critDmg','hp','armor'] },
     { id:'ouroboros', name:'閉眼銜尾蛇', slot:'arms', fx:'ouroboros',
-      fxText:'死亡時以 1 血存活並觸發暴走（每局限一次，與備份意識不疊加）',
+      fxText:'死亡時以 1 血存活並觸發暴走（每局限一次，與急救小隊不疊加）',
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 2 次）',
@@ -5678,8 +5695,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var invDetailMsg = '';        /* last action result shown inside the sheet */
   var invDetailFx = null;       /* {kind:'success'|'fail', level, high, token} burst */
   var invDetailFxToken = 0;
-  /* enhancement frame tier (v0.2.39 cap Lv.12): +5 green rail, +8 dual
-     rails, +10 sharp yellow neon, +11 double rail, +12 exclusive frame */
+  /* enhancement frame tier (cap Lv.12; v0.2.41 colours): +5 electronic
+     green, +8 yellow, +10/+11 orange-yellow, +12 purple neon double
+     frame — kept clear of the immortal blood-red border */
   function enhTierClass(lv){
     return lv >= 12 ? 'enh12' : lv === 11 ? 'enh11' : lv === 10 ? 'enh10'
       : lv >= 8 ? 'enh8' : lv >= 5 ? 'enh5' : '';
@@ -5697,6 +5715,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var label = fx.kind === 'fail' ? '✕ 強化失敗 Lv.' + fx.level
       : '▲ 強化成功 Lv.' + fx.level + (fx.level >= 12 ? ' MAX' : '');
     return '<div class="upgradeFx ' + fx.kind + (fx.high ? ' high' : '') +
+      ' ' + enhTierClass(fx.level) +
       '" aria-hidden="true"><span class="fxRing"></span>' + sparks +
       '<span class="fxLabel">' + label + '</span></div>';
   }
@@ -11154,9 +11173,9 @@ return ok;
       upgradeFxHTML() +
       '<div class="sheetGrip" aria-hidden="true"></div>' +
       '<div class="gearBtns gearActionBar">' +
-        upBtnHTML +
         (!equipped ? '<button type="button" class="gearBtn equipBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
                     : '<button type="button" class="gearBtn ghost equipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
+        upBtnHTML +
         (g.level < 5
           ? '<button type="button" class="gearBtn ghost" data-act="upgrade5" data-id="' + g.id + '"' +
             (meta.parts < cost ? ' disabled' : '') + '>▲▲ 連升至 Lv.5（必成）· ' +
@@ -11954,7 +11973,7 @@ return ok;
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,60)*1.2/100), /* berserk-charge gear/core still felt against the slow base */
       magnet: 152, trail:[],
-      tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, thornAt:0,
+      tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
       gearLifesteal: gear.lifesteal || 0, gearKillHeal: gear.killHeal || 0,
@@ -11983,7 +12002,7 @@ return ok;
     var freshF = clamp(1 - totalGearScore()/280 - (meta.runs||0)*0.055, 0, 1);
     G = {
       state:'playing', t:0, kills:0, streak:0, streakAt:0, bestStreak:0,
-      player:p, skills:{}, fresh:freshF, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[],
+      player:p, skills:{}, fresh:freshF, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[], rescue:null, noInsurance:false,
       timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
@@ -13177,9 +13196,435 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       if (G.bossFinal && !G.cleared) stageClear();
     }
   }
+
+  /* ===== v0.2.41 急救小隊 (medical rescue squad) =====
+     The revive passive is no longer a consciousness reboot: a VTOL
+     drops two medics who rappel in, beam the player back up, then
+     STAY ~10s covering fire + heal pulses before rappelling out —
+     they must be seen to exist, not blink in and out. No contract
+     (skill not owned / already spent) = they still come, check
+     identity, shake their heads and leave you to the settlement.
+     Original name and look: white/red armour, red cross, cyan
+     visors, twin-rotor VTOL with a searchlight. */
+  function rescueMedic(side, p){
+    return { side:side, x:p.x + side * 58, y:p.y + 26,
+      shootAt: side < 0 ? 0.15 : 0.4, ang:-Math.PI/2,
+      face:side, walk:0, moving:false, kneel:false };
+  }
+  function startRescue(lv){
+    var p = G.player;
+    p.backupUsed = true;
+    p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
+    p.rescueDownT = 0.5; p.rescueInvulnT = 2.3;
+    p.hurtCd = Math.max(p.hurtCd || 0, 2.3);
+    p.shield = Math.max(p.shield, 40);
+    G.ebullets.length = 0;
+    G.rescue = { mode:'save', t:0, lv:lv, frac:0.35 + lv * 0.05,
+      landT:1.15, verdictT:1.45, departT:11.15, endT:12.7,
+      ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
+      departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
+      medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
+    showBanner('急救小隊空降', '醫療合約生效 — 撐住，他們到了');
+    sfx('rescue'); addShake(6); G.flash = Math.max(G.flash, 0.3);
+    ringFx(p.x, p.y, 200, '#ffffff', 8, { tier:3, color2:'#ff2138' });
+    burst(p.x, p.y - 16, '#ffffff', 16, 320, 0.6, 4);
+    dmgText(p.x, p.y - 84, '急救小隊接近中', true, '#ffffff');
+    updateHud(true);
+  }
+  function startDeathRescue(usedUp){
+    var p = G.player;
+    p.hp = 0; p.dead = true;
+    p.rescueDownT = 99; p.rescueInvulnT = 99;
+    p.hurtCd = 99; p.vx = 0; p.vy = 0;
+    G.ebullets.length = 0; G.noInsurance = true;
+    if (G.rescue && G.rescue.mode === 'save'){
+      /* already on scene covering you: stop, check, leave */
+      var r0 = G.rescue;
+      r0.mode = 'reject'; r0.t = 0; r0.usedUp = usedUp;
+      r0.landT = 0; r0.verdictT = 0.7; r0.departT = 0.9; r0.endT = 1.65;
+      r0.landed = true; r0.healed = true; r0.departed = false;
+      r0.verdictDone = false; r0.beamT = 0;
+      showBanner('急救小隊檢查中', '訊號收到 — 醫療員確認身分');
+    } else {
+      G.rescue = { mode:'reject', t:0, lv:0, frac:0, usedUp:usedUp,
+        landT:0.9, verdictT:1.5, departT:1.68, endT:2.32,
+        ax:p.x + 300, ay:p.y - 430, landed:false, healed:true,
+        departed:false, verdictDone:false, beamT:0, nextHeal:1e9,
+        medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
+      showBanner('急救小隊空降', '訊號收到 — 醫療員接近中');
+    }
+    sfx('rescue'); addShake(6); G.flash = Math.max(G.flash, 0.28);
+    ringFx(p.x, p.y, 190, '#ffffff', 8, { tier:3, color2:'#ff2138' });
+    updateHud(true);
+  }
+  function updateRescue(dt){
+    var r = G.rescue; if (!r) return;
+    var p = G.player;
+    r.t += dt;
+    if (r.beamT > 0) r.beamT -= dt;
+    /* aircraft anchor: lagged follow so it feels heavy overhead */
+    if (r.t >= r.departT){ r.ax += dt * 460; r.ay -= dt * 380; }
+    else {
+      var k = Math.min(1, dt * (r.t < r.landT ? 3.4 : 2.0));
+      r.ax += (p.x - r.ax) * k;
+      r.ay += (p.y - 208 - r.ay) * k;
+    }
+    if (!r.landed && r.t >= r.landT){
+      r.landed = true;
+      sfx('boom', 1.35); addShake(7);
+      r.medics.forEach(function(m){
+        ringFx(m.x, m.y + 6, 92, '#ffffff', 6, { tier:2, color2:'#ff2138' });
+        burst(m.x, m.y + 2, '#8a94a2', 14, 300, 0.55, 5);
+        burst(m.x, m.y - 8, '#ffffff', 8, 220, 0.45, 4);
+      });
+      /* rotor downwash shoves the crowd back a step */
+      queryEnemies(p.x, p.y, 175, function(e){
+        if (e.dead) return false;
+        var dx = e.x - p.x, dy = e.y - p.y;
+        var d = Math.sqrt(dx*dx + dy*dy) || 1;
+        if (d < 175){ e.x += dx/d * 46; e.y += dy/d * 38;
+          e.slowT = Math.max(e.slowT || 0, 0.5); }
+        return false;
+      });
+      dmgText(p.x, p.y - 88, r.mode === 'reject' ? '身分確認中…' : '醫療員落地',
+        true, r.mode === 'reject' ? '#00e5ee' : '#7dff6a');
+    }
+    if (r.mode === 'save' && !r.healed && r.t >= r.verdictT){
+      r.healed = true; r.beamT = 0.55;
+      var target = Math.round(p.maxHp * r.frac);
+      var gained = Math.max(0, target - p.hp);
+      p.hp = Math.max(p.hp, target);
+      p.shield = Math.max(p.shield, 40);
+      sfx('evo'); addShake(5);
+      ringFx(p.x, p.y, 230, '#37e08b', 9, { tier:3, color2:'#ffffff' });
+      ringFx(p.x, p.y, 140, '#ffffff', 7, { tier:3, color2:'#ff2138' });
+      burst(p.x, p.y - 24, '#37e08b', 20, 340, 0.65, 5);
+      burst(p.x, p.y - 24, '#ffffff', 14, 260, 0.55, 4);
+      dmgText(p.x, p.y - 92, '站起來 +' + gained, true, '#37e08b');
+      updateHud(true);
+    }
+    if (r.mode === 'reject' && !r.verdictDone && r.t >= r.verdictT){
+      r.verdictDone = true;
+      sfx('denied');
+      showBanner(r.usedUp ? '醫療合約已用完——不予救援' : '無醫療保險——不予救援',
+        '判定：非合約客戶。急救小隊撤離。');
+      dmgText(p.x, p.y - 92, '✕ 不予救援', true, '#ff2138');
+      ringFx(p.x, p.y, 150, '#ff2138', 7, { tier:3, color2:'#ffffff' });
+    }
+    var grounded = r.t >= r.landT && r.t < r.departT;
+    r.medics.forEach(function(m){
+      var spread = r.mode === 'reject' ? 36 : 58;
+      var tx = p.x + m.side * spread, ty = p.y + (r.mode === 'reject' ? 16 : 26);
+      var dx = tx - m.x, dy = ty - m.y;
+      var d = Math.sqrt(dx*dx + dy*dy);
+      m.moving = false;
+      if (d > 6){
+        var spd = Math.max(320, playerSpeed() * 1.18) * (d > 300 ? 1.9 : 1);
+        var step = Math.min(d, spd * dt);
+        m.x += dx / d * step; m.y += dy / d * step;
+        m.moving = step > 1.2;
+        m.walk += dt * 13;
+        if (Math.abs(dx) > 4) m.face = dx > 0 ? 1 : -1;
+      }
+      m.kneel = r.mode === 'reject' && grounded;
+      if (r.mode === 'save' && grounded){
+        var tgt = nearestEnemy(m.x, m.y, 365);
+        if (tgt){
+          m.ang = Math.atan2((tgt.y - 14) - (m.y - 26), tgt.x - m.x);
+          m.face = Math.cos(m.ang) >= 0 ? 1 : -1;
+          m.shootAt -= dt;
+          if (m.shootAt <= 0){
+            m.shootAt = 0.5;
+            var gx = m.x + Math.cos(m.ang) * 22, gy = m.y - 26 + Math.sin(m.ang) * 22;
+            var b = allocBullet(gx, gy, Math.cos(m.ang) * 730,
+              Math.sin(m.ang) * 730, (14 + r.lv * 4) * p.dmgMult, 0.62);
+            b.color = '#7dff6a'; b.color2 = '#ffffff'; b.tier = 2; b.knock = 120;
+            G.bullets.push(b);
+            sparkFx(gx, gy, m.ang, '#7dff6a', 5, { tier:2 });
+            sfx('shoot', 1.22);
+          }
+        } else m.shootAt = Math.min(m.shootAt, 0.12);
+      }
+    });
+    if (r.mode === 'save' && grounded && r.t >= r.nextHeal){
+      r.nextHeal += 2.5; r.beamT = 0.4;
+      var got = applyPlayerHeal(p.maxHp * 0.02, true);
+      if (got > 0){
+        dmgText(p.x, p.y - 70, '+' + Math.round(got), false, '#37e08b');
+        ringFx(p.x, p.y - 8, 58, '#37e08b', 4);
+        burst(p.x, p.y - 26, '#37e08b', 8, 170, 0.45, 4);
+      }
+    }
+    /* rotor wash dust while the VTOL hangs overhead */
+    if (r.t < r.departT + 0.3 && G.parts.length < partCapEff() * 0.85 &&
+        Math.random() < 0.55){
+      var wa = rand(0, Math.PI * 2), wr = rand(50, 130);
+      trailParticle(p.x + Math.cos(wa) * wr, p.y + 8 + Math.sin(wa) * wr * 0.4,
+        Math.random() < 0.5 ? '#8a94a2' : '#e8f4f2');
+    }
+    if (!r.departed && r.t >= r.departT){
+      r.departed = true;
+      if (r.mode === 'save') showToast('急救小隊撤離 — 合約完成，活下去');
+      sfx('dash', 0.8);
+    }
+    if (r.t >= r.endT){
+      var wasReject = r.mode === 'reject';
+      G.rescue = null;
+      if (wasReject && p.dead) gameOver();
+    }
+  }
+  function drawRescue(ctx, t){
+    var r = G.rescue; if (!r || G.state === 'over') return;
+    var p = G.player;
+    var alpha = r.t > r.endT - 0.3 ? clamp((r.endT - r.t) / 0.3, 0, 1) : 1;
+    var bellyY = r.ay + 30;
+    function medicPos(m){
+      if (r.t < r.landT){
+        var dk = clamp((r.t - (r.landT - 0.55)) / 0.55, 0, 1);
+        if (dk <= 0) return null; /* still inside the VTOL */
+        var de = dk * dk * (3 - 2 * dk);
+        return { x:(r.ax + m.side * 30) + (m.x - (r.ax + m.side * 30)) * de,
+          y:(bellyY + 36) + (m.y - (bellyY + 36)) * de, rappel:true };
+      }
+      if (r.t >= r.departT){
+        var uk = clamp((r.t - r.departT) / 0.75, 0, 1);
+        var ue = uk * uk * (3 - 2 * uk);
+        return { x:m.x + ((r.ax + m.side * 30) - m.x) * ue * ue,
+          y:m.y + ((bellyY + 36) - m.y) * ue, rappel:true };
+      }
+      return { x:m.x, y:m.y, rappel:false };
+    }
+    ctx.save(); ctx.globalAlpha = alpha;
+    /* searchlight cone + pool on the patient */
+    if (r.t < r.departT + 0.25){
+      var poolA = r.mode === 'reject' ? 0.16
+        : (r.t < r.verdictT + 0.6 ? 0.17 : 0.08);
+      ctx.save();
+      ctx.globalAlpha = alpha * poolA; ctx.fillStyle = '#dff8ff';
+      ctx.beginPath();
+      ctx.moveTo(r.ax - 16, bellyY); ctx.lineTo(r.ax + 16, bellyY);
+      ctx.lineTo(p.x + 96, p.y + 16); ctx.lineTo(p.x - 96, p.y + 16);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+      pxEllipse(ctx, p.x, p.y + 10, 96, 34, '#dff8ff', 4, alpha * 0.35, 12);
+    }
+    /* downed cross / rejected X over the player */
+    if (p.dead || (p.rescueDownT || 0) > 0){
+      var bob = Math.sin(t * 7) * 4;
+      if (r.mode === 'reject' && r.verdictDone){
+        ctx.save(); ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 7;
+        ctx.lineCap = 'square';
+        ctx.beginPath();
+        ctx.moveTo(p.x - 13, p.y - 105 + bob); ctx.lineTo(p.x + 13, p.y - 79 + bob);
+        ctx.moveTo(p.x + 13, p.y - 105 + bob); ctx.lineTo(p.x - 13, p.y - 79 + bob);
+        ctx.stroke(); ctx.restore();
+      } else {
+        pxRect(ctx, p.x - 13, p.y - 104 + bob, 26, 26, '#f4f7f5');
+        pxRect(ctx, p.x - 4, p.y - 100 + bob, 8, 18, '#ff2138');
+        pxRect(ctx, p.x - 9, p.y - 95 + bob, 18, 8, '#ff2138');
+      }
+    }
+    /* invulnerability bubble while they work on you */
+    if (!p.dead && (p.rescueInvulnT || 0) > 0){
+      var bp = 1 + Math.sin(t * 9) * 0.05;
+      pxEllipse(ctx, p.x, p.y - 20, 44 * bp, 52 * bp, '#ffffff', 4, alpha * 0.75, 10);
+      pxEllipse(ctx, p.x, p.y - 20, 52 * bp, 60 * bp, '#00e5ee', 3, alpha * 0.45, 12);
+    }
+    /* heal beam (save) / identity scan beam (reject) */
+    var beamOn = (r.mode === 'save' &&
+        ((r.t >= r.landT && r.t < r.verdictT + 0.5) || r.beamT > 0)) ||
+      (r.mode === 'reject' && r.t >= r.landT && r.t < r.verdictT);
+    if (beamOn){
+      var bCol = r.mode === 'reject' ? '#00e5ee' : '#37e08b';
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      r.medics.forEach(function(m){
+        var mp = medicPos(m); if (!mp || mp.rappel) return;
+        var hx = mp.x - m.side * 12, hy = mp.y - 28;
+        for (var bs = 0; bs < 9; bs++){
+          var bf = ((bs / 9) + (t * 1.6 % 1) / 9) % 1;
+          ctx.globalAlpha = alpha * (0.35 + bf * 0.6);
+          ctx.fillStyle = bs % 3 === 2 ? '#ffffff' : bCol;
+          var bsz = 5 + bf * 5;
+          ctx.fillRect(pxSnap(hx + (p.x - hx) * bf) - bsz / 2,
+            pxSnap(hy + ((p.y - 26) - hy) * bf) - bsz / 2, bsz, bsz);
+        }
+      });
+      ctx.restore();
+      if (r.mode === 'save'){
+        for (var hc = 0; hc < 5; hc++){
+          var hPh = (t * 0.9 + hc * 0.21) % 1;
+          var hx2 = p.x + (hash2(hc, 7) - 0.5) * 56;
+          var hy2 = p.y - 6 - hPh * 58;
+          ctx.globalAlpha = alpha * (1 - hPh) * 0.95;
+          pxRect(ctx, hx2 - 2, hy2 - 7, 5, 14, '#37e08b');
+          pxRect(ctx, hx2 - 7, hy2 - 2, 14, 5, '#37e08b');
+          ctx.globalAlpha = alpha;
+        }
+      } else {
+        var scanK = clamp((r.t - r.landT) / Math.max(0.01, r.verdictT - r.landT), 0, 1);
+        pxEllipse(ctx, p.x, p.y - 18, 58 - scanK * 26, 66 - scanK * 30,
+          '#00e5ee', 4, alpha * 0.8, 10);
+      }
+    }
+    /* ropes, then medics, then the VTOL over everything */
+    r.medics.forEach(function(m){
+      var mp = medicPos(m); if (!mp) return;
+      if (mp.rappel){
+        ctx.save(); ctx.strokeStyle = '#c9cbce'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(r.ax + m.side * 30, bellyY);
+        ctx.lineTo(mp.x, mp.y - 52);
+        ctx.stroke(); ctx.restore();
+      }
+      drawMedic(ctx, t, r, m, mp);
+    });
+    drawRescueCraft(ctx, t, r, alpha);
+    ctx.restore();
+  }
+  function drawMedic(ctx, t, r, m, mp){
+    var x = mp.x, y = mp.y, f = m.face;
+    var kneelOff = m.kneel && !mp.rappel ? 8 : 0;
+    var shake = (r.mode === 'reject' && r.t > r.verdictT - 0.3 &&
+      r.t < r.departT) ? Math.sin(t * 16) * 3 : 0;
+    if (!mp.rappel){
+      pxShadow(ctx, x, y + 14, 40);
+      pxEllipse(ctx, x, y + 12, 26, 9, '#00e5ee', 3, 0.75, 14);
+      pxEllipse(ctx, x, y + 12, 19, 6.5, '#ffffff', 2, 0.6, 16);
+    }
+    var sw = m.moving && !mp.rappel ? Math.sin(m.walk) * 7 : 0;
+    if (mp.rappel){ /* legs bent, one hand on the rope */
+      pxRect(ctx, x - 12, y - 8, 9, 17, '#232a35');
+      pxRect(ctx, x + 3, y - 4, 9, 15, '#1a2029');
+      pxRect(ctx, x - 13, y + 8, 11, 5, '#05070a');
+      pxRect(ctx, x + 2, y + 10, 11, 5, '#05070a');
+      pxRect(ctx, x + f * 10 - 3, y - 60, 6, 24, '#f4f7f5');
+    } else if (m.kneel){
+      pxRect(ctx, x - 13, y - 2, 10, 14, '#232a35');
+      pxRect(ctx, x + 3, y - 10, 9, 22, '#1a2029');
+      pxRect(ctx, x - 14, y + 10, 12, 5, '#05070a');
+      pxRect(ctx, x + 2, y + 10, 11, 5, '#05070a');
+    } else {
+      pxRect(ctx, x - 11 + sw * 0.45, y - 14, 9, 24, '#232a35');
+      pxRect(ctx, x + 2 - sw * 0.45, y - 14, 9, 24, '#1a2029');
+      pxRect(ctx, x - 12 + sw * 0.45, y + 9, 11, 5, '#05070a');
+      pxRect(ctx, x + 1 - sw * 0.45, y + 9, 11, 5, '#05070a');
+    }
+    /* backpack with its own little cross */
+    pxRect(ctx, x - f * 15 - 5, y - 36 + kneelOff, 10, 20, '#2a313c');
+    pxRect(ctx, x - f * 15 - 1.5, y - 31 + kneelOff, 3, 9, '#ff2138');
+    pxRect(ctx, x - f * 15 - 4, y - 28 + kneelOff, 8, 3, '#ff2138');
+    /* white armour torso, red stripe + chest cross */
+    pxRect(ctx, x - 15, y - 40 + kneelOff, 30, 28, '#05070a');
+    pxRect(ctx, x - 13, y - 38 + kneelOff, 26, 24, '#f4f7f5');
+    pxRect(ctx, x - 13, y - 38 + kneelOff, 26, 5, '#ff2138');
+    pxRect(ctx, x - 3, y - 30 + kneelOff, 6, 16, '#ff2138');
+    pxRect(ctx, x - 8, y - 25 + kneelOff, 16, 6, '#ff2138');
+    pxRect(ctx, x - 19, y - 38 + kneelOff, 8, 11, '#ff2138');
+    pxRect(ctx, x + 11, y - 38 + kneelOff, 8, 11, '#ff2138');
+    /* helmet + cyan visor (shakes side to side on a rejection) */
+    pxRect(ctx, x - 11 + shake, y - 58 + kneelOff, 22, 20, '#05070a');
+    pxRect(ctx, x - 9 + shake, y - 56 + kneelOff, 18, 16, '#f4f7f5');
+    pxRect(ctx, x - 9 + shake, y - 56 + kneelOff, 18, 4, '#ff2138');
+    pxRect(ctx, x - 7 + shake + f * 2, y - 49 + kneelOff, 14, 6, '#00e5ee');
+    pxRect(ctx, x - 5 + shake, y - 42 + kneelOff, 10, 3, '#2a313c');
+    if (!mp.rappel && r.mode === 'save'){
+      /* cover-fire gun tracked on the current target */
+      ctx.save();
+      ctx.translate(x + f * 8, y - 28 + kneelOff);
+      ctx.rotate(m.ang);
+      ctx.fillStyle = '#14171e'; ctx.fillRect(0, -3, 27, 6);
+      ctx.fillStyle = '#37e08b'; ctx.fillRect(21, -2, 8, 4);
+      ctx.fillStyle = '#f4f7f5'; ctx.fillRect(-4, -3, 8, 6);
+      ctx.restore();
+    } else if (!mp.rappel && r.mode === 'reject'){
+      /* scanner held toward the patient */
+      pxRect(ctx, x - m.side * 20 - 3, y - 32 + kneelOff, 12, 5, '#f4f7f5');
+      pxRect(ctx, x - m.side * 26 - 3, y - 34 + kneelOff, 7, 9, '#14171e');
+      pxRect(ctx, x - m.side * 26 - 1, y - 32 + kneelOff, 3, 5,
+        Math.sin(t * 12) > 0 ? '#00e5ee' : '#ff2138');
+    }
+  }
+  function drawRescueCraft(ctx, t, r, alpha){
+    var ax = r.ax, ay = r.ay;
+    if (r.t < r.departT)
+      pxEllipse(ctx, ax, G.player.y + 16, 88, 24, '#000000', 10, alpha * 0.22, 12);
+    /* twin rotors: dotted discs + spinning blades */
+    [-46, 46].forEach(function(off){
+      pxRect(ctx, ax + off - 3, ay - 40, 6, 14, '#2a313c');
+      pxEllipse(ctx, ax + off, ay - 42, 54, 10, '#c9cbce', 3, alpha * 0.75, 15);
+      var ba = t * 38 + off;
+      ctx.save(); ctx.strokeStyle = '#e8f4f2'; ctx.lineWidth = 3;
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(ax + off - Math.cos(ba) * 52, ay - 42 - Math.sin(ba) * 9);
+      ctx.lineTo(ax + off + Math.cos(ba) * 52, ay - 42 + Math.sin(ba) * 9);
+      ctx.stroke(); ctx.restore();
+    });
+    /* tail fin */
+    ctx.save(); ctx.fillStyle = '#14171e';
+    ctx.beginPath();
+    ctx.moveTo(ax - 74, ay - 4); ctx.lineTo(ax - 98, ay - 32);
+    ctx.lineTo(ax - 84, ay - 34); ctx.lineTo(ax - 62, ay - 12);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff2138';
+    ctx.beginPath();
+    ctx.moveTo(ax - 98, ay - 32); ctx.lineTo(ax - 84, ay - 34);
+    ctx.lineTo(ax - 80, ay - 24); ctx.lineTo(ax - 92, ay - 22);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    /* angular hull, white top plate, red stripe */
+    ctx.save();
+    ctx.fillStyle = '#14171e';
+    ctx.beginPath();
+    ctx.moveTo(ax - 78, ay - 6); ctx.lineTo(ax - 52, ay - 26);
+    ctx.lineTo(ax + 38, ay - 30); ctx.lineTo(ax + 74, ay - 12);
+    ctx.lineTo(ax + 82, ay + 6); ctx.lineTo(ax + 58, ay + 22);
+    ctx.lineTo(ax - 44, ay + 24); ctx.lineTo(ax - 72, ay + 12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#05070a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#f4f7f5';
+    ctx.beginPath();
+    ctx.moveTo(ax - 52, ay - 26); ctx.lineTo(ax + 38, ay - 30);
+    ctx.lineTo(ax + 56, ay - 17); ctx.lineTo(ax - 36, ay - 13);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff2138';
+    ctx.fillRect(pxSnap(ax - 70), pxSnap(ay + 12), 128, 6);
+    /* cockpit glass */
+    ctx.fillStyle = '#00e5ee';
+    ctx.beginPath();
+    ctx.moveTo(ax + 38, ay - 24); ctx.lineTo(ax + 68, ay - 10);
+    ctx.lineTo(ax + 58, ay + 3); ctx.lineTo(ax + 36, ay + 1);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(pxSnap(ax + 46), pxSnap(ay - 18), 12, 4);
+    ctx.restore();
+    /* big red cross on the hull side */
+    pxRect(ctx, ax - 36, ay - 14, 30, 30, '#f4f7f5');
+    pxRect(ctx, ax - 25, ay - 10, 8, 22, '#ff2138');
+    pxRect(ctx, ax - 32, ay - 3, 22, 8, '#ff2138');
+    /* blinking belly light */
+    pxRect(ctx, ax - 4, ay + 24, 8, 8, Math.sin(t * 10) > 0 ? '#ff2138' : '#ffffff');
+    /* name plate + remaining cover time (save mode) */
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = '900 13px "Noto Sans TC",sans-serif';
+    ctx.textAlign = 'center';
+    var label = '急救小隊';
+    var lw = ctx.measureText(label).width + 18;
+    ctx.fillStyle = 'rgba(5,7,10,.82)';
+    ctx.fillRect(pxSnap(ax - lw / 2), pxSnap(ay - 74), lw, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, ax, ay - 59);
+    if (r.mode === 'save' && r.t >= r.landT && r.t < r.departT){
+      var remain = clamp((r.departT - r.t) / (r.departT - r.landT), 0, 1);
+      ctx.fillStyle = 'rgba(5,7,10,.82)';
+      ctx.fillRect(pxSnap(ax - 37), pxSnap(ay - 51), 74, 7);
+      ctx.fillStyle = remain > 0.25 ? '#37e08b' : '#ff2138';
+      ctx.fillRect(pxSnap(ax - 36), pxSnap(ay - 50), Math.round(72 * remain), 5);
+    }
+    ctx.restore(); ctx.textAlign = 'left';
+  }
   function hurtPlayer(raw, srcX, srcY){
     var p = G.player;
-    if (p.dashTime > 0 || G.state !== 'playing' || G.cleared) return;
+    if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0) return;
     if (p.gearDodge && Math.random() * 100 < p.gearDodge){
       dmgText(p.x, p.y - 40, '殘影閃避', false, '#7fe8f2');
       ringFx(p.x, p.y - 10, 40, '#00c8d8', 4);
@@ -13289,7 +13734,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
       if (hasFx('ouroboros') && !p.ouroborosUsed){
         p.ouroborosUsed = true;
-        p.backupUsed = true; /* does not stack with 備份意識 */
+        p.backupUsed = true; /* does not stack with 急救小隊 */
         p.hp = 1; p.hurtCd = 2;
         G.ebullets.length = 0;
         showBanner('閉眼銜尾蛇', '以 1 血存活——輪迴還沒結束，暴走開始');
@@ -13300,23 +13745,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         return;
       }
       var bkLv = skillLv('backup');
-      if (bkLv && !p.backupUsed){
-        p.backupUsed = true;
-        p.hp = Math.round(p.maxHp * (0.35 + bkLv * 0.05));
-        p.hurtCd = 2; p.shield = Math.max(p.shield, 40);
-        G.ebullets.length = 0;
-        showBanner('備份意識重啟', '意識備份接管身體 — 生命 ' + Math.round((0.35 + bkLv * 0.05) * 100) + '%，敵彈全清');
-        triggerGlitch(true); sfx('awaken'); addShake(9);
-        G.flash = Math.max(G.flash, 0.35);
-        ringFx(p.x, p.y, 240, '#ffffff', 9, { tier:3, color2:'#00e5ee' });
-        ringFx(p.x, p.y, 150, '#00e5ee', 7, { tier:3, color2:'#ffffff' });
-        burst(p.x, p.y - 20, '#ffffff', 24, 380, 0.7, 5);
-        burst(p.x, p.y - 20, '#00e5ee', 16, 300, 0.6, 4);
-        dmgText(p.x, p.y - 84, '備份重啟', true, '#ffffff');
-        updateHud(true);
-        return;
-      }
-      p.hp = 0; gameOver();
+      if (bkLv && !p.backupUsed){ startRescue(bkLv); return; }
+      /* no contract (never learned it, or already spent this run):
+         the squad still drops, checks identity, and leaves */
+      startDeathRescue(bkLv > 0);
     }
   }
 
@@ -13392,6 +13824,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         G.pending[i]=G.pending[G.pending.length-1]; G.pending.pop();
         fn();
       }
+    }
+    if (p.dead || (p.rescueDownT || 0) > 0){
+      p.basicCd = Math.max(p.basicCd, 0.12); return;
     }
     p.basicCd-=dt;
     if (p.basicCd>0) return;
@@ -14356,6 +14791,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (joy.active && (Math.abs(joy.dx)>0.08 || Math.abs(joy.dy)>0.08)){ mx = joy.dx; my = joy.dy; }
     var ml = Math.sqrt(mx*mx+my*my);
     var inputMoving = ml > 0.05;
+    if (p.dead || (p.rescueDownT || 0) > 0) inputMoving = false; /* downed: the squad has you */
     p.turnT = Math.max(0, (p.turnT || 0) - dt * 5.5);
     if (inputMoving){
       mx/=Math.max(1,ml); my/=Math.max(1,ml);
@@ -14449,6 +14885,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     p.atkAnim = Math.max(0, p.atkAnim - dt);
     p.recoil = Math.max(0, (p.recoil||0) * Math.exp(-dt * 9) - dt * 1.2);
     p.hurtCd = Math.max(0, p.hurtCd - dt);
+    p.rescueDownT = Math.max(0, (p.rescueDownT || 0) - dt);
+    p.rescueInvulnT = Math.max(0, (p.rescueInvulnT || 0) - dt);
     p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
     p.hurtDirT = Math.max(0, (p.hurtDirT || 0) - dt);
     /* afterimages: Neural Slowtime leaves a dense chain of RGB-split ghosts
@@ -14486,7 +14924,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
     /* psych / berserk transform / weak */
     if (p.weak > 0) p.weak = Math.max(0, p.weak - dt);
-    if (p.berserk > 0){
+    if (p.berserk > 0 && !p.dead){
       p.berserk -= dt;
       p.psych = clamp(p.berserk / berserkTime() * 100, 0, 100); /* bar burns down */
       p.hp -= BERSERK_DRAIN * dt; /* the transform eats the body */
@@ -14494,7 +14932,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         trailParticle(p.x + rand(-14,14), p.y - rand(6,46), Math.random()<0.5 ? '#ff1744' : '#fcee0a');
       if (p.hp <= 1){ p.hp = 1; endBerserk(); }
       else if (p.berserk <= 0) endBerserk();
-    } else if (p.psych >= 100){
+    } else if (p.psych >= 100 && !p.dead){
       startBerserk(); /* filled during level-up: transform now */
     } else {
       /* slow decay only; kills / hurt / dash / chrome push it up fast */
@@ -14541,18 +14979,20 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       trailParticle(p.x + rand(-18,18), p.y - rand(6,46),
         Math.random() < 0.6 ? '#a8ecf7' : '#ffffff');
     if (skillLv('backup') && !p.backupUsed && Math.random() < 0.16)
-      trailParticle(p.x + rand(-8,8), p.y - rand(58,72), '#ffffff');
+      trailParticle(p.x + rand(-8,8), p.y - rand(58,72),
+        Math.random() < 0.5 ? '#ffffff' : '#ff8aa0');
     if (skillLv('thorns') >= 3 && Math.random() < 0.18)
       trailParticle(p.x + rand(-20,20), p.y - rand(2,40),
         Math.random() < 0.5 ? '#8a94a2' : '#39ff6a');
 
     updateSpawning(eDt);
-    updateWeapons(dt);
+    if (!p.dead) updateWeapons(dt);
 
     for (var dfi = G.dropFx.length - 1; dfi >= 0; dfi--){
       G.dropFx[dfi].t -= dt;
       if (G.dropFx[dfi].t <= 0){ G.dropFx[dfi] = G.dropFx[G.dropFx.length-1]; G.dropFx.pop(); }
     }
+    updateRescue(dt);
     /* missile / slam hazard zones: telegraphed, Neural Slowtime slows them too */
     for (var hi=G.hazards.length-1;hi>=0;hi--){
       var hz=G.hazards[hi]; hz.t-=eDt;
@@ -15321,7 +15761,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         p.lastTri = '生命上限 +8（累計 +' + (p.tri.hp*8) + '）'; }
       else { p.tri.spd++; p.lastTri = '移動速度 +1%（累計 +' + p.tri.spd + '%）'; }
     }
-    if (G.levelQueue > 0 && G.state === 'playing') openLevelUp();
+    if (G.levelQueue > 0 && G.state === 'playing' && !G.player.dead) openLevelUp();
   }
 
   /* ---------- HUD / banner / toast ----------
@@ -15612,7 +16052,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     else if (s.id==='bloodrage'){ d('殘血最高傷害', '+'+(cur*9)+'%', '+'+(next*9+(next>=5?30:0))+'%'); }
     else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*3)+'%', '+'+(next*3+(next>=5?7:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
     else if (s.id==='coolant'){ d('技能冷卻', '-'+(cur*6)+'%', '-'+(next*6+(next>=5?8:0))+'%'); }
-    else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); }
+    else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
     if (cur===0) out = out.map(function(x){ return x.replace(/^([^ ]+) [^<]+<b>/, '$1 <b>'); });
@@ -16036,21 +16476,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       } else if (stage.time){
         $('overKicker').textContent = 'SIGNAL LOST // ' + stage.no;
         $('overTitle').textContent = '挑戰失敗';
-        $('overQuote').textContent =
-          ((G.berserkCount || 0) > 0 && G.t >= 180)
+        $('overQuote').textContent = (G.noInsurance ? '無醫療保險——不予救援。' : '') +
+          (((G.berserkCount || 0) > 0 && G.t >= 180)
             ? '力量借給你的時候，沒說利息怎麼算。'
           : G.t >= 480
             ? '你看見了牆後面的東西。代價是這個。'
             : '「' + stage.name + '」目標 ' + fmtTime(stage.time) +
               ' 擊敗 ' + stage.bossName + ' — 你撐到 ' + fmtTime(G.t) +
-              '。現實無法按下退回鍵，但可以再打一次。';
+              '。現實無法按下退回鍵，但可以再打一次。');
         starsEl.hidden = true;
       } else {
         $('overKicker').textContent = 'SIGNAL LOST // BEYOND THE BLACKWALL';
         $('overTitle').textContent = '你倒下了';
-        $('overQuote').textContent = G.t >= 600
-          ? '訊號遺失。不是你失去了訊號，是訊號失去了你。'
-          : '現實無法按下退回鍵。';
+        $('overQuote').textContent = (G.noInsurance ? '無醫療保險——不予救援。' : '') +
+          (G.t >= 600
+            ? '訊號遺失。不是你失去了訊號，是訊號失去了你。'
+            : '現實無法按下退回鍵。');
         starsEl.hidden = true;
       }
       var rank = (retreated || updateSettle)
@@ -16143,12 +16584,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* update check: if a new version was found mid-run, it now starts
          the settle-then-reload countdown on this screen */
       if (window.__tcsOnRunSettled) window.__tcsOnRunSettled();
-    }, cleared ? 1500 : ((retreated || updateSettle) ? 350 : 850));
+    }, cleared ? 1500 : ((retreated || updateSettle) ? 350 : (G.noInsurance ? 380 : 850)));
   }
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNDAiLCJ2ZXJzaW9uIjoiMC4yLjQwIn0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNDEiLCAidmVyc2lvbiI6ICIwLjIuNDEifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18584,10 +19025,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           ctx.restore();
         }
         if (skillLv('backup') > 0 && !p.backupUsed) {
+          /* medical contract marker: red cross over your head */
           var bkBob = Math.sin(t * 4) * 3;
-          pxRect(ctx, p.x - 6, p.y - 84 + bkBob, 12, 12, '#0a2e3a');
-          pxRect(ctx, p.x - 4, p.y - 82 + bkBob, 8, 8, '#ffffff');
-          pxRect(ctx, p.x - 1.5, p.y - 79.5 + bkBob, 3, 3, '#00e5ee');
+          pxRect(ctx, p.x - 8, p.y - 90 + bkBob, 16, 16, '#05070a');
+          pxRect(ctx, p.x - 6, p.y - 88 + bkBob, 12, 12, '#f4f7f5');
+          pxRect(ctx, p.x - 2, p.y - 86 + bkBob, 4, 8, '#ff2138');
+          pxRect(ctx, p.x - 4, p.y - 84 + bkBob, 8, 4, '#ff2138');
         }
         var brLvD = skillLv('bloodrage');
         if (brLvD >= 3) {
@@ -19667,6 +20110,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         ctx.fillText(String(tx.val), tx.x, tx.y);
       }
       ctx.restore(); ctx.textAlign = 'left';
+      drawRescue(ctx, t);
       drawHeroTop();
       ctx.restore();
     }
@@ -19759,7 +20203,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
   function tryDash(){
     var p=G.player;
-    if (p.neuralSlow>0 || p.dashTime>0 || p.lungeT>0) return;
+    if (p.neuralSlow>0 || p.dashTime>0 || p.lungeT>0 || p.dead || (p.rescueDownT||0)>0) return;
     if (!neuralSlowReady()){ /* not charged: shake the ring, show the count */
       var btn=$('dashBtn');
       btn.classList.remove('denied'); void btn.offsetWidth; btn.classList.add('denied');
@@ -21192,6 +21636,25 @@ Object.assign(I18N, {
   Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "起始多帶一項隨機技能": "Start each run with one extra random skill", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：升級選卡每局可刷新 1 次": "Growth core “Reroll” unlocked: reroll level-up cards once per run", "「黑牆深層塔」開放：101塔身、從第1樓逐樓攻、無上限": "“Blackwall Deep Tower” opens: the 101 tower, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "101塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "101 Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：每局技能刷新 2 次": "“Reroll” can reach Lv.2: 2 skill rerolls per run", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：每局技能刷新 3 次": "“Reroll” can max at Lv.3: 3 skill rerolls per run", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "⏫ 跳至第": "⏫ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "⏫ 樓層跳過（先攻下一樓）": "⏫ Floor Skip (clear a floor first)", "⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "⏫ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
   Object.assign(I18N, {"無明雨": "Mumei Rain", "牆外回聲": "Echo Beyond the Wall", "不退的牆": "The Wall That Won't Retreat", "樓": "", "第": "Floor ", "套裝《": "Set “", "》": "”", "《": "“", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "作者": "by"});
   Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折": "Five of a Kind 80% off · Four of a Kind 60% off · Full House 45% off · Straight 35% off · Three of a Kind 25% off · Two Pair 15% off · One Pair 10% off · High Card 5% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "◎ 血紅不朽": "◎ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被企業買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand"});
+  Object.assign(I18N, {
+    "急救小隊空降":"MEDICAL SQUAD INBOUND",
+    "急救小隊檢查中":"MEDICAL SQUAD CHECKING",
+    "醫療合約生效 — 撐住，他們到了":"Medical contract active — hold on, they are here",
+    "訊號收到 — 醫療員接近中":"Signal received — medics inbound",
+    "訊號收到 — 醫療員確認身分":"Signal received — medics verifying identity",
+    "無醫療保險——不予救援":"NO MEDICAL INSURANCE — RESCUE DENIED",
+    "醫療合約已用完——不予救援":"MEDICAL CONTRACT SPENT — RESCUE DENIED",
+    "判定：非合約客戶。急救小隊撤離。":"Verdict: not a contract client. Squad withdrawing.",
+    "急救小隊撤離 — 合約完成，活下去":"Squad withdrawing — contract complete, stay alive",
+    "王牌急救隊":"Ace Medical Squad",
+    "急救小隊":"Medical Squad",
+    "每局一次：致命傷時急救小隊空降救援，以 ":"Once per run: on fatal damage the medical squad drops in and gets you up at ",
+    "% 生命站起並短暫無敵、敵彈全清；兩名醫療員落地停留 10 秒跟隨掩護射擊與治療脈衝，之後繩索撤離。":"% HP with brief invulnerability and enemy bullets cleared; two medics stay 10s covering fire with heal pulses, then rappel out.",
+    "醫療員掩護 ":"Medic cover ",
+    "特效進階：頭頂紅十字合約標記浮動，飛行器進場更快、醫療員火力更強":"FX+: red-cross contract marker overhead, faster VTOL arrival, stronger medic fire",
+    "滿階特效：王牌急救隊——飛行器探照燈全開，醫療員掩護火力最強":"Max FX: Ace Medical Squad — searchlight full, strongest medic cover fire",
+    "與急救小隊不疊加":"does not stack with Medical Squad"
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
