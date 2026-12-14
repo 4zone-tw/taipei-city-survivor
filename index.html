@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.39 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.40 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -261,7 +261,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.39 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.40 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -852,8 +852,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.39';
+  var GAME_VERSION = '0.2.40';
   var CHANGELOG = [
+    { version:'CBT v0.2.40', date:'2026-12-14', items:[
+'居合刀突襲加強：拔刀斬擊傷害提高（58→64）；突襲擊殺回血——每擊殺一名敵人回復最大生命 2%，單次突襲回血上限 10%，連殺再多也不會回滿。回血時頭頂跳綠色數字並有綠色粒子與光圈；暴走中回血照常反轉扣血。'
+    ]},
     { version:'CBT v0.2.39', date:'2026-12-14', items:[
 '裝備強化上限提高至 Lv.12：Lv.10→11 成功率 22%、Lv.11→12 成功率 15%，失敗降 1 級但不低於 Lv.10，費用延續原曲線提高；已經強化到 Lv.10 的裝備可直接繼續拚，不用重練。',
 '裝備頁同頁整理：已裝備五欄與背包列表在同一頁，手機已裝備列精簡固定在上方，捲背包時也看得到目前穿戴；點背包裝備直接在詳情裡比較、換裝與強化。強化／裝備／分解等操作按鈕移到詳情最上方固定顯示，不用捲下去找，強化成功與失敗都有明顯的黃綠霓虹特效，拚 Lv.11／Lv.12 有專屬高階光效。',
