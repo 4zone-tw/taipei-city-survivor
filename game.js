@@ -24268,7 +24268,10 @@ Object.assign(I18N, {
     "直接出戰 — 先用":"Deploy now — start as the ",
     "，血厚容錯高（想換職業按「選職業」）":", tanky and forgiving (tap Class to switch)",
     "只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手":"Just move — WASD / arrows, or press and drag; attacks auto-fire at the nearest enemy",
-    "▶ 再打一局":"▶ Run It Again"
+    "▶ 再打一局":"▶ Run It Again",
+    "封測人數到達獎勵":"CBT Player Milestone Reward",
+    "封測人數到達！謝謝每一位進城的倖存者——達標獎勵開放：刀客限定造型「月球武士」。遞迴塔攻下第 10 樓取得——黃夾克高反光領、黑T銀光綠 ZV（Z 上 V 下、直線穿起）、寬褲，致敬一位討厭喝氣泡飲料的傳奇。同一個刀客、同一張臉同一髮型，只換衣服；戰鬥八方向、選角立繪、裝備頁紙娃娃同步換裝，純外觀、無數值，隨時可切換回原造型。已經攻下第 10 樓的玩家直接擁有，不用重打。":"The closed beta headcount goal has been reached! Thanks to every survivor who entered the city — milestone reward unlocked: the Street Samurai-exclusive skin “Moon Samurai”. Clear Floor 10 of the Recursion Tower to claim it — yellow jacket with a high reflective collar, black tee with a silver-green ZV (Z over V, run through by a straight line), and wide pants, in homage to a legend who hates fizzy drinks. Same samurai, same face, same hair — only the clothes change; 8-direction combat sprites, class-select art and the loadout paper doll all swap together. Purely cosmetic, no stats, and you can switch back to the original skin anytime. Players who already cleared Floor 10 own it right away — no need to fight again.",
+    "造型頁上線：主選單新增「造型」頁，一眼看懂全部造型，未解鎖顯示條件與進度，解鎖後一鍵換上／換回；選角頁、裝備頁與檔案頁也能切換。之後的新造型都會出現在造型頁。遞迴塔第 5 樓獎勵頭貼邊框「遞迴框」，第 10 樓另外解鎖同名頭貼「月球武士」。":"Skins page is live: a new “Skins” page on the main menu shows every skin at a glance — locked ones list their conditions and your progress, unlocked ones equip or unequip in one tap; you can also switch on the class, loadout and profile pages. Future skins will all appear on the Skins page. Recursion Tower Floor 5 rewards the “Recursion Frame” avatar border, and Floor 10 also unlocks the matching “Moon Samurai” avatar."
   });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
