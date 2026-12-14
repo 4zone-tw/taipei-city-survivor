@@ -22,7 +22,10 @@
       list.push(src.replace(/\.webp$/i, '.jpg'));
     return list;
   }
-  function loadAssetImg(im, src, keepCurrent){
+  function loadAssetImg(im, src, keepCurrent, prio){
+    /* v0.2.62: late/menu-only art loads at low priority so it never
+       competes with the cover, hero sheets or portraits for bandwidth */
+    if (prio && 'fetchPriority' in im) im.fetchPriority = prio;
     var cands = assetCandidates(src), i = 0;
     im.onerror = function(){
       i++;
@@ -1197,7 +1200,7 @@
       'data:audio/mpeg;');
     f.cands = assetCandidates(f.src); f.candIdx = 0;
     f.el = new Audio();
-    f.el.loop = true; f.el.preload = 'auto';
+    f.el.loop = true; f.el.preload = 'none'; /* v0.2.62: both tracks used to preload 1.3MB at parse, against the cover */
     f.el.id = k === 'menu' ? 'bgmMenu' : 'bgmEndless';
     f.el.setAttribute('aria-hidden', 'true');
     f.el.style.display = 'none';
@@ -1230,6 +1233,12 @@
   });
   function syncFileBgm(scene, inten){
     var cur = FILE_BGM[scene] || null;
+    /* load the wanted track only once the player has gestured (or the
+       idle warm-up below already fetched the menu track) */
+    if (cur && audio.gestureSeen && cur.el.preload !== 'auto'){
+      cur.el.preload = 'auto';
+      if (cur.el.readyState === 0) cur.el.load();
+    }
     Object.keys(FILE_BGM).forEach(function(k){
       var f = FILE_BGM[k];
       if (f !== cur) {
@@ -1298,6 +1307,16 @@
     var inten = musicIntensity();
     syncFileBgm(musicScene(), inten);
   }
+  /* menu track warms up in idle time behind the cover, so the first
+     tap still gets music promptly; the endless track waits until its
+     scene is actually wanted (syncFileBgm above) */
+  scheduleWarm(function(){
+    var f = FILE_BGM.menu;
+    if (f.el.preload !== 'auto'){
+      f.el.preload = 'auto';
+      if (f.el.readyState === 0) f.el.load();
+    }
+  });
   setInterval(function(){ if (audio.gestureSeen) kickFileBgm(); }, 400);
   function kick(t, vol) {
     tone(152, 0.24, 'sine', vol, 38, t, audio.musicGain, 0);
@@ -4361,7 +4380,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     c.restore();
   }
-  function loadSheet(key, src, fig, feet, anchors, frameCount){
+  function loadSheet(key, src, fig, feet, anchors, frameCount, prio){
     var sh = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0,
       anchors:anchors };
     SHEETS[key] = sh;
@@ -4396,7 +4415,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
     };
     im.decoding = 'async';
-    loadAssetImg(im, src);
+    loadAssetImg(im, src, false, prio);
     /* decode off the main thread where supported, so slicing in onload
        never stalls a menu tap that lands while sheets are arriving */
     if (im.decode) im.decode().catch(function(){});
@@ -4482,16 +4501,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('enemy-katana', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8);
   loadSheet('enemy-hacker', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8);
   loadSheet('enemy-heavy',  window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8);
-  loadSheet('corp-heavy',   window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8);
+  /* corp security wears the heavy sheet as-is: share the sliced frames
+     instead of downloading/decoding/slicing the same file twice */
+  SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
   /* 艾登・史密斯「企業處刑人」專屬八方向圖 (v0.2.48): black suit coat
      with yellow piping, yellow striped tie, green visor, twin shoulder
      missile pods, oversized mech right arm; frames follow the same
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
-  loadSheet('boss-heavy',   window.__A[11],   0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('boss-heavy',   window.__A[11],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-sedative', window.__A[12], 0.9375, 0.9625, ENEMY8_ANCH, 8);
+  loadSheet('enemy-sedative', window.__A[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color){
     var k = idx + '|' + color;
@@ -9727,7 +9748,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[22]);
+    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, window.__A[22], false, 'low'); });
   })();
   (function(){
     var im = new Image();
@@ -9739,7 +9760,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[3]);
+    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, window.__A[3], false, 'low'); });
   })();
   /* 去背版大頭貼 (v0.1.13): same approved pixels with the black
      backdrop + HUD rings removed (watershed cutout, neon outline and
@@ -9771,7 +9792,8 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, AVATAR_CUTOUTS[k]);
+    im.decoding = 'async';
+    scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
   /* 三幫派大頭貼 (v0.2.52): the gang avatars paint the exact same
      emblem files as the gang page (GUILDS.*.emblem, v0.2.50) —
@@ -9796,7 +9818,7 @@ return ok;
       });
     };
     im.decoding = 'async';
-    loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem);
+    scheduleWarm(function(){ loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'low'); });
   });
   var portraitImgs = {};
   Object.keys(HOLO_PORTRAITS).forEach(function(k){
@@ -12389,6 +12411,7 @@ return ok;
        +1 skill reroll per run, see skillRerolls above) */
     for (var si=0;si<4;si++) spawnEnemy('punk', false, { angle:si/4*Math.PI*2 + 0.6 }); /* gentle opening ring */
     for (var i=0;i<36;i++) G.rain.push({ x:rand(0,2000), y:rand(0,1200), s:rand(520,860), l:rand(12,26) });
+    buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
     return G;
   }
   function skillLv(id){ return (G && G.skills[id]) || 0; }
@@ -12990,13 +13013,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   /* slash aftermath: directional spray — blood for flesh, sparks/shards/oil
      for machines. Crit = big spray. Particles fall, bounce on the street,
      then settle as a short-lived stain. */
+  var SPRAY_PAL = {
+    mech:['#ffd54a','#fcee0a','#ffffff','#9aa6b2','#fcee0a'],
+    brute:['#c2183a','#8f1028','#e02040','#ff5c7a','#5c0a1a'],
+    flesh:['#e02040','#c2183a','#8f1028','#ff5c7a','#fcee0a'] };
   function sprayHit(e, ang, crit, slash){
     var mech = isMech(e);
-    var palette = mech
-      ? ['#ffd54a','#fcee0a','#ffffff','#9aa6b2','#fcee0a']
-      : (e.type==='brute'
-        ? ['#c2183a','#8f1028','#e02040','#ff5c7a','#5c0a1a']
-        : ['#e02040','#c2183a','#8f1028','#ff5c7a','#fcee0a']);
+    var palette = mech ? SPRAY_PAL.mech
+      : (e.type==='brute' ? SPRAY_PAL.brute : SPRAY_PAL.flesh);
     var n = Math.max(3, Math.round((crit ? 32 : (slash ? 20 : 11)) * fxScale()));
     if (G.parts.length > partCapEff()*0.75) n = Math.ceil(n / 2);
     var ox = e.x, oy = e.y - e.r * 0.7;
@@ -13592,7 +13616,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
    ['sedCraft',window.__A[33]]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
-    im.decoding = 'async'; loadAssetImg(im, pair[1]);
+    im.decoding = 'async'; loadAssetImg(im, pair[1], false, 'low');
   });
   function rescueMedic(side, p){
     return { side:side, x:p.x + side * 58, y:p.y + 26,
@@ -15201,7 +15225,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   /* ---------- main update ---------- */
   function update(dt){
     var p = G.player;
-    buildEnemyGrid(); /* weapons / targeting query nearby cells only */
+    /* v0.2.62: no grid rebuild here — enemies have not moved since the
+       rebuild after last step's enemy movement (newGame builds the
+       first one), so weapons/targeting query that grid; it is rebuilt
+       once per step, after enemies move, before bullets */
     G.t += dt;
     if (G.t - G.streakAt > 3.5) G.streak = 0;
     /* Neural Slowtime: player time stays real, enemy time drops to ~15% —
@@ -15969,7 +15996,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       b.x += b.vx*dt; b.y += b.vy*dt;
       /* trail points: every frame when fancy, every other frame below */
       if (perf.level===2 || ((++b.trailTick)&1)===0){
-        b.trail.push({x:b.x,y:b.y}); if (b.trail.length>9) b.trail.shift();
+        var tp = b.trail.length >= 9 ? b.trail.shift() : {};
+        tp.x = b.x; tp.y = b.y; b.trail.push(tp);
       }
       var hit = false;
       queryEnemies(b.x,b.y,56,function(en){
@@ -16414,11 +16442,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (hud) hud.classList.toggle('textOn', hudTextOn());
     if (btn) btn.setAttribute('aria-pressed', hudTextOn() ? 'true' : 'false');
   }
+  var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.55, rift:5.5, turret:6, quake:3.2 };
   function skillCdFrac(id){
     if (!G) return 1;
     var t = G.timers[id];
     if (t == null) return 1;                    /* passive: ring full */
-    var period = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.55, rift:5.5, turret:6, quake:3.2 }[id] || 1;
+    var period = SKILL_CD_PERIOD[id] || 1;
     return clamp(1 - t / period, 0, 1);
   }
   function renderSkillsRow(){
@@ -17116,7 +17145,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjEiLCAidmVyc2lvbiI6ICIwLjIuNjEifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNjIiLCAidmVyc2lvbiI6ICIwLjIuNjIifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -17457,6 +17486,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   /* v0.2.61: corp was sakura-yellow and elite was brute-orange —
      corp reads ice-white now, elites magenta, no two factions share
      a rim colour (runner/sakura are the same gang). */
+  var OUT_OFFS_2 = [[-2,0],[2,0]], OUT_OFFS_2X = [[-3,0],[3,0]],
+      OUT_OFFS_4 = [[-2,0],[2,0],[0,-2],[0,2]],
+      OUT_OFFS_4X = [[-3,0],[3,0],[0,-3],[0,3]],
+      OUT_OFFS_NONE = [], MARK_CORNERS = [[-1,-1],[1,-1],[-1,1],[1,1]],
+      GLITCH_COLS_SLOW = ['#00e5ee', '#a8ecf7'];
   function drawEnemy(c, e, t) {
     var p = G.player;
     var face = e.x < p.x ? 1 : -1;
@@ -17596,7 +17630,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
             frozen:p.neuralSlow > 0,
-            gCols:p.neuralSlow > 0 ? ['#00e5ee', '#a8ecf7'] : null });
+            gCols:p.neuralSlow > 0 ? GLITCH_COLS_SLOW : null });
       else
         drawHD(c, eImg, bx, by, scale * (hMul || 1), face, alpha, tint, eFx);
     }
@@ -17634,9 +17668,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          each was the late-game frame cost); faction feet-ring + red
          hostile ring keep gang/hostile readable. Elites/boss keep it. */
       var outOffs = (crowd >= 60 && !e.elite && e.type !== 'boss' &&
-          e.type !== 'sedative') ? []
+          e.type !== 'sedative') ? OUT_OFFS_NONE
         : (crowd > 38 && !e.elite && e.type !== 'boss'
-        ? [[-outW,0],[outW,0]] : [[-outW,0],[outW,0],[0,-outW],[0,outW]]);
+        ? (outW > 2 ? OUT_OFFS_2X : OUT_OFFS_2)
+        : (outW > 2 ? OUT_OFFS_4X : OUT_OFFS_4));
       for (var oi2 = 0; oi2 < outOffs.length; oi2++)
         drawBody(bodyX + outOffs[oi2][0], bodyFeetY + outOffs[oi2][1], 0.92, outCol);
       /* hurt flash: solid white, then a red silhouette fading out —
@@ -17655,8 +17690,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       drawHD(c, eImg, bodyX - face * 2, bodyFeetY - 2, scale, face, 0.95,
         ENEMY_TYPES[e.type].color, eFx);
       c.restore();
-      var offs = crowd >= 60 && !e.elite ? []
-        : (crowd > 38 ? [[-2,0],[2,0]] : [[-2,0],[2,0],[0,-2],[0,2]]);
+      var offs = crowd >= 60 && !e.elite ? OUT_OFFS_NONE
+        : (crowd > 38 ? OUT_OFFS_2 : OUT_OFFS_4);
       for (var i = 0; i < offs.length; i++)
         drawHD(c, eImg, bodyX + offs[i][0], bodyFeetY + offs[i][1], scale, face, 0.92, '#e02040', eFx);
       if ((e.glitchT || 0) > 0) {
@@ -17689,7 +17724,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* hack mark: green corner brackets + shrinking diamond */
       var mw = e.r + 12, mh = bodyH, mTop = feetY - mh, pulse = Math.sin(t * 26) > 0 ? 3 : 0;
       c.fillStyle = '#00c8d8';
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cn){
+      MARK_CORNERS.forEach(function(cn){
         var bx2 = e.x + cn[0] * (mw + pulse), by2 = cn[1] < 0 ? mTop - 4 : feetY + 2;
         c.fillRect(pxSnap(bx2) - (cn[0] > 0 ? 12 : 0), pxSnap(by2), 12, 4);
         c.fillRect(pxSnap(bx2) - (cn[0] > 0 ? 4 : 0), pxSnap(by2) - (cn[1] > 0 ? 8 : 0), 4, 12);
@@ -18246,6 +18281,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     ctx.fillText('第' + fl + '樓', bx, baseY - 14);
     ctx.restore();
   }
+  var REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
+      REFL_PAL_NEON = ['#ff2e9e','#00e5ee','#8a5cff','#ff7ac8'],
+      bgPoles = []; /* flat [x,y,x,y...], reused every frame */
   function drawBackground(camX, camY, t) {
     var themeId = bgThemeId(), th = BG_THEMES[themeId];
     var crowdBg = G ? G.enemies.length : 0;
@@ -18316,13 +18354,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     /* wet neon reflections streaking the asphalt (kept dim under combat) */
     if (perf.level >= 1 && crowdBg <= 40){
+      var reflPal = (themeId === 'endless' || themeId === 'tower')
+        ? REFL_PAL_RED : REFL_PAL_NEON;
       for (var rfi=0;rfi<14;rfi++){
         var rfx=((hash2(rfi,7)*2400 - camX*0.92)%(W+160)+(W+160))%(W+160)-80;
         var rfy=((hash2(rfi,13)*1600 - camY*0.92)%(H+120)+(H+120))%(H+120)-60;
         ctx.globalAlpha=0.10+hash2(rfi,3)*0.14;
-        ctx.fillStyle=((themeId === 'endless' || themeId === 'tower')
-          ? ['#ff1744','#ff003c','#8a0f24','#ff5a3c']
-          : ['#ff2e9e','#00e5ee','#8a5cff','#ff7ac8'])[rfi%4];
+        ctx.fillStyle=reflPal[rfi%4];
         ctx.fillRect(pxSnap(rfx),pxSnap(rfy),3,26+hash2(rfi,5)*54);
         ctx.fillRect(pxSnap(rfx)+7,pxSnap(rfy)+8,2,18+hash2(rfi,9)*34);
       }
@@ -18354,7 +18392,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var cell = 430;
     var cx0 = Math.floor(camX / cell) - 1, cx1 = Math.floor((camX + W) / cell) + 1;
     var cy0 = Math.floor(camY / cell) - 1, cy1 = Math.floor((camY + H) / cell) + 1;
-    var poles = [];
+    var poles = bgPoles; poles.length = 0;
     for (var gy = cy0; gy <= cy1; gy++) {
       for (var gx = cx0; gx <= cx1; gx++) {
         var seed = gx * 31 + gy * 57, hh = hash2(gx, gy);
@@ -18396,7 +18434,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             ctx.translate(px, py); ctx.rotate(0.09 * face);
             drawSprite(ctx, 'pole', 0, 0, 4, 1, 0.8, null);
             ctx.restore();
-            poles.push([px + 8 * face, py - 82]);
+            poles.push(px + 8 * face, py - 82);
           } else if (hh < 0.72) {
             pxShadow(ctx, px, py + 2, 54);
             drawSprite(ctx, 'vending', px, py, 4, 1, 0.72, null);
@@ -18416,7 +18454,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             drawNeonSign(ss[0], ss[1], px, py - 56, seed, t, false, 0.92);
           } else if (hh < 0.4) {
             drawSprite(ctx, 'pole', px, py, 4, 1, 0.78, null);
-            poles.push([px, py - 84]);
+            poles.push(px, py - 84);
           } else if (hh < 0.54) {
             pxShadow(ctx, px, py + 2, 76);
             drawSprite(ctx, 'scooter', px, py, 3.5, face, 0.78, null);
@@ -18435,13 +18473,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     /* sagging wires between poles (smooth quality skips them) */
     ctx.fillStyle = 'rgba(5,8,12,.6)';
-    for (var wi = 0; perf.level >= 1 && crowdBg <= 36 && wi < poles.length; wi++) {
-      for (var wj = wi + 1; wj < poles.length; wj++) {
-        var a = poles[wi], b = poles[wj];
-        if (dist2(a[0], a[1], b[0], b[1]) < cell * cell * 2.6) {
+    for (var wi = 0; perf.level >= 1 && crowdBg <= 36 && wi < poles.length; wi += 2) {
+      for (var wj = wi + 2; wj < poles.length; wj += 2) {
+        var ax = poles[wi], ay = poles[wi + 1], bx = poles[wj], by = poles[wj + 1];
+        if (dist2(ax, ay, bx, by) < cell * cell * 2.6) {
           for (var f = 0; f <= 1; f += 0.045) {
-            var wx = a[0] + (b[0] - a[0]) * f;
-            var wy = a[1] + (b[1] - a[1]) * f + Math.sin(f * Math.PI) * 34;
+            var wx = ax + (bx - ax) * f;
+            var wy = ay + (by - ay) * f + Math.sin(f * Math.PI) * 34;
             ctx.fillRect(pxSnap(wx), pxSnap(wy), 4, 3);
           }
         }
