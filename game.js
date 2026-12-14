@@ -17740,7 +17740,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNzQiLCJ2ZXJzaW9uIjoiMC4yLjc0In0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzUiLCAidmVyc2lvbiI6ICIwLjIuNzUifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -21694,6 +21694,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
   /* ================= flow / wiring ================= */
   var equipReturnTo='startOverlay', guildReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
+    if (id && typeof sysHintOverlay === 'function') sysHintOverlay(id);
     /* leaving the black market mid-spin (any path) voids + refunds */
     if (id !== 'blackMarketOverlay') slotVoidRefund();
     if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
@@ -23049,6 +23050,32 @@ Object.assign(I18N, {
     "沒有比目前穿戴基礎更強的裝備 — 打更高難度撿更強基礎；部位強化換裝不掉，不用重練。":"No piece beats your worn base stats — farm harder stages for a stronger base; slot enhancement is kept on swap, no re-grinding.",
     "只看比目前穿戴基礎更強的裝備":"Showing only pieces with a stronger base than worn"
   });
+  Object.assign(I18N, {
+    "選關出戰，活到打倒 Boss":"Pick a stage, beat the boss",
+    "選職業與武器":"Class & weapon",
+    "穿裝、強化、分解":"Wear, enhance, scrap",
+    "永久加成，越打越強":"Permanent power-ups",
+    "任務、代幣、專屬加成":"Quests, tokens, perks",
+    "買裝備、賭折扣、拉霸":"Buy gear, dice, slots",
+    "音量、語言、存檔":"Volume, language, saves",
+    "第一次來":"First time here",
+    "知道了":"Got it",
+    "先看身上已裝備，再從背包挑更強的穿上；弱裝分解換 P幣，部位強化換裝不掉、不用重練。":"Check what you are wearing, then swap in stronger pieces from the backpack; scrap weak gear for P-Coin. Slot enhancement stays when you swap gear.",
+    "花結算帶回的 P幣與核心碎片換永久加成，下一局自動生效；街頭等級越高，解鎖越多節點。":"Spend P-Coin and core shards from settlements on permanent bonuses that apply every run; higher street level unlocks more nodes.",
+    "選一個加入就好：每局結算自動累積貢獻與每日任務，代幣換裝備與下一局增益。":"Just join one: every run auto-earns contribution and daily-quest progress; tokens trade for gear and next-run boosts.",
+    "高價買裝備的地方：每件可跟妮彩賭骰打折，拉霸只賭 P幣。新手先打幾局、存點 P幣再來。":"Where gear costs real money: dice Nicai for a discount on each piece, slots bet P-Coin only. New players: run a few games and save up first.",
+    "選職業與出戰武器就好，數值與流派之後慢慢看；第一次玩推薦重裝傭兵。":"Just pick a class and weapon; stats and builds can wait. First run: Heavy Merc recommended.",
+    "選關卡按出戰。戰鬥只要移動，普攻自動朝最近的敵人出手；撿經驗晶片升級，活到擊敗 Boss。":"Pick a stage and deploy. In combat you only move — attacks auto-fire at the nearest enemy; grab XP chips to level up and survive to the boss.",
+    "音量、語言、存檔備份都在這；每個系統的一句話簡介在下方「新手教學與系統簡介」。":"Volume, language and save backup live here; one-line briefs for every system are under Tutorial & System Briefs below.",
+    "街頭等級、稱號與頭貼在這；街頭等級越高，解鎖越多核心節點與系統功能。":"Street level, titles and avatar live here; higher street level unlocks more core nodes and system features.",
+    "只要移動，普攻自動出手；撿經驗晶片升級選義體，活到擊敗 Boss 通關。":"Just move — attacks fire on their own; grab XP chips, pick implants, survive to beat the boss.",
+    "玩法與系統說明（點開）":"How to play & systems (tap to open)",
+    "▶ 直接出戰（重裝傭兵）":"▶ Deploy Now (Heavy Merc)",
+    "直接出戰 — 先用":"Deploy now — start as the ",
+    "，血厚容錯高（想換職業按「選職業」）":", tanky and forgiving (tap Class to switch)",
+    "只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手":"Just move — WASD / arrows, or press and drag; attacks auto-fire at the nearest enemy",
+    "▶ 再打一局":"▶ Run It Again"
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
@@ -23209,14 +23236,17 @@ Object.assign(I18N, {
     });
 
     /* portal node menu on the home page */
+    /* v0.2.75: 入口一句話 — every entrance says what it does in one
+       plain line (was name + English tag only, the top feedback
+       blocker: 看不懂系統). */
     var nodes = [
-      { page:'game', icon:'▶', label:'進入遊戲', sub:'ENTER GAME', primary:true },
-      { page:'char', icon:'◉', label:'角色', sub:'CHARACTER' },
-      { page:'gear', icon:'⚙', label:'裝備', sub:'GEAR' },
-      { page:'core', icon:'⬢', label:'核心強化', sub:'CORE UPGRADES' },
-      { page:'guild', icon:'◆', label:'幫派', sub:'GANG' },
-      { page:'blackmarket', icon:'☠', label:'黑市', sub:'BLACK MARKET' },
-      { page:'settings', icon:'✦', label:'設定/語言', sub:'SETTINGS' }
+      { page:'game', icon:'▶', label:'進入遊戲', sub:'選關出戰，活到打倒 Boss', primary:true },
+      { page:'char', icon:'◉', label:'角色', sub:'選職業與武器' },
+      { page:'gear', icon:'⚙', label:'裝備', sub:'穿裝、強化、分解' },
+      { page:'core', icon:'⬢', label:'核心強化', sub:'永久加成，越打越強' },
+      { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
+      { page:'blackmarket', icon:'☠', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
+      { page:'settings', icon:'✦', label:'設定/語言', sub:'音量、語言、存檔' }
     ];
     var menu = document.createElement('nav');
     menu.className = 'nodeMenu'; menu.id = 'nodeMenu';
@@ -23277,6 +23307,7 @@ Object.assign(I18N, {
     });
     if (name === 'settings' && window.__tcsSyncSlotPanel)
       window.__tcsSyncSlotPanel();
+    if (typeof sysHintPage === 'function') sysHintPage(name);
     if (name === 'profile'){
       renderProfilePanel();
       /* re-assert top after the rebuild: entering the archive page
@@ -23368,6 +23399,132 @@ function syncCharDeployBtn(){
 var b = $('tutDeployCur');
 if (b) b.textContent = '▶ 用' + CLASSES[selectedClass].name + '出戰';
 }
+/* ===== v0.2.75 首次提示 + 系統直達 =====
+Feedback: 爽感成立、看不懂系統是最大卡點. Three fixes:
+(1) 入口一句話 on the home nodes (above);
+(2) 首次提示 — the first time each system page opens, one plain
+    sentence at the top says what the page is for and what to do
+    first; 知道了 dismisses it for good (seen.sys_* in the save, so
+    existing players get it once too; replaying the tutorial resets
+    seen and brings them back);
+(3) 減少跳頁 — equip/core/guild/blackmarket carry a direct cross-nav
+    strip, so moving between systems never routes back through home
+    or settlement first. The origin (home vs settlement) is preserved
+    across switches, so 返回上一頁 still lands where you came from. */
+var SYS_HINTS = {
+equip:'先看身上已裝備，再從背包挑更強的穿上；弱裝分解換 P幣，部位強化換裝不掉、不用重練。',
+core:'花結算帶回的 P幣與核心碎片換永久加成，下一局自動生效；街頭等級越高，解鎖越多節點。',
+guild:'選一個加入就好：每局結算自動累積貢獻與每日任務，代幣換裝備與下一局增益。',
+blackmarket:'高價買裝備的地方：每件可跟妮彩賭骰打折，拉霸只賭 P幣。新手先打幾局、存點 P幣再來。',
+char:'選職業與出戰武器就好，數值與流派之後慢慢看；第一次玩推薦重裝傭兵。',
+game:'選關卡按出戰。戰鬥只要移動，普攻自動朝最近的敵人出手；撿經驗晶片升級，活到擊敗 Boss。',
+settings:'音量、語言、存檔備份都在這；每個系統的一句話簡介在下方「新手教學與系統簡介」。',
+profile:'街頭等級、稱號與頭貼在這；街頭等級越高，解鎖越多核心節點與系統功能。'
+};
+function sysHintShow(key, host, afterEl){
+if (!host || !SYS_HINTS[key] || tutSeen('sys_' + key)) return;
+if (host.querySelector('[data-sys-hint="' + key + '"]')) return;
+var box = document.createElement('div');
+box.className = 'sysHint'; box.setAttribute('data-sys-hint', key);
+box.setAttribute('role', 'note');
+box.innerHTML = '<span class="shTag">第一次來</span><p>' + SYS_HINTS[key] + '</p>' +
+'<button type="button">知道了</button>';
+box.querySelector('button').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); tutMark('sys_' + key);
+if (box.parentNode) box.parentNode.removeChild(box);
+});
+if (afterEl && afterEl.parentNode === host)
+host.insertBefore(box, afterEl.nextSibling);
+else host.insertBefore(box, host.firstChild);
+}
+function sysHintOverlay(id){
+if (typeof SYS_HINTS === 'undefined') return;
+var key = { equipOverlay:'equip', coreOverlay:'core',
+guildOverlay:'guild', blackMarketOverlay:'blackmarket' }[id];
+if (!key) return;
+var panel = document.querySelector('#' + id + ' .equipPanel');
+if (!panel) return;
+sysHintShow(key, panel,
+panel.querySelector('.sysNav') || panel.querySelector('.equipHead'));
+}
+function sysHintPage(name){
+if (typeof SYS_HINTS === 'undefined' || !SYS_HINTS[name]) return;
+/* char/game are already walked by the tutorial card + strip while
+   it is active; the banner is for everyone after that */
+if ((name === 'char' || name === 'game') && tutActive()) return;
+var page = document.querySelector('.menuPage[data-page="' + name + '"]');
+if (page) sysHintShow(name, page, null);
+}
+var SYS_NAV = [
+{ key:'home', overlay:'startOverlay', label:'⌂ 首頁' },
+{ key:'equip', overlay:'equipOverlay', label:'⚙ 裝備' },
+{ key:'core', overlay:'coreOverlay', label:'⬢ 核心強化' },
+{ key:'guild', overlay:'guildOverlay', label:'◆ 幫派' },
+{ key:'blackmarket', overlay:'blackMarketOverlay', label:'☠ 黑市' }
+];
+function sysOriginOf(overlayId){
+var from = { equipOverlay:equipReturnTo, guildOverlay:guildReturnTo,
+coreOverlay:coreReturnTo, blackMarketOverlay:bmReturnTo }[overlayId];
+return (from === 'overOverlay' || from === 'startOverlay') ? from : 'startOverlay';
+}
+function switchSys(targetKey, currentOverlay){
+if (currentOverlay === 'equipOverlay'){ bulkArm = null; closeInvDetail(); }
+if (currentOverlay === 'blackMarketOverlay') slotSetAutoSpin(false);
+var origin = sysOriginOf(currentOverlay);
+ensureAudio();
+if (targetKey === 'home'){
+showOverlay('startOverlay'); showMenuPage('home');
+deferAfterPaint(updateStreetUI); return;
+}
+if (targetKey === 'equip'){ invFilter = 'all'; openEquip(origin); }
+else if (targetKey === 'core') openCore(origin);
+else if (targetKey === 'guild') openGuild(origin);
+else if (targetKey === 'blackmarket') openBlackMarket(origin);
+}
+function initSysGuideUI(){
+/* cross-nav strip under each system overlay's header */
+SYS_NAV.forEach(function(cur){
+if (cur.key === 'home') return;
+var panel = document.querySelector('#' + cur.overlay + ' .equipPanel');
+if (!panel || panel.querySelector('.sysNav')) return;
+var nav = document.createElement('nav');
+nav.className = 'sysNav'; nav.setAttribute('aria-label', '系統直達');
+SYS_NAV.forEach(function(nd){
+var b = document.createElement('button');
+b.type = 'button';
+b.className = 'sysNavBtn' + (nd.key === cur.key ? ' on' : '');
+b.textContent = nd.label;
+if (nd.key === cur.key) b.setAttribute('aria-current', 'page');
+else b.addEventListener('click', function(){ switchSys(nd.key, cur.overlay); });
+nav.appendChild(b);
+});
+var head = panel.querySelector('.equipHead');
+if (head && head.parentNode === panel)
+panel.insertBefore(nav, head.nextSibling);
+else panel.insertBefore(nav, panel.firstChild);
+});
+/* settlement: black market direct (was home -> node -> black market) */
+var bmOver = $('bmBtnOver');
+if (bmOver) bmOver.addEventListener('click', function(){
+ensureAudio(); openBlackMarket('overOverlay');
+});
+/* deploy page: one plain line up front, the long briefing folds away
+   instead of walling the page (full text kept, one tap to open) */
+var sub = document.querySelector('.menuPage[data-page="game"] .subtitle');
+if (sub && !document.querySelector('.sysLead')){
+var lead = document.createElement('p');
+lead.className = 'sysLead';
+lead.textContent = '只要移動，普攻自動出手；撿經驗晶片升級選義體，活到擊敗 Boss 通關。';
+var more = document.createElement('details');
+more.className = 'sysMore';
+var sum = document.createElement('summary');
+sum.textContent = '玩法與系統說明（點開）';
+more.appendChild(sum);
+sub.parentNode.insertBefore(lead, sub);
+sub.parentNode.insertBefore(more, sub);
+more.appendChild(sub);
+}
+}
 function refreshTutorialUI(){
 var panel = document.querySelector('#startOverlay .panel.wide');
 if (!panel) return;
@@ -23385,13 +23542,18 @@ card.innerHTML =
 '<h3>第一次來臺北城？</h3>' +
 '<p>雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。</p>' +
 '<ol class="tutSteps">' +
-'<li><b>1</b> 選職業 — 第一次玩推薦<b>重裝傭兵</b>，血厚容錯高</li>' +
-'<li><b>2</b> 出戰 — WASD／方向鍵或按住拖曳移動，普攻自動朝最近的敵人出手</li>' +
+'<li><b>1</b> 直接出戰 — 先用<b>重裝傭兵</b>，血厚容錯高（想換職業按「選職業」）</li>' +
+'<li><b>2</b> 只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手</li>' +
 '<li><b>3</b> 撿經驗晶片升級選義體，活到擊敗終點 Boss</li></ol>' +
 '<div class="tutBtns">' +
-'<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始第一場</button>' +
+'<button class="bigBtn" id="tutStartBtn" type="button">▶ 直接出戰（重裝傭兵）</button>' +
+'<button class="ghostBtn" id="tutClassBtn" type="button">選職業</button>' +
 '<button class="ghostBtn" id="tutSkipBtn" type="button">跳過教學</button></div>';
 $('tutStartBtn').addEventListener('click', function(){
+selectedClass = 'merc'; meta.selectedClass = 'merc';
+saveMeta(); syncClassSelection(true); startRun();
+});
+$('tutClassBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); showMenuPage('char');
 });
 $('tutSkipBtn').addEventListener('click', function(){
@@ -23404,9 +23566,11 @@ card.innerHTML =
 '<p>每局帶回的 P幣、裝備與核心碎片不會消失：點<b>裝備</b>穿上掉落的裝備，' +
 '<b>核心強化</b>是永久加成。幫派、黑市與深層塔之後慢慢開，不用一次全部懂。</p>' +
 '<div class="tutBtns">' +
-'<button class="bigBtn" id="tutGearBtn" type="button">⚙ 去裝備</button>' +
+'<button class="bigBtn" id="tutAgainBtn" type="button">▶ 再打一局</button>' +
+'<button class="ghostBtn" id="tutGearBtn" type="button">⚙ 去裝備</button>' +
 '<button class="ghostBtn" id="tutCoreBtn" type="button">⬢ 核心強化</button>' +
 '<button class="ghostBtn" id="tutDoneBtn" type="button">完成教學</button></div>';
+$('tutAgainBtn').addEventListener('click', function(){ startRun(); });
 $('tutGearBtn').addEventListener('click', function(){ ensureAudio(); invFilter='all'; openEquip('startOverlay'); });
 $('tutCoreBtn').addEventListener('click', function(){ $('coreBtn').click(); });
 $('tutDoneBtn').addEventListener('click', function(){
@@ -24285,6 +24449,7 @@ syncSocialGiftUI();
 
 buildMenu();
 initTutorialUI();
+initSysGuideUI();
 initFeedbackGift();
 initSocialGift();
   /* Esc goes back one level, same as the yellow top-left button.
