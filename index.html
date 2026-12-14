@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.28 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.29 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -95,7 +95,7 @@
         <div id="attrLine" aria-label="角色屬性">攻擊 <b>×1.00</b> · 減傷 <b>0%</b> · 暴擊 <b>8%</b> · 移速 <b>0</b></div>
       </div>
       <div class="hudPanel hudCol right" aria-label="戰鬥資訊">
-        <div class="timerRow"><div id="timer">00:00</div><div id="waveLabel">街頭混混</div></div>
+        <div class="timerRow"><div class="timerTop"><button id="fsBtnHud" type="button" aria-pressed="false" aria-label="全螢幕" title="全螢幕"><svg class="fsIcoEnter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="fsIcoExit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><div id="timer">00:00</div></div><div id="waveLabel">街頭混混</div></div>
         <div class="statChips mainStats">
           <span class="chip magenta">擊殺 <b id="killText">0</b></span>
           <span class="chip">等級 <b id="lvText">1</b></span>
@@ -212,7 +212,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.28 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.29 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -713,8 +713,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.28';
+  var GAME_VERSION = '0.2.29';
   var CHANGELOG = [
+    { version:'CBT v0.2.29', date:'2026-12-14', items:[
+      '戰鬥中新增全螢幕切換按鈕：右上計時器旁的圖示鈕點按即可進出全螢幕，圖示隨狀態切換（展開／收合），不擋搖桿、緩時按鈕、連殺牌與計時器。不支援全螢幕的瀏覽器（iPhone Safari）戰鬥中不顯示此按鈕；被瀏覽器擋下時會跳提示，不會出錯中斷戰鬥。'
+    ]},
     { version:'CBT v0.2.28', date:'2026-12-14', items:[
       '存檔碼匯入不再弄丟神裝身分：傳說效果、不朽套裝件數與效果、詞綴、浮動範圍與完整度匯入後與匯出前一致；吸血／擊殺回血的小數屬性保留一位小數，不再被整數化。',
       '拉霸轉動中離開黑市一律退注：按返回、按 Esc、切換頁面或切出 App，押注全數退回、轉輪停下；回到黑市買賣、預留、刷新與賭骰不再被擋。',
@@ -948,9 +951,19 @@
   var hint = document.getElementById('installHint');
   function showHint(html){ if (!hint) return; hint.innerHTML = html; hint.hidden = false; }
 
-  /* ---------- fullscreen ---------- */
+  /* ---------- fullscreen ----------
+     Two toggles share one path: the home util button and the combat
+     HUD icon beside the timer. The HUD button hides where fullscreen
+     is unsupported (iPhone Safari) so it never errors mid-fight; the
+     home button stays and explains the install-to-desktop route. */
   var fsBtn = document.getElementById('fullscreenBtn');
   var fsLabel = document.getElementById('fullscreenLabel');
+  var fsBtnHud = document.getElementById('fsBtnHud');
+  var fsSupported = !!((document.documentElement.requestFullscreen ||
+                        document.documentElement.webkitRequestFullscreen) &&
+                       document.fullscreenEnabled !== false &&
+                       document.webkitFullscreenEnabled !== false);
+  if (fsBtnHud && !fsSupported) fsBtnHud.hidden = true;
   function fsElement(){
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
@@ -963,10 +976,21 @@
     }
     if (fsLabel) fsLabel.textContent = on ? '退出全螢幕' : '全螢幕';
     if (fsBtn) fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (fsBtnHud) fsBtnHud.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   document.addEventListener('fullscreenchange', syncFsBtn);
   document.addEventListener('webkitfullscreenchange', syncFsBtn);
-  if (fsBtn) fsBtn.addEventListener('click', function(){
+  var fsFromHud = false;
+  function fsFail(){
+    if (fsFromHud && window.__tcsRunBridge && window.__tcsRunBridge.toast)
+      window.__tcsRunBridge.toast('全螢幕被瀏覽器擋下 — 再點一次試試');
+    else
+      showHint('<b>全螢幕被瀏覽器擋下</b> — 再點一次試試，或先「安裝到桌面」從圖示開啟。');
+  }
+  document.addEventListener('fullscreenerror', fsFail);
+  document.addEventListener('webkitfullscreenerror', fsFail);
+  function toggleFullscreen(fromHud){
+    fsFromHud = !!fromHud;
     if (fsElement()) {
       var exit = document.exitFullscreen || document.webkitExitFullscreen;
       if (exit) { var p = exit.call(document); if (p && p.catch) p.catch(function(){}); }
@@ -975,7 +999,13 @@
     var el = document.documentElement;
     var req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!req) {
-      showHint('<b>這個瀏覽器不支援全螢幕</b>（iPhone Safari 限制）— 先點「安裝到桌面」，從桌面圖示開啟就是直向全螢幕。');
+      if (fromHud) {
+        if (fsBtnHud) fsBtnHud.hidden = true;
+        if (window.__tcsRunBridge && window.__tcsRunBridge.toast)
+          window.__tcsRunBridge.toast('這個瀏覽器不支援全螢幕');
+      } else {
+        showHint('<b>這個瀏覽器不支援全螢幕</b>（iPhone Safari 限制）— 先點「安裝到桌面」，從桌面圖示開啟就是直向全螢幕。');
+      }
       return;
     }
     var done = function(){
@@ -994,14 +1024,14 @@
     };
     try {
       var r = req.call(el);
-      if (r && r.then) r.then(done).catch(function(){
-        showHint('<b>全螢幕被瀏覽器擋下</b> — 再點一次試試，或先「安裝到桌面」從圖示開啟。');
-      });
+      if (r && r.then) r.then(done).catch(fsFail);
       else done();
     } catch (e) {
-      showHint('<b>全螢幕被瀏覽器擋下</b> — 再點一次試試，或先「安裝到桌面」從圖示開啟。');
+      fsFail();
     }
-  });
+  }
+  if (fsBtn) fsBtn.addEventListener('click', function(){ toggleFullscreen(false); });
+  if (fsBtnHud) fsBtnHud.addEventListener('click', function(){ toggleFullscreen(true); });
   syncFsBtn();
 
   /* ---------- reload + update detection ----------

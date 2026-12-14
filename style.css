@@ -4392,3 +4392,23 @@
   @media(max-width:640px){
     html[lang="en"] h1.title{font-size:clamp(36px,10.5vw,52px)}
   }
+  /* ===== v0.2.29 in-combat fullscreen toggle =====
+     Icon button beside the timer (top-right), clear of the joystick,
+     slow-time cluster, streak plate and the timer itself. 44px touch
+     target; the glyph flips expand/compress with aria-pressed, and
+     the button hides entirely where fullscreen is unsupported
+     (iPhone Safari) instead of erroring mid-fight. */
+  .timerTop{display:flex;align-items:stretch;gap:6px}
+  .timerTop #timer{display:flex;align-items:center}
+  #fsBtnHud{pointer-events:auto;touch-action:none;cursor:pointer;
+    width:44px;min-width:44px;min-height:44px;padding:0;
+    display:grid;place-items:center;color:#fff3a6;
+    background:rgba(0,0,0,.62);border:1px solid rgba(252,238,10,.55);
+    box-shadow:3px 3px 0 rgba(0,0,0,.55)}
+  #fsBtnHud svg{width:20px;height:20px;display:block}
+  #fsBtnHud .fsIcoExit{display:none}
+  #fsBtnHud[aria-pressed="true"]{background:#fcee0a;color:#0a0a0a;border-color:#000}
+  #fsBtnHud[aria-pressed="true"] .fsIcoEnter{display:none}
+  #fsBtnHud[aria-pressed="true"] .fsIcoExit{display:block}
+  #fsBtnHud:active{transform:translateY(1px)}
+  #fsBtnHud[hidden]{display:none!important}

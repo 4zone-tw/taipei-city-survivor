@@ -1,6 +1,6 @@
 # 臺北城倖存者 Taipei City Survivor
 
-CBT v0.2.28 · 作者 4ZONE
+CBT v0.2.29 · 作者 4ZONE
 
 © 2026 4ZONE. All rights reserved.
 
