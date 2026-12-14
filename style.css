@@ -319,6 +319,37 @@
     background:#ff003c;border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite}
   @keyframes fgDotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+  /* red-dot system (v0.2.93): one quiet dot per entrance with
+     something waiting — daily guild tasks/talks, a stronger new
+     piece, affordable core/enhance, fresh black-market stock, a
+     new unlock. Same dot as the gift reminder; clears when the
+     thing is done or seen. menuNode/changelog keep their ::after
+     (› arrow / NEW pill), so their dot rides ::before. */
+  .redDot{position:relative}
+  .redDot::after{content:"";position:absolute;top:-6px;right:-6px;z-index:6;
+    width:14px;height:14px;border-radius:50%;background:#ff003c;
+    border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
+    animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
+  .menuNode.redDot::after{content:none}
+  .menuNode.redDot::before{content:"";position:absolute;top:-6px;right:-6px;z-index:6;
+    width:14px;height:14px;border-radius:50%;background:#ff003c;
+    border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
+    animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
+  #changelogBtn.redDot::after{content:none}
+  #changelogBtn.redDot::before{content:"";position:absolute;top:-6px;left:-6px;z-index:6;
+    width:14px;height:14px;border-radius:50%;background:#ff003c;
+    border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
+    animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
+  #changelogBtn{position:relative}
+  .dotMark{display:inline-block;width:11px;height:11px;border-radius:50%;
+    background:#ff003c;border:2px solid #fff;vertical-align:1px;margin-left:8px;
+    box-shadow:0 0 8px rgba(255,0,60,.85);
+    animation:fgDotPulse 1.6s ease-in-out infinite}
+  .guildOneTap{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .guildOneTap .gearBtn{flex:1 1 200px;min-height:48px;font-size:15px}
+  @media (prefers-reduced-motion:reduce){
+    .redDot::after,.menuNode.redDot::before,#changelogBtn.redDot::before,
+    .dotMark{animation:none}}
   .fgReward.crate{border-color:rgba(178,107,255,.8);background:rgba(38,16,58,.72)}
   .fgReward.crate b{color:#d9b3ff;font-size:24px;padding-top:3px}
   .fgReward.crate span{color:#e6d4ff}
