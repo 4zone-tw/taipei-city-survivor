@@ -18,20 +18,43 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.63 -->
-<!-- v0.2.31: the cover gate is the first screen, so the key visual
-     preloads at high priority. v0.2.62: exactly one cover file per
-     layout (the <picture> below picks the same way), so a phone no
-     longer also downloads the wide-screen art it never shows, and
-     vice versa; the home background loads at low priority behind
-     the cover instead of competing with it. Sprite sheets /
-     portraits / weapons load via Image() in the game script. -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.64 -->
+<!-- v0.2.64: three-episode cover rotation — each entry randomly
+     picks one of the three class covers (刀客 / 駭客 / 重裝) and
+     preloads only that one file at high priority, so the other two
+     never download. The samurai keeps its separate wide-screen
+     crop; hacker / merc use their unified tall art in both layouts
+     (wide screens crop it via object-fit, HTML title on top). The
+     gate script below reads __tcsCoverPick and sets the img src
+     before first paint, so no wrong cover ever flashes. -->
+<script src="assets/a0.js"></script>
+<script src="assets/a1.js"></script>
+<script src="assets/a34.js"></script>
+<script src="assets/a35.js"></script>
+<script>
+(function(){
+  var wide = window.matchMedia('(min-width:760px),((min-width:560px) and (orientation:landscape))').matches;
+  var covers = [
+    { tall:window.__A[0], wide:window.__A[1],
+      alt:'臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101' },
+    { tall:window.__A[34], wide:window.__A[34],
+      alt:'臺北城倖存者封面：長髮駭客青色光學鏡、衝鋒槍與全息介面，雨夜臺北與 101' },
+    { tall:window.__A[35], wide:window.__A[35],
+      alt:'臺北城倖存者封面：紅髮重裝傭兵暴走紅眼、科技散彈槍扛肩，雨夜臺北' }
+  ];
+  var pick = covers[Math.floor(Math.random() * covers.length)];
+  pick.src = wide ? pick.wide : pick.tall;
+  window.__tcsCoverPick = pick;
+  var link = document.createElement('link');
+  link.rel = 'preload'; link.as = 'image'; link.href = pick.src;
+  link.setAttribute('fetchpriority', 'high');
+  document.head.appendChild(link);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script src="assets/a0.js"></script>
-<script src="assets/a1.js"></script>
 <script src="assets/a2.js"></script>
 <script src="assets/a3.js"></script>
 <script src="assets/a4.js"></script>
@@ -75,7 +98,7 @@
      gesture listener in the game script. Save loading and the update
      check run behind it untouched. -->
 <div id="coverGate" role="button" tabindex="0" aria-label="現實無法按下退回鍵，點一下進入遊戲">
-  <picture class="coverArt"><source media="(min-width:760px),((min-width:560px) and (orientation:landscape))" srcset=""><script>document.currentScript.previousElementSibling.srcset=window.__A[1];</script><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></picture>
+  <div class="coverArt"><img id="coverArtImg" fetchpriority="high" decoding="async" alt="臺北城倖存者封面"></div>
   <div class="coverFrame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
   <div class="coverBrand" aria-hidden="true">4ZONE</div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
@@ -86,6 +109,23 @@
   var gate = document.getElementById('coverGate');
   window.__tcsCoverGate = { dismissed: !gate };
   if (!gate) return;
+  /* v0.2.64: apply the random three-episode cover picked in <head>;
+     if the viewport crosses the wide/portrait boundary while the
+     gate is still up (rotate / resize), swap the samurai crop. */
+  var coverImg = document.getElementById('coverArtImg');
+  var pick = window.__tcsCoverPick;
+  if (coverImg && pick) {
+    coverImg.alt = pick.alt;
+    coverImg.src = pick.src;
+    var wideMq = window.matchMedia('(min-width:760px),((min-width:560px) and (orientation:landscape))');
+    var onLayout = function(){
+      if (window.__tcsCoverGate.dismissed) return;
+      var next = wideMq.matches ? pick.wide : pick.tall;
+      if (coverImg.getAttribute('src') !== next) coverImg.src = next;
+    };
+    if (wideMq.addEventListener) wideMq.addEventListener('change', onLayout);
+    else if (wideMq.addListener) wideMq.addListener(onLayout);
+  }
   function dismiss(){
     if (window.__tcsCoverGate.dismissed) return;
     window.__tcsCoverGate.dismissed = true;
@@ -278,7 +318,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.63 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.64 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -870,8 +910,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.63';
+  var GAME_VERSION = '0.2.64';
   var CHANGELOG = [
+    { version:'CBT v0.2.64', date:'2026-12-14', items:[
+'封面三集輪播：進場封面新增駭客與重裝傭兵兩集（與刀客同比例、同標題版式，駭客持衝鋒槍、重裝暴走紅眼扛科技散彈槍），每次進場隨機顯示其中一張——重整或重新進來就可能換一集。只下載抽中的那張，不拖慢開場。'
+    ]},
     { version:'CBT v0.2.63', date:'2026-12-14', items:[
 '威脅方向箭頭更清楚：Boss／鎮靜組／菁英在畫面外時，邊緣標記牌與箭頭稍微放大、距離數字加大，邊框帶柔和發光並緩慢呼吸脈動——畫面再亂也找得到，但不搶眼。顏色不變：紅色 BOSS、綠色「鎮」、黃色「菁」。'
     ]},
