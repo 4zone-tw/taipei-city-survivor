@@ -2724,19 +2724,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           clamp(1 - e.stateT / (e.type === 'boss' || e.elite ? 0.58 : 0.48), 0, 1),
           t, false);
       } else if (e.state === 'neuralSlowWind'){
-        /* boss slow-time incoming: red rings contract + deepen */
-        var sp = clamp(1 - e.stateT / 0.75, 0, 1);
-        var bwR = 128 - sp * 44;
+        /* slow-time incoming: rings contract + deepen. Boss/mirror
+           red (0.75s); taskforce green (0.9s) so you know who opened */
+        var mtSlow = e.type === 'sedative';
+        var sp = clamp(1 - e.stateT / (mtSlow ? 0.9 : 0.75), 0, 1);
+        var bwR = (mtSlow ? 112 : 128) - sp * 44;
+        var bwCol = mtSlow ? 'rgba(57,255,106,' + (0.45 + sp * 0.55) + ')'
+                           : redRamp(0.3 + sp * 0.7);
+        var bwCol2 = mtSlow ? 'rgba(186,255,210,' + (0.5 + sp * 0.5) + ')'
+                            : redRamp(0.55 + sp * 0.45);
         pxEllipse(c, e.x, e.y + 7, bwR + 3, bwR * 0.36 + 2,
           'rgba(10,0,4,1)', 5 + sp * 3.5, 0.5, 8);
         pxEllipse(c, e.x, e.y + 7, bwR, bwR * 0.36,
-          redRamp(0.3 + sp * 0.7), 4 + sp * 3.5, 0.92, 8);
+          bwCol, 4 + sp * 3.5, 0.92, 8);
         pxEllipse(c, e.x, e.y + 7, bwR * 0.64, bwR * 0.23,
-          redRamp(0.55 + sp * 0.45), 3.5 + sp * 3, 0.88, 10);
-        pxRect(c, e.x - 4, e.y - 108, 9, 26, redRamp(0.6 + sp * 0.4));
-        pxRect(c, e.x - 4, e.y - 74, 9, 9, redRamp(0.6 + sp * 0.4));
+          bwCol2, 3.5 + sp * 3, 0.88, 10);
+        pxRect(c, e.x - 4, e.y - (mtSlow ? 92 : 108), 9, 26, bwCol2);
+        pxRect(c, e.x - 4, e.y - (mtSlow ? 58 : 74), 9, 9, bwCol2);
       } else if (e.state === 'neuralSlowDash' && e.dashT <= 0){
-        drawTeleLane(c, e.x, e.y - 6, e.lockDx, e.lockDy, 340, 46,
+        drawTeleLane(c, e.x, e.y - 6, e.lockDx, e.lockDy,
+          e.type === 'sedative' ? 300 : 340, e.type === 'sedative' ? 40 : 46,
           clamp(1 - (e.neuralSlowDashAt || 0) / 0.64, 0, 1), t);
       }
     }
@@ -7102,7 +7109,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
       out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
-      out.bossMult = 1.75 * hpM; /* v0.2.78: f1 25,480 -> 17,150 HP, curve keeps x1.35/floor */
+      out.bossMult = 1.4 * hpM; /* mirror HP unchanged: 12250 x 1.4 = 17,150 f1 (v0.2.78 value), x1.35/floor */
       out.loot = Math.min(6, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100);
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
       out.shards = Math.round(12 * Math.pow(1.14, f - 1));
@@ -13141,10 +13148,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     updateHud(true);
   }
   /* Going berserk lights you up: the sedative taskforce deploys a
-     hunt squad every transform, not only after 10:00. Squad grows
-     with run time (1 early / 2 from 4:00 / 3 from 8:00, +2 past
-     10:00, when they deploy as the full unit), total hunters are
-     capped so repeated berserks cannot wall the street, and they
+     hunt squad every transform, not only after 10:00. One drop is
+     one four-man team (v0.2.81): 1 team = 4 before 4:00, 2 teams
+     = 8 from 4:00, 3 teams = 12 from 8:00 (incl. the 10:00 full
+     unit), teams landing in waves ~1s apart from different
+     bearings. Field cap 12 (14 past 10:00): at cap a repeat
+     berserk adds nobody, it only re-locks the signal, so chained
+     berserks cannot stack without limit; they
      stay on you through the weak window until killed. Pre-10:00
      hunters are a lighter response unit (HP x0.95, XP 36, elite-
      grade drops) so berserk cannot be farmed for guaranteed epic
@@ -13154,9 +13164,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var aliveMt = 0;
     for (var i = 0; i < G.enemies.length; i++)
       if (!G.enemies[i].dead && G.enemies[i].type === 'sedative') aliveMt++;
-    var want = G.t >= OVERDRIVE_AT ? 3 : 2 + (G.t >= 240 ? 1 : 0) + (G.t >= 480 ? 1 : 0);
-    var cap = G.t >= OVERDRIVE_AT ? 7 : 5;
-    var squad = Math.min(want, Math.max(0, cap - aliveMt));
+    var teams = G.t >= 480 ? 3 : (G.t >= 240 ? 2 : 1);
+    var want = teams * 4;
+    var cap = G.t >= OVERDRIVE_AT ? 14 : 12;
+    /* whole teams only: a partial team never drops */
+    var squad = Math.min(want, Math.floor(Math.max(0, cap - aliveMt) / 4) * 4);
     if (squad <= 0){
       showToast('⚠ 鎮靜特勤組仍在追殺 — 暴走訊號已被鎖定');
       sfx('sedativeAlarm');
@@ -13165,25 +13177,56 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* 空降出場: siren + banner first, green drop markers ring the
        player, then they slam down with shockwave, dust and a beat of
        slow-motion — the street knows they have arrived */
-    showBanner('⚠ 鎮靜特勤組空降', '暴走訊號鎖定 — ' + squad + ' 名特勤組正在空降，虛弱時他們還在');
+    var dropTeams = squad / 4;
+    /* Wave HP budget (v0.2.81): one whole drop — all teams — must
+       not out-tank the stage Boss. Budget = Boss HP (12250 x
+       bossMult, endless Boss growth via bossCount counts too;
+       tower bossMult already nets the mirror back to its old HP)
+       x a ratio that grows with run time: 0.65 early / 0.8 mid /
+       0.95 late, never above the Boss. Under budget nothing is
+       cut (full +25% unit HP); over budget every member scales
+       down proportionally, leaders keeping ~1.3x a member.
+       Damage is not capped — it keeps its time scaling. */
+    var bossHpEq = 12250 * ((G.stage && G.stage.bossMult) || 1) *
+      (1 + Math.max(0, (G.bossCount || 0) - 1) * 0.9);
+    var waveBudget = bossHpEq * (G.t >= 480 ? 0.95 : (G.t >= 240 ? 0.8 : 0.65));
+    var unitEst = 700 * enemyScale(G.t) * (G.t < OVERDRIVE_AT ? 0.95 : 1) * 1.02;
+    var waveHpScale = 1, leaderHpMult = 1;
+    if (unitEst * squad > waveBudget){
+      leaderHpMult = 1.3;
+      waveHpScale = waveBudget /
+        (unitEst * ((squad - dropTeams) + dropTeams * leaderHpMult));
+    }
+    showBanner('⚠ 鎮靜特勤組空降 ×' + dropTeams + ' 組',
+      '暴走訊號鎖定 — ' + squad + ' 名特勤組正在空降（四人一組' +
+      (dropTeams > 1 ? '，分波次環繞' : '') +
+      '）；組長頭頂綠標、腳下綠圈，會開神經緩時 — 優先點殺，虛弱時他們還在');
     triggerGlitch(true); sfx('sedativeAlarm');
     addShake(8.5); G.flash = Math.max(G.flash, 0.22);
     var p0 = G.player, sqAng = rand(0, Math.PI * 2);
     var dropPoints = [];
     for (var sq = 0; sq < squad; sq++){
       (function(idx){
-        var ang = sqAng + idx / squad * Math.PI * 2 + rand(-0.25, 0.25);
-        var dist = rand(235, 330);
+        var team = Math.floor(idx / 4), slot = idx % 4;
+        /* each team owns a bearing sector, waves ~1s apart */
+        var ang = sqAng + team * 2.09 + slot * (Math.PI / 2) + rand(-0.18, 0.18);
+        var dist = rand(235, 330) + team * 28;
         var lx = p0.x + Math.cos(ang) * dist, ly = p0.y + Math.sin(ang) * dist * 0.82;
-        G.dropFx.push({ x:lx, y:ly, t:0.95, maxT:0.95 });
-        dropPoints.push({ x:lx, y:ly, at:0.95 + idx * 0.14 });
+        var dropAt = 0.95 + team * 1.0 + slot * 0.14;
+        G.dropFx.push({ x:lx, y:ly, t:dropAt, maxT:dropAt });
+        dropPoints.push({ x:lx, y:ly, at:dropAt });
         G.huntAlive = (G.huntAlive || 0) + 1;
-        G.pending.push({ t: 0.95 + idx * 0.14, fn: function(){
+        G.pending.push({ t: dropAt, fn: function(){
           if (!G || G.state === 'over' || G.cleared){ G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1); return; }
           var mt = spawnEnemy('sedative', false, { x:lx, y:ly });
           mt.berserkHunt = true;
           mt.fullUnit = G.t >= OVERDRIVE_AT;
+          /* slot 0 of each team is the leader: only leaders may
+             open slow-time, and a dead leader is never replaced */
+          mt.sedLeader = (idx % 4 === 0);
           if (G.t < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.95; mt.xp = 36; }
+          mt.hp = mt.maxHp = mt.maxHp * waveHpScale *
+            (mt.sedLeader ? leaderHpMult : 1);
           mt.atkCd = rand(1.0, 1.6); mt.shootAt = rand(0.5, 0.9);
           /* landing shock: rings, dust, debris, screen kick */
           ringFx(lx, ly, 170, '#39ff6a', 9, { tier:3, color2:'#e02040' });
@@ -13193,7 +13236,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           burst(lx, ly - 10, '#39ff6a', 14, 340, 0.55, 5);
           burst(lx, ly - 30, '#ffffff', 8, 260, 0.4, 4);
           glitchFx(lx, ly - 36, '#39ff6a', { tier:3 });
-          dmgText(lx, ly - 84, '鎮靜特勤組', true, '#39ff6a');
+          dmgText(lx, ly - 84, mt.sedLeader ? '鎮靜組・組長' : '鎮靜特勤組', true, mt.sedLeader ? '#baffd2' : '#39ff6a');
           addShake(10); G.hitstop = Math.max(G.hitstop, 0.055);
           if (idx === 0){ G.slowmo = REDUCED ? 0 : 0.42; G.flash = Math.max(G.flash, 0.3); sfx('boom'); }
         }});
@@ -13202,7 +13245,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* the sedative gunship itself: black mask hull, green multi-eye
        nose, red warning rings — it hangs over you while the squad
        rappels to the drop markers, then pulls out */
-    G.sedCraft = { t:0, x:p0.x + 460, y:p0.y - 560, points:dropPoints };
+    G.sedCraft = { t:0, x:p0.x + 460, y:p0.y - 560, points:dropPoints,
+      dur: 0.95 + (dropTeams - 1) * 1.0 + 3 * 0.14 + 0.65 };
     G.berserkHunts = (G.berserkHunts || 0) + squad;
   }
   function endBerserk(){
@@ -13235,8 +13279,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* sedative taskforce hunter (10:00+ only): black armour, honeycomb
        green multi-eye mask. Fast, knockback-resistant, burst fire +
        telegraphed lunge. HP base is tuned against enemyScale(600). */
-    sedative:{ hp:560, speed:134, dmg:17, r:18, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
-    boss:  { hp:9800, speed:76, dmg:54, r:46, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
+    sedative:{ hp:700, speed:134, dmg:17, r:18, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
+    boss:  { hp:12250, /* v0.2.81: Aiden +25% (9800 -> 12250); tower mirror kept via bossMult below */ speed:76, dmg:54, r:46, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
   };
   function spawnEnemy(type, elite, opts){
     opts = opts || {};
@@ -13264,8 +13308,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       faceAng:Math.atan2(p.y-ey, p.x-ex)
     };
     if (elite){
-      /* elites are mini-bosses: 3.6x HP, 1.9x damage, faster skills */
-      e.hp = e.maxHp = base.hp*sc*3.6*(1+Math.max(0,G.t-300)/220); e.r = Math.max(20, base.r*1.42); e.xp = 40;
+      /* elites are mini-bosses: 5.0x HP (v0.2.81: 3.6 -> 5.0, +39%),
+         1.9x damage, faster skills */
+      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.max(0,G.t-300)/220); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
       if (G.stage && G.stage.id === 'tower'){
         /* 遞迴塔菁英詞綴: one random affix per elite, named in the banner */
@@ -13278,7 +13323,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         e.affix = af[0]; e.affixName = af[1]; e.affixDesc = af[2]; e.affixAt = 4;
         if (af[0] === 'swift') e.speed *= 1.35;
         else if (af[0] === 'fury'){ e.dmg *= 1.35; e.speed *= 1.12; }
-        else if (af[0] === 'giant'){ e.hp = e.maxHp = e.hp * 1.7; e.r *= 1.3; e.speed *= 0.85; }
+        else if (af[0] === 'giant'){ e.hp = e.maxHp = e.hp * 1.45; /* v0.2.81: 1.7 -> 1.45 so giant on the new 5.0x base stays a wall, not a sponge */ e.r *= 1.3; e.speed *= 0.85; }
       }
     }
     if (type === 'sedative'){
@@ -13286,11 +13331,28 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          dash / slow-time still breaks contact. First lunge comes soon
          after arrival so the hunt reads immediately. */
       e.speed = Math.min(e.speed, 288);
+      e.sedSlowAt = rand(5, 8); /* first 神經緩時 staggered per unit */
       e.atkCd = rand(1.4, 2.2); e.shootAt = rand(0.9, 1.6);
       e.eliteSkillAt = rand(3.2, 4.4); e.burstLeft = 0;
     }
     G.enemies.push(e);
     return e;
+  }
+
+  /* Enemy slow-time lock (v0.2.81): exactly one enemy — taskforce,
+     Boss or mirror — may be in neuralSlowWind/Dash at a time. The
+     lock is the state itself, so it releases the moment that enemy
+     dies (dead enemies are skipped) or finishes; the next unit may
+     enter its telegraph immediately, no extra gap. */
+  function enemySlowBusy(self){
+    if (!G) return false;
+    for (var i = 0; i < G.enemies.length; i++){
+      var o = G.enemies[i];
+      if (o !== self && !o.dead &&
+          (o.state === 'neuralSlowWind' || o.state === 'neuralSlowDash'))
+        return true;
+    }
+    return false;
   }
 
   /* ===== 遞迴塔守門王 = 你的負片分身 (v0.2.77) =====
@@ -13689,7 +13751,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1);
       vx = (ux * dirK - uy * strafe) * spd;
       vy = (uy * dirK + ux * strafe) * spd;
-      if (e.neuralSlowAt <= 0 && d > 165 && d < 720){
+      if (e.neuralSlowAt <= 0 && d > 165 && d < 720 && !enemySlowBusy(e)){
         e.state = 'neuralSlowWind'; e.stateT = 0.75; e.lockDx = ux; e.lockDy = uy;
         showToast('⚠ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
         dmgText(e.x, e.y-92, '神經緩時', true, neg);
@@ -14800,28 +14862,30 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var c = G.sedCraft; if (!c) return;
     var p = G.player;
     c.t += dt;
-    if (c.t >= 2.05){ c.x += dt * 520; c.y -= dt * 430; }
+    var leaveAt = (c.dur || 3.0) - 0.95;
+    if (c.t >= leaveAt){ c.x += dt * 520; c.y -= dt * 430; }
     else {
       var k = Math.min(1, dt * 3.2);
       c.x += (p.x - c.x) * k;
       c.y += (p.y - 225 - c.y) * k;
     }
-    if (c.t < 2.2 && G.parts.length < partCapEff() * 0.85 && Math.random() < 0.6){
+    if (c.t < leaveAt + 0.15 && G.parts.length < partCapEff() * 0.85 && Math.random() < 0.6){
       var wa = rand(0, Math.PI * 2), wr = rand(60, 150);
       trailParticle(p.x + Math.cos(wa) * wr, p.y + 8 + Math.sin(wa) * wr * 0.4,
         Math.random() < 0.4 ? '#ff2138' : '#8a94a2');
     }
-    if (c.t >= 3.0) G.sedCraft = null;
+    if (c.t >= (c.dur || 3.0)) G.sedCraft = null;
   }
   function drawSedativeCraft(ctx, t){
     var c = G.sedCraft; if (!c || G.state === 'over') return;
     var p = G.player;
-    var alpha = c.t > 2.7 ? clamp((3.0 - c.t) / 0.3, 0, 1) : 1;
+    var cDur = c.dur || 3.0;
+    var alpha = c.t > cDur - 0.3 ? clamp((cDur - c.t) / 0.3, 0, 1) : 1;
     ctx.save(); ctx.globalAlpha = alpha;
-    if (c.t < 2.2)
+    if (c.t < cDur - 0.8)
       pxEllipse(ctx, c.x, p.y + 18, 120, 30, '#000000', 10, alpha * 0.3, 12);
     /* red searchlight cone pinning the berserk signal */
-    if (c.t < 2.15){
+    if (c.t < cDur - 0.85){
       ctx.save();
       ctx.globalAlpha = alpha * (0.13 + Math.sin(t * 10) * 0.04);
       ctx.fillStyle = '#ff2138';
@@ -16764,7 +16828,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         } else {
           var bSpd=e.speed*(e.phase===3?1.3:1.05);
           vx=ux*bSpd; vy=uy*bSpd;
-          if (e.neuralSlowAt<=0 && d>170 && d<740){
+          if (e.neuralSlowAt<=0 && d>170 && d<740 && !enemySlowBusy(e)){
             e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
             showToast('⚠ 艾登・史密斯開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
             dmgText(e.x,e.y-96,'神經緩時',true,'#ff5252');
@@ -16823,8 +16887,46 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
            accelerates to re-engage instead of teleporting. */
         e.stateT -= eDt;
         e.eliteSkillAt = (e.eliteSkillAt == null ? 3.6 : e.eliteSkillAt) - eDt;
+        e.sedSlowAt = (e.sedSlowAt == null ? rand(5, 8) : e.sedSlowAt) - eDt;
         var mtStrafe = Math.sin(G.t * 1.9 + e.seed) * 0.5;
-        if (e.state === 'windup'){
+        if (e.state === 'neuralSlowWind'){
+          /* v0.2.81 weakened taskforce slow-time: 0.9s green warning
+             (Boss 0.75s red), then only 2 dash slashes. Driven by
+             eDt, so the player's own slow-time counters it. */
+          vx = ux * 12; vy = uy * 12; e.glitchT = Math.max(e.glitchT, 0.1);
+          if (Math.random() < 0.8) trailParticle(e.x + rand(-24,24), e.y - rand(0,58), Math.random() < 0.5 ? '#baffd2' : '#39ff6a');
+          if (e.stateT <= 0){
+            e.state = 'neuralSlowDash'; e.stateT = 1.25;
+            e.dashT = 0; e.neuralSlowDashAt = 0.12; e.sedSlashLeft = 2;
+            triggerGlitch(true); sfx('slashHeavy');
+            ringFx(e.x, e.y, 128, '#baffd2', 7); ringFx(e.x, e.y, 84, '#39ff6a', 6);
+          }
+        } else if (e.state === 'neuralSlowDash'){
+          e.neuralSlowDashAt -= eDt; e.glitchT = Math.max(e.glitchT, 0.06);
+          if (e.dashT > 0){
+            e.dashT -= eDt;
+            vx = e.lockDx * 920; vy = e.lockDy * 920;
+            trailParticle(e.x + rand(-13,13), e.y - rand(4,46), '#baffd2');
+            trailParticle(e.x + rand(-13,13), e.y - rand(4,46), '#39ff6a');
+          } else {
+            vx = (ux - uy * 0.55) * 320; vy = (uy + ux * 0.55) * 320;
+            if (e.neuralSlowDashAt <= 0 && e.sedSlashLeft > 0 && e.stateT > 0.25){
+              var mtAimX = p.x + (p.moving ? Math.cos(p.moveAng) * playerSpeed() * 0.3 : 0);
+              var mtAimY = p.y + (p.moving ? Math.sin(p.moveAng) * playerSpeed() * 0.3 : 0);
+              var mtAdx = mtAimX - e.x, mtAdy = mtAimY - e.y;
+              var mtAd = Math.sqrt(mtAdx*mtAdx + mtAdy*mtAdy) || 1;
+              e.lockDx = mtAdx / mtAd; e.lockDy = mtAdy / mtAd;
+              e.dashT = 0.30; e.neuralSlowDashAt = 0.64; e.sedSlashLeft--;
+              slashFx(e.x, e.y - 24, Math.atan2(e.lockDy, e.lockDx), 1.3, 128, '#39ff6a', 1, true);
+              glitchFx(e.x, e.y - 36, '#39ff6a'); sfx('slash');
+            }
+          }
+          if (e.stateT <= 0){
+            e.state = ''; e.dashT = 0; e.atkCd = rand(1.6, 2.2);
+            e.sedSlowAt = rand(16, 20); /* long cooldown, no chaining */
+            showToast('鎮靜組組長神經緩時結束 — 反擊窗口！');
+          }
+        } else if (e.state === 'windup'){
           vx = ux * e.speed * 0.12; vy = uy * e.speed * 0.12;
           e.glitchT = Math.max(e.glitchT, 0.06);
           if (e.stateT <= 0){
@@ -16871,7 +16973,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           if (e.shootAt <= 0 && d > 120 && d < 480){
             e.shootAt = rand(1.55, 2.15); e.burstLeft = 6; e.burstT = 0;
           }
-          if (d > 125 && d < 345 && e.atkCd <= 0){
+          if (e.sedLeader && e.sedSlowAt <= 0 && d > 160 && d < 560 && !enemySlowBusy(e)){ /* 160: inside their ~190px firing pocket it still triggers */
+            e.state = 'neuralSlowWind'; e.stateT = 0.9; e.lockDx = ux; e.lockDy = uy;
+            e.burstLeft = 0;
+            showToast('⚠ 鎮靜組組長開啟神經緩時 — 綠圈收縮後二段連斬，橫移或開你的神經緩時對抗！');
+            dmgText(e.x, e.y - 84, '神經緩時', true, '#39ff6a');
+            triggerGlitch(true); sfx('berserk'); addShake(6);
+            ringFx(e.x, e.y, 164, '#39ff6a', 8); glitchFx(e.x, e.y - 42, '#39ff6a');
+          } else if (d > 125 && d < 345 && e.atkCd <= 0){
             e.state = 'windup'; e.stateT = 0.38; e.lockDx = ux; e.lockDy = uy;
             e.burstLeft = 0;
             dmgText(e.x, e.y - 72, '特勤組突進', true, '#ff1744'); sfx('mark');
@@ -16881,7 +16990,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
             dmgText(e.x, e.y - 72, '散射壓制', true, '#ff1744'); sfx('mark');
           }
         }
-        e.walkPhase += eDt * clamp(e.speed / 11, 8, 17);
+        e.walkPhase += eDt * (e.state === 'neuralSlowDash' ? 17 : clamp(e.speed / 11, 8, 17));
       } else if (role==='ranged' || role==='burst'){
         var want=e.type==='hacker'?238:(e.type==='corp'?252:205);
         var dir=d>want+34?1:(d<want-46?-0.85:0);
@@ -17027,7 +17136,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
          through the diagonal frames instead of snapping. */
       var faceTx = vx, faceTy = vy;
       if (e.state==='windup' || e.state==='scatterWind' ||
-          e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash'){
+          e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' ||
+          e.state==='neuralSlowWind'){
         faceTx = e.lockDx; faceTy = e.lockDy;
       }
       var faceSp = Math.sqrt(faceTx*faceTx + faceTy*faceTy);
@@ -17046,7 +17156,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var earlyK = G.t<90 ? 1 - G.t/90 : 0;
         e.touchCd=0.62 + earlyK*0.38;
         p.hurtCd=(p.cls.id==='merc'?0.5:0.36) + earlyK*(p.cls.id==='merc'?0.3:0.24);
-        var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?1.5:((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
+        var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?(e.type==='sedative'?1.125:1.5):((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
         hurtPlayer(e.dmg*contactMult, e.x, e.y);
         e.kx-=ux*(170+earlyK*110); e.ky-=uy*(170+earlyK*110);
       }
@@ -18273,7 +18383,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODAiLCAidmVyc2lvbiI6ICIwLjIuODAifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODEiLCAidmVyc2lvbiI6ICIwLjIuODEifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19009,6 +19119,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         pxRect(c,gxE-3,gyE-76,5,14,'#ffffff');
       }
     }
+    if (e.type==='sedative' &&
+        (e.state==='neuralSlowDash' || e.state==='neuralSlowWind')){
+      var mtDir = e.dashT > 0 ? -e.lockDx : 0;
+      drawBody(gxE + mtDir*28, gyE, 0.45, '#39ff6a');
+      drawBody(gxE + mtDir*52, gyE - 3, 0.3, '#baffd2');
+      drawBody(gxE + mtDir*76, gyE, 0.18, '#39ff6a');
+    }
     if (p.neuralSlow > 0) {
       /* frozen hostile: cyan ring + static glitch pixels that do not move */
       pxEllipse(c, e.x, e.y + 7, e.r + 14, (e.r + 14) * 0.34, '#00c8d8', 3, 0.8, 16);
@@ -19020,6 +19137,21 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (e.elite) {
       var topY = bodyFeetY - bodyH;
       pxEllipse(c, bodyX, topY - 6, 15, 5, '#d8c832', 3, 0.95, 24);
+    }
+    if (e.sedLeader && !e.dead) {
+      /* team leader: pulsing green foot ring + overhead chevron +
+         shoulder light — the one who can open slow-time, kill first */
+      var ldPulse = 0.65 + Math.sin(t * 6 + e.seed) * 0.35;
+      pxEllipse(c, e.x, e.y + 7, e.r + 13, (e.r + 13) * 0.34,
+        '#39ff6a', 4, ldPulse, 12);
+      pxEllipse(c, e.x, e.y + 7, e.r + 7, (e.r + 7) * 0.34,
+        '#baffd2', 3, ldPulse * 0.8, 16);
+      var ldTop = bodyFeetY - bodyH - 16 + Math.sin(t * 5 + e.seed) * 2;
+      pxRect(c, bodyX - 9, ldTop, 18, 5, '#39ff6a');
+      pxRect(c, bodyX - 5, ldTop + 5, 10, 5, '#39ff6a');
+      pxRect(c, bodyX - 2, ldTop + 10, 5, 5, '#baffd2');
+      pxRect(c, bodyX + 13, bodyFeetY - bodyH + 14, 7, 7,
+        Math.sin(t * 9 + e.seed) > 0 ? '#baffd2' : '#39ff6a');
     }
     /* red HP bar on every damaged enemy — friend/foe at a glance.
        On hit the bar pops bigger with a white frame, and the pale
@@ -20793,7 +20925,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = col;
           ctx.font = '900 ' + (big ? 14 : 15) + 'px "DotGothic16","Noto Sans TC",sans-serif';
-          ctx.fillText(TAGS[mk.kind], 0, 6);
+          ctx.fillText(mk.e.sedLeader ? '組長' : TAGS[mk.kind], 0, 6);
           ctx.fillStyle = 'rgba(255,255,255,.95)';
           ctx.font = '700 12px "DotGothic16",monospace';
           ctx.fillText(Math.round(mk.dist / 10) + 'm', 0, 17);
