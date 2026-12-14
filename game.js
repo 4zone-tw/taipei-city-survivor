@@ -13642,8 +13642,8 @@ return ok;
     cat.face = cat.tx >= cat.x ? 1 : -1;
     G.cat = cat;
     sfx('catMeow');
-    showToast('喵—— 街頭虎斑貓在戰場邊緣出現了（邊緣標記「貓」）');
-    dmgText(cat.x, cat.y - 46, '喵', true, '#ffb84d');
+    showToast('喵—— 街頭虎斑貓巴玖在戰場邊緣出現了（邊緣標記「巴玖」）');
+    dmgText(cat.x, cat.y - 46, '巴玖：喵', true, '#ffb84d');
   }
   function catHeartBurst(x, y, n){
     for (var i = 0; i < n; i++)
@@ -13667,10 +13667,10 @@ return ok;
     burst(p.x, p.y - 30, '#ff8fb8', 12, 170, 0.55, 4);
     burst(cat.x, cat.y - 24, '#ffd9a0', 8, 130, 0.5, 4);
     dmgText(p.x, p.y - 86, '被治癒了', true, '#ff8fb8');
-    dmgText(cat.x, cat.y - 58, '喵嗚', true, '#ffb84d');
+    dmgText(cat.x, cat.y - 58, '巴玖：喵嗚', true, '#ffb84d');
     showToast(p.berserk > 0
-      ? '摸到虎斑貓 — 移速 +30%（5 秒），暴走不中斷'
-      : '摸到虎斑貓 — 精神病值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）');
+      ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
+      : '摸到巴玖 — 精神病值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）');
     updateHud(true);
   }
   function endCatNpc(){
@@ -13917,7 +13917,7 @@ return ok;
       c.moveTo(cat.x - 7, my); c.lineTo(cat.x + 7, my); c.lineTo(cat.x, my + 10);
       c.closePath(); c.fill();
       c.fillStyle = 'rgba(5,7,10,.85)';
-      var lab = '虎斑貓';
+      var lab = '巴玖';
       c.font = '900 11px "Noto Sans TC",sans-serif';
       var lw2 = c.measureText(lab).width + 14;
       c.beginPath();
@@ -21991,7 +21991,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           marks.push({ e:ppk, kind:3, sx:psx, sy:psy,
             dist:Math.hypot(ppk.x - p.x, ppk.y - p.y) });
         }
-        /* v0.2.91: the tabby off-screen gets a warm amber 貓 plate */
+        /* v0.2.91: 巴玖 off-screen gets a warm amber 巴玖 plate */
         if (G.cat && !G.cat.touched && G.cat.state !== 'leave'){
           var csx = G.cat.x - camX, csy = G.cat.y - camY;
           if (!(csx > 26 && csx < W - 26 && csy > 40 && csy < H - 26))
@@ -22006,7 +22006,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         });
         if (marks.length > 10) marks.length = 10;
         var COLS = ['#ff1744', '#39ff6a', '#fcee0a', '#ff2138', '#ffb84d'];
-        var TAGS = ['BOSS', '鎮', '菁', '◎不朽', '貓'];
+        var TAGS = ['BOSS', '鎮', '菁', '◎不朽', '巴玖'];
         var placed = [];
         var topPad = W < 640 ? 158 : 96, botPad = W < 640 ? 128 : 92;
         for (var mj = 0; mj < marks.length; mj++){
