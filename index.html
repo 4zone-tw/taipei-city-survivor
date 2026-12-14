@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.33 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.34 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -205,6 +205,19 @@
     </div>
   </div>
 
+  <!-- save slots: opened from the home profile row; the existing
+       save panel (three cards + delete flow + save code) is moved
+       in here while open and returned to Settings on close -->
+  <div id="saveSlotOverlay" role="dialog" aria-modal="true" aria-labelledby="saveSlotTitle">
+    <div class="saveSlotPanel">
+      <div class="saveSlotHead">
+        <h2 id="saveSlotTitle">存檔槽<span>SAVE SLOTS</span></h2>
+        <button id="saveSlotCloseBtn" type="button" aria-label="關閉存檔槽">✕ <span>關閉</span></button>
+      </div>
+      <div class="saveSlotBody" id="saveSlotBody"></div>
+    </div>
+  </div>
+
   <!-- Start -->
   <section class="overlay open" id="startOverlay">
     <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
@@ -248,7 +261,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.33 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.34 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -310,12 +323,12 @@
       <div class="saveCodePanel" aria-label="存檔槽與存檔碼">
         <div class="scSlots" id="saveSlotsBox">
           <div class="scHead"><span class="scTitle">存檔槽</span>
-            <span class="scSub">目前使用：<span id="saveSlotLabel">槽一</span></span></div>
-          <p class="scNote">三個存檔槽的進度完全獨立，互不影響。切換前會自動保存目前槽；空槽切過去就是新玩家重新開始（新手教學會出現）。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前槽。</p>
+            <span class="scSub">目前使用：<span id="saveSlotLabel">「無名傭兵」（槽一）</span></span></div>
+          <p class="scNote">三個存檔槽的進度完全獨立，互不影響，每槽以玩家名字標示（檔案頁可改名）。切換前會自動保存目前存檔；未登錄的槽切過去就開始教學。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前存檔。</p>
           <div id="saveSlotList"></div>
         </div>
         <div class="scHead"><span class="scTitle">存檔碼 · 換手機還原</span>
-          <span class="scSub">目前槽：<span id="saveCodeSlotLabel">槽一</span> · 街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派，一串文字帶著走</span></div>
+          <span class="scSub">目前存檔：<span id="saveCodeSlotLabel">「無名傭兵」（槽一）</span> · 街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派，一串文字帶著走</span></div>
         <div class="scMeta" id="saveMetaLine" role="status"></div>
         <p class="scNote">進度平常存在這台裝置。按「產生存檔碼」複製保存（貼到備忘錄或傳給自己），換手機或清資料後，在這裡貼上匯入就能還原。存檔碼含版本標記與校驗，複製不完整會被擋下，不會覆蓋。</p>
         <div class="scRow">
@@ -349,7 +362,7 @@
         </div>
         <div class="scDangerZone" id="saveDeleteBox">
           <div class="scDangerTitle">刪除存檔槽</div>
-          <p class="scNote">在上方存檔槽卡片按「刪除此槽」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。</p>
+          <p class="scNote">在上方存檔槽卡片按「刪除」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。</p>
           <div class="scDeleteConfirm" id="saveDeleteConfirm" hidden>
             <div class="scConfirmTitle">⚠ 第一步：確認要刪除的進度</div>
             <div class="scSummary" id="saveDeleteSummary"></div>
@@ -786,8 +799,12 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.33';
+  var GAME_VERSION = '0.2.34';
   var CHANGELOG = [
+    { version:'CBT v0.2.34', date:'2026-12-14', items:[
+'首頁檔案列新增存檔槽入口：顯示目前玩家名字（槽號為副標）與街頭等級，點按直接開啟三槽卡片，可切換、刪除與還原刪除前備份，不必進設定頁找；設定頁的存檔槽與存檔碼保留不變。',
+'存檔槽以玩家名字為主標示：三槽卡片、切換／刪除／還原與匯出／匯入標示都顯示該槽玩家名字（檔案頁改名，未設定用預設名「無名傭兵」），槽一／槽二／槽三改為副標；沒有進度的槽顯示「未登錄」（英文 UNREGISTERED）。'
+    ]},
     { version:'CBT v0.2.33', date:'2026-12-14', items:[
 '修正裝備部位名稱顯示：黑市商品、裝備比較、背包篩選與詳情、拾取與結算掉落、裝備／卸下／分解訊息中的部位名，恢復正確顯示（武器、義體手臂、神經系統、護甲、作業系統 / Cyberdeck），不再全部顯示「槽一」。存檔槽名稱（槽一／槽二／槽三）維持不變。'
     ]},
