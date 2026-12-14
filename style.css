@@ -1026,6 +1026,25 @@
   .cmpBaseTag { font-size:11px; font-weight:900; color:#0a1408; background:#39ff6a;
     padding:2px 7px; letter-spacing:.04em; }
   .enhLine { font-size:12px; margin-top:4px; color:#9beaff; line-height:1.6; }
+  /* v0.2.51 score split: base (cyan) + enhancement (yellow) = total,
+     so a stronger fresh drop never reads as weaker just because the
+     worn piece carries more upgrade levels */
+  .scoreSplit { font-family:"DotGothic16",monospace; }
+  .scoreSplit .ssBase { color:#00e5ee; font-weight:900; }
+  .scoreSplit .ssEnh { color:#fcee0a; font-weight:900; }
+  .scoreSplit .ssTotal { color:#fff; font-weight:900; }
+  .scoreWarn { margin-top:6px; padding:7px 9px; border:2px solid #fcee0a;
+    background:rgba(252,238,10,.12); color:#fff6cf; font-size:12.5px;
+    font-weight:700; line-height:1.65; }
+  .scoreWarn b { color:#00e5ee; }
+  .invCell .cellScoreSplit { display:block; text-align:center;
+    font-family:"DotGothic16",monospace; font-size:10px; line-height:1.45;
+    color:#c9cbce; overflow-wrap:anywhere; }
+  .slotTile .scoreSplit { font-size:10.5px; }
+  .invCell .cellScoreSplit .ssBase { color:#00e5ee; font-weight:900; }
+  .invCell .cellScoreSplit .ssEnh { color:#fcee0a; font-weight:900; }
+  .invCell .cellScoreSplit .ssTotal { color:#fff; font-weight:900; }
+  @media (max-width:560px) { .invCell .cellScoreSplit { font-size:8.5px; } }
   .scoreLine .cmpDelta { min-width:0; }
   .upgradePreview { font-size:12px; color:#a8ecf7; margin-top:8px; line-height:1.65; }
   .upgradePreview .riskWarn { color:#ff5c7a; }

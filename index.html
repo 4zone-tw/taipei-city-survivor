@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.50 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.51 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -276,7 +276,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.50 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.51 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -868,8 +868,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.50';
+  var GAME_VERSION = '0.2.51';
   var CHANGELOG = [
+    { version:'CBT v0.2.51', date:'2026-12-14', items:[
+'戰力（裝備評分）顯示拆成兩段：所有評分都寫成「基礎 + 強化 = 總評分」——首頁總評分、已裝備欄、背包格子、裝備詳情、角色數值、檔案與結算、黑市與掉落清單同步。基礎是裝備本身、強化是升級加的，一眼分得出強弱來自哪一段。',
+'換裝對比基礎箭頭標明「基礎更強／更弱」；背包格子的 ▲／▼ 也改標「基礎 +N 更強」。基礎更強但總評分暫時下降時，對比區與換裝訊息會明說原因——強化還沒跟上、不是裝備變弱，並給強化到目前穿戴等級後的預估評分。',
+'高段強化變難也變貴：+9 前照舊，Lv.10 之後才陡降——成功率 10→11 降為 14%、11→12 降為 8%，+12 從此是稀有成就；費用同步提高，10→11 費用 ×2、11→12 費用 ×2.8（例如傳說裝 10→11 由 470 漲到 941 P幣、11→12 由 564 漲到 1,581 P幣）。Lv.10 前的成功率與費用不變，已經 +12 的裝備不受影響；強化按鈕與預覽照常先寫明成功率與費用。',
+'強化加成按基礎數值比例放大：Lv.12 約把基礎數值放大 ×3.73，基礎決定上限——低等裝就算加滿也追不上後期裝，強化預覽會寫明這條規則，投入前先看基礎。'
+    ]},
     { version:'CBT v0.2.50', date:'2026-12-14', items:[
 '三幫派圖案更新：夜櫻會「刀×櫻花」黃、深網教團「訊號×教團符號」青、鋼獸幫「獸×鋼鐵」橘紅，無文字去背圖套用於幫派選擇卡、幫派主頁與首頁幫派入口，幫派代表色同步更新。',
 '夜櫻會敵人外框由粉紅改為黃色（刀手與跑者），與幫派代表色一致。',
