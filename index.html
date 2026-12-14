@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.46 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.47 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -268,7 +268,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.46 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.47 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -860,8 +860,13 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.46';
+  var GAME_VERSION = '0.2.47';
   var CHANGELOG = [
+    { version:'CBT v0.2.47', date:'2026-12-14', items:[
+'拾取磁吸範圍降低：基礎磁吸 152 → 110，經驗晶片要更靠近才會被吸入；磁吸詞綴與技能加成照常疊加。',
+'三職業普通攻擊距離特色化：駭客觸發距離拉到最遠 400，遠處就能開火；重裝縮短為泵動 300／其他散彈 320，中近距離才開火；刀客雙刀 105、電磁刀 125 貼身才出刀，居合刀與大太刀維持不變。',
+'修復雙刀與電磁刀空揮：觸發距離與實際斬擊命中範圍對齊（暴走時同步對齊），出刀不再隔著距離揮空。'
+    ]},
     { version:'CBT v0.2.46', date:'2026-12-14', items:[
 '鎮靜組與 Boss 模型放大：鎮靜組體型明顯大於一般怪物，Boss 再大一截，壓迫感拉滿；判定範圍同步放大。',
 '新增威脅方向指示：Boss／鎮靜組／菁英不在畫面內時，畫面邊緣出現指向他們的箭頭標記——紅色 BOSS、綠色「鎮」、黃色「菁」，附距離，跟著箭頭走就找得到。',
