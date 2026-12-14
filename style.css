@@ -941,6 +941,9 @@
   .cmpDelta.down { color:#ff5c7a; }
   .cmpDelta.same { color:rgba(220,255,235,.45); }
   .scoreLine { font-size:13px; margin-top:8px; color:#ffeeb0; font-weight:700; line-height:1.65; }
+  .cmpBaseTag { font-size:11px; font-weight:900; color:#0a1408; background:#39ff6a;
+    padding:2px 7px; letter-spacing:.04em; }
+  .enhLine { font-size:12px; margin-top:4px; color:#9beaff; line-height:1.6; }
   .scoreLine .cmpDelta { min-width:0; }
   .upgradePreview { font-size:12px; color:#a8ecf7; margin-top:8px; line-height:1.65; }
   .upgradePreview .riskWarn { color:#ff5c7a; }

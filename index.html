@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.42 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.43 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -49,6 +49,11 @@
 <script src="assets/a19.js"></script>
 <script src="assets/a20.js"></script>
 <script src="assets/a21.js"></script>
+<script src="assets/a22.js"></script>
+<script src="assets/a23.js"></script>
+<script src="assets/a24.js"></script>
+<script src="assets/a25.js"></script>
+<script src="assets/a26.js"></script>
 <script src="assets/bgm0_0.js"></script>
 <script src="assets/bgm0_1.js"></script>
 <script src="assets/bgm1_0.js"></script>
@@ -261,7 +266,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.42 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.43 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -852,8 +857,17 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.42';
+  var GAME_VERSION = '0.2.43';
   var CHANGELOG = [
+    { version:'CBT v0.2.43', date:'2026-12-14', items:[
+'急救小隊換上正式素材：四旋翼醫療飛行器（黑白裝甲、電子綠十字、黃霓虹旋翼環）與兩名醫療員（綠十字頭盔／黃邊頭盔各一）以去背圖進場，繩降、掩護射擊、治療光束、拒救搖頭與撤離流程不變。',
+'急救小隊出動開始計數並存入存檔：被救起與被拒救分別統計，合計為出動次數，檔案頁成就區看得到（救起／拒救分開列）。',
+'新增頭像「急救醫療員」：被急救小隊救起 1 次解鎖，檔案頁換頭貼選用。',
+'新增稱號：有保險的人（救起 1 次，生命上限 +15）、被撈回來的人（救起 5 次，生命上限 +25）、急救小隊熟客（救起 10 次，生命上限 +40 · 經驗值 +5%）、無保險的人（拒救 1 次，傷害 +2%）、被放生的人（拒救 5 次，傷害 +3% · 暴擊率 +2%）。',
+'新增成就：首次被救、被撈回來的人、急救小隊熟客、無醫療保險、被放生的人，獎勵即上述頭像與稱號，進度在檔案頁成就區追蹤。',
+'裝備對比改看基礎數值：對比區標明「基礎數值（不含強化）」，數值、基礎評分與推薦換裝判定都不含強化加成，新打到的裝備強不強一眼看得出；目前與換上兩件的強化等級、倍率與評分加成在對比區下方另外顯示。背包格子的更強／更弱、拾取提示與結算／黑市的比較摘要同步改用基礎數值。',
+'鎮靜組也有飛行器了：黑面具機身、機鼻綠色多眼光學鏡、黑紅警告燈與紅色旋翼環。暴走觸發鎮靜組時飛行器先壓到頭頂，紅色探照光錐鎖定你，特勤組沿繩索垂降到落點，投放完飛行器撤離；鎮靜組人數與強度不變。'
+    ]},
     { version:'CBT v0.2.42', date:'2026-12-14', items:[
 '開局隨機技能改為技能刷新：街頭 Lv.4 起不再起始多帶一項隨機技能，每局技能都從升級選卡取得；改為每局升級選卡多一次技能刷新，與重抽核心疊加（核心全滿每局共 4 次）。街頭等級解鎖清單與相關說明同步更新。'
     ]},
