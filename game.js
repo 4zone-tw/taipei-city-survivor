@@ -600,11 +600,11 @@
   }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, level:3, evo:3,
-    neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3,
+    neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3,
     crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2 };
   var SFX_THROTTLE = { slotTick:55, slotCoin:65, hit:70, kill:90, crit:110, boom:150, hurt:180, shoot:90,
     gun:80, slash:90, twinScythe:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
-    bladeWind:200, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400 };
+    bladeWind:200, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -942,6 +942,37 @@
       noise2(0.28, 6400, 0.06, 9800, 'bandpass', 0.02, 1.5);
       beep2(2637, 0.4, 'triangle', 0.09, 2637, 0.16);
       beep2(3520, 0.45, 'sine', 0.07, 3520, 0.24); }
+    else if (name === 'catMeow') { /* street tabby calling from the
+         edge of the fight (v0.2.91): a real meow contour — pitch rises
+         into the vowel then falls off — triangle body + soft saw throat
+         + breath formant, copper collar bell pinging at both ends */
+      beep2(520, 0.17, 'triangle', 0.20, 780);
+      beep2(780, 0.19, 'triangle', 0.22, 960, 0.14);
+      beep2(960, 0.28, 'triangle', 0.19, 530, 0.31);
+      beep2(520, 0.17, 'sawtooth', 0.035, 780);
+      beep2(780, 0.19, 'sawtooth', 0.04, 960, 0.14);
+      beep2(960, 0.28, 'sawtooth', 0.032, 530, 0.31);
+      beep2(1040, 0.16, 'sine', 0.055, 1560);
+      beep2(1560, 0.18, 'sine', 0.05, 1920, 0.14);
+      beep2(1920, 0.26, 'sine', 0.04, 1060, 0.31);
+      noise2(0.52, 1500, 0.045, 720, 'bandpass', 0.03, 2.4);
+      beep2(2637, 0.3, 'sine', 0.045, 2610, 0.02);
+      beep2(3951, 0.2, 'sine', 0.026, 3900, 0.02);
+      beep2(2637, 0.34, 'sine', 0.035, 2610, 0.42);
+      beep2(3520, 0.22, 'sine', 0.02, 3480, 0.42); }
+    else if (name === 'catHappy') { /* touched: two short happy mews
+         over a soft purr pulse train, bell arpeggio on top */
+      for (var pu = 0; pu < 7; pu++) thump2(56, 0.075, 0.13, pu * 0.095);
+      beep2(700, 0.13, 'triangle', 0.18, 1080, 0.02);
+      beep2(1080, 0.16, 'triangle', 0.16, 760, 0.14);
+      beep2(760, 0.12, 'triangle', 0.17, 1150, 0.36);
+      beep2(1150, 0.2, 'triangle', 0.15, 820, 0.47);
+      beep2(1400, 0.12, 'sine', 0.045, 2160, 0.02);
+      beep2(2160, 0.14, 'sine', 0.04, 1520, 0.14);
+      noise2(0.6, 1700, 0.035, 900, 'bandpass', 0.04, 2.4);
+      beep2(2637, 0.3, 'sine', 0.04, 2610, 0.05);
+      beep2(3136, 0.3, 'sine', 0.035, 3100, 0.2);
+      beep2(3951, 0.36, 'sine', 0.03, 3900, 0.38); }
     else if (name === 'die') { beep2(294, 0.85, 'triangle', 0.3, 49); noise2(0.65, 600, 0.22, 70, 'lowpass', 0, 0.5); thump2(64, 0.7, 0.55); }
   }
   /* pre-render every SFX to a buffer in idle slices after first audio
@@ -953,7 +984,7 @@
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
     slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
     slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85,
-    immortalDrop:1.95, immortalPickup:0.85 };
+    immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0 };
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
@@ -13522,7 +13553,8 @@ return ok;
             (gearFx.wallArm ? 1.3 : 1), charge:0 };
       })(),
       berserkCount:0, neuralSlowCount:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null,
-      gearFx: gearFx, deepAt: 180
+      gearFx: gearFx, deepAt: 180,
+      cat:null, catCheckAt:75, catTouches:0, hearts:[], catPrints:[]
     };
     if (p.diceRoll) setTimeout(function(){
       showToast('黑市骰子：本局' +
@@ -13573,12 +13605,354 @@ return ok;
     if (G.player.berserk > 0) m *= 1.32;
     else if (G.player.weak > 0) m *= 0.85;
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
+    if ((G.player.catSpeedT || 0) > 0) m *= 1.30; /* 虎斑貓: 清醒衝刺 +30% (v0.2.91) */
     return G.player.speed * m;
   }
   function magnetRadius(){
     var sp = skillLv('speed'), xl = skillLv('xplearn');
     return G.player.magnet * (1 + sp*0.10 + (sp>=5?0.15:0) + xl*0.06 + (xl>=5?0.15:0) +
       (G.player.gearPickup||0)/100);
+  }
+
+
+  /* ---------- 街頭虎斑貓 NPC (v0.2.91) ----------
+     Rare wandering encounter, throttled so it can never farm:
+     - one independent roll per minute (18%, flat — never rises with
+       run time, no pity, no accumulation), first check at 1:15
+     - at most one cat on the field; after it leaves or is touched,
+       a 90s cooldown runs before the next minute roll
+     - it pads in from the battlefield edge, wanders, sometimes sits
+       and grooms, stays ~15s, then bolts. Meow + edge marker on entry
+     - touch: psychosis halved (later touches in the same run only
+       cut a quarter — diminishing, no刷), move speed +30% for 5s
+       (refreshes to 5s, never stacks), pink hearts over both heads.
+       Berserk is never interrupted: the bar is the transform timer */
+  var CAT_ROLL = 0.18, CAT_LIFE = 15, CAT_COOLDOWN = 90;
+  function catTargetNearPlayer(){
+    var p = G.player, a = rand(0, Math.PI * 2), d = rand(150, 330);
+    return { x:p.x + Math.cos(a) * d, y:p.y + Math.sin(a) * d * 0.82 };
+  }
+  function spawnCatNpc(){
+    var p = G.player, a = rand(0, Math.PI * 2);
+    var dist = Math.hypot(W, H) / 2 + rand(60, 140);
+    var cat = { x:p.x + Math.cos(a) * dist, y:p.y + Math.sin(a) * dist * 0.85,
+      state:'walk', stateT:rand(3, 5), life:CAT_LIFE, face:1, phase:rand(0, 9),
+      alpha:1, touched:false, leaveT:0, printAt:0, meowedAt:G.t };
+    var tg = catTargetNearPlayer(); cat.tx = tg.x; cat.ty = tg.y;
+    cat.face = cat.tx >= cat.x ? 1 : -1;
+    G.cat = cat;
+    sfx('catMeow');
+    showToast('喵—— 街頭虎斑貓在戰場邊緣出現了（邊緣標記「貓」）');
+    dmgText(cat.x, cat.y - 46, '喵', true, '#ffb84d');
+  }
+  function catHeartBurst(x, y, n){
+    for (var i = 0; i < n; i++)
+      G.hearts.push({ x:x + rand(-16, 16), y:y + rand(-6, 6),
+        delay:rand(0, 0.85), t:0, life:rand(1.3, 1.9),
+        s:rand(2.0, 3.6), drift:rand(-14, 14), seed:rand(0, 9) });
+  }
+  function touchCatNpc(cat){
+    var p = G.player;
+    cat.touched = true; cat.state = 'happy'; cat.leaveT = 0;
+    G.catTouches = (G.catTouches || 0) + 1;
+    var first = G.catTouches === 1;
+    var cut = first ? 0.5 : 0.25; /* diminishing: no psychosis farming */
+    if (p.berserk <= 0) p.psych = clamp(p.psych * (1 - cut), 0, 100);
+    p.catSpeedT = 5; /* refresh to 5s, never stacks */
+    sfx('catHappy');
+    catHeartBurst(cat.x, cat.y - 44, 9);
+    catHeartBurst(p.x, p.y - 66, 9);
+    ringFx(p.x, p.y, 86, '#ff8fb8', 5);
+    ringFx(cat.x, cat.y, 54, '#ffb84d', 4);
+    burst(p.x, p.y - 30, '#ff8fb8', 12, 170, 0.55, 4);
+    burst(cat.x, cat.y - 24, '#ffd9a0', 8, 130, 0.5, 4);
+    dmgText(p.x, p.y - 86, '被治癒了', true, '#ff8fb8');
+    dmgText(cat.x, cat.y - 58, '喵嗚', true, '#ffb84d');
+    showToast(p.berserk > 0
+      ? '摸到虎斑貓 — 移速 +30%（5 秒），暴走不中斷'
+      : '摸到虎斑貓 — 精神病值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）');
+    updateHud(true);
+  }
+  function endCatNpc(){
+    G.cat = null;
+    G.catCheckAt = G.t + CAT_COOLDOWN; /* throttle before next roll */
+  }
+  function updateCatNpc(dt){
+    var p = G.player;
+    if ((p.catSpeedT || 0) > 0) p.catSpeedT = Math.max(0, p.catSpeedT - dt);
+    for (var hi = G.hearts.length - 1; hi >= 0; hi--){
+      var ht = G.hearts[hi];
+      if (ht.delay > 0){ ht.delay -= dt; continue; }
+      ht.t += dt;
+      ht.y -= (44 + ht.s * 9) * dt;
+      ht.x += (ht.drift + Math.sin(ht.t * 5 + ht.seed) * 16) * dt;
+      if (ht.t >= ht.life){ G.hearts[hi] = G.hearts[G.hearts.length - 1]; G.hearts.pop(); }
+    }
+    for (var ppi = G.catPrints.length - 1; ppi >= 0; ppi--){
+      G.catPrints[ppi].life -= dt;
+      if (G.catPrints[ppi].life <= 0){
+        G.catPrints[ppi] = G.catPrints[G.catPrints.length - 1]; G.catPrints.pop();
+      }
+    }
+    if (!G.cat){
+      if (G.state === 'playing' && !G.cleared && !p.dead && G.t >= (G.catCheckAt || 75)){
+        G.catCheckAt = G.t + 60; /* independent roll every minute */
+        if (Math.random() < CAT_ROLL) spawnCatNpc();
+      }
+      return;
+    }
+    var cat = G.cat;
+    cat.phase += dt;
+    if (cat.state === 'happy'){
+      cat.leaveT += dt;
+      if (cat.leaveT > 1.15){ cat.state = 'leave'; cat.leaveT = 0;
+        var la = Math.atan2(cat.y - p.y, cat.x - p.x);
+        cat.tx = cat.x + Math.cos(la) * 900; cat.ty = cat.y + Math.sin(la) * 900; }
+      return;
+    }
+    if (cat.state === 'leave' || cat.state === 'flee'){
+      cat.leaveT += dt;
+      var ldx = cat.tx - cat.x, ldy = cat.ty - cat.y;
+      var ld = Math.hypot(ldx, ldy) || 1;
+      var lsp = cat.state === 'flee' ? 330 : 300;
+      cat.x += ldx / ld * lsp * dt; cat.y += ldy / ld * lsp * dt;
+      cat.face = ldx >= 0 ? 1 : -1;
+      cat.alpha = clamp(1 - Math.max(0, cat.leaveT - 0.55) / 0.7, 0, 1);
+      if (cat.leaveT > 1.3) endCatNpc();
+      return;
+    }
+    cat.life -= dt;
+    if (cat.life <= 2.6){
+      cat.state = 'flee'; cat.leaveT = 0;
+      var fa = Math.atan2(cat.y - p.y, cat.x - p.x) + rand(-0.5, 0.5);
+      cat.tx = cat.x + Math.cos(fa) * 900; cat.ty = cat.y + Math.sin(fa) * 900;
+      sfx('catMeow', 1.12);
+      return;
+    }
+    /* touch: walk into the cat to pet it */
+    if (!p.dead && dist2(p.x, p.y - 10, cat.x, cat.y - 12) < 46 * 46){
+      touchCatNpc(cat); return;
+    }
+    cat.stateT -= dt;
+    if (cat.state === 'sit'){
+      if (cat.stateT <= 0){
+        cat.state = 'walk'; cat.stateT = rand(2.6, 4.6);
+        var nt = catTargetNearPlayer(); cat.tx = nt.x; cat.ty = nt.y;
+      }
+      return;
+    }
+    /* walk toward the wander target; trot when left far behind */
+    var dx = cat.tx - cat.x, dy = cat.ty - cat.y;
+    var d = Math.hypot(dx, dy);
+    var far = Math.hypot(cat.x - p.x, cat.y - p.y) > 720;
+    var spd = far ? 165 : 70;
+    if (d > 8){
+      cat.x += dx / d * spd * dt; cat.y += dy / d * spd * dt;
+      if (Math.abs(dx) > 4) cat.face = dx > 0 ? 1 : -1;
+      cat.printAt -= dt;
+      if (cat.printAt <= 0){
+        cat.printAt = 0.22;
+        G.catPrints.push({ x:cat.x + rand(-4, 4), y:cat.y + 2, life:1.6 });
+        if (G.catPrints.length > 26) G.catPrints.shift();
+      }
+    }
+    if (d <= 14 || cat.stateT <= 0){
+      if (Math.random() < 0.45){
+        cat.state = 'sit'; cat.stateT = rand(2.4, 3.6);
+        cat.face = p.x >= cat.x ? 1 : -1; /* sits facing you */
+        if (Math.random() < 0.5 && G.t - cat.meowedAt > 6){
+          cat.meowedAt = G.t; sfx('catMeow', rand(0.94, 1.08));
+          dmgText(cat.x, cat.y - 52, '喵', false, '#ffb84d');
+        }
+      } else {
+        cat.stateT = rand(2.6, 4.6);
+        var nt2 = catTargetNearPlayer(); cat.tx = nt2.x; cat.ty = nt2.y;
+      }
+    }
+  }
+  /* pixel tabby, drawn in 2px units facing +x: striped coat, notched
+     ear, broken e-collar with cyan lights + copper bell. Walk / sit-
+     groom / happy poses; clean silhouette, no background plate */
+  function drawCatNpc(c, t){
+    var cat = G.cat; if (!cat) return;
+    for (var i = 0; i < G.catPrints.length; i++){
+      var pr = G.catPrints[i];
+      c.save(); c.globalAlpha = clamp(pr.life / 1.6, 0, 1) * 0.35;
+      c.fillStyle = '#ffb84d';
+      c.fillRect(pr.x - 3, pr.y - 1, 6, 3);
+      c.fillRect(pr.x - 4, pr.y - 4, 2, 2); c.fillRect(pr.x + 2, pr.y - 4, 2, 2);
+      c.restore();
+    }
+    var sit = cat.state === 'sit' || cat.state === 'happy';
+    var run = cat.state === 'flee' || cat.state === 'leave';
+    var bob = sit ? Math.sin(cat.phase * 2.2) * 0.4
+      : Math.abs(Math.sin(cat.phase * (run ? 13 : 8))) * 1.6;
+    pxShadow(c, cat.x, cat.y + 3, 34);
+    pxEllipse(c, cat.x, cat.y + 3, 30 + Math.sin(t * 3.2) * 3, 9,
+      '#ffb84d', 3, 0.5 * cat.alpha, 16);
+    c.save();
+    c.globalAlpha = cat.alpha;
+    c.translate(cat.x, cat.y - bob);
+    c.scale(cat.face * 2, 2);
+    c.imageSmoothingEnabled = false;
+    function R(x, y, w, h, col){ c.fillStyle = col; c.fillRect(x, y, w, h); }
+    var OUT = '#241407', BASE = '#b57e42', LIGHT = '#d29a58',
+        DARK = '#5d3c1e', CREAM = '#ecd9b8', PINK = '#e58aa5';
+    var sway = Math.sin(cat.phase * (run ? 9 : 3.4)) * 2;
+    if (!sit){
+      /* tail: striped curve up behind the body */
+      var tailPts = [[-11,-13],[-14,-16],[-15.5,-20],[-15,-24],[-13,-27]];
+      for (var ti = 0; ti < tailPts.length; ti++){
+        var tp = tailPts[ti], txo = sway * ti / tailPts.length;
+        R(tp[0] + txo - 1.6, tp[1] - 1.6, 4.2, 4.2, OUT);
+        R(tp[0] + txo - 1.1, tp[1] - 1.1, 3.2, 3.2, ti % 2 ? DARK : BASE);
+      }
+      /* far legs (darker), then body, then near legs */
+      var lp = cat.phase * (run ? 13 : 8);
+      var legs = [[-9, 0], [-4.5, Math.PI], [4.5, Math.PI], [8.5, 0]];
+      for (var li = 0; li < 4; li++){
+        var sw = Math.sin(lp + legs[li][1]) * (run ? 3.4 : 2.2);
+        var lift = Math.max(0, Math.cos(lp + legs[li][1])) * 1.6;
+        var lc = li % 2 ? DARK : BASE;
+        R(legs[li][0] - 1.4, -8, 3.4, 8 - lift, OUT);
+        R(legs[li][0] - 1, -8, 2.6, 7.4 - lift, lc);
+        R(legs[li][0] - 1 + sw * 0.55, -1.8 - lift, 3.6, 1.8, li % 2 ? BASE : CREAM);
+      }
+      /* body with tabby stripes */
+      R(-12.5, -19, 23, 12.5, OUT);
+      R(-12, -18.5, 22, 11.5, BASE);
+      R(-11, -19.5, 19, 2.6, LIGHT);
+      R(-10, -9.5, 18, 2.6, CREAM);
+      for (var si2 = 0; si2 < 5; si2++)
+        R(-9.5 + si2 * 4.2, -18.5, 2, 7.5 - (si2 % 2) * 1.6, DARK);
+      R(-12, -13, 3, 5, DARK);
+    } else {
+      /* sitting: haunches, upright chest, tail wrapped in front */
+      R(-11.5, -13, 20, 13, OUT);
+      R(-11, -12.5, 19, 12.5, BASE);
+      R(-5, -21, 14, 12, OUT);
+      R(-4.5, -20.5, 13, 11.5, BASE);
+      R(-4.5, -20.5, 3, 9, LIGHT);
+      R(0, -20, 6, 10, CREAM);
+      R(-8, -14, 6, 3, LIGHT); /* shoulder blending into haunch */
+      for (var sj = 0; sj < 3; sj++) R(-9.5 + sj * 3.4, -12.5, 1.8, 6, DARK);
+      R(-10, -3.4, 17, 3.4, DARK); /* wrapped tail */
+      for (var sk = 0; sk < 4; sk++) R(-8 + sk * 4.4, -3.4, 2, 3.4, BASE);
+      R(7.5, -2, 4.5, 2, CREAM);   /* front paws */
+      R(2.5, -2, 4.5, 2, CREAM);
+      var groom = cat.state === 'sit' && Math.sin(cat.phase * 2.6) > -0.2;
+      if (groom){ /* raised paw to the mouth + tongue flick */
+        R(5.5, -15, 3, 7, OUT); R(6, -14.5, 2.2, 6.5, BASE);
+        R(5.6, -16.4, 3.4, 2.4, CREAM);
+        if (Math.sin(cat.phase * 7) > 0.25) R(8.6, -15.6, 2.6, 1.6, PINK);
+      } else {
+        R(6, -10, 2.8, 8.4, OUT); R(6.4, -10, 2, 8, BASE);
+      }
+    }
+    /* head (front, slightly turned to viewer) */
+    var hx = sit ? 0 : 7, hy = sit ? -31 : -28;
+    var tilt = cat.state === 'happy' ? Math.sin(cat.phase * 6) * 0.7 : 0;
+    c.save(); c.translate(hx + 6, hy + 6); c.rotate(tilt * 0.05);
+    c.translate(-(hx + 6), -(hy + 6));
+    /* ears: far ear notched (street scar) */
+    R(hx + 1, hy - 5, 2.2, 2, OUT); R(hx + 0.5, hy - 3.4, 4, 4.4, OUT);
+    R(hx + 1.4, hy - 4.4, 1.4, 1.6, BASE); R(hx + 1.2, hy - 2.8, 2.6, 3.8, BASE);
+    R(hx + 1.8, hy - 2.2, 1.5, 2.4, PINK);
+    R(hx + 9.2, hy - 5.6, 2.2, 2.2, OUT); R(hx + 8, hy - 3.8, 4.4, 4.8, OUT);
+    R(hx + 9.6, hy - 5, 1.4, 1.8, BASE); R(hx + 8.7, hy - 3.2, 3, 4.2, BASE);
+    R(hx + 9.4, hy - 2.6, 1.7, 2.8, PINK);
+    R(hx + 11.6, hy - 5, 1.6, 1.8, OUT); /* notch bite */
+    R(hx, hy, 13, 11.5, OUT);
+    R(hx + 0.5, hy + 0.5, 12, 10.5, BASE);
+    R(hx + 1, hy + 0.5, 10, 2.2, LIGHT);
+    for (var hf = 0; hf < 3; hf++) R(hx + 3.4 + hf * 2.8, hy + 0.5, 1.5, 3.4, DARK);
+    R(hx + 0.5, hy + 5, 3.4, 1.6, DARK); /* cheek stripes */
+    R(hx + 9.6, hy + 5, 2.9, 1.6, DARK);
+    R(hx + 4.6, hy + 7.4, 6.4, 3.6, CREAM); /* muzzle */
+    R(hx + 7.2, hy + 7.8, 2.2, 1.7, '#c65b74'); /* nose */
+    R(hx + 8.1, hy + 9.5, 0.7, 1.4, DARK);
+    if (cat.state === 'happy'){ /* closed happy eyes */
+      R(hx + 2.2, hy + 5.2, 3.2, 1.1, OUT);
+      R(hx + 8.2, hy + 5.2, 3.2, 1.1, OUT);
+    } else if (sit && Math.sin(cat.phase * 2.6) > -0.2){ /* grooming: half-mast */
+      R(hx + 2.2, hy + 5.6, 3.2, 1, OUT);
+      R(hx + 8.2, hy + 5.6, 3.2, 1, OUT);
+    } else { /* sharp green-gold eyes, slit pupils */
+      R(hx + 2.2, hy + 3.8, 3.2, 3, '#c8d94e');
+      R(hx + 8.2, hy + 3.8, 3.2, 3, '#c8d94e');
+      R(hx + 3.5, hy + 3.8, 0.9, 3, '#141005');
+      R(hx + 9.5, hy + 3.8, 0.9, 3, '#141005');
+      R(hx + 2.5, hy + 4.1, 0.9, 0.9, '#ffffff');
+      R(hx + 8.5, hy + 4.1, 0.9, 0.9, '#ffffff');
+    }
+    /* whiskers */
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 0.45;
+    c.beginPath();
+    c.moveTo(hx + 10.5, hy + 8.4); c.lineTo(hx + 16.5, hy + 7.4);
+    c.moveTo(hx + 10.5, hy + 9.4); c.lineTo(hx + 16.5, hy + 10);
+    c.moveTo(hx + 2.5, hy + 8.4); c.lineTo(hx - 3.5, hy + 7.6);
+    c.stroke();
+    c.restore();
+    /* broken e-collar: dark band, cyan lights, copper bell */
+    var cx0 = sit ? 0 : 6, cy0 = sit ? -20.5 : -17.5;
+    R(cx0, cy0, 8.5, 3.6, '#101c26');
+    R(cx0, cy0, 8.5, 1, '#2c4256');
+    var blink = Math.sin(t * 4.5) > -0.4;
+    R(cx0 + 1.2, cy0 + 1.5, 1.5, 1.5, blink ? '#37e0ff' : '#175263');
+    R(cx0 + 5.6, cy0 + 1.5, 1.5, 1.5, blink ? '#175263' : '#37e0ff');
+    var bellSwing = Math.sin(cat.phase * (run ? 11 : 5)) * 0.9;
+    c.fillStyle = '#8a5a14';
+    c.beginPath(); c.arc(cx0 + 4.2 + bellSwing, cy0 + 6, 2.7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0a83c';
+    c.beginPath(); c.arc(cx0 + 4.2 + bellSwing, cy0 + 5.8, 2.2, 0, Math.PI * 2); c.fill();
+    R(cx0 + 2.6 + bellSwing, cy0 + 6.6, 3.2, 0.8, '#5d3c08');
+    R(cx0 + 3.2 + bellSwing, cy0 + 4.4, 1.1, 1.1, '#ffe9b0');
+    c.restore();
+    /* name plate + bouncing marker so it reads as an NPC, not loot */
+    if (!cat.touched && cat.state !== 'flee' && cat.state !== 'leave'){
+      var my = cat.y - 84 + Math.sin(t * 4.2) * 3;
+      c.save(); c.globalAlpha = cat.alpha;
+      c.fillStyle = '#ffb84d';
+      c.beginPath();
+      c.moveTo(cat.x - 7, my); c.lineTo(cat.x + 7, my); c.lineTo(cat.x, my + 10);
+      c.closePath(); c.fill();
+      c.fillStyle = 'rgba(5,7,10,.85)';
+      var lab = '虎斑貓';
+      c.font = '900 11px "Noto Sans TC",sans-serif';
+      var lw2 = c.measureText(lab).width + 14;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(cat.x - lw2 / 2, my - 24, lw2, 18, 8);
+      else c.rect(cat.x - lw2 / 2, my - 24, lw2, 18);
+      c.fill();
+      c.strokeStyle = 'rgba(255,184,77,.8)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#ffd9a0'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(lab, cat.x, my - 14.5);
+      c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    }
+  }
+  /* pink pixel hearts rising from cat + player heads after a pet */
+  function drawCatHearts(c, t){
+    if (!G.hearts.length) return;
+    var rows = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+    for (var i = 0; i < G.hearts.length; i++){
+      var ht = G.hearts[i];
+      if (ht.delay > 0) continue;
+      var k = ht.t / ht.life;
+      var a = Math.sin(Math.min(1, k) * Math.PI);
+      var s = ht.s * (0.7 + Math.min(1, ht.t * 5) * 0.3) *
+        (1 + Math.sin(ht.t * 9 + ht.seed) * 0.08);
+      c.save();
+      c.globalAlpha = a * 0.95;
+      for (var ry = 0; ry < rows.length; ry++)
+        for (var rx = 0; rx < 7; rx++){
+          if (rows[ry][rx] !== 'X') continue;
+          c.fillStyle = ry < 2 ? '#ff9ec4' : (ry < 4 ? '#ff6fa5' : '#f04d8a');
+          c.fillRect(ht.x + (rx - 3.5) * s, ht.y + (ry - 3) * s, s + 0.6, s + 0.6);
+        }
+      c.fillStyle = '#ffffff';
+      c.fillRect(ht.x - 2.4 * s, ht.y - 2.2 * s, s * 0.9, s * 0.9);
+      c.restore();
+    }
   }
 
   /* ---------- cyberpsychosis: fill -> transform (8s) -> zero + weak ----------
@@ -17096,6 +17470,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
     }
     G.enemyT = (G.enemyT || 0) + eDt;
+    updateCatNpc(dt);
 
     /* movement input */
     var mx = 0, my = 0;
@@ -19080,7 +19455,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTAiLCAidmVyc2lvbiI6ICIwLjIuOTAifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTEiLCAidmVyc2lvbiI6ICIwLjIuOTEifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -21616,14 +21991,22 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
           marks.push({ e:ppk, kind:3, sx:psx, sy:psy,
             dist:Math.hypot(ppk.x - p.x, ppk.y - p.y) });
         }
+        /* v0.2.91: the tabby off-screen gets a warm amber 貓 plate */
+        if (G.cat && !G.cat.touched && G.cat.state !== 'leave'){
+          var csx = G.cat.x - camX, csy = G.cat.y - camY;
+          if (!(csx > 26 && csx < W - 26 && csy > 40 && csy < H - 26))
+            marks.push({ e:G.cat, kind:4, sx:csx, sy:csy,
+              dist:Math.hypot(G.cat.x - p.x, G.cat.y - p.y) });
+        }
         if (!marks.length) return;
         marks.sort(function(a, b){
-          return ((a.kind === 3 ? -1 : a.kind) - (b.kind === 3 ? -1 : b.kind)) ||
+          return (((a.kind === 3 ? -1 : a.kind === 4 ? -0.5 : a.kind)) -
+            ((b.kind === 3 ? -1 : b.kind === 4 ? -0.5 : b.kind))) ||
             a.dist - b.dist;
         });
         if (marks.length > 10) marks.length = 10;
-        var COLS = ['#ff1744', '#39ff6a', '#fcee0a', '#ff2138'];
-        var TAGS = ['BOSS', '鎮', '菁', '◎不朽'];
+        var COLS = ['#ff1744', '#39ff6a', '#fcee0a', '#ff2138', '#ffb84d'];
+        var TAGS = ['BOSS', '鎮', '菁', '◎不朽', '貓'];
         var placed = [];
         var topPad = W < 640 ? 158 : 96, botPad = W < 640 ? 128 : 92;
         for (var mj = 0; mj < marks.length; mj++){
@@ -22487,8 +22870,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         drawHurtDirection();
       }
       /* enemies first, hero always on top of the crowd — never buried */
+      if (G.cat) drawCatNpc(ctx, t);
       for (var ei = 0; ei < drawList.length; ei++) drawEnemy(ctx, drawList[ei], G.enemyT || 0);
       drawPlayer();
+      drawCatHearts(ctx, t);
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
          desaturates to cyan-grey; bullets, fx and the hero top layer drawn
          after stay saturated and pop — you are the only thing still moving
