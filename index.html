@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.32 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.33 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -248,7 +248,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.32 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.33 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -786,8 +786,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.32';
+  var GAME_VERSION = '0.2.33';
   var CHANGELOG = [
+    { version:'CBT v0.2.33', date:'2026-12-14', items:[
+'修正裝備部位名稱顯示：黑市商品、裝備比較、背包篩選與詳情、拾取與結算掉落、裝備／卸下／分解訊息中的部位名，恢復正確顯示（武器、義體手臂、神經系統、護甲、作業系統 / Cyberdeck），不再全部顯示「槽一」。存檔槽名稱（槽一／槽二／槽三）維持不變。'
+    ]},
     { version:'CBT v0.2.32', date:'2026-12-14', items:[
 '新增三個存檔槽：設定頁存檔碼區上方新增「存檔槽」，三槽進度完全獨立、互不影響；每槽卡片顯示街頭等級、P幣、裝備數、出戰局數與最後保存時間，空槽會標示。現有進度自動成為槽一並繼續使用，不需任何操作；首頁檔案列也會標示目前存檔槽。',
 '切換存檔槽：切換前自動保存目前槽，確認寫入成功才切換；切到空槽就是新玩家重新開始（新手教學會出現），切回舊槽進度原樣保留。語言、音量與其他設定三槽共用，切換不會變。',
