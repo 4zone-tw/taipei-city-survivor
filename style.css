@@ -5550,3 +5550,99 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1px solid rgba(255,255,255,.16)}
   .coreCard.locked .coreImg{filter:grayscale(.85) brightness(.62)}
   .coreCard.maxed .coreImg{box-shadow:0 0 14px var(--cc)}
+  /* ===== v0.2.73 mobile loadout character + smaller backpack =====
+     Black: 手機版裝備頁看不到角色（電腦版有）、背包物品再縮小.
+     The <=899px worn strip hid .charTile entirely (v0.2.39 compact
+     sticky strip), so phones/tablets never saw the character on the
+     equip page. It now sits at the left of the same sticky row —
+     portrait + class name, five slots beside it — instead of a
+     tall extra row eating the backpack while scrolling. Slot
+     labels/icons shrink a step to pay for the sixth column.
+     Backpack cells shrink again on every form factor: smaller
+     icon, tighter padding/type, one more column per row (desktop
+     5->6, tablet 4->5, phone 3->4, small phone 2->3). Name, main
+     stat, score and ▲▼ delta all stay; detail sheet unchanged. */
+  @media(max-width:899px){
+    #equipOverlay .wornStrip{grid-template-columns:minmax(66px,1.28fr) repeat(5,minmax(0,1fr));gap:5px}
+    #equipOverlay .wornStrip .charTile{display:flex;flex-direction:column;
+      align-items:center;justify-content:center;min-width:0;min-height:0;padding:4px 2px 5px}
+    #equipOverlay .wornStrip .charTile canvas{width:min(92px,94%);height:auto;margin:0 auto}
+    #equipOverlay .wornStrip .charTile .dcName{font-size:12px;letter-spacing:.06em;
+      margin-top:3px;white-space:nowrap}
+    #equipOverlay .wornStrip .charTile .dcMeta{display:none}
+    #equipOverlay .wornStrip .slotTile{padding:5px 1px 6px}
+    #equipOverlay .wornStrip .slotTile .stSlot{font-size:9.5px;letter-spacing:0;white-space:nowrap}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:24px;height:24px;margin:3px auto 2px}
+    #equipOverlay .wornStrip .slotTile .stMeta{font-size:9.5px}
+    #equipOverlay .wornStrip .slotTile.empty .stName{font-size:10.5px}
+  }
+  @media(max-width:640px){
+    #equipOverlay .wornStrip{grid-template-columns:minmax(58px,1.22fr) repeat(5,minmax(0,1fr));gap:4px}
+    #equipOverlay .wornStrip .charTile canvas{width:min(64px,96%)}
+    #equipOverlay .wornStrip .charTile .dcName{font-size:11px}
+    #equipOverlay .wornStrip .slotTile .stSlot{font-size:9px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:22px;height:22px}
+    #equipOverlay .wornStrip .slotTile .stMeta{font-size:9px}
+    #equipOverlay .wornStrip .slotTile .enhLv{padding:0 1px}
+  }
+  @media(max-width:400px){
+    #equipOverlay .wornStrip{grid-template-columns:minmax(52px,1.18fr) repeat(5,minmax(0,1fr));gap:3px}
+    #equipOverlay .wornStrip .charTile canvas{width:min(56px,96%)}
+    #equipOverlay .wornStrip .charTile .dcName{font-size:10.5px;letter-spacing:0}
+    #equipOverlay .wornStrip .slotTile .stSlot{font-size:8.5px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:20px;height:20px}
+  }
+  /* backpack: smaller cells + icons, one more column per row */
+  #equipOverlay .invGrid{gap:6px}
+  #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:92px;padding:5px 4px 6px;gap:1px}
+  #equipOverlay .invCell .cellIcon{width:min(26px,64%);margin:2px auto 1px}
+  #equipOverlay .invCell .cellTop{min-height:14px}
+  #equipOverlay .invCell .slotTag,#equipOverlay .invCell .rarityCorner{font-size:9px;padding:1px 4px}
+  #equipOverlay .invCell .rarityPips{font-size:8.5px}
+  #equipOverlay .invCell .cellName{font-size:10.5px;line-height:1.25;min-height:26px}
+  #equipOverlay .invCell .setTag{font-size:9.5px;letter-spacing:.04em}
+  #equipOverlay .invCell .cellMain{font-size:10px}
+  #equipOverlay .invCell .cellMeta{font-size:9.5px}
+  #equipOverlay .invCell .cellDelta{font-size:9.5px;padding:1px 2px}
+  #equipOverlay .invCell .equippedBanner{top:21px}
+  #equipOverlay .invCell .newBadge{top:42px}
+  #equipOverlay .invCell .enhCorner{top:42px}
+  @media(min-width:900px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  }
+  @media(max-width:899px) and (min-width:641px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+    #equipOverlay .invCell .cellIcon{width:min(24px,62%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:90px}
+  }
+  @media(max-width:640px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    #equipOverlay .invCell .cellIcon{width:min(22px,60%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:88px;padding:4px 3px 5px}
+    #equipOverlay .invCell .cellName{font-size:10.5px}
+  }
+  @media(max-width:400px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    #equipOverlay .invCell .cellIcon{width:min(20px,58%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:86px}
+  }
+  /* desktop: the sticky left loadout column used to float over the
+     full-width codex below the backpack while scrolling (Black:
+     左欄蓋住右邊圖鑑). The codex now lives in the right column
+     under the backpack, so the pinned character + slots only ever
+     sit over their own column — no overlap at any scroll depth. */
+  @media(min-width:900px){
+    #equipOverlay #codexSection{grid-column:2;min-width:0}
+  }
+  @media(max-width:640px){
+    #equipOverlay .wornStrip .slotTile .stSlot{font-size:8px}
+  }
+  /* the ✓已裝備 banner sat absolutely over the item icon (worse at
+     the smaller icon size — the piece itself was hidden). It now
+     flows between the tags and the icon; the name no longer
+     reserves two lines and the delta pill pins to the cell foot,
+     so rows come out shorter instead of taller. */
+  #equipOverlay .invCell .equippedBanner{position:relative;left:auto;right:auto;top:auto;
+    margin:2px -3px 1px}
+  #equipOverlay .invCell .cellName{min-height:0}
+  #equipOverlay .invCell .cellDelta{margin-top:auto}
