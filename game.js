@@ -7011,7 +7011,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'BEYOND THE BLACKWALL', name:'黑牆之外', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
-      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
+      desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化。結算 P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.5，10:00 後核心碎片與血紅不朽判定也跟著提升——活得越久掉落越強，長局是全遊戲刷錢最快的路徑，短局不划算。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -7470,7 +7470,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!st.time){
       row.innerHTML = '<div class="diffNote"><b>黑牆之外</b>沒有難度分級 — ' +
         '5:00 艾登・史密斯登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
-        '掉落 ×' + st.loot + '，Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
+        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×6.5——長局刷錢最快；10:00 後每分鐘再 +9 核心碎片、每 3 分鐘血紅不朽判定 4%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
       return;
     }
     var sel = stageDiffSel(st.id);
@@ -11942,7 +11942,7 @@ return ok;
     var html = '<div class="dropRates">圖鑑已點亮：金傳說 <b>' + legLit + ' / ' +
       LEGENDARIES.length + '</b> · 血紅不朽 <b>' + immLit + ' / ' + immTotal +
       '</b>——收集到就點亮，未收集灰暗，完美（100%）再亮一層。不朽碎片 <b>' + shards +
-      '</b> / 60 · 取得：黑牆邊界噩夢 Boss 6% 掉不朽件、黑牆之外每存活 3 分鐘 2% 結算、黑市 0.08% 上架；' +
+      '</b> / 60 · 取得：黑牆邊界噩夢 Boss 6% 掉不朽件、黑牆之外每存活 3 分鐘 2% 結算（10:00 後 4%）、黑市 0.08% 上架；' +
       '分解金傳說 +3、不朽 +25。</div>';
     html += '<div class="codexGrid">' + LEGENDARIES.map(function(L){
       var best = meta.codex[L.id], lit = best != null;
@@ -16403,10 +16403,11 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         }
       }
     }
-    /* immortal source 2: 黑牆之外 every 3 minutes survived, 2% */
+    /* immortal source 2: 黑牆之外 every 3 minutes survived —
+       2% before 10:00, 4% from 10:00 on (v0.2.82 depth growth) */
     if (!G.stage.time && G.t >= (G.deepAt || 180)){
       G.deepAt = G.t + 180;
-      if (Math.random() < 0.02){
+      if (Math.random() < (G.t >= 600 ? 0.04 : 0.02)){
         var deepImm = rollImmortalPiece();
         grantGear(deepImm);
         showBanner('◎ 黑牆之外回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
@@ -18091,10 +18092,20 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
      bonus once cleared, coin core on the settlement part), minus the
      first-clear bonus, which only exists at settlement. The HUD chip
      reads this so the number on screen is the number you take home. */
+  /* v0.2.82 黑牆之外成長掉落: the settlement P幣 multiplier grows
+     with depth — x1.15 until 5:00, then linear growth every minute
+     to a x6.5 cap at 20:00 (held after). Short runs stay poor;
+     a 20-minute run out-earns 黑牆噩夢 per minute, making the deep
+     run the fastest money path. Street XP keeps the base loot. */
+  function endlessLootMult(minutes){
+    if (minutes <= 5) return 1.15;
+    return Math.min(6.5, 1.15 + (minutes - 5) * (6.5 - 1.15) / 15);
+  }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
+    var lootMult = stage.time ? stage.loot : endlessLootMult(minutes);
     return G.runParts + Math.round(
-      (Math.round((G.kills*0.28 + minutes*12) * stage.loot) +
+      (Math.round((G.kills*0.28 + minutes*12) * lootMult) +
       (meta.streetLevel>=2?10:0) + (G.cleared ? stage.clearParts : 0)) *
       (1 + coreEff('coinCore')*5/100));
   }
@@ -18113,6 +18124,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
        gap against the claim on short runs). */
     var shards = Math.floor(minutes*2.5) + (G.eliteKills||0)*2 + (G.bossKills||0)*6 +
       (G.cleared ? stage.shards : 0);
+    /* v0.2.82: 黑牆之外 past 10:00 pays +9 core shards per minute
+       survived (pro-rated), on top of the time/elite/boss shards */
+    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 9);
     var firstClear = null, unlockedDiff = null, towerClear = null;
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && stage.id === 'tower'){
@@ -18383,7 +18397,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODEiLCAidmVyc2lvbiI6ICIwLjIuODEifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODIiLCAidmVyc2lvbiI6ICIwLjIuODIifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -22521,7 +22535,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       (G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
-        : '黑牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻') +
+        : '黑牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.5') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
