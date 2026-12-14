@@ -4562,6 +4562,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sh.tints[k] = cv;
     return cv;
   }
+  /* negative-film frames (遞迴塔負片分身): per-pixel RGB inversion of
+     the hero sheet, baked lazily once per sheet — the clone wears the
+     player's exact figure in inverted colours (yellow->blue, cyan->red,
+     black coat->white). Alpha untouched so the silhouette stays clean. */
+  function sheetNegative(sh, idx){
+    if (!sh.negFrames) sh.negFrames = {};
+    if (sh.negFrames[idx]) return sh.negFrames[idx];
+    var src = sh.frames[idx], cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    var c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    try {
+      var img = c.getImageData(0, 0, cv.width, cv.height), d = img.data;
+      for (var i = 0; i < d.length; i += 4){
+        if (d[i+3] === 0) continue;
+        d[i] = 255 - d[i]; d[i+1] = 255 - d[i+1]; d[i+2] = 255 - d[i+2];
+      }
+      c.putImageData(img, 0, 0);
+    } catch (err) { /* tainted canvas: fall back to the plain frame */ }
+    sh.negFrames[idx] = cv;
+    return cv;
+  }
   /* draw one frame anchored at feet (x, feetY); height = figure height.
      opts: face (-1 flips), alpha, tint, lean (head shear px), sx, sy
      (sy negative = wet-ground reflection below the feet).
@@ -4588,11 +4610,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols };
+          gCols:opts.gCols, negative:opts.negative };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols };
+          gCols:opts.gCols, negative:opts.negative };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -4601,7 +4623,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
-    var src = opts.tint ? sheetTint(sh, idx, opts.tint) : sh.frames[idx];
+    var src = opts.tint ? sheetTint(sh, idx, opts.tint)
+      : (opts.negative ? sheetNegative(sh, idx) : sh.frames[idx]);
     var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
        sub-pixel placement (no rounding) so slow movement glides */
@@ -6984,8 +7007,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:'黑牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化——拚存活與刷碎片。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:2.6,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
-      bossName:'艾登・史密斯 · 遞迴型', bossSub:'遞迴塔守門人 · 你的上一份備份',
-      desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門型通關解鎖上一樓；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
+      desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門的負片分身通關解鎖上一樓——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
   /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
      nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
@@ -7089,8 +7112,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
       out.starKills = Math.round(500 * out.spawnMult);
-      out.bossName = '艾登・史密斯 · 遞迴型';
-      out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份';
+      out.bossName = '你的負片分身';
+      out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份 · 技能與你相同';
       out.immortalChance = Math.min(0.10, 0.02 + 0.004 * (f - 1));
       return out;
     }
@@ -7434,7 +7457,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ? '<b>首通第' + tw.floor + '樓獎勵</b>：P幣 +' + fc.parts + ' · 核心碎片 +' + fc.shards +
             ' · ' + RARITIES[fc.gear].name + '裝備 ×1，通關解鎖第' + (tw.floor+1) + '樓。'
           : '這一樓已攻下 — 重打刷掉落，或往上攻第' + tw.unlocked + '樓。') +
-        '菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。</div></div>';
+        '菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。</div></div>';
       return;
     }
     if (!st.time){
@@ -13264,6 +13287,418 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     G.enemies.push(e);
     return e;
   }
+
+  /* ===== 遞迴塔守門王 = 你的負片分身 (v0.2.77) =====
+     The tower boss is no longer Aiden: it is the player's own previous
+     backup — same class, same figure in negative-film colours, and it
+     fights with the exact skill loadout the player picked THIS run
+     (snapshot at spawn: actives cast back at you with telegraphs,
+     passives copied in simplified form). Your build is the boss moveset:
+     a katana-orbit build must not stand in its own blades. */
+  var MIRROR_CD = { katana:0, hack:5.2, twinScythe:4.6, smart:5.6, pulse:7.2,
+    iaido:5.4, shadow:6.4, cyclone:7.6, virus:6.0, puppet:9.5, swarm:9.0,
+    rift:8.2, turret:10.5, quake:5.8 };
+  var MIRROR_NEG_COL = { samurai:'#2e5bff', netrunner:'#ff1744', merc:'#00e5ee' };
+  function mirrorSkillLabel(sk){
+    var def = skillById(sk.id);
+    return def ? (sk.evo ? def.evoName : def.name) : sk.id;
+  }
+  function setupMirrorBoss(e){
+    var p = G.player;
+    e.mirror = true;
+    e.mCls = p.cls.id;
+    e.r = 30;
+    e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
+    e.speed = clamp(playerSpeed() * 0.92, 158, 302);
+    e.mSkills = []; e.mPass = {};
+    SKILLS.forEach(function(sk){
+      var lv = skillLv(sk.id);
+      if (!lv) return;
+      if (sk.kind === 'active')
+        e.mSkills.push({ id:sk.id, lv:lv, evo:skillEvo(sk.id),
+          at: 1.6 + e.mSkills.length * 1.15 });
+      else e.mPass[sk.id] = lv;
+    });
+    /* passive copies, simplified but real */
+    var heartLv = e.mPass.heart || 0;
+    if (heartLv){ e.hp = e.maxHp = e.maxHp * (1 + heartLv * 0.03); }
+    var shieldLv = e.mPass.shield || 0;
+    e.mShieldMax = shieldLv ? e.maxHp * (0.03 + shieldLv * 0.012) : 0;
+    e.mShield = e.mShieldMax; e.mShieldAt = 0;
+    e.mDmgMult = Math.min(1.6, 1 +
+      ((e.mPass.power || 0) * 0.07) + ((e.mPass.overclock || 0) * 0.08));
+    e.mCdMult = 1 - (e.mPass.coolant || 0) * 0.055;
+    e.mCrit = (e.mPass.critup || 0) * 0.045;
+    e.mBasicAt = 1.1; e.mCastGate = 1.4; e.mPending = null;
+    e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
+    e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
+    e.neuralSlowAt = 8.5;
+    var floor = (G.stage && G.stage.floor) || 1;
+    G.stage.bossName = slotPlayerName(meta) + ' · 負片分身';
+    G.stage.bossSub = '遞迴塔 第' + floor + '樓守門人 · 你的上一份備份 · 技能與你相同';
+    return e;
+  }
+  function mirrorSkillNames(e){
+    if (!e.mSkills.length) return '普攻';
+    return e.mSkills.map(mirrorSkillLabel).join('／');
+  }
+  function mirrorPhaseMult(e){
+    return e.phase === 3 ? 1.22 : (e.phase === 2 ? 1.1 : 1);
+  }
+  function mirrorHit(e, amount, srcX, srcY){
+    var p = G.player;
+    if (p.dead || (p.rescueDownT || 0) > 0) return;
+    var crit = Math.random() < (e.mCrit || 0);
+    hurtPlayer(amount * (crit ? 1.6 : 1), srcX, srcY);
+    var lsLv = e.mPass.lifesteal || 0;
+    if (lsLv && !e.dead)
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.00045 * lsLv);
+  }
+  function mirrorDmg(e, k, lv){
+    var br = 1;
+    if (e.mPass.bloodrage)
+      br = 1 + (1 - clamp(e.hp / Math.max(1, e.maxHp), 0, 1)) *
+        (e.mPass.bloodrage * 0.07);
+    return e.dmg * k * (0.72 + 0.14 * (lv || 1)) *
+      e.mDmgMult * mirrorPhaseMult(e) * br;
+  }
+  function mirrorCast(e, sk, dx, dy, d, ux, uy){
+    var p = G.player, lv = sk.lv, neg = MIRROR_NEG_COL[e.mCls];
+    var ang = Math.atan2(e.lockDy || dy, e.lockDx || dx); /* locked at windup: sidestep it */
+    sfx('mark');
+    if (sk.id === 'hack'){
+      /* 黑牆電弧: lightning strikes your spot (lv3+ a second strike) */
+      var strikes = lv >= 3 ? 2 : 1;
+      for (var hi = 0; hi < strikes; hi++){
+        var hx = p.x + (hi ? rand(-120,120) : 0), hy = p.y + (hi ? rand(-90,90) : 0);
+        G.hazards.push({ x:hx, y:hy, r:82, t:0.55, maxT:0.55,
+          dmg:mirrorDmg(e, 0.62, lv) });
+        if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:e.x, y1:e.y-46, x2:hx, y2:hy,
+          life:0.22, maxLife:0.22, seed:Math.random()*100, color:neg, tier:2 });
+      }
+      sfx('zap');
+    } else if (sk.id === 'twinScythe'){
+      slashFx(e.x, e.y-24, ang, 1.7, 190, neg, 1, true, { tier:2, color2:'#ffffff' });
+      slashFx(e.x, e.y-24, ang, 1.7, 190, '#ffffff', -1, true, { tier:2, color2:neg });
+      sfx('slashHeavy');
+      var tad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
+      if (d < 205 && tad < 0.85) mirrorHit(e, mirrorDmg(e, 0.72, lv), e.x, e.y);
+    } else if (sk.id === 'smart'){
+      var n = 2 + Math.ceil(lv / 2);
+      for (var mi = 0; mi < n; mi++){
+        var ma = ang + (mi - (n-1)/2) * 0.34;
+        G.ebullets.push({ x:e.x, y:e.y-34, vx:Math.cos(ma)*330, vy:Math.sin(ma)*330,
+          dmg:mirrorDmg(e, 0.34, lv), life:3.6, kind:'boss', color:neg, homing:2.1 });
+      }
+      sfx('shoot');
+    } else if (sk.id === 'pulse'){
+      var rad = 190 + lv * 22;
+      ringFx(e.x, e.y, rad, neg, 9, { tier:2, color2:'#ffffff' });
+      ringFx(e.x, e.y, rad * 0.62, '#ffffff', 6);
+      burst(e.x, e.y-20, neg, 18, 380, 0.5, 5);
+      sfx('boom'); addShake(8);
+      if (d < rad) mirrorHit(e, mirrorDmg(e, 0.58, lv), e.x, e.y);
+    } else if (sk.id === 'iaido'){
+      e.state = 'mDash'; e.stateT = 0.34; e.lockDx = ux; e.lockDy = uy;
+      e.mDashHit = false;
+      slashFx(e.x, e.y-24, ang, 0.5, 260, '#ffffff', 1, true, { tier:2, color2:neg });
+      sfx('slashHeavy');
+    } else if (sk.id === 'shadow'){
+      var sn = 2 + Math.floor(lv / 2);
+      for (var si = 0; si < sn; si++){
+        var sa = rand(0, Math.PI*2), sx2 = p.x + Math.cos(sa)*rand(30,110),
+            sy2 = p.y + Math.sin(sa)*rand(24,84);
+        slashFx(sx2, sy2-20, sa + 1.2, 1.4, 110, neg, si%2?1:-1, true, { tier:2 });
+        glitchFx(sx2, sy2-30, neg);
+        G.hazards.push({ x:sx2, y:sy2, r:74, t:0.42, maxT:0.42,
+          dmg:mirrorDmg(e, 0.5, lv) });
+      }
+      sfx('slash');
+    } else if (sk.id === 'cyclone'){
+      e.mCycloneT = 2.4; e.mCycloneLv = lv;
+      ringFx(e.x, e.y, 150, neg, 6);
+      sfx('slash');
+    } else if (sk.id === 'virus'){
+      p.mVirusT = 3.4 + lv * 0.5; p.mVirusLv = lv; p.mVirusAt = 0;
+      dmgText(p.x, p.y-56, '病毒感染', true, '#39ff6a');
+      glitchFx(p.x, p.y-30, '#39ff6a');
+      sfx('zap');
+    } else if (sk.id === 'puppet'){
+      p.mPuppetT = Math.min(1.1, 0.55 + lv * 0.11);
+      dmgText(p.x, p.y-56, '傀儡線纏身 — 操作反轉！', true, '#ff2e9e');
+      showToast('⚠ 分身的傀儡協議 — 移動方向被反轉了！');
+      sfx('berserk');
+    } else if (sk.id === 'swarm'){
+      e.mSwarmT = 6.5; e.mSwarmLv = lv; e.mSwarmAt = 0.4;
+      ringFx(e.x, e.y-30, 90, neg, 5);
+      sfx('mark');
+    } else if (sk.id === 'rift'){
+      e.mRift = { x:p.x, y:p.y, t:1.15, lv:lv, hit:false };
+      ringFx(p.x, p.y, 128, '#ff1744', 8, { tier:2, color2:'#0a0a0c' });
+      glitchFx(p.x, p.y-20, '#ff1744');
+      sfx('berserk');
+    } else if (sk.id === 'turret'){
+      if (e.mTurrets.length < 2)
+        e.mTurrets.push({ x:e.x + rand(-70,70), y:e.y + rand(30,80),
+          t:9, shootAt:0.7, lv:lv });
+      ringFx(e.x, e.y+30, 70, neg, 5);
+      sfx('mark');
+    } else if (sk.id === 'quake'){
+      slashFx(e.x, e.y, ang, 0.95, 300, neg, 1, true, { tier:2, color2:'#ffffff' });
+      burst(e.x + ux*120, e.y + uy*120, neg, 20, 420, 0.55, 6);
+      ringFx(e.x, e.y, 240, neg, 7);
+      sfx('boom'); addShake(9);
+      var ad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
+      if (d < 300 && ad < 0.62) mirrorHit(e, mirrorDmg(e, 0.7, lv), e.x, e.y);
+    }
+  }
+  function mirrorBasic(e, dx, dy, d, ux, uy){
+    var neg = MIRROR_NEG_COL[e.mCls];
+    var ang = Math.atan2(e.lockDy || dy, e.lockDx || dx);
+    if (e.mCls === 'samurai'){
+      slashFx(e.x, e.y-24, ang, 1.5, 165, neg, 1, true, { tier:2, color2:'#ffffff' });
+      sfx('slashHeavy');
+      var bad2 = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
+      if (d < 178 && bad2 < 0.8) mirrorHit(e, mirrorDmg(e, 0.55, 2), e.x, e.y);
+    } else if (e.mCls === 'netrunner'){
+      for (var bi = 0; bi < 3; bi++){
+        var ba = ang + (bi-1) * 0.09;
+        G.ebullets.push({ x:e.x + ux*18, y:e.y-32, vx:Math.cos(ba)*452,
+          vy:Math.sin(ba)*452, dmg:mirrorDmg(e, 0.3, 2), life:3,
+          kind:'hack', color:neg });
+      }
+      sfx('shoot');
+    } else {
+      for (var pi = 0; pi < 6; pi++){
+        var pa = ang + (pi-2.5) * 0.11 + rand(-0.03,0.03);
+        G.ebullets.push({ x:e.x + ux*20, y:e.y-30, vx:Math.cos(pa)*468,
+          vy:Math.sin(pa)*468, dmg:mirrorDmg(e, 0.24, 2), life:1.15,
+          kind:'corp', color:neg });
+      }
+      burst(e.x + ux*34, e.y-30 + uy*34, neg, 8, 300, 0.3, 5);
+      sfx('shoot');
+    }
+  }
+  function mirrorRangeOk(sk, d){
+    if (sk.id === 'twinScythe') return d < 215;
+    if (sk.id === 'iaido') return d > 95 && d < 580;
+    if (sk.id === 'quake') return d < 310;
+    if (sk.id === 'pulse') return d < 300;
+    if (sk.id === 'turret' || sk.id === 'swarm' || sk.id === 'cyclone') return true;
+    return d < 640;
+  }
+  function updateMirrorBoss(e, eDt, dx, dy, d, ux, uy){
+    var p = G.player, neg = MIRROR_NEG_COL[e.mCls];
+    var frac = e.hp / Math.max(1, e.maxHp);
+    var newPhase = frac > 0.66 ? 1 : (frac > 0.33 ? 2 : 3);
+    e.phaseT = (e.phaseT || 0) + eDt;
+    if (newPhase > e.phase){
+      e.phase = newPhase; e.phaseT = 0;
+      showBanner(newPhase === 2 ? '負片分身 · 第二階段' : '負片分身 · 暴走',
+        newPhase === 2 ? '它開始用你的節奏了 — 技能冷卻縮短，神經緩時待命'
+          : '負片暴走 — 移速與傷害提升，它也在燒自己');
+      triggerGlitch(true); sfx('berserk'); addShake(9);
+      e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
+        newPhase === 3 ? 4.5 : 6);
+      ringFx(e.x, e.y, 200, neg, 8); glitchFx(e.x, e.y-44, neg);
+    }
+    if (e.phase === 3 && !e.dead)
+      e.hp = Math.max(1, e.hp - e.maxHp * 0.0012 * eDt); /* berserk burns itself */
+    /* passive copies ticking */
+    var regenLv = e.mPass.regen || 0;
+    if (regenLv && !e.dead)
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.00055 * regenLv * eDt);
+    if (e.mShieldMax > 0 && e.mShield < e.mShieldMax){
+      e.mShieldAt -= eDt;
+      if (e.mShieldAt <= 0)
+        e.mShield = Math.min(e.mShieldMax, e.mShield + e.mShieldMax * 0.09 * eDt);
+    }
+    if ((p.mVirusT || 0) > 0){
+      p.mVirusT -= eDt; p.mVirusAt = (p.mVirusAt || 0) - eDt;
+      if (Math.random() < 0.5) trailParticle(p.x + rand(-10,10), p.y - rand(8,40), '#39ff6a');
+      if (p.mVirusAt <= 0){ p.mVirusAt = 0.5;
+        mirrorHit(e, mirrorDmg(e, 0.1, p.mVirusLv || 1), e.x, e.y); }
+    }
+    if ((p.mPuppetT || 0) > 0) p.mPuppetT -= eDt;
+    /* 千刃輪盤: your orbit blades, around it — do not stand in the ring */
+    var kat = null;
+    for (var ki = 0; ki < e.mSkills.length; ki++)
+      if (e.mSkills[ki].id === 'katana') kat = e.mSkills[ki];
+    if (kat){
+      e.mOrbitAt -= eDt;
+      var oRad = 74 + kat.lv * 13;
+      if (Math.abs(d - oRad) < 34 && e.mOrbitAt <= 0){
+        e.mOrbitAt = 0.55;
+        slashFx(p.x, p.y-20, Math.atan2(dy,dx), 1.3, 90, neg, 1, true);
+        mirrorHit(e, mirrorDmg(e, 0.4, kat.lv), e.x, e.y);
+      }
+    }
+    if (e.mCycloneT > 0){
+      e.mCycloneT -= eDt;
+      var cRad = 96 + Math.sin(G.t * 3.4) * 58;
+      e.mCycloneAt = (e.mCycloneAt || 0) - eDt;
+      if (Math.abs(d - cRad) < 36 && e.mCycloneAt <= 0){
+        e.mCycloneAt = 0.55;
+        mirrorHit(e, mirrorDmg(e, 0.42, e.mCycloneLv || 1), e.x, e.y);
+      }
+    }
+    if (e.mSwarmT > 0){
+      e.mSwarmT -= eDt; e.mSwarmAt -= eDt;
+      if (e.mSwarmAt <= 0 && d < 560){
+        e.mSwarmAt = 0.95;
+        var sAng = Math.atan2(dy, dx) + rand(-0.06, 0.06);
+        G.ebullets.push({ x:e.x, y:e.y-58, vx:Math.cos(sAng)*430,
+          vy:Math.sin(sAng)*430, dmg:mirrorDmg(e, 0.26, e.mSwarmLv || 1),
+          life:3, kind:'drone', color:neg });
+        sfx('shoot');
+      }
+    }
+    for (var ti = e.mTurrets.length - 1; ti >= 0; ti--){
+      var tu = e.mTurrets[ti];
+      tu.t -= eDt; tu.shootAt -= eDt;
+      if (tu.t <= 0){ e.mTurrets.splice(ti, 1); continue; }
+      var tdx = p.x - tu.x, tdy = p.y - tu.y, td = Math.sqrt(tdx*tdx+tdy*tdy) || 1;
+      if (tu.shootAt <= 0 && td < 520){
+        tu.shootAt = 0.85;
+        G.ebullets.push({ x:tu.x, y:tu.y-26, vx:tdx/td*448, vy:tdy/td*448,
+          dmg:mirrorDmg(e, 0.28, tu.lv), life:3, kind:'corp', color:neg });
+        sfx('shoot');
+      }
+    }
+    if (e.mRift){
+      var rf = e.mRift;
+      rf.t -= eDt;
+      var rdx = rf.x - p.x, rdy = rf.y - p.y, rd = Math.sqrt(rdx*rdx+rdy*rdy) || 1;
+      if (rd < 190 && rd > 24){ p.x += rdx/rd * 150 * eDt; p.y += rdy/rd * 150 * eDt; }
+      if (Math.random() < 0.7)
+        trailParticle(rf.x + rand(-70,70), rf.y + rand(-40,40), '#ff1744');
+      if (rf.t <= 0){
+        ringFx(rf.x, rf.y, 132, '#ff1744', 9, { tier:2 });
+        burst(rf.x, rf.y, '#ff1744', 20, 400, 0.55, 6);
+        sfx('boom'); addShake(8);
+        if (rd < 128) mirrorHit(e, mirrorDmg(e, 0.66, rf.lv), rf.x, rf.y);
+        e.mRift = null;
+      }
+    }
+    var fwLv = e.mPass.firewall || 0;
+    if (fwLv){
+      e.mAuraAt -= eDt;
+      if (d < 96 + fwLv * 11 && e.mAuraAt <= 0){
+        e.mAuraAt = 0.6;
+        ringFx(e.x, e.y, 96 + fwLv * 11, '#00e65c', 5);
+        mirrorHit(e, mirrorDmg(e, 0.16, fwLv), e.x, e.y);
+      }
+    }
+    /* timers */
+    e.mCastGate -= eDt; e.mBasicAt -= eDt;
+    e.neuralSlowAt = (e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt) - eDt;
+    e.stateT -= eDt;
+    for (var ci = 0; ci < e.mSkills.length; ci++)
+      if (e.mSkills[ci].id !== 'katana') e.mSkills[ci].at -= eDt;
+    var vx = 0, vy = 0;
+    if (e.state === 'mWind'){
+      vx = ux * e.speed * 0.14; vy = uy * e.speed * 0.14;
+      e.glitchT = Math.max(e.glitchT, 0.08);
+      if (Math.random() < 0.7)
+        trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
+      if (e.stateT <= 0){
+        var pend = e.mPending; e.mPending = null; e.state = '';
+        e.mCastGate = e.phase === 3 ? 1.15 : 1.5;
+        if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
+        else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
+      }
+    } else if (e.state === 'mDash'){
+      vx = e.lockDx * 985; vy = e.lockDy * 985;
+      trailParticle(e.x, e.y-20, neg);
+      trailParticle(e.x + rand(-10,10), e.y - rand(4,50), '#ffffff');
+      if (!e.mDashHit && d < 76){
+        e.mDashHit = true;
+        var ia = null;
+        for (var ii = 0; ii < e.mSkills.length; ii++)
+          if (e.mSkills[ii].id === 'iaido') ia = e.mSkills[ii];
+        mirrorHit(e, mirrorDmg(e, 0.78, ia ? ia.lv : 1), e.x, e.y);
+      }
+      if (e.stateT <= 0){ e.state = 'recover'; e.stateT = 0.5; }
+    } else if (e.state === 'neuralSlowWind'){
+      vx = ux * 16; vy = uy * 16; e.glitchT = Math.max(e.glitchT, 0.1);
+      if (Math.random() < 0.8)
+        trailParticle(e.x + rand(-26,26), e.y - rand(0,66), neg);
+      if (e.stateT <= 0){
+        e.state = 'neuralSlowDash'; e.stateT = e.phase === 3 ? 1.9 : 1.6;
+        e.dashT = 0; e.neuralSlowDashAt = 0.12;
+        triggerGlitch(true); sfx('slashHeavy');
+        ringFx(e.x, e.y, 140, neg, 7);
+      }
+    } else if (e.state === 'neuralSlowDash'){
+      e.neuralSlowDashAt -= eDt; e.glitchT = Math.max(e.glitchT, 0.06);
+      if (e.dashT > 0){
+        e.dashT -= eDt;
+        vx = e.lockDx * 1020; vy = e.lockDy * 1020;
+        trailParticle(e.x + rand(-14,14), e.y - rand(4,52), neg);
+        trailParticle(e.x + rand(-14,14), e.y - rand(4,52), '#ffffff');
+      } else {
+        vx = (ux - uy * 0.55) * 372; vy = (uy + ux * 0.55) * 372;
+        if (e.neuralSlowDashAt <= 0 && e.stateT > 0.25){
+          var aimX = p.x + (p.moving ? Math.cos(p.moveAng) * playerSpeed() * 0.3 : 0);
+          var aimY = p.y + (p.moving ? Math.sin(p.moveAng) * playerSpeed() * 0.3 : 0);
+          var adx = aimX - e.x, ady = aimY - e.y, ad = Math.sqrt(adx*adx+ady*ady) || 1;
+          e.lockDx = adx/ad; e.lockDy = ady/ad;
+          e.dashT = 0.3; e.neuralSlowDashAt = 0.64;
+          slashFx(e.x, e.y-24, Math.atan2(e.lockDy, e.lockDx), 1.5, 145, neg, 1, true);
+          sfx('slash');
+        }
+      }
+      if (e.stateT <= 0){
+        e.state = 'recover'; e.stateT = 0.7; e.dashT = 0;
+        e.neuralSlowAt = e.phase === 3 ? 8 : (e.phase === 2 ? 9.5 : 11.5);
+        showToast('分身神經緩時結束 — 反擊窗口！');
+      }
+    } else if (e.state === 'recover'){
+      vx = ux * e.speed * 0.35; vy = uy * e.speed * 0.35;
+      if (e.stateT <= 0) e.state = '';
+    } else {
+      /* hold the class's fighting range, strafe like a player would */
+      var want = e.mCls === 'samurai' ? 128 : (e.mCls === 'netrunner' ? 262 : 214);
+      var dirK = d > want + 36 ? 1 : (d < want - 52 ? -0.72 : 0.16);
+      var strafe = Math.sin(G.t * 1.7 + e.seed) * 0.55;
+      var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1);
+      vx = (ux * dirK - uy * strafe) * spd;
+      vy = (uy * dirK + ux * strafe) * spd;
+      if (e.neuralSlowAt <= 0 && d > 165 && d < 720){
+        e.state = 'neuralSlowWind'; e.stateT = 0.75; e.lockDx = ux; e.lockDy = uy;
+        showToast('⚠ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
+        dmgText(e.x, e.y-92, '神經緩時', true, neg);
+        triggerGlitch(true); sfx('berserk'); addShake(8);
+        ringFx(e.x, e.y, 180, neg, 8);
+      } else if (e.mCastGate <= 0){
+        var ready = null;
+        for (var ri = 0; ri < e.mSkills.length; ri++){
+          var cand = e.mSkills[ri];
+          if (cand.id === 'katana' || cand.at > 0) continue;
+          if (!mirrorRangeOk(cand, d)) continue;
+          ready = cand; break;
+        }
+        if (ready){
+          ready.at = (MIRROR_CD[ready.id] || 6) * e.mCdMult *
+            (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1));
+          e.mPending = ready;
+          e.state = 'mWind'; e.stateT = ready.id === 'puppet' ? 0.62 : 0.46;
+          e.lockDx = ux; e.lockDy = uy;
+          dmgText(e.x, e.y-92, mirrorSkillLabel(ready), true, neg);
+          sfx('mark');
+        } else if (e.mBasicAt <= 0 &&
+            (e.mCls === 'samurai' ? d < 200 : d < 520)){
+          e.mBasicAt = e.mCls === 'samurai' ? 1.5 : 1.9;
+          e.mPending = 'basic';
+          e.state = 'mWind'; e.stateT = 0.32;
+          e.lockDx = ux; e.lockDy = uy;
+        }
+      }
+    }
+    e.walkPhase += eDt * ((e.state === 'mDash' || e.state === 'neuralSlowDash')
+      ? 17 : clamp(e.speed / 13, 7, 15));
+    return [vx, vy];
+  }
   function updateSpawning(dt){
     var t = G.t;
     /* faction wave transitions */
@@ -13284,8 +13719,10 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (!G.bossWarned && t >= G.bossAt - 8 && !(G.boss && !G.boss.dead)){
       G.bossWarned = true;
       showBanner('⚠ ' + G.stage.bossName + '接近中',
-        (G.stage.time ? '終點 Boss — 打倒它就通關「' + G.stage.name + '」' : '神經接口被鎖定') +
-        '，清出空間，留好你的神經緩時 — 它也會開');
+        G.stage.id === 'tower'
+          ? '守門的是你自己的負片分身 — 技能跟你這一局選的一模一樣，清出空間'
+          : ((G.stage.time ? '終點 Boss — 打倒它就通關「' + G.stage.name + '」' : '神經接口被鎖定') +
+            '，清出空間，留好你的神經緩時 — 它也會開'));
       triggerGlitch(true); sfx('berserk');
     }
     /* ===== 10:00 overdrive director ===== */
@@ -13412,9 +13849,13 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       G.boss = spawnEnemy('boss', false, {
         x:G.player.x, y:G.player.y - Math.max(320,H/2+60) });
       G.boss.chargeAt = 4.2; G.boss.missileAt = 2.8; G.boss.summonAt = 6; G.boss.slamAt = 5; G.boss.neuralSlowAt = 9;
+      if (G.stage.id === 'tower') setupMirrorBoss(G.boss);
       showBanner(G.stage.bossName,
-        G.stage.bossSub + ' — 飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來' +
-        (G.bossFinal ? '。打倒它，通關「' + G.stage.name + '」！' : ''));
+        G.boss.mirror
+          ? G.stage.bossSub + ' — 它用的是你的技能：' + mirrorSkillNames(G.boss) +
+            '。打倒它，攻下第' + (G.stage.floor || 1) + '樓！'
+          : G.stage.bossSub + ' — 飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來' +
+            (G.bossFinal ? '。打倒它，通關「' + G.stage.name + '」！' : ''));
       triggerGlitch(true);
       sfx('boom'); addShake(10); G.flash = Math.max(G.flash,0.32);
       ringFx(G.boss.x, G.boss.y, 260, '#ff1744', 9);
@@ -13820,6 +14261,30 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         var applied = applyPlayerHeal(healAmt, false);
         if (applied > 0)
           dmgText(pl.x, pl.y - 34, '+' + Math.round(applied), false, '#7dff6a');
+      }
+    }
+    if (e.mirror && dmg > 0){
+      /* copied passives on the receiving end: 不動如山減傷、奈米壁壘護盾、荊棘反傷 */
+      var fortLv = e.mPass.fortress || 0;
+      if (fortLv) dmg *= 1 - fortLv * 0.022;
+      if (e.mShield > 0){
+        var mAbs = Math.min(e.mShield, dmg);
+        e.mShield -= mAbs; dmg -= mAbs; e.mShieldAt = 2.6;
+        if (dmg <= 0){
+          e.flash = Math.max(e.flash, 0.12);
+          if (G.t - (e.mShieldTextT || -9) > 1.4){
+            e.mShieldTextT = G.t;
+            dmgText(e.x, e.y - e.r - 30, '護盾', true, '#a8ecf7');
+            ringFx(e.x, e.y - 20, e.r + 22, '#00c8d8', 4);
+          }
+          return;
+        }
+      }
+      var thLv = e.mPass.thorns || 0;
+      if (thLv && distPE < 175 && G.t >= (e.mThornsAt || 0)){
+        e.mThornsAt = G.t + 0.9;
+        hurtPlayer(e.dmg * 0.14 * (0.7 + thLv * 0.18), e.x, e.y);
+        burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
@@ -15883,6 +16348,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (keys['arrowup']||keys['w']) my -= 1;
     if (keys['arrowdown']||keys['s']) my += 1;
     if (joy.active && (Math.abs(joy.dx)>0.08 || Math.abs(joy.dy)>0.08)){ mx = joy.dx; my = joy.dy; }
+    if ((p.mPuppetT || 0) > 0){ mx = -mx; my = -my; } /* 分身的傀儡協議: controls inverted */
     var ml = Math.sqrt(mx*mx+my*my);
     var inputMoving = ml > 0.05;
     if (p.dead || (p.rescueDownT || 0) > 0) inputMoving = false; /* downed: the squad has you */
@@ -16173,6 +16639,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
         } else { vx = ux * e.speed * 0.4; vy = uy * e.speed * 0.4; }
         if (Math.random() < 0.5) trailParticle(e.x + rand(-8,8), e.y - rand(20,48), '#ff2e9e');
         e.walkPhase += eDt * clamp(e.speed / 11, 8, 16);
+      } else if (e.type === 'boss' && e.mirror){
+        var mv = updateMirrorBoss(e, eDt, dx, dy, d, ux, uy);
+        vx = mv[0]; vy = mv[1];
       } else if (e.type === 'boss'){
         var frac = e.hp/Math.max(1,e.maxHp);
         var newPhase = frac > 0.66 ? 1 : (frac > 0.33 ? 2 : 3);
@@ -16646,7 +17115,16 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     if (fwLvR && G.firewallCharges == null) G.firewallCharges = firewallCharges(fwLvR);
     for (var ebi=G.ebullets.length-1;ebi>=0;ebi--){
       var eb = G.ebullets[ebi];
-      eb.life -= eDt; eb.x += eb.vx*eDt; eb.y += eb.vy*eDt;
+      eb.life -= eDt;
+      if (eb.homing){
+        var hWant = Math.atan2(p.y - 18 - eb.y, p.x - eb.x);
+        var hCur = Math.atan2(eb.vy, eb.vx);
+        var hDiff = ((hWant - hCur + Math.PI*3) % (Math.PI*2)) - Math.PI;
+        var hNa = hCur + clamp(hDiff, -eb.homing * eDt, eb.homing * eDt);
+        var hSpd = Math.sqrt(eb.vx*eb.vx + eb.vy*eb.vy);
+        eb.vx = Math.cos(hNa) * hSpd; eb.vy = Math.sin(hNa) * hSpd;
+      }
+      eb.x += eb.vx*eDt; eb.y += eb.vy*eDt;
       /* aura reflects spend a charge; berserk reflects are free. When
          charges run dry the shot leaks through — ranged stays a threat */
       if ((p.berserk>0 || (fwLvR && G.firewallCharges > 0)) && G.state==='playing'){
@@ -17737,7 +18215,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzYiLCAidmVyc2lvbiI6ICIwLjIuNzYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNzciLCAidmVyc2lvbiI6ICIwLjIuNzcifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -18088,14 +18566,14 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     var face = e.x < p.x ? 1 : -1;
     var name = ENEMY_SPRITE[e.type] || 'punk';
     var ePose, winding = e.state==='windup' || e.state==='scatterWind' ||
-      e.state==='slamWind' || e.state==='neuralSlowWind';
+      e.state==='slamWind' || e.state==='neuralSlowWind' || e.state==='mWind';
     if (e.flash > 0.06) ePose = 'hurt';
     else if (winding) ePose = (e.stateT || 0) < 0.22 ? 'atk1' : 'atk0';  /* raise, then hold */
-    else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash') ePose = 'atk2';
+    else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='mDash') ePose = 'atk2';
     else if (e.state==='recover') ePose = 'atk3';
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
-    var sheetKey = ENEMY_SHEET[e.type];
+    var sheetKey = e.mirror ? ('hero-' + e.mCls) : ENEMY_SHEET[e.type];
     var useSheet = !!(sheetKey && sheetReady(sheetKey));
     var eImg = useSheet ? null :
       hdImage('enemy', name, ePose, false, null, e.variant || 0);
@@ -18136,7 +18614,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     var eFx = { lean:eLeanFx, sx:eSx, sy:eSy };
     var scale = (ENEMY_SCALE[e.type] || 1.02) * (e.elite ? 1.32 : 1);
-    var eH = (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1);
+    var eH = e.mirror ? 92 : (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1);
     var bodyH = useSheet ? eH : (eImg.height / HD_SS) * scale;
     var feetY = e.y + (e.type === 'drone' ? -18 : 6) + bob;
     var lean = leanDir * eDx;
@@ -18151,7 +18629,12 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     /* hostile read lives at the feet now (the sheets carry their own red
        rim): thick red marker ring, thin faction ring inside it; elites
        and the boss get gold / pulsing double rings instead */
-    if (e.type === 'boss'){
+    if (e.mirror){
+      var bp2 = 1 + Math.sin(t * 5 + e.seed) * 0.07;
+      pxEllipse(c, e.x, e.y + 7, (e.r + 16) * bp2, (e.r + 16) * 0.34 * bp2, '#ffffff', 7, 0.95, 9);
+      pxEllipse(c, e.x, e.y + 7, (e.r + 6) * bp2, (e.r + 6) * 0.34 * bp2,
+        MIRROR_NEG_COL[e.mCls], 5, 0.95, 11);
+    } else if (e.type === 'boss'){
       var bp = 1 + Math.sin(t * 5 + e.seed) * 0.07;
       pxEllipse(c, e.x, e.y + 7, (e.r + 16) * bp, (e.r + 16) * 0.34 * bp, '#ff1744', 7, 0.95, 9);
       pxEllipse(c, e.x, e.y + 7, (e.r + 6) * bp, (e.r + 6) * 0.34 * bp, '#ff7a1a', 5, 0.9, 11);
@@ -18218,7 +18701,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     function drawBody(bx, by, alpha, tint, hMul, main){
       if (useSheet)
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
-          { face:1, alpha:alpha, tint:tint, lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
+          { face:1, alpha:alpha, tint:tint, negative:!!e.mirror && !tint,
+            lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
             frozen:p.neuralSlow > 0,
@@ -18241,8 +18725,9 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       /* elite / boss aura: breathing tinted silhouette behind the body */
       if (e.elite || e.type === 'boss' || e.type === 'sedative'){
         var auraA = 0.26 + Math.sin(t * 6 + e.seed) * 0.1;
-        var auraCol = e.type === 'boss' ? '#ff1744'
-          : (e.type === 'sedative' ? '#39ff6a' : '#fcee0a');
+        var auraCol = e.mirror ? '#b388ff'
+          : (e.type === 'boss' ? '#ff1744'
+          : (e.type === 'sedative' ? '#39ff6a' : '#fcee0a'));
         drawBody(bodyX, bodyFeetY, auraA, auraCol, 1.07);
         pxEllipse(c, bodyX, bodyFeetY - bodyH * 0.52, bodyH * 0.42, bodyH * 0.56,
           auraCol, 3, 0.28, 16);
@@ -18254,7 +18739,8 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
       }
       /* faction outline: tinted silhouette stamps around the body so
          each gang's rim colour is unmistakable (puppet = magenta) */
-      var outCol = (e.puppetT || 0) > 0 ? '#ff2e9e' : (FACTION_COL[e.type] || '#e02040');
+      var outCol = e.mirror ? '#e8e4ff'
+        : ((e.puppetT || 0) > 0 ? '#ff2e9e' : (FACTION_COL[e.type] || '#e02040'));
       var outW = (e.elite || e.type === 'boss' || e.type === 'sedative') ? 3 : 2;
       /* swarm: ordinary enemies drop outline stamps (3-5 image draws
          each was the late-game frame cost); faction feet-ring + red
@@ -18353,6 +18839,101 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
     }
     /* faction gear lives in the HD sprite; only live fx stay here */
     var gyE = bodyFeetY, gxE = bodyX;
+    if (e.mirror){
+      var negC = MIRROR_NEG_COL[e.mCls];
+      /* deployed turrets (鎮街炮塔) */
+      (e.mTurrets || []).forEach(function(tu){
+        pxShadow(c, tu.x, tu.y + 6, 44);
+        pxRect(c, tu.x - 15, tu.y - 12, 30, 14, '#e8e4ff');
+        pxRect(c, tu.x - 11, tu.y - 26, 22, 15, negC);
+        pxRect(c, tu.x - 4, tu.y - 22, 8, 7, '#ffffff');
+        var tAng = Math.atan2(p.y - 18 - (tu.y - 26), p.x - tu.x);
+        c.save(); c.translate(tu.x, tu.y - 26); c.rotate(tAng);
+        c.fillStyle = '#11131a'; c.fillRect(6, -3, 26, 6);
+        c.fillStyle = negC; c.fillRect(26, -3, 7, 6);
+        c.restore();
+        pxEllipse(c, tu.x, tu.y + 6, 24, 8, negC, 3, 0.8, 12);
+      });
+      /* blackwall rift (黑牆裂縫) */
+      if (e.mRift){
+        var rf2 = e.mRift, rp = 1 + Math.sin(t * 14) * 0.08;
+        pxEllipse(c, rf2.x, rf2.y + 4, 118 * rp, 40 * rp, '#ff1744', 6, 0.9, 10);
+        pxEllipse(c, rf2.x, rf2.y + 4, 76 * rp, 26 * rp, '#0a0a0c', 8, 0.85, 10);
+        pxRect(c, rf2.x - 5, rf2.y - 34 + Math.sin(t*9)*4, 10, 10, '#ff1744');
+      }
+      /* 千刃輪盤 orbit blades in negative blue/white */
+      var katSk = null;
+      (e.mSkills || []).forEach(function(ms){ if (ms.id === 'katana') katSk = ms; });
+      if (katSk){
+        var oR2 = 74 + katSk.lv * 13, oN = katSk.lv + 1;
+        pxEllipse(c, e.x, e.y + 4, oR2, oR2 * 0.42, negC, 2, 0.35, 14);
+        for (var ob = 0; ob < oN; ob++){
+          var oa = t * 3.4 + ob / oN * Math.PI * 2;
+          var ox2 = e.x + Math.cos(oa) * oR2, oy2 = e.y - 22 + Math.sin(oa) * oR2 * 0.42;
+          c.save(); c.translate(ox2, oy2); c.rotate(oa + Math.PI / 2);
+          c.fillStyle = negC; c.fillRect(-3, -21, 6, 42);
+          c.fillStyle = '#ffffff'; c.fillRect(-1, -21, 2, 42);
+          c.restore();
+        }
+      }
+      /* 陀螺裂空 saws */
+      if (e.mCycloneT > 0){
+        var cR2 = 96 + Math.sin(G.t * 3.4) * 58;
+        for (var cb = 0; cb < 5; cb++){
+          var ca2 = -t * 4.6 + cb / 5 * Math.PI * 2;
+          var cx3 = e.x + Math.cos(ca2) * cR2, cy3 = e.y - 18 + Math.sin(ca2) * cR2 * 0.42;
+          c.save(); c.translate(cx3, cy3); c.rotate(t * 18 + cb);
+          c.fillStyle = '#37f4ff'; c.fillRect(-13, -3, 26, 6); c.fillRect(-3, -13, 6, 26);
+          c.fillStyle = '#ffffff'; c.fillRect(-3, -3, 6, 6);
+          c.restore();
+        }
+      }
+      /* 蜂群哨戒 drones */
+      if (e.mSwarmT > 0){
+        for (var db = 0; db < 3; db++){
+          var da2 = t * 2.6 + db / 3 * Math.PI * 2;
+          var dx3 = e.x + Math.cos(da2) * 52, dy3 = e.y - 64 + Math.sin(da2) * 18;
+          pxRect(c, dx3 - 7, dy3 - 5, 14, 10, '#e8e4ff');
+          pxRect(c, dx3 - 3, dy3 - 3, 6, 6, negC);
+        }
+      }
+      /* weapon in hand, negative energy colour, aimed at you */
+      var grip = gripPoint(e.mCls, eFrame, bodyX, bodyFeetY, bodyH);
+      var wAng = e.faceAng != null ? e.faceAng : Math.atan2(p.y - e.y, p.x - e.x);
+      var wLen = weaponLen(e.mCls, null, bodyH);
+      c.save(); c.translate(grip.x, grip.y); c.rotate(wAng);
+      if (e.mCls === 'samurai'){
+        c.fillStyle = '#11131a'; c.fillRect(-8, -3, 12, 6);
+        c.fillStyle = negC; c.fillRect(4, -3, wLen, 6);
+        c.fillStyle = '#ffffff'; c.fillRect(4, -1, wLen, 2);
+      } else {
+        c.fillStyle = '#e8e4ff'; c.fillRect(-6, -5, wLen * 0.72, 10);
+        c.fillStyle = negC; c.fillRect(wLen * 0.72 - 6, -3, 12, 6);
+        c.fillStyle = '#11131a'; c.fillRect(2, 4, 8, 9);
+      }
+      c.restore();
+      /* shield bubble (奈米壁壘) */
+      if (e.mShield > 0 && e.mShieldMax > 0){
+        var shA = 0.16 + 0.3 * clamp(e.mShield / e.mShieldMax, 0, 1);
+        pxEllipse(c, bodyX, bodyFeetY - bodyH * 0.5, bodyH * 0.46, bodyH * 0.58,
+          '#00c8d8', 3, shA, 14);
+      }
+      /* cast telegraph: shrinking white ring + aim line */
+      if (e.state === 'mWind'){
+        var wk = clamp((e.stateT || 0) / 0.46, 0, 1);
+        pxEllipse(c, e.x, e.y + 7, 30 + wk * 46, (30 + wk * 46) * 0.34,
+          '#ffffff', 4, 0.9, 10);
+        pxEllipse(c, e.x, e.y + 7, e.r + 10, (e.r + 10) * 0.34, negC, 4, 0.9, 10);
+        c.save(); c.globalAlpha = 0.5; c.strokeStyle = negC; c.lineWidth = 2;
+        c.setLineDash([7, 7]);
+        c.beginPath(); c.moveTo(e.x, e.y - 34); c.lineTo(p.x, p.y - 20); c.stroke();
+        c.restore();
+      }
+      if (e.phase >= 3 && Math.sin(t * 24 + e.seed) > 0.25){
+        drawBody(gxE + 6, gyE, 0.3, '#ff1744');
+        drawBody(gxE - 6, gyE - 3, 0.26, '#ffffff');
+      }
+    }
     if (e.type==='hacker'){
       for (var hc=0;hc<3;hc++)
         pxRect(c,gxE-16+hc*14,gyE-32-((t*34+hc*13+e.seed)%16),4,6,hc%2?'#fcee0a':'#00c8d8');
