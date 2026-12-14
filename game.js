@@ -12345,7 +12345,8 @@ return ok;
   }
   /* Charge need by class: samurai 56 / merc 60 / netrunner 64 kills
      (core -4/lv, awakened speed skill -8, floor at 55% of base);
-     elite +5, boss fills. Kills DURING slow-time charge at 25% and
+     elite +5, boss fills. Kills DURING slow-time charge nothing
+     (v0.2.57, Black: was 25%, now 0) and
      a per-class neural cooldown after it ends (v0.2.56, Black:
      samurai 0.5s / merc 1.0s / netrunner 1.5s — even at peak build
      nobody re-chains seamlessly, samurai's gap is shortest) gains
@@ -12366,7 +12367,7 @@ return ok;
     var p = G.player, need = neuralSlowNeed();
     if (p.neuralSlowCd > 0) return; /* neural cooldown: no charge */
     var was = p.neuralSlowCharge >= need;
-    var eff = (p.neuralSlow > 0 ? 0.25 : 1) * (p.gearNeuralSlowGain || 1);
+    var eff = (p.neuralSlow > 0 ? 0 : 1) * (p.gearNeuralSlowGain || 1); /* v0.2.57: no charging during slow-time */
     p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * eff, 0, need);
     if (!was && p.neuralSlowCharge >= need && p.neuralSlow <= 0 && !p.neuralSlowReadyNotified){
       p.neuralSlowReadyNotified = true;
@@ -16950,7 +16951,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTYiLCAidmVyc2lvbiI6ICIwLjIuNTYifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuNTciLCAidmVyc2lvbiI6ICIwLjIuNTcifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
