@@ -9582,6 +9582,31 @@ return ok;
     };
     im.decoding = 'async'; loadAssetImg(im, AVATAR_CUTOUTS[k]);
   });
+  /* 三幫派大頭貼 (v0.2.52): the gang avatars paint the exact same
+     emblem files as the gang page (GUILDS.*.emblem, v0.2.50) —
+     avatar picks, profile bar, pick preview and settle all go
+     through paintPlayerAvatar, so the 大頭貼 can never drift from
+     the gang page again. (Was: hand-drawn sakura/eye/claw symbols
+     in paintGangEmblem, retired.) */
+  var GANG_AVATAR_GUILD = { gangSakura:'sakura', gangEye:'deepnet',
+    gangClaw:'steelbeast' };
+  var gangEmblemImgs = {};
+  Object.keys(GANG_AVATAR_GUILD).forEach(function(k){
+    var im = new Image();
+    im.onload = function(){
+      gangEmblemImgs[k] = im;
+      deferAfterPaint(function(){
+        document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
+          paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+        });
+        document.querySelectorAll('canvas[data-badge]').forEach(function(cv){
+          paintBadge(cv, cv.getAttribute('data-badge'));
+        });
+      });
+    };
+    im.decoding = 'async';
+    loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem);
+  });
   var portraitImgs = {};
   Object.keys(HOLO_PORTRAITS).forEach(function(k){
     var im = new Image();
@@ -9605,7 +9630,7 @@ return ok;
   };
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
-    gangSakura:'#ff7ac8', gangEye:'#00e5ee', gangClaw:'#ff7a1a',
+    gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
     ouroboros:'#9dff2e' };
   function paintAvatarBg(c, W, accent, bgId){
@@ -9933,56 +9958,14 @@ return ok;
       });
     }
   }
-  function paintGangEmblem(c, W, id){
-    var cx = W/2, cy = W/2;
-    c.save();
-    if (id === 'gangSakura'){
-      c.fillStyle = '#e8c8d4';
-      for (var i=0;i<5;i++){
-        var a = -Math.PI/2 + i*Math.PI*2/5;
-        c.save(); c.translate(cx+Math.cos(a)*W*0.20, cy+Math.sin(a)*W*0.20);
-        c.rotate(a+Math.PI/2);
-        c.beginPath(); c.ellipse(0,0,W*0.13,W*0.21,0,0,6.2832); c.fill();
-        c.restore();
-      }
-      c.fillStyle = '#ff003c';
-      c.beginPath(); c.arc(cx,cy,W*0.13,0,6.2832); c.fill();
-      c.fillStyle = '#fcee0a';
-      c.beginPath(); c.arc(cx,cy,W*0.055,0,6.2832); c.fill();
-      /* slash across the blossom */
-      c.strokeStyle = '#ffffff'; c.lineWidth = W*0.045; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(W*0.16,W*0.84); c.lineTo(W*0.84,W*0.16); c.stroke();
-    } else if (id === 'gangEye'){
-      c.fillStyle = '#f4f4ec';
-      c.beginPath();
-      c.moveTo(W*0.08,cy);
-      c.quadraticCurveTo(cx,W*0.10,W*0.92,cy);
-      c.quadraticCurveTo(cx,W*0.90,W*0.08,cy);
-      c.fill();
-      c.fillStyle = '#00c8d8';
-      c.beginPath(); c.arc(cx,cy,W*0.20,0,6.2832); c.fill();
-      c.fillStyle = '#060608';
-      c.beginPath(); c.arc(cx,cy,W*0.095,0,6.2832); c.fill();
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.arc(cx-W*0.05,cy-W*0.06,W*0.035,0,6.2832); c.fill();
-      c.strokeStyle = '#00e5ee'; c.lineWidth = W*0.04;
-      c.beginPath(); c.moveTo(cx,W*0.06); c.lineTo(cx,W*0.20);
-      c.moveTo(cx,W*0.80); c.lineTo(cx,W*0.94); c.stroke();
-    } else { /* gangClaw */
-      for (var k=0;k<3;k++){
-        var ox = W*(0.26+k*0.24);
-        var grad = c.createLinearGradient(0,W*0.1,0,W*0.9);
-        grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.6,'#fcee0a');
-        grad.addColorStop(1,'#ff003c');
-        c.fillStyle = grad;
-        c.beginPath();
-        c.moveTo(ox-W*0.055,W*0.10);
-        c.quadraticCurveTo(ox+W*0.075,W*0.42,ox-W*0.10,W*0.90);
-        c.quadraticCurveTo(ox-W*0.015,W*0.48,ox-W*0.055,W*0.10);
-        c.fill();
-      }
-    }
-    c.restore();
+  /* contain-fit an image into a box, centred, aspect kept — the
+     gang emblems are taller than wide, so a square stretch would
+     squash the mark */
+  function drawContain(c, img, x, y, w, h){
+    var iw = img.naturalWidth || w, ih = img.naturalHeight || h;
+    var sc = Math.min(w / iw, h / ih);
+    var dw = iw * sc, dh = ih * sc;
+    c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
   /* draw an art crop with a colour wash clipped to the character's
      own alpha (source-atop), so the wash never paints a square over
@@ -10052,9 +10035,15 @@ return ok;
       c.fillRect(ocx - iw*0.012, ocy - iw*0.30, iw*0.024, iw*0.30);
       c.fillRect(ocx - iw*0.05, ocy - iw*0.02, iw*0.10, iw*0.30);
       drew = true;
-    } else if (id === 'gangSakura' || id === 'gangEye' || id === 'gangClaw'){
-      c.save(); c.translate(m, m); c.scale(iw / W, iw / W);
-      paintGangEmblem(c, W, id); c.restore(); drew = true;
+    } else if (GANG_AVATAR_GUILD[id]){
+      var gimg = gangEmblemImgs[id];
+      if (gimg){
+        /* new gang emblem, same file as the gang page: transparent
+           cutout contain-fit in the inset, whole mark visible and
+           the chosen avatar background shows around it */
+        drawContain(c, gimg, m, m, iw, iw);
+        drew = true;
+      }
     } else if (id === 'dragon'){
       if (DRAGON_IMG.img){
         c.drawImage(DRAGON_IMG.img, m, m, iw, iw);
@@ -11438,34 +11427,20 @@ return ok;
     paintGearIcons($('equipOverlay'));
   }
   /* ---------- guild UI: badges, avatars, page rendering, actions ---------- */
-  var BADGE_MAPS = {
-    sakura:{ pal:{P:'#a83a5c',p:'#e8c8d4',W:'#f4f4ec',K:'#060608'}, rows:[
-      '....PP....','...PppP...','..PpWWpP..','.PpWKKWpP.','PPWK..KWPP',
-      '.PpWKKWpP.','..PpWWpP..','...PppP...','....PP....','..P....P..'] },
-    eye:{ pal:{G:'#00c8d8',g:'#0e2a30',W:'#f4f4ec',K:'#060608'}, rows:[
-      '..GGGGGG..','.G......G.','G..GGGG..G','G.GWWWWG.G','G.GWKKWG.G',
-      'G.GWKKWG.G','G.GWWWWG.G','G..GGGG..G','.G......G.','..GGGGGG..'] },
-    claw:{ pal:{Y:'#fcee0a',y:'#ff003c',W:'#f4f4ec',K:'#060608'}, rows:[
-      '.YY..YY...','.YY..YY.YY','.YW..YW.YW','.yY..yY.yY','..yY..yY..',
-      '..yY...yY.','...yY...yY','...yY....Y','....yY....','....yY....'] }
-  };
+  /* gang badge canvases paint the same emblem files as the gang
+     page and the gang 大頭貼 (v0.2.52); the old pixel badge maps
+     are retired so no surface can show the old marks */
+  var BADGE_GUILD = { sakura:'gangSakura', eye:'gangEye', claw:'gangClaw' };
   function paintBadge(cv, kind){
-    var map = BADGE_MAPS[kind]; if (!map || !cv) return;
-    var c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    if (!cv) return;
+    var c = cv.getContext('2d');
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.fillStyle = '#0a0c10'; c.fillRect(0, 0, cv.width, cv.height);
-    c.fillStyle = '#14171e';
-    var cell0 = Math.max(4, Math.floor(cv.width / 12));
-    for (var by = 0; by < cv.height; by += cell0) for (var bx = 0; bx < cv.width; bx += cell0)
-      if (((bx/cell0) + (by/cell0)) % 2 === 0) c.fillRect(bx, by, cell0, cell0);
-    var cell = Math.floor(Math.min(cv.width, cv.height) / 10);
-    var ox = Math.floor((cv.width - cell*10)/2), oy = Math.floor((cv.height - cell*10)/2);
-    map.rows.forEach(function(row, y){
-      for (var x = 0; x < row.length; x++){
-        var col = map.pal[row.charAt(x)];
-        if (col){ c.fillStyle = col; c.fillRect(ox + x*cell, oy + y*cell, cell, cell); }
-      }
-    });
-    c.strokeStyle = '#060608'; c.lineWidth = 4; c.strokeRect(2, 2, cv.width-4, cv.height-4);
+    var img = gangEmblemImgs[BADGE_GUILD[kind]];
+    if (img) drawContain(c, img, cv.width * 0.06, cv.height * 0.06,
+      cv.width * 0.88, cv.height * 0.88);
+    c.strokeStyle = '#060608'; c.lineWidth = 4;
+    c.strokeRect(2, 2, cv.width - 4, cv.height - 4);
   }
   /* guild member 大頭貼: every member gets their own portrait — hair
      style/colour, skin, gang backdrop and a signature trait (scar,
@@ -16917,7 +16892,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNTEiLCJ2ZXJzaW9uIjoiMC4yLjUxIn0K and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuNTIiLCJ2ZXJzaW9uIjoiMC4yLjUyIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
