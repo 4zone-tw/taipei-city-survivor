@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.36 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.37 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -261,7 +261,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.36 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.37 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -269,6 +269,12 @@
           <button class="utilBtn" id="fullscreenBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="fullscreenLabel">全螢幕</span></button>
           <button class="utilBtn" id="reloadBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg><span id="reloadLabel">重整更新</span></button>
           <button class="utilBtn" id="changelogBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span>更新公告</span></button>
+        </div>
+        <!-- official community entries: LINE only for now; add one
+             .socialBtn anchor per platform (Discord / Threads /
+             YouTube / TikTok) when its real link exists -->
+        <div class="socialRow compact" aria-label="官方社群">
+          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 領 100 P幣</span></a>
         </div>
         <div id="installHint" role="status" aria-live="polite" hidden></div>
         <div class="titleRule" aria-hidden="true"></div>
@@ -319,6 +325,18 @@
       <div class="saveNote">街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先用下方「存檔碼」備份。</div>
       <div class="guildHome" id="guildHome" aria-label="幫派總覽"></div>
       <div class="loadoutHome" id="homeLoadout" aria-label="目前裝備總覽"></div>
+
+      <div class="socialPanel" aria-label="官方社群">
+        <div class="scHead"><span class="scTitle">官方社群</span>
+          <span class="scSub">OFFICIAL COMMUNITY</span></div>
+        <p class="scNote">官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入，回來領 100 P幣，每份人格備份限領一次。</p>
+        <!-- one .socialBtn anchor per platform; add Discord / Threads /
+             YouTube / TikTok here (and the home compact row) only when
+             its real link exists -->
+        <div class="socialRow">
+          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtnSettings" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 4h16v11H9l-5 4z"/><path d="M8 9.5h.01M12 9.5h.01M16 9.5h.01" stroke-width="3"/></svg><span class="socialLabel">加入 LINE 群組 · 領 100 P幣</span></a>
+        </div>
+      </div>
 
       <div class="saveCodePanel" aria-label="人格備份與存檔碼">
         <div class="scSlots" id="saveSlotsBox">
@@ -747,6 +765,23 @@
     </div>
   </div>
 
+  <!-- community reward claim: shown on return from the LINE group -->
+  <div id="socialGiftOverlay" role="dialog" aria-modal="true" aria-labelledby="socialGiftTitle" hidden>
+    <div class="fgPanel" id="socialGiftPanel">
+      <div class="fgKicker">COMMUNITY</div>
+      <h2 id="socialGiftTitle">社群獎勵</h2>
+      <p class="fgNote">謝謝你加入官方 LINE 群組。100 P幣直接給，不用兌換碼，每份人格備份限領一次。</p>
+      <div class="fgRewards">
+        <div class="fgReward"><b>+100</b><span>P幣</span></div>
+      </div>
+      <div class="fgBtns">
+        <button id="socialGiftClaimBtn" type="button">領取 100 P幣</button>
+        <button id="socialGiftLaterBtn" type="button">稍後再領</button>
+      </div>
+      <div class="fgMsg" id="socialGiftMsg" role="status"></div>
+    </div>
+  </div>
+
   <!-- pick confirm: character / avatar / frame / background / stage -->
   <div id="pickConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="pickConfirmTitle">
     <div class="pcPanel">
@@ -819,8 +854,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.36';
+  var GAME_VERSION = '0.2.37';
   var CHANGELOG = [
+    { version:'CBT v0.2.37', date:'2026-12-14', items:[
+'新增官方社群入口：設定頁有「官方社群」列，首頁試玩回饋入口下方也留小入口；點「加入 LINE 群組」以新分頁開啟官方 LINE 群組，問題、想法與討論都可以丟進去。第一次點加入後回遊戲領 100 P幣，每份人格備份限領一次，未領時入口右上角有紅點提醒。'
+    ]},
     { version:'CBT v0.2.36', date:'2026-12-14', items:[
 '名稱原創化調整：終點 Boss 定名「艾登・史密斯」（Aiden Smith），義體手臂、裝備部位與曲名換成原創名稱；進度、裝備、核心等級與頭像自動對應保留，不需任何操作。',
 '新手教學修正：設定頁「重看新手教學」打完一場會進到第二階段（裝備背包與核心強化說明），不再停在第一張卡；教學卡與戰鬥提示寫明移動方式——電腦 WASD／方向鍵、手機按住拖曳，戰鬥 HUD 移動提示恢復顯示。',

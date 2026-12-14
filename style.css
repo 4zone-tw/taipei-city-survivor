@@ -280,6 +280,34 @@
   .utilBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.65)}
   #feedbackBtn{color:#bdf3ff;border-color:rgba(0,200,216,.7)}
   #feedbackBtn:hover{border-color:#00c8d8;background:rgba(4,34,42,.85)}
+  /* v0.2.37 official community entries: full row in Settings
+     (.socialPanel), small entry on home under the util row so it
+     never blocks deploy. Extensible by design — each platform is
+     one .socialBtn anchor in a .socialRow; add Discord / Threads /
+     YouTube / TikTok anchors only when a real link exists, give the
+     platform its own modifier class for brand colour, and the flex
+     row reflows without layout changes. */
+  .socialRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .socialBtn{flex:1 1 220px;max-width:360px;justify-content:center;
+    min-height:48px;font-size:14px;position:relative}
+  .socialRow.compact{margin-top:8px}
+  .socialRow.compact .socialBtn{flex:0 1 auto;max-width:none;
+    min-height:40px;font-size:12.5px;padding:7px 12px}
+  .lineGroupBtn{color:#04140a;background:#06c755;border-color:#7dffb0}
+  .lineGroupBtn:hover{color:#04140a;background:#2fe07a;border-color:#c2ffd9}
+  .socialBtn.giftReady{color:#0a0a0a;background:#fcee0a;
+    border-color:#fff3a6;animation:updatePulse 1s ease-in-out infinite alternate}
+  .socialBtn.giftDot::after{content:"";position:absolute;top:-6px;right:-6px;
+    width:14px;height:14px;border-radius:50%;background:#ff003c;
+    border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
+    animation:fgDotPulse 1.6s ease-in-out infinite}
+  .socialPanel{margin-top:12px;border:2px solid rgba(6,199,85,.55);
+    background:linear-gradient(180deg,rgba(4,20,10,.94),rgba(2,9,5,.96));
+    padding:13px;box-shadow:5px 5px 0 rgba(0,0,0,.62),0 0 18px rgba(6,199,85,.14)}
+  @media(max-width:560px){.socialBtn{max-width:none}
+    .socialRow.compact .socialBtn{flex:1 1 auto}}
+  @media (prefers-reduced-motion:reduce){
+    .socialBtn.giftReady,.socialBtn.giftDot::after{animation:none}}
   #feedbackBtn.giftReady,#feedbackBtnOver.giftReady{color:#0a0a0a;background:#fcee0a;
     border-color:#fff3a6;animation:updatePulse 1s ease-in-out infinite alternate}
   #feedbackBtnOver{display:inline-flex;align-items:center;justify-content:center;
@@ -298,10 +326,10 @@
   .fgMsg.ok{color:#d8ffb0}
   /* v0.2.35 feedback gift: claim panel shown when the player returns
      from the feedback form; reward is given directly, no code */
-  #feedbackGiftOverlay{position:fixed;inset:0;z-index:160;display:none;
+  #feedbackGiftOverlay,#socialGiftOverlay{position:fixed;inset:0;z-index:160;display:none;
     align-items:center;justify-content:center;padding:18px;
     background:rgba(3,5,8,.78);backdrop-filter:blur(3px)}
-  #feedbackGiftOverlay.open{display:flex}
+  #feedbackGiftOverlay.open,#socialGiftOverlay.open{display:flex}
   .fgPanel{position:relative;width:min(420px,100%);text-align:center;overflow:hidden;
     background:linear-gradient(180deg,#10151d,#070a0f);color:#eaf6ff;
     border:2px solid #fcee0a;border-radius:10px;padding:28px 22px 22px;
@@ -332,12 +360,12 @@
   @keyframes fgBurst{0%{opacity:1;transform:translate(0,0) rotate(0)}
     100%{opacity:0;transform:translate(var(--bx),var(--by)) rotate(220deg)}}
   .fgBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-  #feedbackGiftClaimBtn{min-height:52px;padding:12px 26px;font:inherit;font-size:16px;
+  #feedbackGiftClaimBtn,#socialGiftClaimBtn{min-height:52px;padding:12px 26px;font:inherit;font-size:16px;
     font-weight:900;letter-spacing:.14em;color:#0a0a0a;background:#fcee0a;
     border:2px solid #fff3a6;border-radius:7px;cursor:pointer;
     box-shadow:4px 4px 0 rgba(0,0,0,.75)}
-  #feedbackGiftClaimBtn:disabled{background:#9dff2e;border-color:#d8ffb0;cursor:default}
-  #feedbackGiftLaterBtn{min-height:52px;padding:12px 18px;font:inherit;font-size:14px;
+  #feedbackGiftClaimBtn:disabled,#socialGiftClaimBtn:disabled{background:#9dff2e;border-color:#d8ffb0;cursor:default}
+  #feedbackGiftLaterBtn,#socialGiftLaterBtn{min-height:52px;padding:12px 18px;font:inherit;font-size:14px;
     font-weight:900;letter-spacing:.1em;color:#c8d6e2;background:transparent;
     border:1.5px solid rgba(200,214,226,.5);border-radius:7px;cursor:pointer}
   .fgMsg{min-height:22px;margin-top:12px;font-size:13px;font-weight:700;color:#ffb3c8}
