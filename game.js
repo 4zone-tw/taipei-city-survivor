@@ -8583,7 +8583,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var w = makeGear('weapon','common','街頭武士刀');
     var a = makeGear('armor','common','防彈夾克');
     return { saveVer:2, lastSavedAt:0, tutorial:{ done:false, skipped:false, seen:{} },
-streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, inventory:[w,a],
+streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai', inventory:[w,a],
       equipped:{ weapon:w.id, arms:null, nervous:null, armor:a.id, os:null },
       guild:defaultGuildState(),
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
@@ -8754,12 +8754,14 @@ meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
 meta.saveSlot = activeSlot;
 meta.lastSavedAt = Date.now();
 var str;
-try { str = JSON.stringify(meta); } catch(e) { return; }
+try { str = JSON.stringify(meta); } catch(e) { return false; }
 writeBackup(false);
+var ok = true;
 try {
 window.localStorage.setItem(slotKey(activeSlot), str);
 lastGoodSaveStr = str;
 } catch(e) {
+ok = false;
 var now = Date.now();
 if (now - lastSaveFailToast > 30000){
 lastSaveFailToast = now;
@@ -8768,6 +8770,7 @@ showToast('⚠ 存檔寫入失敗 — 瀏覽器儲存空間可能已滿或被封
 }
 }
 if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
+return ok;
 }
   /* v0.2.1: gear picked up mid-fight used to JSON-stringify the
      whole save (big inventory included) + a synchronous
@@ -9969,9 +9972,9 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
       '</div></div>' +
       '<div class="pfBtnRow">' +
       '<button class="homeSaveBtn" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
-      'aria-label="開啟存檔槽，目前' + escHtml(slotRef(activeSlot)) +
+      'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
       '，街頭等級 ' + meta.streetLevel + '">' +
-      '<span class="hsCap">存檔槽</span>' +
+      '<span class="hsCap">人格備份</span>' +
       '<span class="hsName">' + escHtml(pf.name) + '</span>' +
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
       ' · 街頭 Lv.' + meta.streetLevel + '</span>' +
@@ -10757,6 +10760,7 @@ if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
     $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
     if ($('shardText')) $('shardText').textContent = '核心碎片 ' + meta.core.shards;
     renderProfile();
+    if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
     renderStageGrid();
     renderGuildHome();
     renderLoadout();
@@ -16009,7 +16013,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzQiLCAidmVyc2lvbiI6ICIwLjIuMzQifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTQiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMzUiLCAidmVyc2lvbiI6ICIwLjIuMzUifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20316,14 +20320,14 @@ skipped:false, seen:{} };
       (m.cheat ? '∞（金手指）' : m.parts) + '</b> · 出戰 <b>' +
       m.runs + '</b> 局 · 最佳存活 <b>' + fmtTime(m.bestTime) + '</b><br>' +
       '背包裝備 <b>' + m.inventory.length + '</b> 件 · 已穿戴 <b>' + equippedN + ' / 5</b> · ' +
-      '職業 <b>' + CLASSES[m.selectedClass].name + '</b><br>幫派：<b>' + guildLine + '</b><br>' +
+      '職業 <b>' + (CLASSES[m.selectedClass] ? CLASSES[m.selectedClass].name : '街頭武士') + '</b><br>幫派：<b>' + guildLine + '</b><br>' +
       '玩家 <b>' + escHtml((m.profile && m.profile.name) || '無名傭兵') + '</b>' +
       ((m.profile && m.profile.title && titleById(m.profile.title))
         ? '「' + titleById(m.profile.title).name + '」' : '') + '<br>' +
-      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : m.stage.unlocked + ' / 3') + '</b> · 深層塔 <b>' +
+      '關卡解鎖 <b>' + (m.cheat ? '全解鎖（金手指）' : ((m.stage && m.stage.unlocked) || 1) + ' / 3') + '</b> · 深層塔 <b>' +
       (towerState(m).best ? '最高第' + towerState(m).best + '樓' : '未攻下（Lv.10 開放）') +
-      '</b> · 核心碎片 <b>' + m.core.shards + '</b> · 核心節點總等級 <b>' +
-      CORE_NODES.reduce(function(sum,n){ return sum + (m.core.nodes[n.id]||0); }, 0) + '</b>';
+      '</b> · 核心碎片 <b>' + ((m.core && m.core.shards) || 0) + '</b> · 核心節點總等級 <b>' +
+      CORE_NODES.reduce(function(sum,n){ return sum + ((m.core && m.core.nodes && m.core.nodes[n.id])||0); }, 0) + '</b>';
   }
   function applyImportedMeta(m){
     meta = m;
@@ -20821,7 +20825,17 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   Object.assign(I18N, {"妮彩拉霸":"Nicai Slots","本次淨輸贏":"Session Net","本次盈虧":"Session P&L","押注":"Bet","轉動中":"Spinning","三同":"Three of a Kind","兩同":"Pair","單7":"Single 7","大獎":"Jackpot","二獎":"Second Prize","其他三同":"Other Three of a Kind","77兩同":"Pair of 7s","BAR兩同":"Pair of BARs","BAR三同":"Three BARs","一般兩同":"Ordinary Pair","一般符號":"ordinary symbols","兩同是任意兩個位置":"pairs count in any two positions","一百二十倍":"120x","二十倍":"20x","十倍":"10x","三倍":"Triple","兩倍":"Double","小獎也是獎":"A small win is still a win","妮彩敲了敲機台":"Nicai taps the cabinet","倍率含押注":"Multipliers include your stake","退回押注":"stake returned","純賭P幣":"Pure P-Coin wager","拉霸轉輪":"Slot reels","拉霸賠率表":"Slot paytable","押注金額":"Bet amount","菱形":"Diamond","星星":"Star","骷髏":"Skull","愛心":"Heart","黑桃":"Spade","圓圈":"Circle","三角":"Triangle","停輪方式":"Stop Mode","手動停":"Manual Stop","自動停":"Auto Stop","自己按三次":"Press Three Times","自己轉到停":"Stops Itself","獨角獸":"Unicorn","銜尾蛇":"Ouroboros","武士刀":"Katana","晶片":"Chip","骰子":"Dice","逐格停輪":"Stop each reel","三格都不會自己停，按三次、每格時機你決定。":"No reel stops on its own — three presses, every timing is yours.","三格由左到右自己轉到停，想提早停一樣可以按。":"Reels lock left to right on their own — press early to stop one by hand."});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
-  Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
+  Object.assign(I18N, {
+"✎ 試玩回饋 · 領補給":"✎ Feedback · Get Supply",
+"✎ 試玩回饋 · 補給待領":"✎ Feedback · Supply Ready",
+"回饋補給":"Feedback Supply","已入帳":"Credited",
+"謝謝你回來。補給直接給，不用兌換碼——領了就入帳，補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Thanks for coming back. The supply is given directly, no code — claim it and it is yours; the crate always holds one purple Epic piece (random slot), once per persona backup.",
+"領取補給":"Claim Supply","稍後再領":"Later","✓ 已領取":"✓ Claimed",
+"表單開好了 — 填完回來，回饋補給（P幣 +400 · 核心碎片 +20 · 紫裝補給箱）直接領":"Form opened — come back after filling it in to claim your supply (P-Coin +400 · Core Shards +20 · Epic crate)",
+"紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
+"補給留著 — 點「試玩回饋 · 補給待領」隨時領":"Supply kept — tap Feedback · Supply Ready anytime to claim",
+"保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
+Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
 "第一次來臺北城？":"First time in Taipei City?",
 "雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。":"Rainy Taipei City, gangs coming in waves. Survive, and clear the whole street.",
@@ -20874,10 +20888,10 @@ Object.assign(I18N, {
 "開啟，敵人與敵彈變慢，你維持高速。":" to slow enemies and bullets while you stay fast."
 });
 Object.assign(I18N, {
-"存檔槽":"Save Slots","槽一":" Slot 1","槽二":" Slot 2","槽三":" Slot 3",
+"人格備份":"Persona Backup","槽一":" Slot 1","槽二":" Slot 2","槽三":" Slot 3",
 "目前使用：":"Active: ","目前使用中":"Active","目前槽：":"Active slot: ",
-"三個存檔槽的進度完全獨立，互不影響。切換前會自動保存目前槽；空槽切過去就是新玩家重新開始（新手教學會出現）。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前槽。":"Three save slots, fully independent progress. Switching auto-saves the current slot first; an empty slot starts as a new player (tutorial included). Language, volume and other settings are shared across slots. Export, import and backup restore below all act on the active slot.",
-"存檔槽與存檔碼":"Save Slots & Save Code",
+"三份人格備份的進度完全獨立，互不影響。切換前會自動保存目前槽；空槽切過去就是新玩家重新開始（新手教學會出現）。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前槽。":"Three persona backups, fully independent progress. Switching auto-saves the current slot first; an empty slot starts as a new player (tutorial included). Language, volume and other settings are shared across slots. Export, import and backup restore below all act on the active slot.",
+"人格備份與存檔碼":"Persona Backup & Save Code",
 "街頭等級 / P幣 / 關卡 / 核心強化 / 裝備 / 背包 / 幫派，一串文字帶著走":"Street level / P-Coin / stages / core / gear / backpack / gang, in one string",
 "空槽":"Empty","出戰局數":"Runs","裝備數":"Gear","最後保存：":"Last saved: ",
 "空槽 — 尚未建立進度，切過去從新玩家教學開始。":"Empty — no progress yet. Switch here to start as a new player with the tutorial.",
@@ -20889,8 +20903,8 @@ Object.assign(I18N, {
 "刪除此槽重新開始…":"Delete This Slot & Restart…",
 "在此槽重新開始":"Restart in This Slot",
 "切換到":"Switch to ","刪除此槽…":"Delete This Slot…",
-"刪除存檔槽":"Delete a Save Slot",
-"在上方存檔槽卡片按「刪除此槽」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。":"Tap Delete on a slot card above and a two-step confirmation appears here. Before deletion, that slot's progress is stored as a pre-delete backup on this device (auto-saves never overwrite it) and can be restored from the slot card. Other slots and language/volume settings are unaffected.",
+"刪除人格備份":"Delete a Persona Backup",
+"在上方人格備份卡片按「刪除此槽」後，這裡會出現兩段確認。刪除前該槽進度會自動存成「刪除前備份」保留在這台裝置，不會被自動存檔覆蓋，後悔可在該槽卡片還原；其他槽與語言、音量設定不受影響。":"Tap Delete on a slot card above and a two-step confirmation appears here. Before deletion, that slot's progress is stored as a pre-delete backup on this device (auto-saves never overwrite it) and can be restored from the slot card. Other slots and language/volume settings are unaffected.",
 "⚠ 第一步：確認要刪除的進度":"⚠ Step 1: Confirm the progress to delete",
 "先產生存檔碼備份":"Export Save Code First",
 "取消，不刪了":"Cancel, Keep It",
@@ -20917,7 +20931,7 @@ Object.assign(I18N, {
 "，並在同槽以新玩家重新開始。":", restarting as a new player in the same slot.",
 "，此槽變成空槽。":", leaving this slot empty.",
 "刪除前進度會先存成":"Progress is first stored as ",
-"的「刪除前備份」，之後可在存檔槽卡片還原；但主存檔一旦刪除就無法直接復原。":"'s pre-delete backup, restorable from the slot card; but once the main save is deleted it cannot be directly undone.",
+"的「刪除前備份」，之後可在人格備份卡片還原；但主存檔一旦刪除就無法直接復原。":"'s pre-delete backup, restorable from the slot card; but once the main save is deleted it cannot be directly undone.",
 "是空槽，沒有進度可刪。":" is empty — nothing to delete.",
 "備份寫入失敗，已取消刪除，":"Backup write failed — deletion cancelled, ",
 "進度沒有被動到。請先產生存檔碼保存，再試一次。":" progress untouched. Export a save code first, then try again.",
@@ -20975,10 +20989,10 @@ Object.assign(I18N, {
 });
 Object.assign(I18N, {
 "未登錄":"UNREGISTERED","存檔損壞":"Save corrupted",
-"三個存檔槽的進度完全獨立，互不影響，每槽以玩家名字標示（檔案頁可改名）。切換前會自動保存目前存檔；未登錄的槽切過去就開始教學。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前存檔。":"Three save slots, fully independent progress, each labelled by its player name (rename on the Profile page). Switching auto-saves the current save first; switching to an UNREGISTERED slot starts the tutorial. Language, volume and other settings are shared across slots. Export, import and backup restore below all act on the active save.",
+"三份人格備份的進度完全獨立，互不影響，每槽以玩家名字標示（檔案頁可改名）。切換前會自動保存目前存檔；未登錄的槽切過去就開始教學。語言、音量與其他設定三槽共用，切換不會變。下方匯出、匯入與備份還原都作用於目前存檔。":"Three persona backups, fully independent progress, each labelled by its player name (rename on the Profile page). Switching auto-saves the current save first; switching to an UNREGISTERED slot starts the tutorial. Language, volume and other settings are shared across slots. Export, import and backup restore below all act on the active save.",
 "目前存檔：":"Active save: ","目前存檔 ":"Active save ","目前存檔":"Active Save",
-"開啟存檔槽，目前":"Open Save Slots, active ","街頭等級":"Street Level",
-"街頭 Lv.":"Street Lv. ","關閉存檔槽":"Close Save Slots",
+"開啟人格備份，目前":"Open Persona Backup, active ","街頭等級":"Street Level",
+"街頭 Lv.":"Street Lv. ","關閉人格備份":"Close Persona Backup",
 "尚未建立進度，切過去開始教學。":"No progress yet. Switch here to start the tutorial.",
 "在此開始":"Start Here","刪除「":"Delete \u201c","重新開始…":" & Restart\u2026",
 "還原刪除前備份「":"Restore pre-delete backup \u201c","確定還原「":"Restore \u201c",
@@ -20995,14 +21009,14 @@ Object.assign(I18N, {
 "此槽變成未登錄":"this slot becomes UNREGISTERED","此槽現在是未登錄":"this slot is now UNREGISTERED",
 "沒有進度可刪":"nothing to delete",
 "並開始教學 — 首頁教學卡會帶你走第一場。":" and started the tutorial \u2014 the home card walks you through the first run. ",
-"進度保留著，存檔槽可切回。":" progress is kept; switch back in Save Slots.",
+"進度保留著，人格備份可切回。":" progress is kept; switch back in Persona Backup.",
 "開始 — ":"started \u2014 ","重新開始 — ":" restarted \u2014 ",
-"後悔的話在存檔槽還原刪除前備份。":"restore the pre-delete backup in Save Slots if you change your mind.",
-"刪除前備份保留在存檔槽卡片，後悔可還原":"the pre-delete backup stays on the slot card if you change your mind",
+"後悔的話在人格備份還原刪除前備份。":"restore the pre-delete backup in Persona Backup if you change your mind.",
+"刪除前備份保留在人格備份卡片，後悔可還原":"the pre-delete backup stays on the slot card if you change your mind",
 "並重新開始 — 首頁教學卡會帶你走第一場。":" and restarted \u2014 the home tutorial card walks you through the first run. ",
 "各存檔進度完整保留":"every save's progress is intact",
 "且沒有可用備份，已取消切換，目前存檔":" with no usable backup \u2014 switch cancelled, active save",
-"在存檔槽產生存檔碼再備份一次更保險":"export a save code in Save Slots to be safe",
+"在人格備份產生存檔碼再備份一次更保險":"export a save code in Persona Backup to be safe",
 "，並在同槽重新開始，新手教學重新出現。":", restarting in the same slot with the tutorial again. ",
 "，此槽變成未登錄；其他存檔完全不受影響。":", leaving this slot UNREGISTERED; other saves are completely unaffected. ",
 "已有一份刪除前備份（玩家「":" already has a pre-delete backup (Player \u201c",
@@ -21014,7 +21028,7 @@ Object.assign(I18N, {
 "就能繼續；目前存檔":" to continue; active save ",
 "覆蓋目前存檔":"overwrite active save",
 "的進度；目前進度會先存成新的備份，還原後仍可換回來。其他存檔不受影響。":"'s progress; current progress becomes the new backup and can be swapped back. Other saves unaffected.",
-"在上方存檔槽卡片按「刪除」後，這裡會出現兩段確認。":"Tap Delete on a slot card above and a two-step confirmation appears here."
+"在上方人格備份卡片按「刪除」後，這裡會出現兩段確認。":"Tap Delete on a slot card above and a two-step confirmation appears here."
 });
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
@@ -21637,9 +21651,9 @@ ensureAudio();
 var prefs = keepPrefs();
 /* auto-save current slot first, verify before touching anything */
 snapshotMeta();
-saveMeta();
+var preSaved = saveMeta();
 var curRaw = readSlotRaw(activeSlot);
-if (!curRaw || curRaw !== lastGoodSaveStr){
+if (!preSaved || !curRaw || curRaw !== lastGoodSaveStr){
 saveMsg('目前存檔 ' + slotRef(activeSlot) +
 ' 保存失敗，已取消切換，進度完整保留。請先產生存檔碼保存。', 'err');
 sfx('hurt');
@@ -21681,7 +21695,8 @@ hideSaveConfirm(); closeDeleteFlow();
 applyImportedMeta(m);
 ensureProfile();
 var check = readSlotMeta(n);
-if (!check || check.saveSlot !== n){
+if (!check || check.saveSlot !== n || !lastGoodSaveStr ||
+readSlotRaw(n) !== lastGoodSaveStr){
 activeSlot = fromSlot;
 BACKUP_KEY = slotBackupKey(fromSlot);
 lastGoodSaveStr = null; lastBackupAt = 0;
@@ -21701,7 +21716,7 @@ saveMsg('✓ 已切換到' + targetRef +
 fromRef + '進度已自動保存，隨時可切回。', 'ok');
 showMenuPage('home');
 showToast(targetRef + '開始教學 — ' + fromRef +
-'進度保留著，存檔槽可切回。');
+'進度保留著，人格備份可切回。');
 } else {
 saveMsg('✓ 已切換到' + targetRef + '：街頭 Lv.' + meta.streetLevel +
 ' · P幣 ' + (meta.cheat ? '∞' : meta.parts) + ' · 裝備數 ' +
@@ -21776,7 +21791,7 @@ m.inventory.length + '' : '：損壞的存檔內容') +
 '將被刪除' + (n === activeSlot ? '，並在同槽重新開始。'
 : '，此槽變成未登錄。') +
 '刪除前進度會先存成' + ref +
-'的「刪除前備份」，之後可在存檔槽卡片還原；但主存檔一旦刪除就無法直接復原。';
+'的「刪除前備份」，之後可在人格備份卡片還原；但主存檔一旦刪除就無法直接復原。';
 $('saveDeleteConfirm').hidden = true;
 $('saveDeleteFinal').hidden = false;
 $('saveDeleteFinal').scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -21830,7 +21845,7 @@ saveMsg('刪除' + ref + '失敗，進度還在。請再試一次。', 'err');
 sfx('hurt');
 return;
 }
-saveMsg('✓ 已刪除' + ref + '，此槽現在是未登錄。刪除前備份保留在存檔槽卡片，後悔可還原；目前存檔 ' +
+saveMsg('✓ 已刪除' + ref + '，此槽現在是未登錄。刪除前備份保留在人格備份卡片，後悔可還原；目前存檔 ' +
 slotRef(activeSlot) + ' 與其他存檔不受影響。', 'ok');
 sfx('evo');
 return;
@@ -21847,9 +21862,9 @@ ensureGearV2(); ensureGuild(); ensureStageCore(); ensureProfile();
 bestTime = 0; selectedClass = 'samurai';
 bulkArm = null; invSelectedId = null; invDetailMsg = '';
 hideSaveConfirm();
-saveMeta();
+var delSaved = saveMeta();
 var check = readSlotMeta(n);
-if (!check || (Math.floor(check.runs) || 0) !== 0 ||
+if (!delSaved || !check || (Math.floor(check.runs) || 0) !== 0 ||
 (Math.floor(check.streetLevel) || 1) !== 1){
 var back = snap ? sanitizeImportedMeta(snap) : null;
 if (back) applyImportedMeta(back);
@@ -21861,9 +21876,9 @@ return;
 closeDeleteFlow();
 refreshAfterSlotChange();
 saveMsg('✓ 已刪除' + ref +
-'並重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在存檔槽卡片，後悔可還原；其他存檔與語言、音量設定不變。', 'ok');
+'並重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在人格備份卡片，後悔可還原；其他存檔與語言、音量設定不變。', 'ok');
 showMenuPage('home');
-showToast(slotRef(n) + '重新開始 — 後悔的話在存檔槽還原刪除前備份。');
+showToast(slotRef(n) + '重新開始 — 後悔的話在人格備份還原刪除前備份。');
 sfx('evo');
 });
 /* restore a slot's pre-delete backup: two-step confirm; whatever the
@@ -21999,7 +22014,7 @@ refreshTutorialUI();
 syncSaveMetaLine();
 if (saveRecovered === 'corrupt' || saveRecovered === 'missing'){
 showHintToast('目前存檔 ' + slotRef(activeSlot) + ' 主存檔' + (saveRecovered === 'corrupt' ? '損壞' : '遺失') +
-'，已用上一份備份還原進度 — 在存檔槽產生存檔碼再備份一次更保險。', 6000);
+'，已用上一份備份還原進度 — 在人格備份產生存檔碼再備份一次更保險。', 6000);
 saveMsg('目前存檔 ' + slotRef(activeSlot) + ' 主存檔異常，已用上一份備份還原。建議現在產生存檔碼保存。', 'err');
 } else if (saveRecovered === 'lost'){
 showHintToast('目前存檔 ' + slotRef(activeSlot) + ' 主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他存檔不受影響。', 6000);
@@ -22009,8 +22024,166 @@ showHintToast('這份存檔來自較新的遊戲版本 — 進度已完整保留
 }
 }
 
+/* ===== v0.2.35 feedback gift, given directly =====
+Clicking a feedback entry (home / settlement) opens the form and
+marks this slot pending; returning to the game pops the claim
+panel. No code, no proof-of-fill check — the gift is the thanks.
+Once per save slot: the claimed flag lives in the slot's own meta,
+so switching slots gives that slot its own one claim. */
+var FEEDBACK_GIFT = { parts:400, shards:20 };
+var feedbackGiftArmed = false, feedbackGiftCloseTimer = null;
+function feedbackGiftState(){
+if (meta.feedbackGiftClaimed) return 'claimed';
+return meta.feedbackGiftPending ? 'pending' : 'ready';
+}
+function syncFeedbackGiftUI(){
+var st = feedbackGiftState();
+var label = st === 'claimed' ? '✎ 試玩回饋'
+: st === 'pending' ? '✎ 試玩回饋 · 補給待領'
+: '✎ 試玩回饋 · 領補給';
+['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
+var el = $(id); if (!el) return;
+if (el.textContent !== label) el.textContent = label;
+el.classList.toggle('giftReady', st === 'pending');
+el.classList.toggle('giftDot', st !== 'claimed');
+if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
+else {
+var tip = '填回饋領補給：400 P幣＋20 核心碎片＋紫裝補給箱（未領）';
+el.title = tip; el.setAttribute('aria-label', tip);
+}
+});
+}
+function showFeedbackGift(){
+if (feedbackGiftState() !== 'pending') return;
+var ov = $('feedbackGiftOverlay'), panel = $('feedbackGiftPanel');
+if (!ov || !panel) return;
+panel.classList.remove('claimed');
+var btn = $('feedbackGiftClaimBtn');
+btn.disabled = false; btn.textContent = '領取補給';
+$('feedbackGiftLaterBtn').style.display = '';
+$('feedbackGiftMsg').className = 'fgMsg';
+$('feedbackGiftMsg').textContent = '';
+ov.hidden = false;
+ov.classList.add('open');
+btn.focus();
+}
+function hideFeedbackGift(){
+var ov = $('feedbackGiftOverlay');
+if (!ov) return;
+ov.classList.remove('open');
+ov.hidden = true;
+clearTimeout(feedbackGiftCloseTimer);
+}
+function maybeShowFeedbackGift(){
+if (feedbackGiftArmed && feedbackGiftState() === 'pending' &&
+!document.hidden){
+feedbackGiftArmed = false;
+showFeedbackGift();
+}
+}
+function initFeedbackGift(){
+['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
+var el = $(id); if (!el) return;
+el.addEventListener('click', function(ev){
+ensureAudio();
+var st = feedbackGiftState();
+if (st === 'pending'){
+/* already went to the form: this click claims, not reopens */
+ev.preventDefault();
+feedbackGiftArmed = false;
+showFeedbackGift();
+return;
+}
+if (st === 'ready'){
+meta.feedbackGiftPending = true;
+saveMeta();
+syncFeedbackGiftUI();
+showToast('表單開好了 — 填完回來，回饋補給（P幣 +400 · 核心碎片 +20 · 紫裝補給箱）直接領');
+}
+feedbackGiftArmed = true;
+});
+});
+$('feedbackGiftLaterBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); hideFeedbackGift();
+showToast('補給留著 — 點「試玩回饋 · 補給待領」隨時領');
+});
+$('feedbackGiftClaimBtn').addEventListener('click', function(){
+if (feedbackGiftState() !== 'pending') return;
+ensureAudio(); ensureStageCore();
+/* supply crate: guaranteed purple (epic), random slot, stats and
+   affixes rolled by the same makeGear logic as every other drop */
+var crateGear = makeGear(
+SLOTS[Math.floor(rand(0, SLOTS.length))].id, 'epic');
+crateGear.isNew = true;
+ensureProfile(); ensureGearV2(); registerCodex(crateGear);
+meta.inventory.push(crateGear);
+meta.parts += FEEDBACK_GIFT.parts;
+meta.core.shards += FEEDBACK_GIFT.shards;
+meta.feedbackGiftClaimed = true;
+delete meta.feedbackGiftPending;
+if (!saveMeta()){
+meta.inventory = meta.inventory.filter(function(x){
+return x.id !== crateGear.id; });
+meta.parts -= FEEDBACK_GIFT.parts;
+meta.core.shards -= FEEDBACK_GIFT.shards;
+delete meta.feedbackGiftClaimed;
+meta.feedbackGiftPending = true;
+$('feedbackGiftMsg').textContent =
+'保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。';
+sfx('hurt');
+return;
+}
+var panel = $('feedbackGiftPanel');
+panel.querySelectorAll('.fgBurst').forEach(function(x){ x.remove(); });
+var colors = ['#fcee0a', '#00c8d8', '#9dff2e', '#ff003c', '#ffffff'];
+for (var i = 0; i < 16; i++){
+var dot = document.createElement('i');
+dot.className = 'fgBurst';
+var ang = (i / 16) * Math.PI * 2, dist = 90 + (i % 4) * 26;
+dot.style.setProperty('--bx', Math.cos(ang) * dist + 'px');
+dot.style.setProperty('--by', Math.sin(ang) * dist + 'px');
+dot.style.background = colors[i % colors.length];
+dot.style.animationDelay = (i % 5) * 0.03 + 's';
+panel.appendChild(dot);
+}
+panel.classList.add('claimed');
+$('feedbackGiftTitle').textContent = '已入帳';
+var btn = $('feedbackGiftClaimBtn');
+btn.disabled = true; btn.textContent = '✓ 已領取';
+$('feedbackGiftLaterBtn').style.display = 'none';
+var fgMsg = $('feedbackGiftMsg');
+fgMsg.className = 'fgMsg ok';
+fgMsg.textContent = '補給箱開啟：「' + crateGear.name + '」（' +
+RARITIES[crateGear.rarity].name + ' · ' + equipSlotName(crateGear.slot) +
+'）已進背包，到裝備頁穿上。';
+sfx('evo');
+if (navigator.vibrate) navigator.vibrate(35);
+syncFeedbackGiftUI();
+updateStreetUI();
+feedbackGiftCloseTimer = setTimeout(function(){
+hideFeedbackGift();
+$('feedbackGiftTitle').textContent = '回饋補給';
+showToast('✓ 回饋補給入帳：P幣 +400 · 核心碎片 +20 · 紫裝「' +
+crateGear.name + '」已進背包（目前 P幣 ' + partsLabel() +
+' · 核心碎片 ' + meta.core.shards + '）');
+}, 1900);
+});
+document.addEventListener('visibilitychange', function(){
+if (!document.hidden) maybeShowFeedbackGift();
+});
+window.addEventListener('focus', maybeShowFeedbackGift);
+window.addEventListener('pageshow', maybeShowFeedbackGift);
+syncFeedbackGiftUI();
+/* went to the form, game got reloaded meanwhile: still waiting */
+if (feedbackGiftState() === 'pending'){
+feedbackGiftArmed = true;
+setTimeout(maybeShowFeedbackGift, 900);
+}
+}
+
 buildMenu();
 initTutorialUI();
+initFeedbackGift();
   /* Esc goes back one level, same as the yellow top-left button.
      Gear detail sheet, patch notes and the volume panel close first. */
   document.addEventListener('keydown', function(ev){
