@@ -489,6 +489,31 @@
   .coverEn{display:none;font-family:"Share Tech Mono",monospace;letter-spacing:.3em;text-indent:.3em}
   html[lang="en"] .coverZh{display:none}
   html[lang="en"] .coverEn{display:inline}
+  .coverTitle{display:none}
+  /* v0.2.44 desktop / landscape cover: the portrait poster shrank to a
+     narrow centre strip on wide screens. Wide viewports instead get the
+     art full-bleed (cover crop centred on the swordsman, baked-in poster
+     title cropped out) with the title set in type, centred up top, and
+     the prompt centred at the bottom. Portrait phones keep the poster
+     exactly as before. */
+  @media(min-width:760px) and (min-aspect-ratio:6/5){
+    .coverBlur{filter:brightness(.86) saturate(1.05);transform:none;
+      object-position:50% 40%}
+    #coverGate::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+      background:linear-gradient(180deg,rgba(3,4,8,.82) 0%,rgba(3,4,8,.38) 24%,
+        transparent 42%,transparent 68%,rgba(3,4,8,.55) 86%,rgba(3,4,8,.92) 100%)}
+    .coverArt{display:none}
+    .coverTitle{display:block;position:absolute;z-index:2;top:clamp(26px,6vh,64px);
+      left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
+    .coverTitle h1{margin:0;font-size:clamp(48px,7.2vw,96px);font-weight:900;
+      line-height:1.08;letter-spacing:.1em;text-indent:.1em;color:#fff;
+      text-shadow:0 0 34px rgba(0,200,216,.45),4px 4px 0 rgba(255,0,60,.55),0 3px 14px #000}
+    .coverTitle p{margin:12px 0 0;font-family:"Share Tech Mono",monospace;
+      font-size:clamp(14px,1.7vw,22px);letter-spacing:.52em;text-indent:.52em;
+      color:#2bffa8;text-shadow:0 0 16px rgba(43,255,168,.6),0 2px 8px #000}
+    .coverPrompt{position:absolute;z-index:2;left:0;right:0;bottom:0;background:none;
+      padding-bottom:calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
   @media(prefers-reduced-motion:reduce){#coverGate{transition:none}
     .coverPrompt{animation:none}}
   .settleBox { margin:18px auto 0; max-width:520px; text-align:left; border:1px solid rgba(252,238,10,.5);

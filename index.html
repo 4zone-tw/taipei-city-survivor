@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.43 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.44 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
      preloads at high priority; the home background (next screen)
      preloads behind it. Sprite sheets / portraits / weapons load
@@ -67,6 +67,7 @@
 <div id="coverGate" role="button" tabindex="0">
   <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script>
   <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
+  <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
   <div class="coverPrompt"><span class="coverZh">點一下繼續</span><span class="coverEn">TAP TO CONTINUE</span></div>
 </div>
 <script>
@@ -266,7 +267,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.43 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.44 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -857,8 +858,11 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.43';
+  var GAME_VERSION = '0.2.44';
   var CHANGELOG = [
+    { version:'CBT v0.2.44', date:'2026-12-14', items:[
+'封面桌機版修復：電腦寬螢幕打開時，封面圖改為全螢幕鋪滿（以刀客為中心裁切），標題置中在上方、「點一下繼續」置中在下方，不再只有中間一條。手機直式封面維持原樣。'
+    ]},
     { version:'CBT v0.2.43', date:'2026-12-14', items:[
 '急救小隊換上正式素材：四旋翼醫療飛行器（黑白裝甲、電子綠十字、黃霓虹旋翼環）與兩名醫療員（綠十字頭盔／黃邊頭盔各一）以去背圖進場，繩降、掩護射擊、治療光束、拒救搖頭與撤離流程不變。',
 '急救小隊出動開始計數並存入存檔：被救起與被拒救分別統計，合計為出動次數，檔案頁成就區看得到（救起／拒救分開列）。',
