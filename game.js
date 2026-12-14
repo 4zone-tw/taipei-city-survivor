@@ -8582,7 +8582,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function defaultMeta(){
     var w = makeGear('weapon','common','街頭武士刀');
     var a = makeGear('armor','common','防彈夾克');
-    return { streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, inventory:[w,a],
+    return { saveVer:2, lastSavedAt:0, tutorial:{ done:false, skipped:false, seen:{} },
+streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, inventory:[w,a],
       equipped:{ weapon:w.id, arms:null, nervous:null, armor:a.id, os:null },
       guild:defaultGuildState(),
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
@@ -8619,26 +8620,70 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function cheatFree(amount){
     return (typeof meta !== 'undefined' && meta && meta.cheat) ? 0 : amount;
   }
-  try {
-    var saved = window.localStorage.getItem(META_KEY);
-    if (saved) {
-      var parsed = JSON.parse(saved);
-      if (parsed && Array.isArray(parsed.inventory) && parsed.equipped) {
-        /* merge over defaults so older saves gain new fields, then sanitise */
-        meta = Object.assign(defaultMeta(), parsed);
-        meta.streetLevel = Math.max(1, Math.floor(meta.streetLevel) || 1);
-        meta.streetXp = Math.max(0, Number(meta.streetXp) || 0);
-        meta.parts = Math.max(0, Math.floor(meta.parts) || 0);
-        meta.runs = Math.max(0, Math.floor(meta.runs) || 0);
-        meta.inventory = meta.inventory.filter(function(g){
-          return g && g.id && g.slot && RARITIES[g.rarity] && g.stats;
-        });
-        SLOTS.forEach(function(slot){
-          if (!gearById(meta.equipped[slot.id])) meta.equipped[slot.id] = null;
-        });
-      }
-    }
-  } catch(e) {}
+/* v0.2.30 save safety: versioned saves + last-good backup slot.
+A corrupt main save never silently resets progress: the raw bytes
+are preserved under META_KEY+'-corrupt' and the backup slot (the
+previous valid save) is restored instead. Older saves (no saveVer,
+no tutorial state) migrate in place; veterans are never forced
+through the tutorial. */
+var SAVE_VER = 2;
+var BACKUP_KEY = META_KEY + '-backup';
+var lastGoodSaveStr = null, lastBackupAt = 0, lastSaveFailToast = 0;
+var saveRecovered = '';
+function validMetaShape(p){
+return !!(p && Array.isArray(p.inventory) && p.equipped &&
+typeof p.equipped === 'object');
+}
+function migrateMeta(raw){
+/* raw decides: defaults already filled meta.tutorial, so checking
+meta alone would force the tutorial on every veteran */
+if (!raw || !raw.tutorial || typeof raw.tutorial !== 'object' ||
+!raw.tutorial.seen || typeof raw.tutorial.seen !== 'object'){
+var veteran = (meta.runs || 0) > 0 || (meta.bestTime || 0) > 0 ||
+meta.streetLevel > 1;
+meta.tutorial = {
+done:(raw && raw.tutorial) ? !!raw.tutorial.done : veteran,
+skipped:!!(raw && raw.tutorial && raw.tutorial.skipped),
+seen:(raw && raw.tutorial && raw.tutorial.seen &&
+typeof raw.tutorial.seen === 'object') ? raw.tutorial.seen : {}
+};
+}
+meta.lastSavedAt = Math.max(0, Number(meta.lastSavedAt) || 0);
+if ((Number(meta.saveVer) || 0) > SAVE_VER) saveRecovered = 'future';
+meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
+}
+try {
+var saved = null, parsed = null;
+try { saved = window.localStorage.getItem(META_KEY); } catch(e) {}
+if (saved) { try { parsed = JSON.parse(saved); } catch(e) { parsed = null; } }
+if (validMetaShape(parsed)) {
+meta = Object.assign(defaultMeta(), parsed);
+lastGoodSaveStr = saved;
+} else {
+if (saved) {
+try { window.localStorage.setItem(META_KEY + '-corrupt', saved); } catch(e) {}
+}
+var bak = null, bakParsed = null;
+try { bak = window.localStorage.getItem(BACKUP_KEY); } catch(e) {}
+if (bak) { try { bakParsed = JSON.parse(bak); } catch(e) { bakParsed = null; } }
+if (validMetaShape(bakParsed)) {
+meta = Object.assign(defaultMeta(), bakParsed);
+lastGoodSaveStr = bak;
+saveRecovered = saved ? 'corrupt' : 'missing';
+} else if (saved) saveRecovered = 'lost';
+}
+meta.streetLevel = Math.max(1, Math.floor(meta.streetLevel) || 1);
+meta.streetXp = Math.max(0, Number(meta.streetXp) || 0);
+meta.parts = Math.max(0, Math.floor(meta.parts) || 0);
+meta.runs = Math.max(0, Math.floor(meta.runs) || 0);
+meta.inventory = meta.inventory.filter(function(g){
+return g && g.id && g.slot && RARITIES[g.rarity] && g.stats;
+});
+SLOTS.forEach(function(slot){
+if (!gearById(meta.equipped[slot.id])) meta.equipped[slot.id] = null;
+});
+migrateMeta(parsed);
+} catch(e) {}
   ensureGearV2(); /* v0.2.0: immortal shards + codex, old gear stats untouched */
   ensureGuild(); /* older saves gain the guild system without losing progress */
   ensureStageCore(); /* older saves gain stages + core tree, progress kept */
@@ -8654,13 +8699,41 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   if (meta.bestTime) bestTime = meta.bestTime;
   restoreSettings(); /* game speed + quality preference, progress untouched */
-  var saveTimer = null;
-  function saveMeta(){
-    if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
-    pinCheatParts();
-    meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
-    try { window.localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e) {}
-  }
+var saveTimer = null;
+/* Keep the previous valid save in the backup slot before overwriting.
+Throttled so frequent saves do not double every write; forced before
+import / backup-restore overwrites. */
+function writeBackup(force){
+if (!lastGoodSaveStr) return;
+var now = Date.now();
+if (!force && now - lastBackupAt < 20000) return;
+try {
+window.localStorage.setItem(BACKUP_KEY, lastGoodSaveStr);
+lastBackupAt = now;
+} catch(e) {}
+}
+function saveMeta(){
+if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+pinCheatParts();
+meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
+meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
+meta.lastSavedAt = Date.now();
+var str;
+try { str = JSON.stringify(meta); } catch(e) { return; }
+writeBackup(false);
+try {
+window.localStorage.setItem(META_KEY, str);
+lastGoodSaveStr = str;
+} catch(e) {
+var now = Date.now();
+if (now - lastSaveFailToast > 30000){
+lastSaveFailToast = now;
+if (typeof showToast === 'function')
+showToast('⚠ 存檔寫入失敗 — 瀏覽器儲存空間可能已滿或被封鎖。請到設定產生存檔碼備份，避免進度遺失。');
+}
+}
+if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
+}
   /* v0.2.1: gear picked up mid-fight used to JSON-stringify the
      whole save (big inventory included) + a synchronous
      localStorage write in the middle of the boss swarm. Defer a
@@ -11910,7 +11983,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       p.sandeReadyNotified = true;
       if (!sandeAuto){ /* auto mode fires next frame; no manual prompt */
         sfx('sandeReady'); pulseSandeBtn();
-        showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? '點右下按鈕' : '按空白鍵') + '緩時');
+        if (tutActive() && !tutSeen('sande')){
+tutMark('sande');
+showHintToast('神經緩時充滿了 — 靠擊殺充能的小招：' +
+(matchMedia('(pointer:coarse)').matches ? '點右下霓虹圓環' : '按空白鍵') +
+'開啟，敵人與敵彈變慢，你維持高速。', 5000);
+} else
+showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? '點右下按鈕' : '按空白鍵') + '緩時');
       }
       ringFx(p.x, p.y, 74, '#fcee0a', 5);
       ringFx(p.x, p.y, 48, '#00c8d8', 4);
@@ -11925,7 +12004,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.psych = clamp(p.psych + gain, 0, 100);
     if (p.psych >= 75 && !p.psychWarned && G.state === 'playing'){
       p.psychWarned = true;
-      showToast('暴走即將就緒 — 精神病值接近滿格');
+      if (tutActive() && !tutSeen('psych')){
+tutMark('psych');
+showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。', 5400);
+} else showToast('暴走即將就緒 — 精神病值接近滿格');
       sfx('mark');
     }
     if (p.psych >= 100 && G.state === 'playing') startBerserk();
@@ -11940,7 +12022,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.weak = 0;
     p.psychWarned = false;
     p.basicCd = Math.min(p.basicCd, 0.04); /* transformed basic fires at once */
-    showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、回血反轉扣血，鎮靜特勤組出動追殺');
+    if (tutActive() && !tutSeen('berserk'))
+setTimeout(function(){
+if (G && G.state === 'playing')
+tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。', 4600);
+}, 2300);
+showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 普攻暴增、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、回血反轉扣血，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.sande <= 0){
       p.wallmailLeft--;
       p.sande = sandeTime();
@@ -15355,7 +15442,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     burst(G.player.x, G.player.y-20, '#00e5ee', 14, 280, 0.6, 4);
     dmgText(G.player.x, G.player.y - 92, 'LEVEL UP!', true, '#fcee0a');
     $('levelTitle').textContent = '等級 ' + G.player.level;
-    $('levelSub').textContent = '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
+    $('levelSub').textContent = ((tutActive() && !tutSeen('levelup'))
+? (tutMark('levelup'), '升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。')
+: '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
     if (renderLevelCards()) $('levelOverlay').classList.add('open');
   }
@@ -15868,7 +15957,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMjkiLCJ2ZXJzaW9uIjoiMC4yLjI5In0= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNCIsImxhYmVsIjoiQ0JUIHYwLjIuMzAiLCJ2ZXJzaW9uIjoiMC4yLjMwIn0= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -19769,6 +19858,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
+if (tutActive() && !tutSeen('move'))
+setTimeout(function(){
+if (G && G.state === 'playing')
+tutHint('move', '只要移動就好 — 普攻會自動朝最近的敵人出手。撿金色經驗晶片升級，別被包圍。', 4600);
+}, 2300);
   }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
@@ -19842,6 +19936,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     showOverlay('startOverlay');
     if (window.__tcsOnBackToStart) window.__tcsOnBackToStart();
     showMenuPage('home');   /* straight to the home menu, not a sub-page */
+refreshTutorialUI();
     deferAfterPaint(function(){ updateStreetUI(); drawPortraits(); });
   }
   function openEquip(from){
@@ -20010,6 +20105,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     m.parts = Math.max(0, Math.floor(m.parts) || 0);
     m.runs = Math.max(0, Math.floor(m.runs) || 0);
     m.bestTime = Math.max(0, Number(m.bestTime) || 0);
+if (!parsed.tutorial) /* pre-v0.2.30 code: veterans skip the tutorial */
+m.tutorial = { done:(m.runs > 0 || m.bestTime > 0 || m.streetLevel > 1),
+skipped:false, seen:{} };
     var slotIds = {};
     SLOTS.forEach(function(s){ slotIds[s.id] = true; });
     m.inventory = m.inventory.filter(function(g){
@@ -20484,7 +20582,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     saveMsg('驗證中…');
     parseSaveCode($('saveImportText').value).then(function(result){
       pendingImport = result;
-      $('saveSummary').innerHTML = importSummaryHTML(result.meta, result.ts);
+      $('saveSummary').innerHTML =
+'<div class="scCompare">' +
+'<div class="scCol"><h4>目前進度</h4>' +
+importSummaryHTML(meta, meta.lastSavedAt) + '</div>' +
+'<div class="scCol importCol"><h4>匯入存檔</h4>' +
+importSummaryHTML(result.meta, result.ts) + '</div></div>';
       $('saveConfirm').hidden = false;
       saveMsg('驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」。');
       $('saveConfirm').scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -20507,7 +20610,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!pendingImport){ saveMsg('沒有待匯入的存檔碼 — 先貼上並驗證。', 'err'); return; }
     var m = pendingImport.meta;
     hideSaveConfirm();
+    writeBackup(true); /* current progress becomes the restorable backup */
     applyImportedMeta(m);
+    refreshTutorialUI();
     $('saveImportText').value = '';
     saveMsg('✓ 還原完成：街頭 Lv.' + meta.streetLevel + ' · 背包 ' + meta.inventory.length +
       ' 件裝備 · 設定已套用。可以直接出戰。', 'ok');
@@ -20659,6 +20764,57 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
   Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
+Object.assign(I18N, {
+"第一次來臺北城？":"First time in Taipei City?",
+"雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。":"Rainy Taipei City, gangs coming in waves. Survive, and clear the whole street.",
+"選職業 — 第一次玩推薦":"Pick a class — first run, try the",
+"重裝傭兵":"Heavy Merc","血厚容錯高":"tanky and forgiving",
+"出戰 — 只要移動，普攻自動朝最近的敵人出手":"Deploy — just move; your basic attack auto-fires at the nearest enemy",
+"撿經驗晶片升級選義體，活到擊敗終點 Boss":"Pick up XP shards to level up and choose cyberware; survive to the end Boss",
+"▶ 開始第一場":"▶ Start First Run","跳過教學":"Skip Tutorial",
+"第一場打完了 — 收益這樣變強":"First run done — turn loot into power",
+"每局帶回的 P幣、裝備與核心碎片不會消失：":"P-Coin, gear and core shards you bring back are kept:",
+"裝備背包":"Backpack","穿上掉落的裝備，":"equip the drops,",
+"核心強化":"Core Upgrades","是永久加成。幫派、黑市與深層塔之後慢慢開，不用一次全部懂。":"are permanent. Gangs, the black market and the deep tower open up later — no need to learn it all now.",
+"⚙ 去裝備背包":"⚙ Open Backpack","⬢ 核心強化":"⬢ Core Upgrades","完成教學":"Finish Tutorial",
+"教學已跳過 — 設定頁可隨時重看新手教學":"Tutorial skipped — replay it anytime in Settings",
+"選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦":"Just pick an identity; styles and stats can wait. First run, try the",
+"▶ 用重裝傭兵出戰":"▶ Deploy as Heavy Merc","用目前職業出戰":"Deploy as Current Class",
+"近戰爆發 — 貼身切割，越打越瘋，暴走比別人早。":"Melee burst — close-range cutting, berserks sooner than anyone.",
+"遠程追蹤 — 子彈自己找人，經驗 +35% 升級最快，血較薄。":"Ranged homing — bullets find targets, +35% XP, fragile.",
+"★ 新手推薦 — 血厚自帶護盾，寬幅散彈自動轟，站錯位置也不容易暴斃。":"★ Beginner pick — tanky with a shield, wide auto shotgun, hard to die by mistake.",
+"新手教學與系統簡介":"Tutorial & System Briefs",
+"先打一場再回來看這些就夠了 — 每個系統都是一句話，點開看詳細。":"Play one run first, then read these — one line each, tap to expand.",
+"核心強化 — 局外永久加成":"Core Upgrades — permanent out-of-run power",
+"每局結算帶回 P幣與核心碎片，在「核心強化」升級節點，永久生效、下一局自動套用。街頭等級越高，解鎖越多節點。":"Runs bring back P-Coin and core shards; spend them on core nodes for permanent power. Higher street level unlocks more nodes.",
+"裝備與義體 — 背包換裝":"Gear & Cyberware — swap in the backpack",
+"菁英與 Boss 掉裝備：武器、義體手臂、神經系統、護甲、作業系統五個欄位。稀有度白／藍／紫／金／血紅不朽，背包裡穿上就生效，弱裝可分解換 P幣。":"Elites and bosses drop gear for five slots. Rarities run white/blue/purple/gold/blood-red immortal; equip in the backpack, dismantle weak pieces for P-Coin.",
+"幫派 — 加入一個街頭勢力":"Gang — join a street faction",
+"選一個幫派加入，結算自動累積貢獻與每日任務，幫派升級給專屬加成，代幣可在幫派商店換裝備與增益。":"Join a gang; settlements add contribution and daily-task progress, gang levels grant bonuses, tokens buy gear and buffs.",
+"黑市 · 妮彩 — 高價裝備與賭骰":"Black Market · Nicai — pricey gear and dice",
+"每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。":"Daily stock of every rarity at high prices — gamble neon dice with Nicai for discounts; slots bet P-Coin only. More features at higher street level.",
+"深層塔與黑牆之外 — 後期挑戰":"Deep Tower & Beyond the Blackwall — late game",
+"通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往下打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The deep tower opens at street Lv.10, floor by floor.",
+"賽博精神病與暴走":"Cyberpsychosis & Berserk",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns, healing reverses, and the sedation squad hunts you; 6s weak after.",
+"神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
+"擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
+"重看新手教學":"Replay Tutorial",
+"新手教學已重開 — 首頁的教學卡與戰鬥提示會再出現一次":"Tutorial restarted — the home card and combat hints will show again",
+"最後保存：":"Last saved: ","自動存檔開啟（重要進度變動即保存）· 存檔版本 v":"Auto-save on (saves on important progress) · Save version v",
+"尚未保存 — 進度變動後會自動保存":"Not saved yet — auto-saves when progress changes",
+"上一份備份：":"Previous backup: ","尚無（保存過一次進度後自動建立）":"none yet (created after your first save)",
+"還原上一份備份…":"Restore Previous Backup…",
+"確定還原備份？目前進度會先存成備份":"Restore backup? Current progress is backed up first",
+"目前進度":"Current Progress","匯入存檔":"Imported Save",
+"只要移動就好 — 普攻會自動朝最近的敵人出手。撿金色經驗晶片升級，別被包圍。":"Just move — your basic attack auto-fires at the nearest enemy. Grab gold XP shards to level up, and don't get surrounded.",
+"升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。":"Level up! Pick 1 of 3 cyberware (red Active = attack skill, cyan Passive = boost), then back to the fight.",
+"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns, healing reverses, and the sedation squad hunts you.",
+"暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。":"Berserk: dive in and reap, but your HP is burning — you'll be weak for 6s after, so keep some HP to retreat.",
+"神經緩時充滿了 — 靠擊殺充能的小招：":"Neural Slowtime full — charged by kills: ",
+"點右下霓虹圓環":"tap the neon ring","按空白鍵":"press Space",
+"開啟，敵人與敵彈變慢，你維持高速。":" to slow enemies and bullets while you stay fast."
+});
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
      substring stitching left Chinese residue and broken sentences */
@@ -20924,7 +21080,261 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* no fullscreen portal flash: the page switch itself is the feedback,
        and a clip-path repaint over it read as lag on phones */
   }
-  buildMenu();
+  
+/* ================= v0.2.30 onboarding + save panel =================
+Progressive disclosure for first-time players only: a guide card on
+home, simplified class cards, in-combat first-trigger hints, and a
+post-first-run pointer to gear/core. Veterans (existing progress,
+or tutorial already done/skipped) see the menu exactly as before;
+nothing is locked for anyone. Replay lives in Settings. */
+function tutState(){
+if (!meta.tutorial || typeof meta.tutorial !== 'object')
+meta.tutorial = { done:false, skipped:false, seen:{} };
+if (!meta.tutorial.seen || typeof meta.tutorial.seen !== 'object')
+meta.tutorial.seen = {};
+return meta.tutorial;
+}
+function tutActive(){ return !tutState().done; }
+function tutSeen(key){ return !!tutState().seen[key]; }
+function tutMark(key){
+var t = tutState();
+if (t.seen[key]) return;
+t.seen[key] = true;
+saveMeta();
+}
+function tutFinish(skipped){
+var t = tutState();
+t.done = true;
+t.skipped = !!skipped;
+delete t.replay;
+saveMeta();
+refreshTutorialUI();
+}
+function showHintToast(msg, ms){
+var el = $('toast'); if (!el) return;
+el.textContent = msg;
+el.classList.add('show');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 4200);
+}
+function tutHint(key, msg, ms){
+if (!tutActive() || tutSeen(key)) return;
+tutMark(key);
+showHintToast(msg, ms);
+}
+function tutPhaseA(){
+return (meta.runs || 0) === 0 || !!tutState().replay;
+}
+function refreshTutorialUI(){
+var panel = document.querySelector('#startOverlay .panel.wide');
+if (!panel) return;
+if (tutActive() && (meta.runs || 0) >= 3 && !tutState().replay){
+tutFinish(false); /* three runs in: stop guiding, no nagging */
+return;
+}
+panel.classList.toggle('newPlayer', tutActive() && tutPhaseA());
+var card = $('tutCard');
+if (!card) return;
+if (!tutActive()){ card.style.display = 'none'; return; }
+card.style.display = '';
+if (tutPhaseA()){
+card.innerHTML =
+'<h3>第一次來臺北城？</h3>' +
+'<p>雨夜的臺北城，各幫派輪番壓上。你只要活下去，把整條街清掉。</p>' +
+'<ol class="tutSteps">' +
+'<li><b>1</b> 選職業 — 第一次玩推薦<b>重裝傭兵</b>，血厚容錯高</li>' +
+'<li><b>2</b> 出戰 — 只要移動，普攻自動朝最近的敵人出手</li>' +
+'<li><b>3</b> 撿經驗晶片升級選義體，活到擊敗終點 Boss</li></ol>' +
+'<div class="tutBtns">' +
+'<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始第一場</button>' +
+'<button class="ghostBtn" id="tutSkipBtn" type="button">跳過教學</button></div>';
+$('tutStartBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); showMenuPage('char');
+});
+$('tutSkipBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); tutFinish(true);
+showToast('教學已跳過 — 設定頁可隨時重看新手教學');
+});
+} else {
+card.innerHTML =
+'<h3>第一場打完了 — 收益這樣變強</h3>' +
+'<p>每局帶回的 P幣、裝備與核心碎片不會消失：<b>裝備背包</b>穿上掉落的裝備，' +
+'<b>核心強化</b>是永久加成。幫派、黑市與深層塔之後慢慢開，不用一次全部懂。</p>' +
+'<div class="tutBtns">' +
+'<button class="bigBtn" id="tutGearBtn" type="button">⚙ 去裝備背包</button>' +
+'<button class="ghostBtn" id="tutCoreBtn" type="button">⬢ 核心強化</button>' +
+'<button class="ghostBtn" id="tutDoneBtn" type="button">完成教學</button></div>';
+$('tutGearBtn').addEventListener('click', function(){ $('equipBtn').click(); });
+$('tutCoreBtn').addEventListener('click', function(){ $('coreBtn').click(); });
+$('tutDoneBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem'); tutFinish(false);
+});
+}
+}
+var saveLineCache = '';
+function fmtSaveTime(ts){
+return ts ? new Date(ts).toLocaleString('zh-TW') : '未知時間';
+}
+function syncSaveMetaLine(){
+var line = $('saveMetaLine');
+if (line){
+line.textContent = meta.lastSavedAt
+? '最後保存：' + fmtSaveTime(meta.lastSavedAt) +
+' · 自動存檔開啟（重要進度變動即保存）· 存檔版本 v' + meta.saveVer
+: '尚未保存 — 進度變動後會自動保存';
+}
+var bakLine = $('saveBackupLine'), bakBtn = $('saveBackupRestoreBtn');
+if (!bakLine || !bakBtn) return;
+var bak = null;
+try { bak = window.localStorage.getItem(BACKUP_KEY); } catch(e) {}
+if (bak === saveLineCache) return;
+saveLineCache = bak || '';
+var bp = null;
+if (bak) { try { bp = JSON.parse(bak); } catch(e) { bp = null; } }
+if (validMetaShape(bp)){
+bakLine.textContent = '上一份備份：' + fmtSaveTime(bp.lastSavedAt) +
+' · 街頭 Lv.' + (Math.floor(bp.streetLevel) || 1) +
+' · P幣 ' + (bp.cheat ? '∞' : (Math.floor(bp.parts) || 0)) +
+' · 裝備 ' + bp.inventory.length + ' 件 · 出戰 ' +
+(Math.floor(bp.runs) || 0) + ' 局';
+bakBtn.disabled = false;
+} else {
+bakLine.textContent = '上一份備份：尚無（保存過一次進度後自動建立）';
+bakBtn.disabled = true;
+}
+}
+function initTutorialUI(){
+var panel = document.querySelector('#startOverlay .panel.wide');
+var menu = $('nodeMenu');
+if (panel && menu){
+var card = document.createElement('div');
+card.className = 'tutCard'; card.id = 'tutCard';
+card.setAttribute('aria-label', '新手教學');
+panel.insertBefore(card, menu);
+}
+/* simplified one-line class summaries (new players only, via CSS) */
+var shorts = {
+samurai:'近戰爆發 — 貼身切割，越打越瘋，暴走比別人早。',
+netrunner:'遠程追蹤 — 子彈自己找人，經驗 +35% 升級最快，血較薄。',
+merc:'★ 新手推薦 — 血厚自帶護盾，寬幅散彈自動轟，站錯位置也不容易暴斃。'
+};
+document.querySelectorAll('.classCard').forEach(function(c){
+var id = c.getAttribute('data-class');
+if (!shorts[id] || c.querySelector('.clsShort')) return;
+var d = document.createElement('div');
+d.className = 'clsShort'; d.textContent = shorts[id];
+var bars = c.querySelector('.statBars');
+if (bars) c.insertBefore(d, bars); else c.appendChild(d);
+});
+/* character page: direct deploy strip for the first run */
+var charPage = document.querySelector('.menuPage[data-page="char"]');
+if (charPage && !$('tutCharStrip')){
+var strip = document.createElement('div');
+strip.className = 'tutStrip'; strip.id = 'tutCharStrip';
+strip.innerHTML =
+'<p>選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦<b>重裝傭兵</b>。</p>' +
+'<div class="tutBtns">' +
+'<button class="bigBtn" id="tutDeployMerc" type="button">▶ 用重裝傭兵出戰</button>' +
+'<button class="ghostBtn" id="tutDeployCur" type="button">用目前職業出戰</button></div>';
+charPage.insertBefore(strip, charPage.firstChild);
+$('tutDeployMerc').addEventListener('click', function(){
+selectedClass = 'merc'; meta.selectedClass = 'merc';
+saveMeta(); syncClassSelection(true); startRun();
+});
+$('tutDeployCur').addEventListener('click', function(){ startRun(); });
+}
+/* settings: replay + expandable system briefs */
+var settingsPage = document.querySelector('.menuPage[data-page="settings"]');
+if (settingsPage && !$('sysGuide')){
+var guide = document.createElement('div');
+guide.className = 'sysGuide'; guide.id = 'sysGuide';
+guide.innerHTML =
+'<h3>新手教學與系統簡介</h3>' +
+'<p class="sgNote">先打一場再回來看這些就夠了 — 每個系統都是一句話，點開看詳細。</p>' +
+'<details><summary>核心強化 — 局外永久加成</summary>' +
+'<p>每局結算帶回 P幣與核心碎片，在「核心強化」升級節點，永久生效、下一局自動套用。街頭等級越高，解鎖越多節點。</p></details>' +
+'<details><summary>裝備與義體 — 背包換裝</summary>' +
+'<p>菁英與 Boss 掉裝備：武器、義體手臂、神經系統、護甲、作業系統五個欄位。稀有度白／藍／紫／金／血紅不朽，背包裡穿上就生效，弱裝可分解換 P幣。</p></details>' +
+'<details><summary>幫派 — 加入一個街頭勢力</summary>' +
+'<p>選一個幫派加入，結算自動累積貢獻與每日任務，幫派升級給專屬加成，代幣可在幫派商店換裝備與增益。</p></details>' +
+'<details><summary>黑市 · 妮彩 — 高價裝備與賭骰</summary>' +
+'<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
+'<details><summary>深層塔與黑牆之外 — 後期挑戰</summary>' +
+'<p>通關關卡解鎖下一關；黑牆之外是無盡模式。深層塔街頭 Lv.10 開放，一層一層往下打，獎勵照樓層計算。</p></details>' +
+'<details><summary>賽博精神病與暴走</summary>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。</p></details>' +
+'<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
+'<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
+'<button class="ghostBtn" id="tutReplayBtn" type="button">重看新手教學</button>';
+var savePanel = settingsPage.querySelector('.saveCodePanel');
+if (savePanel && savePanel.nextSibling)
+settingsPage.insertBefore(guide, savePanel.nextSibling);
+else settingsPage.appendChild(guide);
+$('tutReplayBtn').addEventListener('click', function(){
+ensureAudio(); sfx('gem');
+meta.tutorial = { done:false, skipped:false, seen:{}, replay:true };
+saveMeta(); refreshTutorialUI(); showMenuPage('home');
+showToast('新手教學已重開 — 首頁的教學卡與戰鬥提示會再出現一次');
+});
+}
+/* backup restore: two-step confirm, current progress becomes backup */
+var restoreArm = false;
+var bakBtn = $('saveBackupRestoreBtn');
+if (bakBtn) bakBtn.addEventListener('click', function(){
+ensureAudio();
+if (!restoreArm){
+restoreArm = true;
+bakBtn.textContent = '確定還原備份？目前進度會先存成備份';
+saveMsg('再按一次「確定還原備份」就會用上一份備份覆蓋目前進度；目前進度會先存成新的備份，還原後仍可換回來。');
+setTimeout(function(){
+restoreArm = false;
+bakBtn.textContent = '還原上一份備份…';
+}, 6000);
+return;
+}
+restoreArm = false;
+bakBtn.textContent = '還原上一份備份…';
+var bak = null, bp = null;
+try { bak = window.localStorage.getItem(BACKUP_KEY); } catch(e) {}
+if (bak) { try { bp = JSON.parse(bak); } catch(e) { bp = null; } }
+var m = bp ? sanitizeImportedMeta(bp) : null;
+if (!m){
+saveMsg('備份資料損壞或不存在，目前進度沒有被覆蓋。', 'err');
+sfx('hurt');
+return;
+}
+writeBackup(true);
+applyImportedMeta(m);
+refreshTutorialUI();
+saveLineCache = '';
+syncSaveMetaLine();
+saveMsg('✓ 已還原上一份備份：街頭 Lv.' + meta.streetLevel +
+' · 背包 ' + meta.inventory.length + ' 件裝備。', 'ok');
+sfx('evo');
+});
+/* flush a deferred save when the tab/app is hidden or closed */
+window.addEventListener('pagehide', function(){
+if (saveTimer) saveMeta();
+});
+document.addEventListener('visibilitychange', function(){
+if (document.hidden && saveTimer) saveMeta();
+});
+refreshTutorialUI();
+syncSaveMetaLine();
+if (saveRecovered === 'corrupt' || saveRecovered === 'missing'){
+showHintToast('主存檔' + (saveRecovered === 'corrupt' ? '損壞' : '遺失') +
+'，已用上一份備份還原進度 — 到設定產生存檔碼再備份一次更保險。', 6000);
+saveMsg('主存檔異常，已用上一份備份還原。建議現在產生存檔碼保存。', 'err');
+} else if (saveRecovered === 'lost'){
+showHintToast('主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。', 6000);
+saveMsg('主存檔損壞且無可用備份，已從新進度開始（損壞資料保留中）。', 'err');
+} else if (saveRecovered === 'future'){
+showHintToast('這份存檔來自較新的遊戲版本 — 進度已完整保留，建議更新到最新版再繼續玩。', 6000);
+}
+}
+
+buildMenu();
+initTutorialUI();
   /* Esc goes back one level, same as the yellow top-left button.
      Gear detail sheet, patch notes and the volume panel close first. */
   document.addEventListener('keydown', function(ev){
