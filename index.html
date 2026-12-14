@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.27 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.28 -->
 <!-- v0.1.21 slim pass: only the home background preloads at high
      priority. Sprite sheets / portraits / weapons used to preload too
      and competed with the background, fonts and the page itself on
@@ -212,7 +212,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.27 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.28 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -713,8 +713,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.27';
+  var GAME_VERSION = '0.2.28';
   var CHANGELOG = [
+    { version:'CBT v0.2.28', date:'2026-12-14', items:[
+      '存檔碼匯入不再弄丟神裝身分：傳說效果、不朽套裝件數與效果、詞綴、浮動範圍與完整度匯入後與匯出前一致；吸血／擊殺回血的小數屬性保留一位小數，不再被整數化。',
+      '拉霸轉動中離開黑市一律退注：按返回、按 Esc、切換頁面或切出 App，押注全數退回、轉輪停下；回到黑市買賣、預留、刷新與賭骰不再被擋。',
+      '英文翻譯補完整句：街頭解鎖清單 37 條、黑市預留與刷新封頂、101塔跳層、傳奇之路、檔案頁標題與結算升級訊息全部整句翻譯，英文模式主要畫面不再殘留中文或拼出怪句。',
+      '手機首頁選單文字不再被切：窄螢幕下選單標籤與英文副標允許換行（CORE UPGRADES 完整顯示），上方工具列改兩欄，中英文在 320／360／390px 都不裁切、不重疊。'
+    ]},
     { version:'CBT v0.2.27', date:'2026-12-14', items:[
       '街頭等級解鎖清單搬到街頭等級面板：面板上直接顯示「下一個解鎖：Lv.X …」一行，不用找；點黃色「街頭解鎖」按鈕展開完整清單（照等級排序、已解鎖打勾、下一級黃框，開啟時自動捲到下一級解鎖），再點一次或按「✕ 關閉」收起。角色數值區不再重複放清單。',
       '檔案頁順序確認並修正進頁位置：預覽卡、換頭貼、頭貼邊框、頭貼背景、改名、牆上的字、稱號，成就在最後；預覽卡拿掉成就計數行（計數改只在最下方成就區標題），進檔案頁直接捲回最上方，不再停在上次捲到的位置先看到成就。',
