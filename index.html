@@ -18,11 +18,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.61 -->
+<!-- © 2026 4ZONE. All rights reserved. CBT v0.2.62 -->
 <!-- v0.2.31: the cover gate is the first screen, so the key visual
-     preloads at high priority; the home background (next screen)
-     preloads behind it. Sprite sheets / portraits / weapons load
-     via Image() in the game script, behind the first screen. -->
+     preloads at high priority. v0.2.62: exactly one cover file per
+     layout (the <picture> below picks the same way), so a phone no
+     longer also downloads the wide-screen art it never shows, and
+     vice versa; the home background loads at low priority behind
+     the cover instead of competing with it. Sprite sheets /
+     portraits / weapons load via Image() in the game script. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -72,8 +75,7 @@
      gesture listener in the game script. Save loading and the update
      check run behind it untouched. -->
 <div id="coverGate" role="button" tabindex="0" aria-label="現實無法按下退回鍵，點一下進入遊戲">
-  <img class="coverBlur" src="" alt="" aria-hidden="true"><script>document.currentScript.previousElementSibling.src=window.__A[1];</script>
-  <div class="coverArt"><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></div>
+  <picture class="coverArt"><source media="(min-width:760px),((min-width:560px) and (orientation:landscape))" srcset=""><script>document.currentScript.previousElementSibling.srcset=window.__A[1];</script><img src="" fetchpriority="high" decoding="async" alt="臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北與 101"><script>document.currentScript.previousElementSibling.src=window.__A[0];</script></picture>
   <div class="coverFrame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
   <div class="coverBrand" aria-hidden="true">4ZONE</div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
@@ -235,7 +237,7 @@
 
   <!-- Start -->
   <section class="overlay open" id="startOverlay">
-    <img id="homeBg" src="" alt="" fetchpriority="high" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[2];</script>
+    <img id="homeBg" src="" alt="" fetchpriority="low" decoding="async"><script>document.currentScript.previousElementSibling.src=window.__A[2];</script>
     <svg id="skyline" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1160" stop-opacity=".18"/><stop offset=".62" stop-color="#120a33" stop-opacity=".42"/><stop offset="1" stop-color="#03020f" stop-opacity=".94"/></linearGradient>
 <radialGradient id="moonG"><stop offset="0" stop-color="#eaffff"/><stop offset=".72" stop-color="#9beaff"/><stop offset="1" stop-color="#00e5ee" stop-opacity="0"/></radialGradient></defs>
@@ -276,7 +278,7 @@
               </g>
             </svg>
           </button>
-          <span class="verCredit">CBT v0.2.61 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">CBT v0.2.62 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
@@ -868,8 +870,14 @@
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.2.61';
+  var GAME_VERSION = '0.2.62';
   var CHANGELOG = [
+    { version:'CBT v0.2.62', date:'2026-12-14', items:[
+'優化減肥、遊戲更順：封面只下載目前版式的那一張圖（手機直式／寬螢幕各一），首頁背景改低優先載入，開場不再跟封面搶頻寬。',
+'兩首背景音樂不再開場同時預載：選單曲在閒置時預載、戰鬥曲進場才載入；頭像去背圖、幫派徽章與妮彩／龍頭像改閒置低優先載入，Boss／鎮靜組與急救小隊圖也降優先權，主角與敵人圖先到。企業保安與重裝共用同一張圖，不再重複解碼。',
+'戰鬥運算瘦身：敵人空間網格每步只重建一次，子彈拖尾、敵人外框、背景反光與電線、噴血色盤改重用物件與常數，減少後期怪多時的記憶體回收卡頓。玩法與數值不變。',
+'移除未使用的舊圖檔。'
+    ]},
     { version:'CBT v0.2.61', date:'2026-12-14', items:[
 '強化失敗規則改版：Lv.5 前照舊必成；Lv.6 之後失敗時 50% 保持原樣、50% 降 1 級，最多掉到 Lv.6——到 Lv.6 就不會再往下掉；拚 Lv.6 或在 Lv.6 失敗也保持原樣、不掉級。強化預覽與失敗訊息會明寫保持／降級結果，成功率與費用不變。',
 '手機版面修正：首頁標題不再被切、徽章列不再重疊，主選單（進入遊戲與各入口）回到首屏內；背包格子改寬欄、文字橫排可讀（評分拆分在詳情頁看）；存檔與設定頁頂欄改堆疊，不再與固定按鈕重疊。',

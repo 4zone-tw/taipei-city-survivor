@@ -481,7 +481,6 @@
     background:#05070b;cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
   #coverGate:focus-visible{outline:2px solid #fcee0a;outline-offset:-2px}
-  .coverBlur{display:none} /* wide-screen art layer, see media below */
   .coverArt{position:absolute;inset:0}
   .coverArt img{width:100%;height:100%;display:block;
     object-fit:cover;object-position:50% 28%}
@@ -542,14 +541,12 @@
      centred up top, and the prompt sits low over the character's chest,
      not at the very bottom edge. Portrait phones use the tall art above. */
   @media(min-width:760px),(min-width:560px) and (orientation:landscape){
-    .coverBlur{display:block;position:absolute;inset:0;
-      width:100vw;height:100dvh;object-fit:cover;
+    .coverArt img{width:100vw;height:100dvh;object-fit:cover;
       filter:brightness(.86) saturate(1.05);transform:none;
       object-position:50% 48%}
     #coverGate::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
       background:linear-gradient(180deg,rgba(3,4,8,.82) 0%,rgba(3,4,8,.38) 24%,
         transparent 42%,transparent 68%,rgba(3,4,8,.55) 86%,rgba(3,4,8,.92) 100%)}
-    .coverArt{display:none !important}
     .coverFrame,.coverBrand{display:none}
     .coverTitle{display:block;position:absolute;z-index:2;top:clamp(26px,6vh,64px);
       left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
