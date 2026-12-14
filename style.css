@@ -297,7 +297,7 @@
   .lineGroupBtn:hover{color:#04140a;background:#2fe07a;border-color:#c2ffd9}
   .socialBtn.giftReady{color:#0a0a0a;background:#fcee0a;
     border-color:#fff3a6;animation:updatePulse 1s ease-in-out infinite alternate}
-  .socialBtn.giftDot::after{content:"";position:absolute;top:-6px;right:-6px;
+  .socialBtn.giftDot::after{content:"";position:absolute;top:5px;right:5px;
     width:14px;height:14px;border-radius:50%;background:#ff003c;
     border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite}
@@ -315,7 +315,7 @@
   /* unclaimed-gift reminder: a quiet red dot on the entry, no popup */
   #feedbackBtn,#feedbackBtnOver{position:relative}
   #feedbackBtn.giftDot::after,#feedbackBtnOver.giftDot::after{content:"";
-    position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;
+    position:absolute;top:5px;right:5px;width:14px;height:14px;border-radius:50%;
     background:#ff003c;border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite}
   @keyframes fgDotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
@@ -326,17 +326,20 @@
      thing is done or seen. menuNode/changelog keep their ::after
      (› arrow / NEW pill), so their dot rides ::before. */
   .redDot{position:relative}
-  .redDot::after{content:"";position:absolute;top:-6px;right:-6px;z-index:6;
+  /* v0.2.95: dots live inside the corner (top/right inset clears the
+     chamfer clip-paths) so no container, scroll edge or screen edge
+     can cut them in half again */
+  .redDot::after{content:"";position:absolute;top:6px;right:11px;z-index:6;
     width:14px;height:14px;border-radius:50%;background:#ff003c;
     border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
   .menuNode.redDot::after{content:none}
-  .menuNode.redDot::before{content:"";position:absolute;top:-6px;right:-6px;z-index:6;
+  .menuNode.redDot::before{content:"";position:absolute;top:7px;right:13px;z-index:6;
     width:14px;height:14px;border-radius:50%;background:#ff003c;
     border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
   #changelogBtn.redDot::after{content:none}
-  #changelogBtn.redDot::before{content:"";position:absolute;top:-6px;left:-6px;z-index:6;
+  #changelogBtn.redDot::before{content:"";position:absolute;top:5px;left:5px;z-index:6;
     width:14px;height:14px;border-radius:50%;background:#ff003c;
     border:2px solid #fff;box-shadow:0 0 10px rgba(255,0,60,.85);
     animation:fgDotPulse 1.6s ease-in-out infinite;pointer-events:none}
@@ -347,6 +350,9 @@
     animation:fgDotPulse 1.6s ease-in-out infinite}
   .guildOneTap{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
   .guildOneTap .gearBtn{flex:1 1 200px;min-height:48px;font-size:15px}
+  .memberCard.talkFocus{outline:3px solid var(--yel);outline-offset:-3px;
+    animation:talkFocusPulse 1s ease-in-out 3}
+  @keyframes talkFocusPulse{50%{outline-color:#fff}}
   @media (prefers-reduced-motion:reduce){
     .redDot::after,.menuNode.redDot::before,#changelogBtn.redDot::before,
     .dotMark{animation:none}}
@@ -419,7 +425,8 @@
     to{box-shadow:3px 3px 0 rgba(0,0,0,.65),0 0 22px rgba(255,0,60,.95)}}
   #changelogBtn{color:#e3d4ff;border-color:rgba(167,139,250,.75);position:relative}
   #changelogBtn:hover{border-color:#a78bfa;background:rgba(30,16,58,.85)}
-  #changelogBtn.hasNew::after{content:"NEW";position:absolute;top:-9px;right:-6px;
+  #changelogBtn.hasNew{padding-right:40px}
+  #changelogBtn.hasNew::after{content:"NEW";position:absolute;top:3px;right:6px;
     font-size:9px;font-weight:900;letter-spacing:.08em;color:#0a0a0a;background:#fcee0a;
     padding:2px 5px;border-radius:3px;box-shadow:2px 2px 0 rgba(0,0,0,.65)}
   /* new-version banner: fixed, above menu chrome, below nothing */
@@ -754,12 +761,6 @@
   .kicker { color:var(--yel); text-shadow:2px 2px 0 #000; }
   .hazard { max-width:none; height:12px; border:2px solid #000;
     background:repeating-linear-gradient(45deg,var(--yel) 0 18px,#0a0a0a 18px 36px); }
-  .flowSteps { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:16px 0 4px;
-    font-size:12.5px; font-weight:900; letter-spacing:.14em; }
-  .flowSteps span { border:2px solid rgba(255,255,255,.28); color:#b9f5d6; background:rgba(0,0,0,.6);
-    padding:5px 11px; box-shadow:3px 3px 0 rgba(0,0,0,.6); }
-  .flowSteps span.on { background:var(--yel); color:#0a0a0a; border-color:#000; }
-  .flowSteps i { color:var(--yel); font-style:normal; font-size:16px; }
   .secHead { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:22px 0 10px;
     font-size:17px; font-weight:900; letter-spacing:.2em; color:#fff; }
   .secHead span, .secNum { font-family:"DotGothic16",monospace; color:#0a0a0a; background:var(--yel);
@@ -803,8 +804,6 @@
   .statBars i { height:7px; border:1px solid rgba(255,255,255,.25); }
   @media (max-width:680px) {
     .statBars { display:grid; grid-column:1 / -1; margin-top:2px; }
-    .flowSteps { font-size:11px; gap:5px; }
-    .flowSteps span { padding:4px 8px; }
   }
 
   /* HUD layering */
@@ -1433,8 +1432,6 @@
   .subtitle { font-size:clamp(13px,2.2vw,15px); line-height:1.78; letter-spacing:.03em; color:#e9dcC2; }
   .subtitle .line { color:#fff6e8; }
   .hazard { height:9px; margin-top:11px; }
-  .flowSteps { margin:12px 0 2px; font-size:11.5px; gap:6px; }
-  .flowSteps span { padding:4px 9px; color:#e9dcc2; }
   .secHead { margin:17px 0 8px; font-size:15.5px; letter-spacing:.16em; color:#fff6e8; }
   .secHead small { font-size:11.5px; color:#cdbb9c; }
   .classHead { margin:18px 0 8px; }
@@ -1651,8 +1648,6 @@
     .panel, .equipPanel, .centerPanel { padding:13px 11px; }
     h1.title { font-size:37px; }
     .subtitle { font-size:13.5px; }
-    .flowSteps { font-size:10.5px; gap:4px; }
-    .flowSteps span { padding:3px 7px; }
     .secHead { font-size:14px; margin:14px 0 7px; }
     .streetPanel { gap:8px; padding:9px 10px; }
     .streetLv b { font-size:21px; }
@@ -1944,9 +1939,6 @@
   .subtitle .line,.secHead,.classHead h2{color:var(--pale)}
   .controls kbd{border-color:rgba(252,238,10,.55);color:var(--pale)}
   .hazard{background:repeating-linear-gradient(45deg,var(--yel) 0 18px,#050805 18px 36px)}
-  .flowSteps span{border-color:rgba(252,238,10,.40);color:var(--mut);background:rgba(0,0,0,.62)}
-  .flowSteps span.on{background:var(--grad);color:#0a0a0a;border-color:#000}
-  .flowSteps i{color:var(--acid)}
   .secHead span,.secNum{background:var(--grad);color:#0a0a0a}
 
   .bigBtn{background:linear-gradient(180deg,#fcee0a,#fcee0a 45%,#fcee0a 100%);color:#0a0a0a;
@@ -2193,9 +2185,6 @@
   .subtitle,.controls,.saveNote,.loadoutHint,.classHead p,.secHead small{color:var(--mut)}
   .subtitle .line,.secHead,.classHead h2{color:#fff}
   .controls kbd{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(0,0,0,.6)}
-  .flowSteps span{border:1px solid rgba(255,255,255,.30);color:var(--mut);background:rgba(0,0,0,.65);box-shadow:none}
-  .flowSteps span.on{background:var(--yel);color:#0a0a0a;border-color:#000}
-  .flowSteps i{color:var(--yel)}
   .secHead span,.secNum{background:var(--yel);color:#0a0a0a;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
   .bigBtn{background:var(--yel);color:#0a0a0a;border:1px solid #000;
     box-shadow:5px 5px 0 rgba(0,0,0,.8);
@@ -2842,12 +2831,6 @@
   .bigBtn,.ghostBtn,.iconBtn,.gearBtn,.filterChip,.sortChip,.stageCard,.classCard,.card,.slotTile,.avatarBtn,.qualityBtns button{
     transition:transform .12s cubic-bezier(.22,1,.36,1),filter .12s ease,border-color .12s ease,box-shadow .12s ease,background-color .12s ease}
   .bigBtn:active,.ghostBtn:active,.iconBtn:active,.gearBtn:active:not(:disabled),.filterChip:active,.stageCard:active:not(:disabled),.classCard:active,.card:active,.slotTile:active{transform:translateY(2px) scale(.985);filter:brightness(1.12)}
-  .quickNav{position:sticky;top:0;z-index:8;display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:9px;
-    background:rgba(3,4,12,.92);border:2px solid rgba(252,238,10,.65);box-shadow:5px 5px 0 rgba(0,0,0,.65),0 0 20px rgba(255,46,158,.16)}
-  .quickNav button{flex:1 1 104px;min-height:50px;cursor:pointer;font:inherit;font-weight:900;letter-spacing:.12em;font-size:14px;
-    color:#ececea;background:linear-gradient(180deg,rgba(32,16,72,.95),rgba(6,8,20,.95));border:2px solid rgba(0,229,238,.55);box-shadow:3px 3px 0 rgba(0,0,0,.65)}
-  .quickNav button:first-child{background:var(--yel,#fcee0a);color:#0a0a0a;border-color:#000}
-  .quickNav button:active{transform:translateY(2px) scale(.98)}
   .classCard canvas,.dollCenter,.charTile{background:linear-gradient(180deg,#1b0f4a 0%,#2a0f4e 46%,#08041f 100%)}
   .gearIconWrap,.card .glyphBig,.skillChip .glyph,.coreIcon{background:radial-gradient(circle at 50% 38%,rgba(255,46,158,.28),rgba(18,10,51,.92) 62%,rgba(2,0,14,.96));
     box-shadow:inset 0 0 0 1px rgba(0,229,238,.35),3px 3px 0 rgba(0,0,0,.65)}
@@ -2858,7 +2841,6 @@
   @media(max-width:680px){
     .bigBtn,.ghostBtn,.gearBtn,.filterChip,.sortChip,.iconBtn,.qualityBtns button{min-height:48px}
     .hudBtns .iconBtn{min-height:44px}
-    .quickNav{flex-wrap:nowrap;gap:5px;padding:6px}.quickNav button{flex:1 1 0;min-width:0;min-height:52px;font-size:13px;letter-spacing:.04em;padding:4px 2px}
     .classCard{grid-template-columns:158px 1fr;column-gap:11px}
     .classCard canvas{height:198px}
     .pfAvatar{width:72px;height:72px}
@@ -3001,26 +2983,6 @@
     #dashBtn{width:70px;height:70px}
   }
 
-  /* 刀客造型 skin bar (v0.2.83): class select / profile only —
-     v0.2.86 removed it from the equip page (Black: 裝備欄不要出現造型);
-     skins switch on the 造型 page, the equip doll just wears the result */
-  .skinBar{margin-top:12px;border:2px solid rgba(252,238,10,.55);
-    background:rgba(20,16,2,.88);padding:10px 12px}
-  .skinBar .skHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-  .skinBar .skTitle{font-size:15px;font-weight:900;letter-spacing:.14em;color:#fff}
-  .skinBar .skTitle b{color:#fcee0a}
-  .skinBar .skDesc{font-size:12.5px;line-height:1.7;color:#ffeeb0}
-  .skinBar .skRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px}
-  .skinPick{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;
-    min-height:64px;padding:6px 14px 6px 8px;background:#0b0f14;border:2px solid #3a4552;
-    color:#cfd6dd;font-family:inherit;text-align:left}
-  .skinPick canvas{width:52px;height:52px;flex:0 0 auto}
-  .skinPick .skName{font-size:15px;font-weight:900;letter-spacing:.06em;color:#fff}
-  .skinPick .skCond{display:block;font-size:11.5px;line-height:1.55;color:#9fb4c4;margin-top:2px}
-  .skinPick.on{border-color:#39ff6a;box-shadow:0 0 0 1px #39ff6a,0 0 16px rgba(57,255,106,.3)}
-  .skinPick.on .skCond{color:#b8ffd2}
-  .skinPick.locked{opacity:.55;cursor:not-allowed}
-  .skinPick.locked .skCond{color:#ffb3c2}
   /* 造型頁 (v0.2.83): wardrobe page, one card per skin in SKINS */
   .skinPageHead{margin:4px 0 14px}
   .skinPageHead .spTitle{font-size:26px;font-weight:900;letter-spacing:.14em;color:#fff}
@@ -3165,7 +3127,7 @@ clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 
 .panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]):focus-visible{opacity:1}
 .panel.wide.newPlayer .menuNode.primary{box-shadow:0 0 34px rgba(252,238,10,.65)}
 .panel.wide.newPlayer .menuNode.primary .nodeLabel{font-size:clamp(24px,6vw,32px)}
-.panel.wide.newPlayer .subtitle,.panel.wide.newPlayer .flowSteps,
+.panel.wide.newPlayer .subtitle,
 .panel.wide.newPlayer .hazard{display:none}
 .panel.wide.newPlayer #weaponPick,.panel.wide.newPlayer #charStats{display:none}
 .clsShort{display:none}
@@ -4318,7 +4280,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .equipPanel,.centerPanel{clip-path:none}
   .overlay.open>.equipPanel,.overlay.open>.centerPanel{animation-fill-mode:backwards}
   #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
-  #changeClassBtn1,#changeClassBtn2{
+  #clinicCloseBtn,#changeClassBtn1,#changeClassBtn2{
     position:fixed;left:calc(12px + env(safe-area-inset-left,0px));
     top:calc(10px + env(safe-area-inset-top,0px));z-index:90;
     display:inline-flex;align-items:center;gap:10px;
@@ -4335,23 +4297,25 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:#0a0a0a;color:var(--yel);font-size:20px;line-height:1}
   @media(hover:hover){
     #menuBack:hover,#equipCloseBtn:hover,#guildCloseBtn:hover,#coreCloseBtn:hover,
-    #blackMarketCloseBtn:hover,#changeClassBtn1:hover,#changeClassBtn2:hover{
+    #blackMarketCloseBtn:hover,#clinicCloseBtn:hover,
+    #changeClassBtn1:hover,#changeClassBtn2:hover{
       transform:translate(-1px,-1px);filter:brightness(1.07)
       drop-shadow(5px 5px 0 rgba(0,0,0,.72)) drop-shadow(0 0 20px rgba(252,238,10,.65))}}
   #menuBack:active,#equipCloseBtn:active,#guildCloseBtn:active,#coreCloseBtn:active,
-  #blackMarketCloseBtn:active,#changeClassBtn1:active,#changeClassBtn2:active{
+  #blackMarketCloseBtn:active,#clinicCloseBtn:active,
+  #changeClassBtn1:active,#changeClassBtn2:active{
     transform:translate(2px,2px);
     filter:drop-shadow(2px 2px 0 rgba(0,0,0,.72)) drop-shadow(0 0 10px rgba(252,238,10,.4))}
   /* panel titles never slide under the fixed button */
   #startOverlay .panel.wide:not(.homePage) .netStrip{margin-top:58px}
   @media(max-width:1120px){
     #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,
-    #blackMarketOverlay .equipPanel{padding-top:76px}}
+    #blackMarketOverlay .equipPanel,#clinicOverlay .equipPanel{padding-top:76px}}
   @media(max-width:760px){
     #pauseOverlay .centerPanel,#overOverlay .centerPanel{padding-top:76px}}
   @media(max-width:640px){
     #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
-    #changeClassBtn1,#changeClassBtn2{min-height:52px;font-size:16px;
+    #clinicCloseBtn,#changeClassBtn1,#changeClassBtn2{min-height:52px;font-size:16px;
       padding:8px 16px 8px 10px;gap:8px}
     .navArrow{width:32px;height:32px;font-size:19px}}
   /* close buttons say what they do, not just an x */
@@ -5817,22 +5781,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       contain-intrinsic-size:auto 92px}
   }
 
-  /* ===== v0.2.75 新手看不懂系統：入口一句話 / 首次提示 / 減少跳頁 =====
+  /* ===== v0.2.75 新手看不懂系統：入口一句話 / 首次提示 =====
      Home nodes used to say only a name + English tag; the sub-line is
-     now a plain one-line function description. System overlays get a
-     direct cross-nav strip (no back-to-home round trip) and a
-     first-visit hint banner that dismisses forever. */
+     now a plain one-line function description. System pages get a
+     first-visit hint banner that dismisses forever. (The cross-nav
+     strip that shipped with this was later removed — Black: 各分頁
+     不要把其他分頁放進去; navigation goes through the home menu.) */
   .nodeSub{font-family:inherit;font-size:11.5px;font-weight:700;
     letter-spacing:.04em;line-height:1.35;color:#9fb6c6;margin-top:3px}
   .menuNode.primary .nodeSub{color:rgba(10,10,10,.72);font-size:12.5px}
-  .sysNav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-  .sysNavBtn{flex:1 1 auto;min-height:40px;padding:8px 10px;cursor:pointer;
-    font:inherit;font-size:13px;font-weight:900;letter-spacing:.08em;
-    color:#cfefff;background:rgba(8,12,19,.85);
-    border:1px solid rgba(0,229,255,.4);
-    clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-  .sysNavBtn:hover,.sysNavBtn:focus-visible{border-color:var(--yel);color:var(--yel);outline:none}
-  .sysNavBtn.on{background:var(--yel);border-color:var(--yel);color:#0a0a0a;cursor:default}
   .sysHint{display:flex;align-items:center;gap:10px;margin:12px 0 4px;
     padding:10px 12px;border:1.5px solid var(--yel);
     background:linear-gradient(180deg,rgba(24,20,2,.94),rgba(8,8,4,.96));
@@ -5853,19 +5810,18 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   details.sysMore summary:hover{color:var(--yel)}
   @media(max-width:640px){
     .nodeSub{font-size:11px}
-    .sysNavBtn{font-size:12.5px;padding:8px 6px}
     .sysHint{flex-wrap:wrap}
     .sysHint p{flex-basis:calc(100% - 84px)}
   }
   /* ===== v0.2.86 equip page tidy (Black: 裝備欄卡位置很亂) =====
      The skin switch bar left the equip page (skins live on the 造型
-     page; class select / profile keep their bar, the doll still
-     wears the result), so the sticky worn strip is one row again
+     page only; the doll just wears the result), so the sticky worn
+     strip is one row again
      instead of a tall block covering the backpack on phones.
      Cards now share one rhythm: section heads wrap their meta
      cleanly, worn / backpack / codex grids stretch to equal row
-     heights with pinned foot buttons, and the cross-nav + first-
-     visit hint span the full desktop grid instead of auto-placing
+     heights with pinned foot buttons, and the first-visit hint
+     spans the full desktop grid instead of auto-placing
      into the 292px loadout column. Opening the page no longer
      smooth-scrolls from wherever it was left (亂跳). */
   #equipOverlay{scroll-behavior:auto}
@@ -5880,8 +5836,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .codexCell{display:flex;flex-direction:column;min-width:0}
   #equipOverlay .codexCell button{margin-top:auto}
   @media(min-width:900px){
-    #equipOverlay .sysNav,#equipOverlay .sysHint{grid-column:1/-1}
-    #equipOverlay .sysNav{margin:12px 0 0}
+    #equipOverlay .sysHint{grid-column:1/-1}
     #equipOverlay .sysHint{margin:10px 0 0}
     #equipOverlay .equipMsg{margin-top:10px}
     #equipOverlay .wornSection,#equipOverlay #invSection{margin-top:14px}
@@ -5890,7 +5845,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #equipOverlay .wornStrip .slotTile .unequipBtn{margin-top:auto}
   }
   @media(max-width:899px){
-    #equipOverlay .sysNav,#equipOverlay .sysHint{margin:10px 0 0}
+    #equipOverlay .sysHint{margin:10px 0 0}
     #equipOverlay .equipMsg{margin-top:8px}
     #equipOverlay #invSection{margin-top:14px}
     #equipOverlay #codexSection{margin-top:18px}
@@ -5898,3 +5853,182 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #equipOverlay .invLegend{margin-top:10px}
     #equipOverlay .codexGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   }
+
+  /* ===== v0.2.95 新手關卡: one big instruction at a time =====
+     Pictogram + <=8 chars + progress dots. Nothing else competes:
+     the guide never takes pointer input except its skip button. */
+  #tutGuide{position:absolute;left:50%;top:clamp(148px,24vh,228px);
+    transform:translateX(-50%);z-index:12;width:min(430px,92vw);
+    pointer-events:none;text-align:center;
+    background:rgba(4,8,10,.88);border:2.5px solid #fcee0a;border-radius:14px;
+    box-shadow:0 10px 34px rgba(0,0,0,.65),0 0 24px rgba(252,238,10,.28);
+    padding:10px 14px 11px}
+  #tutGuide[hidden]{display:none}
+  #tutGuide .tgRow{display:flex;align-items:center;justify-content:center;gap:13px}
+  #tutGuide .tgIcon{flex:none;width:54px;height:54px;border-radius:50%;
+    display:grid;place-items:center;color:#0a0a0a;background:#fcee0a;
+    box-shadow:0 0 0 3px rgba(252,238,10,.35),0 0 20px rgba(252,238,10,.5)}
+  #tutGuide .tgIcon svg{width:32px;height:32px}
+  #tutGuide .tgText{text-align:left;min-width:0}
+  #tutGuide .tgMain{font-size:clamp(27px,7vw,36px);font-weight:900;
+    letter-spacing:.06em;line-height:1.12;color:#fff;white-space:nowrap}
+  #tutGuide .tgSub{font-size:16.5px;font-weight:800;letter-spacing:.08em;
+    color:#ffeeb0;line-height:1.35;white-space:nowrap}
+  #tutGuide .tgDots{display:flex;justify-content:center;gap:9px;margin-top:8px}
+  #tutGuide .tgDots i{width:13px;height:13px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.55);background:transparent}
+  #tutGuide .tgDots i.done{background:#39ff6a;border-color:#39ff6a}
+  #tutGuide .tgDots i.now{background:#fcee0a;border-color:#fff;
+    box-shadow:0 0 12px rgba(252,238,10,.9);transform:scale(1.25)}
+  #tutGuide .tgBar{height:9px;margin-top:9px;border-radius:99px;
+    background:rgba(255,255,255,.16);overflow:hidden}
+  #tutGuide .tgBar i{display:block;height:100%;width:0;border-radius:99px;
+    background:#39ff6a;transition:width .18s linear}
+  #tutGuideSkipBtn{position:absolute;top:10px;right:10px;pointer-events:auto;
+    min-height:40px;padding:6px 14px;font:inherit;font-size:14.5px;
+    font-weight:900;letter-spacing:.1em;color:#fff;background:rgba(10,12,16,.95);
+    border:2px solid rgba(255,255,255,.65);border-radius:99px;cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.6)}
+  #tutGuide.danger{border-color:#ff1744;
+    box-shadow:0 10px 34px rgba(0,0,0,.65),0 0 28px rgba(255,23,68,.55)}
+  #tutGuide.danger .tgIcon{background:#ff1744;color:#fff;
+    box-shadow:0 0 0 3px rgba(255,23,68,.4),0 0 22px rgba(255,23,68,.65)}
+  #tutGuide.danger .tgSub{color:#ffb3c2}
+  #tutGuide.slow{border-color:#00e5ee;
+    box-shadow:0 10px 34px rgba(0,0,0,.65),0 0 26px rgba(0,229,238,.5)}
+  #tutGuide.slow .tgIcon{background:#00e5ee;
+    box-shadow:0 0 0 3px rgba(0,229,238,.35),0 0 22px rgba(0,229,238,.6)}
+  /* big bouncing arrow over the slow-time button */
+  #tutArrow{position:absolute;z-index:13;pointer-events:none;
+    right:34px;bottom:calc(238px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    font-size:58px;line-height:1;font-weight:900;color:#fcee0a;
+    text-shadow:0 0 4px #000,0 3px 0 #000,0 0 22px rgba(252,238,10,.85);
+    animation:tutArrowBounce .62s ease-in-out infinite alternate}
+  #tutArrow[hidden]{display:none}
+  @keyframes tutArrowBounce{from{transform:translateY(-12px)}to{transform:translateY(10px)}}
+  @media(max-width:640px){#tutArrow{right:30px;
+    bottom:calc(228px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+  /* berserk heartbeat vignette: the danger you can feel */
+  #tutHeartFx{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 90px 34px rgba(255,0,40,.55)}
+  #tutHeartFx.on{animation:tutHeart .82s ease-in-out infinite}
+  @keyframes tutHeart{0%,100%{opacity:.12}18%{opacity:.95}36%{opacity:.3}52%{opacity:.8}}
+  /* level-up, simplified for the tutorial: icon + name + one line,
+     recommended card ringed with a bouncing star badge */
+  #levelOverlay.tutLevel .deltaLine,#levelOverlay.tutLevel .awakenLine,
+  #levelOverlay.tutLevel .fxPreview,#levelOverlay.tutLevel .keyHint,
+  #levelOverlay.tutLevel #rerollBtn{display:none!important}
+  #levelOverlay.tutLevel .card p{display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden}
+  #levelOverlay .card.tutRec{position:relative;outline:4px solid #fcee0a;
+    outline-offset:2px;box-shadow:0 0 30px rgba(252,238,10,.55)}
+  #levelOverlay .tutRecBadge{position:absolute;top:-16px;left:50%;
+    transform:translateX(-50%);z-index:3;white-space:nowrap;
+    font-size:17px;font-weight:900;letter-spacing:.1em;color:#0a0a0a;
+    background:#fcee0a;border:2px solid #fff;border-radius:99px;
+    padding:4px 16px;box-shadow:0 5px 16px rgba(0,0,0,.6);
+    animation:tutArrowBounce .62s ease-in-out infinite alternate}
+  /* home card pictograms + deploy-page tutorial entry */
+  .tutPics{display:flex;justify-content:center;gap:4px;margin:10px 0 2px;flex-wrap:nowrap}
+  .tutPics .tp{display:flex;flex-direction:column;align-items:center;gap:3px;
+    min-width:0;flex:1}
+  .tutPics .tp i{width:46px;height:46px;border-radius:50%;display:grid;
+    place-items:center;background:rgba(252,238,10,.14);
+    border:2px solid rgba(252,238,10,.75);color:#fcee0a;font-style:normal}
+  .tutPics .tp i svg{width:26px;height:26px}
+  .tutPics .tp b{font-size:13.5px;font-weight:900;letter-spacing:.06em;color:#fff;white-space:nowrap}
+  .tutPics .tpArrow{align-self:center;color:rgba(255,255,255,.6);
+    font-size:17px;font-weight:900;flex:none}
+  #tutDeployBtn{width:100%;margin:0 0 12px;min-height:58px;font:inherit;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    font-size:19px;font-weight:900;letter-spacing:.12em;color:#eaffff;
+    background:rgba(3,22,28,.92);border:2.5px solid #00e5ee;border-radius:10px;
+    cursor:pointer;box-shadow:0 0 18px rgba(0,229,238,.3)}
+  #tutDeployBtn small{font-size:13px;letter-spacing:.06em;color:#aee9f2;font-weight:800}
+  /* finish screen: three big doors, nothing else to read */
+  #tutDoneOverlay .tutDonePanel{text-align:center}
+  #tutDoneOverlay .tdCheck{width:76px;height:76px;margin:0 auto 8px;
+    border-radius:50%;display:grid;place-items:center;font-size:44px;
+    font-weight:900;color:#06280f;background:#39ff6a;
+    box-shadow:0 0 30px rgba(57,255,106,.55)}
+  #tutDoneOverlay h2{margin:0 0 4px;font-size:clamp(30px,7vw,42px);
+    font-weight:900;letter-spacing:.1em;color:#fff}
+  #tutDoneOverlay .tdSub{margin:0 0 18px;font-size:16.5px;font-weight:800;
+    letter-spacing:.08em;color:#ffeeb0}
+  .tdDoors{display:flex;flex-direction:column;gap:11px}
+  .tdDoor{display:flex;align-items:center;gap:15px;text-align:left;
+    min-height:72px;padding:10px 18px;font:inherit;cursor:pointer;
+    color:#fff;background:rgba(8,12,19,.92);border:2px solid rgba(255,255,255,.35);
+    border-radius:12px}
+  .tdDoor .tdIco{flex:none;width:50px;height:50px;border-radius:50%;
+    display:grid;place-items:center;font-size:25px;font-weight:900;
+    background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.5)}
+  .tdDoor b{display:block;font-size:22px;font-weight:900;letter-spacing:.1em;line-height:1.2}
+  .tdDoor small{display:block;font-size:14px;font-weight:800;
+    letter-spacing:.06em;color:#c9d6de;line-height:1.4}
+  .tdDoor.primary{color:#0a0a0a;background:linear-gradient(90deg,#fcee0a,#ffd60a);
+    border-color:#fcee0a;box-shadow:0 10px 30px rgba(252,238,10,.25)}
+  .tdDoor.primary .tdIco{background:rgba(0,0,0,.14);border-color:rgba(0,0,0,.55)}
+  .tdDoor.primary small{color:rgba(10,10,10,.68)}
+  #tutDoneHomeBtn{margin-top:14px;min-height:46px;padding:8px 22px;font:inherit;
+    font-size:15px;font-weight:900;letter-spacing:.12em;color:#d8e6ee;
+    background:transparent;border:1.5px solid rgba(255,255,255,.45);
+    border-radius:99px;cursor:pointer}
+  @media (prefers-reduced-motion:reduce){
+    #tutArrow,#levelOverlay .tutRecBadge{animation:none}
+    #tutHeartFx.on{animation:none;opacity:.4}}
+
+  /* ===== v0.2.95 spacing pass: breathing room + aligned grids ===== */
+  .homePage .homeUtilRow{display:grid;
+    grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin-top:12px}
+  .homePage .homeUtilRow .utilBtn{justify-content:center;min-height:44px;
+    padding:7px 6px;font-size:12.5px;white-space:nowrap}
+  .homePage .homeUtilRow #feedbackBtn{grid-column:span 6;order:1}
+  .homePage .homeUtilRow #lineGroupBtn{grid-column:span 6;order:2}
+  .homePage .homeUtilRow #installBtn{grid-column:span 3;order:3}
+  .homePage .homeUtilRow #fullscreenBtn{grid-column:span 3;order:4}
+  .homePage .homeUtilRow #reloadBtn{grid-column:span 3;order:5}
+  .homePage .homeUtilRow #changelogBtn{grid-column:span 3;order:6}
+  /* red dot gets its own space, never sits on the label */
+  .profileBar .ghostBtn.redDot{padding-right:30px}
+  .homePage .homeUtilRow .utilBtn.giftDot{padding-right:30px}
+  #profileEditBtn{font-size:12px;letter-spacing:.02em}
+  .profileBar{gap:10px;margin-top:18px}
+  .profileBar .ghostBtn{flex:1 1 0;min-width:0;min-height:48px;margin-left:0;
+    padding:8px 10px;font-size:13px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .tutCard{margin-top:20px;padding:16px}
+  .tutBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .tutBtns .bigBtn{grid-column:1/-1;min-height:54px}
+  .tutBtns .ghostBtn{min-height:48px}
+  .nodeMenu{gap:12px;margin-top:22px}
+  .menuNode{min-height:66px;padding:12px 14px}
+  .menuNode.primary{min-height:80px}
+  .guildOneTap{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    margin:14px 0 4px}
+  .guildOneTap .gearBtn{min-height:52px;font-size:14.5px;padding:8px 10px}
+  #guildBody .equipSection{margin-top:20px}
+  #guildBody .equipSection h3{margin:0 0 12px;line-height:1.5}
+  .taskList{gap:10px}
+  .taskRow{padding:12px;gap:11px}
+  .memberGrid{gap:12px}
+  .memberCard{padding:14px}
+  .memberCard .mBtns{display:grid;grid-template-columns:1fr 1fr;gap:9px;
+    margin-top:13px}
+  .memberCard .mBtns .gearBtn{min-height:46px}
+  .guildHero{padding:16px;gap:14px}
+  @media(max-width:640px){
+    .homePage .homeUtilRow{gap:7px}
+    .homePage .homeUtilRow .utilBtn{min-height:42px;font-size:11.5px;padding:6px 3px}
+    .homePage .homeUtilRow #installBtn img{display:none}
+    .homePage .homeUtilRow .utilBtn svg{width:15px;height:15px;flex:none}
+    .homePage .homeUtilRow #changelogBtn svg,
+    .homePage .homeUtilRow #reloadBtn svg{display:none}
+    .homePage .homeUtilRow #changelogBtn{font-size:11px}
+    .nodeMenu{gap:10px;margin-top:18px}
+    .menuNode{min-height:62px;padding:11px 12px}
+    .guildOneTap .gearBtn{font-size:13.5px;min-height:50px}
+    .taskRow{padding:11px}
+    .memberCard{padding:13px}
+  }
+
