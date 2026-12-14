@@ -9992,7 +9992,9 @@ return ok;
     { id:'legend21', name:'傳奇之路框', cond:'街頭等級 Lv.21（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 21]; } },
     { id:'recursion', name:'遞迴框', cond:'遞迴塔攻下第 5 樓',
-      prog:function(){ return [towerBestFloor(), 5]; } }
+      prog:function(){ return [towerBestFloor(), 5]; } },
+    { id:'moonSamurai', name:'月球武士框', cond:'遞迴塔攻下第 10 樓',
+      prog:function(){ return [towerBestFloor(), 10]; } }
   ];
   var AVATAR_BGS = [
     { id:'void',     name:'暗夜底' },
@@ -10004,7 +10006,9 @@ return ok;
     { id:'legend',   name:'傳奇金光', cond:'持有傳說裝備 4 件', prog:function(){ return [legendaryOwned(), 4]; } },
     { id:'dawn',     name:'黎明街道', cond:'街頭等級 Lv.10', prog:function(){ return [meta.streetLevel || 1, 10]; } },
     { id:'legend25', name:'傳說天際', cond:'街頭等級 Lv.25（傳奇之路）',
-      prog:function(){ return [meta.streetLevel || 1, 25]; } }
+      prog:function(){ return [meta.streetLevel || 1, 25]; } },
+    { id:'moon',     name:'月球夜空', cond:'遞迴塔攻下第 10 樓',
+      prog:function(){ return [towerBestFloor(), 10]; } }
   ];
   /* ===== achievements: one readable list over every unlock the
      profile already tracks (titles / avatars / frames / backgrounds
@@ -10109,7 +10113,7 @@ return ok;
         prog:[diffClearCount('nightmare'), 3] },
       { name:'遞迴塔五樓', desc:'往上爬的人，影子都比較長。', cond:'遞迴塔攻下第 5 樓', reward:'稱號「遞迴塔五樓」· 邊框「遞迴框」',
         prog:[towerBestFloor(), 5] },
-      { name:'遞迴者', desc:'第十樓的守門人，長得跟你一模一樣。', cond:'遞迴塔攻下第 10 樓', reward:'稱號「遞迴者」· 刀客造型「月球武士」· 頭貼「月球武士」',
+      { name:'遞迴者', desc:'第十樓的守門人，長得跟你一模一樣。', cond:'遞迴塔攻下第 10 樓', reward:'稱號「遞迴者」· 刀客造型「月球武士」· 頭貼「月球武士」· 背景「月球夜空」· 邊框「月球武士框」',
         prog:[towerBestFloor(), 10] },
       { name:'部位鍛造師', desc:'強化失敗保持原樣——你保持得比裝備久。', cond:'任一部位強化至 Lv.10', reward:'稱號「部位鍛造師」',
         prog:[maxSlotEnh(), 10] },
@@ -10193,10 +10197,10 @@ return ok;
      （'default' = 原造型），seen 記錄解鎖慶祝是否已提示。 */
   var SKINS = [
     { id:'edge', cls:'samurai', name:'月球武士',
-      desc:'致敬一位討厭喝氣泡飲料的傳奇。黃夾克高反光領、黑T銀光綠 ZV（Z 上 V 下、直線穿起）、寬褲。',
+      desc:'致敬一位討厭喝氣泡飲料的傳奇——迪歐高。',
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
-      avatar:'edgeSamurai',
+      avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
       portrait:window.__A[36],
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
@@ -10292,8 +10296,10 @@ return ok;
     askPickConfirm('★ 造型獎勵解鎖', body,
       firstSkin && firstSkin.avatar
         ? '<canvas class="pfAvatar" data-pavatar="' + firstSkin.avatar +
-          '" data-pframe="' + (meta.profile ? meta.profile.frame : 'neon') +
-          '" data-pbg="' + (meta.profile ? meta.profile.bg : 'void') +
+          '" data-pframe="' + (firstSkin.avatarFrame ||
+            (meta.profile ? meta.profile.frame : 'neon')) +
+          '" data-pbg="' + (firstSkin.avatarBg ||
+            (meta.profile ? meta.profile.bg : 'void')) +
           '" width="224" height="224" aria-hidden="true"></canvas>'
         : '',
       function(){
@@ -10394,7 +10400,12 @@ return ok;
     /* 銜尾蛇大頭像 (v0.2.50): Black 核准的危險版 A——側面咬尾吞噬
        自己、尖牙外露、電子綠加黃；無文字去背單體，環心透明讓
        選的頭像背景透出來 */
-    ouroboros:window.__A[29]
+    ouroboros:window.__A[29],
+    /* 月球武士去背大頭貼 (v0.2.84): same re-dressed portrait with
+       the black backdrop + HUD rings removed, so the moon
+       background shows around the character instead of an
+       opaque black square */
+    edgeSamurai:window.__A[37]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -10408,7 +10419,35 @@ return ok;
       });
     };
     im.decoding = 'async';
-    scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
+    /* 月球武士去背圖優先載入 (v0.2.85): it is the avatar the player
+       just unlocked and goes looking for; queued behind every other
+       cutout at low priority, the profile page painted the opaque
+       portrait fallback over the moon background in the meantime */
+    if (k === 'edgeSamurai') loadAssetImg(im, AVATAR_CUTOUTS[k]);
+    else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
+  });
+  /* 月球武士背景/框素材 (v0.2.84): drawn pixel-art plates, not
+     canvas geometry — 月球夜空 is a full night-sky/moon/lunar-
+     surface painting, 月球武士框 a gunmetal/yellow/silver-green
+     frame plate with a transparent centre. Repaint every avatar
+     canvas when each lands. */
+  var MOON_BG_IMG = { img:null }, MOON_FRAME_IMG = { img:null };
+  [[window.__A[38], MOON_BG_IMG],
+   [window.__A[39], MOON_FRAME_IMG]].forEach(function(pair){
+    var im = new Image();
+    im.onload = function(){
+      pair[1].img = im;
+      deferAfterPaint(function(){
+        document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
+          paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+        });
+      });
+    };
+    im.decoding = 'async';
+    /* eager, not warm-queued/low (v0.2.85): until the moon plate
+       lands, paintAvatarBg can only fill dark — the player picks
+       the avatar and the moon simply is not there */
+    loadAssetImg(im, pair[0]);
   });
   /* 三幫派大頭貼 (v0.2.52): the gang avatars paint the exact same
      emblem files as the gang page (GUILDS.*.emblem, v0.2.50) —
@@ -10481,6 +10520,17 @@ return ok;
     ouroboros:'#9dff2e', edgeSamurai:'#39ff6a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
+    if (bgId === 'moon'){
+      /* 月球夜空 plate: dark night sky, big cratered moon behind
+         the head, lunar surface along the bottom (dimmed in the
+         asset so the yellow jacket stays brightest) */
+      if (MOON_BG_IMG.img){
+        c.drawImage(MOON_BG_IMG.img, 0, 0, W, W);
+      } else {
+        c.fillStyle = '#070a16'; c.fillRect(0, 0, W, W);
+      }
+      return;
+    }
     if (bgId === 'void'){
       c.fillStyle = '#05070a'; c.fillRect(0, 0, W, W);
       var vg = c.createRadialGradient(W/2, W*0.42, 0, W/2, W*0.42, W*0.62);
@@ -10628,8 +10678,21 @@ return ok;
       blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
       hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
       collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a',
-      recursion:'#ff4060' };
+      recursion:'#ff4060', moonSamurai:'#39ff6a' };
     var col = cols[frameId] || accent;
+    if (frameId === 'moonSamurai'){
+      /* 月球武士框 plate: gunmetal tech frame, yellow corner
+         brackets, silver-green neon inner line, crescent on top */
+      if (MOON_FRAME_IMG.img){
+        c.drawImage(MOON_FRAME_IMG.img, 0, 0, W, W);
+      } else {
+        c.strokeStyle = '#ffd60a'; c.lineWidth = Math.max(3, W*0.04);
+        c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
+        c.strokeStyle = '#39ff6a'; c.lineWidth = Math.max(1.5, W*0.016);
+        c.strokeRect(W*0.07, W*0.07, W*0.86, W*0.86);
+      }
+      return;
+    }
     c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
     c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
     if (frameId === 'neon'){
@@ -10857,9 +10920,16 @@ return ok;
     var pf = (typeof meta !== 'undefined' && meta.profile) ? meta.profile : {};
     var frameId = cv.getAttribute('data-pframe') || pf.frame || 'neon';
     var bgId = cv.getAttribute('data-pbg') || pf.bg || 'void';
+    /* 月球武士頭貼 (v0.2.85): picking it in the profile saves the
+       月球夜空 + 月球武士框 combo, and showcase surfaces (avatar
+       grid tile, skin cards, unlock celebration) pass that combo
+       explicitly — but paint never forces it over the saved combo.
+       Forcing it (v0.2.84) meant a background/frame the player
+       picked afterwards confirmed fine yet never displayed. */
     paintAvatarBg(c, W, accent, bgId);
-    /* art sits inset so the chosen background + frame stay visible */
-    var m = W * 0.07, iw = W - m * 2;
+    /* art sits inset so the chosen background + frame stay visible;
+       the 月球武士框 plate is thicker, so it gets a deeper inset */
+    var m = W * (frameId === 'moonSamurai' ? 0.10 : 0.07), iw = W - m * 2;
     var drew = false;
     if (id === 'ouroboros' && cutoutImgs.ouroboros){
       /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
@@ -10911,8 +10981,15 @@ return ok;
       }
     } else if (id === 'edgeSamurai'){
       /* same samurai face wearing the skin: head+chest crop of the
-         re-dressed portrait so the ZV reads in the avatar too */
-      var eimg = (skinDef('edge') && skinDef('edge')._img) || portraitImgs.samurai || cutoutImgs.samurai;
+         去背 re-dressed portrait (same 512 canvas/framing as the
+         full portrait) so the ZV reads and the moon background
+         shows around the character. Cutout ONLY (v0.2.85): the
+         full portrait / class portrait are opaque RGB, and using
+         either as a loading fallback painted a black square over
+         the moon background — exactly the reported bug. Until the
+         cutout lands, the transparent sheet sprite below stands
+         in and the background stays visible. */
+      var eimg = cutoutImgs.edgeSamurai;
       if (eimg){
         var ew = eimg.naturalWidth;
         c.drawImage(eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
@@ -11080,8 +11157,12 @@ return ok;
       return '<button type="button" class="avatarBtn' + (pf.avatar === a.id ? ' on' : '') +
         (locked ? ' locked' : '') + '" data-avatar="' + a.id + '"' + (locked ? ' disabled' : '') +
         ' title="' + (locked ? lockWhy : a.name) + '">' +
-        '<canvas data-pavatar="' + a.id + '" data-pframe="' + pf.frame +
-        '" data-pbg="' + pf.bg + '" width="128" height="128" aria-hidden="true"></canvas>' +
+        /* 月球武士 tile showcases its own moon set; every other
+           tile wears the saved combo (v0.2.85) */
+        '<canvas data-pavatar="' + a.id + '" data-pframe="' +
+        (a.id === 'edgeSamurai' ? 'moonSamurai' : pf.frame) +
+        '" data-pbg="' + (a.id === 'edgeSamurai' ? 'moon' : pf.bg) +
+        '" width="128" height="128" aria-hidden="true"></canvas>' +
         (locked ? '🔒 ' : '') + a.name +
         (a.cond ? '<span class="pfPickCond">' +
           (locked ? '成就：' + a.cond + '（' +
@@ -11098,7 +11179,7 @@ return ok;
           (locked ? ' locked' : '') + '" ' + attr + '="' + it.id + '"' +
           (locked ? ' disabled' : '') +
           ' title="' + (locked ? '成就解鎖：' + it.cond : it.name) + '">' +
-          '<canvas data-pavatar="' + pf.avatar + '"' +
+          '<canvas data-pavatar="' + pf.avatar + '" data-pdress="pick"' +
           (attr === 'data-pframe-pick'
             ? ' data-pframe="' + it.id + '" data-pbg="' + pf.bg + '"'
             : ' data-pframe="' + pf.frame + '" data-pbg="' + it.id + '"') +
@@ -11205,9 +11286,10 @@ return ok;
       saveMeta(); ensureAudio(); sfx('level');
       renderProfile();
     });
-    function pickPreview(avatarId, frameId, bgId){
-      return '<canvas class="pfAvatar" data-pavatar="' + avatarId +
-        '" data-pframe="' + frameId + '" data-pbg="' + bgId +
+    function pickPreview(avatarId, frameId, bgId, isPick){
+      return '<canvas class="pfAvatar" data-pavatar="' + avatarId + '"' +
+        (isPick ? ' data-pdress="pick"' : '') +
+        ' data-pframe="' + frameId + '" data-pbg="' + bgId +
         '" width="224" height="224" aria-hidden="true"></canvas>';
     }
     function pickName(list, id){
@@ -11220,10 +11302,20 @@ return ok;
         var id = b.getAttribute('data-avatar');
         if (meta.profile.avatar === id) return;
         askPickConfirm('確認更換頭貼？',
-          '換成「<b>' + escHtml(pickName(AVATARS, id)) + '</b>」？<br>取消就維持目前的頭貼。',
-          pickPreview(id, meta.profile.frame, meta.profile.bg),
+          '換成「<b>' + escHtml(pickName(AVATARS, id)) + '</b>」？' +
+          (id === 'edgeSamurai'
+            ? '<br>同時配上專屬背景「月球夜空」與邊框「月球武士框」。' : '') +
+          '<br>取消就維持目前的頭貼。',
+          /* preview the combo confirming will actually save */
+          pickPreview(id,
+            id === 'edgeSamurai' ? 'moonSamurai' : meta.profile.frame,
+            id === 'edgeSamurai' ? 'moon' : meta.profile.bg),
           function(){
             meta.profile.avatar = id;
+            if (id === 'edgeSamurai'){
+              meta.profile.frame = 'moonSamurai';
+              meta.profile.bg = 'moon';
+            }
             saveMeta(); ensureAudio(); sfx('gem');
             renderProfile();
           });
@@ -11236,7 +11328,7 @@ return ok;
         if (meta.profile.frame === id) return;
         askPickConfirm('確認更換邊框？',
           '換成「<b>' + escHtml(pickName(AVATAR_FRAMES, id)) + '</b>」？<br>取消就維持目前的邊框。',
-          pickPreview(meta.profile.avatar, id, meta.profile.bg),
+          pickPreview(meta.profile.avatar, id, meta.profile.bg, true),
           function(){
             meta.profile.frame = id;
             saveMeta(); ensureAudio(); sfx('gem');
@@ -11251,7 +11343,7 @@ return ok;
         if (meta.profile.bg === id) return;
         askPickConfirm('確認更換背景？',
           '換成「<b>' + escHtml(pickName(AVATAR_BGS, id)) + '</b>」？<br>取消就維持目前的背景。',
-          pickPreview(meta.profile.avatar, meta.profile.frame, id),
+          pickPreview(meta.profile.avatar, meta.profile.frame, id, true),
           function(){
             meta.profile.bg = id;
             saveMeta(); ensureAudio(); sfx('gem');
@@ -11773,7 +11865,8 @@ return ok;
       '" data-skin-pick="' + id + '"' + (locked ? ' disabled' : '') +
       ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
       '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
-      '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg +
+      '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
+      '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
       '" width="104" height="104" aria-hidden="true"></canvas>' +
       '<span><span class="skName">' + (locked ? '🔒 ' : '') +
       (def ? def.name : '原造型') + '</span>' +
@@ -11819,7 +11912,8 @@ return ok;
     var pct = pr ? Math.min(100, Math.round(pr[0] / pr[1] * 100)) : 100;
     return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + '">' +
       '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
-      '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg +
+      '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
+      '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
       '" width="224" height="224" aria-hidden="true"></canvas>' +
       '<div class="scName">' + (locked ? '🔒 ' : '') +
       (def ? def.name : '原造型') + (on ? ' · 穿著中' : '') + '</div>' +
@@ -18756,7 +18850,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
                 '</div>' : '')
           : '<div>黑牆之外存活 <b>' + fmtTime(G.t) + '</b></div>') +
         (result.towerClear && result.towerClear.floor >= 10
-          ? '<div><b>★ 刀客造型「月球武士」已解鎖</b> — 致敬一位討厭喝氣泡飲料的傳奇。' +
+          ? '<div><b>★ 刀客造型「月球武士」已解鎖</b> — 致敬一位討厭喝氣泡飲料的傳奇——迪歐高。' +
             '選角／裝備頁可換上，同名頭貼在檔案頁。</div>'
           : (result.towerClear && result.towerClear.floor >= 5
             ? '<div><b>★ 頭貼邊框「遞迴框」已解鎖</b> — 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。</div>'
@@ -18802,7 +18896,7 @@ showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODMiLCAidmVyc2lvbiI6ICIwLjIuODMifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuODUiLCAidmVyc2lvbiI6ICIwLjIuODUifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -24269,8 +24363,15 @@ Object.assign(I18N, {
     "，血厚容錯高（想換職業按「選職業」）":", tanky and forgiving (tap Class to switch)",
     "只要移動 — WASD／方向鍵或按住拖曳，普攻自動朝最近的敵人出手":"Just move — WASD / arrows, or press and drag; attacks auto-fire at the nearest enemy",
     "▶ 再打一局":"▶ Run It Again",
+    "月球武士頭貼背景修復":"Moon Samurai Avatar Background Fix",
+    "選「月球武士」頭貼會自動配上背景「月球夜空」與邊框「月球武士框」，大月亮確實顯示在人物身後；之後在檔案頁改選其他背景或邊框，也會照你選的顯示，不再被專屬套組蓋掉。":"Picking the “Moon Samurai” avatar now pairs it with the “Moonlit Night” background and “Moon Samurai Frame”, with the big moon clearly showing behind the character. If you later pick a different background or frame on the Profile page, your pick is what displays — the dedicated set no longer overrides it.",
+    "月球武士去背人物、月球夜空與專屬框改為優先載入，進檔案頁不用等素材排隊，人物身後不再先出現一塊黑底。":"The Moon Samurai cutout, Moonlit Night background and dedicated frame now load first, so opening the Profile page no longer waits on queued art or shows a black square behind the character.",
+    "月球武士頭貼更新":"Moon Samurai Avatar Update",
+    "月球武士頭貼去背完成：人物不再黏著一塊黑底與 HUD 環，換上專屬背景「月球夜空」——深色夜空、大月亮在頭後、底部月面隕石坑，黃夾克一樣是畫面最亮的那個。":"The Moon Samurai avatar is now properly cut out: no more black square and HUD rings stuck to the character. It wears its own \u201cMoonlit Night\u201d background — a dark night sky, a big moon behind the head, and a cratered lunar surface along the bottom, with the yellow jacket still the brightest thing in frame.",
+    "新增專屬邊框「月球武士框」：黃夾克色轉角、銀光綠內線與銳利切角，頂上掛一彎月。背景與邊框都跟造型一樣，遞迴塔攻下第 10 樓解鎖；已經攻下的玩家直接擁有，不用重打。":"New dedicated \u201cMoon Samurai Frame\u201d: yellow-jacket corner brackets, a silver-green inner line, sharp diagonal cuts, and a crescent moon on top. Both the background and the frame unlock with the skin at Recursion Tower Floor 10; players who already cleared it own them right away.",
+    "造型頁、選角、裝備、檔案、首頁與結算，月球武士頭貼到處都是同一套月球背景加專屬框；在檔案頁選它時會自動配上，「月球夜空」與「月球武士框」也能單獨配其他頭貼。":"On the Skins page, class select, loadout, profile, home and settlement screens, the Moon Samurai avatar now shows the same moon background and dedicated frame everywhere; picking it on the profile page equips the set automatically, and \u201cMoonlit Night\u201d and the \u201cMoon Samurai Frame\u201d can also be paired with other avatars.",
     "封測人數到達獎勵":"CBT Player Milestone Reward",
-    "封測人數到達！謝謝每一位進城的倖存者——達標獎勵開放：刀客限定造型「月球武士」。遞迴塔攻下第 10 樓取得——黃夾克高反光領、黑T銀光綠 ZV（Z 上 V 下、直線穿起）、寬褲，致敬一位討厭喝氣泡飲料的傳奇。同一個刀客、同一張臉同一髮型，只換衣服；戰鬥八方向、選角立繪、裝備頁紙娃娃同步換裝，純外觀、無數值，隨時可切換回原造型。已經攻下第 10 樓的玩家直接擁有，不用重打。":"The closed beta headcount goal has been reached! Thanks to every survivor who entered the city — milestone reward unlocked: the Street Samurai-exclusive skin “Moon Samurai”. Clear Floor 10 of the Recursion Tower to claim it — yellow jacket with a high reflective collar, black tee with a silver-green ZV (Z over V, run through by a straight line), and wide pants, in homage to a legend who hates fizzy drinks. Same samurai, same face, same hair — only the clothes change; 8-direction combat sprites, class-select art and the loadout paper doll all swap together. Purely cosmetic, no stats, and you can switch back to the original skin anytime. Players who already cleared Floor 10 own it right away — no need to fight again.",
+    "封測人數到達！謝謝每一位進城的倖存者——達標獎勵開放：刀客限定造型「月球武士」。遞迴塔攻下第 10 樓取得。致敬一位討厭喝氣泡飲料的傳奇——迪歐高。已經攻下第 10 樓的玩家直接擁有，不用重打。":"The closed beta headcount goal has been reached! Thanks to every survivor who entered the city — milestone reward unlocked: the Street Samurai-exclusive skin “Moon Samurai”. Clear Floor 10 of the Recursion Tower to claim it. In homage to a legend who hates fizzy drinks — Diogo. Players who already cleared Floor 10 own it right away — no need to fight again.",
     "造型頁上線：主選單新增「造型」頁，一眼看懂全部造型，未解鎖顯示條件與進度，解鎖後一鍵換上／換回；選角頁、裝備頁與檔案頁也能切換。之後的新造型都會出現在造型頁。遞迴塔第 5 樓獎勵頭貼邊框「遞迴框」，第 10 樓另外解鎖同名頭貼「月球武士」。":"Skins page is live: a new “Skins” page on the main menu shows every skin at a glance — locked ones list their conditions and your progress, unlocked ones equip or unequip in one tap; you can also switch on the class, loadout and profile pages. Future skins will all appear on the Skins page. Recursion Tower Floor 5 rewards the “Recursion Frame” avatar border, and Floor 10 also unlocks the matching “Moon Samurai” avatar."
   });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
