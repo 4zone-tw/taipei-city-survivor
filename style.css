@@ -6499,3 +6499,64 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #rankSlam{top:27%}}
   @media (prefers-reduced-motion:reduce){
     #streakChip.pop,#streakChip.mega{animation:none}}
+  /* ===== v0.2.111 連擊去字母：數字主角 + KILL =====
+     Black: 不要 C/A/SSS 字母，數字樣式更帥，幾殺加 kill。
+     字母/評級詞/下一階全拿掉；數字改 Orbitron 900 斜切、
+     黑色+熱度色雙層硬陰影擠出，顏色隨連殺階梯升溫
+     （銀→青→螢光綠→黃→橘→紅→洋紅，--heat 由 JS 設定）。
+     數字下方 / KILL 標籤 + 分段計量條；里程碑大字改數字。
+     尺寸維持 v0.2.109 右上小牌，不擋直立窄屏。 */
+  #streakChip{--heat:#d7dee8;padding:4px 9px 6px 16px;gap:0;
+    background:linear-gradient(100deg,transparent,rgba(0,0,0,.66) 34%);
+    border-right:3px solid var(--heat)}
+  #streakChip .streakRow{display:block;line-height:.92}
+  #streakText{display:inline-block;font-family:"Orbitron","Chakra Petch",sans-serif;
+    font-weight:900;font-size:40px;letter-spacing:.01em;color:var(--heat);
+    transform:skewX(-9deg) scale(var(--streakScale,1));transform-origin:right bottom;
+    text-shadow:2px 2px 0 #000,4px 4px 0 rgba(0,0,0,.55),-1px 0 0 rgba(0,229,238,.45);
+    text-shadow:2px 2px 0 #000,4px 4px 0 color-mix(in srgb,var(--heat) 42%,#000),
+      -1px 0 0 rgba(0,229,238,.45)}
+  #streakChip.t3 #streakText,#streakChip.t4 #streakText{animation:none;
+    text-shadow:2px 2px 0 #000,4px 4px 0 rgba(0,0,0,.55),
+      -2px 0 0 rgba(0,229,238,.65),2px 0 0 rgba(255,46,158,.55);
+    text-shadow:2px 2px 0 #000,4px 4px 0 color-mix(in srgb,var(--heat) 42%,#000),
+      -2px 0 0 rgba(0,229,238,.65),2px 0 0 rgba(255,46,158,.55)}
+  #streakChip .killTag{display:block;margin:2px -.34em 0 0;text-align:right;
+    font-family:"Orbitron",sans-serif;font-weight:800;font-size:12px;
+    letter-spacing:.34em;color:#fff;transform:skewX(-9deg);
+    text-shadow:1px 1px 0 #000}
+  #streakChip .killTag i{font-style:normal;color:var(--heat);
+    letter-spacing:0;margin-right:.3em}
+  #streakChip .streakBar{position:relative;width:76px;height:5px;margin-top:4px;
+    background:rgba(255,255,255,.16);transform:skewX(-18deg);overflow:hidden}
+  #streakFill{background:var(--heat);box-shadow:none}
+  #streakChip .streakBar::after{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(0,0,0,.6) 7px 9px)}
+  #streakChip.pop #streakText{animation:digitPunch .22s cubic-bezier(.2,1.8,.4,1)}
+  #streakChip.mega #streakText{animation:digitMega .34s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes digitPunch{0%{transform:skewX(-14deg) translateX(2px)
+      scale(calc(var(--streakScale,1)*1.22))}
+    100%{transform:skewX(-9deg) scale(var(--streakScale,1))}}
+  @keyframes digitMega{0%{transform:skewX(-16deg) translateX(3px)
+      scale(calc(var(--streakScale,1)*1.45))}
+    55%{transform:skewX(-7deg) scale(calc(var(--streakScale,1)*.94))}
+    100%{transform:skewX(-9deg) scale(var(--streakScale,1))}}
+  /* 里程碑大字移到中段右側，不跟右上連擊牌的數字重疊打架 */
+  #rankSlam{right:6%;top:40%}
+  #rankSlamLetter{font-family:"Orbitron",sans-serif;font-weight:900;
+    letter-spacing:.01em;transform:skewX(-9deg);
+    text-shadow:3px 3px 0 #000,6px 6px 0 rgba(0,0,0,.55),
+      -3px 0 0 rgba(0,229,238,.6),3px 0 0 rgba(255,46,158,.55);
+    text-shadow:3px 3px 0 #000,
+      6px 6px 0 color-mix(in srgb,var(--slam,#fcee0a) 42%,#000),
+      -3px 0 0 rgba(0,229,238,.6),3px 0 0 rgba(255,46,158,.55)}
+  #rankSlamWord{font-family:"Orbitron","Noto Sans TC",sans-serif;font-weight:800;
+    letter-spacing:.3em;text-indent:.3em}
+  @media(max-width:640px){
+    #streakChip{padding:3px 8px 5px 13px}
+    #streakText{font-size:34px}
+    #streakChip .killTag{font-size:10.5px}
+    #streakChip .streakBar{width:64px}
+    #rankSlam{right:5%;top:42%}}
+  @media (prefers-reduced-motion:reduce){
+    #streakChip.pop #streakText,#streakChip.mega #streakText{animation:none}}

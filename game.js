@@ -15894,29 +15894,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
 
   /* ---------- combat helpers ---------- */
-  /* ===== rank letters (v0.2.106): streak -> D/C/B/A/S/SS/SSS ===== */
-  var RANKS = [
-    { at:5,   letter:'D',   word:'熱身',     col:'#8a94a2' },
-    { at:12,  letter:'C',   word:'順手',     col:'#39c2d7' },
-    { at:22,  letter:'B',   word:'上頭',     col:'#9dff2e' },
-    { at:35,  letter:'A',   word:'失控',     col:'#fcee0a' },
-    { at:55,  letter:'S',   word:'屠街',     col:'#ff7a1a' },
-    { at:85,  letter:'SS',  word:'暴走邊緣', col:'#ff2e4d' },
-    { at:130, letter:'SSS', word:'臺北城傳說', col:'#ff2e9e' }
+  /* ===== 連殺階梯 (v0.2.111 去字母): 數字顏色隨連殺升溫,
+     里程碑砸大數字 + KILL · 稱號。門檻/稱號沿用 v0.2.106。 ===== */
+  var STREAK_TIERS = [
+    { at:5,   word:'熱身',     col:'#d7dee8' },
+    { at:12,  word:'順手',     col:'#39c2d7' },
+    { at:22,  word:'上頭',     col:'#9dff2e' },
+    { at:35,  word:'失控',     col:'#fcee0a' },
+    { at:55,  word:'屠街',     col:'#ff7a1a' },
+    { at:85,  word:'暴走邊緣', col:'#ff2e4d' },
+    { at:130, word:'臺北城傳說', col:'#ff2e9e' }
   ];
-  function rankIdxOf(streak){
+  function streakTierIdxOf(streak){
     var idx = -1;
-    for (var ri = 0; ri < RANKS.length; ri++)
-      if (streak >= RANKS[ri].at) idx = ri;
+    for (var ri = 0; ri < STREAK_TIERS.length; ri++)
+      if (streak >= STREAK_TIERS[ri].at) idx = ri;
     return idx;
   }
   var rankSlamTimer = null;
-  function showRankSlam(rank){
+  function showKillSlam(tier, streak){
     var el = $('rankSlam');
     if (!el) return;
-    el.style.setProperty('--slam', rank.col);
-    $('rankSlamLetter').textContent = rank.letter;
-    $('rankSlamWord').textContent = rank.word;
+    el.style.setProperty('--slam', tier.col);
+    $('rankSlamLetter').textContent = String(streak);
+    $('rankSlamWord').textContent = 'KILL · ' + tier.word;
     el.classList.remove('show'); void el.offsetWidth;
     el.classList.add('show');
     clearTimeout(rankSlamTimer);
@@ -17185,23 +17186,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (e.berserkHunt) G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1);
     G.streak++; G.streakAt = G.t;
     if (G.streak > G.bestStreak) G.bestStreak = G.streak;
-    var newRankIdx = rankIdxOf(G.streak);
-    if (newRankIdx > (G.rankIdx == null ? -1 : G.rankIdx)){
-      G.rankIdx = newRankIdx;
-      if (newRankIdx > (G.bestRankIdx == null ? -1 : G.bestRankIdx))
-        G.bestRankIdx = newRankIdx;
+    var newTierIdx = streakTierIdxOf(G.streak);
+    if (newTierIdx > (G.streakTierIdx == null ? -1 : G.streakTierIdx)){
+      G.streakTierIdx = newTierIdx;
+      if (newTierIdx > (G.bestStreakTierIdx == null ? -1 : G.bestStreakTierIdx))
+        G.bestStreakTierIdx = newTierIdx;
       if (!G.tutorial){
-        showRankSlam(RANKS[newRankIdx]);
-        sfx('evo', 0.82 + newRankIdx * 0.11);
-        if (newRankIdx >= 4){ /* S and up: the street feels it */
+        showKillSlam(STREAK_TIERS[newTierIdx], G.streak);
+        sfx('evo', 0.82 + newTierIdx * 0.11);
+        if (newTierIdx >= 4){ /* 55 連殺起: the street feels it */
           G.hitstop = Math.max(G.hitstop, 0.045);
-          addShake(6 + newRankIdx);
-          ringFx(G.player.x, G.player.y, 150 + newRankIdx * 26,
-            RANKS[newRankIdx].col, 6, { tier:2 });
+          addShake(6 + newTierIdx);
+          ringFx(G.player.x, G.player.y, 150 + newTierIdx * 26,
+            STREAK_TIERS[newTierIdx].col, 6, { tier:2 });
         }
       }
     }
-    if (G.streak>0 && G.streak%50===0) showToast(G.streak + ' 連殺！');
+    if (G.streak>0 && G.streak%50===0) showToast(G.streak + ' KILL！');
     var p = G.player;
     if (p.gearKillHeal && p.hp > 0)
       applyPlayerHeal(p.gearKillHeal *
@@ -19165,7 +19166,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        first one), so weapons/targeting query that grid; it is rebuilt
        once per step, after enemies move, before bullets */
     G.t += dt;
-    if (G.t - G.streakAt > 3.5){ G.streak = 0; G.rankIdx = -1; }
+    if (G.t - G.streakAt > 3.5){ G.streak = 0; G.streakTierIdx = -1; }
     /* Neural Slowtime: player time stays real, enemy time drops to ~15% —
        near time-stop. eDt drives enemy movement, attack rhythm, charges,
        enemy bullets, hazards and the enemy animation clock (G.enemyT). */
@@ -20497,19 +20498,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('streakText', String(G.streak));
       /* drain bar over the 3.5s streak window (reset in update()) */
       hudBar('streakFill', 1 - (G.t - G.streakAt) / 3.5);
-      var rkIdx = rankIdxOf(G.streak), rk = RANKS[Math.max(0, rkIdx)];
-      if (G.hudRankIdx !== rkIdx){
-        G.hudRankIdx = rkIdx;
-        streakChip.style.setProperty('--rank', rk.col);
-        for (var rci = 0; rci < RANKS.length; rci++)
-          hudClass(streakChip, 'rk' + rci, rci === rkIdx);
-        hudText('streakRankLetter', rk.letter);
-        hudText('rankWord', rk.word);
+      var tierIdx = streakTierIdxOf(G.streak),
+          tier = STREAK_TIERS[Math.max(0, tierIdx)];
+      if (G.hudStreakTierIdx !== tierIdx){
+        G.hudStreakTierIdx = tierIdx;
+        streakChip.style.setProperty('--heat', tier.col);
+        streakChip.style.setProperty('--streak', tier.col);
       }
-      var rkNext = RANKS[rkIdx + 1];
-      hudText('rankNext', rkNext
-        ? '下一階 ' + rkNext.letter + ' · 還差 ' + (rkNext.at - G.streak) + ' 連殺'
-        : 'SSS 頂點 — 別停');
       var rkScale = Math.round((1 + Math.min(0.22, G.streak / 420)) * 100) / 100;
       if (G.hudStreakScale !== rkScale){
         G.hudStreakScale = rkScale;
@@ -21312,13 +21307,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
         '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>' +
         (function(){
-          var bi = (G.bestRankIdx == null ? rankIdxOf(G.bestStreak) : G.bestRankIdx);
-          if (bi < 0) return '<div>本局評級 <b>—</b> · 連殺 5 進 D，下一場把字母打出來</div>';
-          var br = RANKS[bi], bn2 = RANKS[bi + 1];
-          return '<div>本局最高評級 <b style="color:' + br.col + ';font-size:20px">' +
-            br.letter + '</b> ' + br.word +
-            (bn2 ? ' · 差 <b>' + (bn2.at - G.bestStreak) + '</b> 連殺就 ' + bn2.letter +
-              ' — 下一場討回來' : ' · 頂點已到，守住它') + '</div>';
+          var bi = (G.bestStreakTierIdx == null ? streakTierIdxOf(G.bestStreak) : G.bestStreakTierIdx);
+          if (bi < 0) return '<div>連殺稱號 <b>—</b> · 連殺 5 起跳 KILL 板，下一場把數字打出來</div>';
+          var br = STREAK_TIERS[bi], bn2 = STREAK_TIERS[bi + 1];
+          return '<div>連殺稱號 <b style="color:' + br.col + ';font-size:18px">' +
+            br.word + '</b>' +
+            (bn2 ? ' · 差 <b>' + (bn2.at - G.bestStreak) + '</b> 連殺到「' + bn2.word +
+              '」 — 下一場討回來' : ' · 頂點已到，守住它') + '</div>';
         })() +
         (result.guild
           ? '<div>' + result.guild.name + '貢獻 <b>+' + result.guild.contrib + '</b>' +
@@ -21348,7 +21343,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTEwIiwgInZlcnNpb24iOiAiMC4yLjExMCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTExIiwgInZlcnNpb24iOiAiMC4yLjExMSJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
