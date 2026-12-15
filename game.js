@@ -5674,7 +5674,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:34, armor:0.12, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -5848,10 +5848,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      weak penalties down to 20% at Lv.5 — and trims ONLY the
      berserk damage bonus; base damage is never touched.
      Index = inhibitor level 0..5. */
-  var BERSERK_DRAIN_PCT = [0.080, 0.068, 0.056, 0.044, 0.032, 0.020]; /* v0.2.117: 6.0->8.0%/s no inhibitor (64% over 8s), -1.2%/s per level, Lv.5 2.0%/s */
+  var BERSERK_DRAIN_PCT = [0.074, 0.064, 0.055, 0.046, 0.037, 0.028]; /* v0.2.149 必選張力調整: ladder compressed (was 8.0..2.0%/s) so no-inhibitor is viable and Lv.5 is steadier, not free */
   var BERSERK_DMG_MULT = [4.20, 3.85, 3.50, 3.15, 2.80, 2.45];
-  var BERSERK_WEAK_TIME = [9.0, 7.8, 6.6, 5.4, 4.2, 3.0];
-  var BERSERK_WEAK_PENALTY = [1, 0.84, 0.68, 0.52, 0.36, 0.20];
+  var BERSERK_WEAK_TIME = [8.4, 7.4, 6.4, 5.4, 4.4, 3.4]; /* v0.2.149: was 9.0..3.0 */
+  var BERSERK_WEAK_PENALTY = [1, 0.86, 0.72, 0.58, 0.44, 0.30]; /* v0.2.149: Lv.5 keeps 30% of the crash, was 20% */
   var BERSERK_HEAL_EFF = [0, 0.02, 0.04, 0.06, 0.08, 0.10]; /* v0.2.117: no inhibitor = NO healing at all while berserk; +2 points per level, Lv.5 caps at 10% */
   /* v0.2.112: berserk excess vs elite/Boss/sedative keeps only this
      share (basics stack bzD x1.85 + fireRate +100% on top of the
@@ -6333,13 +6333,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','eliteDmg','critDmg','hp'] },
       arms:{ name:'不退的牆・重拳義臂', fx:'wallArm', fxText:'義體技能傷害 +30%',
         affixes:['atk','hp','armor','crit'] },
-      nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +25%，護盾再生不被打斷',
+      nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +15%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
       armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走中幾乎無法回血）',
         affixes:['hp','armor','shield','killHeal'] },
-      os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +30',
+      os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
         affixes:['atk','shield','partsGain','armor'] } },
-      set2:{ text:'生命上限 +60 · 減傷 +6%', stats:{ hp:60, armor:6 } },
+      set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
       set5:{ text:'《牆還在》生命低於 25% 時進入堡壘形態 8 秒：減傷 +50%、攻速 ×2（每局 2 次）' } }
   };
@@ -6419,6 +6419,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '<span class="fxLabel">' + label + '</span></div>';
   }
   var bulkArm = null;           /* armed one-tap dismantle: 'useless' | null */
+  var bulkArmIds = null;        /* v0.2.149: exact ids shown in the preview */
   var invStrongOnly = false;    /* backpack: only pieces stronger than worn */
   var bulkArmTimer = 0;
   var dismantleArmId = null;    /* legendary/immortal manual dismantle: first tap arms */
@@ -7217,10 +7218,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     for (var i=0;i<AFFIXES.length;i++) if (AFFIXES[i].k===k) return AFFIXES[i];
     return null;
   }
+  /* v0.2.149 詞條下限階梯 (Black): the roll floor steps up with
+     loot tier — T1 can still roll the bottom of the range, T5
+     never lands below 40% of it. pct stays the position in the
+     FULL range, so completeness/quality reads honestly. Drops and
+     washing share this one path. */
+  var AFFIX_FLOOR_PCT = [0, 0.10, 0.20, 0.30, 0.40];
   function rollAffixValue(def, tier, rarityMult){
     var tm = AFFIX_TIER_MULT[clamp(tier,1,5)-1];
     var lo = def.lo*tm*rarityMult, hi = def.hi*tm*rarityMult;
-    var v = rand(lo,hi), pct = hi>lo ? (v-lo)/(hi-lo) : 0.5;
+    var floor = AFFIX_FLOOR_PCT[clamp(tier,1,5)-1];
+    var pct = floor + Math.random() * (1 - floor);
+    var v = lo + pct * (hi - lo);
     if (STAT_DECIMAL[def.k]) v = Math.round(v*10)/10;
     else v = Math.max(1, Math.round(v));
     return { k:def.k, name:def.name, pre:def.pre, v:v,
@@ -7538,7 +7547,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:window.__A[18],
       motto:'先站得住，才有資格談夢想。',
       creed:'健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。',
-      bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (25 + (lv-1)*10) + '</b> · 護盾 <b>+' + (15 + (lv-1)*5) + '</b> · 減傷 <b>+' + (3 + (lv-1)*0.7).toFixed(1) + '%</b>（幫派 Lv.' + lv + '）'; },
+      bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (20 + (lv-1)*8) + '</b> · 護盾 <b>+' + (12 + (lv-1)*4) + '</b> · 減傷 <b>+' + (2.5 + (lv-1)*0.6).toFixed(1) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
         { id:'beast_boss', name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
           bio:'兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外。',
@@ -7630,7 +7639,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var lv = guildProg(g.id).level;
     if (g.id === 'sakura'){ b.atk = 6 + (lv-1)*2; b.crit = 3 + (lv-1); b.speed = 3 + (lv-1); }
     else if (g.id === 'deepnet'){ b.xp = 15 + (lv-1)*3; b.atk = 3 + (lv-1); b.psychRes = 8 + (lv-1)*2; }
-    else if (g.id === 'steelbeast'){ b.hp = 25 + (lv-1)*10; b.shield = 15 + (lv-1)*5; b.armor = 3 + (lv-1)*0.7; }
+    else if (g.id === 'steelbeast'){ b.hp = 20 + (lv-1)*8; b.shield = 12 + (lv-1)*4; b.armor = 2.5 + (lv-1)*0.6; }
     return b;
   }
 
@@ -7883,10 +7892,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return lv > 0 ? '普攻貫穿 +1 · 貫穿命中保留 ' + Math.round((0.25+e*0.1)*100) + '% 傷害'
           : '普攻貫穿 +1（點了才生效）'; } },
     { id:'mercCore', group:'職業核心', kind:'重裝傭兵核心', name:'堡壘核心', icon:'shield', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +18、減傷 +1.2%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
+      max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
       note:'不綁流派：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。',
       fx:function(lv){ var e=coreEffLv(this,lv);
-        return '護盾 +' + (e*18) + ' · 減傷 +' + (e*1.2).toFixed(1) +
+        return '護盾 +' + (e*14) + ' · 減傷 +' + (e*0.9).toFixed(1) +
           '% · 回盾延遲 -' + (e*0.08).toFixed(2) + ' 秒 · 回盾 +' + (e*2) + '/秒'; } },
     { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
       max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
@@ -7895,7 +7904,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return '所需擊殺 ' + ((CLASSES[selectedClass].neuralSlowNeed||60)-e*4) + ' 名 · 緩時 ' +
           (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.15+e*0.15).toFixed(2) + ' 秒（依職業）'; } },
     { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約九成生命',
+      max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約八成生命',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
     { id:'xpCore', group:'養成核心', kind:'經驗核心', name:'拾光核心', icon:'xplearn', color:'#00ff41',
       max:10, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（深層 Lv.6–10 每級 +1.5%）',
@@ -8005,8 +8014,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return {
       atk: coreEff('atkCore')*3, hp: coreEff('hpCore')*18, speed: coreEff('speedCore')*2,
       crit: coreEff('critCore')*1.5, psychRes: coreEff('psychCore')*8,
-      shield: cls === 'merc' ? coreEff('mercCore')*18 : 0,
-      armor: cls === 'merc' ? coreEff('mercCore')*1.2 : 0,
+      shield: cls === 'merc' ? coreEff('mercCore')*14 : 0,
+      armor: cls === 'merc' ? coreEff('mercCore')*0.9 : 0,
       atkSpd: cls === 'samurai' ? coreEff('katanaCore')*2.5 : 0,
       pierceKeepPct: (cls === 'netrunner' && coreEff('hackCore') > 0)
         ? Math.round((0.25 + coreEff('hackCore')*0.1)*100) : 0,
@@ -8545,7 +8554,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        one on the shelf is a surprise, not a shortcut around farming */
     var score = baseGearScore(gear), raw, lo, hi; /* price the piece, not the slot */
     if (gear.rarity === 'immortal'){ raw = 24000 + score*60; lo = 30000; hi = 48000; }
-    else if (gear.rarity === 'legendary'){ raw = 6000 + score*35; lo = 7500; hi = 12000; }
+    else if (gear.rarity === 'legendary'){ raw = 4200 + score*25; lo = 5200; hi = 8500; } /* v0.2.149 傳說降價 ~30% */
     else if (gear.rarity === 'epic'){ raw = 1600 + score*10; lo = 1800; hi = 3200; }
     else if (gear.rarity === 'rare'){ raw = 520 + score*4; lo = 550; hi = 1150; }
     else { raw = 140 + score*2; lo = 150; hi = 340; }
@@ -8593,6 +8602,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* oddsV 2 = v0.1.8 published odds; shelves rolled under the old
        common/rare-only rules restock once for free on update */
     if (valid) bm.items.forEach(function(it){ it.reserved = !!it.reserved && !it.sold; });
+    /* v0.2.149: shelves rolled before the legendary price cut (incl.
+       a reserved piece) reprice down once — never up */
+    if (valid && bm.priceV !== 2){
+      bm.items.forEach(function(it){
+        if (it.gear.rarity === 'legendary')
+          it.price = Math.min(it.price, bmPriceFor(it.gear));
+      });
+      bm.priceV = 2;
+    }
     if (bm.date !== today || !valid || bm.oddsV !== 3){
       var kept = valid ? bm.items.filter(function(it){ return it.reserved; })[0] : null;
       var keptIdx = kept ? bm.items.indexOf(kept) : -1;
@@ -8601,6 +8619,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (kept) bm.items[keptIdx] = kept; /* 預留貨品跨日保留 */
       bm.refreshCount = 0;
       bm.oddsV = 3;
+      bm.priceV = 2;
       saveMeta();
     }
     return bm;
@@ -8999,8 +9018,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      1000-spin test). So the result category is drawn first from
      SLOT_OUTCOMES, then faces are built to match it exactly
      (slotEval re-checks the built faces, so paytable and payout can
-     never drift). The table sums to a 95.0% theoretical return —
-     deliberately NOT shown anywhere in the UI. v0.1.22 trades the
+     never drift). The table sums to a 97.0% theoretical return
+     (v0.2.149, was 95.0%) — deliberately NOT shown anywhere in
+     the UI. v0.1.22 trades the
      v0.1.21 frequent stake-back/small-win drip for wins that feel
      like wins: 777 is 4x as likely (mean wait 2500 spins, was
      10000), every multiplier above it rose too, and the average
@@ -9108,8 +9128,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* Outcome table (v0.1.22): [kind, probability, symbol] — symbol is
      set for triples and the 7/BAR pairs, null where the faces are
      built from the face weights. Probabilities sum to 1 and the
-     paytable-weighted return is exactly 0.95 (see block comment);
-     neither number is ever rendered. */
+     paytable-weighted return is exactly 0.97 (v0.2.149 回收率提高:
+     ordinary pair 10% -> 10.6%, single 7 7.1% -> 7.2%, the lose
+     row absorbs both; see block comment); neither number is ever
+     rendered. */
   var SLOT_OUTCOMES = [
     ['triple',    0.00040, 0], /* 777 x420 — mean wait 2500 spins */
     ['triple',    0.00050, 1], /* BAR x120 */
@@ -9121,9 +9143,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['triple',    0.00120, 7], /* P-coin x25 */
     ['sevenPair', 0.00250, 0], /* x20 */
     ['barPair',   0.00500, 1], /* x10 */
-    ['pair',      0.10000, -1], /* ordinary pair x3 */
-    ['single7',   0.07100, 0], /* x2 — a real win, not stake back */
-    ['lose',      0.815693, -1]
+    ['pair',      0.10600, -1], /* ordinary pair x3 */
+    ['single7',   0.07200, 0], /* x2 — a real win, not stake back */
+    ['lose',      0.808693, -1]
   ];
   /* pick one symbol from candidates by face weight w */
   function slotPickFace(cands){
@@ -9150,10 +9172,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      that is the only losing shape left). */
   function slotDrawReels(){
     /* 星骰核心 luck: every winning outcome's weight scales by
-       (1 + luck*0.003), the lose row absorbs the difference. Max
-       luck 15 => x1.045 on wins, theoretical return ~99.3% -- the
-       machine gets kinder, never a money printer. */
-    var luckMult = 1 + coreEff('luckCore')*2*0.003;
+       (1 + luck*0.002), the lose row absorbs the difference. Max
+       luck 15 => x1.03 on wins, theoretical return ~99.9% on the
+       v0.2.149 97% base -- kinder, never a money printer. */
+    var luckMult = 1 + coreEff('luckCore')*2*0.002;
     var r = Math.random(), i, kind = 'lose', sym = -1;
     for (i=0;i<SLOT_OUTCOMES.length;i++){
       r -= SLOT_OUTCOMES[i][0] === 'lose' ? SLOT_OUTCOMES[i][1]
@@ -9842,6 +9864,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var a = makeGear('armor','common','防彈夾克');
     return { saveVer:2, lastSavedAt:0, lastExternalBackupAt:0, backupFingerprint:'',
       tutorial:{ done:false, skipped:false, seen:{} },
+      /* v0.2.149: only a save BORN after the gate existed walks the
+         first-three-runs lock. Existing saves carry no stamp and
+         migrateMeta/sanitizeImportedMeta flip it off, so veterans
+         with few runs are never re-locked. */
+      newbieGate:true,
 streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai', inventory:[w,a],
       equipped:{ weapon:w.id, arms:null, nervous:null, armor:a.id, os:null },
       slotEnh:defaultSlotEnh(),
@@ -9986,6 +10013,8 @@ seen:(raw && raw.tutorial && raw.tutorial.seen &&
 typeof raw.tutorial.seen === 'object') ? raw.tutorial.seen : {}
 };
 }
+if (raw && raw.newbieGate === undefined) meta.newbieGate = false;
+else if (raw) meta.newbieGate = !!raw.newbieGate;
 migrateLegacyIds(meta);
 migrateSlotEnh(meta); /* v0.2.53: piece levels -> slot levels */
 meta.lastSavedAt = Math.max(0, Number(meta.lastSavedAt) || 0);
@@ -10022,7 +10051,7 @@ return g && g.id && g.slot && RARITIES[g.rarity] && g.stats;
 SLOTS.forEach(function(slot){
 if (!gearById(meta.equipped[slot.id])) meta.equipped[slot.id] = null;
 });
-migrateMeta(parsed);
+migrateMeta(parsed || bakParsed);
 } catch(e) {}
   ensureGearV2(); /* v0.2.0: immortal shards + codex, old gear stats untouched */
   ensureGuild(); /* older saves gain the guild system without losing progress */
@@ -11204,7 +11233,8 @@ return ok;
       gear:betterNewGear().length > 0 ||
         (!meta.cheat && enhAffordSig() > d.enhSig),
       core:!meta.cheat && coreAffordSig() > d.coreSig,
-      blackmarket:(meta.runs || 0) >= 3 && d.bmSeen !== guildToday(),
+      blackmarket:(typeof nodeUnlocked !== 'function' ||
+        nodeUnlocked('blackmarket')) && d.bmSeen !== guildToday(),
       profile:fresh.profile.length > 0 || achUnclaimed().length > 0 ||
         ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0),
       skin:fresh.skin.length > 0,
@@ -11221,11 +11251,16 @@ return ok;
     var nodeMap = { gear:st.gear, core:st.core, guild:st.guild,
       blackmarket:st.blackmarket, skin:st.skin, settings:st.settings };
     document.querySelectorAll('.menuNode[data-node]').forEach(function(b){
-      setDot(b, nodeMap[b.getAttribute('data-node')]);
+      var page = b.getAttribute('data-node');
+      /* v0.2.149: a locked entrance never lights its red dot — the
+         reward waits inside a door the player cannot open yet */
+      var locked = typeof nodeUnlocked === 'function' && !nodeUnlocked(page);
+      setDot(b, !locked && nodeMap[page]);
     });
     setDot($('profileEditBtn'), st.profile);
     var gh = document.querySelector('#guildHome [data-gact="open"]');
-    setDot(gh, st.guild);
+    setDot(gh, st.guild &&
+      (typeof nodeUnlocked !== 'function' || nodeUnlocked('guild')));
     var cl = $('changelogBtn');
     if (cl) setDot(cl, cl.classList.contains('hasNew'));
     /* v0.2.145: node locks/guide follow runs + cheat state */
@@ -13216,8 +13251,8 @@ return ok;
        title bonuses were missing, so the big number lied low */
     var fxT = wornFx();
     var shieldTotal = cls.shield + gb.shield + cb.shield + (b.shield || 0) +
-      (fxT.wallOs ? 30 : 0);
-    if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.25);
+      (fxT.wallOs ? 20 : 0);
+    if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.15);
     return '<h4>總能力 · ' + cls.name + ' · 裝備總評分 ' + totalScoreSplitHTML() +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
       '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
@@ -13225,7 +13260,7 @@ return ok;
       row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
-        '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (fxT.wallOs ? ' + 套裝 30' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.25' : '') + '</small></span></div>' +
+        '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (fxT.wallOs ? ' + 套裝 20' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.15' : '') + '</small></span></div>' +
         '<div class="srContrib">' + fromGear('shield') + ' · 局內「奈米壁壘」另加</div></div>' +
       row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit, fromGear('crit')) +
       row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed+tb.speed) / 100))) +
@@ -13899,11 +13934,26 @@ return ok;
   var autoPlanCache = { sig:'', plan:null };
   var autoUndoMap = null;
   function autoSig(){
-    return selectedClass + '|' + chosenStyle().id + '|' +
-      SLOTS.map(function(s2){ return meta.equipped[s2.id] || '-'; }).join(',') +
-      '|' + meta.inventory.length + '|' +
-      meta.inventory.reduce(function(a,g){
-        return a + (g.rerolls||0) + (g.pin ? 1000 : 0); }, 0);
+    /* v0.2.149 一鍵快取修: the old signature (equipped ids + bag
+       LENGTH + reroll/pin SUM) collided whenever the bag swapped
+       one piece for another at the same length, or a pin moved
+       between pieces — planAutoEquip then served a plan built for
+       gear that no longer existed. Fingerprint every piece:
+       id, identity, rerolls, pin and a stat checksum, plus slot
+       enhancement levels (effectiveStats reads them). */
+    var parts = [selectedClass, chosenStyle().id,
+      SLOTS.map(function(s2){ return meta.equipped[s2.id] || '-'; }).join(','),
+      SLOTS.map(function(s2){ return slotEnhLevel(s2.id); }).join(',')];
+    meta.inventory.forEach(function(g){
+      var st = 0;
+      Object.keys(g.stats || {}).forEach(function(k){
+        st += g.stats[k] * (STAT_WEIGHT[k] || 1);
+      });
+      parts.push(g.id + ':' + (g.legId || g.setId || '') + ':' +
+        (g.rerolls || 0) + ':' + (g.pin ? 1 : 0) + ':' +
+        Math.round(st * 10));
+    });
+    return parts.join('|');
   }
   function planAutoEquip(){
     var sig = autoSig();
@@ -14031,9 +14081,35 @@ return ok;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    var useless = uselessCandidates();
+    /* v0.2.149 分解預覽清單: while armed, the list under the
+       buttons IS the snapshot that will be dismantled — name,
+       slot, rarity, score and回收價 per piece, sorted by slot
+       then score. Not armed: live candidate count as before. */
+    var useless = (bulkArm === 'useless' && bulkArmIds)
+      ? meta.inventory.filter(function(g){ return bulkArmIds[g.id]; })
+      : uselessCandidates();
     var uselessParts = useless.reduce(function(s, g){
       return s + dismantleValue(g); }, 0);
+    var preview = '';
+    if (bulkArm === 'useless' && useless.length){
+      var slotIdx = {};
+      SLOTS.forEach(function(sl, i){ slotIdx[sl.id] = i; });
+      var listed = useless.slice().sort(function(x, y){
+        return (slotIdx[x.slot] - slotIdx[y.slot]) ||
+          (baseGearScore(y) - baseGearScore(x));
+      });
+      preview = '<div class="uselessPreview" role="status">' +
+        '<div class="upHead">將分解以下 ' + listed.length +
+        ' 件 · 共 +' + uselessParts + ' P幣（再點一次「確定分解」才執行）</div>' +
+        '<ul class="upList">' + listed.map(function(g){
+          return '<li><span class="upSlot">' + SLOT_SHORT[g.slot] +
+            '</span><span class="upName" style="color:' +
+            RARITIES[g.rarity].color + '">' + escHtml(g.name) +
+            '</span><span class="upMeta">' + RARITIES[g.rarity].name +
+            ' · 評分 ' + baseGearScore(g) + '</span>' +
+            '<span class="upParts">+' + dismantleValue(g) + '</span></li>';
+        }).join('') + '</ul></div>';
+    }
     $('invBulk').innerHTML =
       '<button type="button" class="bulkBtn best" data-autoequip>一鍵換最好</button>' +
       (autoUndoMap
@@ -14045,7 +14121,7 @@ return ok;
         ? '確定分解 ' + useless.length + ' 件？再點一次'
         : '一鍵分解沒用的 <span class="fcCount">' + useless.length +
           ' 件 · +' + uselessParts + ' P幣</span>') +
-      '</button>';
+      '</button>' + preview;
   }
   function rollBarsHTML(g){
     var pct = gearQualityPct(g);
@@ -14804,17 +14880,28 @@ return ok;
         return sum + dismantleValue(x); }, 0);
       if (bulkArm !== 'useless'){
         bulkArm = 'useless';
+        bulkArmIds = {};
+        uselessList.forEach(function(x){ bulkArmIds[x.id] = true; });
         clearTimeout(bulkArmTimer);
         bulkArmTimer = setTimeout(function(){
-          if (bulkArm){ bulkArm = null; renderInvFilters(); }
-        }, 5000);
-        renderEquip('將分解 ' + uselessList.length +
-          ' 件明顯弱於同部位最好裝備的，換 ' + uselessGained +
+          if (bulkArm){ bulkArm = null; bulkArmIds = null; renderInvFilters(); }
+        }, 8000);
+        renderEquip('將分解下方清單的 ' + uselessList.length +
+          ' 件，換 ' + uselessGained +
           ' P幣。穿著的、鎖定的、傳說／不朽、極品（完整度 85% 以上）和還能用的都會留著。再點一次「確定分解」。');
         return;
       }
       clearTimeout(bulkArmTimer); bulkArm = null;
+      /* dismantle exactly the previewed snapshot, re-validated:
+         anything since equipped/locked/pinned is spared */
       var uselessGone = {};
+      uselessList = meta.inventory.filter(function(x){
+        return bulkArmIds && bulkArmIds[x.id] && !x.lock && !x.pin &&
+          !x.legId && !x.setId && meta.equipped[x.slot] !== x.id;
+      });
+      bulkArmIds = null;
+      uselessGained = uselessList.reduce(function(sum, x){
+        return sum + dismantleValue(x); }, 0);
       uselessList.forEach(function(x){ uselessGone[x.id] = true; });
       meta.inventory = meta.inventory.filter(function(x){
         return !uselessGone[x.id]; });
@@ -15219,8 +15306,8 @@ return ok;
     var gearFx = wornFx();
     var ovConv = overflowConversions(gear, gb, cb, tb, gearFx, cls);
     var shield = cls.shield + gb.shield + cb.shield + (boost === 'hp' ? 30 : 0) +
-      (gear.shield || 0) + (gearFx.wallOs ? 30 : 0);
-    if (gearFx.wallNerve) shield = Math.round(shield * 1.25); /* v0.2.141: +40% -> +25% shield ceiling */
+      (gear.shield || 0) + (gearFx.wallOs ? 20 : 0);
+    if (gearFx.wallNerve) shield = Math.round(shield * 1.15); /* v0.2.149: +25% -> +15% (v0.2.141 had cut +40% -> +25%) */
     var p = {
       x:0, y:0, vx:0, vy:0, r:10.5, cls:cls, face:1, moveAng:0, moving:false, walkPhase:0, atkAnim:0, atkDur:0.26, atkKind:'', atkSide:1, atkDir:0, basicCd:0.25, combo:0, recoil:0, turnT:0,
       lungeT:0, lungeDur:0.16, lungeX0:0, lungeY0:0, lungeDx:1, lungeDy:0, lungeDist:0, lungeFn:null, lungeTravel:0, trailX:0, trailY:0,
@@ -15929,8 +16016,12 @@ return ok;
        everyone — full-gear merc stacked base+gear+guild+core+set+
        fortress+thorns past the 60% character cap and the extra 8
        points were worth ~25% more EHP on the biggest pool in game */
+    /* v0.2.149 重裝坦度再下修: ceiling 62% -> 58% on top of the
+       merc-specific stacker cuts (base shield/armor, fortress core,
+       set2, wallNerve/wallOs, steelbeast) — full-gear merc EHP
+       drops ~20% while the beginner fault tolerance stays */
     return (p.weak > 0 && p.berserk <= 0)
-      ? clamp(a - weakArmorPenalty(), -0.55, 0.62) : clamp(a, 0, 0.62);
+      ? clamp(a - weakArmorPenalty(), -0.55, 0.58) : clamp(a, 0, 0.58);
   }
   /* Single gate for ALL player healing. v0.2.101 (Black): berserk
      never inverts healing. v0.2.116 (Black: 暴走中無法回血或很少):
@@ -22458,7 +22549,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          the big confirm button goes straight there; extra doors
          (restart/feedback) hide until run 3 is done */
       var nbRuns = meta.runs || 0;
-      var nbNext = (!meta.cheat && !G.tutorial && nbRuns >= 1 && nbRuns <= 3)
+      var nbNext = (!G.tutorial && nbRuns >= 1 && nbRuns <= 3 &&
+        typeof newbieGateSave === 'function' && newbieGateSave())
         ? nbRuns : 0;
       settleNextAction = nbNext === 1 ? 'equip'
         : nbNext === 2 ? 'core' : nbNext === 3 ? 'game' : null;
@@ -22604,7 +22696,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ4IiwgInZlcnNpb24iOiAiMC4yLjE0OCJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ5IiwgInZlcnNpb24iOiAiMC4yLjE0OSJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -29079,6 +29171,8 @@ refreshTutorialUI();
         typeof parsed.equipped !== 'object') return null;
     if (parsed.inventory.length > 200) return null;
     var m = Object.assign(defaultMeta(), parsed);
+    /* v0.2.149: imported/old saves without the stamp are veterans */
+    m.newbieGate = parsed.newbieGate === undefined ? false : !!parsed.newbieGate;
     m.streetLevel = Math.max(1, Math.min(999, Math.floor(m.streetLevel) || 1));
     m.streetXp = Math.max(0, Number(m.streetXp) || 0);
     m.parts = Math.max(0, Math.floor(m.parts) || 0);
@@ -29330,6 +29424,7 @@ skipped:false, seen:{} };
       if (typeof meta.audio.sfxVol === 'number') audio.sfxVol = clamp(meta.audio.sfxVol, 0, 1);
     }
     bulkArm = null; invSelectedId = null; invDetailMsg = '';
+    autoPlanCache = { sig:'', plan:null }; autoUndoMap = null;
     restoreSettings(); /* imported speed + quality preference */
     refreshCheatGear(); /* imported cheat gear -> current immortal sets */
     saveMeta();
@@ -30284,7 +30379,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 8.0%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.0%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 8.0% max HP/s and healing is completely blocked (never reverses; the inhibitor buys a little back level by level, capped at 10% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 9s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (2.0%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 7.4%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.8%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 7.4% max HP/s and healing is completely blocked (never reverses; the inhibitor buys a little back level by level, capped at 10% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (2.8%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -30904,10 +30999,25 @@ Object.assign(I18N, {
     showMenuPage('home');
   }
   var NODE_UNLOCK_RUNS = { core:1, skin:2, guild:3, clinic:3, blackmarket:3 };
+  /* v0.2.149 新手鎖修 (Black: 老玩家不被重新鎖): the lock only
+     applies to a save born with the gate stamp (newbieGate) and
+     still inside its first three runs. Any pre-existing save —
+     including a veteran with 0-2 runs — has no stamp and sees
+     everything open. Guild membership / deep progress also counts
+     as veteran evidence for imported saves. */
+  function newbieGateSave(){
+    if (meta.cheat || meta.newbieGate !== true) return false;
+    if (meta.guild && meta.guild.id) return false;
+    if ((meta.streetLevel || 1) >= 8) return false;
+    if (meta.stats && (meta.stats.clears || 0) >= 4) return false;
+    return true;
+  }
+  function newbieGateActive(){
+    return newbieGateSave() && (meta.runs || 0) < 3;
+  }
   function nodeUnlocked(page){
-    if (meta.cheat) return true;
-    var need = (typeof NODE_UNLOCK_RUNS !== 'undefined' && NODE_UNLOCK_RUNS)
-      ? NODE_UNLOCK_RUNS[page] : null;
+    if (!newbieGateActive()) return true;
+    var need = NODE_UNLOCK_RUNS[page];
     return need == null || (meta.runs || 0) >= need;
   }
   function markGuide(key){
@@ -30918,7 +31028,7 @@ Object.assign(I18N, {
   function refreshNodeLocks(){
     var r = meta.runs || 0, guide = meta.newbieGuide || {};
     var banner = $('newbieGuide'), pulsePage = null, text = '';
-    if (!meta.cheat && r < 3){
+    if (newbieGateActive()){
       if (r === 0){ text = '第一局：點「開始遊戲」出戰。打完回來，這裡會一步一步帶你變強。'; pulsePage = 'game'; }
       else if (r === 1 && !guide.gear){ text = '第 1 局完成。下一步只有一件事：點「裝備」換上新裝備。'; pulsePage = 'gear'; }
       else if (r === 1){ text = '裝備換好了。下一步：出戰第 2 局，核心強化也解鎖了。'; pulsePage = 'game'; }
@@ -31755,7 +31865,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 8.0%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.0%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 7.4%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.8%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';
