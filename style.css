@@ -1225,6 +1225,9 @@
   .bulkBtn.armed { background:#d81b4c; color:#fff; border-color:#fff;
     box-shadow:0 0 18px rgba(216,27,76,.7), 3px 3px 0 rgba(0,0,0,.65); }
   .bulkBtn:disabled { opacity:.38; cursor:default; }
+  .bulkBtn.best { border-color:rgba(57,255,20,.75); color:#c9ffc0; }
+  .gearBtn.danger.armed { background:#d81b4c; color:#fff; border-color:#fff;
+    box-shadow:0 0 18px rgba(216,27,76,.7), 3px 3px 0 rgba(0,0,0,.65); }
   .filterChip .slotDot { display:inline-block; width:10px; height:10px; margin-right:6px;
     background:var(--sc,#fff); vertical-align:-1px; }
   .filterChip:not(.on) { border-color:var(--sc,rgba(200,204,210,.55)); }
