@@ -5470,21 +5470,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      attack form. Gear drops of the same category/style raise its numbers. */
   var WEAPON_STYLES = {
     samurai: [
-      { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢後一閃拔刀，突進長距離斬擊，單發傷害最高、冷卻最長。突襲擊殺回血，單次斬擊有上限。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
-      { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'twinScythe', desc:'左右雙刀高速交替連斬，第四斬雙刀交叉，貼身絞肉機。雙刀流派移速 +10%。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
-      { id:'odachi',name:'大太刀', style:'大範圍重擊', icon:'katana', desc:'慢速大弧橫掃，範圍與擊退最大；每揮疊破甲（受傷 +8%/層、上限 3 層、4 秒），第三揮蓄力重擊——對菁英／Boss 1.8 倍傷害、範圍更大、疊 2 層破甲；對一般敵人上限 1.35 倍，第七名起遞減。', stats:'傷害 ★★★★ · 攻速 ★ · 範圍 ★★★★★' },
-      { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊命中後電弧連鎖跳向附近 5 名敵人並麻痺減速，越密集越痛；斬殺目標電弧照樣跳出去。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
+      { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢拔刀突進斬擊：單發最痛、冷卻最長，擊殺回血。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
+      { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'twinScythe', desc:'左右雙刀高速連斬，第四斬交叉；移速 +10%。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
+      { id:'odachi',name:'大太刀', style:'大範圍重擊', icon:'katana', desc:'慢速大弧橫掃，範圍擊退最大；每揮疊破甲，第三揮重擊對菁英/Boss 1.8 倍。', stats:'傷害 ★★★★ · 攻速 ★ · 範圍 ★★★★★' },
+      { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊電弧連鎖附近 5 名並麻痺減速，越密集越痛。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
     ],
     netrunner: [
-      { id:'track', name:'追蹤衝鋒槍', style:'子彈追蹤', icon:'smart', desc:'智能彈自動修正彈道追蹤目標，命中穿透一名敵人並分裂兩枚追蹤碎片（各 45% 傷害）找其他目標。碎片打菁英／Boss 減半，同一目標被碎片集火會遞減。', stats:'傷害 ★★★ · 攻速 ★★★ · 追蹤 ★★★★★' },
+      { id:'track', name:'追蹤衝鋒槍', style:'子彈追蹤', icon:'smart', desc:'追蹤彈穿透一名敵人，再分裂兩枚碎片（各 45%）找其他目標；打菁英/Boss 減半。', stats:'傷害 ★★★ · 攻速 ★★★ · 追蹤 ★★★★★' },
       { id:'emg',   name:'電磁衝鋒槍', style:'麻痺連鎖', icon:'hack', desc:'命中電弧連鎖並麻痺減速，控場壓制。', stats:'傷害 ★★★ · 攻速 ★★★ · 控制 ★★★★' },
-      { id:'virus', name:'病毒衝鋒槍', style:'中毒擴散', icon:'deck', desc:'子彈植入病毒持續掉血（每秒 11＋目標最大生命 0.6%，取高者），宿主死亡時擴散給鄰居。持續傷害對 Boss 有每秒上限。', stats:'傷害 ★★★ · 攻速 ★★★ · 持續 ★★★★★' },
+      { id:'virus', name:'病毒衝鋒槍', style:'中毒擴散', icon:'deck', desc:'病毒持續掉血（每秒最大生命 0.6% 起），宿主死亡擴散鄰居（對 Boss 有上限）。', stats:'傷害 ★★★ · 攻速 ★★★ · 持續 ★★★★★' },
       { id:'hackmark', name:'駭入衝鋒槍', style:'標記引爆', icon:'hack', desc:'命中疊駭入標記，疊滿三層引爆範圍傷害。', stats:'傷害 ★★★★ · 攻速 ★★★★ · 爆發 ★★★★' }
     ],
     merc: [
       { id:'pump',  name:'泵動散彈槍', style:'近距爆發', icon:'rifle', desc:'一發八顆彈丸近距全吃，貼臉傷害爆炸，冷卻長。', stats:'傷害 ★★★★★ · 攻速 ★★ · 射程 ★★' },
       { id:'auto',  name:'自動散彈槍', style:'連發壓制', icon:'rifle', desc:'高速連發散彈，火力不停，壓著整條街打。', stats:'傷害 ★★★ · 攻速 ★★★★★ · 射程 ★★★' },
-      { id:'fire',  name:'燃燒散彈槍', style:'火焰燃燒', icon:'rifle', desc:'燃燒彈丸點燃敵人：每秒 14 傷害＋目標最大生命 0.5%（取高者）持續燒血，後期打菁英與 Boss 不再刮痧。', stats:'傷害 ★★★ · 攻速 ★★★ · 燃燒 ★★★★★' },
+      { id:'fire',  name:'燃燒散彈槍', style:'火焰燃燒', icon:'rifle', desc:'燃燒彈點燃敵人持續燒血（每秒最大生命 0.5% 起）。', stats:'傷害 ★★★ · 攻速 ★★★ · 燃燒 ★★★★★' },
       { id:'shock', name:'衝擊散彈槍', style:'擊退震地', icon:'rifle', desc:'衝擊彈丸強力擊退並震地，誰都別想貼身。', stats:'傷害 ★★★ · 攻速 ★★★ · 擊退 ★★★★★' }
     ]
   };
@@ -5661,99 +5661,69 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function weakArmorPenalty(lv){ return 0.55 * weakPenaltyScale(lv); } /* v0.2.117: -35% -> -55% defence at full penalty; geared armour no longer absorbs the crash */
   var SKILLS = [
     { id:'katana', kind:'active', pair:'lifesteal', name:'千刃輪盤', evoName:'萬刃龍捲', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：外環 8 道熱能劍氣半徑 ' + skillRange('katana',5) + '、內環 6 道反向環繞，雙層劍氣龍捲＋劍風外圈，接觸傷害 ' + katanaDmg(5) + '，定期三向扇形劍氣齊發。範圍隨等級擴大。'
-        : (lv+1) + ' 道熱能劍氣繞身旋轉，範圍半徑 ' + skillRange('katana',lv) + '（隨等級擴大），接觸傷害 ' + katanaDmg(lv) + '。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：雙層劍氣龍捲繞身，定期三向扇形齊發。' : '熱能劍氣繞身旋轉，碰到的敵人受傷。'; } },
     { id:'hack', kind:'active', pair:'overclock', name:'黑牆電弧', evoName:'黑牆崩落', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
-        : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：連鎖 9 名，擊殺有機會爆炸連鎖。' : '電弧在敵人間連鎖跳躍。'; } },
     { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點）。'
-        : '雙鐮左右先後鉤出月牙刃光，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群三連鉤斬，強力擊退並回血（暴走中回血大減）。' : '雙鐮左右鉤斬前方敵人並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
-        : '定期發射 ' + (lv+1) + ' 枚自動追蹤彈，每枚 ' + smartDmg(lv) + ' 傷害，命中爆炸範圍 ' + skillRange('smart',lv) + '（隨等級擴大）。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚導彈連環爆炸。' : '定期發射自動追蹤彈，命中爆炸。'; } },
     { id:'pulse', kind:'active', pair:'shield', name:'霓虹脈衝', evoName:'霓虹超新星', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：雙重超新星脈衝範圍 ' + skillRange('pulse',5) + '，每波 ' + pulseDmg(5) + ' 傷害並強力擊退，清除範圍內敵彈。'
-        : '定期釋放環形脈衝，脈衝範圍 ' + skillRange('pulse',lv) + '（隨等級擴大），' + pulseDmg(lv) + ' 傷害並擊退敵人。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：雙重脈衝強力擊退，並清除範圍內敵彈。' : '定期釋放環形脈衝，傷害並擊退周圍敵人。'; } },
     { id:'lifesteal', kind:'passive', name:'血月噬體', evoName:'血月引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中幾乎無法回血，吸血只剩 0%–10%，抑制裝置逐級多救回一點。'
-        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：吸血與擊殺回復大幅提升（暴走中回血大減）。' : '命中與擊殺都回血（暴走中回血大減）。'; } },
     { id:'critup', kind:'passive', name:'弱點獵殺', evoName:'處刑協議', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊傷害倍率 +0.8，弱點全在眼裡。'
-        : '暴擊率 +' + (lv*4) + '%，暴擊傷害倍率 +' + (lv*0.12).toFixed(2) + '。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊倍率 +0.8。' : '暴擊率與暴擊傷害提升。'; } },
     { id:'xplearn', kind:'passive', name:'記憶竊取晶片', evoName:'全知晶片', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：經驗值 +80%，拾取範圍 +45%，升級像喝水。'
-        : '經驗值 +' + (lv*12) + '%，經驗拾取範圍 +' + (lv*6) + '%。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：經驗 +80%，拾取範圍 +45%。' : '經驗值與拾取範圍提升。'; } },
     { id:'speed', kind:'passive', name:'神經加速器', evoName:'疾風殘影', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：移速 +45%，拾取範圍 +65%，神經緩時所需擊殺 -8，緩時衝刺留下傷害殘影。'
-        : '移動速度 +' + (lv*8) + '%，經驗拾取範圍 +' + (lv*10) + '%。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：移速 +45%、拾取 +65%，緩時所需擊殺 -8，衝刺留傷害殘影。' : '移速與拾取範圍提升。'; } },
     { id:'shield', kind:'passive', name:'奈米壁壘', evoName:'反擊力場', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：132 點護盾快速再生，護盾被打爆時釋放反擊衝擊波。'
-        : '獲得 ' + (lv*22) + ' 點可再生護盾，先替你擋傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：護盾快速再生，被打爆時放反擊衝擊波。' : '獲得可再生護盾，先替你擋傷害。'; } },
     { id:'firewall', kind:'passive', name:'黑牆防壁', evoName:'黑牆絕對防壁', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：半徑 ' + skillRange('firewall',5) + ' 的黑綠紅代碼防壁——敵彈進入光環被反彈回最近敵人（反彈傷害 ' + firewallDmg(5) + ' 起跳），但反彈靠充能：最多 ' + firewallCharges(5) + ' 發、每 ' + firewallRefill(5).toFixed(1) + ' 秒回復 1 發，連續彈幕會漏過；光環每 0.5 秒對圈內敵人造成 ' + firewallTick(5) + '＋目標最大生命 0.6% 傷害（對 Boss／菁英有上限）。'
-        : '展開半徑 ' + skillRange('firewall',lv) + ' 的反入侵光環（隨等級擴大）：敵方遠程攻擊進入光環就被反彈回最近敵人，造成少量傷害（' + firewallDmg(lv) + ' 起跳）。反彈靠充能：最多 ' + firewallCharges(lv) + ' 發、每 ' + firewallRefill(lv).toFixed(1) + ' 秒回復 1 發，充能耗盡時敵彈會穿過；圈內敵人每 0.5 秒受 ' + firewallTick(lv) + '＋目標最大生命 ' + (lv*0.12).toFixed(2) + '% 傷害（對 Boss／菁英有上限）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：反彈更強，圈內敵人持續受傷（對菁英/Boss 有上限）。' : '光環反彈敵彈回最近敵人（充能有限，耗盡會漏），圈內敵人持續受傷。'; } },
     { id:'heart', kind:'passive', name:'不死心臟', evoName:'不死引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點。'
-        : '生命上限 +30，並立即回復 36 點或最大生命 12%（取高者）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：生命上限大增、每秒回復，擊殺回血機率大增（暴走中回血大減）。' : '生命上限提升，並立即回復。'; } },
     { id:'range', kind:'passive', name:'領域擴張', evoName:'全域覆蓋', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
-        : '全技能範圍 +' + Math.round((rangeMultFor(lv)-1)*100) + '%：劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環一起擴大。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%（反彈光環擴大幅度減半）。' : '全部技能範圍擴大。'; } },
     { id:'overclock', kind:'passive', name:'超頻奇點', evoName:'奇點超頻', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：所有傷害 +88%，射速 +44%，暴擊率 +18%。擊殺會引發連鎖爆炸。'
-        : '所有傷害 +' + (lv*14) + '%，射速 +' + (lv*6) + '%。精神病值累積更快。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：傷害 +88%、射速 +44%、暴擊 +18%，擊殺有機會連鎖爆炸。' : '全傷害與射速提升，精神病累積更快。'; } },
     { id:'power', kind:'passive', name:'殲滅增幅', evoName:'殲滅協議', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：所有傷害 +75%——普攻、主動技能、暴走全吃增幅，整條街的火力上限被你抬高。'
-        : '所有傷害 +' + Math.round((powerMultFor(lv)-1)*100) + '%：普攻與全部主動技能一起變痛，不加射速、不燒腦。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：全傷害 +75%，暴走也吃增幅。' : '普攻與全部技能傷害提升。'; } },
     { id:'regen', kind:'passive', name:'奈米再生群', evoName:'永生奈米群', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：每秒回復 6 點＋最大生命 0.9% 生命，奈米群不停工——只要不被一波帶走，就能站回來。暴走中回復打折，抑制裝置逐級救回。'
-        : '每秒回復 ' + regenPerSec(lv) + ' 點＋最大生命 ' + regenPct(lv).toFixed(2) + '% 生命，持續修復，不用打人、不用撿道具。暴走中回復打折，抑制裝置逐級救回。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：每秒回復大幅提升（暴走中回血大減）。' : '每秒自動回復生命（暴走中回血大減）。'; } },
     /* ===== expanded pool: behaviour-first actives (each changes how
        you move / stand / pick targets, not just the damage number) ===== */
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：鎖定最密敵群，三道無明斜斬依序切過敵群，每斬 ' + iaidoDmg(5) + ' 傷害，斬痕上的敵人全被切開。'
-        : '每隔數秒鎖定最密敵群，一刀斜斬切過敵群，斬痕上的敵人受 ' + iaidoDmg(lv) + ' 傷害。站位決定斜斬落點。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群。' : '鎖定最密敵群，一刀斜斬切過。'; } },
     { id:'shadow', kind:'active', pair:'speed', name:'殘影協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 道青白殘影同時現身環繞處刑，每影 ' + shadowDmg(5) + ' 傷害。'
-        : '召喚 ' + shadowCount(lv) + ' 道青白殘影在敵群中現身交叉斬，每影 ' + shadowDmg(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：5 道殘影同時環繞處刑。' : '召喚殘影在敵群中交叉斬。'; } },
     { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：8 枚月牙迴刃螺旋擴散再收回，刃緣拖著橙色刀光來回切割，每擊 ' + cycloneDmg(5) + ' 傷害。'
-        : '放出 ' + cycloneCount(lv) + ' 枚月牙迴刃螺旋向外擴散再收回，來回切割，每擊 ' + cycloneDmg(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：8 枚迴刃螺旋來回切割。' : '月牙迴刃螺旋擴散再收回，來回切割。'; } },
     { id:'virus', kind:'active', pair:'xplearn', name:'病毒蔓延', evoName:'記憶瘟疫', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：綠色代碼瘟疫每秒 ' + virusDps(5) + ' 傷害＋目標最大生命 ' + virusPct(5).toFixed(2) + '%（取高者），宿主死亡爆炸並傳染周圍，整群一起燒。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'
-        : '感染最近敵人：綠色代碼每秒 ' + virusDps(lv) + ' 傷害＋目標最大生命 ' + virusPct(lv).toFixed(2) + '%（取高者），宿主死亡時傳染周圍敵人。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：瘟疫持續掉血，宿主死亡爆炸傳染（對菁英/Boss 有上限）。' : '感染敵人持續掉血，宿主死亡傳染周圍（對菁英/Boss 有上限）。'; } },
     { id:'puppet', kind:'active', pair:'overclock', name:'傀儡協議', evoName:'傀儡王座', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：傀儡線纏住最強敵人 ' + puppetTime(5).toFixed(0) + ' 秒，逼它轉身屠殺自己人，傷害大幅提升。場上只剩 Boss／鎮靜組時改上「傀儡標記」：承傷 +18%、短暫僵直減速 ' + (puppetTime(5)*0.6).toFixed(1) + ' 秒。'
-        : '駭入一名敵人 ' + puppetTime(lv).toFixed(1) + ' 秒：洋紅傀儡線纏身，它會轉身攻擊自己人。場上只剩 Boss／鎮靜組時改上「傀儡標記」：承傷 +' + (8+lv*2) + '%、短暫僵直減速 ' + (puppetTime(lv)*0.6).toFixed(1) + ' 秒，不再是空技能。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：控制最強敵人屠殺自己人；只剩 Boss/鎮靜組時改上標記。' : '駭入一名敵人替你打自己人；只剩 Boss/鎮靜組時改上標記：承傷提升、短暫僵直。'; } },
     { id:'swarm', kind:'active', pair:'range', name:'蜂群哨戒', evoName:'蜂后協議', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 架青色哨戒無人機環繞你齊射曳光彈，每發 ' + swarmDmg(5) + ' 傷害。'
-        : shadowCount(lv) + ' 架青色哨戒無人機環繞你，自動射擊最近敵人，每發 ' + swarmDmg(lv) + ' 傷害。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：5 架無人機齊射。' : '無人機環繞你，自動射擊最近敵人。'; } },
     { id:'rift', kind:'active', pair:'firewall', name:'黑牆裂縫', evoName:'牆外之口', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：在敵群中心撕開黑牆之口：黑芯紅環漩渦強力吸附並每跳 ' + riftDmg(5) + ' 傷害，紅色閃電亂竄。Boss 不被吸附，但照樣被咬（每跳另加最大生命 0.22%，有上限）並減速。'
-        : '在最密敵群撕開黑紅裂縫，漩渦吸附敵人並持續造成 ' + riftDmg(lv) + ' 傷害。Boss 不被吸附，但照樣被咬（每跳另加最大生命 0.22%，有上限）並減速。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：裂縫強力吸附並持續傷害；Boss 不被吸附，但會受傷減速。' : '在敵群撕開裂縫，吸附並持續傷害；Boss 不被吸附，但會受傷減速。'; } },
     { id:'turret', kind:'active', pair:'shield', name:'鎮街炮塔', evoName:'鎮街堡壘', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：同時維持 2 座鎮街炮塔，橙色曳光彈壓制整條街，每發 ' + turretDmg(5) + ' 傷害。'
-        : '在腳下部署一座炮塔自動射擊，持續數秒，每發 ' + turretDmg(lv) + ' 傷害。守住一個點。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：同時維持 2 座炮塔。' : '在腳下部署炮塔自動射擊。'; } },
     { id:'quake', kind:'active', pair:'heart', name:'裂街震波', evoName:'裂街斷層', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：雙重斷層震波向前裂開街道，每波 ' + quakeDmg(5) + ' 傷害並強力擊退。'
-        : '朝敵群方向震裂地面，橙色裂紋扇形擴散，' + quakeDmg(lv) + ' 傷害並強力擊退。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：雙重震波裂開街道，強力擊退。' : '朝敵群震裂地面，傷害並強力擊退。'; } },
     { id:'bloodrage', kind:'passive', name:'血怒迴路', evoName:'血怒引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：生命越低傷害與攻速越高（最高 +75% 傷害），殘血就是全盛。'
-        : '生命越低傷害越高，最高 +' + (lv*9) + '%。殘血打法專用。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：殘血時傷害與攻速大幅提升。' : '生命越低，傷害越高。'; } },
     { id:'fortress', kind:'passive', name:'不動如山', evoName:'鋼鐵壁壘', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：站定不動累積壁壘，最高減傷 +22%、傷害 +30%，腳下展開橙灰六角力場。'
-        : '站定不動累積壁壘：減傷最高 +' + (lv*3) + '%、傷害最高 +' + (lv*4) + '%，移動就消散。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動消散。'; } },
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：全部主動技能冷卻 -38%，青白霜氣纏身，技能像不用冷卻。'
-        : '全部主動技能冷卻 -' + (lv*6) + '%。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
-      desc:function(lv){ return '每局一次：致命傷時急救小隊空降救援，以 ' + (35+lv*5) + '% 生命站起並短暫無敵、敵彈全清；兩名醫療員落地停留 10 秒跟隨掩護射擊與治療脈衝，之後繩索撤離。'; } },
+      desc:function(lv){ return '每局一次致命傷救援：站起、短暫無敵、清敵彈，醫療員掩護 10 秒。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊時灰色荊棘爆射反傷周圍敵人。'
-        : '減傷 +' + (lv*1.5) + '%，受擊時荊棘反傷周圍敵人。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊荊棘爆射反傷。' : '減傷提升，受擊反傷周圍敵人。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：暴擊傷害倍率 +1.0，對菁英／Boss／鎮靜組傷害 +45%。'
-        : '暴擊傷害倍率 +' + (lv*0.15).toFixed(2) + '，對菁英／Boss／鎮靜組傷害 +' + (lv*6) + '%。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：暴擊倍率 +1.0，對菁英/Boss/鎮靜組 +45%。' : '暴擊倍率提升，對菁英/Boss/鎮靜組更痛。'; } },
     /* v0.2.107 抑制裝置 (Black): each level steadier — slower life
        burn, shorter + lighter weak window — and trims only the
        berserk damage bonus (base damage untouched). v0.2.110: each
@@ -5763,15 +5733,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        above. No inhibitor = fastest burn (6.0%/s), healing kept at
        5%, longest heaviest crash (defence -35%), highest bonus (+320%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
-      desc:function(lv){
-        var drain = berserkDrainText(lv);
-        var bonus = berserkBonusPct(lv);
-        var weak = weakTimeFor(lv).toFixed(1);
-        var pen = Math.round(weakPenaltyScale(lv)*100);
-        var heal = berserkHealPct(lv);
-        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 8.0%/秒，8 秒燒掉約 64%），暴走後虛弱只剩 ' + weak + ' 秒、虛弱罰則只剩 ' + pen + '%（不裝是 9.0 秒全額罰則：防禦 -55% 被打更痛、傷害 -30%、移速 -22%）；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +320%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中幾乎無法回血，回血保留 ' + heal + '% 封頂（不裝抑制裝置完全無法回血），每秒再生在保留率之外再乘三分之一；修復噴霧、吸血、擊殺回血照保留率、不反轉，修復噴霧暴走中不會被撿起、留到結束後全額。暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成，小怪全額。';
-        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走中幾乎無法回血、只剩 ' + heal + '%，暴走後虛弱 ' + weak + ' 秒、虛弱罰則剩 ' + pen + '%；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -1.2%/秒、回血保留再 +2%（滿級封頂 10%、幾乎回不起來，每秒再生在保留率之外再乘三分之一）、虛弱再 -1.2 秒、虛弱罰則再減輕，暴走傷害加成再 -35%。不裝抑制裝置：燃燒 8.0%/秒最快（8 秒燒掉約 64%）、完全無法回血、虛弱 9.0 秒全額罰則（防禦 -55%，被打更痛），但暴走傷害加成 +320% 最高。只壓暴走加成的部分，非暴走傷害完全不變；非暴走（含虛弱）回血全額，暴走中回血不反轉、只是幾乎沒有。修復噴霧暴走中不會被撿起，留到結束後全額。';
-      } }
+      desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
      never rolls katana/twinScythe, heavy never rolls hack/katana/twinScythe.
@@ -5944,76 +5906,44 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* next-level FX preview shown on the level-up card */
   function skillFxPreview(id, next){
     var mid = {
-      katana:'特效進階：攻擊輪盤轉速提升，劍氣爪拖出風切軌跡，定期揮出扇形劍氣',
-      hack:'特效進階：黑紅閃電變雙股，黑芯紅邊，每跳迸出火花',
-      twinScythe:'特效進階：左右鐮臂先後鉤斬，銀粉爪痕弧帶粒子碎片',
-      smart:'特效進階：追蹤彈帶光軌，命中小範圍爆炸',
-      speed:'特效進階：移動拖出青色速度線與粒子',
-      shield:'特效進階：護盾變雙層旋轉力場環',
-      heart:'特效進階：胸口透出紅色心跳脈衝環',
-      overclock:'特效進階：全身迸出電藍火花粒子',
-      pulse:'特效進階：霓虹洋紅脈衝變雙環，擊退更強',
-      lifesteal:'特效進階：命中迸出紅色血霧粒子',
-      critup:'特效進階：暴擊數字更大、紅色閃光',
-      xplearn:'特效進階：晶片飛向你時拖出青色光軌',
-      range:'特效進階：腳下紫色覆蓋環擴大，技能邊緣拖出光軌',
-      power:'特效進階：命中迸出紅色增幅火花，傷害數字更沉',
-      regen:'特效進階：傷口冒出綠色奈米光點，緩緩往上飄',
-      firewall:'特效進階：光環變雙層旋轉綠色代碼環，代碼雨加密，反彈時迸出綠色代碼碎片',
-      iaido:'特效進階：斜斬鎖定後拖出雙道斬痕，斬尾迸出冰白火花',
-      shadow:'特效進階：殘影現身帶青白故障拖尾，交叉斬更亮',
-      cyclone:'特效進階：迴刃刃緣拖出薄荷綠爪痕弧軌，螺旋更密',
-      virus:'特效進階：感染者頭頂綠色代碼菱形，傳染時綠色碎片飛散',
-      puppet:'特效進階：傀儡線變雙股紫色，傀儡頭頂紫色菱形',
-      swarm:'特效進階：無人機拖出青色粒子光軌，曳光彈帶針形尾焰',
-      rift:'特效進階：裂縫黑芯擴大，紅色閃電向外亂竄',
-      turret:'特效進階：炮塔槍口針形火光加大，射程環改分段弧光、帶瞄準線',
-      quake:'特效進階：陶紅裂紋變雙層，碎石與火星飛濺更遠',
-      bloodrage:'特效進階：殘血時全身紅色血霧粒子加密',
-      fortress:'特效進階：站定時腳下橙灰六角力場逐格亮起',
-      coolant:'特效進階：青白霜氣粒子環繞，技能圖示轉速提升',
-      backup:'特效進階：頭頂紅十字合約標記浮動，飛行器進場更快、醫療員火力更強',
-      thorns:'特效進階：受擊時灰色荊棘尖刺向外爆射',
-      executioner:'特效進階：菁英與 Boss 頭頂出現紅色處刑眼標記',
-      inhibitor:'特效進階：暴走時綠色抑制環箍住紅色核心，副作用被壓住'
+      katana:'特效進階：劍氣拖出風切軌跡', hack:'特效進階：黑紅閃電變雙股',
+      twinScythe:'特效進階：雙鐮爪痕弧帶粒子', smart:'特效進階：追蹤彈帶光軌',
+      speed:'特效進階：移動拖出速度線', shield:'特效進階：護盾變雙層力場環',
+      heart:'特效進階：胸口心跳脈衝環', overclock:'特效進階：全身電藍火花',
+      pulse:'特效進階：脈衝變雙環，擊退更強', lifesteal:'特效進階：命中迸出血霧',
+      critup:'特效進階：暴擊數字更大', xplearn:'特效進階：晶片拖出青色光軌',
+      range:'特效進階：腳下覆蓋環擴大', power:'特效進階：命中迸出增幅火花',
+      regen:'特效進階：傷口冒出奈米光點', firewall:'特效進階：光環變雙層代碼環',
+      iaido:'特效進階：斜斬拖出雙道斬痕', shadow:'特效進階：殘影帶故障拖尾',
+      cyclone:'特效進階：迴刃爪痕弧軌更密', virus:'特效進階：感染者頭頂代碼菱形',
+      puppet:'特效進階：傀儡線變雙股', swarm:'特效進階：無人機拖出粒子光軌',
+      rift:'特效進階：裂縫黑芯擴大，紅閃電亂竄', turret:'特效進階：炮塔射程環帶瞄準線',
+      quake:'特效進階：裂紋變雙層', bloodrage:'特效進階：殘血血霧加密',
+      fortress:'特效進階：腳下六角力場亮起', coolant:'特效進階：霜氣粒子環繞',
+      backup:'特效進階：醫療員火力更強', thorns:'特效進階：受擊尖刺爆射',
+      executioner:'特效進階：菁英/Boss 頭頂處刑眼標記', inhibitor:'特效進階：綠色抑制環箍住紅色核心'
     };
     var evo = {
-      katana:'覺醒特效：雙層戰鬥陀螺輪盤，外環 8 爪＋內環 6 爪反轉，熱能劍氣與風切拖尾，三向劍氣齊發',
-      hack:'覺醒特效：三股黑紅閃電＋黑牆故障爆發，連鎖 9 人',
-      twinScythe:'覺醒特效：三連處刑斬，終斬銀粉雙爪交叉＋螢幕邊緣粉光',
-      smart:'覺醒特效：7 枚靛藍蜂群導彈螺旋齊射，大範圍連環爆炸',
-      speed:'滿階特效：神經緩時所需擊殺 -8，衝刺留下青白傷害殘影鏈',
-      shield:'滿階特效：藍冰雙環反擊力場，被打爆釋放衝擊波',
-      heart:'滿階特效：玫紅白雙重心跳脈衝，不死引擎全開',
-      overclock:'滿階特效：電藍粉電弧光環纏身，擊殺連鎖爆炸',
-      pulse:'覺醒特效：雙重超新星脈衝＋清彈，洋紅青雙環擴散全場',
-      lifesteal:'滿階特效：血月光環，擊殺迸出綠色回復粒子',
-      critup:'滿階特效：處刑標記，暴擊紅白爆閃',
-      xplearn:'滿階特效：全知晶片青綠光環，晶片自動吸附',
-      range:'滿階特效：全域覆蓋環罩住整條街，紫青雙環標出最大射程',
-      power:'滿階特效：朱紅增幅光環纏身，每一下都帶殲滅協議的重量',
-      regen:'滿階特效：綠青奈米群環繞全身，傷口以肉眼可見的速度癒合',
-      firewall:'滿階特效：黑綠紅三色代碼防壁——綠色代碼雨罩住全身，黑芯環＋紅色外環，敵彈一碰就被彈回去',
-      iaido:'覺醒特效：三道冰白無明斜斬依序切過敵群，斬痕久久不散',
-      shadow:'覺醒特效：五道殘影同時現身，青白交叉斬織成處刑網',
-      cyclone:'覺醒特效：八枚月牙迴刃天翔陣，薄荷綠爪痕弧軌連成風暴',
-      virus:'覺醒特效：記憶瘟疫——綠色代碼爆發傳染，宿主死亡爆炸',
-      puppet:'覺醒特效：傀儡王座——紫色傀儡線纏滿全身，它替你屠殺',
-      swarm:'覺醒特效：蜂后協議——五架無人機齊射青冰曳光彈幕',
-      rift:'覺醒特效：牆外之口——黑芯漩渦吞噬敵群，紅閃電撕裂街道',
-      turret:'覺醒特效：鎮街堡壘——雙炮塔交叉火網，工業橘曳光封街',
-      quake:'覺醒特效：裂街斷層——雙重震波裂開柏油，碎石沖天',
-      bloodrage:'滿階特效：血怒引擎——殘血時紅橘血霧光環全開',
-      fortress:'滿階特效：鋼鐵壁壘——橙灰六角力場全亮，站著就是堡壘',
-      coolant:'滿階特效：絕對零度——青白霜環纏身，冷卻幾乎消失',
-      backup:'滿階特效：王牌急救隊——飛行器探照燈全開，醫療員掩護火力最強',
-      thorns:'滿階特效：荊棘裝甲——灰綠尖刺環繞，受擊全場反傷',
-      executioner:'滿階特效：處刑者之眼——紅白眼標記鎖定所有菁英',
-      inhibitor:'滿階特效：完全拘束——綠色拘束環全開，暴走燃燒最慢、最穩、暴走加成最低'
+      katana:'覺醒特效：雙層劍氣龍捲，三向齊發', hack:'覺醒特效：三股黑紅閃電連鎖 9 人',
+      twinScythe:'覺醒特效：三連處刑斬，終斬雙爪交叉', smart:'覺醒特效：7 枚導彈螺旋齊射',
+      speed:'滿階特效：衝刺留下傷害殘影鏈', shield:'滿階特效：雙環反擊力場',
+      heart:'滿階特效：雙重心跳脈衝', overclock:'滿階特效：電弧光環纏身',
+      pulse:'覺醒特效：雙重超新星脈衝＋清彈', lifesteal:'滿階特效：血月光環',
+      critup:'滿階特效：處刑標記，暴擊爆閃', xplearn:'滿階特效：全知晶片光環',
+      range:'滿階特效：全域覆蓋環', power:'滿階特效：增幅光環纏身',
+      regen:'滿階特效：奈米群環繞全身', firewall:'滿階特效：黑綠紅三色代碼防壁',
+      iaido:'覺醒特效：三道無明斜斬', shadow:'覺醒特效：五道殘影同時處刑',
+      cyclone:'覺醒特效：八枚迴刃天翔陣', virus:'覺醒特效：記憶瘟疫爆發傳染',
+      puppet:'覺醒特效：傀儡線纏滿全身', swarm:'覺醒特效：五架無人機齊射',
+      rift:'覺醒特效：黑芯漩渦吞噬敵群', turret:'覺醒特效：雙炮塔交叉火網',
+      quake:'覺醒特效：雙重震波裂開街道', bloodrage:'滿階特效：殘血血霧光環全開',
+      fortress:'滿階特效：六角力場全亮', coolant:'滿階特效：霜環纏身',
+      backup:'滿階特效：飛行器探照燈全開', thorns:'滿階特效：尖刺環繞，受擊反傷',
+      executioner:'滿階特效：處刑眼鎖定菁英', inhibitor:'滿階特效：綠色拘束環全開'
     };
     if (next>=5) return evo[id] || '';
     if (next===3) return mid[id] || '';
-    if (next===4) return '特效維持進階形態，數值再強化；下一級覺醒';
+    if (next===4) return '下一級覺醒／滿階';
     return '';
   }
 
@@ -20799,10 +20729,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='hack'){ d('跳躍', hackJumps(Math.max(1,cur)), next>=5?9:hackJumps(next), ' 名'); d('跳躍範圍', skillRange('hack',Math.max(1,cur)), skillRange('hack',next)); d('每跳傷害', hackDmg(Math.max(1,cur)), hackDmg(next)); }
     else if (s.id==='twinScythe'){ d('斬擊傷害', twinScytheDmg(Math.max(1,cur)), twinScytheDmg(next)); d('斬擊範圍', skillRange('twinScythe',Math.max(1,cur)), skillRange('twinScythe',next)); if (next>=5) out.push('回血 <b>開啟</b>'); }
     else if (s.id==='smart'){ d('追蹤彈', cur+1, next>=5?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
-    else if (s.id==='speed'){ d('移速', '+'+(cur*8)+'%', '+'+(next*8)+'%'); d('拾取範圍', '+'+(cur*10)+'%', '+'+(next*10)+'%'); }
+    else if (s.id==='speed'){ d('移速', '+'+(cur*8+(cur>=5?5:0))+'%', '+'+(next*8+(next>=5?5:0))+'%'); d('拾取範圍', '+'+(cur*10+(cur>=5?15:0))+'%', '+'+(next*10+(next>=5?15:0))+'%'); }
     else if (s.id==='shield'){ d('護盾', cur*22, next*22 + (next>=5?22:0)); }
     else if (s.id==='heart'){ out.push('生命上限 <b>+' + (next>=5?60:30) + '</b>'); out.push('立即回復 <b>36 或最大生命 12%</b>'); }
-    else if (s.id==='overclock'){ d('全傷害', '+'+(cur*14)+'%', '+'+(next*14)+'%'); d('射速', '+'+(cur*6)+'%', '+'+(next*6)+'%'); }
+    else if (s.id==='overclock'){ d('全傷害', '+'+(cur*14+(cur>=5?18:0))+'%', '+'+(next*14+(next>=5?18:0))+'%'); d('射速', '+'+(cur*6+(cur>=5?14:0))+'%', '+'+(next*6+(next>=5?14:0))+'%'); if (next>=5) out.push('暴擊率 <b>+18%</b>'); }
     else if (s.id==='pulse'){ d('脈衝傷害', pulseDmg(Math.max(1,cur)), pulseDmg(next)); d('脈衝範圍', skillRange('pulse',Math.max(1,cur)), skillRange('pulse',next)); }
     else if (s.id==='range'){
       d('全技能範圍', '+'+Math.round((rangeMultFor(cur)-1)*100)+'%',
@@ -20832,7 +20762,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='quake'){ d('震波傷害', quakeDmg(Math.max(1,cur)), quakeDmg(next)); d('震波範圍', skillRange('quake',Math.max(1,cur)), skillRange('quake',next)); }
     else if (s.id==='bloodrage'){ d('殘血最高傷害', '+'+(cur*9)+'%', '+'+(next*9+(next>=5?30:0))+'%'); }
     else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*3)+'%', '+'+(next*3+(next>=5?7:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
-    else if (s.id==='coolant'){ d('技能冷卻', '-'+(cur*6)+'%', '-'+(next*6+(next>=5?8:0))+'%'); }
+    else if (s.id==='coolant'){ d('冷卻速度', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?8:0))+'%'); }
     else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
@@ -20940,17 +20870,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var fxPrev = willEvo || next < 5 ? skillFxPreview(s.id, next) : '';
       var delta = skillDelta(s, next).map(function(x){ return '<span>' + x + '</span>'; }).join('');
       var descText = (next >= 5 && !willEvo)
-        ? 'Lv.5 強化形態：數值提升到 5 級，但還沒覺醒。覺醒需要搭配被動「' +
-          skillById(s.pair).name + '」Lv.3（目前 Lv.' + pairLv + '），湊齊後自動覺醒成「' + s.evoName + '」。'
+        ? '數值升到 Lv.5，還沒覺醒（條件看下方）。'
         : s.desc(next);
       var awakenLine = '';
       if (s.kind === 'active'){
         awakenLine = willEvo
-          ? '<span class="awakenLine ready">★ 覺醒條件達成：本技能 Lv.5 ＋「' +
-            skillById(s.pair).name + '」Lv.' + pairLv + '/3 — 選它直接覺醒</span>'
-          : '<span class="awakenLine">覺醒條件：本技能 Lv.5（' + Math.min(next,5) + '/5）＋搭配被動「' +
+          ? '<span class="awakenLine ready">★ 覺醒條件達成 — 選它直接覺醒</span>'
+          : '<span class="awakenLine">覺醒：本技能 Lv.5（' + Math.min(next,5) + '/5）＋「' +
             skillById(s.pair).name + '」Lv.' + pairLv + '/3' +
-            (pairLv < 3 ? ' — 還缺「' + skillById(s.pair).name + '」' + (3 - pairLv) + ' 級' : ' — 搭檔已就緒') +
+            (pairLv < 3 ? '（還缺 ' + (3 - pairLv) + ' 級）' : '（搭檔就緒）') +
             '</span>';
       } else {
         /* every paired active this class can roll (some passives pair
@@ -20965,9 +20893,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var anyNear = acts.some(function(a){ return skillLv(a.id) >= 4; });
           awakenLine = '<span class="awakenLine' +
             (anyNear && cur < 3 ? ' pairBoost' : '') + '">◆ 覺醒搭檔：' + actList +
-            ' — 本被動「' + s.name + '」Lv.3（' + Math.min(next,3) + '/3）時，' +
-            (anyReady ? '已 Lv.5 的搭檔立刻覺醒' : '搭檔升到 Lv.5 即覺醒') +
-            '</span>';
+            ' — 本被動 Lv.3（' + Math.min(next,3) + '/3）＋搭檔 Lv.5 即覺醒</span>';
         }
       }
       return '<button type="button" class="card kind-' + s.kind + ' ' + tier +
@@ -21446,7 +21372,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE4IiwidmVyc2lvbiI6IjAuMi4xMTgifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTE5IiwgInZlcnNpb24iOiAiMC4yLjExOSJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -22261,10 +22187,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      stage cards previews that stage's street behind the panel. */
   var BG_THEMES = {
     sanchong: { /* v0.2.106 tone: black-teal asphalt, fluorescent green/cyan neon, red kept measured */
-      base:'#04080a', tileA:'#0a1418', tileB:'#060e12', walk:'#0e1c20',
-      walkEdge:'rgba(120,255,190,.07)', curb:'#173a2e', line:'rgba(160,255,210,.12)',
+      base:'#060d10', tileA:'#14242c', tileB:'#0d1a21', walk:'#1b333d',
+      walkEdge:'rgba(120,255,190,.13)', curb:'#1f4d3a', line:'rgba(190,255,225,.20)',
       puddle:['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
-      build:['#071014','#0a161c','#050c10'],
+      build:['#0d1c24','#12262f','#0a171f'],
       win:['rgba(0,229,238,.66)','rgba(57,255,106,.55)','rgba(255,233,168,.5)','rgba(255,46,158,.5)'],
       signs:[['檳榔','#00e5ee'],['機車行','#ff7ac8'],['夜市','#ff5a7a'],['拉麵','#ff2e9e'],
         ['義體維修','#39c2d7'],['黑市','#ff4060'],['P幣交易所','#fcee0a'],['修車','#7fd8e8'],
@@ -22272,10 +22198,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       buildH:[240,300,210,340]
     },
     corp: {
-      base:'#04090d', tileA:'#0a161e', tileB:'#061017', walk:'#0e2029',
-      walkEdge:'rgba(150,225,255,.08)', curb:'#16404e', line:'rgba(150,225,255,.13)',
+      base:'#060e14', tileA:'#132633', tileB:'#0c1c28', walk:'#1a3444',
+      walkEdge:'rgba(150,225,255,.14)', curb:'#1d5266', line:'rgba(170,230,255,.20)',
       puddle:['#00e5ee','#39ff6a','#ff2e9e'],
-      build:['#08131a','#0b1a22','#050d13'],
+      build:['#0f2230','#14303f','#0c1d29'],
       win:['rgba(0,229,238,.68)','rgba(155,234,255,.62)','rgba(57,255,106,.45)','rgba(255,122,200,.42)'],
       signs:[['義體中心','#39c2d7'],['P幣交易所','#fcee0a'],['神經連結','#7fd8ff'],
         ['企業安保','#ff5a6e'],['未來義體','#a8ecf7'],['緩時體驗','#ff7ac8'],
@@ -22283,30 +22209,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       buildH:[380,460,340,520]
     },
     blackwall: {
-      base:'#070507', tileA:'#120a10', tileB:'#0b060a', walk:'#180d13',
-      walkEdge:'rgba(255,90,110,.07)', curb:'#3d1220', line:'rgba(255,120,140,.11)',
+      base:'#0d070a', tileA:'#20121a', tileB:'#170d14', walk:'#2a1620',
+      walkEdge:'rgba(255,90,110,.13)', curb:'#571b2e', line:'rgba(255,140,160,.18)',
       puddle:['#ff1744','#ff2e88','#00e5ee'],
-      build:['#100a0e','#160c12','#0a0609'],
+      build:['#1e1219','#281722','#180e15'],
       win:['rgba(255,46,158,.58)','rgba(255,23,68,.55)','rgba(0,229,238,.45)'],
       signs:[['黑牆','#ff1744'],['訊號遺失','#ff5a7a'],['禁止穿越','#ff4060'],
         ['數據回收','#b88aff'],['404','#ff8aa0'],['防火牆','#ff6a3c'],['深網','#8a6bff']],
       buildH:[300,380,260,430]
     },
     tower: { /* 遞迴塔: consciousness uploaded, floor by floor */
-      base:'#060304', tileA:'#140709', tileB:'#0d0507', walk:'#1c0b0e',
-      walkEdge:'rgba(255,40,70,.09)', curb:'#3d0a12', line:'rgba(255,60,90,.13)',
+      base:'#0c0507', tileA:'#241016', tileB:'#1a0b10', walk:'#30141b',
+      walkEdge:'rgba(255,40,70,.15)', curb:'#57101c', line:'rgba(255,90,120,.20)',
       puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
-      build:['#180a10','#200c14','#10060c'],
+      build:['#2a121c','#361826','#22101a'],
       win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
       signs:[['遞迴','#ff1744'],['已同步','#ff4060'],['黑牆','#ff003c'],
         ['往上','#ff5a3c'],['禁止回頭','#ff003c'],['404','#ff8aa0'],['第1樓','#ffb3c2']],
       buildH:[380,470,320,540]
     },
     endless: { /* 黑牆之外: pure black-red data wasteland */
-      base:'#060304', tileA:'#140709', tileB:'#0d0507', walk:'#1c0b0e',
-      walkEdge:'rgba(255,40,70,.09)', curb:'#3d0a12', line:'rgba(255,60,90,.13)',
+      base:'#0c0507', tileA:'#241016', tileB:'#1a0b10', walk:'#30141b',
+      walkEdge:'rgba(255,40,70,.15)', curb:'#57101c', line:'rgba(255,90,120,.20)',
       puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
-      build:['#180a10','#200c14','#10060c'],
+      build:['#2a121c','#361826','#22101a'],
       win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
       signs:[['黑牆之外','#ff1744'],['訊號遺失','#ff4060'],['禁止回頭','#ff003c'],
         ['404','#ff8aa0'],['深網','#c2183a'],['無訊號','#ff5a7a'],['警告','#ff2e4d']],
@@ -22733,14 +22659,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var sidewalk = onX === 0 || onY === 0;
         ctx.fillStyle = sidewalk ? th.walk : (h > 0.5 ? th.tileA : th.tileB);
         ctx.fillRect(sx, sy, tile, tile);
+        if (bgDetail) {
+          /* per-block colour wash breaks the checkerboard monotony */
+          var bhsh = hash2(Math.floor(tx / 5) * 3, Math.floor(ty / 5) * 7);
+          ctx.globalAlpha = 0.028 + bhsh * 0.03;
+          ctx.fillStyle = th.puddle[Math.floor(bhsh * th.puddle.length) % th.puddle.length];
+          ctx.fillRect(sx, sy, tile, tile);
+          ctx.globalAlpha = 1;
+        }
         if (sidewalk) {
           ctx.fillStyle = th.walkEdge;
           ctx.fillRect(sx, sy, tile, 3); ctx.fillRect(sx, sy, 3, tile);
-          if (themeId === 'sanchong' && bgDetail) {
-            /* 騎樓 floor tiles */
-            ctx.fillStyle = 'rgba(255,220,170,.045)';
+          if (bgDetail) {
+            /* pavement seams on every theme; sanchong keeps warm 騎樓 tiles */
+            ctx.fillStyle = themeId === 'sanchong'
+              ? 'rgba(255,220,170,.07)' : 'rgba(200,230,255,.05)';
             for (var gi = 32; gi < tile; gi += 32) {
               ctx.fillRect(sx + gi, sy, 2, tile); ctx.fillRect(sx, sy + gi, tile, 2);
+            }
+            /* tactile paving dots along the curb edge */
+            ctx.fillStyle = 'rgba(252,238,10,.16)';
+            if (onX === 0) for (var td = 10; td < tile; td += 16)
+              ctx.fillRect(sx + tile - 16, sy + td, 5, 5);
+            if (onY === 0) for (var td2 = 10; td2 < tile; td2 += 16)
+              ctx.fillRect(sx + td2, sy + tile - 16, 5, 5);
+            /* storefront light spill washing some pavement tiles */
+            if (h > 0.62) {
+              ctx.globalAlpha = 0.05 + (h - 0.62) * 0.16;
+              ctx.fillStyle = th.puddle[Math.floor(hash2(tx * 5, ty * 3) * th.puddle.length) % th.puddle.length];
+              ctx.fillRect(sx + 4, sy + 4, tile - 8, tile - 8);
+              ctx.globalAlpha = 1;
             }
           }
           if (onX === 0) { ctx.fillStyle = th.curb; ctx.fillRect(sx + tile - 5, sy, 5, tile); }
@@ -22756,7 +22704,66 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.fillStyle = th.line;
           if (onX === 2 && onY !== 0) ctx.fillRect(sx + tile / 2 - 3, sy + 16, 6, 40);
           if (onY === 2 && onX !== 0) ctx.fillRect(sx + 16, sy + tile / 2 - 3, 40, 6);
-          var puddleP = themeId === 'sanchong' ? 0.34 : themeId === 'corp' ? 0.14 : 0.2;
+          if (bgDetail && (themeId === 'sanchong' || themeId === 'corp')) {
+            /* zebra crossings at block corners + road edge lines */
+            ctx.fillStyle = 'rgba(235,245,240,.17)';
+            if (onY === 1 && onX >= 1 && onX <= 4)
+              for (var zi = 0; zi < 4; zi++) ctx.fillRect(sx + 12 + zi * 30, sy + 14, 17, 46);
+            if (onX === 1 && onY >= 1 && onY <= 4)
+              for (var zj = 0; zj < 4; zj++) ctx.fillRect(sx + 14, sy + 12 + zj * 30, 46, 17);
+            ctx.fillStyle = 'rgba(235,245,240,.13)';
+            if (onX === 1) ctx.fillRect(sx + 3, sy, 4, tile);
+            if (onX === 4) ctx.fillRect(sx + tile - 7, sy, 4, tile);
+            if (onY === 1) ctx.fillRect(sx, sy + 3, tile, 4);
+            if (onY === 4) ctx.fillRect(sx, sy + tile - 7, tile, 4);
+            /* drain grates hugging the curb */
+            ctx.fillStyle = 'rgba(8,12,16,.85)';
+            if (onX === 1 && h > 0.4) {
+              ctx.fillRect(sx + 10, sy + 44, 16, 40);
+              ctx.fillStyle = 'rgba(190,220,235,.20)';
+              for (var di = 0; di < 5; di++) ctx.fillRect(sx + 12, sy + 48 + di * 8, 12, 3);
+            } else if (onY === 1 && h > 0.4) {
+              ctx.fillRect(sx + 44, sy + 10, 40, 16);
+              ctx.fillStyle = 'rgba(190,220,235,.20)';
+              for (var dj = 0; dj < 5; dj++) ctx.fillRect(sx + 48 + dj * 8, sy + 12, 3, 12);
+            }
+          }
+          if (bgDetail) {
+            /* manhole, asphalt patch, crack — deterministic per tile */
+            if (h > 0.30 && h < 0.38) {
+              var mx = sx + 34 + hash2(tx * 7, ty) * 60, my = sy + 34 + hash2(tx, ty * 7) * 60;
+              ctx.strokeStyle = 'rgba(190,220,235,.22)'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(mx, my, 17, 0, Math.PI * 2); ctx.stroke();
+              ctx.strokeStyle = 'rgba(190,220,235,.13)'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(mx, my, 10, 0, Math.PI * 2); ctx.stroke();
+              ctx.fillStyle = 'rgba(0,0,0,.30)';
+              ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
+            } else if (h >= 0.38 && h < 0.45) {
+              ctx.fillStyle = 'rgba(0,0,0,.26)';
+              ctx.fillRect(sx + 18 + hash2(tx * 3, ty) * 40, sy + 22 + hash2(tx, ty * 3) * 44, 62, 44);
+              ctx.fillStyle = 'rgba(200,230,255,.06)';
+              ctx.fillRect(sx + 18 + hash2(tx * 3, ty) * 40, sy + 22 + hash2(tx, ty * 3) * 44, 62, 3);
+            }
+            if (h > 0.86) {
+              ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 2;
+              var kx = sx + 14 + hash2(tx * 11, ty) * 30, ky = sy + 12;
+              ctx.beginPath(); ctx.moveTo(kx, ky);
+              for (var ks = 0; ks < 4; ks++) {
+                kx += (hash2(tx + ks, ty * 3) - 0.35) * 42; ky += 26;
+                ctx.lineTo(kx, ky);
+              }
+              ctx.stroke();
+            }
+            /* asphalt speckle, top tier / light crowd only */
+            if (perf.level >= 2 && crowdBg < 36) {
+              for (var spi = 0; spi < 7; spi++) {
+                ctx.fillStyle = spi % 2 ? 'rgba(220,240,255,.055)' : 'rgba(0,0,0,.20)';
+                ctx.fillRect(sx + hash2(tx * 13 + spi, ty) * 122,
+                  sy + hash2(tx, ty * 13 + spi) * 122, 4, 3);
+              }
+            }
+          }
+          var puddleP = themeId === 'sanchong' ? 0.42 : themeId === 'corp' ? 0.20 : 0.26;
           if (h > 0.45 && h < 0.45 + puddleP)
             drawPuddlePx(ctx, sx + 36 + h * 56, sy + 42 + hash2(ty, tx * 2) * 48,
               44 + h * 40, th.puddle[Math.floor(hash2(tx * 3, ty * 7) * th.puddle.length) % th.puddle.length],
@@ -22788,10 +22795,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (perf.level >= 1 && crowdBg <= 40){
       var reflPal = (themeId === 'endless' || themeId === 'tower')
         ? REFL_PAL_RED : REFL_PAL_NEON;
-      for (var rfi=0;rfi<14;rfi++){
+      /* broad neon colour pools washing the wet street (parallax) */
+      for (var npi=0;npi<5;npi++){
+        var npx=((hash2(npi,31)*2600 - camX*0.88)%(W+700)+(W+700))%(W+700)-350;
+        var npy=((hash2(npi,37)*1800 - camY*0.88)%(H+560)+(H+560))%(H+560)-280;
+        var npr=240+hash2(npi,41)*220;
+        var npg=ctx.createRadialGradient(npx,npy,10,npx,npy,npr);
+        npg.addColorStop(0,reflPal[npi%4]); npg.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.globalAlpha=0.055+hash2(npi,43)*0.045; ctx.fillStyle=npg;
+        ctx.fillRect(npx-npr,npy-npr,npr*2,npr*2);
+      }
+      ctx.globalAlpha=1;
+      for (var rfi=0;rfi<18;rfi++){
         var rfx=((hash2(rfi,7)*2400 - camX*0.92)%(W+160)+(W+160))%(W+160)-80;
         var rfy=((hash2(rfi,13)*1600 - camY*0.92)%(H+120)+(H+120))%(H+120)-60;
-        ctx.globalAlpha=0.10+hash2(rfi,3)*0.14;
+        ctx.globalAlpha=0.16+hash2(rfi,3)*0.18;
         ctx.fillStyle=reflPal[rfi%4];
         ctx.fillRect(pxSnap(rfx),pxSnap(rfy),3,26+hash2(rfi,5)*54);
         ctx.fillRect(pxSnap(rfx)+7,pxSnap(rfy)+8,2,18+hash2(rfi,9)*34);
@@ -22800,20 +22818,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* ---- far skyline silhouettes (faint, sparse; first shed at low tier) ---- */
     if (perf.level >= 1 && crowdBg <= 52)
-      drawBuildingLayer(camX, camY, t, themeId, th, 720, 0.82, 1.28, 0.38, true);
+      drawBuildingLayer(camX, camY, t, themeId, th, 720, 0.88, 1.28, 0.55, true);
     /* ---- mid buildings with their signs ---- */
-    drawBuildingLayer(camX, camY, t, themeId, th, 560, 0.72, 0.86, 0.60, true);
+    drawBuildingLayer(camX, camY, t, themeId, th, 520, 0.82, 0.86, 0.82, true);
     /* ---- 遞迴塔: giant tower silhouette over the skyline,
        eight flaring tiers + spire, slow parallax ---- */
     if (themeId === 'tower') drawRecursionTower(camX, camY, t);
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40) {
-      var lampCell = 760;
+      var lampCell = 680;
       var lx0 = Math.floor(camX / lampCell) - 1, lx1 = Math.floor((camX + W) / lampCell) + 1;
       var ly0 = Math.floor(camY / lampCell) - 1, ly1 = Math.floor((camY + H) / lampCell) + 1;
       for (var lgy = ly0; lgy <= ly1; lgy++) for (var lgx = lx0; lgx <= lx1; lgx++) {
         var lseed = lgx * 41 + lgy * 67;
-        if (bgRand(lseed, 21) > 0.62) continue;
+        if (bgRand(lseed, 21) > 0.78) continue;
         var lpx = lgx * lampCell + 190 + bgRand(lseed, 22) * 380 - camX;
         var lpy = lgy * lampCell + 330 + bgRand(lseed, 23) * 300 - camY;
         if (lpx < -190 || lpx > W + 190 || lpy < -60 || lpy > H + 330) continue;
@@ -22821,7 +22839,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     /* ---- sparse street props, themed ---- */
-    var cell = 430;
+    var cell = 400;
     var cx0 = Math.floor(camX / cell) - 1, cx1 = Math.floor((camX + W) / cell) + 1;
     var cy0 = Math.floor(camY / cell) - 1, cy1 = Math.floor((camY + H) / cell) + 1;
     var poles = bgPoles; poles.length = 0;
@@ -28140,6 +28158,10 @@ Object.assign(I18N, {
         "主選單新增「無牌診所」入口，就在幫派旁邊。義體醫生普蘿米已經在裡面等著：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂。目前暫停營業、開張籌備中，先進去跟她打個招呼——她說神不救人，她救，但今天不營業。":"A new “Unlicensed Clinic” entrance joins the main menu, right beside Gang. Ripperdoc Promi is already inside waiting: pink hair, white coat, mechanical left arm, magnifier goggles pushed up on her head. The clinic is closed for now and getting ready to open — drop in and say hello. She says gods don't save people, she does — just not today.",
     "新增頭貼「普蘿米」：全身小人去背，跟其他角色頭貼同等比例，檔案頁直接可選，不用解鎖。":"New “Promi” avatar: her full-body sprite, cleanly cut out at the same proportion as the other character avatars. Selectable right away on the Profile page, no unlock needed."
   });
+  Object.assign(I18N, {"熱能劍氣繞身旋轉，碰到的敵人受傷。": "Heat blades orbit you, hurting enemies they touch.", "覺醒：雙層劍氣龍捲繞身，定期三向扇形齊發。": "Awakened: a double blade tornado orbits you and periodically fires a three-way fan.", "電弧在敵人間連鎖跳躍。": "Lightning arcs chain between enemies.", "覺醒：連鎖 9 名，擊殺有機會爆炸連鎖。": "Awakened: chains to 9 enemies; kills may explode and chain further.", "雙鐮左右鉤斬前方敵人並擊退。": "Twin scythes slash enemies in front and knock them back.", "覺醒：朝敵群三連鉤斬，強力擊退並回血（暴走中回血大減）。": "Awakened: three sweeping slashes into the crowd, heavy knockback and healing (healing greatly reduced while berserk).", "定期發射自動追蹤彈，命中爆炸。": "Periodically fires homing shots that explode on hit.", "覺醒：一次齊射 7 枚導彈連環爆炸。": "Awakened: volleys 7 missiles in chain explosions.", "定期釋放環形脈衝，傷害並擊退周圍敵人。": "Periodically releases a ring pulse that damages and knocks back nearby enemies.", "覺醒：雙重脈衝強力擊退，並清除範圍內敵彈。": "Awakened: double pulse with heavy knockback that also clears enemy bullets in range.", "命中與擊殺都回血（暴走中回血大減）。": "Hits and kills restore HP (healing greatly reduced while berserk).", "滿階：吸血與擊殺回復大幅提升（暴走中回血大減）。": "Max: lifesteal and kill healing greatly increased (healing greatly reduced while berserk).", "暴擊率與暴擊傷害提升。": "Crit rate and crit damage up.", "滿階：暴擊率 +24%，暴擊倍率 +0.8。": "Max: crit rate +24%, crit multiplier +0.8.", "經驗值與拾取範圍提升。": "XP gain and pickup range up.", "滿階：經驗 +80%，拾取範圍 +45%。": "Max: XP +80%, pickup range +45%.", "移速與拾取範圍提升。": "Move speed and pickup range up.", "滿階：移速 +45%、拾取 +65%，緩時所需擊殺 -8，衝刺留傷害殘影。": "Max: move speed +45%, pickup +65%, slow-time needs 8 fewer kills, dashes leave damaging afterimages.", "獲得可再生護盾，先替你擋傷害。": "Gain a regenerating shield that absorbs damage first.", "滿階：護盾快速再生，被打爆時放反擊衝擊波。": "Max: shield regenerates fast and releases a counter shockwave when broken.", "光環反彈敵彈回最近敵人（充能有限，耗盡會漏），圈內敵人持續受傷。": "Aura reflects enemy bullets back at the nearest enemy (limited charges; leaks when empty); enemies inside take ongoing damage.", "滿階：反彈更強，圈內敵人持續受傷（對菁英/Boss 有上限）。": "Max: stronger reflects; enemies inside take ongoing damage (capped vs elites/Boss).", "生命上限提升，並立即回復。": "Max HP up and heal immediately.", "滿階：生命上限大增、每秒回復，擊殺回血機率大增（暴走中回血大減）。": "Max: much more max HP, per-second regen, and far more kill-heal drops (healing greatly reduced while berserk).", "全部技能範圍擴大。": "All skill ranges grow.", "滿階：全技能範圍 +70%（反彈光環擴大幅度減半）。": "Max: all skill ranges +70% (reflect aura grows at half rate).", "全傷害與射速提升，精神病累積更快。": "All damage and fire rate up; psychosis builds faster.", "滿階：傷害 +88%、射速 +44%、暴擊 +18%，擊殺有機會連鎖爆炸。": "Max: damage +88%, fire rate +44%, crit +18%; kills may chain-explode.", "普攻與全部技能傷害提升。": "Basic attacks and all skills deal more damage.", "滿階：全傷害 +75%，暴走也吃增幅。": "Max: all damage +75%, berserk included.", "每秒自動回復生命（暴走中回血大減）。": "Regenerate HP every second (healing greatly reduced while berserk).", "滿階：每秒回復大幅提升（暴走中回血大減）。": "Max: per-second regen greatly increased (healing greatly reduced while berserk).", "鎖定最密敵群，一刀斜斬切過。": "Locks onto the densest crowd and cuts through with one diagonal slash.", "覺醒：三道斜斬依序切過敵群。": "Awakened: three diagonal slashes cut through the crowd in sequence.", "召喚殘影在敵群中交叉斬。": "Summons afterimages that cross-slash inside the crowd.", "覺醒：5 道殘影同時環繞處刑。": "Awakened: 5 afterimages surround and execute at once.", "月牙迴刃螺旋擴散再收回，來回切割。": "Crescent blades spiral out and back, cutting both ways.", "覺醒：8 枚迴刃螺旋來回切割。": "Awakened: 8 crescent blades spiral out and back.", "感染敵人持續掉血，宿主死亡傳染周圍（對菁英/Boss 有上限）。": "Infects an enemy with ongoing damage; on death it spreads to neighbours (capped vs elites/Boss).", "覺醒：瘟疫持續掉血，宿主死亡爆炸傳染（對菁英/Boss 有上限）。": "Awakened: plague damage over time; hosts explode and spread it on death (capped vs elites/Boss).", "駭入一名敵人替你打自己人；只剩 Boss/鎮靜組時改上標記：承傷提升、短暫僵直。": "Hacks one enemy to fight its own side; if only Boss/sedative remain, marks them instead: they take more damage and briefly stagger.", "覺醒：控制最強敵人屠殺自己人；只剩 Boss/鎮靜組時改上標記。": "Awakened: puppets the strongest enemy; if only Boss/sedative remain, marks them instead.", "無人機環繞你，自動射擊最近敵人。": "Drones orbit you and auto-fire at the nearest enemy.", "覺醒：5 架無人機齊射。": "Awakened: 5 drones fire in volleys.", "在敵群撕開裂縫，吸附並持續傷害；Boss 不被吸附，但會受傷減速。": "Tears a rift in the crowd that pulls enemies in and damages them; Boss is not pulled but still takes damage and slows.", "覺醒：裂縫強力吸附並持續傷害；Boss 不被吸附，但會受傷減速。": "Awakened: stronger pull and ongoing damage; Boss is not pulled but still takes damage and slows.", "在腳下部署炮塔自動射擊。": "Deploys a turret at your feet that auto-fires.", "覺醒：同時維持 2 座炮塔。": "Awakened: keeps 2 turrets up at once.", "朝敵群震裂地面，傷害並強力擊退。": "Cracks the ground toward the crowd, damaging and heavily knocking back.", "覺醒：雙重震波裂開街道，強力擊退。": "Awakened: double shockwave splits the street with heavy knockback.", "生命越低，傷害越高。": "The lower your HP, the higher your damage.", "滿階：殘血時傷害與攻速大幅提升。": "Max: at low HP, damage and attack speed rise sharply.", "站定不動累積減傷與傷害，移動消散。": "Standing still builds damage reduction and damage; moving resets it.", "滿階：站定減傷與傷害大幅提升。": "Max: standing still grants much more reduction and damage.", "全部主動技能冷卻轉得更快。": "All active skill cooldowns tick faster.", "滿階：技能冷卻速度 +38%。": "Max: cooldown speed +38%.", "每局一次致命傷救援：站起、短暫無敵、清敵彈，醫療員掩護 10 秒。": "Once per run, a fatal hit triggers rescue: stand back up, brief invincibility, enemy bullets cleared, medics cover you for 10s.", "減傷提升，受擊反傷周圍敵人。": "Damage reduction up; taking hits reflects damage to nearby enemies.", "滿階：減傷 +12%，受擊荊棘爆射反傷。": "Max: damage reduction +12%; thorns burst back at nearby enemies when hit.", "暴擊倍率提升，對菁英/Boss/鎮靜組更痛。": "Crit multiplier up; hits elites/Boss/sedative harder.", "滿階：暴擊倍率 +1.0，對菁英/Boss/鎮靜組 +45%。": "Max: crit multiplier +1.0, +45% vs elites/Boss/sedative.", "暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。": "Berserk gets steadier: slower burn, shorter and lighter crash, a little healing back; the cost is a lower berserk damage bonus.", "滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。": "Max: steadiest berserk — slowest burn, shortest crash; the cost is the lowest berserk bonus.", "蓄勢拔刀突進斬擊：單發最痛、冷卻最長，擊殺回血。": "Charge, then dash-slash: hardest single hit, longest cooldown, kills heal.", "左右雙刀高速連斬，第四斬交叉；移速 +10%。": "Fast alternating twin blades, fourth slash crosses; move speed +10%.", "慢速大弧橫掃，範圍擊退最大；每揮疊破甲，第三揮重擊對菁英/Boss 1.8 倍。": "Slow wide sweeps, biggest range and knockback; each swing stacks armour-break, third swing hits elites/Boss for 1.8x.", "斬擊電弧連鎖附近 5 名並麻痺減速，越密集越痛。": "Slashes arc to 5 nearby enemies, paralysing and slowing; denser crowds hurt more.", "追蹤彈穿透一名敵人，再分裂兩枚碎片（各 45%）找其他目標；打菁英/Boss 減半。": "Homing shots pierce one enemy, then split into two shards (45% each) that seek others; halved vs elites/Boss.", "病毒持續掉血（每秒最大生命 0.6% 起），宿主死亡擴散鄰居（對 Boss 有上限）。": "Virus drains HP over time (from 0.6% max HP/s); hosts spread it to neighbours on death (capped vs Boss).", "燃燒彈點燃敵人持續燒血（每秒最大生命 0.5% 起）。": "Incendiary rounds ignite enemies, burning HP over time (from 0.5% max HP/s).", "特效進階：劍氣拖出風切軌跡": "FX+: blades leave wind-cut trails", "特效進階：黑紅閃電變雙股": "FX+: black-red lightning doubles", "特效進階：雙鐮爪痕弧帶粒子": "FX+: scythe claw arcs with particles", "特效進階：追蹤彈帶光軌": "FX+: homing shots leave light trails", "特效進階：移動拖出速度線": "FX+: movement leaves speed lines", "特效進階：護盾變雙層力場環": "FX+: shield becomes a double field ring", "特效進階：胸口心跳脈衝環": "FX+: heartbeat pulse ring at your chest", "特效進階：全身電藍火花": "FX+: electric-blue sparks over your body", "特效進階：脈衝變雙環，擊退更強": "FX+: pulse becomes a double ring, stronger knockback", "特效進階：命中迸出血霧": "FX+: hits burst into blood mist", "特效進階：暴擊數字更大": "FX+: bigger crit numbers", "特效進階：晶片拖出青色光軌": "FX+: chips trail cyan light", "特效進階：腳下覆蓋環擴大": "FX+: coverage ring at your feet grows", "特效進階：命中迸出增幅火花": "FX+: hits burst with amplifier sparks", "特效進階：傷口冒出奈米光點": "FX+: nano lights rise from wounds", "特效進階：光環變雙層代碼環": "FX+: aura becomes a double code ring", "特效進階：斜斬拖出雙道斬痕": "FX+: slash leaves a double cut trail", "特效進階：殘影帶故障拖尾": "FX+: afterimages leave glitch trails", "特效進階：迴刃爪痕弧軌更密": "FX+: denser claw-arc trails", "特效進階：感染者頭頂代碼菱形": "FX+: code diamond over infected heads", "特效進階：傀儡線變雙股": "FX+: puppet strings double", "特效進階：無人機拖出粒子光軌": "FX+: drones trail particles", "特效進階：裂縫黑芯擴大，紅閃電亂竄": "FX+: rift core grows, red lightning crackles", "特效進階：炮塔射程環帶瞄準線": "FX+: turret range ring gains sight lines", "特效進階：裂紋變雙層": "FX+: cracks become double-layered", "特效進階：殘血血霧加密": "FX+: denser blood mist at low HP", "特效進階：腳下六角力場亮起": "FX+: hex field lights up at your feet", "特效進階：霜氣粒子環繞": "FX+: frost particles circle you", "特效進階：醫療員火力更強": "FX+: medics bring heavier fire", "特效進階：受擊尖刺爆射": "FX+: spikes burst out when hit", "特效進階：菁英/Boss 頭頂處刑眼標記": "FX+: execution eye marks elites/Boss", "特效進階：綠色抑制環箍住紅色核心": "FX+: green inhibitor ring clamps the red core", "覺醒特效：雙層劍氣龍捲，三向齊發": "Awakened FX: double blade tornado, three-way volleys", "覺醒特效：三股黑紅閃電連鎖 9 人": "Awakened FX: triple black-red lightning chains 9", "覺醒特效：三連處刑斬，終斬雙爪交叉": "Awakened FX: triple execution slash, crossed-claw finisher", "覺醒特效：7 枚導彈螺旋齊射": "Awakened FX: 7 missiles spiral out", "滿階特效：衝刺留下傷害殘影鏈": "Max FX: dashes leave a damaging afterimage chain", "滿階特效：雙環反擊力場": "Max FX: double-ring counter field", "滿階特效：雙重心跳脈衝": "Max FX: double heartbeat pulse", "滿階特效：電弧光環纏身": "Max FX: arc halo wraps your body", "覺醒特效：雙重超新星脈衝＋清彈": "Awakened FX: double supernova pulse, clears bullets", "滿階特效：血月光環": "Max FX: blood-moon halo", "滿階特效：處刑標記，暴擊爆閃": "Max FX: execution marks, crits flash", "滿階特效：全知晶片光環": "Max FX: omniscient chip halo", "滿階特效：全域覆蓋環": "Max FX: full-coverage ring", "滿階特效：增幅光環纏身": "Max FX: amplifier halo wraps your body", "滿階特效：奈米群環繞全身": "Max FX: nano swarm circles your body", "滿階特效：黑綠紅三色代碼防壁": "Max FX: black-green-red code wall", "覺醒特效：三道無明斜斬": "Awakened FX: three void slashes", "覺醒特效：五道殘影同時處刑": "Awakened FX: five afterimages execute at once", "覺醒特效：八枚迴刃天翔陣": "Awakened FX: eight-blade sky array", "覺醒特效：記憶瘟疫爆發傳染": "Awakened FX: memory plague bursts and spreads", "覺醒特效：傀儡線纏滿全身": "Awakened FX: puppet strings wrap the whole body", "覺醒特效：五架無人機齊射": "Awakened FX: five drones volley together", "覺醒特效：黑芯漩渦吞噬敵群": "Awakened FX: black-core vortex swallows the crowd", "覺醒特效：雙炮塔交叉火網": "Awakened FX: twin turrets cross fire", "覺醒特效：雙重震波裂開街道": "Awakened FX: double shockwave splits the street", "滿階特效：殘血血霧光環全開": "Max FX: full blood-mist halo at low HP", "滿階特效：六角力場全亮": "Max FX: hex field fully lit", "滿階特效：霜環纏身": "Max FX: frost ring wraps your body", "滿階特效：飛行器探照燈全開": "Max FX: aircraft searchlights full on", "滿階特效：尖刺環繞，受擊反傷": "Max FX: spikes circle you, hits reflect", "滿階特效：處刑眼鎖定菁英": "Max FX: execution eye locks elites", "滿階特效：綠色拘束環全開": "Max FX: green restraint ring fully open", "下一級覺醒／滿階": "Awakens / maxes next level", "數值升到 Lv.5，還沒覺醒（條件看下方）。": "Stats rise to Lv.5, not yet awakened (see condition below).", "★ 覺醒條件達成 — 選它直接覺醒": "★ Awakening ready — pick it to awaken now", "覺醒：本技能 Lv.5（": "Awaken: this skill Lv.5 (", "（還缺 ": " (needs ", " 級）": " more level(s))", "（搭檔就緒）": "(partner ready)", "◆ 覺醒搭檔：": "◆ Awakening partner: ", " — 本被動 Lv.3（": " — this passive Lv.3 (", "/3）＋搭檔 Lv.5 即覺醒": "/3) + partner Lv.5 awakens", "冷卻速度": "Cooldown speed"});
+  Object.assign(I18N, {"技能介紹濃縮": "Skill Descriptions Condensed", "文本改動": "Text changes", "技能卡數值格修正：神經加速器、超頻奇點滿階數值照實際顯示；氮冷協議改標「冷卻速度」。": "Skill card stat chips fixed: Neural Accelerator and Overclock Singularity max-rank values now match reality; Nitrogen Coolant now reads “Cooldown speed”."});
+  Object.assign(I18N, {"千刃輪盤": "Thousand-Blade Roulette", "萬刃龍捲": "Myriad-Blade Tornado", "處刑雙鐮刃": "Execution Twin Scythes", "處刑弧光": "Execution Arc", "智能蜂刺": "Smart Bee Sting", "蜂群導彈": "Swarm Missiles", "血月噬體": "Blood-Moon Devourer", "血月引擎": "Blood-Moon Engine", "弱點獵殺": "Weakpoint Hunt", "處刑協議": "Execution Protocol", "記憶竊取晶片": "Memory-Theft Chip", "全知晶片": "Omniscient Chip", "神經加速器": "Neural Accelerator", "疾風殘影": "Gale Afterimage", "奈米壁壘": "Nano Bulwark", "反擊力場": "Counter Field", "黑牆防壁": "Blackwall Aegis", "黑牆絕對防壁": "Blackwall Absolute Aegis", "不死心臟": "Undying Heart", "不死引擎": "Undying Engine", "領域擴張": "Domain Expansion", "全域覆蓋": "Full Coverage", "超頻奇點": "Overclock Singularity", "奇點超頻": "Singularity Overclock", "殲滅增幅": "Annihilation Amp", "殲滅協議": "Annihilation Protocol", "奈米再生群": "Nano Regen Swarm", "永生奈米群": "Eternal Nano Swarm", "斷線居合": "Offline Iaido", "斷線・無明斬": "Offline: Void Slash", "千影處刑": "Thousand-Shadow Execution", "裂空迴刃": "Sky-Split Return Blade", "迴刃・天翔": "Return Blade: Sky Soar", "病毒蔓延": "Virus Spread", "記憶瘟疫": "Memory Plague", "傀儡協議": "Puppet Protocol", "傀儡王座": "Puppet Throne", "蜂群哨戒": "Swarm Sentry", "蜂后協議": "Queen Bee Protocol", "黑牆裂縫": "Blackwall Rift", "牆外之口": "Mouth Beyond the Wall", "鎮街炮塔": "Street-Hold Turret", "鎮街堡壘": "Street-Hold Fortress", "裂街震波": "Street-Split Shockwave", "裂街斷層": "Street-Split Fault", "血怒迴路": "Bloodrage Circuit", "血怒引擎": "Bloodrage Engine", "不動如山": "Immovable Mountain", "鋼鐵壁壘": "Steel Bulwark", "氮冷協議": "Nitrogen Coolant Protocol", "絕對零度協議": "Absolute Zero Protocol", "荊棘義皮": "Thorn Dermis", "荊棘裝甲": "Thorn Armour", "處刑者鏡片": "Executioner Lens", "處刑者之眼": "Executioner Eye", "抑制裝置": "Inhibitor Device", "抑制裝置・完全拘束": "Inhibitor: Total Restraint"});
+  Object.assign(I18N, {"技能介紹濃縮＋背景豐富化": "Skill Descriptions Condensed + Richer Backgrounds", "背景豐富化：街道地面提亮，新增斑馬線、路緣線、排水孔、人孔蓋、裂紋、導盲磚與店面光暈，霓虹倒影與建築招牌更明顯；戰鬥可讀性與效能分級不變。": "Richer backgrounds: brighter street ground with zebra crossings, edge lines, drains, manholes, cracks, tactile paving and storefront light spill; neon reflections and building signs read clearer. Combat readability and quality tiers unchanged."});
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){
