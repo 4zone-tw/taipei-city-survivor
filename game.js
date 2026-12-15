@@ -6186,7 +6186,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= meta: street cred + equipment (localStorage, preserved) ================= */
   var META_KEY = 'nc-survivor-meta-v1';
   /* v0.2.0 equipment redesign (Diablo-II style): five tiers —
-     白素體 base / 藍改裝 1-2 affixes / 紫稀有 3-5 affixes /
+     白素體 base / 藍改裝 1-2 affixes / 紫稀有 3 affixes
+     (v0.2.146 ceilings: epic 3 / legendary 4 / immortal 5) /
      金傳說 named + special effect / blood-red immortal class set pieces.
      Multipliers compressed (old legendary x4 -> x2.3) so the gap
      lives in affix quality: a top purple can beat a poor gold.
@@ -7223,23 +7224,27 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { k:def.k, name:def.name, pre:def.pre, v:v,
       lo:Math.round(lo*10)/10, hi:Math.round(hi*10)/10, pct:Math.round(pct*100)/100 };
   }
-  /* v0.2.145 affix count by rarity — one table for drops AND washing
-     (Black: 傳說不朽都能跟紫裝一樣洗詞條數量，傳說多特殊效果，
-     不朽特殊更強加套裝): rare 1 (10% two); epic / legendary /
-     immortal all 3-5. What separates gold and blood-red from purple
-     is the rarity multiplier, the special effect and (immortal) the
-     set — not a locked affix family. Named pieces still DROP with
-     their signature four lines; washing is the opt-in that trades
-     the signature for the same 3-5 random roll purple gets. */
+  /* v0.2.146 affix count by rarity — one table for drops AND washing
+     (Black: 稀有最多 3、傳說 4、不朽 5，階級要清楚): rare 1
+     (10% two); epic exactly 3; legendary 3-4; immortal 3-5. The
+     floor stays 3 for purple and up — only the ceiling steps up
+     with rarity, on top of the rarity multiplier, the special
+     effect and (immortal) the set. Named pieces still DROP with
+     their signature four lines (legendary signature = its ceiling,
+     immortal signature sits under its 5 ceiling); washing trades
+     the signature for a random roll inside the same ceiling.
+     Pieces already in the bag above the new ceiling are kept as-is
+     (no confiscation); washing one brings it inside the ceiling. */
   function randomAffixCount(rarity){
     if (rarity === 'rare') return Math.random() < 0.1 ? 2 : 1;
-    if (rarity === 'epic' || rarity === 'legendary' || rarity === 'immortal')
-      return 3 + Math.floor(rand(0,3));
+    if (rarity === 'epic') return 3;
+    if (rarity === 'legendary') return 3 + Math.floor(rand(0,2));
+    if (rarity === 'immortal') return 3 + Math.floor(rand(0,3));
     return 0;
   }
   /* a full random affix set for the rarity: types, count and values
      all re-rolled, one family per piece, 2-3 prefixes + suffixes
-     for 3-5 pieces (same composition purple drops always had) */
+     for 3-5 pieces (2 prefixes + 1 suffix at 3, widening above) */
   function rollRandomAffixes(rarity, tier, m){
     var wantN = randomAffixCount(rarity), affixes = [], used = {};
     if (!wantN) return affixes;
@@ -7315,9 +7320,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       setPiece = setDef.pieces[slotId];
     }
 
-    /* affixes on DROP: blue 1 (10% two), purple 3-5 random;
+    /* affixes on DROP: blue 1 (10% two), purple exactly 3 random;
        gold/immortal drop with their signature fixed 4 — washing
-       (rerollGearStats) is what re-rolls them like purple (v0.2.145) */
+       (rerollGearStats) re-rolls inside the rarity ceiling
+       (epic 3 / legendary 4 / immortal 5, v0.2.146) */
     var affixes = [];
     if (!fixed && rarity !== 'common'){
       var wantKeys = null;
@@ -7562,7 +7568,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var GUILD_SHOP = [
     { id:'partsPack', icon:'pcoin', name:'P幣補給包', price:40, desc:'立即獲得P幣 +60，強化裝備用。' },
     { id:'rareGear', icon:'chip', name:'幫派軍火箱', price:90, desc:'隨機一件改裝裝備（藍），直接進背包。' },
-    { id:'epicGear', icon:'deck', name:'幹部專屬軍火', price:220, needLv:3, desc:'隨機一件紫稀有裝備（3–5 詞綴）。幫派 Lv.3 解鎖。' },
+    { id:'epicGear', icon:'deck', name:'幹部專屬軍火', price:220, needLv:3, desc:'隨機一件紫稀有裝備（3 條詞綴）。幫派 Lv.3 解鎖。' },
     { id:'boostAtk', icon:'overclock', name:'下一局 · 火力全開', price:50, needLv:2, boost:'atk', desc:'下一局全傷害 +15%。幫派 Lv.2 解鎖，購買後自動裝備、開局消耗。' },
     { id:'boostHp', icon:'heart', name:'下一局 · 鋼鐵之軀', price:50, needLv:2, boost:'hp', desc:'下一局生命上限 +40、護盾 +30。幫派 Lv.2 解鎖，購買後自動裝備、開局消耗。' },
     { id:'boostXp', icon:'hack', name:'下一局 · 神經超頻', price:50, needLv:2, boost:'xp', desc:'下一局經驗值 +25%。幫派 Lv.2 解鎖，購買後自動裝備、開局消耗。' }
@@ -13478,13 +13484,15 @@ return ok;
      v0.2.145: washing is uniform across rarities (Black: 傳說不朽
      都能跟紫裝一樣洗詞條數量，傳說多特殊效果，不朽特殊更強加
      套裝） — affix types, COUNT and values all re-roll for every
-     rarity: rare 1-2, epic/legendary/immortal 3-5 (randomAffixCount).
-     A named piece's signature four lines are its drop state, not a
-     lock: the first wash trades them for the same random roll
-     purple gets, and what keeps gold/blood-red ahead is the rarity
-     multiplier + special effect (+ set for immortal). Lifesteal is
-     back in the general prefix pool for everyone — legendary and
-     immortal weapons can both wash it in (~25-38% per wash, 2-3 of
+     rarity. v0.2.146 ceilings (Black: 稀有最多 3、傳說 4、不朽 5):
+     rare 1-2, epic exactly 3, legendary 3-4, immortal 3-5
+     (randomAffixCount). A named piece's signature four lines are
+     its drop state, not a lock: the first wash trades them for a
+     random roll inside the rarity ceiling, and what keeps
+     gold/blood-red ahead is the ceiling + rarity multiplier +
+     special effect (+ set for immortal). Lifesteal is back in the
+     general prefix pool for everyone — legendary and immortal
+     weapons can both wash it in (~25-38% per wash, 2-3 of
      8 prefixes) and can wash it back out; the v0.2.129 sticky
      conversion is retired, so keeping lifesteal means locking. */
   var REROLL_COST = { common:300, rare:500, epic:800, legendary:1400, immortal:2400 };
@@ -14055,8 +14063,15 @@ return ok;
     var rows = [];
     if (g.rolls) Object.keys(g.rolls).forEach(function(k){
       var r = g.rolls[k];
-      rows.push({ k:k, label:STAT_LABEL[k] + '（底材）', v:(g.stats[k]||0),
-        lo:r.lo, hi:r.hi, pct:r.pct });
+      /* v0.2.146: base row shows the BASE value — g.stats[k] already
+         includes any same-key affix, so the row used to read above
+         its own printed range on ~30% of pieces. Subtract the
+         same-key affixes back out (exact: affixes are added onto
+         the integer base at 0.1 rounding). */
+      var baseV = g.stats[k] || 0;
+      (g.affixes || []).forEach(function(a){ if (a.k === k) baseV -= a.v; });
+      rows.push({ k:k, label:STAT_LABEL[k] + '（底材）',
+        v:Math.round(baseV*10)/10, lo:r.lo, hi:r.hi, pct:r.pct });
     });
     (g.affixes || []).forEach(function(a){
       rows.push({ k:a.k, label:(a.pre ? '前綴・' : '後綴・') + a.name + ' ' + STAT_LABEL[a.k],
@@ -14190,6 +14205,8 @@ return ok;
       ' P幣</b>整件重 roll——底材品質＋詞條' +
       (g.rarity === 'common' ? '（素體無詞條）'
         : g.rarity === 'rare' ? '種類、數量（1–2 條）與數值'
+        : g.rarity === 'epic' ? '種類與數值（固定 3 條）'
+        : g.rarity === 'legendary' ? '種類、數量（3–4 條）與數值'
         : '種類、數量（3–5 條）與數值') +
       '全部隨機，<b>可能變好也可能變差，舊結果不保留</b>；稀有度、部位、裝備等級' +
       (g.tier ? ' T' + g.tier : '') + '、' +
@@ -14197,7 +14214,8 @@ return ok;
       '與部位強化不變。費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣。' +
       (sigKeys ? '這件目前是掉落時的<b>招牌詞條</b>（<b>' +
         sigKeys.map(function(k){ return STAT_LABEL[k] || k; }).join('／') +
-        '</b>）——<b>洗練後招牌詞條不保留</b>，之後跟紫裝一樣 3–5 條全隨機，' +
+        '</b>）——<b>洗練後招牌詞條不保留</b>，之後 ' +
+        (g.setId ? '3–5' : '3–4') + ' 條全隨機，' +
         (g.setId ? '靠更強的特殊效果＋套裝效果與更高底材倍率拉開差距'
                  : '靠特殊效果與更高底材倍率拉開差距') +
         '；不洗就原樣用，想恢復招牌詞條要用另一件同名裝備。' : '') +
@@ -22559,7 +22577,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ1IiwgInZlcnNpb24iOiAiMC4yLjE0NSJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ2IiwgInZlcnNpb24iOiAiMC4yLjE0NiJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
