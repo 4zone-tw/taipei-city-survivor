@@ -4994,6 +4994,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [ 0.222, 0.220], [ 0.186, 0.207], [ 0.043, 0.183], [-0.030, 0.179]
     ]
   };
+  /* merc two-handed shotgun pose (Black: 正面手不自然、主要重裝
+     攻擊動作): the sheet arms hang at the sides, so the held-weapon
+     layer now draws real sleeves shoulder -> elbow -> fist for both
+     hands. Elbows sit on the sprite's own hanging hands, covering
+     them — no second pair of hands, no fist floating off the gun.
+     Per 8-direction frame: [mainShoulder, mainElbow, supportShoulder,
+     supportElbow] in figure-height units [dx, up], measured on the
+     merc sheet (front shoulders/hips wide, profiles tucked under
+     the hair mass, back frames mirrored wide). */
+  var MERC_ARM8 = [
+    [[ 0.165,0.375],[ 0.275,0.240],[-0.165,0.375],[-0.275,0.240]],
+    [[ 0.020,0.370],[ 0.010,0.185],[-0.070,0.360],[-0.090,0.200]],
+    [[ 0.030,0.370],[ 0.000,0.185],[-0.060,0.360],[-0.080,0.200]],
+    [[-0.060,0.360],[-0.185,0.195],[ 0.080,0.350],[ 0.130,0.220]],
+    [[ 0.150,0.360],[ 0.245,0.200],[-0.150,0.360],[-0.245,0.200]],
+    [[ 0.030,0.360],[ 0.170,0.205],[-0.070,0.350],[-0.100,0.200]],
+    [[ 0.000,0.370],[ 0.045,0.185],[-0.080,0.360],[-0.050,0.200]],
+    [[ 0.010,0.365],[-0.030,0.180],[-0.080,0.355],[ 0.050,0.200]]
+  ];
   function gripPoint(clsId, dir, cx, feetY, height){
     var table = GRIP8_BY_CLS[clsId] || GRIP8;
     var g = table[dir] || table[0];
@@ -16029,14 +16048,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (opts.particle){ life = heavy?0.28:0.22; r = r / 1.22; }
     G.fx.push({ kind:'slash', x:x, y:y, ang:ang, arc:arc, r:r, life:life, maxLife:life,
       color:color, side:side||1, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null,
-      particle:!!opts.particle, seed:Math.random()*100 });
+      particle:!!opts.particle, wide:!!opts.wide, seed:Math.random()*100 });
   }
   function xSlashFx(x,y,ang,r,color,heavy,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
     var life = heavy?0.3:0.24; if (opts.tier>=3) life += 0.1;
     G.fx.push({ kind:'xslash', x:x, y:y, ang:ang, r:r, life:life, maxLife:life,
-      color:color, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null, seed:Math.random()*100 });
+      color:color, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null,
+      wide:!!opts.wide, seed:Math.random()*100 });
   }
   /* 鐮爪弧斬 (v0.2.98): one mantis-scythe arm hooking across —
      a tapered crescent blade sweeping in from one side with rake
@@ -16047,10 +16067,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (fxFull(opts.tier)) return;
     var life = heavy ? 0.34 : 0.28; if (opts.tier >= 3) life += 0.06;
     if (opts.particle){ life = heavy ? 0.30 : 0.26; r = r * 0.78; }
+    /* mantis crescents linger a beat longer so the left and right
+       red arcs visibly cross in the air (Black) */
+    if (opts.mantis) life *= 1.3;
     G.fx.push({ kind:'claw', x:x, y:y, ang:ang, r:r, life:life, maxLife:life,
       color:color, side:side || 1, heavy:!!heavy, tier:opts.tier || 1,
       color2:opts.color2 || null, particle:!!opts.particle,
-      seed:Math.random()*100 });
+      mantis:!!opts.mantis, seed:Math.random()*100 });
   }
   /* ===== 特效主骨幹升級 (v0.2.104, Black): range skills shared a
      crude dotted-ellipse / square-dot language. One backbone now:
@@ -16291,7 +16314,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function drawNeedleCross(c, fx, pr, load){
     /* X cut as two needle streaks (reference: diagonal slash line +
-       fragments), never dotted squares */
+       fragments), never dotted squares. fx.wide = katana range
+       skill, lines ~45% thicker (Black); basics never set it. */
+    var wScale = fx.wide ? 1.45 : 1;
     var cx = fx.x + Math.cos(fx.ang) * fx.r * 0.52;
     var cy = fx.y - 22 + Math.sin(fx.ang) * fx.r * 0.45;
     var grow = 0.45 + (1 - Math.pow(1 - Math.min(1, pr * 2.2), 3)) * 0.65;
@@ -16312,11 +16337,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (pass === 0){
             c.globalAlpha = fade * 0.3;
             c.strokeStyle = li ? (fx.color2 || fx.color) : fx.color;
-            c.lineWidth = (fx.heavy ? 9 : 7) * taper + 1;
+            c.lineWidth = ((fx.heavy ? 9 : 7) * taper + 1) * wScale;
           } else {
             c.globalAlpha = fade * (0.5 + taper * 0.5);
             c.strokeStyle = taper > 0.72 ? '#ffffff' : (li ? (fx.color2 || '#ffffff') : fx.color);
-            c.lineWidth = Math.max(0.8, (fx.heavy ? 3.4 : 2.7) * taper);
+            c.lineWidth = Math.max(0.8, (fx.heavy ? 3.4 : 2.7) * taper * wScale);
           }
           c.beginPath();
           c.moveTo(cx + ux * half * f, cy + uy * half * f);
@@ -16329,7 +16354,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var cOff = li ? -7 : 7;
         c.globalAlpha = fade * 0.4;
         c.strokeStyle = fx.color;
-        c.lineWidth = 1.2;
+        c.lineWidth = 1.2 * wScale;
         c.beginPath();
         c.moveTo(cx - ux * half * 0.72 - Math.sin(la) * cOff,
           cy - uy * half * 0.72 + Math.cos(la) * cOff * 0.86);
@@ -16354,7 +16379,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* centre flash cross */
     var fl = (fx.tier >= 3 ? 16 : 12) * fade;
     c.globalAlpha = fade;
-    c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2 * wScale;
     c.beginPath();
     c.moveTo(cx - fl, cy); c.lineTo(cx + fl, cy);
     c.moveTo(cx, cy - fl); c.lineTo(cx, cy + fl);
@@ -16489,8 +16514,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      brightest and the tail dissolving into gaps and shards, with
      shorter companion streaks riding inside/outside (the claw-rake
      of the reference). Mantis blades chop left then right, both
-     arcs centred forward (v0.2.105) — no crossed X. */
+     arcs centred forward (v0.2.105) — no crossed X.
+     Line weight (Black): katana range skills (fx.wide) draw ~45%
+     thicker; mantis crescents (fx.mantis) draw thinner than the
+     basic attack; the basic attack itself is untouched. */
   function drawParticleCut(c, fx, pr, load, isClaw, rScale){
+    var wScale = fx.mantis ? 0.55 : (fx.wide ? 1.45 : 1);
     var side = fx.side || 1;
     var ease = 1 - Math.pow(1 - Math.min(1, pr * 2.4), 3);
     var fade = pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6;
@@ -16499,8 +16528,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var fxR = fx.r * (rScale || 1);
     /* mantis arms tilt only slightly inward: both semicircles stay
        centred on the forward direction, left chop then right chop */
+    /* mantis: the two red semicircles tilt further toward each
+       other so left and right crescents cross (Black) */
     var sweep = fx.ang + side * (ease - 0.5) * arc * 0.14
-      + (isClaw ? side * 0.30 : 0);
+      + (isClaw ? side * (fx.mantis ? 0.58 : 0.30) : 0);
     var cy0 = fx.y - 22;
     var grow = 0.94 + ease * 0.09 + pr * 0.05;
     /* companion streaks: [radial offset, width scale, alpha, span] */
@@ -16527,7 +16558,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var dr2 = (fxR * (0.9 + 0.1 * Math.sin(df4 * Math.PI)) - 4) * grow;
         c.globalAlpha = fade * 0.5 * dTaper;
         c.strokeStyle = '#05070a';
-        c.lineWidth = (fx.heavy ? 4.6 : 3.8) * dTaper + 1;
+        c.lineWidth = ((fx.heavy ? 4.6 : 3.8) * dTaper + 1) * wScale;
         c.beginPath();
         c.moveTo(fx.x + Math.cos(da1) * dr1, cy0 + Math.sin(da1) * dr1 * 0.86);
         c.lineTo(fx.x + Math.cos(da2) * dr2, cy0 + Math.sin(da2) * dr2 * 0.86);
@@ -16560,7 +16591,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 (behind - 0.3) * (0.35 + pr * 0.9)) continue;
           var head = (u > ease * 1.08 - 0.16 ? 1 : 0.8)
             * (1 - Math.min(0.55, behind * 0.85));
-          var wBase = (fx.heavy ? 3.6 : 2.9) * st[1] * taper;
+          var wBase = (fx.heavy ? 3.6 : 2.9) * st[1] * taper * wScale;
           var a1 = sweep - side * arc / 2 + side * arc * f;
           var a2 = sweep - side * arc / 2 + side * arc * fNext;
           /* companion offsets converge toward the tips, claw-rake style */
@@ -16575,12 +16606,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (pass === 0){
             c.globalAlpha = fade * st[2] * head * 0.34;
             c.strokeStyle = s === 1 ? (fx.color2 || fx.color) : fx.color;
-            c.lineWidth = wBase * 2.7 + 1.2;
+            c.lineWidth = wBase * 2.7 + 1.2 * wScale;
           } else {
             c.globalAlpha = fade * st[2] * head * (0.55 + 0.45 * taper);
             c.strokeStyle = s === 0 ? '#ffffff'
               : (s === 1 ? (fx.color2 || fx.color) : fx.color);
-            c.lineWidth = Math.max(0.7, wBase);
+            c.lineWidth = Math.max(0.6, wBase);
           }
           c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
         }
@@ -16611,7 +16642,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var len = 8 + h1 * 15 * (0.4 + taper3);
         c.globalAlpha = alpha3 * 0.9;
         c.strokeStyle = col3;
-        c.lineWidth = h1 > 0.5 ? 2 : 1.3;
+        c.lineWidth = (h1 > 0.5 ? 2 : 1.3) * wScale;
         c.beginPath();
         c.moveTo(px - tx * len / 2, py - ty * len / 2);
         c.lineTo(px + tx * len / 2, py + ty * len / 2);
@@ -16664,7 +16695,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var life = 0.46;
     G.fx.push({ kind:'iaidoCut', x:x, y:y, ang:ang, r:len, life:life,
       maxLife:life, color:color || '#ffffff', tier:opts.tier || 2,
-      color2:opts.color2 || '#fcee0a' });
+      color2:opts.color2 || '#fcee0a', wide:!!opts.wide });
   }
   function sparkFx(x,y,ang,color,n,opts){
     opts = opts || {};
@@ -18158,17 +18189,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         setAtk('twinScythe',0.4,1,ang);
         sfx('armTwinScythe');
         /* 螳螂刀左右兩下 (v0.2.105, Black): left claw chops
-           forward, then the right claw answers — both arcs centred
-           on the forward direction, origins split left/right,
-           never a simultaneous X. Silver left, rose right. */
+           forward, then the right claw answers. Red-light
+           semicircular crescents crossing, thinner than the basic
+           attack (Black) — origins split left/right. */
         var mPerpX = -Math.sin(ang), mPerpY = Math.cos(ang);
         clawFx(pp.x - mPerpX * 16, pp.y - 6 - mPerpY * 12, ang, 175,
-          '#e8f0f2', -1, true, { tier:2, color2:'#ff5a7a', particle:true });
+          '#ff2233', -1, true, { tier:2, color2:'#ff8a7a', particle:true, mantis:true });
         G.pending.push({ t:0.13, fn:function(){
           if (!G || G.state==='over') return;
           var q2 = G.player;
           clawFx(q2.x + mPerpX * 16, q2.y - 6 + mPerpY * 12, ang, 168,
-            '#ff2e88', 1, true, { tier:2, color2:'#e8f0f2', particle:true });
+            '#ff4655', 1, true, { tier:2, color2:'#ffd7de', particle:true, mantis:true });
           sfx('slash');
         }});
         sparkFx(pp.x+Math.cos(ang)*92,pp.y-10+Math.sin(ang)*74,ang,'#ff5a7a',12,
@@ -18292,7 +18323,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               [-0.55,0,0.55].forEach(function(off,fi){
                 slashFx(p.x,p.y-6,na+off,fi===1?1.6:1.2,rng(fi===1?262:228),
                   fi===1?kCol:'#ffffff',fi===0?-1:1,fi===1,
-                  { tier:3, color2:kCol2 });
+                  { tier:3, color2:kCol2, wide:true });
                 coneHit(na+off,fi===1?1.6:1.2,rng(fi===1?262:228),(fi===1?72:44)*waveMul,400,
                   { heavy:fi===1, showText:fi===1, spark:kCol });
               });
@@ -18300,7 +18331,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               ringFx(p.x,p.y,rad+38,kCol2,5,{ tier:3, color2:kCol });
               burst(p.x,p.y-20,kCol2,12,300,0.5,4);
             } else {
-              slashFx(p.x,p.y-6,na,1.35,rad+rng(64),kCol,1,true,{ tier:2, color2:'#ffffff' });
+              slashFx(p.x,p.y-6,na,1.35,rad+rng(64),kCol,1,true,{ tier:2, color2:'#ffffff', wide:true });
               coneHit(na,1.35,rad+rng(64),36,320,{ heavy:true, showText:true, spark:kCol });
             }
             G.hitstop=Math.max(G.hitstop,0.03);
@@ -18400,7 +18431,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                     clawFx(w.x + tPerpX * side * 17,
                       w.y - 6 + tPerpY * side * 13, ang,
                       range * (isSecond ? 0.96 : 1.02), col, side, big,
-                      { tier:mTier, color2:col2, particle:true });
+                      { tier:mTier, color2:col2, particle:true, mantis:true });
                     var tipX=w.x+Math.cos(ang)*range*0.62,
                         tipY=w.y-10+Math.sin(ang)*range*0.5;
                     sparkFx(tipX,tipY,ang,mCol,big?12:8,
@@ -18422,10 +18453,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                       burst(w.x+Math.cos(ang)*range*0.5,w.y-16,mCol2,16,340,0.5,4);
                     }
                   }
-                  chop(-1, '#e8f0f2', mCol, false); /* left first */
+                  /* 螳螂刀紅光半月雙弧交叉 (Black): both chops red,
+                     thinner than the basic attack, arcs tilted into
+                     each other — left first, right answers across it */
+                  chop(-1, '#ff2233', '#ff8a7a', false); /* left first */
                   G.pending.push({ t: big ? 0.09 : 0.15, fn:function(){
                     sfx('slash');
-                    chop(1, mCol, '#ffffff', true); /* then right */
+                    chop(1, '#ff4655', '#ffd7de', true); /* then right */
                   }});
                 });
               };
@@ -18580,7 +18614,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                the cut flashes at ~0.14s — you see the line, then
                everything on it is already cut */
             iaidoFx(p.x, p.y, iaAng + off, iaLen, '#ffffff',
-              { tier: iaEvo ? 3 : 2, color2:'#a8ecf7' });
+              { tier: iaEvo ? 3 : 2, color2:'#a8ecf7', wide:true });
             G.pending.push({ t: 0.14 + ci * 0.09, fn: function(){
               if (!G || G.state === 'over') return;
               var pp = G.player, ca = iaAng + off;
@@ -18625,7 +18659,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 var fa2 = Math.atan2(tgt2.y - cy2, tgt2.x - cx2);
                 G.shadowFx.push({ x:cx2, y:cy2, ang:fa2, life:0.42, maxLife:0.42, evo:shdEvo });
                 xSlashFx(cx2, cy2, fa2, shdEvo ? 150 : 118, '#00e5ee', shdEvo,
-                  { tier: shdEvo ? 3 : 2, color2:'#ffffff' });
+                  { tier: shdEvo ? 3 : 2, color2:'#ffffff', wide:true });
                 glitchFx(cx2, cy2 - 20, '#a8ecf7', { tier:2 });
                 queryEnemies(cx2, cy2, 150, function(e){
                   if (e.dead || (e.puppetT || 0) > 0) return false;
@@ -23127,8 +23161,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'butt';
         /* trailing claw arcs: tapered segments, head bright */
-        [[27, 0.5, '#14c8a0', 3.4], [22, 0.36, '#2ee6c8', 2.4],
-         [32, 0.22, '#eafff8', 1.7]].forEach(function(tr2, ti2){
+        /* trailing arc lines thickened with the other katana
+           range skills (Black) */
+        [[27, 0.5, '#14c8a0', 5.0], [22, 0.36, '#2ee6c8', 3.6],
+         [32, 0.22, '#eafff8', 2.6]].forEach(function(tr2, ti2){
           var tSteps = crowdLoad() >= 2 ? 8 : 14;
           for (var tsi = 0; tsi < tSteps; tsi++){
             var tf2 = tsi / tSteps;
@@ -23162,11 +23198,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.arc(10.5, 0, 16, 2.0, -2.0, true);
         ctx.closePath();
         ctx.fillStyle = '#161a20'; ctx.fill();
-        ctx.strokeStyle = '#14c8a0'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.strokeStyle = '#14c8a0'; ctx.lineWidth = 2.8; ctx.stroke();
         ctx.beginPath(); ctx.arc(0, 0, 21, -1.85, 1.85);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.0; ctx.stroke();
         ctx.beginPath(); ctx.arc(0, 0, 18.2, -1.65, 1.65);
-        ctx.strokeStyle = '#2ee6c8'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.strokeStyle = '#2ee6c8'; ctx.lineWidth = 2.8; ctx.stroke();
         /* hub diamond */
         ctx.fillStyle = '#eafff8';
         ctx.beginPath();
@@ -23256,10 +23292,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           needleStreak(ctx,
             sfx2.x - Math.cos(sfx2.ang) * 30, sfx2.y - 26 - Math.sin(sfx2.ang) * 24,
             sfx2.x + Math.cos(sfx2.ang) * 34, sfx2.y - 26 + Math.sin(sfx2.ang) * 27,
-            '#00e5ee', 0.8 * sfxK, 6);
+            '#00e5ee', 0.8 * sfxK, 8.5);
         ctx.restore();
         drawAuraRing(ctx, sfx2.x, sfx2.y + 4, 24, 9, '#00e5ee',
-          0.75 * sfxK, t * 2, sfxi * 4.3, 3);
+          0.75 * sfxK, t * 2, sfxi * 4.3, 4.3);
       }
       /* 千刃輪盤精緻化 (v0.2.105): the orbit is a ring of slender
          gold claw streaks — each blade a needle-tapered arc with
@@ -23281,19 +23317,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.ellipse(p.x, cyQ, ks.rad * 0.92, ks.rad * squashQ * 0.92, wob * 0.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        /* segmented rim rings */
+        /* segmented rim rings (lines thickened, Black: 刀範圍技能
+           線條加粗 — orbit blades and rims ~45% heavier) */
         drawAuraRing(ctx, p.x, cyQ, ks.rad, ks.rad * squashQ, '#ffb01a',
-          kTierD >= 3 ? 0.5 : 0.36, ks.rot * 0.22, 3.7, 3.2);
+          kTierD >= 3 ? 0.5 : 0.36, ks.rot * 0.22, 3.7, 4.6);
         drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.86, ks.rad * squashQ * 0.86,
-          '#ffcf3a', 0.24, -ks.rot * 0.16, 8.9, 2.2);
+          '#ffcf3a', 0.24, -ks.rot * 0.16, 8.9, 3.2);
         if (kTierD >= 3) {
           var pulseQ = 1 + Math.sin(t * 9) * 0.04;
           drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.62 * pulseQ,
             ks.rad * 0.62 * squashQ * pulseQ, '#ff5a7a', 0.42,
-            -ks.rot * 0.3, 5.1, 2.8);
+            -ks.rot * 0.3, 5.1, 4.0);
           drawAuraRing(ctx, p.x, cyQ, ks.rad * 1.14 * pulseQ,
             ks.rad * 1.14 * squashQ * pulseQ, '#ffcf3a', 0.22,
-            ks.rot * 0.12, 11.3, 2);
+            ks.rot * 0.12, 11.3, 2.9);
         }
         var rings = kTierD >= 3
           ? [{ scale:1, count:ks.blades, dir:1, heat:0 },
@@ -23345,8 +23382,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                     * (0.45 + bf * 0.55);
                   ctx.strokeStyle = bPass && bsi === 0 && bTaper > 0.7
                     ? '#ffffff' : cols[bsi === 0 ? 1 : 0];
-                  ctx.lineWidth = Math.max(0.7,
-                    (kTierD >= 2 ? 3.4 : 2.8) * bs[1] * bTaper
+                  ctx.lineWidth = Math.max(0.8,
+                    (kTierD >= 2 ? 5.0 : 4.1) * bs[1] * bTaper
                     * (bPass ? 0.45 : 1.2));
                   ctx.beginPath();
                   ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
@@ -24315,7 +24352,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             p.atkKind === 'iaido' || p.atkKind === 'twinScythe';
           var attacking = atkP2 > 0 && (isSlash2 || p.atkKind === 'gun');
           var behind = !attacking && (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
-          function drawHeldWeapon(){
+          /* phase: merc attacking up-frame splits the layer —
+             support arm + gun behind the hair/body, main arm and
+             both fists in front — so nothing bars across the back */
+          function drawHeldWeapon(phase){
             /* animation helpers: every weapon motion is eased, the hand
                travels with the weapon, and recovery blends back into the
                idle pose instead of snapping to it */
@@ -24382,11 +24422,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             }
             /* restBlend: 1 at rest, 0 mid-attack, easing back in over
                the recovery tail so grip/breathing never pop */
+            if (p.cls.id === 'merc'){
+              /* low-ready diagonal: facing straight down/up the
+                 shotgun rests across the body, muzzle down toward
+                 the support side — never a vertical pole with the
+                 stock poking past the face (Black: 正面不自然) */
+              var vertK = clamp((0.45 - Math.abs(Math.cos(idleAng))) / 0.45, 0, 1);
+              idleAng += 0.52 * vertK;
+            }
             var restBlend = attacking ? sstep(0.72, 1, q2) : 1;
             if (restBlend > 0){
               /* grip pulled in against the hip/hand and dropped a
-                 touch — the weapon overlaps the body it hangs from */
-              gx2 += (ps2.hx - gx2) * 0.16 * restBlend;
+                 touch — the weapon overlaps the body it hangs from.
+                 Merc front/back carry pulls further in so both
+                 forearms converge on the diagonal gun. */
+              var pullRest = (p.cls.id === 'merc' &&
+                (ps2.frame === 0 || ps2.frame === 4)) ? 0.38 : 0.16;
+              gx2 += (ps2.hx - gx2) * pullRest * restBlend;
               gy2 += hh2 * 0.018 * restBlend +
                 (2.4 * (ps2.weakK || 0) + 1.8 * (ps2.hurtK || 0)) * restBlend;
               if (p.moving){
@@ -24431,6 +24483,115 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 ctx.lineTo(fi3 * rx * 0.52, ry * 0.82);
                 ctx.stroke();
               }
+              ctx.restore();
+            }
+            /* merc arm anchor -> screen, through the same lean shear
+               + hip rotation the body and grip ride */
+            function mercArmPt(a){
+              var lx = a[0] * hh2, ly = -a[1] * hh2;
+              lx -= ps2.opts.lean / Math.max(1, hh2) * ly;
+              var hip = -hh2 * 0.42;
+              var cr = Math.cos(ps2.opts.rot), sr = Math.sin(ps2.opts.rot);
+              return { x: ps2.hx + lx * cr - (ly - hip) * sr,
+                       y: ps2.feetY + lx * sr + (ly - hip) * cr + hip };
+            }
+            /* one jacket sleeve shoulder -> elbow -> fist: tapered
+               segments, dark outline, top highlight, red strap band
+               on the upper arm and an elbow pad over the sprite's
+               hanging hand. Far arm sits darker. */
+            function drawMercArm(sh, el, fist, far, alpha){
+              if (alpha <= 0.02) return;
+              var base = far ? '#171b25' : '#232936';
+              var hi = far ? '#2e3547' : '#454f66';
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+              function seg(a, b, w, col){
+                ctx.strokeStyle = col; ctx.lineWidth = w;
+                ctx.beginPath(); ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y); ctx.stroke();
+              }
+              seg(sh, el, hh2 * 0.106, '#05070a');
+              seg(el, fist, hh2 * 0.094, '#05070a');
+              seg(sh, el, hh2 * 0.084, base);
+              seg(el, fist, hh2 * 0.072, base);
+              /* top light along both segments */
+              [[sh, el], [el, fist]].forEach(function(pr2){
+                var dx = pr2[1].x - pr2[0].x, dy = pr2[1].y - pr2[0].y;
+                var dl = Math.sqrt(dx * dx + dy * dy) || 1;
+                var nx = -dy / dl, ny = dx / dl;
+                if (ny > 0){ nx = -nx; ny = -ny; }
+                var off = hh2 * 0.024;
+                seg({ x:pr2[0].x + nx * off, y:pr2[0].y + ny * off },
+                    { x:pr2[1].x + nx * off, y:pr2[1].y + ny * off },
+                    hh2 * 0.018, hi);
+              });
+              /* red strap band across the upper arm */
+              var sx = sh.x + (el.x - sh.x) * 0.45;
+              var sy = sh.y + (el.y - sh.y) * 0.45;
+              var sdx = el.x - sh.x, sdy = el.y - sh.y;
+              var sdl = Math.sqrt(sdx * sdx + sdy * sdy) || 1;
+              var snx = -sdy / sdl, sny = sdx / sdl;
+              seg({ x:sx - snx * hh2 * 0.04, y:sy - sny * hh2 * 0.04 },
+                  { x:sx + snx * hh2 * 0.04, y:sy + sny * hh2 * 0.04 },
+                  hh2 * 0.03, far ? '#7d0f22' : '#a81226');
+              /* elbow pad: covers the sprite hand under it */
+              ctx.fillStyle = '#05070a';
+              ctx.beginPath();
+              ctx.ellipse(el.x, el.y, hh2 * 0.056, hh2 * 0.05, 0, 0, 6.2832);
+              ctx.fill();
+              ctx.fillStyle = far ? '#12151e' : '#1a1f2b';
+              ctx.beginPath();
+              ctx.ellipse(el.x, el.y, hh2 * 0.05, hh2 * 0.044, 0, 0, 6.2832);
+              ctx.fill();
+              seg({ x:el.x - hh2 * 0.038, y:el.y + hh2 * 0.022 },
+                  { x:el.x + hh2 * 0.038, y:el.y + hh2 * 0.022 },
+                  hh2 * 0.016, far ? '#7d0f22' : '#c01630');
+              ctx.restore();
+            }
+            /* merc fist wrapped on the gun: sized to the sprite's
+               own hand (~0.10 figure heights, not the old pale
+               ball), knuckle bumps on top, finger grooves running
+               with the grip, shaded underside, thumb on the near
+               side mirroring with the weapon flip */
+            function drawMercFist(fx3, fy3, hang, alpha, scale, flip){
+              if (alpha <= 0.02) return;
+              var rx = hh2 * 0.053 * scale, ry = hh2 * 0.045 * scale;
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.translate(fx3, fy3); ctx.rotate(hang);
+              ctx.scale(1, flip || 1);
+              ctx.fillStyle = '#05070a';
+              ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.2, ry + 1.2, 0, 0, 6.2832); ctx.fill();
+              ctx.fillStyle = '#e2af84';
+              ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill();
+              /* shaded underside */
+              ctx.fillStyle = '#c68c64';
+              ctx.beginPath();
+              ctx.ellipse(-rx * 0.35, ry * 0.55, rx * 0.72, ry * 0.5, 0, 0, 6.2832);
+              ctx.fill();
+              /* knuckles */
+              ctx.fillStyle = '#f0c8a0';
+              [-0.55, -0.18, 0.18, 0.55].forEach(function(k){
+                ctx.beginPath();
+                ctx.ellipse(k * rx, -ry * 0.72, rx * 0.26, ry * 0.34, 0, 0, 6.2832);
+                ctx.fill();
+              });
+              /* finger grooves */
+              ctx.strokeStyle = 'rgba(146,92,58,.8)';
+              ctx.lineWidth = Math.max(0.8, hh2 * 0.014);
+              ctx.lineCap = 'round';
+              [-0.36, 0, 0.36].forEach(function(k){
+                ctx.beginPath();
+                ctx.moveTo(k * rx, -ry * 0.62);
+                ctx.lineTo(k * rx, ry * 0.66);
+                ctx.stroke();
+              });
+              /* thumb wrapping the near side */
+              ctx.fillStyle = '#eec39e';
+              ctx.beginPath();
+              ctx.ellipse(-rx * 0.78, -ry * 0.28, rx * 0.34, ry * 0.42, -0.6, 0, 6.2832);
+              ctx.fill();
               ctx.restore();
             }
             function easeOut(u){ u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); }
@@ -24535,6 +24696,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var aimAng = aim - Math.cos(aim) * rise;
               if (!isMerc) /* SMG buzz: tiny climb jitter while bursting */
                 aimAng += Math.sin(t * 90) * 0.012 * Math.min(1, rec);
+              if (isMerc){
+                /* attack pose (Black: 主要重裝攻擊動作): grip rises
+                   from the hip to the chest and pulls in toward the
+                   torso as the shot lines up, so both arms bend
+                   into a two-handed hold; aiming straight down/up
+                   the gun stays diagonal across the body (muzzle
+                   toward the support side) instead of stacking
+                   both fists on a vertical pole in front of the
+                   crotch / behind the hair */
+                var vertAim = clamp((0.45 - Math.abs(Math.cos(aim))) / 0.45, 0, 1);
+                aimAng += 0.50 * vertAim;
+                var pullAim = ps2.frame === 0 ? 0.55
+                  : ps2.frame === 4 ? 0.38
+                  : (ps2.frame === 3 || ps2.frame === 5) ? 0.45 : 0.28;
+                gx2 += (ps2.hx - gx2) * pullAim * aimBlend;
+                gy2 -= hh2 * (0.10 - 0.04 * Math.abs(Math.sin(aim))) * aimBlend;
+              }
               ang2 = angLerp(idleAng, aimAng, Math.max(aimBlend, 0.25));
               var kickPx = recCurve * (isMerc ? 8.5 : 5.5);
               gx2 -= Math.cos(aim) * kickPx;
@@ -24579,6 +24757,40 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 flipRef = ang2;
                 mainFlip = weaponFlipY(p.cls.id, flipRef, p.cls.id + ':main');
               }
+              var isMerc2 = p.cls.id === 'merc';
+              if (isMerc2)
+                /* foreshorten toward vertical: a shotgun pointed
+                   down/up-screen reads shorter, stock stays at the
+                   shoulder instead of spearing past the head */
+                len2 *= 0.45 + 0.55 * Math.abs(Math.cos(ang2));
+              var drawBackPart = !phase || phase === 'back';
+              var drawFrontPart = !phase || phase === 'front';
+              if (isMerc2){
+                /* two-handed hold: support sleeve under the gun,
+                   main sleeve over it, both fists wrapped on —
+                   arms ride recoil/pump with the grip point */
+                var armA = MERC_ARM8[ps2.frame] || MERC_ARM8[0];
+                var shM = mercArmPt(armA[0]), elM = mercArmPt(armA[1]);
+                var shS = mercArmPt(armA[2]), elS = mercArmPt(armA[3]);
+                var mDrop = len2 * 0.085 * mainFlip;
+                var mainFist = {
+                  x: gx2 + Math.cos(ang2) * (-len2 * 0.02) - Math.sin(ang2) * mDrop,
+                  y: gy2 + Math.sin(ang2) * (-len2 * 0.02) + Math.cos(ang2) * mDrop };
+                var sDrop = len2 * 0.075 * mainFlip;
+                var supFist = {
+                  x: gx2 + Math.cos(ang2) * (len2 * 0.30) - Math.sin(ang2) * sDrop,
+                  y: gy2 + Math.sin(ang2) * (len2 * 0.30) + Math.cos(ang2) * sDrop };
+                if (drawBackPart){
+                  drawMercArm(shS, elS, supFist, true, bladeAlpha);
+                  drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
+                    bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
+                }
+                if (drawFrontPart){
+                  drawMercArm(shM, elM, mainFist, false, bladeAlpha);
+                  drawMercFist(supFist.x, supFist.y, ang2, bladeAlpha, 0.92, mainFlip);
+                  drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
+                }
+              } else {
               drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                 bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
               /* fist sits on the handle: just behind the tsuba for the
@@ -24607,9 +24819,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   gy2 + Math.sin(ang2) * supOff + Math.cos(ang2) * supDrop,
                   ang2, bladeAlpha * (attacking ? 0.95 : 0.85), 0.9, mainFlip);
               }
+              }
             }
           }
+          var mercSplit = p.cls.id === 'merc' && attacking &&
+            (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
           if (behind) drawHeldWeapon();
+          else if (mercSplit) drawHeldWeapon('back');
           /* berserk: red/yellow split ghosts tear away from the body
              opposite its jitter, so the figure reads as a signal
              breaking apart rather than a clean sprite */
@@ -24633,7 +24849,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (p.berserk > 0)
             drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
               0.26+Math.sin(t*10)*0.14, '#ff1744');
-          if (!behind) drawHeldWeapon();
+          if (mercSplit) drawHeldWeapon('front');
+          else if (!behind) drawHeldWeapon();
           if (p.berserk > 0) drawBerserkEyes(hh2, bj);
           /* glitch data bars slicing across the body, seeded per bucket */
           if (p.berserk > 0 && !REDUCED){
@@ -24960,6 +25177,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else if (fx.kind === 'iaidoCut') {
           /* lock -> cut -> hairline. Origin at the swordsman,
              line runs fx.r along fx.ang. */
+          /* fx.wide = 斷線居合 skill lines thicker (Black); the iai
+             basic attack shares this cut and stays as-is */
+          var iW = fx.wide ? 1.5 : 1;
           var iUx = Math.cos(fx.ang), iUy = Math.sin(fx.ang) * 0.92;
           var iPx = -Math.sin(fx.ang), iPy = Math.cos(fx.ang);
           var iX0 = fx.x - iUx * 26, iY0 = fx.y - 24 - iUy * 26;
@@ -24971,7 +25191,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var lk = pr / 0.30;
             ctx.globalAlpha = 0.25 + lk * 0.65;
             ctx.strokeStyle = fx.color;
-            ctx.lineWidth = 3.2 - lk * 2.0;
+            ctx.lineWidth = (3.2 - lk * 2.0) * iW;
             ctx.setLineDash([14, 10]);
             ctx.lineDashOffset = -pr * 220;
             ctx.beginPath(); ctx.moveTo(iX0, iY0); ctx.lineTo(iX1, iY1); ctx.stroke();
@@ -24979,7 +25199,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             /* end bracket closing in */
             var brk = 26 - lk * 16;
             ctx.globalAlpha = 0.9;
-            ctx.strokeStyle = fx.color2; ctx.lineWidth = 2.5;
+            ctx.strokeStyle = fx.color2; ctx.lineWidth = 2.5 * iW;
             ctx.beginPath();
             ctx.moveTo(iX1 + iPx * brk, iY1 + iPy * brk);
             ctx.lineTo(iX1, iY1);
@@ -24990,7 +25210,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var flash = cp < 0.22 ? 1 : Math.max(0, 1 - (cp - 0.22) / 0.78);
             /* black lens core (reference): the cut is a dark slit
                with white-hot edges, not a solid white wedge */
-            var gw2 = (fx.tier >= 3 ? 17 : 13) * (0.35 + flash * 0.65);
+            var gw2 = (fx.tier >= 3 ? 17 : 13) * (0.35 + flash * 0.65) * (fx.wide ? 1.3 : 1);
             ctx.globalAlpha = 0.82 * flash + 0.1;
             ctx.fillStyle = '#05070a';
             ctx.beginPath();
@@ -25002,13 +25222,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.closePath(); ctx.fill();
             /* coloured glow edge + white hairline, both needle-tapered */
             needleStreak(ctx, iX0, iY0, iX1, iY1, fx.color2,
-              0.55 * flash + 0.08, fx.tier >= 3 ? 13 : 10);
+              0.55 * flash + 0.08, (fx.tier >= 3 ? 13 : 10) * iW);
             needleStreak(ctx,
               iX0 + iPx * gw2 * 0.55, iY0 + iPy * gw2 * 0.55,
-              iX1, iY1, '#ffffff', 0.95 * flash, 5);
+              iX1, iY1, '#ffffff', 0.95 * flash, 5 * iW);
             needleStreak(ctx,
               iX0 - iPx * gw2 * 0.55, iY0 - iPy * gw2 * 0.55,
-              iX1, iY1, fx.color, 0.7 * flash, 4);
+              iX1, iY1, fx.color, 0.7 * flash, 4 * iW);
             /* companion claw streaks shearing off parallel */
             if (fxLoad < 2) for (var hg = -1; hg <= 1; hg += 2){
               var hOff = hg * (12 + cp * 30);
@@ -25016,7 +25236,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 iX0 + iPx * hOff + iUx * fx.r * 0.12,
                 iY0 + iPy * hOff + iUy * fx.r * 0.12,
                 iX1 + iPx * hOff * 0.35, iY1 + iPy * hOff * 0.35,
-                hg < 0 ? fx.color : fx.color2, 0.55 * flash, 4.5);
+                hg < 0 ? fx.color : fx.color2, 0.55 * flash, 4.5 * iW);
             }
             /* shards + perpendicular shear ticks along the line */
             if (flash > 0.2 && fxLoad < 2){
@@ -25029,7 +25249,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 var tLen = ((1 - tf) * 24 + 6) * flash * (0.6 + tH * 0.7);
                 ctx.globalAlpha = 0.75 * flash;
                 ctx.strokeStyle = tk2 % 3 === 0 ? fx.color2 : '#ffffff';
-                ctx.lineWidth = 1.8;
+                ctx.lineWidth = 1.8 * iW;
                 ctx.beginPath();
                 ctx.moveTo(tx3 + iPx * tLen, ty3 + iPy * tLen);
                 ctx.lineTo(tx3 - iPx * tLen * 0.45, ty3 - iPy * tLen * 0.45);
