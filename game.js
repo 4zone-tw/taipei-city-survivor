@@ -242,7 +242,7 @@
       }
     } else if (fps <= 59) perf.upStreak = 0;
   }
-  function resize() {
+  function resize(force) {
     var nw = window.innerWidth, nh = window.innerHeight;
     if (!nw || !nh) return;
     /* backing-store pixel budget: a 2560x1440 fullscreen at DPR 1.5 is
@@ -252,7 +252,7 @@
     var nd = Math.min(window.devicePixelRatio || 1, perf.dprCap,
       Math.sqrt(maxPix / Math.max(1, nw * nh)));
     nd = Math.max(0.6, nd);
-    if (nw === W && nh === H && Math.abs(nd - DPR) < 0.01 &&
+    if (!force && nw === W && nh === H && Math.abs(nd - DPR) < 0.01 &&
         canvas.width === Math.round(nw * nd)) return;
     W = nw; H = nh; DPR = nd;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
@@ -280,6 +280,14 @@
     queueResize(); setTimeout(queueResize, 300);
   });
   resize();
+  /* v0.2.96 black-screen fix: a lost 2d context (GPU reset / memory
+     pressure on phones) left the canvas permanently black while the
+     DOM HUD and game logic kept running — exactly the player report.
+     preventDefault on contextlost lets the browser restore it; on
+     restore, realloc the backing store and reset transform/state.
+     frame() also polls isContextLost() as a fallback. */
+  canvas.addEventListener('contextlost', function(ev){ ev.preventDefault(); });
+  canvas.addEventListener('contextrestored', function(){ resize(true); });
   var $ = function (id) { return document.getElementById(id); };
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -3814,6 +3822,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      toward the facing direction by that many screen px (feet stay planted,
      pixel rows stay hard), sx/sy squash & stretch around the feet. */
   function drawHD(c,img,x,y,scale,face,alpha,tint,fx){
+    if (!img || (img.complete && !img.naturalWidth)) return;
     var src = tint ? hdTint(img,tint) : img;
     var w = Math.round(src.width / HD_SS * scale), h = Math.round(src.height / HD_SS * scale);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -10608,7 +10617,7 @@ return ok;
         (!meta.cheat && enhAffordSig() > d.enhSig),
       core:!meta.cheat && coreAffordSig() > d.coreSig,
       blackmarket:(meta.runs || 0) >= 3 && d.bmSeen !== guildToday(),
-      profile:fresh.profile.length > 0 ||
+      profile:fresh.profile.length > 0 || achUnclaimed().length > 0 ||
         ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0),
       skin:fresh.skin.length > 0,
       settings:!meta.socialGiftClaimed
@@ -11303,6 +11312,7 @@ return ok;
      gang emblems are taller than wide, so a square stretch would
      squash the mark */
   function drawContain(c, img, x, y, w, h){
+    if (!img || (img.complete && !img.naturalWidth)) return;
     var iw = img.naturalWidth || w, ih = img.naturalHeight || h;
     var sc = Math.min(w / iw, h / ih);
     var dw = iw * sc, dh = ih * sc;
@@ -11313,6 +11323,7 @@ return ok;
      the chosen avatar background */
   var tintCanvas = null;
   function drawTintedCrop(c, img, sx, sy, sw, sh, dx, dy, dw, dh, tint){
+    if (!img || (img.complete && !img.naturalWidth)) return;
     if (!tintCanvas) tintCanvas = document.createElement('canvas');
     var tw = Math.max(1, Math.round(dw)), th = Math.max(1, Math.round(dh));
     if (tintCanvas.width !== tw || tintCanvas.height !== th){
@@ -11568,6 +11579,23 @@ return ok;
     if (!$('profilePanel').hidden) renderProfilePanel();
     if (typeof refreshDots === 'function') refreshDots();
   }
+  var pfTabState = null; /* 檔案頁目前分頁, 重繪後保持 */
+  var pfFoldState = { title:null, ach:null }; /* 稱號/成就摺疊, null=有新東西才自動展開 */
+  /* 成就領取帳本: 獎勵(稱號/頭貼/邊框/背景)達成即解鎖可用,
+     領取是把已完成的成就逐項/一鍵收進檔案, 領完紅點才熄。
+     只領已完成, 未完成的不會被一鍵帶走。金手指不寫帳本。 */
+  function ensureAchClaimed(){
+    if (!meta.achClaimed || typeof meta.achClaimed !== 'object')
+      meta.achClaimed = {};
+    return meta.achClaimed;
+  }
+  function achUnclaimed(){
+    if (meta.cheat) return [];
+    var claimed = ensureAchClaimed();
+    return achievementList().filter(function(a){
+      return a.prog[0] >= a.prog[1] && !claimed[a.name];
+    });
+  }
   function renderProfilePanel(){
     var panel = $('profilePanel'); if (!panel) return;
     panel.hidden = false;
@@ -11635,7 +11663,8 @@ return ok;
       var shown = meta.cheat ? pr[1] : Math.min(pr[0], pr[1]);
       return '<div class="titleCard' + (unlocked ? ' unlocked' : ' locked') +
         (equipped ? ' equipped' : '') +
-        (dotPageNew.profile['title:' + t.id] ? ' redDot' : '') + '">' +
+        (dotPageNew.profile['title:' + t.id] ? ' redDot' : '') +
+        '" data-title-card="' + t.id + '">' +
         '<div class="tName">' + (unlocked ? '★ ' : '🔒 ') + t.name +
         (equipped ? ' · 裝備中' : '') + '</div>' +
         '<div class="tCond">' + t.cond + '</div>' +
@@ -11654,22 +11683,26 @@ return ok;
       /* 金手指: the unlock ledger reads fully open too, matching the
          avatars / titles / frames / backgrounds it grants */
       a._done = !!meta.cheat || a.prog[0] >= a.prog[1];
+      a._claimed = !!meta.cheat || !!ensureAchClaimed()[a.name];
       a._pct = a._done ? 100 : Math.min(100, Math.round(a.prog[0] / a.prog[1] * 100));
       return a;
     });
     var achDone = achs.filter(function(a){ return a._done; }).length;
-    /* obtained first, then the closest unfinished ones */
+    var achWait = achs.filter(function(a){ return a._done && !a._claimed; });
+    /* 待領取的排最前, 再來已領取, 最後未完成(接近完成的先) */
     var achCards = achs.slice().sort(function(a, b){
-      if (a._done !== b._done) return a._done ? -1 : 1;
+      var ra = a._done ? (a._claimed ? 1 : 0) : 2;
+      var rb = b._done ? (b._claimed ? 1 : 0) : 2;
+      if (ra !== rb) return ra - rb;
       if (!a._done && a._pct !== b._pct) return b._pct - a._pct;
       return a._i - b._i;
     }).map(function(a){
       return '<div class="titleCard achCard' + (a.id === 'dragon' ? ' dragonCard' : '') +
         (a._done ? ' unlocked' : ' locked') +
-        (dotPageNew.profile['ach:' + a.name] ||
+        ((a._done && !a._claimed) || dotPageNew.profile['ach:' + a.name] ||
           (a.name === '與你的相遇' && dotPageNew.cat) ? ' redDot' : '') + '">' +
         '<div class="tName">' + (a._done ? '★ ' : '🔒 ') + a.name +
-        (a._done ? ' · 已達成' : '') +
+        (a._done ? (a._claimed ? ' · 已領取' : ' · 已達成 · 待領取') : '') +
 '</div>' +
         '<div class="tCond">' + a.cond + '</div>' +
         (a.desc ? '<div class="tDesc">' + a.desc + '</div>' : '') +
@@ -11677,31 +11710,96 @@ return ok;
         '<div class="tBar"><i style="width:' + a._pct + '%"></i></div>' +
         '<div class="tProg">進度 ' +
         (meta.cheat ? a.prog[1] : Math.min(a.prog[0], a.prog[1])).toLocaleString() +
-        ' / ' + a.prog[1].toLocaleString() + (a._done ? ' · 已達成' : '') + '</div></div>';
+        ' / ' + a.prog[1].toLocaleString() + (a._done ? ' · 已達成' : '') + '</div>' +
+        (a._done && !a._claimed
+          ? '<button type="button" class="gearBtn" data-ach-claim="' +
+            escHtml(a.name) + '">領取獎勵</button>'
+          : '') +
+        '</div>';
     }).join('');
     var achStats = meta.stats || {};
-    /* 檔案頁順序：頭像＋外框（背景、改名跟著外觀區）先，
-       再來稱號，成就最後 */
+    /* 檔案頁 v0.2.97 壓縮版面 (Black: 拉下去太長):
+       重點全前置頂部 — 檔案標題、頭貼預覽、牆上的字、戰績摘要、
+       待領成就一鍵領取、改名; 外觀(頭貼/邊框/背景)改分頁一次一區;
+       稱號/成就摺疊預設收起, 有新東西或待領才自動展開。 */
+    function pfDot(prefix){
+      return Object.keys(dotPageNew.profile).some(function(k){
+        return k.indexOf(prefix) === 0;
+      });
+    }
+    var pfTabs = [
+      { id:'avatar', name:'頭貼', count:AVATARS.length + ' 款', dot:pfDot('avatar:'),
+        head:'換頭貼（部分由稱號解鎖，點選後確認更換）', body:avatars },
+      { id:'frame', name:'邊框', count:AVATAR_FRAMES.length + ' 款', dot:pfDot('frame:'),
+        head:'頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）', body:frames },
+      { id:'bg', name:'背景', count:AVATAR_BGS.length + ' 款', dot:pfDot('bg:'),
+        head:'頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）', body:bgs }
+    ];
+    if (!pfTabState || !pfTabs.some(function(t){ return t.id === pfTabState; })){
+      var pfFirstDot = pfTabs.filter(function(t){ return t.dot; })[0];
+      pfTabState = pfFirstDot ? pfFirstDot.id : 'avatar';
+    }
+    var titleDot = pfDot('title:');
+    var achDot = pfDot('ach:') || dotPageNew.cat || achWait.length > 0;
+    var titleOpen = pfFoldState.title != null ? pfFoldState.title : titleDot;
+    var achOpen = pfFoldState.ach != null ? pfFoldState.ach : achDot;
+    var claimAllBtn = achWait.length
+      ? '<button type="button" class="gearBtn pfClaimAll" data-ach-claim-all="1">' +
+        '★ 一鍵領取成就獎勵（' + achWait.length + ' 項已完成）</button>'
+      : '';
     panel.innerHTML =
       '<div class="pfPageHead"><span class="pfPageTitle">檔案</span>' +
-      '<span class="pfPageSub">PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號</span></div>' +
+      '<span class="pfPageSub">PROFILE · 頭貼 · 邊框 · 背景 · 改名 · 稱號 · 成就</span></div>' +
       '<div class="pfPreview">' + avatarCanvas(pf.avatar, 96) +
       '<div class="pfPrevMain"><div class="pfPrevName">' + escHtml(pf.name) +
       (equippedT ? '<span class="pfTitle">「' + equippedT.name + '」</span>' : '') + '</div>' +
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
-      '<h3>換頭貼（部分由稱號解鎖，點選後確認更換）</h3><div class="avatarGrid">' + avatars + '</div>' +
-      '<h3>頭貼邊框 · ' + AVATAR_FRAMES.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + frames + '</div>' +
-      '<h3>頭貼背景 · ' + AVATAR_BGS.length + ' 款（成就解鎖，點選後確認更換）</h3><div class="avatarGrid">' + bgs + '</div>' +
+      '<p class="pfWall"><span class="pfWallCap">牆上的字</span>「你的意識已同步。」</p>' +
+      '<div class="pfStats">' +
+      '<div class="pfStat"><b>' + achDone + ' / ' + achs.length + '</b><span>成就</span></div>' +
+      '<div class="pfStat"><b>' + (meta.runs || 0) + '</b><span>出戰局數</span></div>' +
+      '<div class="pfStat"><b>' + (achStats.kills || 0).toLocaleString() + '</b><span>累積擊殺</span></div>' +
+      '<div class="pfStat"><b>' + (achStats.clears || 0) + '</b><span>通關次數</span></div>' +
+      '</div>' +
+      claimAllBtn +
       '<h3>改名（玩家名稱）</h3><div class="pfNameRow">' +
       '<input id="pfNameInput" maxlength="16" value="' + escHtml(typedName != null ? typedName : pf.name) +
       '" aria-label="玩家名稱" placeholder="無名傭兵">' +
       '<button type="button" class="gearBtn" id="pfNameSave">儲存名稱</button></div>' +
-      '<h3>牆上的字</h3><p class="achSummary">「你的意識已同步。」</p>' +
-      '<h3>稱號（裝備一個，獲得小額加成並顯示在主畫面與結算）</h3>' +
-      '<div class="titleList">' + titles + '</div>' +
-      '<h3>成就（已達成 ' + achDone + ' / ' + achs.length + '，已達成的排在前面）</h3>' +
+      '<div class="pfTabs" role="tablist" aria-label="外觀分頁">' +
+      pfTabs.map(function(t){
+        return '<button type="button" role="tab" class="pfTab' +
+          (t.id === pfTabState ? ' on' : '') + (t.dot ? ' redDot' : '') +
+          '" data-pf-tab="' + t.id + '" aria-selected="' +
+          (t.id === pfTabState ? 'true' : 'false') + '">' + t.name +
+          '<span class="pfTabCount">' + t.count + '</span></button>';
+      }).join('') + '</div>' +
+      pfTabs.map(function(t){
+        return '<div class="pfPane" data-pf-pane="' + t.id + '"' +
+          (t.id === pfTabState ? '' : ' hidden') + '><h3>' + t.head +
+          '</h3><div class="avatarGrid">' + t.body + '</div></div>';
+      }).join('') +
+      '<div class="pfFold' + (titleOpen ? ' open' : '') + '">' +
+      '<button type="button" class="pfFoldHead' + (titleDot ? ' redDot' : '') +
+      '" data-pf-fold="title" aria-expanded="' + (titleOpen ? 'true' : 'false') + '">' +
+      '<span class="pfFoldName">稱號</span>' +
+      '<span class="pfFoldMeta">' +
+      (equippedT ? '裝備中「<b>' + equippedT.name + '</b>」 · ' : '尚未裝備 · ') +
+      '點開選一個裝備，獲得小額加成</span>' +
+      '<span class="pfFoldArrow" aria-hidden="true">▾</span></button>' +
+      '<div class="pfFoldBody" data-pf-fold-body="title"' + (titleOpen ? '' : ' hidden') + '>' +
+      '<div class="titleList">' + titles + '</div></div></div>' +
+      '<div class="pfFold' + (achOpen ? ' open' : '') + '">' +
+      '<button type="button" class="pfFoldHead' + (achDot ? ' redDot' : '') +
+      '" data-pf-fold="ach" aria-expanded="' + (achOpen ? 'true' : 'false') + '">' +
+      '<span class="pfFoldName">成就</span>' +
+      '<span class="pfFoldMeta">已達成 <b>' + achDone + ' / ' + achs.length + '</b>' +
+      (achWait.length ? ' · <b>' + achWait.length + ' 項待領取</b>' : ' · 待領取的排最前') +
+      '</span><span class="pfFoldArrow" aria-hidden="true">▾</span></button>' +
+      '<div class="pfFoldBody" data-pf-fold-body="ach"' + (achOpen ? '' : ' hidden') + '>' +
+      claimAllBtn +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
       (achStats.kills || 0).toLocaleString() + '</b> · 菁英/Boss <b>' +
       (achStats.eliteKills || 0) + '</b> · 通關 <b>' + (achStats.clears || 0) +
@@ -11710,8 +11808,82 @@ return ok;
       ((achStats.rescued || 0) + (achStats.rescueDenied || 0)) +
       '</b> 次（救起 <b>' + (achStats.rescued || 0) + '</b> · 拒救 <b>' +
       (achStats.rescueDenied || 0) + '</b>）</p>' +
-      '<div class="titleList">' + achCards + '</div>';
+      '<div class="titleList">' + achCards + '</div></div></div>';
     paintSkillIcons(panel);
+    /* 外觀分頁: 一次只展開一區 */
+    panel.querySelectorAll('[data-pf-tab]').forEach(function(b){
+      b.addEventListener('click', function(){
+        pfTabState = b.getAttribute('data-pf-tab');
+        ensureAudio(); sfx('mark');
+        panel.querySelectorAll('[data-pf-tab]').forEach(function(x){
+          var on = x === b;
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panel.querySelectorAll('[data-pf-pane]').forEach(function(x){
+          x.hidden = x.getAttribute('data-pf-pane') !== pfTabState;
+        });
+      });
+    });
+    /* 稱號/成就摺疊開合, 狀態記住不因重繪彈回 */
+    panel.querySelectorAll('[data-pf-fold]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var key = b.getAttribute('data-pf-fold');
+        var body = panel.querySelector('[data-pf-fold-body="' + key + '"]');
+        var open = body.hidden;
+        body.hidden = !open;
+        pfFoldState[key] = open;
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.closest('.pfFold').classList.toggle('open', open);
+        ensureAudio(); sfx('mark');
+      });
+    });
+    /* 紅點看過即清 (Black): 點過頭貼/邊框/背景/稱號就熄,
+       不用真的裝上去; 該區最後一個點清掉時分頁/摺疊標題的點也熄 */
+    function pfClearDot(el, key){
+      if (!el || !el.classList.contains('redDot')) return;
+      el.classList.remove('redDot');
+      if (key) delete dotPageNew.profile[key];
+      var pane = el.closest('[data-pf-pane]');
+      if (pane && !pane.querySelector('.redDot')){
+        var tab = panel.querySelector(
+          '[data-pf-tab="' + pane.getAttribute('data-pf-pane') + '"]');
+        if (tab) tab.classList.remove('redDot');
+      }
+      var fold = el.closest('.pfFold');
+      if (fold && !fold.querySelector('.pfFoldBody .redDot')){
+        var head = fold.querySelector('.pfFoldHead');
+        if (head && head.getAttribute('data-pf-fold') === 'title')
+          head.classList.remove('redDot');
+      }
+    }
+    /* 成就領取: 只領已完成, 一鍵同理; 領完紅點熄、卡片標已領取 */
+    function pfClaim(names){
+      var claimed = ensureAchClaimed(), got = [];
+      names.forEach(function(n){
+        if (!claimed[n]){ claimed[n] = 1; got.push(n); }
+      });
+      if (!got.length) return;
+      saveMeta(); ensureAudio(); sfx('levelup');
+      if (typeof showToast === 'function')
+        showToast('★ 已領取 ' + got.length + ' 項成就獎勵：' + got.join('、'));
+      renderProfile();
+    }
+    panel.querySelectorAll('[data-ach-claim-all]').forEach(function(b){
+      b.addEventListener('click', function(){
+        pfClaim(achUnclaimed().map(function(a){ return a.name; }));
+      });
+    });
+    panel.querySelectorAll('[data-ach-claim]').forEach(function(b){
+      b.addEventListener('click', function(){
+        pfClaim([b.getAttribute('data-ach-claim')]);
+      });
+    });
+    panel.querySelectorAll('[data-title-card]').forEach(function(card){
+      card.addEventListener('click', function(){
+        pfClearDot(card, 'title:' + card.getAttribute('data-title-card'));
+      });
+    });
     $('pfNameSave').addEventListener('click', function(){
       var v = $('pfNameInput').value.trim().slice(0, 16);
       meta.profile.name = v || '無名傭兵';
@@ -11732,6 +11904,7 @@ return ok;
       b.addEventListener('click', function(){
         if (b.disabled) return;
         var id = b.getAttribute('data-avatar');
+        pfClearDot(b, 'avatar:' + id); /* 點過即清, 不用裝上 */
         if (meta.profile.avatar === id) return;
         askPickConfirm('確認更換頭貼？',
           '換成「<b>' + escHtml(pickName(AVATARS, id)) + '</b>」？' +
@@ -11757,6 +11930,7 @@ return ok;
       b.addEventListener('click', function(){
         if (b.disabled) return;
         var id = b.getAttribute('data-pframe-pick');
+        pfClearDot(b, 'frame:' + id);
         if (meta.profile.frame === id) return;
         askPickConfirm('確認更換邊框？',
           '換成「<b>' + escHtml(pickName(AVATAR_FRAMES, id)) + '</b>」？<br>取消就維持目前的邊框。',
@@ -11772,6 +11946,7 @@ return ok;
       b.addEventListener('click', function(){
         if (b.disabled) return;
         var id = b.getAttribute('data-pbg-pick');
+        pfClearDot(b, 'bg:' + id);
         if (meta.profile.bg === id) return;
         askPickConfirm('確認更換背景？',
           '換成「<b>' + escHtml(pickName(AVATAR_BGS, id)) + '</b>」？<br>取消就維持目前的背景。',
@@ -16443,7 +16618,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.beginPath(); ctx.moveTo(c.x, c.y + 52); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.restore();
     });
-    if (RESCUE_ART.sedCraft){
+    if (RESCUE_ART.sedCraft && RESCUE_ART.sedCraft.naturalWidth){
       var cw = 336, ch = cw * RESCUE_ART.sedCraft.naturalHeight /
         RESCUE_ART.sedCraft.naturalWidth;
       ctx.save();
@@ -16673,7 +16848,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var ax = r.ax, ay = r.ay;
     if (r.t < r.departT)
       pxEllipse(ctx, ax, G.player.y + 16, 88, 24, '#000000', 10, alpha * 0.22, 12);
-    if (RESCUE_ART.craft){
+    if (RESCUE_ART.craft && RESCUE_ART.craft.naturalWidth){
       var cw = 292 + (r.lv || 0) * 7;
       var ch = cw * RESCUE_ART.craft.naturalHeight / RESCUE_ART.craft.naturalWidth;
       ctx.save();
@@ -20039,7 +20214,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTYiLCAidmVyc2lvbiI6ICIwLjIuOTYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTciLCAidmVyc2lvbiI6ICIwLjIuOTcifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25232,7 +25407,25 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
        whole combat scene behind them at 60fps was stealing the frame from
        taps, scrolling and card choices. The frozen last frame stays as the
        backdrop; combat resumes drawing the moment the overlay closes. */
-    if (!document.hidden && !anyOverlayOpen()) draw();
+    if (!document.hidden && !anyOverlayOpen()){
+      if (ctx.isContextLost && ctx.isContextLost()){
+        var nowMs = performance.now();
+        if (nowMs - (perf.ctxRecoverAt || 0) > 1000){
+          perf.ctxRecoverAt = nowMs; resize(true);
+        }
+      } else {
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        try { draw(); } catch (err) {
+          if (!perf.drawErrLogged){
+            perf.drawErrLogged = true;
+            if (window.console) console.error('draw error', err);
+          }
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
   }
   /* UI press feedback: one delegated listener, short neon click, no lag */
   document.addEventListener('pointerdown',function(ev){
@@ -25881,8 +26074,8 @@ Object.assign(I18N, {
       { page:'char', icon:'◉', label:'角色', sub:'選職業與武器' },
       { page:'gear', icon:'⚙', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'skin', icon:'⬣', label:'造型', sub:'換衣服，不換人 · 純外觀' },
-      { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
       { page:'core', icon:'⬢', label:'核心強化', sub:'永久加成，越打越強' },
+      { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
       { page:'clinic', icon:'✚', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
       { page:'blackmarket', icon:'☠', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
       { page:'settings', icon:'✦', label:'設定/語言', sub:'音量、語言、存檔' }
