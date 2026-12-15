@@ -6737,3 +6737,119 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* while the guide strip is up, the centre banner (暴走！ etc.)
      starts below it instead of sliding underneath */
   #app.tutGuideOn #banner{top:calc(var(--tutGuideBottom,190px) + 12px)}
+
+  /* ===== v0.2.130 選關直接化 (Black: 入口不直接、手機不直觀) =====
+     Home names both special modes up front + one-tap shortcuts;
+     deploy is a compact grouped list (主線 / 特殊模式) where every
+     stage is visible without hunting, tapping selects instantly
+     (no confirm modal), and the yellow start button sticks to the
+     bottom of the screen so 開始 is always in reach. */
+  .menuNode.primary .nodeSub{white-space:normal;letter-spacing:.1em;
+    font-size:12.5px;line-height:1.45}
+  .menuNode[data-node="endless"]{border-color:rgba(255,46,158,.6)}
+  .menuNode[data-node="endless"] .nodePortal{color:#ff7ac4;
+    border-color:rgba(255,46,158,.75);background:rgba(255,46,158,.1)}
+  .menuNode[data-node="endless"] .nodeLabel{color:#ffd7ee}
+  .menuNode[data-node="endless"] .nodeSub{color:#ff9fd2}
+  .menuNode[data-node="tower"]{border-color:rgba(255,23,68,.65)}
+  .menuNode[data-node="tower"] .nodePortal{color:#ff5c7a;
+    border-color:rgba(255,23,68,.8);background:rgba(255,23,68,.1)}
+  .menuNode[data-node="tower"] .nodeLabel{color:#ffd3dc}
+  .menuNode[data-node="tower"] .nodeSub{color:#ff8fa8}
+  .menuNode[data-node="endless"] .nodeSub,
+  .menuNode[data-node="tower"] .nodeSub{white-space:normal;
+    letter-spacing:.06em;font-size:11.5px;line-height:1.45}
+  .deployPanel{padding-bottom:26px}
+  .stageCard:disabled{opacity:.62}
+  .deploySteps{display:flex;gap:6px;margin:0 0 11px}
+  .deploySteps span{flex:1;text-align:center;padding:7px 2px;
+    font-size:13.5px;font-weight:900;letter-spacing:.08em;color:#cfe3ec;
+    background:rgba(0,229,238,.08);border:1.5px solid rgba(0,229,238,.4)}
+  .deploySteps span b{color:var(--yel,#fcee0a);margin-right:4px}
+  .deploySteps span:last-child{color:#0a0a0a;background:var(--yel,#fcee0a);
+    border-color:#000}
+  .deploySteps span:last-child b{color:#0a0a0a}
+  .stageGrid{grid-template-columns:repeat(6,1fr);gap:8px}
+  .stageGroup{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;
+    margin-top:4px;font-size:15px;font-weight:900;letter-spacing:.22em;
+    color:#fff}
+  .stageGroup:first-child{margin-top:0}
+  .stageGroup small{font-size:11.5px;font-weight:800;letter-spacing:.06em;
+    color:#9fb6c6}
+  .stageGroup.special{color:#ff8fa8}
+  .stageCard{grid-column:span 2;display:flex;align-items:center;gap:10px;
+    min-height:66px;padding:10px 12px}
+  .stageCard.special{grid-column:span 3}
+  .stageCard.selected::before,.stageCard.selected::after{content:none}
+  .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled){
+    opacity:1;filter:none}
+  .stageCard .stNum{flex:none;width:46px;height:46px;display:grid;
+    place-items:center;font-size:24px;font-weight:900;color:#0a0a0a;
+    background:#00c8d8;border:2.5px solid #000;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .stageCard[data-stage="corp"] .stNum{background:#fcee0a}
+  .stageCard[data-stage="blackwall"] .stNum{background:#ff5c3a;color:#fff}
+  .stageCard[data-stage="endless"] .stNum{background:#ff2e9e;color:#fff}
+  .stageCard[data-stage="tower"] .stNum{background:#ff1744;color:#fff;
+    font-size:19px}
+  .stageCard.selected .stNum{background:var(--yel,#fcee0a);color:#0a0a0a}
+  .stageCard:disabled .stNum{filter:grayscale(.55)}
+  .diffHead{margin-top:12px;font-size:15px;font-weight:900;
+    letter-spacing:.14em;color:#fff}
+  .diffHead small{font-size:11.5px;font-weight:800;letter-spacing:.04em;
+    color:#9fb6c6;margin-left:8px}
+  .stageCard .stMain{flex:1;min-width:0;display:block}
+  .stageCard .stNameRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .stageCard .stName{font-size:20px;font-weight:900;letter-spacing:.06em;
+    color:#fff;line-height:1.2}
+  .stageCard .stTag{font-size:11px;font-weight:900;letter-spacing:.1em;
+    padding:2px 7px;color:#062830;background:#00c8d8;border:1.5px solid #000}
+  .stageCard[data-stage="endless"] .stTag{background:#ff2e9e;color:#fff}
+  .stageCard[data-stage="tower"] .stTag{background:#ff1744;color:#fff}
+  .stageCard .stGoal{display:block;margin-top:2px;font-size:13px;
+    line-height:1.5;color:#d8d9da}
+  .stageCard .stGoal b{color:var(--yel,#fcee0a)}
+  .stageCard .stFoot{display:block;margin-top:3px}
+  .stageCard .stStars,.stageCard .stLock{margin-top:0;font-size:12px;
+    min-height:0;line-height:1.5}
+  .stageCard .stDiffs{margin-top:5px}
+  .stageCard .stPick{flex:none;font-size:13px;font-weight:900;
+    letter-spacing:.08em;color:#8fa8b8;text-align:center;line-height:1.3}
+  .stageCard.selected .stPick{color:#0a0a0a;background:var(--yel,#fcee0a);
+    border:2px solid #000;padding:6px 9px}
+  .stageCard:disabled .stPick{color:#ff8fa8}
+  .stageCard .st101{float:none;width:22px;height:36px;margin:0;flex:none}
+  .stageDetail{margin-top:10px;padding:9px 12px;font-size:12.5px;
+    line-height:1.7;color:#d8e6ee;background:rgba(4,10,14,.72);
+    border:1.5px solid rgba(255,255,255,.22)}
+  .stageDetail b{color:var(--yel,#fcee0a)}
+  .stageDetail:empty{display:none}
+  .deployBtn{position:sticky;z-index:6;
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-padding,0px)));
+    margin-top:12px;letter-spacing:.18em;
+    box-shadow:0 -8px 24px rgba(0,0,0,.55)}
+  #tutDeployBtn{margin:12px 0 0;min-height:50px;font-size:16px}
+  @media(max-width:760px){
+    .deployPanel{padding:11px 10px}
+    .deployHead .dhTitle{font-size:19px;letter-spacing:.14em}
+    .deployHead small{flex:1 1 100%;font-size:12.5px}
+    .stageGrid{grid-template-columns:1fr;gap:7px}
+    .stageCard,.stageCard.special,.stageCard.towerCard{
+      grid-column:1/-1;min-height:62px;padding:9px 11px}
+    .stageCard .stName{font-size:19px}
+    .stageCard .stNum{width:42px;height:42px;font-size:22px}
+    .stageCard[data-stage="tower"] .stNum{font-size:17px}
+    .stageCard .stGoal{font-size:12.5px}
+    .diffRow{grid-template-columns:repeat(3,1fr);gap:6px}
+    .diffChip{padding:8px 7px;text-align:center}
+    .diffChip .dfName{font-size:16px;letter-spacing:.14em}
+    .diffChip .dfStars{float:none;display:block;font-size:11px;
+      letter-spacing:.1em;margin-top:2px}
+    .diffChip .dfMod{display:none}
+    .diffChip .dfReward,.diffChip .dfLock{font-size:10.5px;line-height:1.55}
+    .deployBtn{min-height:64px;font-size:clamp(19px,5.4vw,24px);
+      padding:14px 6px;letter-spacing:.06em;white-space:nowrap}
+    .stageCard .stDiffs{display:none}
+    .deploySub{font-size:12.5px}
+  }

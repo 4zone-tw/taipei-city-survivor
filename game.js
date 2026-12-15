@@ -7990,6 +7990,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     for (var i=1;i<=3;i++) out += '<span class="' + (i<=n?'':'off') + '">★</span>';
     return out;
   }
+  var STAGE_SHORT = {
+    sanchong:'撐到 <b>4:20</b> 打倒 Boss → <b>解鎖第 2 關</b>',
+    corp:'撐到 <b>6:00</b> 打倒 MK-II → <b>解鎖第 3 關</b>',
+    blackwall:'撐到 <b>7:00</b> 打倒黑牆型 · 最高掉落',
+    endless:'<b>無終點</b>一直打 · 活越久賺越多',
+    tower:'<b>一層一層往上打</b>自己的分身'
+  };
+  var STAGE_TAG = { sanchong:'第 1 關', corp:'第 2 關', blackwall:'第 3 關',
+    endless:'無盡模式', tower:'攻塔模式' };
+  var STAGE_NUM = { sanchong:'1', corp:'2', blackwall:'3',
+    endless:'∞', tower:'塔' };
   function renderStageGrid(){
     var grid = $('stageGrid'); if (!grid) return;
     grid.innerHTML = STAGES.map(function(st){
@@ -8005,23 +8016,43 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var tw = st.id === 'tower' ? towerState() : null;
       var foot = !un
         ? '<div class="stLock">✕ 未解鎖 — ' + (tw
-            ? '街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放（目前 Lv.' + meta.streetLevel + '），從第1樓開始攻塔'
-            : '通關「' + STAGES[stageIndex(st.id)-1].name + '」後開啟') + '</div>'
+            ? '街頭 Lv.' + TOWER_UNLOCK_LV + ' 開啟（目前 Lv.' + meta.streetLevel + '）'
+            : '先通關第 ' + stageIndex(st.id) + ' 關才開啟') + '</div>'
         : tw
           ? '<div class="stStars">' + (tw.best
               ? '最高攻下 第' + tw.best + '樓 · 已解鎖至第' + tw.unlocked + '樓'
-              : '尚未攻下一樓 · 從第1樓開始') + '</div>'
+              : '尚未攻下一樓 · 從第 1 樓開始') +
+            ' · 每層 4:00 打倒分身通關</div>'
           : (st.time
-            ? '<div class="stStars">' + starHTML(stars) + (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關' : ' 尚未通關') + '</div>'
-            : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) + '</div>');
+            ? '<div class="stStars">' + starHTML(stars) +
+              (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關'
+                     : ' 尚未通關') +
+              ' · 獎勵 P幣+' + st.clearParts +
+              ' 碎片+' + st.shards + '</div>'
+            : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
+              ' · 20:00 結算倍率封頂 ×6.5</div>');
       var mark101 = tw
         ? '<svg class="st101" viewBox="0 0 60 96" aria-hidden="true"><rect x="28.6" y="2" width="2.8" height="18"/><polygon points="24,26 36,26 33.5,19 26.5,19"/><polygon points="23.5,26.0 36.5,26.0 38.8,35.5 21.2,35.5"/><polygon points="22.2,37.1 37.8,37.1 40.0,46.6 19.9,46.6"/><polygon points="20.9,48.2 39.1,48.2 41.4,57.7 18.6,57.7"/><polygon points="19.6,59.3 40.4,59.3 42.6,68.8 17.4,68.8"/><polygon points="18.3,70.4 41.7,70.4 44.0,79.9 16.1,79.9"/><polygon points="17.0,81.5 43.0,81.5 45.2,91.0 14.8,91.0"/><rect x="14" y="93" width="32" height="3"/></svg>'
         : '';
-      return '<button type="button" class="stageCard' + (tw?' towerCard':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
+      var group = st.id === 'sanchong'
+        ? '<div class="stageGroup">主線關卡<small>打倒 Boss 通關，解鎖下一關</small></div>'
+        : st.id === 'endless'
+        ? '<div class="stageGroup special">特殊模式<small>黑牆之外 · 遞迴塔都在這裡</small></div>'
+        : '';
+      var special = (st.id === 'endless' || st.id === 'tower');
+      return group + '<button type="button" class="stageCard' + (tw?' towerCard':'') +
+        (special?' special':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
         (un ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
-        '<div class="stNo">' + st.no + (st.time ? ' · 目標 ' + fmtTime(st.time) : ' · 無終點') + '</div>' +
-        mark101 + '<h3>' + st.name + '</h3><div class="stGoal">' + st.desc + '</div>' + badges + foot + '</button>';
+        '<span class="stNum" aria-hidden="true">' + STAGE_NUM[st.id] + '</span>' +
+        '<span class="stMain"><span class="stNameRow"><span class="stName">' + st.name +
+        '</span><span class="stTag">' + STAGE_TAG[st.id] + '</span></span>' +
+        '<span class="stGoal">' + STAGE_SHORT[st.id] + '</span>' +
+        '<span class="stFoot">' + foot + '</span>' + badges + '</span>' +
+        mark101 +
+        '<span class="stPick">' + (!un ? '未解鎖' : sel ? '✓ 已選' : '點選 ›') + '</span></button>';
     }).join('');
+    var detail = $('stageDetail'), cur = stageById(selectedStage);
+    if (detail) detail.innerHTML = '<b>' + cur.name + '</b> — ' + cur.desc;
     renderDiffRow();
     syncDeploy();
   }
@@ -8081,7 +8112,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     var sel = stageDiffSel(st.id);
-    row.innerHTML = '<div class="diffRow" role="radiogroup" aria-label="「' + st.name + '」難度">' +
+    row.innerHTML = '<div class="diffHead">選難度<small>普通 → 困難 → 噩夢，通關一級解鎖下一級，越難掉落越好</small></div>' +
+      '<div class="diffRow" role="radiogroup" aria-label="「' + st.name + '」難度">' +
       DIFFS.map(function(d){
         var un = diffUnlocked(st.id, d.id), stars = diffStars(st.id, d.id);
         var eff = runStageFor(st, d);
@@ -8169,7 +8201,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function syncDeploy(){
     var st = runStage(selectedStage), btn = $('startBtn'), sub = $('deploySub');
     if (!btn) return;
-    btn.textContent = '▶ 出戰 · ' + st.name + (st.diffName ? ' · ' + st.diffName : '');
+    btn.textContent = '▶ 開始 · ' + st.name + (st.diffName ? ' · ' + st.diffName : '');
     var armT = armTypeOf(gearById(meta.equipped.arms));
     if (sub) sub.innerHTML = '<b>' + CLASSES[selectedClass].name + '</b> · ' + chosenStyle().name +
       (armT ? ' · ' + armT.name + '「' + armT.skill + '」' : '') + ' 出戰「' + st.name + '」— ' +
@@ -21834,7 +21866,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI5IiwgInZlcnNpb24iOiAiMC4yLjEyOSJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTMwIiwgInZlcnNpb24iOiAiMC4yLjEzMCJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -28606,16 +28638,12 @@ skipped:false, seen:{} };
     if (!card || card.disabled) return;
     var id = card.getAttribute('data-stage');
     if (id === selectedStage) return;
-    var st = STAGES.filter(function(x){ return x.id === id; })[0];
-    askPickConfirm('確認選擇關卡？',
-      '出戰關卡選「<b>' + escHtml(st ? st.no + ' · ' + st.name : id) + '</b>」？<br>取消就維持目前的關卡。',
-      '',
-      function(){
-        ensureAudio(); sfx('gem');
-        selectedStage = id;
-        meta.stage.selected = selectedStage; saveMeta();
-        renderStageGrid();
-      });
+    /* direct select (v0.2.130): one tap picks the stage, the sticky
+       開始 button below is the only confirm that matters */
+    ensureAudio(); sfx('gem');
+    selectedStage = id;
+    meta.stage.selected = selectedStage; saveMeta();
+    renderStageGrid();
   });
   $('diffRow').addEventListener('click',function(ev){
     var twSkip = ev.target.closest ? ev.target.closest('[data-tower-skip]') : null;
@@ -28652,17 +28680,11 @@ skipped:false, seen:{} };
     var id = chip.getAttribute('data-diff');
     var cur = (meta.stage.diffSel && meta.stage.diffSel[selectedStage]) || 'normal';
     if (id === cur) return;
-    var df = DIFFS.filter(function(x){ return x.id === id; })[0];
-    askPickConfirm('確認選擇難度？',
-      '難度選「<b>' + escHtml(df ? df.name : id) + '</b>」？<br>取消就維持目前的難度。',
-      '',
-      function(){
-        ensureAudio(); sfx('gem');
-        if (!meta.stage.diffSel) meta.stage.diffSel = {};
-        meta.stage.diffSel[selectedStage] = id;
-        saveMeta();
-        renderStageGrid();
-      });
+    ensureAudio(); sfx('gem');
+    if (!meta.stage.diffSel) meta.stage.diffSel = {};
+    meta.stage.diffSel[selectedStage] = id;
+    saveMeta();
+    renderStageGrid();
   });
   $('diffRow').addEventListener('keydown',function(ev){
     if (ev.key !== 'Enter' || !ev.target || ev.target.id !== 'twCheatFloor') return;
@@ -29745,7 +29767,7 @@ Object.assign(I18N, {
     "只看比目前穿戴基礎更強的裝備":"Showing only pieces with a stronger base than worn"
   });
   Object.assign(I18N, {
-    "選關出戰，活到打倒 Boss":"Pick a stage, beat the boss",
+    "選關出戰，活到打倒 Boss":"Pick a stage, beat the boss","開始遊戲":"Start Game","選關卡出戰 · 主線 / 黑牆之外 / 遞迴塔":"Pick a stage · Story / Blackwall / Tower","無盡生存 · 活越久賺越多，刷錢最快":"Endless survival · best money farm","逐樓打自己的分身 · 街頭 Lv.10 開放":"Fight your own copy, floor by floor · Lv.10",
     "選職業與武器":"Class & weapon",
     "穿裝、強化、分解":"Wear, enhance, scrap",
     "永久加成，越打越強":"Permanent power-ups",
@@ -30008,7 +30030,9 @@ Object.assign(I18N, {
        plain line (was name + English tag only, the top feedback
        blocker: 看不懂系統). */
     var nodes = [
-      { page:'game', icon:'▶', label:'進入遊戲', sub:'選關出戰，活到打倒 Boss', primary:true },
+      { page:'game', icon:'▶', label:'開始遊戲', sub:'選關卡出戰 · 主線 / 黑牆之外 / 遞迴塔', primary:true },
+      { page:'endless', icon:'∞', label:'黑牆之外', sub:'無盡生存 · 活越久賺越多，刷錢最快' },
+      { page:'tower', icon:'▲', label:'遞迴塔', sub:'逐樓打自己的分身 · 街頭 Lv.10 開放' },
       { page:'char', icon:'◎', label:'角色', sub:'選職業與武器' },
       { page:'gear', icon:'■', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'skin', icon:'▲', label:'造型', sub:'換衣服，不換人 · 純外觀' },
@@ -30128,6 +30152,20 @@ Object.assign(I18N, {
     else if (page === 'guild'){ ensureAudio(); openGuild('startOverlay'); }
     else if (page === 'clinic'){ ensureAudio(); openClinic('startOverlay'); }
     else if (page === 'blackmarket'){ ensureAudio(); openBlackMarket('startOverlay'); }
+    else if (page === 'endless' || page === 'tower'){
+      /* home shortcut: land on 選關 with that mode already picked;
+         a locked tower still opens the page so the lock reason shows */
+      ensureAudio(); sfx('gem');
+      if (stageUnlocked(page)){
+        selectedStage = page;
+        meta.stage.selected = page; saveMeta();
+        renderStageGrid();
+      }
+      showMenuPage('game');
+      if (!stageUnlocked(page))
+        showToast('遞迴塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放（目前 Lv.' +
+          meta.streetLevel + '）— 先打主線升級');
+    }
     else showMenuPage(page);
     /* no fullscreen portal flash: the page switch itself is the feedback,
        and a clip-path repaint over it read as lag on phones */
@@ -30553,7 +30591,7 @@ core:'花結算帶回的 P幣與核心碎片換永久加成，下一局自動生
 guild:'選一個加入就好：每局結算自動累積貢獻與每日任務，代幣換裝備與下一局增益。',
 blackmarket:'高價買裝備的地方：每件可跟妮彩賭骰打折，拉霸只賭 P幣。新手先打幾局、存點 P幣再來。',
 char:'選職業與出戰武器就好，數值與流派之後慢慢看；第一次玩推薦重裝傭兵。',
-game:'選關卡按出戰。戰鬥只要移動，普攻自動朝最近的敵人出手；撿經驗晶片升級，活到擊敗 Boss。',
+game:'點關卡 → 選難度 → 按下方黃色「開始」。戰鬥只要移動，普攻自動打最近的敵人。',
 settings:'音量、語言、存檔備份都在這；每個系統的一句話簡介在下方「新手教學與系統簡介」。',
 profile:'街頭等級、稱號與頭貼在這；街頭等級越高，解鎖越多核心節點與系統功能。'
 };
@@ -30776,12 +30814,10 @@ var deployPanel = document.querySelector('.deployPanel');
 if (deployPanel && !$('tutDeployBtn')){
 var tutBtn = document.createElement('button');
 tutBtn.type = 'button'; tutBtn.id = 'tutDeployBtn';
-tutBtn.innerHTML = '<span>▶ 開始第一場戰鬥</span><small>新手關卡 · 90 秒邊打邊學</small>';
+tutBtn.innerHTML = '<span>▶ 新手關卡</span><small>90 秒邊打邊學 · 隨時可跳過</small>';
 tutBtn.addEventListener('click', function(){ startTutorialRun(); });
-var stageGrid = $('stageGrid');
-if (stageGrid && stageGrid.parentNode === deployPanel)
-deployPanel.insertBefore(tutBtn, stageGrid);
-else deployPanel.appendChild(tutBtn);
+/* below 開始: the stage list is the first thing on this page */
+deployPanel.appendChild(tutBtn);
 }
 /* finish screen doors + in-run skip */
 $('tutGuideSkipBtn').addEventListener('click', function(){
