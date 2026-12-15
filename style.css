@@ -7093,3 +7093,94 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #invBulk .bulkBtn{flex:1 1 140px;min-height:52px;padding:10px 12px;
       font-size:14.5px}
   }
+
+  /* ===== v0.2.151 裝備圖示放大 (Black: 精緻不是縮小) =====
+     The refined plate read small because the icons themselves
+     were displayed tiny (backpack 20-26px in ~90-118px cells).
+     Every gear surface grows ~60-85%: backpack, worn strip,
+     detail sheet, black market / loot rows. Grid columns and
+     cell text stay; cells just get taller. */
+  #equipOverlay .invCell .cellIcon{width:min(48px,80%);margin:4px auto 3px}
+  #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:118px}
+  #equipOverlay .invCell .newBadge{top:54px}
+  #equipOverlay .invCell .enhCorner{top:54px}
+  #equipOverlay .wornStrip .slotTile .stIcon{width:58px;height:58px;margin:6px auto 5px}
+  .detailIconWrap{width:96px;height:96px}
+  .detailIcon{width:84px;height:84px}
+  .gearIconWrap{width:54px;height:54px}
+  .gearIcon{width:46px;height:46px}
+  .lootRow .gearIconWrap{width:46px;height:46px}
+  .lootRow .gearIcon{width:38px;height:38px}
+  @media(max-width:899px){
+    #equipOverlay .invCell .cellIcon{width:min(44px,78%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:114px}
+    #equipOverlay .invCell .newBadge{top:50px}
+    #equipOverlay .invCell .enhCorner{top:50px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:34px;height:34px;margin:4px auto 3px}
+  }
+  @media(max-width:640px){
+    #equipOverlay .invCell .cellIcon{width:min(42px,78%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:112px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:32px;height:32px}
+    .detailIconWrap{width:80px;height:80px}
+    .detailIcon{width:68px;height:68px}
+  }
+  @media(max-width:400px){
+    #equipOverlay .invCell .cellIcon{width:min(40px,76%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:108px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:28px;height:28px}
+  }
+  /* ===== v0.2.151 裝備圖再放大＋Lv 牌移出圖外 (Black) =====
+     點開裝備時 Lv.12 牌壓在圖示下半張、根本看不出裝備樣子。
+     詳情頁等級改成圖框正下方一條等級條，圖面完整露出；背包格
+     與空欄位的 Lv 小牌一併拿掉（等級本來就在格內文字、框線
+     階級與圖示下方刻度上）。圖示尺寸再放大一級。 */
+  .detailIconCol{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch}
+  .detailLvBar{margin-top:6px;padding:3px 4px;text-align:center;
+    font-family:"DotGothic16",monospace;font-size:13px;font-weight:900;
+    letter-spacing:.06em;line-height:1.3;color:#8dffb8;
+    background:#050807;border:2px solid rgba(255,255,255,.35);
+    box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+  .detailLvBar.enh5{border-color:#00ff66;color:#8dffb8;
+    box-shadow:3px 3px 0 rgba(0,0,0,.6),0 0 10px rgba(0,255,102,.45)}
+  .detailLvBar.enh8{border-color:#00ff66;color:#00ff66;
+    box-shadow:3px 3px 0 rgba(0,0,0,.6),0 0 14px rgba(0,255,102,.65);
+    text-shadow:0 0 8px rgba(0,255,102,.8)}
+  .detailLvBar.enh10,.detailLvBar.enh11{border-color:#000;color:#000;
+    background:linear-gradient(180deg,#baffd2,#00ff66 52%,#00b84a);
+    box-shadow:3px 3px 0 rgba(0,0,0,.6),0 0 16px rgba(0,255,102,.8),
+      inset 0 1px 0 rgba(255,255,255,.9)}
+  .detailLvBar.enh12{border-color:#ff2138;color:#ff5c6e;
+    background:repeating-linear-gradient(0deg,rgba(255,33,56,.20) 0 1px,transparent 1px 3px),#000;
+    text-shadow:0 0 8px rgba(255,33,56,.95);
+    box-shadow:3px 3px 0 rgba(0,0,0,.6),0 0 18px rgba(255,33,56,.75)}
+  .detailIconWrap{width:112px;height:112px}
+  .detailIcon{width:100px;height:100px}
+  #equipOverlay .invCell .cellIcon{width:min(54px,84%)}
+  #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:124px}
+  #equipOverlay .wornStrip .slotTile .stIcon{width:62px;height:62px}
+  .gearIconWrap{width:58px;height:58px}
+  .gearIcon{width:50px;height:50px}
+  .lootRow .gearIconWrap{width:50px;height:50px}
+  .lootRow .gearIcon{width:42px;height:42px}
+  @media(max-width:899px){
+    #equipOverlay .invCell .cellIcon{width:min(50px,82%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:120px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:38px;height:38px}
+  }
+  @media(max-width:640px){
+    .detailTop{gap:12px}
+    .detailIconWrap{width:98px;height:98px}
+    .detailIcon{width:88px;height:88px}
+    .detailLvBar{font-size:12.5px}
+    #equipOverlay .invCell .cellIcon{width:min(46px,82%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:118px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:36px;height:36px}
+  }
+  @media(max-width:400px){
+    .detailIconWrap{width:90px;height:90px}
+    .detailIcon{width:80px;height:80px}
+    #equipOverlay .invCell .cellIcon{width:min(44px,80%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:114px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:32px;height:32px}
+  }
