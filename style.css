@@ -2588,7 +2588,8 @@
   #dashBtn.ready .dCount{color:#06333d}
   #dashBtn.ready{animation:neuralSlowPulse .72s ease-in-out infinite alternate}
   #dashBtn.ready .ring{filter:drop-shadow(0 0 9px rgba(252,238,10,.95)) drop-shadow(0 0 16px rgba(0,200,216,.8))}
-  @keyframes neuralSlowPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  /* v0.2.143: pulse brightness, not scale — a ready button whose tap target keeps resizing is harder to hit mid-swarm */
+  @keyframes neuralSlowPulse{from{filter:brightness(1)}to{filter:brightness(1.28)}}
   #dashBtn.readyPop{animation:neuralSlowReadyPop .45s ease-out}
   @keyframes neuralSlowReadyPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.96)}100%{transform:scale(1)}}
   #dashBtn.active{animation:none;filter:none}

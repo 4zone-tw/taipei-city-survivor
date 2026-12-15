@@ -7284,7 +7284,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         } else { /* purple: 2-3 prefixes + 1-2 suffixes */
           var nPre = Math.min(wantN - 1, 2 + Math.floor(rand(0,2)));
           for (var pi=0;pi<nPre;pi++) takeFrom(prePool);
-          while (affixes.length < wantN) takeFrom(sufPool);
+          /* v0.2.143: break if the suffix pool ever runs dry — takeFrom no-ops then, and this loop would spin forever */
+          while (affixes.length < wantN){ var beforeN = affixes.length; takeFrom(sufPool); if (affixes.length === beforeN) break; }
         }
       }
     }
@@ -10177,7 +10178,9 @@ return ok;
   function gearScore(g){
     if (!g) return 0;
     var memoKey = g.id + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
+      '|' + chosenStyle().id + /* v0.2.143: same-style +12 in the score, so a style switch must not read a stale memo */
       '|' + (g.rerolls || 0); /* v0.2.142: reroll changes stats under the same id */
+    if (Object.keys(scoreMemo).length > 900) scoreMemo = {}; /* long sessions: rerolls mint keys forever */
     if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
     return scoreMemo[memoKey] = gearScoreOf(g, effectiveStats(g));
   }
@@ -13156,7 +13159,7 @@ return ok;
     return '<h4>總能力 · ' + cls.name + ' · 裝備總評分 ' + totalScoreSplitHTML() +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
       '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
-      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk) + '% <small>倍率 ×' + (1 + (b.atk+gb.atk+cb.atk+tb.atk) / 100).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) +
+      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk) + '% <small>倍率 ×' + ((1 + (b.atk+gb.atk+cb.atk+tb.atk) / 100) * (fxT.wallOs ? 1.08 : 1)).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + (fxT.wallOs ? ' · 套裝乘算 +8%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) + /* v0.2.143: wallOs x1.08 was in the run but not the panel */
       row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
@@ -16663,16 +16666,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* ===== spatial grid over enemies (cell 128px, arrays reused) =====
      Bullet hits, katana blades, cones and nearest-target searches query
      only nearby cells instead of scanning every enemy. */
-  var GRID_CELL = 128, gridCells = {}, gridUsed = [];
+  var GRID_CELL = 128, gridCells = {}, gridUsed = [], gridKeyCount = 0;
   function buildEnemyGrid(){
     for (var u=0;u<gridUsed.length;u++) gridCells[gridUsed[u]].length = 0;
     gridUsed.length = 0;
+    /* v0.2.143: the world is unbounded, so cell keys accumulate for the
+       whole session; drop the table once it is bloated (all cells are
+       empty at this point, arrays re-create on demand) */
+    if (gridKeyCount > 6000){ gridCells = {}; gridKeyCount = 0; }
     if (!G) return;
     for (var i=0;i<G.enemies.length;i++){
       var e = G.enemies[i]; if (e.dead) continue;
       var key = (Math.floor(e.x/GRID_CELL)+1024)*4096 + (Math.floor(e.y/GRID_CELL)+1024);
       var cell = gridCells[key];
-      if (!cell){ cell = []; gridCells[key] = cell; }
+      if (!cell){ cell = []; gridCells[key] = cell; gridKeyCount++; }
       if (cell.length === 0) gridUsed.push(key);
       cell.push(e);
     }
@@ -21573,7 +21580,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='bloodrage'){ d('殘血最高傷害', '+'+(cur*9)+'%', '+'+(next*9+(next>=5?30:0))+'%'); }
     else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*2.5)+'%', '+'+(next*2.5+(next>=5?5:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
     else if (s.id==='coolant'){ d('冷卻速度', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?8:0))+'%'); }
-    else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
+    else if (s.id==='backup'){ d('復活生命', Math.round((0.30+cur*0.09)*100)+'%', Math.round((0.30+next*0.09)*100)+'%'); /* v0.2.143: delta mirrors desc + startRescue (39%->75%), was stale 40->60 */ out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
     else if (s.id==='rapidfire'){ d('普攻攻速', '+'+(cur*8+(cur>=5?12:0))+'%', '+'+(next*8+(next>=5?12:0))+'%'); out.push('斬擊與射擊間隔 <b>縮短</b>'); }
@@ -22226,7 +22233,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQyIiwgInZlcnNpb24iOiAiMC4yLjE0MiJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQzIiwgInZlcnNpb24iOiAiMC4yLjE0MyJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -28146,19 +28153,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      - A second finger can never steal/teleport the stick, and
        touches starting on buttons are never joystick touches. */
   var JOY_MAX = 52, JOY_DEAD = 0.12;
+  var joyBaseEl = null, joyKnobEl = null; /* v0.2.143: cached — placeJoy runs per pointermove */
+  function joyEls(){
+    if (!joyBaseEl){ joyBaseEl = $('joyBase'); joyKnobEl = $('joyKnob'); }
+  }
   function placeJoy(){
-    $('joyBase').style.transform =
+    joyEls();
+    joyBaseEl.style.transform =
       'translate3d(' + joy.ox + 'px,' + joy.oy + 'px,0) translate(-50%,-50%)';
-    $('joyKnob').style.transform =
+    joyKnobEl.style.transform =
       'translate3d(' + (joy.ox + (joy.kx||0)) + 'px,' +
       (joy.oy + (joy.ky||0)) + 'px,0) translate(-50%,-50%)';
   }
   function showJoy(){
-    $('joyBase').style.display='block'; $('joyKnob').style.display='block';
+    joyEls();
+    joyBaseEl.style.display='block'; joyKnobEl.style.display='block';
     placeJoy();
   }
   function hideJoy(){
-    $('joyBase').style.display='none'; $('joyKnob').style.display='none';
+    joyEls();
+    joyBaseEl.style.display='none'; joyKnobEl.style.display='none';
   }
   /* hard reset. suppressRecovery=true for run start / death / tab
      hidden, where a still-down finger must not resurrect the stick. */
@@ -30256,11 +30270,20 @@ Object.assign(I18N, {
   });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
+  var trCache = {}, trCacheN = 0;
   function trText(s){
     if (LANG !== 'en' || typeof s !== 'string' || !/[\u4e00-\u9fff]/.test(s)) return s;
-    var out = s;
-    for (var i = 0; i < I18N_KEYS.length; i++){
+    /* v0.2.143: exact hit + memo. The substring sweep below walks every
+       dictionary key; uncached, switching to English re-walked it for
+       every text node on the page (seconds of frozen UI), and canvas
+       labels paid it again every frame in combat. */
+    var hit = trCache[s];
+    if (hit != null) return hit;
+    var exact = I18N[s] != null;
+    var out = exact ? I18N[s] : s;
+    for (var i = 0; !exact && i < I18N_KEYS.length; i++){
       var k = I18N_KEYS[i];
+      if (k.length > out.length) continue; /* keys sorted long-first */
       if (out.indexOf(k) >= 0) out = out.split(k).join(I18N[k]);
     }
     out = out.replace(/「/g,'“').replace(/」/g,'”').replace(/『/g,'“').replace(/』/g,'”')
@@ -30268,7 +30291,8 @@ Object.assign(I18N, {
       .replace(/：/g,': ').replace(/；/g,'; ').replace(/！/g,'! ').replace(/？/g,'? ')
       .replace(/、/g,', ').replace(/／/g,' / ').replace(/\s{2,}/g,' ')
       .replace(/\s+([,.!?;:%)])/g,'$1').replace(/([(])\s+/g,'$1');
-    return out;
+    if (++trCacheN > 4000){ trCache = {}; trCacheN = 0; }
+    return trCache[s] = out;
   }
   var nodeOrig = new WeakMap(), nodeSet = new WeakMap(), attrOrig = new WeakMap();
   var translating = false;
@@ -30345,6 +30369,13 @@ Object.assign(I18N, {
   }
   function setLang(l){
     LANG = l === 'en' ? 'en' : 'zh';
+    /* v0.2.143: the translation observer only earns its keep in English;
+       in zh it still received a mutation record for every HUD text
+       change in combat. Disconnect on zh; on en, observe only AFTER
+       the full-page translation below — observing first queued a
+       mutation record for every translated node, and the observer
+       then re-walked the whole page a second time. */
+    if (LANG !== 'en') i18nObserver.disconnect();
     if (!meta.settings) meta.settings = {};
     meta.settings.lang = LANG;
     saveMeta();
@@ -30354,6 +30385,8 @@ Object.assign(I18N, {
     if (typeof syncClassSelection === 'function') syncClassSelection();
     if (typeof syncSoundButtons === 'function') syncSoundButtons();
     translateAll();
+    if (LANG === 'en') i18nObserver.observe(document.body,
+      { childList:true, subtree:true, characterData:true });
   }
 
   /* ================= network-node main menu =================
@@ -32185,9 +32218,8 @@ initSocialGift();
   if ($('volBtnMenu'))
     $('volBtnMenu').classList.toggle('on',
       $('startOverlay').classList.contains('open'));
-  i18nObserver.observe(document.body,
-    { childList:true, subtree:true, characterData:true });
-  if (LANG === 'en') translateAll();
+  if (LANG === 'en'){ i18nObserver.observe(document.body,
+    { childList:true, subtree:true, characterData:true }); translateAll(); }
   syncLangBtns();
 
   updateStreetUI();
