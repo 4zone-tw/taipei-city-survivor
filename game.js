@@ -5533,22 +5533,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      Awakening rule: an ACTIVE skill awakens only at Lv.5 AND with its
      paired passive at Lv.3+ (Lv.5 alone is just a stronger form).
      Passives reach a max form at Lv.5. */
-  /* 抑制裝置五級分層 (v0.2.100, Black): every inhibitor level makes
-     berserk steadier and trims ONLY the berserk damage bonus — base
-     (non-berserk) damage is never touched. It is a trade, not a
-     must-pick. Index = inhibitor level 0..5. No inhibitor: healing
-     inverts but the berserk bonus is highest (+260%, x3.60 total).
-     Each level keeps more healing (15/30/45/65/90%), shortens the
-     weak window (-0.5s/lv, see endBerserk) and cuts the berserk
-     bonus by 30 points, so Lv.5 is the steadiest berserk with the
-     smallest bonus (+110%, x2.10 total). Life burn untouched. */
-  var INHIBITOR_HEAL = [0, 0.15, 0.30, 0.45, 0.65, 0.90];
+  /* 抑制裝置五級分層 (v0.2.100 五級分層, v0.2.101 改燃燒, Black):
+     berserk no longer inverts healing — every heal (spray / blood
+     pack, lifesteal, kill heal, regen) lands in full, in or out of
+     berserk. The price moved to the life burn itself: no inhibitor
+     burns 3.0% max HP/s (24% over the base 8s) with the highest
+     berserk bonus (+260%, x3.60). Every inhibitor level makes
+     berserk steadier — burn -0.4%/s per level (Lv.5: 1.0%/s, 8%
+     over 8s), weak window -0.5s/lv (see endBerserk) — and trims
+     ONLY the berserk damage bonus by 30 points (Lv.5: +110%,
+     x2.10); base (non-berserk) damage is never touched. Index =
+     inhibitor level 0..5. It is a trade, not a must-pick. */
+  var BERSERK_DRAIN_PCT = [0.030, 0.026, 0.022, 0.018, 0.014, 0.010];
   var BERSERK_DMG_MULT = [3.60, 3.30, 3.00, 2.70, 2.40, 2.10];
   function inhibitorTier(lv){
     lv = (lv == null ? skillLv('inhibitor') : lv);
     return Math.max(0, Math.min(5, lv|0));
   }
-  function inhibitorHealFrac(lv){ return INHIBITOR_HEAL[inhibitorTier(lv)]; }
+  function berserkDrainPct(lv){ return BERSERK_DRAIN_PCT[inhibitorTier(lv)]; }
+  function berserkDrainText(lv){ return (berserkDrainPct(lv)*100).toFixed(1) + '%'; }
   function berserkDmgMult(lv){ return BERSERK_DMG_MULT[inhibitorTier(lv)]; }
   function berserkBonusPct(lv){ return Math.round((berserkDmgMult(lv)-1)*100); }
   var SKILLS = [
@@ -5559,7 +5562,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
         : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
     { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血，配抑制裝置依等級保留回血）。'
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中照常回血）。'
         : '雙鐮左右先後鉤出月牙刃光，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
@@ -5568,8 +5571,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：雙重超新星脈衝範圍 ' + skillRange('pulse',5) + '，每波 ' + pulseDmg(5) + ' 傷害並強力擊退，清除範圍內敵彈。'
         : '定期釋放環形脈衝，脈衝範圍 ' + skillRange('pulse',lv) + '（隨等級擴大），' + pulseDmg(lv) + ' 傷害並擊退敵人。'; } },
     { id:'lifesteal', kind:'passive', name:'血月噬體', evoName:'血月引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中吸血反轉扣血（配抑制裝置依等級保留回血）。'
-        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中反轉扣血（配抑制裝置依等級保留回血）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中吸血照常回血。'
+        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中照常回血。'; } },
     { id:'critup', kind:'passive', name:'弱點獵殺', evoName:'處刑協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊傷害倍率 +0.8，弱點全在眼裡。'
         : '暴擊率 +' + (lv*4) + '%，暴擊傷害倍率 +' + (lv*0.12).toFixed(2) + '。'; } },
@@ -5586,8 +5589,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：半徑 ' + skillRange('firewall',5) + ' 的黑綠紅代碼防壁——敵彈進入光環被反彈回最近敵人（反彈傷害 ' + firewallDmg(5) + ' 起跳），但反彈靠充能：最多 ' + firewallCharges(5) + ' 發、每 ' + firewallRefill(5).toFixed(1) + ' 秒回復 1 發，連續彈幕會漏過；光環每 0.5 秒對圈內敵人造成 ' + firewallTick(5) + '＋目標最大生命 0.6% 傷害（對 Boss／菁英有上限）。'
         : '展開半徑 ' + skillRange('firewall',lv) + ' 的反入侵光環（隨等級擴大）：敵方遠程攻擊進入光環就被反彈回最近敵人，造成少量傷害（' + firewallDmg(lv) + ' 起跳）。反彈靠充能：最多 ' + firewallCharges(lv) + ' 發、每 ' + firewallRefill(lv).toFixed(1) + ' 秒回復 1 發，充能耗盡時敵彈會穿過；圈內敵人每 0.5 秒受 ' + firewallTick(lv) + '＋目標最大生命 ' + (lv*0.12).toFixed(2) + '% 傷害（對 Boss／菁英有上限）。'; } },
     { id:'heart', kind:'passive', name:'不死心臟', evoName:'不死引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中回復反轉扣血（配抑制裝置依等級保留回血）。'
-        : '生命上限 +30，並立即回復 36 點或最大生命 12%（取高者）（暴走中反轉扣血，配抑制裝置依等級保留回血）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中照常回復。'
+        : '生命上限 +30，並立即回復 36 點或最大生命 12%（取高者）。'; } },
     { id:'range', kind:'passive', name:'領域擴張', evoName:'全域覆蓋', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
         : '全技能範圍 +' + Math.round((rangeMultFor(lv)-1)*100) + '%：劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環一起擴大。'; } },
@@ -5598,8 +5601,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：所有傷害 +75%——普攻、主動技能、暴走全吃增幅，整條街的火力上限被你抬高。'
         : '所有傷害 +' + Math.round((powerMultFor(lv)-1)*100) + '%：普攻與全部主動技能一起變痛，不加射速、不燒腦。'; } },
     { id:'regen', kind:'passive', name:'奈米再生群', evoName:'永生奈米群', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：每秒回復 6 點＋最大生命 0.9% 生命，奈米群不停工——只要不被一波帶走，就能站回來。暴走中反轉扣血（配抑制裝置依等級保留回血）。'
-        : '每秒回復 ' + regenPerSec(lv) + ' 點＋最大生命 ' + regenPct(lv).toFixed(2) + '% 生命，持續修復，不用打人、不用撿道具。暴走中反轉扣血（配抑制裝置依等級保留回血）。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：每秒回復 6 點＋最大生命 0.9% 生命，奈米群不停工——只要不被一波帶走，就能站回來。暴走中照常回復。'
+        : '每秒回復 ' + regenPerSec(lv) + ' 點＋最大生命 ' + regenPct(lv).toFixed(2) + '% 生命，持續修復，不用打人、不用撿道具。暴走中照常回復。'; } },
     /* ===== expanded pool: behaviour-first actives (each changes how
        you move / stand / pick targets, not just the damage number) ===== */
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
@@ -5646,17 +5649,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊傷害倍率 +1.0，對菁英／Boss／鎮靜組傷害 +45%。'
         : '暴擊傷害倍率 +' + (lv*0.15).toFixed(2) + '，對菁英／Boss／鎮靜組傷害 +' + (lv*6) + '%。'; } },
-    /* v0.2.100 抑制裝置五級分層 (Black): each level steadier, each
-       level trims only the berserk damage bonus (base damage
-       untouched) — see INHIBITOR_HEAL / BERSERK_DMG_MULT above.
-       No inhibitor = highest berserk bonus, healing inverts. */
+    /* v0.2.101 抑制裝置 (Black): each level steadier — slower life
+       burn, shorter weak window — and trims only the berserk damage
+       bonus (base damage untouched). Healing never inverts; see
+       BERSERK_DRAIN_PCT / BERSERK_DMG_MULT above. No inhibitor =
+       fastest burn (3.0%/s), highest bonus (+260%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
       desc:function(lv){
-        var heal = Math.round(inhibitorHealFrac(lv)*100);
+        var drain = berserkDrainText(lv);
         var bonus = berserkBonusPct(lv);
         var weak = (6-lv*0.5).toFixed(1);
-        if (lv>=5) return '滿階・完全拘束：暴走最穩——所有回血保留 ' + heal + '%（不反轉，吸血、擊殺回血、修復噴霧、每秒回復全適用），暴走後虛弱只剩 ' + weak + ' 秒；代價是暴走的傷害加成降到 +' + bonus + '%（不裝抑制裝置是 +260%）。只壓暴走加成的部分，非暴走傷害完全不變。生命燃燒照舊。';
-        return '暴走期間所有回血保留 ' + heal + '%（不反轉，吸血、擊殺回血、修復噴霧、每秒回復全適用），暴走後虛弱 ' + weak + ' 秒；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：回血保留提升、虛弱縮短，暴走傷害加成再 -30%。不裝抑制裝置：回血反轉扣血，但暴走傷害加成 +260% 最高。只壓暴走加成的部分，非暴走傷害完全不變。生命燃燒照舊。';
+        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 3.0%/秒），暴走後虛弱只剩 ' + weak + ' 秒；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +260%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中回血照常全額，修復噴霧、吸血、每秒回復都不反轉。';
+        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走後虛弱 ' + weak + ' 秒；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -0.4%/秒、虛弱縮短，暴走傷害加成再 -30%。不裝抑制裝置：燃燒 3.0%/秒最快，但暴走傷害加成 +260% 最高。只壓暴走加成的部分，非暴走傷害完全不變。暴走中回血照常全額，不反轉。';
       } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
@@ -5889,7 +5893,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       backup:'滿階特效：王牌急救隊——飛行器探照燈全開，醫療員掩護火力最強',
       thorns:'滿階特效：荊棘裝甲——灰綠尖刺環繞，受擊全場反傷',
       executioner:'滿階特效：處刑者之眼——紅白眼標記鎖定所有菁英',
-      inhibitor:'滿階特效：完全拘束——綠色拘束環全開，暴走回血保留 90%，最穩、暴走加成最低'
+      inhibitor:'滿階特效：完全拘束——綠色拘束環全開，暴走燃燒最慢、最穩、暴走加成最低'
     };
     if (next>=5) return evo[id] || '';
     if (next===3) return mid[id] || '';
@@ -5997,7 +6001,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'站定 1.2 秒進入「房間」：減傷 +30%，移動解除',
       affixes:['armor','hp','shield','dodge'] },
     { id:'vending', name:'雨夜自動販賣機', slot:'armor', fx:'vending',
-      fxText:'每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中反轉，配抑制裝置依等級保留回血）',
+      fxText:'每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中照常回血）',
       affixes:['hp','armor','killHeal','partsGain'] },
     { id:'midnight', name:'午夜頻率', slot:'os', fx:'midnight',
       fxText:'神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退',
@@ -6048,7 +6052,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','hp','armor','crit'] },
       nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +40%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
-      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走期間反轉，配抑制裝置依等級保留回血）',
+      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走中照常回血）',
         affixes:['hp','armor','shield','killHeal'] },
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +30',
         affixes:['atk','shield','partsGain','armor'] } },
@@ -14246,7 +14250,7 @@ return ok;
     if (foLv) m *= 1 + fortressK() * (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0));
     if (oc) m *= 1 + oc*0.14 + (oc>=5 ? 0.18 : 0);
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
-    if (G.player.berserk > 0) m *= berserkDmgMult(); /* v0.2.100: bonus only — no inhibitor +260% (x3.60), Lv.5 +110% (x2.10); base damage untouched */
+    if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +260% (x3.60), Lv.5 +110% (x2.10); base damage untouched */
     else if (G.player.weak > 0) m *= 0.82;
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
@@ -14798,9 +14802,9 @@ return ok;
      any source (kills / hurt / dash / installing chrome). */
   var ENEMY_TIME_SCALE = 0.15; /* near time-stop: enemies + enemy bullets crawl */
   function berserkTime(){ return 8 + coreEff('berserkCore')*0.8; }
-  /* berserk side effect: the body burns and every heal inverts into
-     damage; afterwards a long weak window with defence + dodge down */
-  var BERSERK_DRAIN = 2.2;      /* hp/s burned for the whole transform */
+  /* berserk side effect: the body burns fast (max-HP %/s, see
+     BERSERK_DRAIN_PCT — 抑制裝置 slows it), healing stays normal;
+     afterwards a long weak window with defence + dodge down */
   var WEAK_TIME = 6;            /* seconds of weakness after berserk */
   var WEAK_ARMOR_PENALTY = 0.10;/* flat damage-reduction loss while weak */
   function effArmor(){
@@ -14814,54 +14818,19 @@ return ok;
     return (p.weak > 0 && p.berserk <= 0)
       ? clamp(a - WEAK_ARMOR_PENALTY, -0.10, 0.68) : clamp(a, 0, 0.68);
   }
-  /* Single gate for ALL player healing. Outside berserk it heals.
-     With 抑制裝置 (v0.2.100 five tiers) berserk healing keeps
-     15/30/45/65/90% by level instead of inverting (lifesteal / kill
-     heal / spray / regen all pass through here; the berserk burn is
-     separate and unchanged), and only the berserk damage bonus
-     drops per level (see BERSERK_DMG_MULT in globalDmg).
-     Without it, during berserk the same amount is dealt back as damage:
-     continuous sources (lifesteal / regen / twinScythe) are capped per
-     second so a lifesteal build cannot one-shot itself, one-off
-     bursts (spray / level / heart) cap at 10% max HP per proc, and
-     inverted healing alone never drops the player below 1 HP (the
-     burn then ends the transform, as before). Returns signed change. */
+  /* Single gate for ALL player healing. v0.2.101 (Black): berserk
+     no longer inverts healing — spray / blood pack, lifesteal, kill
+     heal, regen, level-up and heart heals all land in full, in or
+     out of berserk. The berserk price is the faster life burn
+     (BERSERK_DRAIN_PCT), which 抑制裝置 slows level by level.
+     burst / quiet kept in the signature for existing callers.
+     Returns the signed change (always >= 0 now). */
   function applyPlayerHeal(amount, burst, quiet){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
-    if (p.berserk <= 0){
-      var before = p.hp;
-      p.hp = clamp(p.hp + amount, 0, p.maxHp);
-      return p.hp - before;
-    }
-    if (skillLv('inhibitor') > 0){
-      var beforeI = p.hp;
-      p.hp = clamp(p.hp + amount * inhibitorHealFrac(), 0, p.maxHp);
-      return p.hp - beforeI;
-    }
-    var dmg;
-    if (burst){
-      dmg = Math.min(amount, Math.max(6, p.maxHp * 0.10));
-    } else {
-      if (G.t - (p.invertWinAt == null ? -9 : p.invertWinAt) >= 1){
-        p.invertWinAt = G.t; p.invertWinAmt = 0;
-      }
-      var cap = Math.max(4, p.maxHp * 0.03);
-      dmg = Math.min(amount, Math.max(0, cap - (p.invertWinAmt || 0)));
-      p.invertWinAmt = (p.invertWinAmt || 0) + dmg;
-    }
-    if (dmg <= 0) return 0;
-    var before2 = p.hp;
-    p.hp = Math.max(1, p.hp - dmg);
-    var dealt = before2 - p.hp;
-    if (!quiet && dealt > 0){
-      p.invertTextAcc = (p.invertTextAcc || 0) + dealt;
-      if (p.invertTextAcc >= 2){
-        dmgText(p.x, p.y - 40, '副作用 -' + Math.round(p.invertTextAcc), false, '#ff2e4d');
-        p.invertTextAcc = 0;
-      }
-    }
-    return -dealt;
+    var before = p.hp;
+    p.hp = clamp(p.hp + amount, 0, p.maxHp);
+    return p.hp - before;
   }
   /* v0.2.54 slow-time rebalance (Black: too easy to chain seamlessly;
      keep the class ranking — samurai cycles fastest, merc second,
@@ -14930,7 +14899,7 @@ showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? 
       p.psychWarned = true;
       if (!G.tutorial && tutActive() && !tutSeen('psych')){
 tutMark('psych');
-showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。', 5400);
+showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒（回血照常），還會引來鎮靜特勤組追殺。', 5400);
 } else showToast('暴走即將就緒 — 精神病值接近滿格');
       sfx('mark');
     }
@@ -14952,7 +14921,7 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。', 4600);
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
-    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒 ' + BERSERK_DRAIN + '/秒、' + (skillLv('inhibitor') > 0 ? '抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中，回血保留 ' + Math.round(inhibitorHealFrac()*100) + '%' : '無抑制：回血反轉扣血，加成最高') + '，鎮靜特勤組出動追殺');
+    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，回血照常，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       p.neuralSlow = neuralSlowTime();
@@ -16385,7 +16354,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        hard-capped at 10% of max HP per single slash so a dense crowd cannot make the
        lunge invincible. Aggregated on the shared opts object; the
        basic attack shows one green +N after the cone resolves.
-       Berserk still inverts it via applyPlayerHeal, like all healing. */
+       Heals normally even in berserk (v0.2.101: no inversion). */
     if (opts && opts.iaiKillHeal && p.hp > 0){
       var iaiRoom = (opts.iaiHealCap || 0) - (opts.iaiHealUsed || 0);
       if (iaiRoom > 0){
@@ -18350,8 +18319,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (p.vendingAt <= 0){
         p.vendingAt = 20;
         var vendHeal = applyPlayerHeal(p.maxHp * 0.12, true);
-        dmgText(p.x, p.y - 52, vendHeal >= 0 ? '修復噴霧 +' + Math.round(vendHeal)
-          : '修復噴霧反噬', false, '#7dff6a');
+        dmgText(p.x, p.y - 52, '修復噴霧 +' + Math.round(vendHeal), false, '#7dff6a');
       }
     }
     if (hasFx('wallArmor') && (p.stillT || 0) > 0.3)
@@ -18566,7 +18534,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.berserk > 0 && !p.dead){
       p.berserk -= dt;
       p.psych = clamp(p.berserk / berserkTime() * 100, 0, 100); /* bar burns down */
-      p.hp -= BERSERK_DRAIN * dt; /* the transform eats the body */
+      p.hp -= p.maxHp * berserkDrainPct() * dt; /* the transform eats the body; inhibitor slows the burn */
       if (Math.random() < 0.5)
         trailParticle(p.x + rand(-14,14), p.y - rand(6,46),
           edgeFx && Math.random() < 0.3 ? edgeFx.ghost
@@ -18591,7 +18559,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
-      applyPlayerHeal(dt*regenRate, false); /* inverts during berserk */
+      applyPlayerHeal(dt*regenRate, false); /* heals normally, even in berserk */
     /* ambient passive particles, hard-capped for perf / eye strain */
     var ocLv = skillLv('overclock');
     if (ocLv>=3 && G.parts.length < partCapEff()*0.7 && Math.random() < (ocLv>=5?0.5:0.28))
@@ -19406,11 +19374,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (pk.kind==='heal'){
           var healed = Math.round(p.maxHp*0.24);
           var sprayApplied = applyPlayerHeal(healed, true, true);
-          if (sprayApplied >= 0)
-            dmgText(p.x,p.y-44,'修復噴霧 +'+Math.round(sprayApplied),true,'#37e08b');
-          else
-            dmgText(p.x,p.y-44,'修復噴霧反噬 '+Math.round(sprayApplied),true,'#ff2e4d');
-          sfx(sprayApplied >= 0 ? 'level' : 'hurt');
+          dmgText(p.x,p.y-44,'修復噴霧 +'+Math.round(sprayApplied),true,'#37e08b');
+          sfx('level');
           /* inhaler spray: green-white mist cone rising off the player */
           burst(p.x,p.y-20,'#37e08b',10,150,0.5,4);
           burst(p.x,p.y-26,'#ffffff',6,110,0.42,3);
@@ -19850,7 +19815,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
-    else if (s.id==='inhibitor'){ d('暴走回血保留', cur>0 ? Math.round(inhibitorHealFrac(cur)*100)+'%' : '反轉扣血', Math.round(inhibitorHealFrac(next)*100)+'%'); d('暴走傷害加成', '+'+berserkBonusPct(cur)+'%', '+'+berserkBonusPct(next)+'%'); d('暴走後虛弱', (6-cur*0.5).toFixed(1)+'秒', (6-next*0.5).toFixed(1)+'秒'); out.push('非暴走傷害 <b>不變</b>'); }
+    else if (s.id==='inhibitor'){ d('暴走燃燒', berserkDrainText(cur)+'/秒', berserkDrainText(next)+'/秒'); d('暴走傷害加成', '+'+berserkBonusPct(cur)+'%', '+'+berserkBonusPct(next)+'%'); d('暴走後虛弱', (6-cur*0.5).toFixed(1)+'秒', (6-next*0.5).toFixed(1)+'秒'); out.push('回血 <b>照常全額</b>'); out.push('非暴走傷害 <b>不變</b>'); }
     if (cur===0) out = out.map(function(x){ return x.replace(/^([^ ]+) [^<]+<b>/, '$1 <b>'); });
     return out;
   }
@@ -19937,10 +19902,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (!picks.length){
       /* everything maxed: heal + parts instead of a dead choice */
-      var fullApplied = applyPlayerHeal(G.player.maxHp - G.player.hp, true, true);
+      applyPlayerHeal(G.player.maxHp - G.player.hp, true, true);
       G.runParts += 15;
-      showToast(fullApplied >= 0 ? '義體全滿 — 生命全回復，P幣 +15'
-        : '義體全滿 — 暴走中回復反噬，P幣 +15');
+      showToast('義體全滿 — 生命全回復，P幣 +15');
       G.levelQueue = 0; G.state = 'playing';
       return false;
     }
@@ -20452,7 +20416,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTAwIiwgInZlcnNpb24iOiAiMC4yLjEwMCJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTAxIiwgInZlcnNpb24iOiAiMC4yLjEwMSJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -26499,7 +26463,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns, healing reverses, and the sedation squad hunts you; 6s weak after.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命快速燃燒（回血照常、不反轉），並引來鎮靜特勤組追殺；結束後虛弱 6 秒。抑制裝置逐級減慢燃燒，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns fast (healing stays normal, never reverses) and the sedation squad hunts you; 6s weak after. The inhibitor slows the burn level by level and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -26512,7 +26476,7 @@ Object.assign(I18N, {
 "目前進度":"Current Progress","匯入存檔":"Imported Save",
 "只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。":"Just move — WASD / arrow keys, or press and drag. Your basic attack auto-fires at the nearest enemy; grab gold XP shards to level up, and don't get surrounded.",
 "升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。":"Level up! Pick 1 of 3 cyberware (red Active = attack skill, cyan Passive = boost), then back to the fight.",
-"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命燃燒、回血反轉，還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns, healing reverses, and the sedation squad hunts you.",
+"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒（回血照常），還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns fast (healing stays normal) and the sedation squad hunts you.",
 "暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 6 秒，留一點血撤退。":"Berserk: dive in and reap, but your HP is burning — you'll be weak for 6s after, so keep some HP to retreat.",
 "神經緩時充滿了 — 靠擊殺充能的小招：":"Neural Slowtime full — charged by kills: ",
 "點右下霓虹圓環":"tap the neon ring","按空白鍵":"press Space",
@@ -27754,7 +27718,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命燃燒、回血反轉，並引來鎮靜特勤組追殺；結束後虛弱 6 秒。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命快速燃燒（回血照常、不反轉），並引來鎮靜特勤組追殺；結束後虛弱 6 秒。抑制裝置逐級減慢燃燒，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';
