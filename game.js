@@ -7615,6 +7615,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var tw = towerState();
     return clamp(Math.max(1, tw.best - 5), 1, tw.unlocked);
   }
+  /* v0.2.137: 遞迴塔預設最高可打樓層 (Black) — 從首頁進選關、
+     點塔卡或首頁塔入口進來時, 樓層直接停在最高已解鎖樓, 不用
+     從上次打的那樓一層層按上去。同一次選關內手動調樓照舊有效
+     (調樓不經過這裡), 金手指選樓不被洗掉。回傳是否有改樓。 */
+  function towerDefaultFloor(){
+    if (meta && meta.cheat) return false;
+    var tw = towerState();
+    if (tw.floor === tw.unlocked) return false;
+    tw.floor = tw.unlocked;
+    saveMeta();
+    return true;
+  }
   function towerFirstBonus(floor){
     /* v0.2.6: tower first-clear no longer guarantees legendary —
        the only guaranteed legendary left is the mainline (噩夢首通)
@@ -8106,7 +8118,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             '▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.' + meta.streetLevel + '）</button>') +
         '</div>' +
         '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
-        '已解鎖至<b>第' + tw.unlocked + '樓</b> · ' +
+        '已解鎖至<b>第' + tw.unlocked + '樓</b>（預設停在最高可打樓層）· ' +
         (tw.best ? '最高攻下<b>第' + tw.best + '樓</b>' : '尚未攻下一樓') + '<br>' +
         '本樓：敵人血量 <b>×' + eff.diff.toFixed(2) + '</b> · 傷害 <b>×' + eff.dmgMult.toFixed(2) +
         '</b> · Boss <b>×' + eff.bossMult.toFixed(2) + '</b> · 數量 <b>×' + eff.spawnMult.toFixed(2) + '</b><br>' +
@@ -12148,7 +12160,15 @@ return ok;
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
       ' · 街頭 Lv.' + meta.streetLevel + '</span>' + backupWarn +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
-      '<button class="ghostBtn" id="profileEditBtn" type="button">檔案 · 頭貼 / 稱號</button>' +
+      '<button class="ghostBtn" id="profileEditBtn" type="button" ' +
+      'aria-label="檔案 · 頭貼 / 稱號">' +
+      '<span class="pfRain" aria-hidden="true"></span>' +
+      '<span class="pfDoor"><span class="pfDoorCap" aria-hidden="true">' +
+      'ARCHIVE://420</span>' +
+      '<span class="pfDoorLabel"><span class="pfDoorPrompt" ' +
+      'aria-hidden="true">&gt;</span>檔案 · 頭貼 / 稱號' +
+      '<span class="pfDoorCursor" aria-hidden="true"></span></span>' +
+      '</span></button>' +
       '</div>';
     paintSkillIcons(bar);
     var saveBtn = $('homeSaveBtn');
@@ -12159,6 +12179,26 @@ return ok;
       else if (typeof showMenuPage === 'function') showMenuPage('settings');
     });
     var btn = $('profileEditBtn');
+    /* 代碼雨: 18 欄定速落下, 每欄字串兩段相同內容接成無縫循環
+       (pfRainFall 位移半段); 定式取字, 每次重繪長得一樣不閃爍 */
+    var rainEl = btn ? btn.querySelector('.pfRain') : null;
+    if (rainEl) {
+      var pool = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ' +
+        '0123456789ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+      var rainHtml = '';
+      for (var col = 0; col < 18; col++) {
+        var half = '';
+        for (var row = 0; row < 12; row++)
+          half += pool[(col * 13 + row * 7 + col * row * 3) % pool.length];
+        var dur = 2.3 + ((col * 37) % 23) / 10;
+        rainHtml += '<i style="left:' + (2 + col * 5.4) + '%;font-size:' +
+          (9 + (col % 3)) + 'px;opacity:' +
+          (0.42 + ((col * 29) % 48) / 100).toFixed(2) +
+          ';animation-duration:' + dur.toFixed(2) + 's;animation-delay:-' +
+          ((col * 0.61) % dur).toFixed(2) + 's">' + half + half + '</i>';
+      }
+      rainEl.innerHTML = rainHtml;
+    }
     if (btn) btn.addEventListener('click', function(){
       ensureAudio();
       /* dedicated archive page: change avatar / rename / titles,
@@ -22010,7 +22050,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM2IiwidmVyc2lvbiI6IjAuMi4xMzYifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM3IiwidmVyc2lvbiI6IjAuMi4xMzcifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -28786,6 +28826,7 @@ skipped:false, seen:{} };
        開始 button below is the only confirm that matters */
     ensureAudio(); sfx('gem');
     selectedStage = id;
+    if (id === 'tower') towerDefaultFloor(); /* 預設最高可打樓層 */
     meta.stage.selected = selectedStage; saveMeta();
     renderStageGrid();
   });
@@ -30254,6 +30295,12 @@ Object.assign(I18N, {
       renderSkinPage();
     }
     if (name === 'home' && typeof refreshDots === 'function') refreshDots();
+    /* 遞迴塔預設最高可打樓層: 從首頁進選關且已選塔時, 樓層停在
+       最高已解鎖樓; 從選職業等頁面回來不洗掉手動調好的樓層 */
+    if (name === 'game' && prevPage === 'home' &&
+        selectedStage === 'tower' && stageUnlocked('tower') &&
+        towerDefaultFloor())
+      renderStageGrid();
     if (name === 'profile') deferAfterPaint(function(){
       if (menuPage === 'profile') updateStreetUI();
     });
@@ -30307,6 +30354,7 @@ Object.assign(I18N, {
       ensureAudio(); sfx('gem');
       if (stageUnlocked(page)){
         selectedStage = page;
+        if (page === 'tower') towerDefaultFloor(); /* 預設最高可打樓層 */
         meta.stage.selected = page; saveMeta();
         renderStageGrid();
       }
