@@ -9522,7 +9522,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function defaultMeta(){
     var w = makeGear('weapon','common','街頭武士刀');
     var a = makeGear('armor','common','防彈夾克');
-    return { saveVer:2, lastSavedAt:0, tutorial:{ done:false, skipped:false, seen:{} },
+    return { saveVer:2, lastSavedAt:0, lastExternalBackupAt:0, backupFingerprint:'',
+      tutorial:{ done:false, skipped:false, seen:{} },
 streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai', inventory:[w,a],
       equipped:{ weapon:w.id, arms:null, nervous:null, armor:a.id, os:null },
       slotEnh:defaultSlotEnh(),
@@ -11816,6 +11817,15 @@ return ok;
   function renderProfile(){
     var bar = $('profileBar'); if (!bar) return;
     var pf = ensureProfile(), rank = currentRank(), next = nextRank(), t = equippedTitle();
+    var backupSt = (typeof backupStatusOf === 'function')
+      ? backupStatusOf(meta) : { state:'new' };
+    var backupWarn = (backupSt.state === 'missing' ||
+      backupSt.state === 'stale')
+      ? '<span class="hsBackup">⚠ ' +
+        (backupSt.state === 'missing'
+          ? '尚未備份到裝置外 — 點這裡下載備份檔'
+          : '備份後有新進度 — 點這裡再下載一次') + '</span>'
+      : '';
     bar.innerHTML = avatarCanvas(pf.avatar, 96) +
       '<div class="pfMain"><div class="pfName">' + escHtml(pf.name) +
       (t ? '<span class="pfTitle">「' + t.name + '」</span>' : '') + '</div>' +
@@ -11833,7 +11843,7 @@ return ok;
       '<span class="hsCap">人格備份</span>' +
       '<span class="hsName">' + escHtml(pf.name) + '</span>' +
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
-      ' · 街頭 Lv.' + meta.streetLevel + '</span>' +
+      ' · 街頭 Lv.' + meta.streetLevel + '</span>' + backupWarn +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
       '<button class="ghostBtn" id="profileEditBtn" type="button">檔案 · 頭貼 / 稱號</button>' +
       '</div>';
@@ -21396,7 +21406,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTE0IiwgInZlcnNpb24iOiAiMC4yLjExNCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE1IiwidmVyc2lvbiI6IjAuMi4xMTUifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -26451,6 +26461,7 @@ refreshTutorialUI();
      version + checksum + shape first and only overwrites after the player
      confirms the summary — a bad code never touches current progress. */
   var pendingImport = null;
+  var lastExportCode = '', lastExportFingerprint = '';
   function saveMsg(text, kind){
     var el = $('saveMsg'); if (!el) return;
     el.textContent = text || '';
@@ -26495,8 +26506,10 @@ refreshTutorialUI();
     meta.saveSlot = activeSlot;
     return JSON.parse(JSON.stringify(meta));
   }
-  function makeSaveCode(){
-    var payload = { v:1, app:'nc-survivor', ts:Date.now(), slot:activeSlot, meta:snapshotMeta() };
+  function makeSaveCodeFor(slot, metaObj, ts){
+    var copy = JSON.parse(JSON.stringify(metaObj));
+    copy.saveSlot = slot;
+    var payload = { v:1, app:'nc-survivor', ts:ts || Date.now(), slot:slot, meta:copy };
     var json = JSON.stringify(payload);
     var bytes = new TextEncoder().encode(json);
     return gzipBytes(bytes).then(function(gz){
@@ -26507,6 +26520,58 @@ refreshTutorialUI();
       var data = 'p' + bytesToB64url(bytes);
       return 'NCS1.' + data + '.' + fnv1a(data);
     });
+  }
+  function makeSaveCode(){
+    return makeSaveCodeFor(activeSlot, snapshotMeta(), Date.now());
+  }
+  /* v0.2.115 external-backup health. Auto-save and the rolling
+     backup both live in this browser, so they die with a data
+     clear; only a downloaded file / copied code leaves the device.
+     The fingerprint covers progress-bearing fields (not timestamps,
+     settings or backup bookkeeping), so the status flips back to
+     stale exactly when real progress changes after an export. */
+  function backupFingerprintOf(m){
+    if (!m || typeof m !== 'object') return '';
+    var copy = JSON.parse(JSON.stringify(m));
+    delete copy.lastSavedAt;
+    delete copy.lastExternalBackupAt;
+    delete copy.backupFingerprint;
+    delete copy.settings;
+    delete copy.audio;
+    if (copy.tutorial && typeof copy.tutorial === 'object')
+      delete copy.tutorial.seen;
+    var json = JSON.stringify(copy), h = 5381;
+    for (var i = 0; i < json.length; i++)
+      h = ((h << 5) + h + json.charCodeAt(i)) >>> 0;
+    return json.length + '-' + fnv1a(json) + '-' +
+      ('0000000' + h.toString(16)).slice(-8);
+  }
+  function backupStatusOf(m){
+    if (!m) return { state:'none', label:'' };
+    var hasProgress = (Math.floor(m.runs) || 0) > 0 ||
+      (Math.floor(m.streetLevel) || 1) > 1 || (Number(m.bestTime) || 0) > 0;
+    var at = Math.max(0, Number(m.lastExternalBackupAt) || 0);
+    if (!hasProgress && !at) return { state:'new', at:0,
+      label:'還沒有進度需要備份 — 打完第一場後，下載備份檔保存到裝置外。' };
+    if (!at) return { state:'missing', at:0,
+      label:'⚠ 尚未備份到裝置外 — 目前進度只存在這台裝置，清瀏覽資料或換手機就會不見。' };
+    if (m.backupFingerprint &&
+        m.backupFingerprint !== backupFingerprintOf(m))
+      return { state:'stale', at:at,
+        label:'⚠ 備份後又有新進度 — 上次備份到裝置外：' +
+          new Date(at).toLocaleString('zh-TW') + '，再下載一次才完整。' };
+    return { state:'ok', at:at,
+      label:'✓ 已備份到裝置外：' + new Date(at).toLocaleString('zh-TW') +
+        '（之後有新進度會提醒再備份）' };
+  }
+  function markExternalBackup(m, ts){
+    m.lastExternalBackupAt = ts || Date.now();
+    m.backupFingerprint = backupFingerprintOf(m);
+  }
+  function refreshBackupStatusUI(){
+    if (window.__tcsSyncSaveMetaLine) window.__tcsSyncSaveMetaLine();
+    if (window.__tcsSyncSlotPanel) window.__tcsSyncSlotPanel();
+    if (typeof renderProfile === 'function') renderProfile();
   }
   function copyText(text, el){
     function fallback(){
@@ -26666,8 +26731,72 @@ skipped:false, seen:{} };
           : ([1,2,3].indexOf(m.saveSlot) >= 0 ? m.saveSlot : 0)) };
     });
   }
+  /* v0.2.115 complete backup file: one labelled save code per
+     non-empty slot, so a single downloaded file carries all three
+     persona backups. Parsing accepts the whole file text (or a
+     lone pasted code); every code still passes checksum + shape
+     validation before anything is overwritten. */
+  function extractSaveCodes(text){
+    return String(text || '').match(
+      /NCS1\.[gp][A-Za-z0-9_-]+\.[0-9a-fA-F]{8}/g) || [];
+  }
+  function parseSaveText(text){
+    var raw = String(text || '');
+    var codes = extractSaveCodes(raw);
+    if (!codes.length) return parseSaveCode(raw);
+    var marker = raw.match(/\[TCS-BACKUP\s+active=([123])\s+ts=(\d+)\]/);
+    if (codes.length === 1 && !marker) return parseSaveCode(codes[0]);
+    return Promise.all(codes.map(function(c){ return parseSaveCode(c); }))
+      .then(function(results){
+        var seen = {}, entries = [];
+        results.forEach(function(r){
+          var slot = r.slot || r.meta.saveSlot;
+          if (!slot || seen[slot]) throw new Error('format');
+          seen[slot] = true;
+          entries.push({ slot:slot, meta:r.meta, ts:r.ts });
+        });
+        entries.sort(function(a, b){ return a.slot - b.slot; });
+        return { bundle:true, entries:entries,
+          activeSlot:marker ? Number(marker[1]) : activeSlot,
+          ts:marker ? Number(marker[2]) : Math.max.apply(null,
+            entries.map(function(e){ return e.ts || 0; })) };
+      });
+  }
+  function makeBackupFileText(){
+    var ts = Date.now();
+    snapshotMeta();
+    if (!saveMeta()) return Promise.reject(new Error('save-failed'));
+    var jobs = [], included = [], skippedCorrupt = [];
+    [1, 2, 3].forEach(function(n){
+      var m = n === activeSlot ? meta : window.__tcsReadSlotMeta(n);
+      if (!m){
+        if (window.__tcsReadSlotRaw(n)) skippedCorrupt.push(n);
+        return;
+      }
+      included.push(n);
+      jobs.push(makeSaveCodeFor(n, m, ts).then(function(code){
+        return { slot:n, code:code };
+      }));
+    });
+    return Promise.all(jobs).then(function(parts){
+      var lines = [
+        '臺北城倖存者存檔備份',
+        '產生時間：' + new Date(ts).toLocaleString('zh-TW'),
+        '目前使用：' + saveSlotName(activeSlot),
+        '還原方式：在遊戲「人格備份」按「從備份檔還原…」選這個檔案，確認內容後才會覆蓋。',
+        '[TCS-BACKUP active=' + activeSlot + ' ts=' + ts + ']'
+      ];
+      parts.forEach(function(p){
+        lines.push('[SLOT ' + p.slot + ' ' + saveSlotName(p.slot) + ']');
+        lines.push(p.code);
+      });
+      return { text:lines.join('\n') + '\n', ts:ts,
+        included:included, skippedCorrupt:skippedCorrupt };
+    });
+  }
   function saveCodeErrorText(err){
     var k = err && err.message;
+    if (k === 'save-failed') return '目前存檔保存失敗，備份檔沒有產生 — 瀏覽器儲存空間可能已滿或被封鎖。目前進度沒有被覆蓋。';
     if (k === 'empty') return '還沒貼上存檔碼 — 把 NCS1. 開頭的那串文字貼進匯入欄位。';
     if (k === 'version') return '這串存檔碼的版本不支援（需要 NCS1 開頭）。目前進度沒有被覆蓋。';
     if (k === 'checksum') return '校驗失敗：存檔碼可能複製不完整或被改過。請整串重新複製再貼一次。目前進度沒有被覆蓋。';
@@ -27029,7 +27158,13 @@ skipped:false, seen:{} };
     makeSaveCode().then(function(code){
       var el = $('saveExportText');
       el.value = code;
+      lastExportCode = code;
+      lastExportFingerprint = backupFingerprintOf(meta);
       return copyText(code, el).then(function(copied){
+        if (copied){
+          markExternalBackup(meta, Date.now());
+          saveMeta(); refreshBackupStatusUI();
+        }
         saveMsg(copied
           ? '✓ ' + slotRef(activeSlot) + '的存檔碼已複製（' + code.length + ' 字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原到目前存檔。'
           : slotRef(activeSlot) + '的存檔碼已產生（' + code.length + ' 字），但自動複製被擋下 — 長按上方文字全選複製保存。',
@@ -27044,28 +27179,132 @@ skipped:false, seen:{} };
     var el = $('saveExportText');
     if (!el.value){ saveMsg('還沒有存檔碼 — 先按「產生存檔碼並複製」。', 'err'); return; }
     copyText(el.value, el).then(function(copied){
+      if (copied && el.value === lastExportCode &&
+          backupFingerprintOf(meta) === lastExportFingerprint){
+        markExternalBackup(meta, Date.now());
+        saveMeta(); refreshBackupStatusUI();
+      }
       saveMsg(copied ? '✓ 已再次複製存檔碼。'
         : '自動複製被擋下 — 長按存檔碼文字全選複製。', copied ? 'ok' : '');
     });
+  });
+  /* v0.2.115 complete backup file download + file restore */
+  function backupFileName(ts){
+    var d = new Date(ts), pad = function(n){ return ('0' + n).slice(-2); };
+    return 'taipei-city-survivor-backup-' + d.getFullYear() +
+      pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
+      pad(d.getHours()) + pad(d.getMinutes()) + '.txt';
+  }
+  $('saveDownloadBtn').addEventListener('click',function(){
+    ensureAudio();
+    saveMsg('產生完整備份檔中…');
+    Promise.resolve().then(makeBackupFileText).then(function(result){
+      var blob = new Blob([result.text],
+        { type:'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = backupFileName(result.ts);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      result.included.forEach(function(n){
+        if (n === activeSlot){
+          markExternalBackup(meta, result.ts);
+          saveMeta();
+        } else {
+          var m = window.__tcsReadSlotMeta(n);
+          if (m){
+            markExternalBackup(m, result.ts);
+            try {
+              window.localStorage.setItem(slotKey(n), JSON.stringify(m));
+            } catch(e) {}
+          }
+        }
+      });
+      refreshBackupStatusUI();
+      saveMsg('✓ 完整備份檔已下載（' +
+        result.included.map(saveSlotName).join('、') +
+        '）— 把檔案放到雲端或傳給自己，換手機在這裡選檔案還原。' +
+        (result.skippedCorrupt.length
+          ? '注意：' + result.skippedCorrupt.map(saveSlotName).join('、') +
+            '存檔損壞，沒有納入這份備份。' : ''), 'ok');
+      sfx('level');
+    }).catch(function(err){
+      saveMsg(saveCodeErrorText(err), 'err');
+      sfx('hurt');
+    });
+  });
+  function showImportConfirm(result){
+    pendingImport = result;
+    if (result.bundle){
+      $('saveSummary').innerHTML = result.entries.map(function(e){
+        var cur = e.slot === activeSlot ? meta : window.__tcsReadSlotMeta(e.slot);
+        return '<div class="scCol importCol"><h4>' +
+          escHtml(saveSlotName(e.slot)) + '：' +
+          escHtml(slotPlayerName(e.meta)) + '</h4>' +
+          '目前：' + (cur
+            ? '街頭 Lv.' + (Math.floor(cur.streetLevel) || 1) +
+              ' · 出戰 ' + (Math.floor(cur.runs) || 0) + ' 局 · 裝備 ' +
+              cur.inventory.length + ' 件'
+            : '未登錄') + '<br>還原後：街頭 Lv.' + e.meta.streetLevel +
+          ' · 出戰 ' + e.meta.runs + ' 局 · 裝備 ' +
+          e.meta.inventory.length + ' 件 · P幣 ' +
+          (e.meta.cheat ? '∞（金手指）' : e.meta.parts) + '</div>';
+      }).join('');
+      saveMsg('驗證通過 — 這是完整備份檔，將還原' +
+        result.entries.map(function(e){ return saveSlotName(e.slot); }).join('、') +
+        '，未包含的存檔不受影響。被覆蓋的進度會先存成各槽的上一份備份。確認內容無誤再按「確認覆蓋並還原」。');
+    } else {
+      $('saveSummary').innerHTML =
+        '<div class="scCompare">' +
+        '<div class="scCol"><h4>目前進度：' + escHtml(slotRef(activeSlot)) + '</h4>' +
+        importSummaryHTML(meta, meta.lastSavedAt) + '</div>' +
+        '<div class="scCol importCol"><h4>匯入存檔：' +
+        escHtml(result.slot ? slotRef(result.slot, result.meta)
+          : '「' + slotPlayerName(result.meta) + '」') + '</h4>' +
+        importSummaryHTML(result.meta, result.ts) + '</div></div>';
+      saveMsg('驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」，將覆蓋目前的' + slotRef(activeSlot) + '，其他存檔不受影響。');
+    }
+    $('saveConfirm').hidden = false;
+    $('saveConfirm').scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+  $('saveFileBtn').addEventListener('click',function(){
+    ensureAudio();
+    $('saveFileInput').click();
+  });
+  $('saveFileInput').addEventListener('change',function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    hideSaveConfirm();
+    if (file.size > 2 * 1024 * 1024){
+      saveMsg('這個檔案太大了，不像存檔備份檔。目前進度沒有被覆蓋。', 'err');
+      sfx('hurt');
+      return;
+    }
+    saveMsg('讀取備份檔「' + file.name + '」並驗證中…');
+    var read = file.text ? file.text() : new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){ resolve(String(reader.result || '')); };
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+    read.then(function(text){ return parseSaveText(text); })
+      .then(showImportConfirm)
+      .catch(function(err){
+        hideSaveConfirm();
+        saveMsg(saveCodeErrorText(err), 'err');
+        sfx('hurt');
+      });
   });
   $('saveImportBtn').addEventListener('click',function(){
     ensureAudio();
     hideSaveConfirm();
     saveMsg('驗證中…');
-    parseSaveCode($('saveImportText').value).then(function(result){
-      pendingImport = result;
-      $('saveSummary').innerHTML =
-'<div class="scCompare">' +
-'<div class="scCol"><h4>目前進度：' + escHtml(slotRef(activeSlot)) + '</h4>' +
-importSummaryHTML(meta, meta.lastSavedAt) + '</div>' +
-'<div class="scCol importCol"><h4>匯入存檔：' +
-escHtml(result.slot ? slotRef(result.slot, result.meta)
-: '「' + slotPlayerName(result.meta) + '」') + '</h4>' +
-importSummaryHTML(result.meta, result.ts) + '</div></div>';
-      $('saveConfirm').hidden = false;
-      saveMsg('驗證通過 — 確認下方內容無誤，再按「確認覆蓋並還原」，將覆蓋目前的' + slotRef(activeSlot) + '，其他存檔不受影響。');
-      $('saveConfirm').scrollIntoView({ behavior:'smooth', block:'nearest' });
-    }).catch(function(err){
+    parseSaveText($('saveImportText').value).then(showImportConfirm)
+    .catch(function(err){
       hideSaveConfirm();
       saveMsg(saveCodeErrorText(err), 'err');
       sfx('hurt');
@@ -27082,12 +27321,32 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   });
   $('saveConfirmBtn').addEventListener('click',function(){
     if (!pendingImport){ saveMsg('沒有待匯入的存檔碼 — 先貼上並驗證。', 'err'); return; }
-    var m = pendingImport.meta;
+    var pending = pendingImport;
     hideSaveConfirm();
+    if (pending.bundle){
+      var okBundle = window.__tcsApplyBundleImport &&
+        window.__tcsApplyBundleImport(pending);
+      $('saveImportText').value = '';
+      if (okBundle){
+        saveMsg('✓ 完整備份已還原（' +
+          pending.entries.map(function(e){ return saveSlotName(e.slot); }).join('、') +
+          '），目前使用' + slotRef(activeSlot) + '：街頭 Lv.' + meta.streetLevel +
+          ' · 背包 ' + meta.inventory.length + ' 件裝備。可以直接出戰。', 'ok');
+        sfx('evo');
+      } else {
+        saveMsg('還原寫入失敗，已回復還原前的存檔，沒有進度被覆蓋。請清出瀏覽器空間再試。', 'err');
+        sfx('hurt');
+      }
+      return;
+    }
+    var m = pending.meta;
+    markExternalBackup(m, pending.ts || Date.now());
     writeBackup(true); /* current slot progress becomes its backup */
     applyImportedMeta(m);
+    markExternalBackup(meta, pending.ts || Date.now());
+    saveMeta();
     refreshTutorialUI();
-    if (window.__tcsSyncSlotPanel) window.__tcsSyncSlotPanel();
+    refreshBackupStatusUI();
     $('saveImportText').value = '';
     saveMsg('✓ 已還原到' + slotRef(activeSlot) + '：街頭 Lv.' + meta.streetLevel + ' · 背包 ' + meta.inventory.length +
       ' 件裝備 · 設定已套用，其他存檔不受影響。可以直接出戰。', 'ok');
@@ -27335,6 +27594,23 @@ Object.assign(I18N, {"▶ 開始第一場戰鬥":"▶ Start Your First Battle",
 "先看主畫面":"See the Home Screen First","跳過教學":"Skip Tutorial",
 "只要移動，攻擊會自己打。90 秒邊打邊學，跟著圖示走就好。":"Just move — attacks fire on their own. Learn in 90 seconds, follow the icons.",
 "新手關卡 · 90 秒邊打邊學":"Tutorial · learn in 90 seconds"});
+Object.assign(I18N, {"其他系統與存檔備份 ▾":"Other Systems & Save Backup ▾",
+"收起其他系統 ▴":"Hide Other Systems ▴",
+"存檔備份 · 換手機還原":"Save Backup · Restore on a New Phone",
+"下載完整備份檔（三槽）":"Download Full Backup File (3 Slots)",
+"從備份檔還原…":"Restore from Backup File…",
+"匯入：貼上存檔碼或完整備份內容":"Import: paste a save code or full backup",
+"把存檔碼（NCS1. 開頭）或備份檔內容貼在這裡":"Paste a save code (starts with NCS1.) or backup file contents here",
+"尚未備份到裝置外":"Not backed up off this device yet",
+"備份後有新進度":"New progress since last backup",
+"已備份到裝置外：":"Backed up off this device: ",
+"⚠ 尚未備份到裝置外 — 目前進度只存在這台裝置，清瀏覽資料或換手機就會不見。":"⚠ Not backed up off this device yet — progress lives only here and is lost if browser data is cleared or you switch phones.",
+"✓ 完整備份檔已下載（":"✓ Full backup file downloaded (",
+"）— 把檔案放到雲端或傳給自己，換手機在這裡選檔案還原。":") — put the file in cloud storage or send it to yourself; restore by picking it here on the new phone.",
+"✓ 完整備份已還原（":"✓ Full backup restored (",
+"驗證通過 — 這是完整備份檔，將還原":"Verified — this is a full backup file and will restore ",
+"，未包含的存檔不受影響。被覆蓋的進度會先存成各槽的上一份備份。確認內容無誤再按「確認覆蓋並還原」。":"; slots not included are untouched. Overwritten progress is first stored as each slot's previous backup. Check the contents, then confirm.",
+"還原後：":"After restore: ","目前：":"Now: "});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
 "新手關卡":"Tutorial","90 秒 · 跟著圖示走":"90 seconds · follow the icons",
@@ -28488,6 +28764,14 @@ sub.parentNode.insertBefore(more, sub);
 more.appendChild(sub);
 }
 }
+/* v0.2.115 beginner density: through the first three runs the home
+   screen is one next action. The full menu is one explicit tap
+   away (disclosure button), never a dimmed wall behind the card.
+   Replays and anyone who finished/skipped keep the full home. */
+var beginnerSystemsOpen = false;
+function beginnerFocusActive(){
+return tutActive() && !tutState().replay && (meta.runs || 0) < 3;
+}
 function refreshTutorialUI(){
 var panel = document.querySelector('#startOverlay .panel.wide');
 if (!panel) return;
@@ -28496,6 +28780,17 @@ tutFinish(false); /* three runs in: stop guiding, no nagging */
 return;
 }
 panel.classList.toggle('newPlayer', tutActive() && tutPhaseA());
+var focus = beginnerFocusActive();
+if (!focus) beginnerSystemsOpen = false;
+panel.classList.toggle('beginnerFocus', focus);
+panel.classList.toggle('showAllSystems', focus && beginnerSystemsOpen);
+var moreBtn = $('newPlayerMoreBtn');
+if (moreBtn){
+moreBtn.textContent = beginnerSystemsOpen
+? '收起其他系統 ▴' : '其他系統與存檔備份 ▾';
+moreBtn.setAttribute('aria-expanded',
+beginnerSystemsOpen ? 'true' : 'false');
+}
 var card = $('tutCard');
 if (!card) return;
 if (!tutActive()){ card.style.display = 'none'; return; }
@@ -28525,7 +28820,7 @@ showToast('教學已跳過 — 設定頁可隨時玩新手關卡');
 } else {
 card.innerHTML =
 '<h3>接下來，選一個</h3>' +
-'<div class="tutBtns">' +
+'<div class="tutBtns tutNextBtns">' +
 '<button class="bigBtn" id="tutAgainBtn" type="button">▶ 選關出戰</button>' +
 '<button class="ghostBtn" id="tutGearBtn" type="button">裝備</button>' +
 '<button class="ghostBtn" id="tutGuildBtn" type="button">◆ 幫派</button>' +
@@ -28544,6 +28839,13 @@ function fmtSaveTime(ts){
 return ts ? new Date(ts).toLocaleString('zh-TW') : '未知時間';
 }
 function syncSaveMetaLine(){
+var statusEl = $('saveBackupStatus');
+if (statusEl && typeof backupStatusOf === 'function'){
+var st = backupStatusOf(meta);
+statusEl.textContent = st.label;
+statusEl.className = 'scBackupStatus' +
+((st.state === 'missing' || st.state === 'stale') ? ' stale' : '');
+}
 var line = $('saveMetaLine');
 if (line){
 line.textContent = '目前存檔 ' + slotRef(activeSlot) + ' · ' + (meta.lastSavedAt
@@ -28609,6 +28911,19 @@ var card = document.createElement('div');
 card.className = 'tutCard'; card.id = 'tutCard';
 card.setAttribute('aria-label', '新手教學');
 panel.insertBefore(card, menu);
+var moreBtn = document.createElement('button');
+moreBtn.type = 'button';
+moreBtn.className = 'newPlayerMoreBtn';
+moreBtn.id = 'newPlayerMoreBtn';
+moreBtn.textContent = '其他系統與存檔備份 ▾';
+moreBtn.setAttribute('aria-expanded', 'false');
+moreBtn.setAttribute('aria-controls', 'nodeMenu');
+moreBtn.addEventListener('click', function(){
+ensureAudio(); sfx('gem');
+beginnerSystemsOpen = !beginnerSystemsOpen;
+refreshTutorialUI();
+});
+panel.insertBefore(moreBtn, menu);
 }
 /* deploy page: the tutorial door sits above the stage grid, always
    there for anyone who wants the 90 seconds again */
@@ -28763,11 +29078,20 @@ if (raw) { try { parsed = JSON.parse(raw); } catch(e) { parsed = null; } }
 return validMetaShape(parsed) ? parsed : null;
 }
 function slotSummaryHTML(m){
+var st = (typeof backupStatusOf === 'function')
+? backupStatusOf(m) : { state:'new', label:'' };
+var backupLine = st.state === 'ok'
+? '<br><span class="slotBackup ok">✓ 已備份到裝置外：' +
+fmtSaveTime(st.at) + '</span>'
+: (st.state === 'missing' || st.state === 'stale')
+? '<br><span class="slotBackup">⚠ ' +
+(st.state === 'missing' ? '尚未備份到裝置外' : '備份後有新進度') +
+'</span>' : '';
 return '街頭等級 <b>Lv.' + (Math.floor(m.streetLevel) || 1) +
 '</b> · P幣 <b>' + (m.cheat ? '∞（金手指）' : (Math.floor(m.parts) || 0)) +
 '</b> · 裝備數 <b>' + m.inventory.length + '</b> · 出戰局數 <b>' +
 (Math.floor(m.runs) || 0) + '</b><br><span class="slotWhen">最後保存：' +
-fmtSaveTime(m.lastSavedAt) + '</span>';
+fmtSaveTime(m.lastSavedAt) + '</span>' + backupLine;
 }
 var slotRestoreArm = 0, slotRestoreTimer = null;
 function syncSlotPanel(){
@@ -28847,6 +29171,94 @@ checkSkinCelebration(); /* 已通關過塔10層的玩家追溯解鎖提示 */
 syncSoundButtons(); applyVolumes(); drawPortraits();
 refreshTutorialUI();
 saveLineCache = ''; syncSaveMetaLine(); syncSlotPanel();
+}
+/* v0.2.115 restore a complete backup file: every included slot is
+   backed up to its own rolling-backup key first, writes are
+   verified, and any failure rolls all slots + the active pointer
+   back to exactly what they were. Slots not in the file are never
+   touched. */
+function applyBundleImport(bundle){
+var entries = bundle.entries || [];
+if (!entries.length) return false;
+snapshotMeta();
+if (!saveMeta()) return false;
+var originalActive = activeSlot;
+var originals = {};
+entries.forEach(function(e){
+originals[e.slot] = {
+raw:readSlotRaw(e.slot),
+backup:(function(){
+try { return window.localStorage.getItem(slotBackupKey(e.slot)); }
+catch(err) { return null; }
+})()
+};
+});
+var targetEntry = null;
+entries.forEach(function(e){
+if (e.slot === bundle.activeSlot) targetEntry = e;
+});
+if (!targetEntry){
+entries.forEach(function(e){
+if (e.slot === originalActive) targetEntry = e;
+});
+}
+var targetActive = targetEntry ? targetEntry.slot : originalActive;
+function rollback(){
+entries.forEach(function(e){
+try {
+if (originals[e.slot].raw == null)
+window.localStorage.removeItem(slotKey(e.slot));
+else window.localStorage.setItem(slotKey(e.slot), originals[e.slot].raw);
+if (originals[e.slot].backup == null)
+window.localStorage.removeItem(slotBackupKey(e.slot));
+else window.localStorage.setItem(slotBackupKey(e.slot),
+originals[e.slot].backup);
+} catch(err) {}
+});
+activeSlot = originalActive;
+BACKUP_KEY = slotBackupKey(originalActive);
+lastGoodSaveStr = null; lastBackupAt = 0;
+try {
+window.localStorage.setItem(ACTIVE_SLOT_KEY, String(originalActive));
+} catch(err) {}
+var back = readSlotMeta(originalActive);
+if (back) applyImportedMeta(sanitizeImportedMeta(back));
+refreshAfterSlotChange();
+}
+try {
+entries.forEach(function(e){
+if (originals[e.slot].raw)
+window.localStorage.setItem(slotBackupKey(e.slot),
+originals[e.slot].raw);
+e.meta.saveSlot = e.slot;
+markExternalBackup(e.meta, bundle.ts || Date.now());
+if (e.slot !== targetActive)
+window.localStorage.setItem(slotKey(e.slot), JSON.stringify(e.meta));
+});
+if (targetEntry){
+activeSlot = targetActive;
+BACKUP_KEY = slotBackupKey(targetActive);
+lastGoodSaveStr = null; lastBackupAt = Date.now();
+applyImportedMeta(targetEntry.meta);
+markExternalBackup(meta, bundle.ts || Date.now());
+saveMeta();
+}
+var verified = entries.every(function(e){
+var check = readSlotMeta(e.slot);
+return check && check.saveSlot === e.slot &&
+check.backupFingerprint === e.meta.backupFingerprint;
+});
+if (!verified) throw new Error('verify');
+try {
+window.localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlot));
+} catch(err) {}
+refreshAfterSlotChange();
+refreshBackupStatusUI();
+return true;
+} catch(err) {
+rollback();
+return false;
+}
 }
 function switchToSlot(n){
 if (n === activeSlot) return;
@@ -29205,6 +29617,10 @@ if (ev.target === saveSlotOverlayEl) closeSaveSlots();
 window.__tcsOpenSaveSlots = openSaveSlots;
 window.__tcsCloseSaveSlots = closeSaveSlots;
 window.__tcsSyncSlotPanel = syncSlotPanel;
+window.__tcsSyncSaveMetaLine = syncSaveMetaLine;
+window.__tcsReadSlotMeta = readSlotMeta;
+window.__tcsReadSlotRaw = readSlotRaw;
+window.__tcsApplyBundleImport = applyBundleImport;
 syncSlotPanel();
 /* flush a deferred save when the tab/app is hidden or closed */
 window.addEventListener('pagehide', function(){

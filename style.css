@@ -6626,3 +6626,44 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .panel.wide.newPlayer.homePage .menuNode.primary .nodePortal{
     background:transparent;color:var(--yel)}
   .panel.wide.newPlayer.homePage .menuNode.primary::after{color:rgba(255,255,255,.5)}
+  /* ===== v0.2.115 新手密度 + 存檔備份 =====
+     Beginner home (tutorial active, first 3 runs, not a replay) is
+     one decision: the tutorial card's next action. Profile, the
+     nine-node menu and the utility row stay folded behind one
+     disclosure button until the player asks for them or finishes /
+     skips the tutorial — no dimmed wall of systems competing with
+     the first battles. */
+  .newPlayerMoreBtn{display:none;width:min(560px,100%);min-height:50px;
+    margin:12px auto 4px;padding:10px 16px;font:inherit;font-size:15px;
+    font-weight:900;letter-spacing:.1em;color:#d8e6ee;cursor:pointer;
+    background:rgba(4,10,14,.78);border:1.5px solid rgba(255,255,255,.42);
+    clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px))}
+  .newPlayerMoreBtn:hover,.newPlayerMoreBtn:focus-visible{
+    border-color:var(--yel,#fcee0a);color:var(--yel,#fcee0a)}
+  .panel.wide.beginnerFocus.homePage .newPlayerMoreBtn{display:block}
+  .panel.wide.beginnerFocus.homePage .titleKicker{display:none}
+  .panel.wide.beginnerFocus.homePage .tutCard{margin-top:14px}
+  .panel.wide.beginnerFocus.homePage:not(.showAllSystems) .profileBar,
+  .panel.wide.beginnerFocus.homePage:not(.showAllSystems) .nodeMenu,
+  .panel.wide.beginnerFocus.homePage:not(.showAllSystems) .homeUtilRow{
+    display:none !important}
+  .panel.wide.beginnerFocus.homePage.showAllSystems .homeUtilRow{display:grid}
+  .panel.wide.beginnerFocus.homePage .tutCard h3{text-align:center}
+  .tutNextBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tutNextBtns .bigBtn{grid-column:1/-1;min-height:64px;
+    font-size:clamp(20px,5.4vw,24px);letter-spacing:.12em}
+  .tutNextBtns .ghostBtn{min-height:50px;padding:8px 4px;font-size:14.5px}
+  /* backup health: one plain status line, amber only when the
+     progress on this device has never left it (or changed since) */
+  .scBackupStatus{margin-top:10px;padding:10px 12px;font-size:13.5px;
+    font-weight:800;line-height:1.65;color:#d9f2c2;
+    border:1.5px solid rgba(57,255,106,.5);background:rgba(6,24,10,.55)}
+  .scBackupStatus.stale{color:#ffe9a8;border-color:rgba(252,238,10,.75);
+    background:rgba(28,22,2,.72)}
+  .scBackupStatus:empty{display:none}
+  .scFileRow button{min-height:52px}
+  #saveFileInput{display:none}
+  .homeSaveBtn .hsBackup{flex:1 1 100%;font-size:12px;font-weight:900;
+    letter-spacing:.06em;color:#ffe9a8}
+  .slotSummary .slotBackup{color:#ffe9a8;font-size:12px;font-weight:800}
+  .slotSummary .slotBackup.ok{color:#9fe8b4}
