@@ -2620,6 +2620,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ".GG....RR....GG.",".GG...RRRR...GG.",".GG..RRWWRR..GG.",".GGG.RRWWRR.GGG.",
     ".GGG.RRWWRR.GGG.",".GG..RRWWRR..GG.",".GG...RRRR...GG.",".GG....RR....GG.",
     ".GG..........GG.",".GGGG......GGGG.","..GG...RR...GG..",".......RR......."] };
+  ICONS.rapidfire = { pal:{ G:'#39ff6a', C:'#00e5ee', W:'#ffffff', K:'#05070a' }, rows:[
+    "................","..GG....CC....WW",".GGG...CCC...WWW","GG.GG.CC.CC.WW.W",
+    "GG..GGCC..CCWW..",".GG..GGCC..CC...","..GG..GGCC..CC..","...GG..GGCC..CC.",
+    "...GG..GGCC..CC.","..GG..GGCC..CC..",".GG..GGCC..CC...","GG..GGCC..CCWW..",
+    "GG.GG.CC.CC.WW.W",".GGG...CCC...WWW","..GG....CC....WW","................"] };
   var spriteCache = {}, tintCache = {};
   function spriteDef(name) {
     if (SPRITES[name]) return SPRITES[name];
@@ -3910,7 +3915,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     regen:['#37e08b','#ffffff','p'], bloodrage:['#e0123a','#ff7a1a','p'],
     fortress:['#c9cbce','#ff7a1a','p'], coolant:['#a8ecf7','#ffffff','p'],
     backup:['#ffffff','#ff2138','p'], thorns:['#8a94a2','#39ff6a','p'],
-    executioner:['#ff1744','#ffffff','p'], inhibitor:['#39ff6a','#ff1744','p'], reroll:['#ff2e9e','#00e5ee','p'],
+    executioner:['#ff1744','#ffffff','p'], inhibitor:['#39ff6a','#ff1744','p'], rapidfire:['#39ff6a','#00e5ee','p'], reroll:['#ff2e9e','#00e5ee','p'],
     dice:['#b388ff','#ffffff','p'], pcoin:['#ffb01a','#ff7a1a','p'],
     rifle:['#ff7a1a','#ececea','a'], armWire:['#00e5ee','#ffffff','a'],
     armHeavyFist:['#ff7a1a','#ececea','a'], armCannon:['#ff2e88','#ffffff','a']
@@ -4351,6 +4356,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         L([[72, 38], [60, 44]], M, 5); L([[72, 58], [60, 52]], M, 5);
         DIA(48, 48, 14, A); DIA(48, 48, 5.5, W);
         L([[48, 14], [48, 26]], A, 5); L([[48, 70], [48, 82]], A, 5); break;
+      case 'rapidfire': /* triple chevrons + speed lines, sharp not soft */
+        [26, 42, 58].forEach(function(cx, ci){
+          L([[cx, 26], [cx + 16, 48], [cx, 70]], ci === 1 ? A : M, 7); });
+        L([[14, 34], [30, 34]], A, 4); L([[10, 48], [28, 48]], M, 4);
+        L([[14, 62], [30, 62]], A, 4); D(80, 48, 4, W); break;
       case 'reroll': /* refresh cycle */
         ARC(48, 48, 24, -.5, 2.2, M, 7); ARC(48, 48, 24, 2.65, 5.35, A, 7);
         P([[76, 30], [82, 46], [64, 42]], M);
@@ -5733,7 +5743,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        above. No inhibitor = fastest burn (6.0%/s), healing kept at
        5%, longest heaviest crash (defence -35%), highest bonus (+320%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } }
+      desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } },
+    /* v0.2.122 攻速被動 (Black: 加攻速被動): pure basic-attack speed,
+       all classes — distinct from 超頻奇點 (hacker dmg+射速) and
+       氮冷協議 (active-skill cooldowns). +8%/lv, Lv.5 +12 more = +52%,
+       folded into fireRateMult so slash/shot intervals all shrink. */
+    { id:'rapidfire', kind:'passive', name:'疾射迴路', evoName:'疾射引擎', magenta:false, max:5,
+      desc:function(lv){ return lv>=5 ? '滿階：普攻攻速 +52%，斬擊與射擊間隔大幅縮短。' : '普攻攻速提升，斬擊與射擊間隔縮短。'; } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
      never rolls katana/twinScythe, heavy never rolls hack/katana/twinScythe.
@@ -5747,11 +5763,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var LOADOUT_MAX = { active:5, passive:5 };
   var CLASS_POOLS = {
     samurai:   ['katana','twinScythe','iaido','shadow','cyclone','quake',
-                'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner','inhibitor'],
+                'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner','inhibitor','rapidfire'],
     netrunner: ['hack','pulse','smart','virus','puppet','swarm','rift','shadow',
-                'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner','inhibitor'],
+                'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner','inhibitor','rapidfire'],
     merc:      ['smart','pulse','cyclone','swarm','turret','quake',
-                'shield','lifesteal','critup','heart','range','power','regen','xplearn','speed','firewall','bloodrage','fortress','coolant','backup','thorns','executioner','inhibitor']
+                'shield','lifesteal','critup','heart','range','power','regen','xplearn','speed','firewall','bloodrage','fortress','coolant','backup','thorns','executioner','inhibitor','rapidfire']
   };
   function ownedCount(kind){
     var n = 0;
@@ -5892,7 +5908,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     backup:    { base:'#a8ecf7', mid:'#ffffff', evo:'#ffffff', evo2:'#00e5ee' },
     thorns:    { base:'#5a6474', mid:'#8a94a2', evo:'#c9cbce', evo2:'#39ff6a' },
     executioner:{ base:'#c2183a', mid:'#ff1744', evo:'#ff003c', evo2:'#ffffff' },
-    inhibitor:{ base:'#0f9d4c', mid:'#39ff6a', evo:'#39ff6a', evo2:'#ff003c' }
+    inhibitor:{ base:'#0f9d4c', mid:'#39ff6a', evo:'#39ff6a', evo2:'#ff003c' },
+    rapidfire:{ base:'#0f9d4c', mid:'#39ff6a', evo:'#39ff6a', evo2:'#00e5ee' }
   };
   function fxTier(lv){ return lv>=5 ? 3 : (lv>=3 ? 2 : 1); }
   function skillFxColor(id, lv){
@@ -5921,7 +5938,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       quake:'特效進階：裂紋變雙層', bloodrage:'特效進階：殘血血霧加密',
       fortress:'特效進階：腳下六角力場亮起', coolant:'特效進階：霜氣粒子環繞',
       backup:'特效進階：醫療員火力更強', thorns:'特效進階：受擊尖刺爆射',
-      executioner:'特效進階：菁英/Boss 頭頂處刑眼標記', inhibitor:'特效進階：綠色抑制環箍住紅色核心'
+      executioner:'特效進階：菁英/Boss 頭頂處刑眼標記', inhibitor:'特效進階：綠色抑制環箍住紅色核心',
+      rapidfire:'特效進階：普攻拖出電子綠速度線'
     };
     var evo = {
       katana:'覺醒特效：雙層劍氣龍捲，三向齊發', hack:'覺醒特效：三股黑紅閃電連鎖 9 人',
@@ -5939,7 +5957,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       quake:'覺醒特效：雙重震波裂開街道', bloodrage:'滿階特效：殘血血霧光環全開',
       fortress:'滿階特效：六角力場全亮', coolant:'滿階特效：霜環纏身',
       backup:'滿階特效：飛行器探照燈全開', thorns:'滿階特效：尖刺環繞，受擊反傷',
-      executioner:'滿階特效：處刑眼鎖定菁英', inhibitor:'滿階特效：綠色拘束環全開'
+      executioner:'滿階特效：處刑眼鎖定菁英', inhibitor:'滿階特效：綠色拘束環全開',
+      rapidfire:'滿階特效：疾射引擎全開，速度線成環'
     };
     if (next>=5) return evo[id] || '';
     if (next===3) return mid[id] || '';
@@ -7466,6 +7485,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { parts: 340 + stageIndex(stage.id)*160,
       shards: 16 + stageIndex(stage.id)*7, gear:'legendary' };
   }
+  /* v0.2.121 首通星級獎勵 (Black: 首通就好 — one-time, first clear of
+     each mainline stage x difficulty only; improving stars later pays
+     nothing extra and repeat clears are unchanged). 1 star (B) is the
+     plain first-clear bonus; 2 stars (A) adds +50% of it in P幣/碎片
+     and +15% street cred; 3 stars (S) adds +100% and +30% cred, and
+     on normal the first-clear gear floor rises rare -> epic, i.e.
+     改裝（藍）-> 稀有（紫）in RARITIES names — there is no 史詩 tier
+     (hard already floors epic, nightmare legendary). The settlement
+     guaranteed piece rises with it (see settle). Tower/endless out. */
+  function firstClearStarBonus(stage, diff, stars){
+    if (!stage || !stage.time || stage.id === 'tower' || stars < 2) return null;
+    var fc = firstClearBonus(stage, diff), top = stars >= 3;
+    return { stars:stars, rank: top ? 'S' : 'A',
+      parts: Math.round(fc.parts * (top ? 1 : 0.5)),
+      shards: Math.round(fc.shards * (top ? 1 : 0.5)),
+      xpRate: top ? 0.30 : 0.15,
+      gearUp: (top && fc.gear === 'rare') ? 'epic' : null };
+  }
   /* effective stage for a run: base stage x chosen difficulty */
   function runStage(stageId){
     var base = stageById(stageId), out = {}, k;
@@ -7878,7 +7915,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ' · 碎片 +' + eff.shards + ' · 保證' + RARITIES[eff.clearRarity].name + '裝' +
           (d.legChance ? '（' + Math.round(d.legChance*100) + '% 傳說）' : '') + '</div>' +
           first + lock + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="diffNote starNote"><b>星級</b>：通關 1 星（B）· 通關時血量 ≥40% 再 +1 星 · 擊殺達 ' +
+      Math.round(st.starKills * diffById(sel).spawn) + ' 名再 +1 星（2 星＝A、3 星＝S）。' +
+      '<b>首通星級獎勵</b>只算首通、之後補星不補發：2 星首通獎勵 P幣／核心碎片 +50%、街頭聲望 +15%；' +
+      '3 星 +100%、聲望 +30%，普通難度 3 星首通結算保底裝備由改裝（藍）升稀有（紫）。</div>';
   }
   /* effective numbers for an arbitrary stage+difficulty (preview) */
   function runStageFor(base, d){
@@ -14357,11 +14398,12 @@ return ok;
   function fortressK(){ return clamp((G.player.stillT || 0) / 1.2, 0, 1); }
   function fireRateMult(){
     var oc = skillLv('overclock');
+    var rf = skillLv('rapidfire'); /* 疾射迴路: +8%/lv, Lv.5 +12% more */
     var brLv = skillLv('bloodrage');
     var brK = brLv ? (1 - clamp(G.player.hp / Math.max(1, G.player.maxHp), 0, 1)) * brLv * 0.03 : 0;
     /* v0.2.68 瞬獄核心: samurai attack speed — basic interval and
        skill cooldowns share fireRateMult, so every style eats it */
-    return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
+    return (1 + oc*0.06 + (oc>=5?0.14:0) + rf*0.08 + (rf>=5?0.12:0) + brK + (G.player.berserk>0?1.0:0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
       (G.player.fortressT > 0 ? 2 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
@@ -20766,6 +20808,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
     else if (s.id==='executioner'){ d('暴擊倍率', '+'+(cur*0.15).toFixed(2), '+'+(next*0.15+(next>=5?0.25:0)).toFixed(2)); d('對菁英/Boss', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?15:0))+'%'); }
+    else if (s.id==='rapidfire'){ d('普攻攻速', '+'+(cur*8+(cur>=5?12:0))+'%', '+'+(next*8+(next>=5?12:0))+'%'); out.push('斬擊與射擊間隔 <b>縮短</b>'); }
     else if (s.id==='inhibitor'){ d('暴走燃燒', berserkDrainText(cur)+'/秒', berserkDrainText(next)+'/秒'); d('暴走傷害加成', '+'+berserkBonusPct(cur)+'%', '+'+berserkBonusPct(next)+'%'); d('暴走後虛弱', weakTimeFor(cur).toFixed(1)+'秒', weakTimeFor(next).toFixed(1)+'秒'); d('虛弱罰則', Math.round(weakPenaltyScale(cur)*100)+'%', Math.round(weakPenaltyScale(next)*100)+'%'); d('暴走回血保留', berserkHealPct(cur)+'%', berserkHealPct(next)+'%'); out.push('非暴走傷害 <b>不變</b>'); }
     if (cur===0) out = out.map(function(x){ return x.replace(/^([^ ]+) [^<]+<b>/, '$1 <b>'); });
     return out;
@@ -21065,7 +21108,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return { streetXp:0, parts:0, shards:0, loot:[], leveled:false,
         newLv:meta.streetLevel, oldLv:meta.streetLevel, guild:null,
         cleared:false, stars:0, stage:G.stage, firstClear:null,
-        unlockedDiff:null, towerClear:null, dragonJustEarned:false };
+        unlockedDiff:null, towerClear:null, starBonus:null, dragonJustEarned:false };
     }
     if (G.settled) return null;
     G.settled = true;
@@ -21084,7 +21127,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.2.82: 黑牆之外 past 10:00 pays +9 core shards per minute
        survived (pro-rated), on top of the time/elite/boss shards */
     if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 9);
-    var firstClear = null, unlockedDiff = null, towerClear = null;
+    var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && stage.id === 'tower'){
       var tws = towerState(), fl = stage.floor || tws.floor;
@@ -21103,6 +21146,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         meta.stage.unlocked = Math.max(meta.stage.unlocked, sIdx+2);
       if (!prevStars){
         firstClear = firstClearBonus(stageById(stage.id), diffById(diffId));
+        starBonus = firstClearStarBonus(stageById(stage.id), diffById(diffId), G.stars || 1);
+        if (starBonus){
+          streetXp = Math.round(streetXp * (1 + starBonus.xpRate));
+          if (starBonus.gearUp) firstClear.gear = starBonus.gearUp;
+        }
         var di = diffIndex(diffId);
         if (di < 2) unlockedDiff = DIFFS[di+1].name;
       }
@@ -21117,6 +21165,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var clearMin = G.cleared
         ? (stage.legChance && Math.random() < stage.legChance ? 'legendary' : stage.clearRarity)
         : (minutes>=5 ? 'rare' : null);
+      /* v0.2.122 普通3星首通保底修復: gearUp 原本只升首通件，結算
+         保證件在三重普通仍是改裝（藍），結算清單看起來像保底沒
+         生效。普通 3 星首通時結算保證件一起升到稀有（紫）保底，
+         與首通件、3 星額外件同級（局內菁英掉落不受影響）。 */
+      if (starBonus && starBonus.gearUp && clearMin &&
+          RARITY_ORDER[clearMin] < RARITY_ORDER[starBonus.gearUp])
+        clearMin = starBonus.gearUp;
       loot.push(addGearDrop(clearMin));
     }
     if (G.cleared || (minutes >= 5 && Math.random() < 0.6))
@@ -21125,6 +21180,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (firstClear){
       parts += firstClear.parts;
       shards += firstClear.shards;
+      if (starBonus){ parts += starBonus.parts; shards += starBonus.shards; }
       if (firstClear.gear) loot.push(addGearDrop(firstClear.gear));
     }
     meta.parts += parts;
@@ -21170,7 +21226,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return { streetXp:streetXp, parts:parts, shards:shards, loot:loot,
       leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, oldLv:oldLv, guild:guildResult,
       cleared:!!G.cleared, stars:G.stars||0, stage:stage,
-      firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear,
+      firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear, starBonus:starBonus,
       dragonJustEarned: mainlineBefore < 3 && mainlineClearedCount() >= 3 };
   }
   function stageClear(){
@@ -21314,7 +21370,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 ' · 核心碎片 +' + result.firstClear.shards +
                 (result.firstClear.gear
                   ? ' · ' + RARITIES[result.firstClear.gear].name + '裝備 ×1（見下方掉落）' : '') +
-                '</div>' : '')
+                '</div>' : '') +
+            (result.starBonus
+              ? '<div><b>★ 首通星級獎勵（' + result.starBonus.stars + ' 星 · ' + result.starBonus.rank +
+                '）</b>：P幣 +' + result.starBonus.parts + ' · 核心碎片 +' + result.starBonus.shards +
+                ' · 街頭聲望 +' + Math.round(result.starBonus.xpRate * 100) + '%（已含在下方聲望）' +
+                (result.starBonus.gearUp ? ' · 結算保底裝備升為稀有（紫）' : '') + '</div>'
+              : (result.firstClear && stage.id !== 'tower'
+                ? '<div>首通星級獎勵：1 星（B）無加成 — 2 星（A）首通獎勵 +50%、3 星（S）+100%，只算首通、補星不補發。</div>'
+                : ''))
           : '<div>黑牆之外存活 <b>' + fmtTime(G.t) + '</b></div>') +
         (result.towerClear && result.towerClear.floor >= 10
           ? '<div><b>★ 刀客造型「月球武士」已解鎖</b> — 致敬一位討厭喝氣泡飲料的傳奇——迪歐高。' +
@@ -21372,7 +21436,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTIwIiwgInZlcnNpb24iOiAiMC4yLjEyMCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTIzIiwgInZlcnNpb24iOiAiMC4yLjEyMyJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -22195,7 +22259,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       signs:[['天台廣場','#ffd60a'],['藥局','#39ff6a'],['郵局','#2ee66b'],['檳榔','#00e5ee'],
         ['機車行','#ff7ac8'],['夜市','#ff5a7a'],['拉麵','#ff2e9e'],['診所','#7fd8ff'],
         ['義體維修','#39c2d7'],['黑市','#ff4060'],['P幣交易所','#fcee0a'],['修車','#7fd8e8'],
-        ['茶','#8a5cff'],['旅社','#ff7ab8'],['24H','#a8ecf7'],['五金','#00e5ee'],['便當','#ffb35c']],
+        ['茶','#8a5cff'],['旅社','#ff7ab8'],['24H','#a8ecf7'],['五金','#00e5ee'],['便當店','#ffb35c'],
+        ['熱炒店','#ff6a3c'],['便利商店','#2ee66b'],['遊戲廳','#ff2e9e'],['KTV','#ff7ac8'],
+        ['酒店','#e8c87a'],['網咖','#00e5ee'],['宮廟','#ffb35c']],
       buildH:[240,300,210,340]
     },
     corp: {
@@ -22451,6 +22517,77 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.fillStyle = 'rgba(255,190,110,.11)';
       c.fillRect(x + 6, yBase - ah + 8, w - 12, ah - 8);
     }
+    /* v0.2.122 背景精修 (Black: 精修精緻，保有風格): detail baked
+       into the cached building canvas — floor slabs, window sills,
+       drain pipes, parapet, base plinth + wet streaks. Same muted
+       pixel rain-night palette, no per-frame cost, signs untouched. */
+    c.fillStyle = 'rgba(0,0,0,.16)';
+    for (i = 1; i < rows; i++) c.fillRect(x + 4, yTop + 6 + i * 26, w - 8, 2);
+    c.fillStyle = 'rgba(255,255,255,.05)';
+    for (i = 1; i < rows; i++) c.fillRect(x + 4, yTop + 8 + i * 26, w - 8, 1);
+    for (var r2 = 0; r2 < rows; r2++) for (var c2 = 0; c2 < cols; c2++) {
+      if (bgRand(seed, r2 * 31 + c2 * 7) >= litP) continue;
+      var sx2 = x + 10 + c2 * 22, sy2 = yTop + 12 + r2 * 26;
+      var ww2 = themeId === 'corp' ? 13 : 8, wh2 = themeId === 'corp' ? 9 : 11;
+      c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(sx2 - 1, sy2 + wh2, ww2 + 2, 2);
+      c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(sx2, sy2, ww2, 2);
+      if (bgRand(seed, 300 + r2 * 13 + c2) > 0.55) {
+        c.fillStyle = 'rgba(0,0,0,.35)';
+        c.fillRect(sx2 + Math.floor(ww2 / 2), sy2, 1, wh2);
+      }
+      if (themeId === 'sanchong' && bgRand(seed, 340 + r2 * 7 + c2) > 0.72) {
+        /* balcony rail under some windows */
+        c.fillStyle = 'rgba(16,20,24,.8)';
+        c.fillRect(sx2 - 4, sy2 + wh2 + 3, ww2 + 8, 2);
+        for (var bp = 0; bp <= ww2 + 8; bp += 4)
+          c.fillRect(sx2 - 4 + bp, sy2 + wh2 + 3, 1, 5);
+      }
+    }
+    if (themeId === 'sanchong' || themeId === 'corp') {
+      /* drain pipes with joint bands */
+      for (i = 0; i < 2; i++) {
+        var pipeX = x + 16 + bgRand(seed, 380 + i) * (w - 32);
+        c.fillStyle = 'rgba(10,14,18,.55)'; c.fillRect(pipeX, yTop + 8, 4, bh - 16);
+        c.fillStyle = 'rgba(200,220,235,.14)'; c.fillRect(pipeX, yTop + 8, 1, bh - 16);
+        c.fillStyle = 'rgba(0,0,0,.5)';
+        for (var pj = 0; pj < 5; pj++)
+          c.fillRect(pipeX - 1, yTop + 30 + pj * (bh - 60) / 5, 6, 3);
+      }
+      /* parapet cap + railing ticks along the roof edge */
+      c.fillStyle = 'rgba(255,255,255,.09)'; c.fillRect(x, yTop - 3, w, 3);
+      c.fillStyle = 'rgba(8,12,16,.7)';
+      for (i = 6; i < w - 6; i += 18) c.fillRect(x + i, yTop - 9, 2, 6);
+      c.fillRect(x + 4, yTop - 10, w - 8, 2);
+    }
+    if (themeId === 'corp') {
+      /* lobby door divisions over the base glow */
+      c.fillStyle = 'rgba(6,14,20,.55)';
+      for (i = 1; i < 5; i++) c.fillRect(x + 10 + i * (w - 20) / 5, yBase - 34, 3, 34);
+      c.fillStyle = 'rgba(200,240,255,.16)'; c.fillRect(x + 10, yBase - 6, w - 20, 2);
+    }
+    if (themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') {
+      /* exposed rebar + circuit nodes along the ruin edges */
+      c.strokeStyle = 'rgba(255,120,150,.3)'; c.lineWidth = 2;
+      for (i = 0; i < 6; i++) {
+        var rx2 = x + 12 + bgRand(seed, 420 + i) * (w - 24);
+        var ry2 = yTop + bgRand(seed, 440 + i) * bh * 0.8;
+        c.beginPath(); c.moveTo(rx2, ry2);
+        c.lineTo(rx2 + (bgRand(seed, 460 + i) - 0.5) * 36, ry2 + 14 + bgRand(seed, 480 + i) * 22);
+        c.stroke();
+        c.fillStyle = 'rgba(255,60,90,.5)';
+        c.fillRect(rx2 - 2, ry2 - 2, 4, 4);
+      }
+    }
+    /* base plinth + rain streaks bleeding down to the street */
+    c.fillStyle = 'rgba(0,0,0,.38)'; c.fillRect(x, yBase - 10, w, 10);
+    c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(x, yBase - 10, w, 2);
+    for (i = 0; i < 9; i++) {
+      c.globalAlpha = 0.05 + bgRand(seed, 500 + i) * 0.07;
+      c.fillStyle = th.win[i % th.win.length];
+      c.fillRect(x + 8 + bgRand(seed, 520 + i) * (w - 16), yBase - 44 - bgRand(seed, 540 + i) * 40,
+        3, 44 + bgRand(seed, 540 + i) * 40);
+    }
+    c.globalAlpha = 1;
     var out = { cv: cv, w: cv.width, h: cv.height, bh: bh, bw: w };
     bgBuildCache[key] = out;
     return out;
@@ -22485,6 +22622,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     c.globalAlpha = 0.5; c.fillStyle = '#ffffff';
     c.fillRect(pxSnap(x - w * 0.2), pxSnap(y) + 2, 2, 8);
+    /* rim light on the near edge + one faint rain ripple ring */
+    c.globalAlpha = 0.35; c.fillStyle = color;
+    c.fillRect(pxSnap(x - w / 2) + 4, pxSnap(y) + 13, pxSnap(w) - 8, 2);
+    c.globalAlpha = 0.18; c.strokeStyle = '#cfeeff'; c.lineWidth = 1;
+    c.beginPath();
+    c.ellipse(x + (hash2(seed, 9) - 0.5) * w * 0.4, y + 7, 12, 3.5, 0, 0, Math.PI * 2);
+    c.stroke();
     c.restore();
   }
 
@@ -22653,8 +22797,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function drawPostBox(x, y) { /* 三重：綠色郵筒 */
     ctx.save(); ctx.globalAlpha = 0.82;
     pxShadow(ctx, x, y + 2, 34);
+    ctx.fillStyle = '#0d3a20'; ctx.fillRect(x - 15, y - 4, 30, 4);
     ctx.fillStyle = '#14532d'; ctx.fillRect(x - 13, y - 40, 26, 40);
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x - 13, y - 40, 3, 40);
     ctx.fillStyle = '#1d7a44'; ctx.fillRect(x - 13, y - 40, 26, 7);
+    ctx.fillStyle = 'rgba(240,255,244,.35)'; ctx.fillRect(x - 13, y - 33, 26, 2);
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 8, y - 30, 16, 3);
     ctx.fillStyle = 'rgba(240,255,244,.78)';
     ctx.font = '700 13px "DotGothic16","Noto Sans TC",sans-serif';
@@ -22668,6 +22815,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.fillStyle = 'rgba(8,18,12,.92)'; ctx.fillRect(x - 15, y - 88, 30, 30);
     ctx.strokeStyle = 'rgba(57,255,106,.55)'; ctx.lineWidth = 2;
     ctx.strokeRect(x - 15, y - 88, 30, 30);
+    ctx.strokeStyle = 'rgba(57,255,106,.22)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x - 12, y - 85, 24, 24);
+    ctx.fillStyle = '#1a2129'; ctx.fillRect(x - 7, y - 3, 14, 3);
     ctx.fillStyle = 'rgba(57,255,106,.8)';
     ctx.fillRect(x - 3, y - 82, 6, 18); ctx.fillRect(x - 9, y - 76, 18, 6);
     ctx.restore();
@@ -22686,9 +22836,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.fillStyle = '#16232e'; ctx.fillRect(x - 9, y - 46, 18, 46);
       ctx.fillStyle = 'rgba(57,194,215,.65)'; ctx.fillRect(x - 9, y - 46, 18, 4);
       ctx.fillStyle = 'rgba(168,236,247,.8)'; ctx.fillRect(x - 4, y - 36, 8, 10);
+      ctx.fillStyle = Math.sin(seed * 7) > 0 ? '#39ff6a' : '#ffb01a';
+      ctx.fillRect(x - 6, y - 20, 3, 3); ctx.fillRect(x + 3, y - 20, 3, 3);
       ctx.strokeStyle = 'rgba(10,14,18,.9)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(x + 9, y - 28);
       ctx.quadraticCurveTo(x + 30, y - 12, x + 24, y - 2); ctx.stroke();
+      ctx.fillStyle = '#232f3e'; ctx.fillRect(x + 20, y - 6, 8, 5);
     }
     ctx.restore();
   }
@@ -22758,6 +22911,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               ctx.fillRect(sx + tile - 16, sy + td, 5, 5);
             if (onY === 0) for (var td2 = 10; td2 < tile; td2 += 16)
               ctx.fillRect(sx + td2, sy + tile - 16, 5, 5);
+            /* expansion joints + gutter wet sheen along the curb */
+            ctx.fillStyle = 'rgba(0,0,0,.28)';
+            ctx.fillRect(sx + tile / 2 - 1, sy + 4, 2, tile - 8);
+            ctx.fillRect(sx + 4, sy + tile / 2 - 1, tile - 8, 2);
+            ctx.fillStyle = 'rgba(170,225,255,.10)';
+            if (onX === 0) ctx.fillRect(sx + tile - 11, sy, 3, tile);
+            if (onY === 0) ctx.fillRect(sx, sy + tile - 11, tile, 3);
             /* storefront light spill washing some pavement tiles */
             if (h > 0.62) {
               ctx.globalAlpha = 0.05 + (h - 0.62) * 0.16;
@@ -22829,6 +22989,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               }
               ctx.stroke();
             }
+            /* faded lane arrow + oil stain, sparse and worn */
+            if (h > 0.55 && h < 0.60 && onY !== 0) {
+              ctx.globalAlpha = 0.13; ctx.fillStyle = '#dfe9e4';
+              ctx.fillRect(sx + tile / 2 - 4, sy + 44, 8, 52);
+              ctx.beginPath();
+              ctx.moveTo(sx + tile / 2 - 16, sy + 46);
+              ctx.lineTo(sx + tile / 2 + 16, sy + 46);
+              ctx.lineTo(sx + tile / 2, sy + 22);
+              ctx.closePath(); ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+            if (h >= 0.60 && h < 0.66) {
+              ctx.globalAlpha = 0.16; ctx.fillStyle = '#05070a';
+              ctx.beginPath();
+              ctx.ellipse(sx + 40 + hash2(tx * 3, ty) * 48, sy + 46 + hash2(tx, ty * 3) * 36,
+                26, 10, 0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalAlpha = 0.10; ctx.fillStyle = '#8a6bff';
+              ctx.beginPath();
+              ctx.ellipse(sx + 34 + hash2(tx * 3, ty) * 48, sy + 42 + hash2(tx, ty * 3) * 36,
+                14, 5, 0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            }
             /* asphalt speckle, top tier / light crowd only */
             if (perf.level >= 2 && crowdBg < 36) {
               for (var spi = 0; spi < 7; spi++) {
@@ -22891,11 +23075,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       ctx.globalAlpha=1;
     }
-    /* ---- far skyline silhouettes (faint, sparse; first shed at low tier) ---- */
-    if (perf.level >= 1 && crowdBg <= 52)
-      drawBuildingLayer(camX, camY, t, themeId, th, 720, 0.88, 1.28, 0.55, true);
-    /* ---- mid buildings with their signs ---- */
-    drawBuildingLayer(camX, camY, t, themeId, th, 520, 0.82, 0.86, 0.82, true);
+    /* ---- buildings with their signs ----
+       v0.2.122 取消遠景霧化 (Black): the far skyline layer (alpha
+       .55) is gone and the building layer draws at full alpha — no
+       hazed distant scenery, one less full layer to composite. */ 
+    drawBuildingLayer(camX, camY, t, themeId, th, 520, 0.82, 0.86, 1, true);
     /* ---- 遞迴塔: giant tower silhouette over the skyline,
        eight flaring tiers + spire, slow parallax ---- */
     if (themeId === 'tower') drawRecursionTower(camX, camY, t);
@@ -22936,10 +23120,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             drawSprite(ctx, 'pole', px, py, 4, 1, 0.76, null);
             ctx.fillStyle = Math.sin(t * 3 + seed) > 0 ? '#ff4060' : '#5a1420';
             ctx.fillRect(px - 3, py - 92, 6, 6);
-          } else if (hh < 0.74) {
-            pxShadow(ctx, px, py + 2, 76);
-            drawSprite(ctx, 'scooter', px, py, 3.5, face, 0.76, null);
-          } else if (hh < 0.83) {
+          } else if (hh < 0.83) { /* v0.2.122 先取消車 (Black: 車模型太醜) */
             drawCorpPad(px, py, seed);
           }
         } else if (themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') {
@@ -22987,19 +23168,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (hh < 0.4) {
             drawSprite(ctx, 'pole', px, py, 4, 1, 0.78, null);
             poles.push(px, py - 84);
-          } else if (hh < 0.54) {
-            pxShadow(ctx, px, py + 2, 76);
-            drawSprite(ctx, 'scooter', px, py, 3.5, face, 0.78, null);
-          } else if (hh < 0.64) {
+          } else if (hh < 0.64) { /* v0.2.122 先取消車: 原機車格改販賣機 */
             pxShadow(ctx, px, py + 2, 54);
             drawSprite(ctx, 'vending', px, py, 4, 1, 0.78, null);
           } else if (hh < 0.74) {
             drawSprite(ctx, 'trash', px, py, 3.5, 1, 0.76, null);
-          } else if (hh < 0.8) {
-            pxShadow(ctx, px, py + 2, 130);
-            drawSprite(ctx, 'scooter', px - 42, py, 3.5, 1, 0.78, null);
-            drawSprite(ctx, 'scooter', px + 48, py + 14, 3.5, -1, 0.78, null);
-          } else if (hh < 0.88 && themeId === 'sanchong') {
+          } else if (hh < 0.88 && themeId === 'sanchong') { /* v0.2.122 先取消車: 原雙機車格改郵筒／藥局立牌 */
             if (bgRand(seed, 71) > 0.5) drawPostBox(px, py);
             else drawPharmacyPole(px, py);
           }
@@ -23060,6 +23234,333 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.restore();
   }
 
+  /* ---- v0.2.123 三重街區地標 (Black): 警察局／熱炒店／便利商店／
+         便當店／遊戲廳／KTV／酒店／公園／夜市／網咖／宮廟。
+         一樓門面畫在建築基座、背景層、整體壓暗，不擋角色與特效；
+         公園取代整棟建築（綠地），其餘取代該棟原本招牌。 ---- */
+  function drawPark(px, py, bw, seed, t) {
+    var w = Math.min(bw * 1.12, 280), x = px - w / 2, y = py - 64;
+    ctx.save(); ctx.globalAlpha = 0.92;
+    ctx.fillStyle = 'rgba(10,34,22,.94)';
+    ctx.beginPath(); ctx.ellipse(px, py - 8, w / 2, 62, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(57,255,106,.20)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(px, py - 8, w / 2 - 4, 58, 0, 0, Math.PI * 2); ctx.stroke();
+    /* winding path */
+    ctx.strokeStyle = 'rgba(220,230,210,.20)'; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(x + 14, py + 34);
+    ctx.quadraticCurveTo(px - 30, py - 6, px + 26, py - 34);
+    ctx.quadraticCurveTo(px + 62, py - 52, x + w - 16, py - 44); ctx.stroke();
+    /* trees */
+    var trees = [[-0.34, -38, 34], [0.02, -52, 42], [0.36, -34, 30]];
+    for (var i = 0; i < trees.length; i++) {
+      var tx = px + trees[i][0] * w, ty = py + trees[i][1], tr = trees[i][2];
+      ctx.fillStyle = '#241a12'; ctx.fillRect(tx - 4, ty, 8, 34);
+      ctx.fillStyle = 'rgba(16,58,34,.95)';
+      ctx.beginPath(); ctx.arc(tx, ty - tr * 0.55, tr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(28,92,52,.85)';
+      ctx.beginPath(); ctx.arc(tx - tr * 0.34, ty - tr * 0.82, tr * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx + tr * 0.36, ty - tr * 0.78, tr * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(120,255,170,.16)';
+      for (var d = 0; d < 5; d++)
+        ctx.fillRect(tx - tr + bgRand(seed, i * 9 + d) * tr * 2,
+          ty - tr * 1.35 + bgRand(seed, i * 7 + d + 30) * tr, 4, 4);
+    }
+    /* bench + lamp + low fence */
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(px - 62, py + 16, 52, 6); ctx.fillRect(px - 62, py + 4, 52, 5);
+    ctx.fillRect(px - 58, py + 22, 6, 12); ctx.fillRect(px - 20, py + 22, 6, 12);
+    ctx.fillStyle = '#1a2129'; ctx.fillRect(px + 66, py - 42, 5, 76);
+    ctx.fillStyle = 'rgba(255,238,194,.9)';
+    ctx.beginPath(); ctx.arc(px + 68, py - 48, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,238,194,.13)';
+    ctx.beginPath(); ctx.ellipse(px + 68, py + 34, 42, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(160,190,175,.35)';
+    for (var f = 0; f < 9; f++) ctx.fillRect(x + 12 + f * (w - 24) / 8, py + 40, 4, 14);
+    ctx.restore();
+    drawNeonSign('公園', '#39ff6a', x + 34, y + 6, seed, t, false, 0.85, 0.8);
+  }
+  function drawSanchongLandmark(kind, px, py, bw, seed, t) {
+    var fw = Math.min(bw * 0.92, 236), fh = 90, fx = px - fw / 2, fy = py - fh;
+    var i, j;
+    function R(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
+    function bulbs(y, cols, n) {
+      for (var b = 0; b < n; b++) {
+        var bx = fx + 12 + b * (fw - 24) / (n - 1);
+        var by = y + Math.sin(b / (n - 1) * Math.PI) * 9;
+        ctx.globalAlpha = (REDUCED || perf.level < 1) ? 0.65
+          : (Math.sin(t * 3 + b * 1.7 + seed) > 0 ? 0.85 : 0.4);
+        ctx.fillStyle = cols[b % cols.length];
+        ctx.beginPath(); ctx.arc(bx, by, 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 0.92;
+    }
+    function menu(x, y, w, h) {
+      R(x, y, w, h, 'rgba(12,14,16,.92)');
+      ctx.strokeStyle = 'rgba(255,220,170,.4)'; ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      for (var m = 0; m < 5; m++) {
+        R(x + 6, y + 8 + m * (h - 14) / 5, w - 22, 3, 'rgba(240,230,210,.45)');
+        R(x + w - 12, y + 8 + m * (h - 14) / 5, 7, 3, 'rgba(255,200,110,.55)');
+      }
+    }
+    ctx.save(); ctx.globalAlpha = 0.92;
+    R(fx - 4, py - 4, fw + 8, 6, 'rgba(0,0,0,.45)'); /* plinth shadow */
+    if (kind === 'police') {
+      R(fx, fy, fw, fh, 'rgba(11,26,44,.95)');
+      R(fx, fy, fw, 10, 'rgba(29,78,137,.9)');
+      R(fx + 8, fy + 16, 8, fh - 16, 'rgba(230,240,250,.20)');
+      R(fx + fw - 16, fy + 16, 8, fh - 16, 'rgba(230,240,250,.20)');
+      for (i = 0; i < 2; i++) { /* windows with blinds */
+        var wx = i ? fx + fw - 66 : fx + 26;
+        R(wx, fy + 24, 40, 42, 'rgba(127,216,255,.16)');
+        for (j = 0; j < 5; j++) R(wx + 3, fy + 29 + j * 8, 34, 3, 'rgba(220,240,255,.22)');
+      }
+      R(px - 30, fy + 22, 60, fh - 22, 'rgba(127,216,255,.20)'); /* glass doors */
+      R(px - 2, fy + 22, 4, fh - 22, 'rgba(10,16,24,.9)');
+      R(px - 40, fy + 14, 80, 8, 'rgba(20,54,96,.95)'); /* canopy */
+      var ph = REDUCED ? 0 : (Math.sin(t * 4.2 + seed) > 0 ? 1 : -1);
+      R(px - 26, fy + 8, 24, 6, ph >= 0 ? 'rgba(255,64,80,.95)' : 'rgba(90,20,32,.9)');
+      R(px + 2, fy + 8, 24, 6, ph <= 0 ? 'rgba(64,140,255,.95)' : 'rgba(18,40,90,.9)');
+      /* blue sign panel + emblem */
+      R(px - 82, fy - 50, 164, 42, 'rgba(16,62,122,.94)');
+      ctx.strokeStyle = 'rgba(190,220,255,.55)'; ctx.lineWidth = 2;
+      ctx.strokeRect(px - 82, fy - 50, 164, 42);
+      ctx.strokeStyle = 'rgba(255,214,110,.9)';
+      ctx.beginPath(); ctx.arc(px - 56, fy - 29, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,214,110,.9)';
+      ctx.beginPath(); ctx.arc(px - 56, fy - 29, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 26px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(245,250,255,.95)';
+      ctx.fillText('警察局', px + 16, fy - 20);
+      /* police parking bay in front */
+      ctx.strokeStyle = 'rgba(90,160,255,.35)'; ctx.lineWidth = 3;
+      ctx.strokeRect(px - fw * 0.34, py + 10, fw * 0.68, 26);
+      ctx.font = '700 13px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.fillStyle = 'rgba(160,205,255,.45)'; ctx.fillText('警用', px, py + 28);
+    } else if (kind === 'rechao') {
+      R(fx, fy, fw, fh, 'rgba(42,21,12,.95)');
+      R(fx + 10, fy + 18, fw - 20, fh - 18, 'rgba(255,150,70,.13)');
+      R(fx + 14, fy + 52, 86, 30, 'rgba(20,12,8,.92)'); /* counter */
+      ctx.fillStyle = '#0d0d0f'; /* wok + flame */
+      ctx.beginPath(); ctx.ellipse(fx + 44, fy + 50, 24, 8, 0, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = 'rgba(255,106,60,.85)';
+      ctx.beginPath(); ctx.moveTo(fx + 32, fy + 54); ctx.lineTo(fx + 44, fy + 38);
+      ctx.lineTo(fx + 56, fy + 54); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,214,110,.9)';
+      ctx.beginPath(); ctx.moveTo(fx + 38, fy + 54); ctx.lineTo(fx + 44, fy + 44);
+      ctx.lineTo(fx + 50, fy + 54); ctx.closePath(); ctx.fill();
+      menu(fx + fw - 62, fy + 24, 48, 54);
+      bulbs(fy + 12, ['#ffd9a0', '#ffb35c'], 11);
+      for (i = 0; i < 2; i++) { /* round tables + plastic stools */
+        var tx2 = px - 52 + i * 104;
+        ctx.fillStyle = 'rgba(226,232,228,.75)';
+        ctx.beginPath(); ctx.ellipse(tx2, py + 20, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+        R(tx2 - 3, py + 24, 6, 12, 'rgba(120,130,128,.7)');
+        R(tx2 - 40, py + 24, 13, 11, 'rgba(46,160,190,.75)');
+        R(tx2 + 28, py + 24, 13, 11, 'rgba(220,80,90,.7)');
+      }
+      ctx.restore();
+      drawNeonSign('熱炒店', '#ff6a3c', px, fy - 26, seed, t, false, 1.05, 0.88);
+      return;
+    } else if (kind === 'conv') {
+      R(fx, fy, fw, fh, 'rgba(18,44,54,.95)');
+      R(fx + 10, fy + 14, fw - 20, fh - 14, 'rgba(210,245,235,.16)');
+      for (i = 0; i < 3; i++) { /* shelves of goods */
+        var sy2 = fy + 30 + i * 19;
+        R(fx + 18, sy2 + 11, fw * 0.52, 3, 'rgba(230,245,240,.35)');
+        for (j = 0; j < 9; j++)
+          R(fx + 20 + j * fw * 0.056, sy2 + (j % 3), 8, 11 - (j % 3),
+            ['rgba(255,179,92,.55)', 'rgba(57,255,106,.45)', 'rgba(127,216,255,.5)', 'rgba(255,122,200,.45)'][j % 4]);
+      }
+      R(px + fw * 0.20, fy + 18, 52, fh - 18, 'rgba(190,240,255,.22)'); /* auto doors */
+      R(px + fw * 0.20 + 24, fy + 18, 4, fh - 18, 'rgba(10,20,26,.85)');
+      R(fx + fw - 34, fy + 34, 22, 44, 'rgba(24,110,70,.85)'); /* ATM */
+      R(fx + fw - 29, fy + 40, 12, 14, 'rgba(190,255,220,.6)');
+      /* striped sign band, no brand */
+      R(fx - 2, fy - 46, fw + 4, 40, 'rgba(232,246,240,.86)');
+      R(fx - 2, fy - 46, fw + 4, 7, 'rgba(24,160,90,.9)');
+      R(fx - 2, fy - 39, fw + 4, 5, 'rgba(255,140,40,.9)');
+      R(fx - 2, fy - 34, fw + 4, 4, 'rgba(40,110,220,.85)');
+      ctx.font = '700 25px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(8,80,64,.95)';
+      ctx.fillText('便利商店', px - 18, fy - 12);
+      ctx.font = '700 15px "DotGothic16",monospace';
+      ctx.fillStyle = 'rgba(220,70,50,.9)'; ctx.fillText('24H', px + fw * 0.36, fy - 13);
+    } else if (kind === 'bento') {
+      R(fx, fy, fw, fh, 'rgba(44,31,18,.95)');
+      R(fx + 12, fy + 16, fw - 24, 34, 'rgba(255,205,140,.13)');
+      menu(fx + 14, fy + 20, 46, 56);
+      R(fx + 72, fy + 48, fw - 140, 34, 'rgba(16,14,12,.92)'); /* display counter */
+      R(fx + 72, fy + 42, fw - 140, 8, 'rgba(210,240,255,.28)');
+      for (i = 0; i < 6; i++) /* trays of dishes */
+        R(fx + 78 + i * (fw - 152) / 6, fy + 56, (fw - 164) / 6, 16,
+          ['rgba(90,180,80,.65)', 'rgba(230,140,60,.65)', 'rgba(160,90,50,.7)',
+           'rgba(240,210,120,.6)', 'rgba(200,70,60,.6)', 'rgba(120,200,160,.55)'][i]);
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; /* steam */
+      for (i = 0; i < 3; i++) {
+        var stx = fx + 96 + i * 34;
+        ctx.beginPath(); ctx.moveTo(stx, fy + 38);
+        ctx.quadraticCurveTo(stx - 6, fy + 28, stx, fy + 18);
+        ctx.quadraticCurveTo(stx + 6, fy + 10, stx, fy + 2); ctx.stroke();
+      }
+      for (i = 0; i < 4; i++) /* stacked bento boxes */
+        R(fx + fw - 52, fy + 66 - i * 11, 38, 9, i % 2 ? 'rgba(240,238,230,.8)' : 'rgba(255,200,140,.8)');
+      ctx.restore();
+      drawNeonSign('便當店', '#ffb35c', px, fy - 26, seed, t, false, 1.05, 0.88);
+      return;
+    } else if (kind === 'arcade') {
+      R(fx, fy, fw, fh, 'rgba(22,14,40,.95)');
+      for (i = 0; i < 3; i++) { /* cabinets */
+        var cx2 = fx + 16 + i * 52;
+        R(cx2, fy + 26, 42, 58, 'rgba(14,12,26,.95)');
+        R(cx2 + 4, fy + 30, 34, 7, ['rgba(0,229,238,.7)', 'rgba(255,46,158,.7)', 'rgba(252,238,10,.65)'][i]);
+        R(cx2 + 6, fy + 41, 30, 24, ['rgba(0,229,238,.4)', 'rgba(138,92,255,.45)', 'rgba(57,255,106,.38)'][i]);
+        R(cx2 + 10, fy + 70, 6, 6, 'rgba(255,64,80,.85)');
+        R(cx2 + 24, fy + 70, 6, 6, 'rgba(252,238,10,.85)');
+      }
+      var kx = fx + fw - 62; /* claw machine */
+      R(kx, fy + 22, 48, 62, 'rgba(190,240,255,.14)');
+      ctx.strokeStyle = 'rgba(255,122,200,.55)'; ctx.lineWidth = 2;
+      ctx.strokeRect(kx, fy + 22, 48, 62);
+      for (i = 0; i < 7; i++) {
+        ctx.fillStyle = ['rgba(255,170,200,.75)', 'rgba(170,230,255,.75)', 'rgba(255,230,160,.75)'][i % 3];
+        ctx.beginPath();
+        ctx.arc(kx + 10 + (i % 4) * 10, fy + 72 - Math.floor(i / 4) * 12, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(230,240,255,.6)';
+      ctx.beginPath(); ctx.moveTo(kx + 24, fy + 24); ctx.lineTo(kx + 24, fy + 44);
+      ctx.moveTo(kx + 24, fy + 44); ctx.lineTo(kx + 16, fy + 54);
+      ctx.moveTo(kx + 24, fy + 44); ctx.lineTo(kx + 32, fy + 54); ctx.stroke();
+      bulbs(fy + 10, ['#00e5ee', '#ff2e9e'], 13);
+      ctx.restore();
+      drawNeonSign('遊戲廳', '#ff2e9e', px, fy - 26, seed, t, false, 1.05, 0.88);
+      return;
+    } else if (kind === 'ktv') {
+      R(fx, fy, fw, fh, 'rgba(24,13,36,.95)');
+      R(fx + 16, fy + 18, fw - 32, fh - 18, 'rgba(160,90,255,.14)');
+      for (i = 0; i < 14; i++) /* disco dots in the lobby */
+        R(fx + 24 + bgRand(seed, 200 + i) * (fw - 48),
+          fy + 24 + bgRand(seed, 220 + i) * 34, 4, 4,
+          ['rgba(255,122,200,.6)', 'rgba(0,229,238,.6)', 'rgba(252,238,10,.55)'][i % 3]);
+      R(px - 34, fy + 30, 68, fh - 30, 'rgba(210,190,255,.18)');
+      R(px - 2, fy + 30, 4, fh - 30, 'rgba(12,8,20,.9)');
+      bulbs(fy + 10, ['#ff7ac8', '#00e5ee'], 13);
+      ctx.restore();
+      drawNeonSign('KTV', '#ff7ac8', px - 24, fy - 28, seed, t, false, 1.35, 0.9);
+      ctx.save(); ctx.globalAlpha = 0.85;
+      ctx.font = '700 19px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(168,236,247,.9)';
+      ctx.fillText('歡唱', px + 34, fy - 20);
+      ctx.restore();
+      return;
+    } else if (kind === 'hotel') {
+      R(fx, fy, fw, fh, 'rgba(28,22,15,.95)');
+      R(fx, fy, fw, 6, 'rgba(232,200,122,.75)');
+      R(fx + 10, fy + 12, 10, fh - 12, 'rgba(240,225,195,.22)');
+      R(fx + fw - 20, fy + 12, 10, fh - 12, 'rgba(240,225,195,.22)');
+      R(fx + 34, fy + 16, fw - 68, fh - 16, 'rgba(255,195,110,.16)'); /* warm lobby */
+      for (i = 0; i < 7; i++) { /* chandelier */
+        ctx.fillStyle = 'rgba(255,230,170,.85)';
+        ctx.beginPath(); ctx.arc(px - 36 + i * 12, fy + 28 + Math.abs(i - 3) * 3, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      R(px - 30, fy + 36, 60, fh - 36, 'rgba(255,225,180,.20)');
+      R(px - 2, fy + 36, 4, fh - 36, 'rgba(20,14,8,.9)');
+      R(px - 52, fy + 24, 104, 10, 'rgba(90,24,32,.95)'); /* canopy */
+      R(px - 52, fy + 32, 104, 3, 'rgba(232,200,122,.8)');
+      ctx.fillStyle = 'rgba(150,30,44,.55)'; /* red carpet */
+      ctx.beginPath(); ctx.moveTo(px - 26, py); ctx.lineTo(px + 26, py);
+      ctx.lineTo(px + 40, py + 30); ctx.lineTo(px - 40, py + 30);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      drawNeonSign('酒店', '#e8c87a', px, fy - 26, seed, t, false, 1.1, 0.88);
+      return;
+    } else if (kind === 'nightmarket') {
+      for (i = 0; i < 3; i++) { /* stall row */
+        var sx3 = fx + 6 + i * (fw - 12) / 3, sw = (fw - 12) / 3 - 8;
+        R(sx3, fy + 34, sw, fh - 34, 'rgba(30,20,16,.94)');
+        for (j = 0; j < 5; j++) /* striped awning */
+          R(sx3 - 3 + j * (sw + 6) / 5, fy + 22, (sw + 6) / 5, 13,
+            j % 2 ? 'rgba(240,235,225,.6)' :
+              ['rgba(210,60,70,.75)', 'rgba(30,160,150,.75)', 'rgba(240,150,50,.75)'][i]);
+        R(sx3 + 6, fy + 56, sw - 12, 8, 'rgba(255,220,170,.5)');
+        for (j = 0; j < 5; j++)
+          R(sx3 + 9 + j * (sw - 20) / 5, fy + 46, 8, 9,
+            ['rgba(255,179,92,.7)', 'rgba(255,122,200,.6)', 'rgba(120,230,160,.6)'][(i + j) % 3]);
+      }
+      bulbs(fy + 12, ['#ffd9a0', '#ff8aa0'], 13);
+      for (i = 0; i < 2; i++) { /* lanterns */
+        var lx2 = i ? fx + fw - 14 : fx + 14;
+        ctx.fillStyle = 'rgba(220,50,60,.8)';
+        ctx.beginPath(); ctx.ellipse(lx2, fy - 2, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+        R(lx2 - 5, fy - 19, 10, 4, 'rgba(255,214,110,.85)');
+      }
+      ctx.restore();
+      drawNeonSign('夜市', '#ff5a7a', px, fy - 34, seed, t, false, 1.2, 0.9);
+      return;
+    } else if (kind === 'netcafe') {
+      R(fx, fy, fw, fh, 'rgba(9,17,24,.96)');
+      R(fx + 10, fy + 16, fw - 64, fh - 16, 'rgba(0,229,238,.07)');
+      for (i = 0; i < 4; i++) { /* monitor row + chair silhouettes */
+        var mx2 = fx + 20 + i * (fw - 92) / 4;
+        R(mx2, fy + 30, 30, 21, i % 2 ? 'rgba(90,160,255,.5)' : 'rgba(0,229,238,.48)');
+        for (j = 0; j < 3; j++) R(mx2 + 4, fy + 35 + j * 6, 16 - j * 3, 3, 'rgba(230,250,255,.55)');
+        R(mx2 + 12, fy + 51, 6, 7, 'rgba(20,28,36,.95)');
+        ctx.fillStyle = 'rgba(6,9,13,.95)';
+        ctx.beginPath(); ctx.ellipse(mx2 + 15, fy + 70, 13, 15, 0, Math.PI, 0); ctx.fill();
+        R(mx2 + 4, fy + 68, 22, 16, 'rgba(6,9,13,.95)');
+      }
+      R(fx + fw - 44, fy + 22, 34, fh - 22, 'rgba(160,230,255,.14)'); /* door */
+      ctx.font = '700 14px "DotGothic16",monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(168,236,247,.85)';
+      ctx.fillText('24H', fx + fw - 27, fy + 16);
+      ctx.restore();
+      drawNeonSign('網咖', '#00e5ee', px, fy - 26, seed, t, false, 1.1, 0.9);
+      return;
+    } else if (kind === 'temple') {
+      R(fx + 14, fy + 18, fw - 28, fh - 18, 'rgba(52,22,18,.95)');
+      R(fx + 30, fy + 30, fw - 60, fh - 30, 'rgba(255,170,80,.15)'); /* shrine glow */
+      for (i = 0; i < 2; i++) /* red pillars */
+        R(i ? fx + fw - 30 : fx + 18, fy + 16, 12, fh - 16, 'rgba(178,40,44,.9)');
+      /* tiled roof with upturned eaves */
+      ctx.fillStyle = 'rgba(24,34,44,.97)';
+      ctx.beginPath();
+      ctx.moveTo(fx - 8, fy + 20); ctx.quadraticCurveTo(px, fy - 16, fx + fw + 8, fy + 20);
+      ctx.lineTo(fx + fw - 6, fy + 26); ctx.quadraticCurveTo(px, fy - 4, fx + 6, fy + 26);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,179,92,.65)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(fx - 8, fy + 20);
+      ctx.quadraticCurveTo(px, fy - 16, fx + fw + 8, fy + 20); ctx.stroke();
+      R(px - 34, fy - 2, 68, 22, 'rgba(90,24,24,.95)'); /* plaque */
+      ctx.strokeStyle = 'rgba(255,214,110,.8)'; ctx.lineWidth = 2;
+      ctx.strokeRect(px - 34, fy - 2, 68, 22);
+      ctx.font = '700 17px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,224,150,.95)';
+      ctx.fillText('宮廟', px, fy + 14);
+      for (i = 0; i < 2; i++) { /* lanterns */
+        var lx3 = i ? fx + fw - 44 : fx + 44;
+        R(lx3 - 1, fy + 24, 3, 10, 'rgba(20,14,10,.9)');
+        ctx.fillStyle = 'rgba(220,50,60,.85)';
+        ctx.beginPath(); ctx.ellipse(lx3, fy + 46, 12, 15, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,214,110,.9)';
+        ctx.beginPath(); ctx.arc(lx3, fy + 46, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      /* incense burner + smoke in front */
+      ctx.fillStyle = 'rgba(70,54,36,.95)';
+      ctx.beginPath(); ctx.ellipse(px, py + 18, 30, 12, 0, 0, Math.PI * 2); ctx.fill();
+      R(px - 18, py + 24, 8, 12, 'rgba(50,38,26,.95)');
+      R(px + 10, py + 24, 8, 12, 'rgba(50,38,26,.95)');
+      for (i = 0; i < 5; i++) R(px - 14 + i * 7, py - 2, 3, 14, 'rgba(200,120,70,.8)');
+      ctx.strokeStyle = 'rgba(235,240,245,.32)'; ctx.lineWidth = 3;
+      for (i = 0; i < 3; i++) {
+        var smx = px - 12 + i * 12;
+        ctx.beginPath(); ctx.moveTo(smx, py - 6);
+        ctx.quadraticCurveTo(smx - 7, py - 20, smx, py - 32);
+        ctx.quadraticCurveTo(smx + 7, py - 42, smx, py - 52); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   /* one sparse layer of building silhouettes; mid layer carries signs */
   function drawBuildingLayer(camX, camY, t, themeId, th, cell, density, scale, alpha, signed) {
     var cx0 = Math.floor(camX / cell) - 1, cx1 = Math.floor((camX + W) / cell) + 1;
@@ -23074,20 +23575,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var py = gy * cell + 160 + bgRand(seed, 4) * (cell - 220) - camY;
         var dw = b.w * scale, dh = b.h * scale;
         if (px + dw / 2 < -40 || px - dw / 2 > W + 40 || py < -60 || py - dh > H + 40) continue;
+        /* v0.2.123 街區地標分配：每種約 5-6%，公園取代整棟建築 */
+        var lmRoll = themeId === 'sanchong' ? bgRand(seed, 41) : 1;
+        if (lmRoll >= 0.35 && lmRoll < 0.40) {
+          drawPark(px, py, b.bw * scale, seed, t);
+          continue;
+        }
         ctx.globalAlpha = alpha;
         ctx.drawImage(b.cv, Math.round(px - dw / 2), Math.round(py - dh),
           Math.round(dw), Math.round(dh));
         ctx.globalAlpha = 1;
-        if (!signed || bgRand(seed, 5) > 0.92) continue;
-        var sign = themeSign(th, seed);
         var bw = b.bw * scale, bh = b.bh * scale;
-        /* v0.2.120 三重地標：少數建築屋頂掛「天台廣場」廣告牌，
-           取代該棟原本招牌（不疊加），亮度壓低不搶戰鬥 */
-        if (themeId === 'sanchong' && bgRand(seed, 41) < 0.13) {
-          drawNeonSign('天台廣場', '#ffd60a', px, py - bh - 16 * scale,
-            seed, t, false, 1.12 * scale, 0.72);
+        if (lmRoll < 0.60) {
+          var lmKinds = ['police','rechao','conv','bento','arcade','ktv',
+            'hotel','park','nightmarket','netcafe','temple'];
+          var lmIdx = Math.min(10, Math.floor(lmRoll / 0.05));
+          if (lmRoll >= 0.55) { /* 天台廣場屋頂廣告牌，取代該棟原本招牌 */
+            drawNeonSign('天台廣場', '#ffd60a', px, py - bh - 16 * scale,
+              seed, t, false, 1.12 * scale, 0.72);
+          } else {
+            drawSanchongLandmark(lmKinds[lmIdx], px, py, bw, seed, t);
+          }
           continue;
         }
+        if (!signed || bgRand(seed, 5) > 0.92) continue;
+        var sign = themeSign(th, seed);
         /* 藥局／郵局固定直式招牌，像台灣街邊立牌 */
         if (themeId === 'sanchong' && (sign[0] === '藥局' || sign[0] === '郵局')) {
           var side2 = bgRand(seed, 7) > 0.5 ? 1 : -1;
@@ -28259,8 +28771,30 @@ Object.assign(I18N, {
   });
   Object.assign(I18N, {"熱能劍氣繞身旋轉，碰到的敵人受傷。": "Heat blades orbit you, hurting enemies they touch.", "覺醒：雙層劍氣龍捲繞身，定期三向扇形齊發。": "Awakened: a double blade tornado orbits you and periodically fires a three-way fan.", "電弧在敵人間連鎖跳躍。": "Lightning arcs chain between enemies.", "覺醒：連鎖 9 名，擊殺有機會爆炸連鎖。": "Awakened: chains to 9 enemies; kills may explode and chain further.", "雙鐮左右鉤斬前方敵人並擊退。": "Twin scythes slash enemies in front and knock them back.", "覺醒：朝敵群三連鉤斬，強力擊退並回血（暴走中回血大減）。": "Awakened: three sweeping slashes into the crowd, heavy knockback and healing (healing greatly reduced while berserk).", "定期發射自動追蹤彈，命中爆炸。": "Periodically fires homing shots that explode on hit.", "覺醒：一次齊射 7 枚導彈連環爆炸。": "Awakened: volleys 7 missiles in chain explosions.", "定期釋放環形脈衝，傷害並擊退周圍敵人。": "Periodically releases a ring pulse that damages and knocks back nearby enemies.", "覺醒：雙重脈衝強力擊退，並清除範圍內敵彈。": "Awakened: double pulse with heavy knockback that also clears enemy bullets in range.", "命中與擊殺都回血（暴走中回血大減）。": "Hits and kills restore HP (healing greatly reduced while berserk).", "滿階：吸血與擊殺回復大幅提升（暴走中回血大減）。": "Max: lifesteal and kill healing greatly increased (healing greatly reduced while berserk).", "暴擊率與暴擊傷害提升。": "Crit rate and crit damage up.", "滿階：暴擊率 +24%，暴擊倍率 +0.8。": "Max: crit rate +24%, crit multiplier +0.8.", "經驗值與拾取範圍提升。": "XP gain and pickup range up.", "滿階：經驗 +80%，拾取範圍 +45%。": "Max: XP +80%, pickup range +45%.", "移速與拾取範圍提升。": "Move speed and pickup range up.", "滿階：移速 +45%、拾取 +65%，緩時所需擊殺 -8，衝刺留傷害殘影。": "Max: move speed +45%, pickup +65%, slow-time needs 8 fewer kills, dashes leave damaging afterimages.", "獲得可再生護盾，先替你擋傷害。": "Gain a regenerating shield that absorbs damage first.", "滿階：護盾快速再生，被打爆時放反擊衝擊波。": "Max: shield regenerates fast and releases a counter shockwave when broken.", "光環反彈敵彈回最近敵人（充能有限，耗盡會漏），圈內敵人持續受傷。": "Aura reflects enemy bullets back at the nearest enemy (limited charges; leaks when empty); enemies inside take ongoing damage.", "滿階：反彈更強，圈內敵人持續受傷（對菁英/Boss 有上限）。": "Max: stronger reflects; enemies inside take ongoing damage (capped vs elites/Boss).", "生命上限提升，並立即回復。": "Max HP up and heal immediately.", "滿階：生命上限大增、每秒回復，擊殺回血機率大增（暴走中回血大減）。": "Max: much more max HP, per-second regen, and far more kill-heal drops (healing greatly reduced while berserk).", "全部技能範圍擴大。": "All skill ranges grow.", "滿階：全技能範圍 +70%（反彈光環擴大幅度減半）。": "Max: all skill ranges +70% (reflect aura grows at half rate).", "全傷害與射速提升，精神病累積更快。": "All damage and fire rate up; psychosis builds faster.", "滿階：傷害 +88%、射速 +44%、暴擊 +18%，擊殺有機會連鎖爆炸。": "Max: damage +88%, fire rate +44%, crit +18%; kills may chain-explode.", "普攻與全部技能傷害提升。": "Basic attacks and all skills deal more damage.", "滿階：全傷害 +75%，暴走也吃增幅。": "Max: all damage +75%, berserk included.", "每秒自動回復生命（暴走中回血大減）。": "Regenerate HP every second (healing greatly reduced while berserk).", "滿階：每秒回復大幅提升（暴走中回血大減）。": "Max: per-second regen greatly increased (healing greatly reduced while berserk).", "鎖定最密敵群，一刀斜斬切過。": "Locks onto the densest crowd and cuts through with one diagonal slash.", "覺醒：三道斜斬依序切過敵群。": "Awakened: three diagonal slashes cut through the crowd in sequence.", "召喚殘影在敵群中交叉斬。": "Summons afterimages that cross-slash inside the crowd.", "覺醒：5 道殘影同時環繞處刑。": "Awakened: 5 afterimages surround and execute at once.", "月牙迴刃螺旋擴散再收回，來回切割。": "Crescent blades spiral out and back, cutting both ways.", "覺醒：8 枚迴刃螺旋來回切割。": "Awakened: 8 crescent blades spiral out and back.", "感染敵人持續掉血，宿主死亡傳染周圍（對菁英/Boss 有上限）。": "Infects an enemy with ongoing damage; on death it spreads to neighbours (capped vs elites/Boss).", "覺醒：瘟疫持續掉血，宿主死亡爆炸傳染（對菁英/Boss 有上限）。": "Awakened: plague damage over time; hosts explode and spread it on death (capped vs elites/Boss).", "駭入一名敵人替你打自己人；只剩 Boss/鎮靜組時改上標記：承傷提升、短暫僵直。": "Hacks one enemy to fight its own side; if only Boss/sedative remain, marks them instead: they take more damage and briefly stagger.", "覺醒：控制最強敵人屠殺自己人；只剩 Boss/鎮靜組時改上標記。": "Awakened: puppets the strongest enemy; if only Boss/sedative remain, marks them instead.", "無人機環繞你，自動射擊最近敵人。": "Drones orbit you and auto-fire at the nearest enemy.", "覺醒：5 架無人機齊射。": "Awakened: 5 drones fire in volleys.", "在敵群撕開裂縫，吸附並持續傷害；Boss 不被吸附，但會受傷減速。": "Tears a rift in the crowd that pulls enemies in and damages them; Boss is not pulled but still takes damage and slows.", "覺醒：裂縫強力吸附並持續傷害；Boss 不被吸附，但會受傷減速。": "Awakened: stronger pull and ongoing damage; Boss is not pulled but still takes damage and slows.", "在腳下部署炮塔自動射擊。": "Deploys a turret at your feet that auto-fires.", "覺醒：同時維持 2 座炮塔。": "Awakened: keeps 2 turrets up at once.", "朝敵群震裂地面，傷害並強力擊退。": "Cracks the ground toward the crowd, damaging and heavily knocking back.", "覺醒：雙重震波裂開街道，強力擊退。": "Awakened: double shockwave splits the street with heavy knockback.", "生命越低，傷害越高。": "The lower your HP, the higher your damage.", "滿階：殘血時傷害與攻速大幅提升。": "Max: at low HP, damage and attack speed rise sharply.", "站定不動累積減傷與傷害，移動消散。": "Standing still builds damage reduction and damage; moving resets it.", "滿階：站定減傷與傷害大幅提升。": "Max: standing still grants much more reduction and damage.", "全部主動技能冷卻轉得更快。": "All active skill cooldowns tick faster.", "滿階：技能冷卻速度 +38%。": "Max: cooldown speed +38%.", "每局一次致命傷救援：站起、短暫無敵、清敵彈，醫療員掩護 10 秒。": "Once per run, a fatal hit triggers rescue: stand back up, brief invincibility, enemy bullets cleared, medics cover you for 10s.", "減傷提升，受擊反傷周圍敵人。": "Damage reduction up; taking hits reflects damage to nearby enemies.", "滿階：減傷 +12%，受擊荊棘爆射反傷。": "Max: damage reduction +12%; thorns burst back at nearby enemies when hit.", "暴擊倍率提升，對菁英/Boss/鎮靜組更痛。": "Crit multiplier up; hits elites/Boss/sedative harder.", "滿階：暴擊倍率 +1.0，對菁英/Boss/鎮靜組 +45%。": "Max: crit multiplier +1.0, +45% vs elites/Boss/sedative.", "暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。": "Berserk gets steadier: slower burn, shorter and lighter crash, a little healing back; the cost is a lower berserk damage bonus.", "滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。": "Max: steadiest berserk — slowest burn, shortest crash; the cost is the lowest berserk bonus.", "蓄勢拔刀突進斬擊：單發最痛、冷卻最長，擊殺回血。": "Charge, then dash-slash: hardest single hit, longest cooldown, kills heal.", "左右雙刀高速連斬，第四斬交叉；移速 +10%。": "Fast alternating twin blades, fourth slash crosses; move speed +10%.", "慢速大弧橫掃，範圍擊退最大；每揮疊破甲，第三揮重擊對菁英/Boss 1.8 倍。": "Slow wide sweeps, biggest range and knockback; each swing stacks armour-break, third swing hits elites/Boss for 1.8x.", "斬擊電弧連鎖附近 5 名並麻痺減速，越密集越痛。": "Slashes arc to 5 nearby enemies, paralysing and slowing; denser crowds hurt more.", "追蹤彈穿透一名敵人，再分裂兩枚碎片（各 45%）找其他目標；打菁英/Boss 減半。": "Homing shots pierce one enemy, then split into two shards (45% each) that seek others; halved vs elites/Boss.", "病毒持續掉血（每秒最大生命 0.6% 起），宿主死亡擴散鄰居（對 Boss 有上限）。": "Virus drains HP over time (from 0.6% max HP/s); hosts spread it to neighbours on death (capped vs Boss).", "燃燒彈點燃敵人持續燒血（每秒最大生命 0.5% 起）。": "Incendiary rounds ignite enemies, burning HP over time (from 0.5% max HP/s).", "特效進階：劍氣拖出風切軌跡": "FX+: blades leave wind-cut trails", "特效進階：黑紅閃電變雙股": "FX+: black-red lightning doubles", "特效進階：雙鐮爪痕弧帶粒子": "FX+: scythe claw arcs with particles", "特效進階：追蹤彈帶光軌": "FX+: homing shots leave light trails", "特效進階：移動拖出速度線": "FX+: movement leaves speed lines", "特效進階：護盾變雙層力場環": "FX+: shield becomes a double field ring", "特效進階：胸口心跳脈衝環": "FX+: heartbeat pulse ring at your chest", "特效進階：全身電藍火花": "FX+: electric-blue sparks over your body", "特效進階：脈衝變雙環，擊退更強": "FX+: pulse becomes a double ring, stronger knockback", "特效進階：命中迸出血霧": "FX+: hits burst into blood mist", "特效進階：暴擊數字更大": "FX+: bigger crit numbers", "特效進階：晶片拖出青色光軌": "FX+: chips trail cyan light", "特效進階：腳下覆蓋環擴大": "FX+: coverage ring at your feet grows", "特效進階：命中迸出增幅火花": "FX+: hits burst with amplifier sparks", "特效進階：傷口冒出奈米光點": "FX+: nano lights rise from wounds", "特效進階：光環變雙層代碼環": "FX+: aura becomes a double code ring", "特效進階：斜斬拖出雙道斬痕": "FX+: slash leaves a double cut trail", "特效進階：殘影帶故障拖尾": "FX+: afterimages leave glitch trails", "特效進階：迴刃爪痕弧軌更密": "FX+: denser claw-arc trails", "特效進階：感染者頭頂代碼菱形": "FX+: code diamond over infected heads", "特效進階：傀儡線變雙股": "FX+: puppet strings double", "特效進階：無人機拖出粒子光軌": "FX+: drones trail particles", "特效進階：裂縫黑芯擴大，紅閃電亂竄": "FX+: rift core grows, red lightning crackles", "特效進階：炮塔射程環帶瞄準線": "FX+: turret range ring gains sight lines", "特效進階：裂紋變雙層": "FX+: cracks become double-layered", "特效進階：殘血血霧加密": "FX+: denser blood mist at low HP", "特效進階：腳下六角力場亮起": "FX+: hex field lights up at your feet", "特效進階：霜氣粒子環繞": "FX+: frost particles circle you", "特效進階：醫療員火力更強": "FX+: medics bring heavier fire", "特效進階：受擊尖刺爆射": "FX+: spikes burst out when hit", "特效進階：菁英/Boss 頭頂處刑眼標記": "FX+: execution eye marks elites/Boss", "特效進階：綠色抑制環箍住紅色核心": "FX+: green inhibitor ring clamps the red core", "覺醒特效：雙層劍氣龍捲，三向齊發": "Awakened FX: double blade tornado, three-way volleys", "覺醒特效：三股黑紅閃電連鎖 9 人": "Awakened FX: triple black-red lightning chains 9", "覺醒特效：三連處刑斬，終斬雙爪交叉": "Awakened FX: triple execution slash, crossed-claw finisher", "覺醒特效：7 枚導彈螺旋齊射": "Awakened FX: 7 missiles spiral out", "滿階特效：衝刺留下傷害殘影鏈": "Max FX: dashes leave a damaging afterimage chain", "滿階特效：雙環反擊力場": "Max FX: double-ring counter field", "滿階特效：雙重心跳脈衝": "Max FX: double heartbeat pulse", "滿階特效：電弧光環纏身": "Max FX: arc halo wraps your body", "覺醒特效：雙重超新星脈衝＋清彈": "Awakened FX: double supernova pulse, clears bullets", "滿階特效：血月光環": "Max FX: blood-moon halo", "滿階特效：處刑標記，暴擊爆閃": "Max FX: execution marks, crits flash", "滿階特效：全知晶片光環": "Max FX: omniscient chip halo", "滿階特效：全域覆蓋環": "Max FX: full-coverage ring", "滿階特效：增幅光環纏身": "Max FX: amplifier halo wraps your body", "滿階特效：奈米群環繞全身": "Max FX: nano swarm circles your body", "滿階特效：黑綠紅三色代碼防壁": "Max FX: black-green-red code wall", "覺醒特效：三道無明斜斬": "Awakened FX: three void slashes", "覺醒特效：五道殘影同時處刑": "Awakened FX: five afterimages execute at once", "覺醒特效：八枚迴刃天翔陣": "Awakened FX: eight-blade sky array", "覺醒特效：記憶瘟疫爆發傳染": "Awakened FX: memory plague bursts and spreads", "覺醒特效：傀儡線纏滿全身": "Awakened FX: puppet strings wrap the whole body", "覺醒特效：五架無人機齊射": "Awakened FX: five drones volley together", "覺醒特效：黑芯漩渦吞噬敵群": "Awakened FX: black-core vortex swallows the crowd", "覺醒特效：雙炮塔交叉火網": "Awakened FX: twin turrets cross fire", "覺醒特效：雙重震波裂開街道": "Awakened FX: double shockwave splits the street", "滿階特效：殘血血霧光環全開": "Max FX: full blood-mist halo at low HP", "滿階特效：六角力場全亮": "Max FX: hex field fully lit", "滿階特效：霜環纏身": "Max FX: frost ring wraps your body", "滿階特效：飛行器探照燈全開": "Max FX: aircraft searchlights full on", "滿階特效：尖刺環繞，受擊反傷": "Max FX: spikes circle you, hits reflect", "滿階特效：處刑眼鎖定菁英": "Max FX: execution eye locks elites", "滿階特效：綠色拘束環全開": "Max FX: green restraint ring fully open", "下一級覺醒／滿階": "Awakens / maxes next level", "數值升到 Lv.5，還沒覺醒（條件看下方）。": "Stats rise to Lv.5, not yet awakened (see condition below).", "★ 覺醒條件達成 — 選它直接覺醒": "★ Awakening ready — pick it to awaken now", "覺醒：本技能 Lv.5（": "Awaken: this skill Lv.5 (", "（還缺 ": " (needs ", " 級）": " more level(s))", "（搭檔就緒）": "(partner ready)", "◆ 覺醒搭檔：": "◆ Awakening partner: ", " — 本被動 Lv.3（": " — this passive Lv.3 (", "/3）＋搭檔 Lv.5 即覺醒": "/3) + partner Lv.5 awakens", "冷卻速度": "Cooldown speed"});
   Object.assign(I18N, {"技能介紹濃縮": "Skill Descriptions Condensed", "文本改動": "Text changes", "技能卡數值格修正：神經加速器、超頻奇點滿階數值照實際顯示；氮冷協議改標「冷卻速度」。": "Skill card stat chips fixed: Neural Accelerator and Overclock Singularity max-rank values now match reality; Nitrogen Coolant now reads “Cooldown speed”."});
-  Object.assign(I18N, {"千刃輪盤": "Thousand-Blade Roulette", "萬刃龍捲": "Myriad-Blade Tornado", "處刑雙鐮刃": "Execution Twin Scythes", "處刑弧光": "Execution Arc", "智能蜂刺": "Smart Bee Sting", "蜂群導彈": "Swarm Missiles", "血月噬體": "Blood-Moon Devourer", "血月引擎": "Blood-Moon Engine", "弱點獵殺": "Weakpoint Hunt", "處刑協議": "Execution Protocol", "記憶竊取晶片": "Memory-Theft Chip", "全知晶片": "Omniscient Chip", "神經加速器": "Neural Accelerator", "疾風殘影": "Gale Afterimage", "奈米壁壘": "Nano Bulwark", "反擊力場": "Counter Field", "黑牆防壁": "Blackwall Aegis", "黑牆絕對防壁": "Blackwall Absolute Aegis", "不死心臟": "Undying Heart", "不死引擎": "Undying Engine", "領域擴張": "Domain Expansion", "全域覆蓋": "Full Coverage", "超頻奇點": "Overclock Singularity", "奇點超頻": "Singularity Overclock", "殲滅增幅": "Annihilation Amp", "殲滅協議": "Annihilation Protocol", "奈米再生群": "Nano Regen Swarm", "永生奈米群": "Eternal Nano Swarm", "斷線居合": "Offline Iaido", "斷線・無明斬": "Offline: Void Slash", "千影處刑": "Thousand-Shadow Execution", "裂空迴刃": "Sky-Split Return Blade", "迴刃・天翔": "Return Blade: Sky Soar", "病毒蔓延": "Virus Spread", "記憶瘟疫": "Memory Plague", "傀儡協議": "Puppet Protocol", "傀儡王座": "Puppet Throne", "蜂群哨戒": "Swarm Sentry", "蜂后協議": "Queen Bee Protocol", "黑牆裂縫": "Blackwall Rift", "牆外之口": "Mouth Beyond the Wall", "鎮街炮塔": "Street-Hold Turret", "鎮街堡壘": "Street-Hold Fortress", "裂街震波": "Street-Split Shockwave", "裂街斷層": "Street-Split Fault", "血怒迴路": "Bloodrage Circuit", "血怒引擎": "Bloodrage Engine", "不動如山": "Immovable Mountain", "鋼鐵壁壘": "Steel Bulwark", "氮冷協議": "Nitrogen Coolant Protocol", "絕對零度協議": "Absolute Zero Protocol", "荊棘義皮": "Thorn Dermis", "荊棘裝甲": "Thorn Armour", "處刑者鏡片": "Executioner Lens", "處刑者之眼": "Executioner Eye", "抑制裝置": "Inhibitor Device", "抑制裝置・完全拘束": "Inhibitor: Total Restraint"});
+  Object.assign(I18N, {"千刃輪盤": "Thousand-Blade Roulette", "萬刃龍捲": "Myriad-Blade Tornado", "處刑雙鐮刃": "Execution Twin Scythes", "處刑弧光": "Execution Arc", "智能蜂刺": "Smart Bee Sting", "蜂群導彈": "Swarm Missiles", "血月噬體": "Blood-Moon Devourer", "血月引擎": "Blood-Moon Engine", "弱點獵殺": "Weakpoint Hunt", "處刑協議": "Execution Protocol", "記憶竊取晶片": "Memory-Theft Chip", "全知晶片": "Omniscient Chip", "神經加速器": "Neural Accelerator", "疾風殘影": "Gale Afterimage", "奈米壁壘": "Nano Bulwark", "反擊力場": "Counter Field", "黑牆防壁": "Blackwall Aegis", "黑牆絕對防壁": "Blackwall Absolute Aegis", "不死心臟": "Undying Heart", "不死引擎": "Undying Engine", "領域擴張": "Domain Expansion", "全域覆蓋": "Full Coverage", "超頻奇點": "Overclock Singularity", "奇點超頻": "Singularity Overclock", "殲滅增幅": "Annihilation Amp", "殲滅協議": "Annihilation Protocol", "奈米再生群": "Nano Regen Swarm", "永生奈米群": "Eternal Nano Swarm", "斷線居合": "Offline Iaido", "斷線・無明斬": "Offline: Void Slash", "千影處刑": "Thousand-Shadow Execution", "裂空迴刃": "Sky-Split Return Blade", "迴刃・天翔": "Return Blade: Sky Soar", "病毒蔓延": "Virus Spread", "記憶瘟疫": "Memory Plague", "傀儡協議": "Puppet Protocol", "傀儡王座": "Puppet Throne", "蜂群哨戒": "Swarm Sentry", "蜂后協議": "Queen Bee Protocol", "黑牆裂縫": "Blackwall Rift", "牆外之口": "Mouth Beyond the Wall", "鎮街炮塔": "Street-Hold Turret", "鎮街堡壘": "Street-Hold Fortress", "裂街震波": "Street-Split Shockwave", "裂街斷層": "Street-Split Fault", "血怒迴路": "Bloodrage Circuit", "血怒引擎": "Bloodrage Engine", "不動如山": "Immovable Mountain", "鋼鐵壁壘": "Steel Bulwark", "氮冷協議": "Nitrogen Coolant Protocol", "絕對零度協議": "Absolute Zero Protocol", "荊棘義皮": "Thorn Dermis", "荊棘裝甲": "Thorn Armour", "處刑者鏡片": "Executioner Lens", "處刑者之眼": "Executioner Eye", "抑制裝置": "Inhibitor Device", "抑制裝置・完全拘束": "Inhibitor: Total Restraint", "疾射迴路": "Rapid-Fire Circuit", "疾射引擎": "Rapid-Fire Engine", "普攻攻速提升，斬擊與射擊間隔縮短。": "Basic attack speed up; slash and shot intervals shrink.", "滿階：普攻攻速 +52%，斬擊與射擊間隔大幅縮短。": "Max: basic attack speed +52%; slash and shot intervals shrink sharply.", "普攻攻速": "Basic attack speed", "特效進階：普攻拖出電子綠速度線": "FX+: basics trail electronic-green speed lines", "滿階特效：疾射引擎全開，速度線成環": "Max FX: rapid-fire engine at full, speed lines ring you"});
   Object.assign(I18N, {"技能介紹濃縮＋背景豐富化": "Skill Descriptions Condensed + Richer Backgrounds", "背景豐富化：街道地面提亮，新增斑馬線、路緣線、排水孔、人孔蓋、裂紋、導盲磚與店面光暈，霓虹倒影與建築招牌更明顯；戰鬥可讀性與效能分級不變。": "Richer backgrounds: brighter street ground with zebra crossings, edge lines, drains, manholes, cracks, tactile paving and storefront light spill; neon reflections and building signs read clearer. Combat readability and quality tiers unchanged."});
+  Object.assign(I18N, {
+    "首通星級獎勵：A／S 首通拿更多":"First-Clear Star Bonus: A/S First Clears Pay More",
+    "主線三關（三重街區、企業園區、黑牆邊界）每個難度首通時，星級開始影響獎勵：1 星（B）維持原首通獎勵；2 星（A）首通獎勵的P幣與核心碎片 +50%、街頭聲望 +15%；3 星（S）P幣與核心碎片 +100%、街頭聲望 +30%，普通難度 3 星首通結算保底裝備由改裝（藍）升為稀有（紫）。":"On the first clear of each difficulty of the three mainline stages (Sanchong District, Corporate Park, Blackwall Border), your star rating now changes the reward: 1 star (B) keeps the plain first-clear bonus; 2 stars (A) adds +50% P-Coin and core shards from that bonus and +15% street cred; 3 stars (S) adds +100% P-Coin and shards and +30% street cred, and on Normal a 3-star first clear raises the first-clear settlement gear floor from Modified (blue) to Rare (purple).","保底修復＋取消霧化與路邊車＋背景精修＋攻速被動":"Floor Fix, Haze and Scooters Removed, Background Refinement, Attack-Speed Passive","普通難度 3 星（S）首通時，結算保證裝備與首通裝備保底同為稀有（紫）起跳；選關與結算說明使用正確稀有度名稱（改裝＝藍、稀有＝紫）。只算首通，重打補星不補發，其他難度與重複通關獎勵不變。":"On a Normal 3-star (S) first clear, the guaranteed settlement gear and the first-clear gear both start at Rare (purple); stage-select and settlement text now use the correct rarity names (Modified = blue, Rare = purple). First clear only — improving stars later pays nothing extra, and other difficulties and repeat clears are unchanged.", "取消遠景霧化：移除半透明的遠層建築剪影，建築層改全不透明繪製，畫面遠處不再霧霧的，也少一層合成負擔；招牌亮度與戰鬥判讀不變。":"Distant haze removed: the translucent far building-silhouette layer is gone and buildings now draw fully opaque, so distant scenery is no longer foggy and there is one less layer to composite; sign brightness and combat readability are unchanged.", "先取消路邊車：場景不再出現機車模型，原本的位置改放販賣機、郵筒、藥局立牌等街景小物。":"Parked scooters removed for now: the scooter model no longer appears in the scenery; those spots now hold vending machines, post boxes, pharmacy signs and other street props.", "背景精修：建築加上樓層線、窗台與窗框、排水管、屋頂欄杆、騎樓陽台欄杆與牆腳雨痕，企業園區補大廳門扇、黑牆廢墟補外露鋼筋與電路節點；地面補人行道伸縮縫、水溝濕光、磨損車道箭頭與油漬，水窪補邊緣反光與雨紋，郵筒、藥局立牌、充電樁補底座與細節。像素雨夜風格不變，細節多半預渲染進建築圖，不增加戰鬥負擔。":"Background refinement: buildings gain floor lines, window sills and frames, drain pipes, roof railings, arcade balcony rails and rain streaks at the base; the Corporate Park gains lobby doors, Blackwall ruins gain exposed rebar and circuit nodes; ground gains pavement joints, gutter sheen, worn lane arrows and oil stains, puddles gain rim light and rain ripples, and post boxes, pharmacy signs and chargers gain bases and detail. The pixel rain-night style is unchanged and most detail is pre-rendered into the building art, so combat load does not grow.", "新增攻速被動「疾射迴路」（三職業都能抽）：每級普攻攻速 +8%，滿階「疾射引擎」+52%，斬擊與射擊間隔縮短；只加攻速、不加傷害，與超頻奇點、氮冷協議分工不同。":"New attack-speed passive Rapid-Fire Circuit (all classes can roll it): +8% basic attack speed per level, +52% at max as Rapid-Fire Engine, shrinking slash and shot intervals; attack speed only, no damage, distinct from Overclock Singularity and Nitrogen-Cool Protocol.",
+    "星級獎勵只算首通：之後重打補星、刷星都不再發，重複通關獎勵不變。結算畫面會列出首通星級獎勵明細；選關畫面難度下方新增星級說明——通關 1 星、通關時血量 ≥40% 再 +1 星、擊殺達標再 +1 星，並標出目前難度的擊殺門檻。":"The star bonus pays on the first clear only: replaying later to raise your stars pays nothing extra, and repeat-clear rewards are unchanged. The settlement screen itemises the first-clear star bonus; under the difficulty row on the stage-select screen, a new note explains the stars — 1 star for clearing, +1 for finishing at 40% HP or more, +1 for reaching the kill target, with the current difficulty's kill threshold shown.",
+    "首通星級獎勵":"First-Clear Star Bonus",
+    "只算首通、之後補星不補發":"first clear only; raising stars later pays nothing extra",
+    "只算首通、補星不補發":"first clear only; raising stars later pays nothing extra",
+    "通關時血量":"finish with HP",
+    "擊殺達":"reach",
+    "名再 +1 星":"kills for +1 star",
+    "再 +1 星":"for +1 star",
+    "結算保底裝備升為稀有（紫）":"settlement gear floor raised to Rare (purple)",
+    "首通結算保底裝備由改裝（藍）升稀有（紫）":"first-clear settlement gear floor rises from Modified (blue) to Rare (purple)",
+    "已含在下方聲望":"already included in the cred below",
+    "無加成":"no bonus",
+    "聲望":"cred",
+    "1 星":"1 star", "2 星":"2 stars", "3 星":"3 stars"
+  });
+  Object.assign(I18N, {
+    "街區地標：警察局、熱炒店、便利商店、便當店、遊戲廳、KTV、酒店、公園、夜市、網咖、宮廟":"District Landmarks: Police Station, Stir-Fry, Convenience Store, Bento, Arcade, KTV, Hotel, Park, Night Market, Internet Café, Temple",
+    "三重街區一樓新增十一種地標門面，沿街隨機出現：警察局（藍底白字招牌、警徽、紅藍警示燈、門前警用停車格）、熱炒店（燈串、炒鍋火光、圓桌塑膠椅）、便利商店（條紋招牌、貨架、自動門、24H）、便當店（菜盤展示櫃、蒸氣、菜單板、疊好的便當盒）、遊戲廳（機台排、夾娃娃機）、KTV（跑馬燈、歡唱招牌）、酒店（金色招牌、雨遮、紅毯）、公園（草地、步道、樹、長椅、路燈，取代整棟建築）、夜市（攤位排、條紋遮棚、燈籠燈串）、網咖（整排螢幕光、24H）、宮廟（燕尾屋簷、紅柱、燈籠、香爐煙）。天台廣場屋頂廣告牌照舊；門面都畫在背景層並壓低亮度，不擋角色、敵人與技能特效，戰鬥判讀不變。":"Sanchong District gains eleven ground-floor landmarks along the street: a police station (blue sign, emblem, red-blue light bar, police parking bay), a stir-fry shop (string lights, wok flame, round tables and plastic stools), a convenience store (striped sign band, shelves, automatic doors, 24H), a bento shop (display counter of dishes, steam, menu board, stacked bento boxes), an arcade (cabinet row and claw machine), a KTV (marquee bulbs), a hotel (gold sign, canopy, red carpet), a park (grass, path, trees, bench and lamp, replacing the whole building), a night market (stall row, striped awnings, lanterns), an internet café (a row of glowing monitors, 24H), and a temple (swallowtail roof, red pillars, lanterns, incense smoke). The rooftop Tiantai Plaza billboard remains; every facade is drawn dim on the background layer and never covers characters, enemies or skill effects."
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   function trText(s){

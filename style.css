@@ -2501,6 +2501,7 @@
   .diffNote{margin-top:9px;border:2px solid rgba(255,0,60,.55);background:rgba(24,2,8,.85);
     padding:10px 13px;font-size:12.5px;line-height:1.75;color:#ffd3dc}
   .diffNote b{color:#fff}
+  .diffNote.starNote{border-color:rgba(252,238,10,.55);background:rgba(26,22,2,.88);color:#fff3c4}
   .stDiffs{margin-top:7px;display:flex;gap:5px;flex-wrap:wrap}
   .stDiffs span{font-size:10.5px;font-weight:900;letter-spacing:.08em;padding:2px 7px;
     border:2px solid var(--dc,#888);color:var(--dc,#888)}
