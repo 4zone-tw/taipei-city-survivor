@@ -21372,7 +21372,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTE5IiwgInZlcnNpb24iOiAiMC4yLjExOSJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTIwIiwgInZlcnNpb24iOiAiMC4yLjEyMCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -22192,9 +22192,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       puddle:['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
       build:['#0d1c24','#12262f','#0a171f'],
       win:['rgba(0,229,238,.66)','rgba(57,255,106,.55)','rgba(255,233,168,.5)','rgba(255,46,158,.5)'],
-      signs:[['檳榔','#00e5ee'],['機車行','#ff7ac8'],['夜市','#ff5a7a'],['拉麵','#ff2e9e'],
+      signs:[['天台廣場','#ffd60a'],['藥局','#39ff6a'],['郵局','#2ee66b'],['檳榔','#00e5ee'],
+        ['機車行','#ff7ac8'],['夜市','#ff5a7a'],['拉麵','#ff2e9e'],['診所','#7fd8ff'],
         ['義體維修','#39c2d7'],['黑市','#ff4060'],['P幣交易所','#fcee0a'],['修車','#7fd8e8'],
-        ['茶','#8a5cff'],['旅社','#ff7ab8'],['24H','#a8ecf7'],['五金','#00e5ee']],
+        ['茶','#8a5cff'],['旅社','#ff7ab8'],['24H','#a8ecf7'],['五金','#00e5ee'],['便當','#ffb35c']],
       buildH:[240,300,210,340]
     },
     corp: {
@@ -22205,7 +22206,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       win:['rgba(0,229,238,.68)','rgba(155,234,255,.62)','rgba(57,255,106,.45)','rgba(255,122,200,.42)'],
       signs:[['義體中心','#39c2d7'],['P幣交易所','#fcee0a'],['神經連結','#7fd8ff'],
         ['企業安保','#ff5a6e'],['未來義體','#a8ecf7'],['緩時體驗','#ff7ac8'],
-        ['淨水','#8a5cff'],['24H','#ff7ac8']],
+        ['淨水','#8a5cff'],['24H','#ff7ac8'],['資料中心','#39c2d7'],
+        ['員工餐廳','#a8ecf7'],['安檢區','#ffb35c'],['停機坪','#7fd8ff']],
       buildH:[380,460,340,520]
     },
     blackwall: {
@@ -22215,7 +22217,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       build:['#1e1219','#281722','#180e15'],
       win:['rgba(255,46,158,.58)','rgba(255,23,68,.55)','rgba(0,229,238,.45)'],
       signs:[['黑牆','#ff1744'],['訊號遺失','#ff5a7a'],['禁止穿越','#ff4060'],
-        ['數據回收','#b88aff'],['404','#ff8aa0'],['防火牆','#ff6a3c'],['深網','#8a6bff']],
+        ['數據回收','#b88aff'],['404','#ff8aa0'],['防火牆','#ff6a3c'],['深網','#8a6bff'],
+        ['邊界檢查站','#ff8aa0'],['訊號塔','#b88aff'],['回收區','#ff6a3c']],
       buildH:[300,380,260,430]
     },
     tower: { /* 遞迴塔: consciousness uploaded, floor by floor */
@@ -22225,7 +22228,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       build:['#2a121c','#361826','#22101a'],
       win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
       signs:[['遞迴','#ff1744'],['已同步','#ff4060'],['黑牆','#ff003c'],
-        ['往上','#ff5a3c'],['禁止回頭','#ff003c'],['404','#ff8aa0'],['第1樓','#ffb3c2']],
+        ['往上','#ff5a3c'],['禁止回頭','#ff003c'],['404','#ff8aa0'],['第1樓','#ffb3c2'],
+        ['意識上傳','#ff8aa0'],['同步中','#ff4060'],['守門人','#ffb3c2']],
       buildH:[380,470,320,540]
     },
     endless: { /* 黑牆之外: pure black-red data wasteland */
@@ -22235,7 +22239,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       build:['#2a121c','#361826','#22101a'],
       win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
       signs:[['黑牆之外','#ff1744'],['訊號遺失','#ff4060'],['禁止回頭','#ff003c'],
-        ['404','#ff8aa0'],['深網','#c2183a'],['無訊號','#ff5a7a'],['警告','#ff2e4d']],
+        ['404','#ff8aa0'],['深網','#c2183a'],['無訊號','#ff5a7a'],['警告','#ff2e4d'],
+        ['無人區','#ff5a7a'],['廢棄中繼站','#ff8aa0'],['訊號墳場','#c2183a']],
       buildH:[340,430,290,480]
     }
   };
@@ -22296,14 +22301,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     neonSignCache[key] = out;
     return out;
   }
-  function drawNeonSign(text, color, x, y, seed, t, vertical, scale) {
+  function drawNeonSign(text, color, x, y, seed, t, vertical, scale, dim) {
     var s = neonSignCanvas(text, color, vertical);
-    var alpha = 0.96;
+    var alpha = 0.96 * (dim || 1);
     /* a minority of signs sputter occasionally — deterministic per sign,
        off at smooth quality and for reduced motion */
     if (!REDUCED && perf.level >= 1 && bgRand(seed, 77) > 0.68) {
       var cyc = (t * 0.11 + bgRand(seed, 99)) % 1;
-      if (cyc > 0.962) alpha = Math.sin(t * 64 + seed * 7) > 0 ? 0.32 : 0.85;
+      if (cyc > 0.962) alpha = (Math.sin(t * 64 + seed * 7) > 0 ? 0.32 : 0.85) * (dim || 1);
     }
     var k = scale || 1;
     ctx.save();
@@ -22642,6 +22647,76 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   var REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       REFL_PAL_NEON = ['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
       bgPoles = []; /* flat [x,y,x,y...], reused every frame */
+
+  /* ---- v0.2.120 地圖特色小物：全部低對比、無脈動光暈，
+         只填原本空白的道具格，稀疏出現，背景層繪製不擋角色 ---- */
+  function drawPostBox(x, y) { /* 三重：綠色郵筒 */
+    ctx.save(); ctx.globalAlpha = 0.82;
+    pxShadow(ctx, x, y + 2, 34);
+    ctx.fillStyle = '#14532d'; ctx.fillRect(x - 13, y - 40, 26, 40);
+    ctx.fillStyle = '#1d7a44'; ctx.fillRect(x - 13, y - 40, 26, 7);
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 8, y - 30, 16, 3);
+    ctx.fillStyle = 'rgba(240,255,244,.78)';
+    ctx.font = '700 13px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('郵', x, y - 8);
+    ctx.restore();
+  }
+  function drawPharmacyPole(x, y) { /* 三重：藥局十字立牌 */
+    ctx.save(); ctx.globalAlpha = 0.82;
+    pxShadow(ctx, x, y + 2, 30);
+    ctx.fillStyle = '#232a30'; ctx.fillRect(x - 2, y - 58, 4, 58);
+    ctx.fillStyle = 'rgba(8,18,12,.92)'; ctx.fillRect(x - 15, y - 88, 30, 30);
+    ctx.strokeStyle = 'rgba(57,255,106,.55)'; ctx.lineWidth = 2;
+    ctx.strokeRect(x - 15, y - 88, 30, 30);
+    ctx.fillStyle = 'rgba(57,255,106,.8)';
+    ctx.fillRect(x - 3, y - 82, 6, 18); ctx.fillRect(x - 9, y - 76, 18, 6);
+    ctx.restore();
+  }
+  function drawCorpPad(x, y, seed) { /* 企業：地面停機坪標記／充電樁 */
+    ctx.save();
+    if (bgRand(seed, 51) > 0.5) {
+      ctx.globalAlpha = 0.16; ctx.strokeStyle = '#7fd8ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, y - 6, 58, 20, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.2; ctx.fillStyle = '#7fd8ff';
+      ctx.font = '700 20px "DotGothic16",monospace'; ctx.textAlign = 'center';
+      ctx.fillText('H', x, y);
+    } else {
+      ctx.globalAlpha = 0.82;
+      pxShadow(ctx, x, y + 2, 30);
+      ctx.fillStyle = '#16232e'; ctx.fillRect(x - 9, y - 46, 18, 46);
+      ctx.fillStyle = 'rgba(57,194,215,.65)'; ctx.fillRect(x - 9, y - 46, 18, 4);
+      ctx.fillStyle = 'rgba(168,236,247,.8)'; ctx.fillRect(x - 4, y - 36, 8, 10);
+      ctx.strokeStyle = 'rgba(10,14,18,.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + 9, y - 28);
+      ctx.quadraticCurveTo(x + 30, y - 12, x + 24, y - 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawGroundRing(x, y, color) { /* 黑牆／遞迴塔／黑牆之外：地面同步圈 */
+    ctx.save(); ctx.globalAlpha = 0.15; ctx.strokeStyle = color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(x, y - 4, 62, 21, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.1;
+    ctx.beginPath(); ctx.ellipse(x, y - 4, 40, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.18; ctx.fillStyle = color;
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      ctx.fillRect(x + Math.cos(a) * 62 - 2, y - 4 + Math.sin(a) * 21 - 2, 4, 4);
+    }
+    ctx.restore();
+  }
+  function drawBrokenSignpost(x, y, face) { /* 黑牆之外：傾斜的廢棄路標 */
+    ctx.save(); ctx.globalAlpha = 0.8;
+    ctx.translate(x, y); ctx.rotate(0.14 * face);
+    pxShadow(ctx, 0, 2, 30);
+    ctx.fillStyle = '#241016'; ctx.fillRect(-2, -64, 4, 64);
+    ctx.fillStyle = 'rgba(20,6,12,.92)'; ctx.fillRect(-26, -88, 52, 24);
+    ctx.strokeStyle = 'rgba(255,90,120,.4)'; ctx.lineWidth = 2;
+    ctx.strokeRect(-26, -88, 52, 24);
+    ctx.fillStyle = 'rgba(255,138,160,.75)';
+    ctx.font = '700 13px "DotGothic16",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('404', 0, -71);
+    ctx.restore();
+  }
   function drawBackground(camX, camY, t) {
     var themeId = bgThemeId(), th = BG_THEMES[themeId];
     var crowdBg = G ? G.enemies.length : 0;
@@ -22864,6 +22939,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (hh < 0.74) {
             pxShadow(ctx, px, py + 2, 76);
             drawSprite(ctx, 'scooter', px, py, 3.5, face, 0.76, null);
+          } else if (hh < 0.83) {
+            drawCorpPad(px, py, seed);
           }
         } else if (themeId === 'blackwall' || themeId === 'endless' || themeId === 'tower') {
           if (hh < (themeId === 'blackwall' ? 0.18 : 0.24)) {
@@ -22889,6 +22966,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             pxShadow(ctx, px, py + 2, 54);
             drawSprite(ctx, 'vending', px, py, 4, 1, 0.72, null);
           } else if (hh < 0.8) drawSprite(ctx, 'trash', px, py, 3.5, 1, 0.85, null);
+          else if (hh < 0.88) {
+            if (themeId === 'endless' && bgRand(seed, 61) > 0.5)
+              drawBrokenSignpost(px, py, face);
+            else drawGroundRing(px, py, themeId === 'blackwall' ? '#ff5a7a' : '#ff1744');
+          }
         } else {
           /* sanchong / endless street furniture */
           if (hh < 0.12 && themeId === 'sanchong') {
@@ -22917,6 +22999,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             pxShadow(ctx, px, py + 2, 130);
             drawSprite(ctx, 'scooter', px - 42, py, 3.5, 1, 0.78, null);
             drawSprite(ctx, 'scooter', px + 48, py + 14, 3.5, -1, 0.78, null);
+          } else if (hh < 0.88 && themeId === 'sanchong') {
+            if (bgRand(seed, 71) > 0.5) drawPostBox(px, py);
+            else drawPharmacyPole(px, py);
           }
         }
       }
@@ -22996,6 +23081,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (!signed || bgRand(seed, 5) > 0.92) continue;
         var sign = themeSign(th, seed);
         var bw = b.bw * scale, bh = b.bh * scale;
+        /* v0.2.120 三重地標：少數建築屋頂掛「天台廣場」廣告牌，
+           取代該棟原本招牌（不疊加），亮度壓低不搶戰鬥 */
+        if (themeId === 'sanchong' && bgRand(seed, 41) < 0.13) {
+          drawNeonSign('天台廣場', '#ffd60a', px, py - bh - 16 * scale,
+            seed, t, false, 1.12 * scale, 0.72);
+          continue;
+        }
+        /* 藥局／郵局固定直式招牌，像台灣街邊立牌 */
+        if (themeId === 'sanchong' && (sign[0] === '藥局' || sign[0] === '郵局')) {
+          var side2 = bgRand(seed, 7) > 0.5 ? 1 : -1;
+          drawNeonSign(sign[0], sign[1], px + side2 * (bw / 2 - 6),
+            py - bh * 0.52, seed, t, true, 0.92, 0.8);
+          continue;
+        }
         if (themeId === 'corp' && bgRand(seed, 6) > 0.42) {
           drawHoloAd(px, py - bh * 0.58, sign, seed, t);
         } else if ((themeId === 'sanchong' || themeId === 'endless') && bgRand(seed, 6) > 0.48) {
