@@ -5654,7 +5654,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:40, armor:0.15, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:34, armor:0.12, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -5903,7 +5903,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'puppet', kind:'active', pair:'overclock', name:'傀儡協議', evoName:'傀儡王座', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：控制最強敵人屠殺自己人；只剩 Boss/鎮靜組時改上標記。' : '駭入一名敵人替你打自己人；只剩 Boss/鎮靜組時改上標記：承傷提升、短暫僵直。'; } },
     { id:'swarm', kind:'active', pair:'range', name:'蜂群哨戒', evoName:'蜂后協議', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 架無人機齊射。' : '無人機環繞你，自動射擊最近敵人。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：5 架無人機每 0.9 秒齊射一輪。' : '無人機環繞你，每 0.9 秒全機齊射最近敵人；升級增加架數與每發傷害。'; } },
     { id:'rift', kind:'active', pair:'firewall', name:'黑牆裂縫', evoName:'牆外之口', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：裂縫強力吸附並持續傷害；Boss 不被吸附，但會受傷減速。' : '在敵群撕開裂縫，吸附並持續傷害；Boss 不被吸附，但會受傷減速。'; } },
     { id:'turret', kind:'active', pair:'shield', name:'鎮街炮塔', evoName:'鎮街堡壘', magenta:false, max:5, weapon:true,
@@ -5911,13 +5911,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'quake', kind:'active', pair:'heart', name:'裂街震波', evoName:'裂街斷層', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：雙重震波裂開街道，強力擊退。' : '朝敵群震裂地面，傷害並強力擊退。'; } },
     { id:'bloodrage', kind:'passive', name:'血怒迴路', evoName:'血怒引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：殘血時傷害與攻速大幅提升。' : '生命越低，傷害越高。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：殘血時傷害最高 +75%、攻速最高 +15%。' : '生命越低，傷害越高（殘血最高 +' + (lv * 9) + '%）。'; } },
     { id:'fortress', kind:'passive', name:'不動如山', evoName:'鋼鐵壁壘', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動消散。'; } },
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
-      desc:function(lv){ return '每局一次致命傷救援：站起、短暫無敵、清敵彈，醫療員掩護 10 秒。'; } },
+      desc:function(lv){ return '每局一次致命傷救援：以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命站起、短暫無敵、清敵彈，醫療員掩護 10 秒（升級回更多、火力更強）。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊荊棘爆射反傷。' : '減傷提升，受擊反傷周圍敵人。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
@@ -5934,8 +5934,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } },
     /* v0.2.122 攻速被動 (Black: 加攻速被動): pure basic-attack speed,
        all classes — distinct from 超頻奇點 (hacker dmg+射速) and
-       氮冷協議 (active-skill cooldowns). +8%/lv, Lv.5 +12 more = +52%,
-       folded into fireRateMult so slash/shot intervals all shrink. */
+       氮冷協議 (active-skill cooldowns). +8%/lv, Lv.5 +12 more = +52%.
+       v0.2.141: it used to ride fireRateMult, which also shrank every
+       active-skill cooldown and the cyberarm — the card said 普攻 only,
+       so it now lives in basicFireRateMult() and touches basics alone. */
     { id:'rapidfire', kind:'passive', name:'疾射迴路', evoName:'疾射引擎', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：普攻攻速 +52%，斬擊與射擊間隔大幅縮短。' : '普攻攻速提升，斬擊與射擊間隔縮短。'; } }
   ];
@@ -5978,6 +5980,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function virusPct(lv){ return 0.8 + (lv-1)*0.35; }
   function puppetTime(lv){ return 3 + lv * 0.8; }
   function swarmDmg(lv){ return Math.round(13 * Math.pow(1.42, lv-1)); }
+  /* v0.2.141 蜂群哨戒假升級修復: drone count used to be cosmetic —
+     one bullet every 0.55s no matter how many drones orbited, and
+     the Lv.5 '5架齊射' never volleyed. Now every drone fires once
+     per 0.9s volley, so count x damage is the real DPS curve
+     (Lv1 2x13, Lv2 3x18, Lv3 3x26, Lv4 4x37, Lv5 5x53 per volley). */
+  function swarmCount(lv){ return lv>=5 ? 5 : 2 + Math.floor(lv/2); }
+  var SWARM_VOLLEY = 0.9;
   function riftDmg(lv){ return Math.round(17 * Math.pow(1.45, lv-1)); }
   function turretDmg(lv){ return Math.round(16 * Math.pow(1.42, lv-1)); }
   function quakeDmg(lv){ return Math.round(42 * Math.pow(1.45, lv-1)); }
@@ -6140,7 +6149,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       regen:'滿階特效：奈米群環繞全身', firewall:'滿階特效：黑綠紅三色代碼防壁',
       iaido:'覺醒特效：三道無明斜斬', shadow:'覺醒特效：五道殘影同時處刑',
       cyclone:'覺醒特效：八枚迴刃天翔陣', virus:'覺醒特效：記憶瘟疫爆發傳染',
-      puppet:'覺醒特效：傀儡線纏滿全身', swarm:'覺醒特效：五架無人機齊射',
+      puppet:'覺醒特效：傀儡線纏滿全身', swarm:'覺醒特效：五架無人機齊射一輪',
       rift:'覺醒特效：黑芯漩渦吞噬敵群', turret:'覺醒特效：雙炮塔交叉火網',
       quake:'覺醒特效：雙重震波裂開街道', bloodrage:'滿階特效：殘血血霧光環全開',
       fortress:'滿階特效：六角力場全亮', coolant:'滿階特效：霜環纏身',
@@ -6303,7 +6312,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','eliteDmg','critDmg','hp'] },
       arms:{ name:'不退的牆・重拳義臂', fx:'wallArm', fxText:'義體技能傷害 +30%',
         affixes:['atk','hp','armor','crit'] },
-      nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +40%，護盾再生不被打斷',
+      nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +25%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
       armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走中幾乎無法回血）',
         affixes:['hp','armor','shield','killHeal'] },
@@ -7392,14 +7401,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         if (!victim || baseGearScore(x) < baseGearScore(victim)) victim = x;
       });
       if (victim){
-        var freedParts = dismantleValue(victim);
+        var freedPay = autoDismantlePay(victim);
         meta.inventory = meta.inventory.filter(function(x){ return x.id !== victim.id; });
-        meta.parts += freedParts;
         meta.inventory.push(g); saveMetaSoon();
-        return { gear:g, autoParts:0, freed:victim.name, freedParts:freedParts };
+        return { gear:g, autoParts:0, freed:victim.name, freedParts:freedPay.parts,
+          freedShards:freedPay.shards };
       }
-      meta.parts += dismantleValue(g); saveMetaSoon();
-      return { gear:g, autoParts:dismantleValue(g) };
+      var autoPay = autoDismantlePay(g); saveMetaSoon();
+      return { gear:g, autoParts:autoPay.parts, autoShards:autoPay.shards };
     }
     meta.inventory.push(g); saveMetaSoon();
     return { gear:g, autoParts:0 };
@@ -7472,7 +7481,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:window.__A[18],
       motto:'先站得住，才有資格談夢想。',
       creed:'健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。',
-      bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (25 + (lv-1)*10) + '</b> · 護盾 <b>+' + (15 + (lv-1)*5) + '</b> · 減傷 <b>+' + (3 + (lv-1)) + '%</b>（幫派 Lv.' + lv + '）'; },
+      bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (25 + (lv-1)*10) + '</b> · 護盾 <b>+' + (15 + (lv-1)*5) + '</b> · 減傷 <b>+' + (3 + (lv-1)*0.7).toFixed(1) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
         { id:'beast_boss', name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
           bio:'兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外。',
@@ -7564,7 +7573,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var lv = guildProg(g.id).level;
     if (g.id === 'sakura'){ b.atk = 6 + (lv-1)*2; b.crit = 3 + (lv-1); b.speed = 3 + (lv-1); }
     else if (g.id === 'deepnet'){ b.xp = 15 + (lv-1)*3; b.atk = 3 + (lv-1); b.psychRes = 8 + (lv-1)*2; }
-    else if (g.id === 'steelbeast'){ b.hp = 25 + (lv-1)*10; b.shield = 15 + (lv-1)*5; b.armor = 3 + (lv-1); }
+    else if (g.id === 'steelbeast'){ b.hp = 25 + (lv-1)*10; b.shield = 15 + (lv-1)*5; b.armor = 3 + (lv-1)*0.7; }
     return b;
   }
 
@@ -7711,24 +7720,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       /* per-floor wall: enemy HP x1.35/floor, damage x1.12/floor
          (damage soft-capped so deep floors stay a DPS wall, not a
          one-shot), loot / shards / immortal odds climb with depth */
-      var f = towerState().floor, hpM = Math.pow(1.35, f - 1);
+      var f = towerState().floor;
+      /* v0.2.142 tower wall fix: x1.35/floor forever meant floor 17
+         needed ~122x floor-1 HP — a 2473-score build and a 3436-score
+         god build hit the SAME wall, farming better gear bought zero
+         floors. Growth stays x1.35 to floor 10 (the skin gate), then
+         eases to x1.22/floor: floor 17 is ~half the old HP, gear
+         score converts into floors again, and the wall still arrives
+         a few floors later instead of never moving. */
+      var hpM = Math.pow(1.35, Math.min(f - 1, 9)) *
+        Math.pow(1.22, Math.max(0, f - 10));
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
       out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
       out.bossMult = 1.4 * hpM; /* mirror HP unchanged: 12250 x 1.4 = 17,150 f1 (v0.2.78 value), x1.35/floor */
-      out.loot = Math.min(6, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100);
+      out.loot = Math.min(7.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.2.142: cap raised so deep floors still pay */
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
       out.shards = Math.round(12 * Math.pow(1.14, f - 1));
       out.clearRarity = 'epic';
-      out.legChance = Math.min(0.18, 0.03 + 0.01 * (f - 1)); /* v0.2.5: was 20%+4%/floor (cap 60%) */
+      out.legChance = Math.min(0.22, 0.03 + 0.01 * (f - 1)); /* v0.2.142: 0.18 -> 0.22 deep-floor pay */
       out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (f - 1));
       out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
       out.starKills = Math.round(500 * out.spawnMult);
       out.bossName = '你的負片分身';
       out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份 · 技能與你相同';
-      out.immortalChance = Math.min(0.10, 0.02 + 0.004 * (f - 1));
+      out.immortalChance = Math.min(0.12, 0.02 + 0.004 * (f - 1)); /* v0.2.142 */
       return out;
     }
     if (!base.time){ out.diffId = null; out.diffName = ''; out.spawnMult = 1;
@@ -7808,11 +7826,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return lv > 0 ? '普攻貫穿 +1 · 貫穿命中保留 ' + Math.round((0.25+e*0.1)*100) + '% 傷害'
           : '普攻貫穿 +1（點了才生效）'; } },
     { id:'mercCore', group:'職業核心', kind:'重裝傭兵核心', name:'堡壘核心', icon:'shield', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +18、減傷 +1.2%、回盾延遲 -0.08 秒、回盾 +3/秒（深層減半；只對重裝傭兵）',
+      max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +18、減傷 +1.2%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
       note:'不綁流派：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '護盾 +' + (e*18) + ' · 減傷 +' + (e*1.2).toFixed(1) +
-          '% · 回盾延遲 -' + (e*0.08).toFixed(2) + ' 秒 · 回盾 +' + (e*3) + '/秒'; } },
+          '% · 回盾延遲 -' + (e*0.08).toFixed(2) + ' 秒 · 回盾 +' + (e*2) + '/秒'; } },
     { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
       max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
       note:'小招靠擊殺充能：核心讓它更常可用、停得更久。',
@@ -7820,7 +7838,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return '所需擊殺 ' + ((CLASSES[selectedClass].neuralSlowNeed||60)-e*4) + ' 名 · 緩時 ' +
           (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.15+e*0.15).toFixed(2) + ' 秒（依職業）'; } },
     { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）',
+      max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約九成生命',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
     { id:'xpCore', group:'養成核心', kind:'經驗核心', name:'拾光核心', icon:'xplearn', color:'#00ff41',
       max:10, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（深層 Lv.6–10 每級 +1.5%）',
@@ -8135,7 +8153,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!st.time){
       row.innerHTML = '<div class="diffNote"><b>黑牆之外</b>沒有難度分級 — ' +
         '5:00 艾登・史密斯登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
-        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×6.5——長局刷錢最快；10:00 後每分鐘再 +9 核心碎片、每 3 分鐘血紅不朽判定 4%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
+        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×6.5——長局刷錢最快；10:00 後每分鐘再 +5 核心碎片、每 3 分鐘血紅不朽判定 4%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
       return;
     }
     var sel = stageDiffSel(st.id);
@@ -10106,7 +10124,16 @@ return ok;
     var armorOver = Math.max(0, armorRaw - 60);
     var critEntry = 8 + (b.crit || 0) + (gb.crit || 0) + (cb.crit || 0) +
       (tb.crit || 0);
+    var psychRaw = (b.psychRes || 0) + (gb.psychRes || 0) +
+      (cb.psychRes || 0) + (tb.psychRes || 0);
+    var dropRaw = (b.dropRate || 0) + cb.luck * 0.4;
     return {
+      psychRaw: psychRaw, psychOver: Math.max(0, psychRaw - 90),
+      /* v0.2.142: berserk-charge past the +90 cap converts to berserk
+         damage; drop-rate past the elite-drop cap converts to P幣 */
+      psychDmg: Math.min(10, Math.max(0, psychRaw - 90) / 8),
+      dropRaw: dropRaw, dropOver: Math.max(0, dropRaw - 17),
+      dropParts: Math.min(12, Math.max(0, dropRaw - 17) * 0.8),
       slowRaw: slowRaw, slowOver: slowOver,
       slowDmg: Math.min(12, slowOver / 10),
       armorRaw: armorRaw, armorOver: armorOver,
@@ -10149,7 +10176,8 @@ return ok;
   }
   function gearScore(g){
     if (!g) return 0;
-    var memoKey = g.id + '|' + slotEnhLevel(g.slot) + '|' + selectedClass;
+    var memoKey = g.id + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
+      '|' + (g.rerolls || 0); /* v0.2.142: reroll changes stats under the same id */
     if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
     return scoreMemo[memoKey] = gearScoreOf(g, effectiveStats(g));
   }
@@ -10906,7 +10934,12 @@ return ok;
     var def = skinDef(id);
     if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
       return;
-    ensureSkins()[clsId] = id;
+    var skw = ensureSkins();
+    skw[clsId] = id;
+    /* v0.2.141: wearing a skin IS the acknowledgement — equipping
+       from the wardrobe used to leave the celebration unseen, so
+       the next settlement popped '要不要換上' for a skin already on */
+    if (def) skw.seen['skin:' + def.id] = true;
     saveMeta(); ensureAudio(); sfx('gem');
     portraitKey = '';
     if (typeof drawPortraits === 'function') drawPortraits();
@@ -10929,15 +10962,22 @@ return ok;
     }
     var sk = ensureSkins(), got = [];
     if (towerBestFloor() >= 5 && !sk.seen.frame5){
-      sk.seen.frame5 = true; got.push({ frame5:true });
+      sk.seen.frame5 = true;
+      if (!(meta.profile && meta.profile.frame === 'recursion'))
+        got.push({ frame5:true });
     }
     SKINS.forEach(function(def){
       var key = 'skin:' + def.id;
-      if (skinUnlocked(def) && !sk.seen[key] && !sk.seen[def.id + '10']){
+      if (!skinUnlocked(def)) return;
+      /* already wearing it (equipped from the wardrobe, or a save
+         from before the seen flag was written on equip): mark seen
+         silently, never ask '要不要換上' about a skin already on */
+      if (sk[def.cls] === def.id){ sk.seen[key] = true; return; }
+      if (!sk.seen[key] && !sk.seen[def.id + '10']){
         sk.seen[key] = true; got.push({ def:def });
       }
     });
-    if (!got.length) return;
+    if (!got.length){ saveMeta(); return; }
     skinCelebrationBusy = true;
     saveMeta();
     var firstSkin = null;
@@ -10963,20 +11003,21 @@ return ok;
           '" width="224" height="224" aria-hidden="true"></canvas>'
         : '',
       function(){
-        skinCelebrationBusy = false;
         if (firstSkin) setSkin(firstSkin.cls, firstSkin.id);
+      },
+      /* any close path (先不換 / backdrop / Esc) releases the busy
+         flag and restores button labels — the old once-listeners
+         leaked both when dismissed by backdrop or Esc */
+      function(){
+        var nb = $('pickConfirmNo'), yb = $('pickConfirmYes');
+        if (nb) nb.textContent = '取消';
+        if (yb) yb.textContent = '確認';
+        skinCelebrationBusy = false;
       });
     /* 取消 = 先不換，造型留在「造型」頁隨時可穿 */
     var noBtn = $('pickConfirmNo'), yesBtn = $('pickConfirmYes');
     if (noBtn) noBtn.textContent = firstSkin ? '先不換' : '知道了';
     if (yesBtn) yesBtn.textContent = firstSkin ? '立刻換上' : '好';
-    var resetLabels = function(){
-      if (noBtn) noBtn.textContent = '取消';
-      if (yesBtn) yesBtn.textContent = '確認';
-      skinCelebrationBusy = false;
-    };
-    if (noBtn) noBtn.addEventListener('click', resetLabels, { once:true });
-    if (yesBtn) yesBtn.addEventListener('click', resetLabels, { once:true });
   }
   /* ===== red-dot system (v0.2.93) =====
      One quiet dot per entrance with something waiting; done or seen
@@ -12837,7 +12878,13 @@ return ok;
       '進場暴擊率 ' + fmtNum(ov.critEntry) + '%（上限 85%），溢出 +' +
         fmtNum(ov.critOverEntry) + '% → 暴擊傷害 +' + fmtNum(ov.critDmgEntry) +
         '%（每 1% 溢出 +1%，上限 +20%）' + capTag(ov.critDmgEntry >= 20) +
-        '；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。</div>';
+        '；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。<br>' +
+      '暴走充能總量 +' + fmtNum(ov.psychRaw) + '%（上限 +90%），溢出 +' +
+        fmtNum(ov.psychOver) + '% → 暴走期間傷害 +' + fmtNum(ov.psychDmg) +
+        '%（每 8% 溢出 +1%，上限 +10%）' + capTag(ov.psychDmg >= 10) + '<br>' +
+      '掉裝率總量 +' + fmtNum(ov.dropRaw) + '%（菁英掉裝上限約 +17%），溢出 +' +
+        fmtNum(ov.dropOver) + '% → P幣掉落 +' + fmtNum(ov.dropParts) +
+        '%（每 1% 溢出 +0.8%，上限 +12%）' + capTag(ov.dropParts >= 12) + '</div>';
   }
   function bonusDiff(before, after){
     var d = {};
@@ -13100,20 +13147,26 @@ return ok;
       return contrib[k] ? '裝備：' + contrib[k].join(' · ') : '裝備：—';
     }
     var armorPct = Math.round(clamp(cls.armor + (b.armor + gb.armor + cb.armor) / 100, 0, 0.6) * 100);
+    /* v0.2.142: panel mirrors newGame exactly — gear/set shield and
+       title bonuses were missing, so the big number lied low */
+    var fxT = wornFx();
+    var shieldTotal = cls.shield + gb.shield + cb.shield + (b.shield || 0) +
+      (fxT.wallOs ? 30 : 0);
+    if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.25);
     return '<h4>總能力 · ' + cls.name + ' · 裝備總評分 ' + totalScoreSplitHTML() +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
       '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
-      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk) + '% <small>倍率 ×' + (1 + (b.atk+gb.atk+cb.atk) / 100).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) +
-      row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (gb.hp ? ' + 幫派 ' + gb.hp : '') + '</small>', b.hp+gb.hp, fromGear('hp')) +
+      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk) + '% <small>倍率 ×' + (1 + (b.atk+gb.atk+cb.atk+tb.atk) / 100).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) +
+      row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
-        '<span class="srVal">' + (cls.shield + gb.shield + cb.shield) + ' <small>職業 ' + cls.shield + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + '</small></span></div>' +
-        '<div class="srContrib">來源：職業被動 · 幫派 · 堡壘核心（重裝）· 局內「奈米壁壘」</div></div>' +
+        '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (fxT.wallOs ? ' + 套裝 30' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.25' : '') + '</small></span></div>' +
+        '<div class="srContrib">' + fromGear('shield') + ' · 局內「奈米壁壘」另加</div></div>' +
       row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit, fromGear('crit')) +
-      row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed) / 100))) +
-        ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
-      row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp) + '% <small>職業倍率 ×' + cls.xpMult.toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
-      row('psychRes', '暴走充能', '+' + (b.psychRes+gb.psychRes+cb.psychRes) + '% <small>精神病值累積加快' + (gb.psychRes ? ' · 幫派 +' + gb.psychRes + '%' : '') + '</small>', b.psychRes+gb.psychRes+cb.psychRes, fromGear('psychRes')) +
+      row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed+tb.speed) / 100))) +
+        ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + (tb.speed ? ' · 稱號 +' + tb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
+      row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp+tb.xp) + '% <small>職業倍率 ×' + (cls.xpMult * (fxT.echoNerve ? 1.25 : 1)).toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + (tb.xp ? ' · 稱號 +' + tb.xp + '%' : '') + (fxT.echoNerve ? ' · 迴聲神經 ×1.25' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
+      row('psychRes', '暴走充能', '+' + (b.psychRes+gb.psychRes+cb.psychRes+tb.psychRes) + '% <small>精神病值累積加快' + (gb.psychRes ? ' · 幫派 +' + gb.psychRes + '%' : '') + (tb.psychRes ? ' · 稱號 +' + tb.psychRes + '%' : '') + '</small>', b.psychRes+gb.psychRes+cb.psychRes, fromGear('psychRes')) +
       '<div class="tpSub" style="margin-top:8px">裝備詞綴：暴擊傷害 +' + (b.critDmg||0) + '% · 攻速 +' +
       ((b.atkSpd||0) + (cb.atkSpd||0)) + '%' + (cb.atkSpd ? '（含瞬獄核心 +' + cb.atkSpd + '%）' : '') +
       ' · 菁英傷害 +' + (b.eliteDmg||0) + '% · 護盾上限 +' + (b.shield||0) +
@@ -13345,6 +13398,20 @@ return ok;
   function dismantleShards(g){
     return g.rarity === 'immortal' ? 25 : (g.rarity === 'legendary' ? 3 : 0);
   }
+  /* v0.2.141 背包滿吞碎片修復: auto-dismantle (full-bag sacrifice /
+     conversion) used to pay P幣 only, silently eating the immortal
+     shards a manual dismantle would have given (legendary +3,
+     immortal +25). Every auto path now pays exactly like manual. */
+  function autoDismantlePay(g){
+    ensureGearV2();
+    var parts = dismantleValue(g), shards = dismantleShards(g);
+    meta.parts += parts;
+    if (shards) meta.immortalShards += shards;
+    return { parts:parts, shards:shards };
+  }
+  function autoPayText(pay){
+    return pay && pay.shards ? ' · 不朽碎片 +' + pay.shards : '';
+  }
   /* v0.2.69 洗練 (gear reroll): pay P幣, re-roll the whole piece —
      base-stat quality AND affixes, every roll fully random, the old
      result is not kept. Identity never changes: slot, rarity, tier,
@@ -13499,14 +13566,14 @@ return ok;
         if (!victim || baseGearScore(x) < baseGearScore(victim)) victim = x;
       });
       if (victim){
-        var freedParts = dismantleValue(victim);
+        var freedPay = autoDismantlePay(victim);
         meta.inventory = meta.inventory.filter(function(x){ return x.id !== victim.id; });
-        meta.parts += freedParts;
         meta.inventory.push(g); saveMetaSoon();
-        return { gear:g, autoParts:0, freed:victim.name, freedParts:freedParts };
+        return { gear:g, autoParts:0, freed:victim.name, freedParts:freedPay.parts,
+          freedShards:freedPay.shards };
       }
-      meta.parts += dismantleValue(g); saveMetaSoon();
-      return { gear:g, autoParts:dismantleValue(g) };
+      var autoPay = autoDismantlePay(g); saveMetaSoon();
+      return { gear:g, autoParts:autoPay.parts, autoShards:autoPay.shards };
     }
     meta.inventory.push(g); saveMetaSoon();
     return { gear:g, autoParts:0 };
@@ -14527,10 +14594,16 @@ return ok;
         var parts2 = exBtn.getAttribute('data-exchange').split(':');
         meta.immortalShards -= 60;
         var piece = makeGear(parts2[1], 'immortal', null, { setId:parts2[0], tier:5 });
-        grantGear(piece);
+        var exDrop = grantGear(piece);
         saveMeta();
         renderEquip('兌換成功：「' + piece.name + '」（完整度 ' +
-          gearQualityPct(piece) + '%）已進背包。剩餘不朽碎片 ' + meta.immortalShards + '。');
+          gearQualityPct(piece) + '%）' +
+          (exDrop.autoParts ? '背包已滿，自動分解轉P幣 +' + exDrop.autoParts +
+              (exDrop.autoShards ? ' · 不朽碎片 +' + exDrop.autoShards : '')
+            : '已進背包' + (exDrop.freed ? '（自動分解弱裝「' + exDrop.freed + '」+' +
+              exDrop.freedParts + ' P幣' +
+              (exDrop.freedShards ? ' · 不朽碎片 +' + exDrop.freedShards : '') + '騰位）' : '')) +
+          '。剩餘不朽碎片 ' + meta.immortalShards + '。');
         if (typeof sfx === 'function') sfx('evo');
       }
       return;
@@ -14710,9 +14783,14 @@ return ok;
      Past ten minutes enemy strength escalates HARD and keeps
      compounding every minute (survivor-style death pressure), and
      the sedative taskforce (鎮靜特勤組) squads hunt the player.
-     HP x1.45 the instant 10:00 hits, then x1.42 per minute;
-     damage x1.30 then x1.24/min; speed +10% then +5%/min (capped).
-     Density, batch size and elite frequency jump in updateSpawning. */
+     Density, batch size and elite frequency jump in updateSpawning.
+     v0.2.141 黑牆之外20分鐘倍率到不了修復: the old stack (quadratic
+     base curve x HP 1.32/min x damage 1.18/min x uncapped time-damage)
+     put 20:00 at ~60x the 10:00 HP and ~16x the damage — the x6.5
+     payout cap was decorative. Post-10:00 growth is now linear-base
+     + gentler compounding (HP 1.15/min, damage 1.09/min, flattened
+     time-damage), so a full build can actually cash the 20:00 cap
+     and the wall keeps rising after it. Stage/tower curves untouched. */
   var OVERDRIVE_AT = 600;
   /* stage runs are exempt: dragging the endpoint boss past 10:00 must
      not trigger a forced ending; overdrive is 黑牆之外 only */
@@ -14720,16 +14798,25 @@ return ok;
   function overdriveMin(t){ return overdriveOn(t) ? (t - OVERDRIVE_AT) / 60 : 0; }
   function overdriveLv(t){ return overdriveOn(t) ? 1 + Math.floor(overdriveMin(t)) : 0; }
   function overdriveHpMult(t){
-    return overdriveOn(t) ? 1.35 * Math.pow(1.32, overdriveMin(t)) : 1;
+    return overdriveOn(t) ? 1.35 * Math.pow(1.15, overdriveMin(t)) : 1;
   }
   function overdriveDmgMult(t){
-    return overdriveOn(t) ? 1.22 * Math.pow(1.18, overdriveMin(t)) : 1;
+    return overdriveOn(t) ? 1.22 * Math.pow(1.09, overdriveMin(t)) : 1;
   }
   function overdriveSpdMult(t){
     return overdriveOn(t) ? Math.min(1.38, 1.08 + overdriveMin(t) * 0.04) : 1;
   }
   /* 8:00+ damage wall: enemy damage climbs hard past eight minutes
      (x1.28 at 10:00, x1.55 at 12:00) on top of overdrive */
+  /* enemy damage time-growth: full curve to 10:00, then a shallow
+     slope in endless so hits stay survivable-with-armor to 20:00
+     (stage runs keep the full anti-drag curve) */
+  function enemyDmgTimeMult(t){
+    var f = 1 + Math.max(0,t-60)/380 + Math.max(0,t-300)/240;
+    if (t > 600 && !(G && G.stage && G.stage.time))
+      f = (1 + 540/380 + 300/240) + (t - 600) / 900;
+    return f;
+  }
   function lateDmgMult(t){
     return t > 480 ? 1 + Math.min(0.85, (t - 480) / 240 * 0.55) : 1;
   }
@@ -14740,6 +14827,11 @@ return ok;
        multiplier compounds on top. */
     var m = t/60, late = Math.max(0, m-5);
     var base = 1 + m*0.38 + Math.max(0, m-2.5)*0.48 + late*0.72 + late*late*0.13;
+    if (m > 10 && !(G && G.stage && G.stage.time)){
+      /* endless past 10:00: linear continuation from the 10:00 base
+         (15.25) instead of the quadratic — see overdrive note */
+      base = 15.25 + (m - 10) * 1.35;
+    }
     /* v0.2.66 企業懸崖平滑: a harder stage's HP multiplier ramps in
        over the first 150s (45% of the bonus at entry) instead of
        landing at full strength the second the stage starts. Tower
@@ -14830,7 +14922,7 @@ return ok;
     var ovConv = overflowConversions(gear, gb, cb, tb, gearFx, cls);
     var shield = cls.shield + gb.shield + cb.shield + (boost === 'hp' ? 30 : 0) +
       (gear.shield || 0) + (gearFx.wallOs ? 30 : 0);
-    if (gearFx.wallNerve) shield = Math.round(shield * 1.4);
+    if (gearFx.wallNerve) shield = Math.round(shield * 1.25); /* v0.2.141: +40% -> +25% shield ceiling */
     var p = {
       x:0, y:0, vx:0, vy:0, r:10.5, cls:cls, face:1, moveAng:0, moving:false, walkPhase:0, atkAnim:0, atkDur:0.26, atkKind:'', atkSide:1, atkDir:0, basicCd:0.25, combo:0, recoil:0, turnT:0,
       lungeT:0, lungeDur:0.16, lungeX0:0, lungeY0:0, lungeDx:1, lungeDy:0, lungeDist:0, lungeFn:null, lungeTravel:0, trailX:0, trailY:0,
@@ -14852,6 +14944,7 @@ return ok;
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
+      overflowPsychDmg: ovConv.psychDmg, overflowDropParts: ovConv.dropParts,
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
       gearLifesteal: gear.lifesteal || 0, gearKillHeal: gear.killHeal || 0,
       gearDodge: gear.dodge || 0, gearPickup: gear.pickup || 0,
@@ -14859,7 +14952,7 @@ return ok;
          slow-time build cannot refill in a handful of kills */
       gearNeuralSlowGain: Math.min(1.75, 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) + /* v0.2.71: 1.6->1.75, overflow headroom */
         (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0)),
-      gearPartsGain: (gear.partsGain || 0) + cb.coin,
+      gearPartsGain: (gear.partsGain || 0) + cb.coin + ovConv.dropParts, /* v0.2.142 drop overflow */
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
       killCounter:0, nextCrit:false, rainLineReady:false,
       wallmailLeft:2, rewriteLeft:3, ouroborosUsed:false, ouroborosBerserk:false,
@@ -14962,21 +15055,28 @@ return ok;
       m *= 1 + G.player.overflowSlowDmg / 100; /* slow-charge overflow */
     if (G.player.shield > 0 && G.player.overflowShieldDmg)
       m *= 1 + G.player.overflowShieldDmg / 100; /* armor overflow */
+    if (G.player.berserk > 0 && G.player.overflowPsychDmg)
+      m *= 1 + G.player.overflowPsychDmg / 100; /* v0.2.142 psych overflow */
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     return m;
   }
   function fortressK(){ return clamp((G.player.stillT || 0) / 1.2, 0, 1); }
   function fireRateMult(){
     var oc = skillLv('overclock');
-    var rf = skillLv('rapidfire'); /* 疾射迴路: +8%/lv, Lv.5 +12% more */
     var brLv = skillLv('bloodrage');
     var brK = brLv ? (1 - clamp(G.player.hp / Math.max(1, G.player.maxHp), 0, 1)) * brLv * 0.03 : 0;
     /* v0.2.68 瞬獄核心: samurai attack speed — basic interval and
        skill cooldowns share fireRateMult, so every style eats it */
-    return (1 + oc*0.06 + (oc>=5?0.14:0) + rf*0.08 + (rf>=5?0.12:0) + brK + (G.player.berserk>0?1.0:0) +
+    return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
       (G.player.fortressT > 0 ? 2 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
+  }
+  /* 疾射迴路: basic attacks only (+8%/lv, Lv.5 +12% more = +52%) —
+     skill cooldowns and the cyberarm never see this multiplier */
+  function basicFireRateMult(){
+    var rf = skillLv('rapidfire');
+    return fireRateMult() * (1 + rf*0.08 + (rf>=5?0.12:0));
   }
   function playerSpeed(){
     var sp = skillLv('speed');
@@ -15523,12 +15623,16 @@ return ok;
     var p = G.player;
     var a = p.armor + skillLv('thorns') * 0.015 + (skillLv('thorns') >= 5 ? 0.045 : 0);
     var foLv = skillLv('fortress');
-    if (foLv) a += fortressK() * (foLv * 0.03 + (foLv >= 5 ? 0.07 : 0));
+    if (foLv) a += fortressK() * (foLv * 0.025 + (foLv >= 5 ? 0.05 : 0));
     if (hasFx('room0') && (p.stillT || 0) >= 1.2) a += 0.30;
     if (hasFx('rainCoat') && p.moving) a += 0.12;
     if (p.fortressT > 0) a += 0.50;
+    /* v0.2.141 重裝滿裝太坦: effective armor ceiling 68% -> 62% for
+       everyone — full-gear merc stacked base+gear+guild+core+set+
+       fortress+thorns past the 60% character cap and the extra 8
+       points were worth ~25% more EHP on the biggest pool in game */
     return (p.weak > 0 && p.berserk <= 0)
-      ? clamp(a - weakArmorPenalty(), -0.55, 0.68) : clamp(a, 0, 0.68);
+      ? clamp(a - weakArmorPenalty(), -0.55, 0.62) : clamp(a, 0, 0.62);
   }
   /* Single gate for ALL player healing. v0.2.101 (Black): berserk
      never inverts healing. v0.2.116 (Black: 暴走中無法回血或很少):
@@ -15825,7 +15929,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       type:type, x:ex, y:ey,
       hp:hp, maxHp:hp,
       speed:base.speed*rand(0.9,1.13)*(1+Math.min(0.55,G.t/680)+Math.max(0,G.t-300)/1100)*overdriveSpdMult(G.t)*((G.stage && G.stage.spdMult) || 1)*(G.t<50 ? 0.9+0.1*G.t/50 : 1), /* opening closes in fast; no free first minute */
-      dmg:base.dmg*(1+Math.max(0,G.t-60)/380+Math.max(0,G.t-300)/240)*overdriveDmgMult(G.t)*lateDmgMult(G.t)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(G.t<75 ? 0.44+0.08*(G.fresh||0)+0.42*G.t/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
+      dmg:base.dmg*enemyDmgTimeMult(G.t)*overdriveDmgMult(G.t)*lateDmgMult(G.t)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(G.t<75 ? 0.44+0.08*(G.fresh||0)+0.42*G.t/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
       r:base.r, xp:base.xp,
       kx:0, ky:0, hitCd:0, touchCd:0, shootAt:rand(1.1,2.3), flash:0, hitT:0, hitDur:0.22, hitAng:0,
       hpGhostFrac:1, hpGhostT:0, glitchT:0, markT:0, seed:rand(0,100),
@@ -15840,7 +15944,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (elite){
       /* elites are mini-bosses: 5.0x HP (v0.2.81: 3.6 -> 5.0, +39%),
          1.9x damage, faster skills */
-      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.max(0,G.t-300)/220)*pressureHpMult(); e.r = Math.max(20, base.r*1.42); e.xp = 40;
+      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.min(Math.max(0,G.t-300), (G.stage && G.stage.time) ? 9999 : 420)/220)*pressureHpMult(); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
       if (G.stage && G.stage.id === 'tower'){
         /* 遞迴塔菁英詞綴: one random affix per elite, named in the banner */
@@ -15854,6 +15958,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (af[0] === 'swift') e.speed *= 1.35;
         else if (af[0] === 'fury'){ e.dmg *= 1.35; e.speed *= 1.12; }
         else if (af[0] === 'giant'){ e.hp = e.maxHp = e.hp * 1.45; /* v0.2.81: 1.7 -> 1.45 so giant on the new 5.0x base stays a wall, not a sponge */ e.r *= 1.3; e.speed *= 0.85; }
+        /* v0.2.142: tower elites never out-tank the mirror boss —
+           deep-floor elites were the real wall, not the gatekeeper */
+        var bossHpCap = 12250 * ((G.stage && G.stage.bossMult) || 1) * 0.65;
+        if (e.hp > bossHpCap) e.hp = e.maxHp = bossHpCap;
       }
     }
     if (type === 'sedative'){
@@ -16360,9 +16468,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       for (var oi = 0; oi < G.enemies.length; oi++){
         var oe = G.enemies[oi];
         if (oe.dead || oe.type === 'boss') continue;
-        var hpK = firstOd ? 1.30 : 1.16;
+        var hpK = firstOd ? 1.30 : 1.10;
         oe.hp *= hpK; oe.maxHp *= hpK;
-        oe.dmg *= firstOd ? 1.22 : 1.12;
+        oe.dmg *= firstOd ? 1.22 : 1.06;
         oe.speed = Math.min(oe.speed * (firstOd ? 1.08 : 1.03),
           oe.type === 'sedative' ? 288 : 300);
       }
@@ -17636,7 +17744,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.enemies.slice().forEach(function(ne){
         if (ne.dead || (ne.puppetT || 0) > 0) return;
         ne.seenUntil = G.t + 5;
-        damageEnemy(ne, 90, (ne.x-G.player.x), (ne.y-G.player.y), { noFx:true, heavy:true });
+        damageEnemy(ne, 90 * (1 + G.player.level * 0.08), (ne.x-G.player.x), (ne.y-G.player.y), { noFx:true, heavy:true }); /* v0.2.142 */
       });
     }
     if (crit && !opts.noFx && !opts.quiet){
@@ -18057,8 +18165,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.hurtCd = Math.max(p.hurtCd || 0, 2.3);
     p.shield = Math.max(p.shield, 40);
     G.ebullets.length = 0;
-    G.rescue = { mode:'save', t:0, lv:lv, frac:0.35 + lv * 0.05,
-      landT:1.15, verdictT:1.45, departT:11.15, endT:12.7,
+    G.rescue = { mode:'save', t:0, lv:lv, frac:0.30 + lv * 0.09, /* v0.2.142: Lv1 39% -> Lv5 75% (was 40->60, dead points) */
+      landT:1.15, verdictT:1.45, departT:11.15, endT:12.7, /* frac below */
       ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
       departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
       medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
@@ -18075,6 +18183,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.rescueDownT = 99; p.rescueInvulnT = 99;
     p.hurtCd = 99; p.vx = 0; p.vy = 0;
     G.ebullets.length = 0; G.noInsurance = true;
+    /* v0.2.142 death freeze fix: kill the slow-time hum + state fx at
+       the death frame itself — they used to ride until endRun, so any
+       hitch in the rescue read as 'screen stuck, sound keeps going' */
+    p.neuralSlow = 0; p.berserk = 0;
+    stopNeuralSlowHum();
+    $('berserkFx').classList.remove('on');
+    $('neuralSlowFx').classList.remove('on');
+    $('bossNeuralSlowFx').classList.remove('on');
+    G.deathWallAt = performance.now();
     if (G.rescue && G.rescue.mode === 'save'){
       /* already on scene covering you: stop, check, leave */
       var r0 = G.rescue;
@@ -18637,7 +18754,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!hasFx('wallNerve'))
         /* v0.2.67 堡壘核心: merc shield returns sooner (floor 0.6s) */
         p.shieldRegenAt = G.t + (p.cls.id==='merc'
-          ? Math.max(0.6, 1.2 - classCoreEff('merc') * 0.08) : 2.2);
+          ? Math.max(0.9, 1.5 - classCoreEff('merc') * 0.08) : 2.2);
       if (shieldWas > 0 && p.shield <= 0){
         if (hasFx('esheep')){
           p.sheepT = 6; p.sheepAt = 0;
@@ -18846,7 +18963,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return b;
   }
   function updateBasic(dt){
-    var p=G.player, fr=fireRateMult(), bz=p.berserk>0;
+    var p=G.player, fr=basicFireRateMult(), bz=p.berserk>0;
     for (var i=G.pending.length-1;i>=0;i--){
       G.pending[i].t-=dt;
       if (G.pending[i].t<=0){
@@ -19632,9 +19749,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (pu2Lv){
       G.timers.puppet -= dt;
       if (G.timers.puppet <= 0){
+        /* v0.2.142: at most 1 puppet (2 awakened) — stacked elite
+           puppets were a free army; at cap the cast becomes the mark */
+        var puCap = skillEvo('puppet') ? 2 : 1, puAlive = 0;
+        G.enemies.forEach(function(pe){ if (!pe.dead && (pe.puppetT || 0) > 0) puAlive++; });
         var puTgt = null, puBest = -1;
         queryEnemies(p.x, p.y, rng(skillRange('puppet', pu2Lv)), function(e){
           if (e.dead || e.type === 'boss' || e.type === 'sedative' || (e.puppetT || 0) > 0) return false;
+          if (puAlive >= puCap) return false;
           if (e.elite && pu2Lv < 3) return false;
           if (e.maxHp > puBest){ puBest = e.maxHp; puTgt = e; }
           return false;
@@ -19675,23 +19797,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
-    /* 蜂群哨戒: cyan drones orbit and tracer-fire */
+    /* 蜂群哨戒: cyan drones orbit and volley-fire — every drone
+       shoots once per volley (v0.2.141), slight fan so the whole
+       volley does not stack into one pixel */
     var swLv = skillLv('swarm');
     if (swLv){
       G.timers.swarm -= dt;
       if (G.timers.swarm <= 0){
         var swTgt = nearestEnemy(p.x, p.y, rng(skillRange('swarm', swLv)));
         if (swTgt){
-          G.timers.swarm = 0.55 / fr;
-          var swN = shadowCount(swLv);
-          var swIdx = (G.swarmIdx = ((G.swarmIdx || 0) + 1) % swN);
-          var swPos = dronePos(swIdx, swN);
-          var swAng = Math.atan2(swTgt.y - swPos.y, swTgt.x - swPos.x);
-          var sb = allocBullet(swPos.x, swPos.y, Math.cos(swAng) * 620, Math.sin(swAng) * 620,
-            swarmDmg(swLv), 0.85);
-          sb.color = '#00e5ee'; sb.color2 = '#a8ecf7'; sb.tier = skillEvo('swarm') ? 3 : 2; sb.kind = 'tracer';
-          G.bullets.push(sb);
-          sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 4, { tier:2 });
+          G.timers.swarm = SWARM_VOLLEY / fr;
+          var swN = swarmCount(swLv);
+          for (var swi = 0; swi < swN; swi++){
+            var swPos = dronePos(swi, swN);
+            var swAng = Math.atan2(swTgt.y - 14 - swPos.y, swTgt.x - swPos.x) +
+              (swi - (swN - 1) / 2) * 0.045;
+            var sb = allocBullet(swPos.x, swPos.y, Math.cos(swAng) * 620, Math.sin(swAng) * 620,
+              swarmDmg(swLv), 0.85);
+            sb.color = '#00e5ee'; sb.color2 = '#a8ecf7'; sb.tier = skillEvo('swarm') ? 3 : 2; sb.kind = 'tracer';
+            G.bullets.push(sb);
+            sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 3, { tier:2 });
+          }
           sfx('shoot', 1.35);
         } else G.timers.swarm = 0.2;
       }
@@ -19702,6 +19828,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.timers.rift -= dt;
       if (G.timers.rift <= 0){
         var riTgt = densestDir(rng(430));
+        /* v0.2.142: no stacking rifts on one spot — a second cast on
+           the same crowd refreshes the existing rift instead */
+        if (riTgt && G.rifts.some(function(r0){
+              return dist2(r0.x, r0.y, riTgt.x, riTgt.y) < 120 * 120; })){
+          G.rifts.forEach(function(r0){
+            if (dist2(r0.x, r0.y, riTgt.x, riTgt.y) < 120 * 120)
+              r0.dur = Math.max(r0.dur, r0.t + 2.2);
+          });
+          G.timers.rift = (skillEvo('rift') ? 4.4 : 5.5) / fr;
+          dmgText(riTgt.x, riTgt.y - 72, '黑牆裂縫・延長', true, '#ff1744');
+          riTgt = null;
+        }
         if (riTgt){
           G.timers.rift = (skillEvo('rift') ? 4.4 : 5.5) / fr;
           G.rifts.push({ x:riTgt.x, y:riTgt.y, t:0, dur:(3 + riLv * 0.35), 
@@ -19854,7 +19992,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         dmgText(p.x, p.y - 74, '時間回彈', true, '#00c8d8');
         if (hasFx('midnight')){
           G.ebullets.length = 0;
-          explodeAt(p.x, p.y, 200, 46, '#00e5ee', 2);
+          explodeAt(p.x, p.y, 200, 46 * (1 + p.level * 0.07), '#00e5ee', 2); /* v0.2.142 */
           showToast('午夜頻率：電磁脈衝清彈');
         }
         if (hasFx('rainNerve')) p.nextCrit = true;
@@ -19896,7 +20034,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var d2s = dist2(p.x, p.y, ne.x, ne.y);
             if (d2s < sheepD){ sheepD = d2s; sheepTgt = ne; }
           });
-          if (sheepTgt) damageEnemy(sheepTgt, 26, 0, 0, { noFx:true });
+          if (sheepTgt) damageEnemy(sheepTgt, 26 * (1 + p.level * 0.07), 0, 0, { noFx:true }); /* v0.2.142 late scaling */
         }
       }
     }
@@ -19906,9 +20044,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.deepAt = G.t + 180;
       if (Math.random() < (G.t >= 600 ? 0.04 : 0.02)){
         var deepImm = rollImmortalPiece();
-        grantGear(deepImm);
+        var deepDrop = grantGear(deepImm);
         showBanner('◎ 黑牆之外回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
-          gearQualityPct(deepImm) + '%）已進背包');
+          gearQualityPct(deepImm) + '%）' +
+          (deepDrop.autoParts ? '背包已滿，自動分解轉P幣 +' + deepDrop.autoParts +
+              (deepDrop.autoShards ? ' · 不朽碎片 +' + deepDrop.autoShards : '')
+            : '已進背包'));
         immortalDropFx(p.x, p.y - 10);
         sfx('immortalDrop');
       }
@@ -20112,11 +20253,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* shield regen + heart regen */
     if (G.firewallFlash > 0) G.firewallFlash -= dt;
     var shLv = skillLv('shield');
-    p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) + shLv*22 + (shLv>=5?22:0); /* guild/core/boost shield survives the per-frame recompute */
+    p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) + shLv*18 + (shLv>=5?18:0); /* guild/core/boost shield survives the per-frame recompute */
     if (G.t > p.shieldRegenAt && p.shield < p.maxShield)
       /* v0.2.67 堡壘核心: merc shield also refills faster */
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
-        (p.cls.id==='merc' ? 12 + classCoreEff('merc') * 3 : 0)), 0, p.maxShield);
+        (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0)), 0, p.maxShield);
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
@@ -20157,7 +20298,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       trailParticle(p.x + rand(-20,20), p.y - rand(2,40),
         Math.random() < 0.5 ? '#8a94a2' : '#39ff6a');
 
-    updateSpawning(eDt);
+    if (!p.dead) updateSpawning(eDt); /* v0.2.142: no new spawns over a corpse */
     if (!p.dead) updateWeapons(dt);
 
     for (var dfi = G.dropFx.length - 1; dfi >= 0; dfi--){
@@ -20379,7 +20520,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var ma=rand(0,Math.PI*2), mr=mi===0?0:rand(105,285);
             G.hazards.push({ x:p.x+Math.cos(ma)*mr+(p.moving?Math.cos(p.moveAng)*lead:0),
               y:p.y+Math.sin(ma)*mr*0.82+(p.moving?Math.sin(p.moveAng)*lead:0),
-              r:94,t:1.0,maxT:1.0,dmg:(36+e.phase*7)*lateDmgMult(G.t) });
+              r:94,t:1.0,maxT:1.0,dmg:e.dmg*0.55 }); /* v0.2.142: scales with stage dmgMult like every other hit */
           }
           /* launch flares from the shoulder pods */
           burst(e.x-46,e.y-84,'#ff8a80',7,260,0.4,5);
@@ -20400,7 +20541,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           for (var bs=0;bs<fan;bs++){
             var ba=Math.atan2(dy,dx)+(bs-(fan-1)/2)*0.14;
             G.ebullets.push({x:e.x,y:e.y-30,vx:Math.cos(ba)*368,vy:Math.sin(ba)*368,
-              dmg:(20+e.phase*5)*lateDmgMult(G.t),life:3.4,kind:'boss',color:'#ff1744'});
+              dmg:e.dmg*0.36,life:3.4,kind:'boss',color:'#ff1744'}); /* v0.2.142 */
           }
           sfx('shoot');
         }
@@ -20753,11 +20894,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               en.burnPct=Math.max(en.burnPct||0,0.5); /* v0.2.66 burn % */
               burst(en.x,en.y-12,'#ff7a1a',5,170,0.35,4);
             } else if (!coreHit && !en.dead && b.status==='hackmark'){
+              /* v0.2.142: marks decay after 2.5s without a hit (they
+                 never expired), and the detonation scales off the
+                 bullet that triggered it instead of a flat 42 that
+                 was both too strong early and dead weight late */
+              if (G.t - (en.hackMarkAt || -9) > 2.5) en.hackMark = 0;
+              en.hackMarkAt = G.t;
               en.hackMark=(en.hackMark||0)+1; en.markT=0.6; en.glitchT=0.25;
               if (en.hackMark>=3){
                 en.hackMark=0;
                 sfx('hackBoom'); glitchFx(en.x,en.y-12,'#fcee0a');
-                explodeAt(en.x,en.y,78,42,'#fcee0a',2,'#00c8d8');
+                explodeAt(en.x,en.y,78,b.dmg*1.35/Math.max(0.01,globalDmg()),
+                  '#fcee0a',2,'#00c8d8');
               }
             }
             if (b.split && !coreHit){
@@ -20887,7 +21035,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
     /* gems: big magnet, fast vacuum */
     var mag = magnetRadius();
-    for (var gi=G.gems.length-1;gi>=0;gi--){
+    for (var gi=p.dead?-1:G.gems.length-1;gi>=0;gi--){ /* dead: chips wait */
       var g = G.gems[gi]; g.t += dt;
       var gdx = p.x-g.x, gdy = p.y-g.y, gd = Math.sqrt(gdx*gdx+gdy*gdy)||1;
       var vac = g.vacuum && G.t >= (g.vacuumAt || 0); /* only magnet effects vacuum chips home */
@@ -20919,7 +21067,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     /* pickups: pop out, bob on a glowing base, magnet-fly when close */
-    for (var pi=G.pickups.length-1;pi>=0;pi--){
+    for (var pi=p.dead?-1:G.pickups.length-1;pi>=0;pi--){ /* dead: pickups wait */
       var pk = G.pickups[pi]; pk.t += dt;
       var pdx = p.x-pk.x, pdy = (p.y-14)-pk.y, pd = Math.sqrt(pdx*pdx+pdy*pdy)||1;
       var magR = (pk.kind==='gear' || pk.kind==='parts') ? 350
@@ -21252,7 +21400,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hud) hud.classList.toggle('textOn', hudTextOn());
     if (btn) btn.setAttribute('aria-pressed', hudTextOn() ? 'true' : 'false');
   }
-  var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.55, rift:5.5, turret:6, quake:3.2 };
+  var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.9, rift:5.5, turret:6, quake:3.2 };
   function skillCdFrac(id){
     if (!G) return 1;
     var t = G.timers[id];
@@ -21392,7 +21540,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='twinScythe'){ d('斬擊傷害', twinScytheDmg(Math.max(1,cur)), twinScytheDmg(next)); d('斬擊範圍', skillRange('twinScythe',Math.max(1,cur)), skillRange('twinScythe',next)); if (next>=5) out.push('回血 <b>開啟</b>'); }
     else if (s.id==='smart'){ d('追蹤彈', cur+1, next>=5?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
     else if (s.id==='speed'){ d('移速', '+'+(cur*8+(cur>=5?5:0))+'%', '+'+(next*8+(next>=5?5:0))+'%'); d('拾取範圍', '+'+(cur*10+(cur>=5?15:0))+'%', '+'+(next*10+(next>=5?15:0))+'%'); }
-    else if (s.id==='shield'){ d('護盾', cur*22, next*22 + (next>=5?22:0)); }
+    else if (s.id==='shield'){ d('護盾', cur*18, next*18 + (next>=5?18:0)); }
     else if (s.id==='heart'){ out.push('生命上限 <b>+' + (next>=5?60:30) + '</b>'); out.push('立即回復 <b>36 或最大生命 12%</b>'); }
     else if (s.id==='overclock'){ d('全傷害', '+'+(cur*14+(cur>=5?18:0))+'%', '+'+(next*14+(next>=5?18:0))+'%'); d('射速', '+'+(cur*6+(cur>=5?14:0))+'%', '+'+(next*6+(next>=5?14:0))+'%'); if (next>=5) out.push('暴擊率 <b>+18%</b>'); }
     else if (s.id==='pulse'){ d('脈衝傷害', pulseDmg(Math.max(1,cur)), pulseDmg(next)); d('脈衝範圍', skillRange('pulse',Math.max(1,cur)), skillRange('pulse',next)); }
@@ -21418,12 +21566,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
     else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
-    else if (s.id==='swarm'){ d('無人機', shadowCount(Math.max(1,cur)), shadowCount(next), ' 架'); d('每發傷害', swarmDmg(Math.max(1,cur)), swarmDmg(next)); }
+    else if (s.id==='swarm'){ d('無人機', swarmCount(Math.max(1,cur)), swarmCount(next), ' 架齊射'); d('每發傷害', swarmDmg(Math.max(1,cur)), swarmDmg(next)); out.push('齊射間隔 <b>0.9 秒</b>'); }
     else if (s.id==='rift'){ d('漩渦傷害', riftDmg(Math.max(1,cur)), riftDmg(next)); d('裂縫半徑', skillRange('rift',Math.max(1,cur)), skillRange('rift',next)); }
     else if (s.id==='turret'){ d('每發傷害', turretDmg(Math.max(1,cur)), turretDmg(next)); if (next>=5) out.push('炮塔 <b>2 座</b>'); }
     else if (s.id==='quake'){ d('震波傷害', quakeDmg(Math.max(1,cur)), quakeDmg(next)); d('震波範圍', skillRange('quake',Math.max(1,cur)), skillRange('quake',next)); }
     else if (s.id==='bloodrage'){ d('殘血最高傷害', '+'+(cur*9)+'%', '+'+(next*9+(next>=5?30:0))+'%'); }
-    else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*3)+'%', '+'+(next*3+(next>=5?7:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
+    else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*2.5)+'%', '+'+(next*2.5+(next>=5?5:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
     else if (s.id==='coolant'){ d('冷卻速度', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?8:0))+'%'); }
     else if (s.id==='backup'){ d('復活生命', (35+cur*5)+'%', (35+next*5)+'%'); out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
     else if (s.id==='thorns'){ d('減傷', '+'+(cur*1.5)+'%', '+'+(next*1.5+(next>=5?4.5:0))+'%'); out.push('受擊 <b>荊棘反傷</b>'); }
@@ -21640,7 +21788,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (id==='shield') /* shieldBase already holds class+guild+core+boost */
       p.shield = p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) +
-        lv*22 + (lv>=5?22:0);
+        lv*18 + (lv>=5?18:0);
     if (id==='range'){
       ringFx(p.x, p.y, rng(150), '#00c8d8', 7, { tier:2, color2:'#fcee0a' });
       ringFx(p.x, p.y, rng(96), '#fcee0a', 5, { tier:2 });
@@ -21744,9 +21892,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        gap against the claim on short runs). */
     var shards = Math.floor(minutes*2.5) + (G.eliteKills||0)*2 + (G.bossKills||0)*6 +
       (G.cleared ? stage.shards : 0);
-    /* v0.2.82: 黑牆之外 past 10:00 pays +9 core shards per minute
-       survived (pro-rated), on top of the time/elite/boss shards */
-    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 9);
+    /* v0.2.82: 黑牆之外 past 10:00 pays bonus core shards per minute
+       survived (pro-rated), on top of the time/elite/boss shards.
+       v0.2.141: +9 -> +5/min — with 20:00 now reachable, +9 put a
+       20-minute run at ~220 shards (~11/min, full core in ~13 runs);
+       +5 lands ~180 (~9/min), in line with 黑牆邊界 per-minute and
+       below its nightmare rate, so endless stays the P幣 path, not
+       also the fastest core path. */
+    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 5);
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && stage.id === 'tower'){
@@ -21873,6 +22026,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var updateSettle = reason === 'update';
     if (G.state==='over') return;
     G.state = 'over';
+    G.overWallAt = performance.now(); /* watchdog anchor (frame loop) */
     stopNeuralSlowHum(); resetJoy(true);
     /* cleared already played the stageClear fanfare at the banner;
        retreat/update stays a neutral mark, never the defeat fall */
@@ -21881,9 +22035,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else { sfx('stageFail'); addShake(10); G.flash = 0.25;
       burst(G.player.x, G.player.y, G.player.cls.color, 32, 340, 0.85, 4); }
     $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
-    var result = settle();
+    var result = null;
+    try { result = settle(); } catch (err) {
+      if (window.console) console.error('settle error', err);
+    }
+    if (!result) result = { streetXp:0, parts:0, shards:0, loot:[],
+      leveled:false, newLv:meta.streetLevel, oldLv:meta.streetLevel,
+      guild:null, cleared:!!cleared, stars:G.stars||0, stage:G.stage,
+      firstClear:null, unlockedDiff:null, towerClear:null, starBonus:null,
+      dragonJustEarned:false };
     var stage = G.stage || STAGES[0];
-    setTimeout(function(){
+    setTimeout(function(){ try {
       $('finalTime').textContent = fmtTime(G.t);
       $('finalKills').textContent = String(G.kills);
       $('finalLevel').textContent = String(G.player.level);
@@ -21963,9 +22125,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           gearIconHTML(d.gear) + '</div><div><span class="lootName" style="color:' + r.color + '">' +
           escHtml(d.gear.name) + '</span> <span class="rarityTag" style="background:' + r.color + '">' + r.name + '</span>' +
           '<div class="lootMeta">' + equipSlotName(d.gear.slot) + weaponTagHTML(d.gear) + ' · ' + statsText(d.gear) + ' · 評分 ' + gearScoreSplitHTML(d.gear) +
-          (d.autoParts ? ' · 背包已滿，轉P幣 +' + d.autoParts
+          (d.autoParts ? ' · 背包已滿，自動分解轉P幣 +' + d.autoParts +
+              (d.autoShards ? ' · 不朽碎片 +' + d.autoShards : '')
             : ' · 已進背包，到裝備頁可裝備/強化' +
-              (d.freed ? '（背包滿，自動分解弱裝「' + escHtml(d.freed) + '」+' + d.freedParts + ' P幣騰位）' : '')) +
+              (d.freed ? '（背包滿，自動分解弱裝「' + escHtml(d.freed) + '」+' + d.freedParts + ' P幣' +
+                (d.freedShards ? ' · 不朽碎片 +' + d.freedShards : '') + '騰位）' : '')) +
           '</div>' + compareSummaryHTML(d.gear) + '</div></div>';
       }).join('');
       $('settleBox').innerHTML = settleProfileHTML() +
@@ -22051,12 +22215,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* update check: if a new version was found mid-run, it now starts
          the settle-then-reload countdown on this screen */
       if (window.__tcsOnRunSettled) window.__tcsOnRunSettled();
-    }, cleared ? 1500 : ((retreated || updateSettle) ? 350 : (G.noInsurance ? 380 : 850)));
+    } catch (err) {
+      /* v0.2.142: a settlement DOM error must never strand the player
+         on a frozen combat frame with the music still running */
+      if (window.console) console.error('settlement error', err);
+      $('hud').classList.add('hidden');
+      $('overOverlay').classList.add('open');
+    } }, cleared ? 1500 : ((retreated || updateSettle) ? 350 : (G.noInsurance ? 380 : 850)));
   }
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM5IiwidmVyc2lvbiI6IjAuMi4xMzkifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQyIiwgInZlcnNpb24iOiAiMC4yLjE0MiJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25405,7 +25575,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.restore();
       }
       if (skillLv('swarm') > 0 && G.state !== 'over'){
-        var drN = shadowCount(skillLv('swarm'));
+        var drN = swarmCount(skillLv('swarm'));
         for (var dri = 0; dri < drN; dri++){
           var dp = dronePos(dri, drN);
           drawAuraRing(ctx, dp.x, dp.y + 34, 15, 5, '#00c8d8', 0.4,
@@ -28249,18 +28419,21 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
      Character / avatar / frame / background / stage picks ask first;
      nothing is applied until 確認. Cancel, backdrop tap and Esc all
      keep the current pick exactly as it was. */
-  var pickConfirmCb = null;
+  var pickConfirmCb = null, pickConfirmCloseCb = null;
   function closePickConfirm(){
     pickConfirmCb = null;
     $('pickConfirm').hidden = true;
+    var cc = pickConfirmCloseCb; pickConfirmCloseCb = null;
+    if (cc) cc();
   }
-  function askPickConfirm(title, bodyHtml, previewHtml, onConfirm){
+  function askPickConfirm(title, bodyHtml, previewHtml, onConfirm, onClose){
     $('pickConfirmTitle').textContent = title;
     $('pickConfirmBody').innerHTML = bodyHtml;
     var pv = $('pickConfirmPreview');
     pv.innerHTML = previewHtml || '';
     pv.style.display = previewHtml ? '' : 'none';
     pickConfirmCb = onConfirm;
+    pickConfirmCloseCb = onClose || null;
     $('pickConfirm').hidden = false;
     if (previewHtml) paintSkillIcons($('pickConfirm'));
     ensureAudio(); sfx('gem');
@@ -29478,6 +29651,23 @@ skipped:false, seen:{} };
     dtSmooth += (realDt-dtSmooth)*0.45;
     var rawDt=dtSmooth;
     ambientT+=rawDt;
+    /* v0.2.142 death watchdog: the reject sortie is 3.4s; if the
+       player has been dead in 'playing' for 6s of wall time, some
+       step in the rescue chain stalled — force settlement. Likewise
+       a settled run whose panel never opened gets it opened. Audio
+       runs on its own scheduler, so without this a stall reads as
+       'screen frozen, sound continues' forever. */
+    if (G && G.state==='playing' && G.player && G.player.dead){
+      if (!G.deathWallAt) G.deathWallAt = ts;
+      else if (ts - G.deathWallAt > 6000 && !document.hidden) gameOver();
+    }
+    if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
+      var ovEl = $('overOverlay');
+      if (ovEl && !ovEl.classList.contains('open') && !anyOverlayOpen()){
+        $('hud').classList.add('hidden');
+        ovEl.classList.add('open');
+      }
+    }
     if (G && G.state==='playing'){
       trackFps(realDt);
       var simDt=rawDt*perf.speed;
@@ -29497,7 +29687,20 @@ skipped:false, seen:{} };
       for (var s=0;s<steps;s++){
         if (!G || G.state!=='playing') break; /* level-up / death mid-frame */
         suppressHud = s<steps-1;
-        update(stepDt);
+        try { update(stepDt); } catch (err) {
+          /* v0.2.142: an update error used to throw before draw()
+             every frame — frozen screen, audio scheduler unaffected.
+             Log once, and if the player is down, settle immediately
+             instead of re-throwing through the rescue forever. */
+          if (!perf.updateErrLogged){
+            perf.updateErrLogged = true;
+            if (window.console) console.error('update error', err);
+          }
+          suppressHud = false;
+          if (G && G.player && G.player.dead && G.state === 'playing')
+            gameOver();
+          break;
+        }
       }
       suppressHud=false;
     } else if (G && G.state==='over'){
