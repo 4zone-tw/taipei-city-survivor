@@ -3365,24 +3365,36 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       } }
   }
 
-  function paintNetrunner(p,pose,poseName,berserk,gear){
-    var bob = pose.bob, K = p.K, hair = '#14181e', hairHi = '#2c3e4a';
+  function paintNetrunner(p,pose,poseName,berserk,gear,skin){
+    var bob = pose.bob, K = p.K;
+    /* 白月行者: short silver-white bob (chin length, pastel tips),
+       black-white suit with pastel neon lines; goggles stay cyan */
+    var hair = skin ? '#dfe7f2' : '#14181e',
+        hairHi = skin ? '#ffffff' : '#2c3e4a';
     var sway = pose.sway || 0;   /* hair streams with the pose */
-    /* long hair mass flowing behind, sharp stepped tips, cyan streak */
-    var yy, x0;
-    for (yy=3;yy<36;yy++){
+    /* hair mass flowing behind, sharp stepped tips, cyan streak;
+       the skin's bob ends at the chin instead of the waist */
+    var yy, x0, hairEnd = skin ? 19 : 36;
+    for (yy=3;yy<hairEnd;yy++){
       x0 = yy<10 ? 11 : (yy<22 ? 9+sway : 9+sway+Math.floor((yy-22)/3));
-      var hcol = yy<23 ? '#1a2028' : '#0e3a44'; /* black hair, deep cyan tips */
+      var hcol = skin ? (yy>15 ? '#c9d6e8' : '#e8eef7')
+        : (yy<23 ? '#1a2028' : '#0e3a44');
       p.span(yy+bob,x0-1,12,K); p.span(yy+bob,x0,11,hcol);
-      if (yy>7 && yy%4===0) p.px(x0,yy+bob,'#00c8d8'); /* cyan circuit strand */
+      if (yy>7 && yy%4===0) p.px(x0,yy+bob,skin ? '#ffb7d9' : '#00c8d8');
     }
-    p.r(10+sway,10+bob,1,20,'#00c8d8');
-    p.r(8+sway,31+bob,2,5,hair); p.r(11+sway,33+bob,2,4,hair);
-    for (yy=5;yy<28;yy++){                                     /* front strand */
+    if (skin){ /* pastel bob tips, pink behind / blue in front */
+      p.r(9+sway,17+bob,3,2,'#ffb7d9'); p.r(9+sway,19+bob,2,1,'#ff8fc7');
+    } else {
+      p.r(10+sway,10+bob,1,20,'#00c8d8');
+      p.r(8+sway,31+bob,2,5,hair); p.r(11+sway,33+bob,2,4,hair);
+    }
+    for (yy=5;yy<(skin?18:28);yy++){                           /* front strand */
       p.span(yy+bob,25,27+(yy>19?-1:0),K);
-      p.span(yy+bob,26,26,yy<20 ? '#1a2028' : '#0e3a44');
+      p.span(yy+bob,26,26,skin ? (yy>14 ? '#a8c8f0' : '#e8eef7')
+        : (yy<20 ? '#1a2028' : '#0e3a44'));
     }
-    p.px(26,9+bob,'#00c8d8'); p.px(26,16+bob,hairHi); p.r(26,22+bob,1,3,'#00c8d8');
+    p.px(26,9+bob,'#00c8d8'); p.px(26,16+bob,hairHi);
+    if (!skin) p.r(26,22+bob,1,3,'#00c8d8');
     /* long slim legs: dark leggings, cyan stripe, boots */
     p.limb(pose.legL,3,'#14161e','#363c46'); p.limb(pose.legR,3,'#1a1d26','#454e5e');
     [pose.legL,pose.legR].forEach(function(leg){
@@ -3399,11 +3411,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var w;
     for (yy=15;yy<30;yy++){
       w = yy<18 ? 6 : (yy<24 ? 4 : 7);
-      p.span(yy+bob,20-w-1,19+w+1,K); p.span(yy+bob,20-w,19+w,'#23262e');
-      p.r(20-w,yy+bob,2,1,'#ff2e9e'); p.r(18+w,yy+bob,2,1,'#00e5ee');
+      p.span(yy+bob,20-w-1,19+w+1,K);
+      p.span(yy+bob,20-w,19+w,skin ? '#14161e' : '#23262e');
+      p.r(20-w,yy+bob,2,1,skin ? '#ffb7d9' : '#ff2e9e');
+      p.r(18+w,yy+bob,2,1,skin ? '#8fd8ff' : '#00e5ee');
     }
     p.dither(22,19+bob,3,7,'#565e68');
-    p.r(13,22+bob,1,5,'#ff2e88'); p.r(25,22+bob,1,5,'#00e5ee');
+    p.r(13,22+bob,1,5,skin ? '#ffb7d9' : '#ff2e88'); p.r(25,22+bob,1,5,skin ? '#b79cff' : '#00e5ee');
     for (yy=16;yy<25;yy++) p.span(yy+bob,17,22,'#e8e4da');     /* white top */
     p.box(17,18+bob,6,5,'#062830'); p.r(18,19+bob,4,1,'#00e5ee');
     p.r(18,21+bob,2,1,'#fcee0a'); p.px(21,21+bob,'#ff003c');
@@ -3467,7 +3481,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      [6,13,14],[6,25,26],[7,13,13],[7,25,26]]
       .forEach(function(rw){ p.span(rw[0]+bob,rw[1]-1,rw[2]+1,K); p.span(rw[0]+bob,rw[1],rw[2],hair); });
     p.r(13,2+bob,5,1,hairHi); p.r(22,2+bob,4,1,hairHi);
-    p.r(19,3+bob,1,5,'#00c8d8');                               /* cyan parting streak over face */
+    if (skin){ p.r(13,6+bob,2,3,'#ffb7d9'); p.r(25,6+bob,2,3,'#a8c8f0'); }
+    p.r(19,3+bob,1,5,skin ? '#b79cff' : '#00c8d8');            /* parting streak over face */
     p.r(25,7+bob,3,5,'#0c1014'); p.px(26,8+bob,'#00e5ee');    /* ear deck */
     p.line(26,12+bob,26,17+bob,2,'#00c8d8');
     if (berserk) p.r(13,1+bob,14,1,'#ff1744');
@@ -3800,7 +3815,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (kind === 'enemy'){
       if (id === 'drone') paintDroneHD(p,pose);
       else paintEnemyHD(p,id,variant || 0,pose,poseName);
-    } else if (id === 'netrunner') paintNetrunner(p,pose,poseName,berserk,gear);
+    } else if (id === 'netrunner') paintNetrunner(p,pose,poseName,berserk,gear,skinDef(variant));
     else if (id === 'merc') paintMerc(p,pose,poseName,berserk,gear);
     else paintSamurai(p,pose,poseName,berserk,gear,skinDef(variant));
     /* baked silhouette: forward hunch shear + low crouch squash anchored
@@ -4792,6 +4807,114 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     cv.width = src.width; cv.height = src.height;
     var c = cv.getContext('2d');
     c.drawImage(src, 0, 0);
+    if (pal.mode === 'moonrunner'){
+      /* 白月行者烘焙: same face/goggles/skeleton — the long black
+         hair is recolored silver-white and CUT to a chin-length
+         asymmetric bob (dark pixels below the cut line outside the
+         torso silhouette are erased), the suit becomes black with
+         a white centre panel, and cyan trim below the goggles
+         becomes pastel pink/violet/cyan neon. Baked once per frame. */
+      try {
+        var MW = cv.width, MH = cv.height;
+        var mimg = c.getImageData(0, 0, MW, MH), md = mimg.data;
+        var mcx = [0.50,0.47,0.46,0.48,0.50,0.52,0.54,0.53][idx] || 0.5;
+        var clamp01 = function(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); };
+        var lerpN = function(a2, b2, t2){ return a2 + (b2 - a2) * t2; };
+        for (var my = 0; my < MH; my++){
+          var mfy = my / MH;
+          for (var mx2 = 0; mx2 < MW; mx2++){
+            var mfx = mx2 / MW, mi = (my * MW + mx2) * 4, ma = md[mi+3];
+            if (ma < 40) continue;
+            var mr = md[mi], mg = md[mi+1], mb = md[mi+2];
+            var mL = 0.299 * mr + 0.587 * mg + 0.114 * mb;
+            var mmx = Math.max(mr, mg, mb), mmn = Math.min(mr, mg, mb);
+            var msat = mmx === 0 ? 0 : (mmx - mmn) / mmx;
+            var mSkin = mr > 150 && mg > 90 && mg < 210 && mb < 180 && mr > mg + 15;
+            var mCyan = mg > 110 && mb > 110 && mr < mg - 40;
+            var mDark = mL < 78 && msat < 0.42;
+            var mCut = 0.535 + (mfx - mcx) * 0.16 +
+              (((Math.floor(mx2 / 7) % 3) - 1) * 0.014);
+            if (idx === 2) mCut = 0.52 + (mcx - mfx) * 0.10 +
+              (((Math.floor(mx2 / 7) % 3) - 1) * 0.014);
+            if (idx === 6) mCut = 0.52 + (mfx - mcx) * 0.10 +
+              (((Math.floor(mx2 / 7) % 3) - 1) * 0.014);
+            var mHw;
+            if (mfy <= mCut) mHw = 0.30;
+            else {
+              mHw = lerpN(0.25, 0.145, clamp01((mfy - mCut) / 0.10));
+              if (mfy > 0.82) mHw = 0.17;
+            }
+            var mOutside = Math.abs(mfx - mcx) > mHw;
+            if (mCyan){
+              if (mfy >= 0.56){ /* pastel neon trim; goggles stay cyan */
+                var pt = clamp01((mfy - 0.56) / 0.40), pu, pcol;
+                if (pt < 0.5){ pu = pt * 2;
+                  pcol = [lerpN(255,190,pu), lerpN(150,140,pu), lerpN(205,255,pu)];
+                } else { pu = (pt - 0.5) * 2;
+                  pcol = [lerpN(190,120,pu), lerpN(140,240,pu), 255];
+                }
+                var ps = Math.max(0.45, Math.min(1.15, mL / 190));
+                md[mi] = Math.min(255, pcol[0] * ps);
+                md[mi+1] = Math.min(255, pcol[1] * ps);
+                md[mi+2] = Math.min(255, pcol[2] * ps);
+              }
+              continue;
+            }
+            if (mSkin) continue;
+            if (mDark){
+              if (mfy <= mCut){
+                if (mL < 14){ md[mi] = 24; md[mi+1] = 28; md[mi+2] = 38; }
+                else {
+                  var ht = clamp01((mL - 10) / 62);
+                  var hr = lerpN(128, 248, ht), hg = lerpN(142, 250, ht),
+                      hb = lerpN(172, 255, ht);
+                  var band = Math.floor(mx2 / 9) % 9;
+                  if (band === 2) hg *= 0.92;
+                  else if (band === 6) hr *= 0.92;
+                  if (mfy > mCut - 0.045){ /* pastel tips */
+                    var hu = clamp01((mfy - (mCut - 0.045)) / 0.045) * 0.55;
+                    if (mfx < mcx){ hr = lerpN(hr,255,hu); hg = lerpN(hg,170,hu); hb = lerpN(hb,220,hu); }
+                    else { hr = lerpN(hr,170,hu); hg = lerpN(hg,220,hu); hb = lerpN(hb,255,hu); }
+                  }
+                  md[mi] = hr; md[mi+1] = hg; md[mi+2] = hb;
+                }
+              } else {
+                var backHair = (idx === 2 && mfx > mcx + 0.085) ||
+                  (idx === 6 && mfx < mcx - 0.085) ||
+                  (idx === 1 && mfx > mcx + 0.13) ||
+                  (idx === 7 && mfx < mcx - 0.13);
+                if ((mOutside || backHair) && mfy < 0.84){
+                  md[mi+3] = 0; /* cut the long hair away */
+                } else if (mfy < 0.82){
+                  var mDist = Math.abs(mfx - mcx);
+                  if ((mDist < 0.042 && (idx === 0 || idx === 1 || idx === 7)) ||
+                      (mDist < 0.034 && idx === 4 && mfy < 0.76)){
+                    var wv = lerpN(120, 245, clamp01(mL / 70));
+                    md[mi] = wv; md[mi+1] = wv; md[mi+2] = Math.min(255, wv * 1.02);
+                  } else if (mDist < 0.085 && (idx === 0 || idx === 1 || idx === 7)){
+                    var gv = lerpN(40, 110, clamp01(mL / 70));
+                    md[mi] = gv; md[mi+1] = gv * 1.05; md[mi+2] = gv * 1.2;
+                  }
+                }
+              }
+              continue;
+            }
+            if (mfy <= mCut && msat < 0.35 && mL < 150){
+              var st2 = clamp01((mL - 40) / 110);
+              md[mi] = lerpN(150, 255, st2);
+              md[mi+1] = lerpN(165, 255, st2);
+              md[mi+2] = lerpN(195, 255, st2);
+            } else if (mfy > mCut && mfy < 0.84 && mOutside &&
+                       msat < 0.4 && mL < 120){
+              md[mi+3] = 0;
+            }
+          }
+        }
+        c.putImageData(mimg, 0, 0);
+      } catch (merr) { /* tainted canvas: fall back to the plain frame */ }
+      sh.skinFrames[cacheKey] = cv;
+      return cv;
+    }
     try {
       var W = cv.width, H = cv.height;
       var img = c.getImageData(0, 0, W, H), d = img.data;
@@ -6059,7 +6182,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'生命低於 30% 時全傷害 +40%、義體技能冷卻減半',
       affixes:['atk','critDmg','hp','armor'] },
     { id:'ouroboros', name:'閉眼銜尾蛇', slot:'arms', fx:'ouroboros',
-      fxText:'死亡時以 1 血存活、2 秒無敵並觸發暴走，暴走燃燒不會燒掉這 1 血（每局限一次，與急救小隊不疊加）',
+      fxText:'死亡時以 1 血存活、2 秒無敵並觸發暴走，暴走燃燒不會燒掉這 1 血（每局限一次；不吃急救小隊合約，下一次致命傷小隊照常救援）',
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 2 次）',
@@ -10167,6 +10290,8 @@ return ok;
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
     { id:'edgeSamurai', name:'月球武士', cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; } },
+    { id:'moonRunner', name:'白月行者', cond:'開啟神經緩時 30 次',
+      prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } }
   ];
@@ -10552,7 +10677,18 @@ return ok;
          silver-green ZV afterimages, stronger berserk red eyes.
          Pure appearance — no stats, no hitbox, no damage. */
       fx:{ trail:'#ffd60a', trailHi:'#fff0a0', trailDeep:'#f0bc00',
-           ghost:'#1edc5a', ghostCore:'#e1ffeb', ghostPale:'#b8ffd0' } }
+           ghost:'#1edc5a', ghostCore:'#e1ffeb', ghostPale:'#b8ffd0' } },
+    { id:'moonrunner', cls:'netrunner', name:'白月行者',
+      desc:'短銀白髮、黑白網行者服、粉彩霓虹線——牆外沒有人能攔她。',
+      cond:'開啟神經緩時 30 次',
+      prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
+      avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
+      portrait:window.__A[68],
+      /* combat sheet bake mode (sheetSkinFrame): short silver bob
+         cut from the long-hair frames + black-white suit, pastel trim */
+      sheet:{ mode:'moonrunner' },
+      fx:{ trail:'#ffb7d9', trailHi:'#ffffff', trailDeep:'#b79cff',
+           ghost:'#8fd8ff', ghostCore:'#ffffff', ghostPale:'#ffd7ec' } }
   ];
   function skinDef(id){
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
@@ -10958,6 +11094,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:window.__A[37],
+    moonRunner:window.__A[69],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:window.__A[65],
@@ -10985,7 +11122,7 @@ return ok;
        just unlocked and goes looking for; queued behind every other
        cutout at low priority, the profile page painted the opaque
        portrait fallback over the moon background in the meantime */
-    if (k === 'edgeSamurai' || k === 'dragon' || k === 'bajiu') loadAssetImg(im, AVATAR_CUTOUTS[k]);
+    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'dragon' || k === 'bajiu') loadAssetImg(im, AVATAR_CUTOUTS[k]);
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
   /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級,
@@ -11121,7 +11258,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', bajiu:'#ffb02e', promi:'#ff5c8a' };
+    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', bajiu:'#ffb02e', promi:'#ff5c8a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -11701,6 +11838,22 @@ return ok;
         var efr = sheetSkinFrame(esh, 0, 'edge'), eside = efr.height * 0.64;
         var esx = clamp(efr.width / 2 - eside / 2, 0, efr.width - eside);
         drawAvatarNorm(c, efr, esx, 0, eside, eside, m, m, iw, iw);
+        drew = true;
+      }
+    } else if (id === 'moonRunner'){
+      /* 白月行者: head+chest crop of the cutout re-dressed portrait,
+         same cutout-only rule as 月球武士 (no opaque fallback);
+         until it lands, the baked short-bob sheet frame stands in */
+      var mimg = cutoutImgs.moonRunner;
+      if (mimg){
+        var mw = mimg.naturalWidth;
+        drawAvatarNorm(c, mimg, mw * 0.19, mw * 0.10, mw * 0.62, mw * 0.62, m, m, iw, iw);
+        drew = true;
+      } else if (SHEETS['hero-netrunner'] && SHEETS['hero-netrunner'].frames){
+        var msh = SHEETS['hero-netrunner'];
+        var mfr = sheetSkinFrame(msh, 0, 'moonrunner'), mside = mfr.height * 0.64;
+        var msx = clamp(mfr.width / 2 - mside / 2, 0, mfr.width - mside);
+        drawAvatarNorm(c, mfr, msx, 0, mside, mside, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'medic' || id === 'bajiu' || id === 'promi' || id === 'nicai'){
@@ -17476,7 +17629,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
    ['sedCraft',window.__A[33]]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
-    im.decoding = 'async'; loadAssetImg(im, pair[1], false, 'low');
+    im.decoding = 'async';
+    /* eager + decoded up front: first-draw decode of the craft /
+       medics used to land exactly on the death frame (卡頓) */
+    loadAssetImg(im, pair[1]);
+    if (im.decode) im.decode().catch(function(){});
   });
   function rescueMedic(side, p){
     return { side:side, x:p.x + side * 58, y:p.y + 26,
@@ -17513,14 +17670,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* already on scene covering you: stop, check, leave */
       var r0 = G.rescue;
       r0.mode = 'reject'; r0.t = 0; r0.usedUp = usedUp;
-      r0.landT = 0; r0.verdictT = 0.7; r0.departT = 0.9; r0.endT = 1.65;
+      r0.landT = 0; r0.verdictT = 1.15; r0.departT = 1.55; r0.endT = 2.35;
       r0.landed = true; r0.healed = true; r0.departed = false;
       r0.verdictDone = false; r0.beamT = 0;
       showBanner('急救小隊檢查中', '訊號收到 — 醫療員確認身分');
     } else {
+      /* v0.2.126: the reject sortie used to flash by in ~2.3 sim
+         seconds from off-screen (half that at 2x speed) and read as
+         "the squad never came". It now starts closer, lands, scans
+         and withdraws over ~3.4s, and the frame loop holds it at
+         real-time speed even when the run is at 2x. */
       G.rescue = { mode:'reject', t:0, lv:0, frac:0, usedUp:usedUp,
-        landT:0.9, verdictT:1.5, departT:1.68, endT:2.32,
-        ax:p.x + 300, ay:p.y - 430, landed:false, healed:true,
+        landT:1.15, verdictT:2.05, departT:2.45, endT:3.4,
+        ax:p.x + 210, ay:p.y - 350, landed:false, healed:true,
         departed:false, verdictDone:false, beamT:0, nextHeal:1e9,
         medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
       showBanner('急救小隊空降', '訊號收到 — 醫療員接近中');
@@ -17563,7 +17725,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (r.mode === 'save' && !r.healed && r.t >= r.verdictT){
       r.healed = true; r.beamT = 0.55;
-      ensureProfile(); meta.stats.rescued++; saveMeta();
+      ensureProfile(); meta.stats.rescued++;
+      setTimeout(saveMeta, 0); /* keep the heal frame hitch-free */
       var target = Math.round(p.maxHp * r.frac);
       var gained = Math.max(0, target - p.hp);
       p.hp = Math.max(p.hp, target);
@@ -17578,7 +17741,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (r.mode === 'reject' && !r.verdictDone && r.t >= r.verdictT){
       r.verdictDone = true;
-      ensureProfile(); meta.stats.rescueDenied++; saveMeta();
+      ensureProfile(); meta.stats.rescueDenied++;
+      setTimeout(saveMeta, 0);
       sfx('denied');
       showBanner(r.usedUp ? '醫療合約已用完——不予救援' : '無醫療保險——不予救援',
         '判定：非合約客戶。急救小隊撤離。');
@@ -17631,7 +17795,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* rotor wash dust while the VTOL hangs overhead */
     if (r.t < r.departT + 0.3 && G.parts.length < partCapEff() * 0.85 &&
-        Math.random() < 0.55){
+        Math.random() < 0.3){
       var wa = rand(0, Math.PI * 2), wr = rand(50, 130);
       trailParticle(p.x + Math.cos(wa) * wr, p.y + 8 + Math.sin(wa) * wr * 0.4,
         Math.random() < 0.5 ? '#8a94a2' : '#e8f4f2');
@@ -17734,7 +17898,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var dk = clamp((r.t - (r.landT - 0.55)) / 0.55, 0, 1);
         if (dk <= 0) return null; /* still inside the VTOL */
         var de = dk * dk * (3 - 2 * dk);
-        return { x:(r.ax + m.side * 30) + (m.x - (r.ax + m.side * 30)) * de,
+        /* pendulum swing on the rope, settling as they land */
+        var swing = Math.sin(t * 3.4 + m.side * 1.7) * 13 * (1 - de);
+        return { x:(r.ax + m.side * 30) + (m.x - (r.ax + m.side * 30)) * de + swing,
           y:(bellyY + 36) + (m.y - (bellyY + 36)) * de, rappel:true };
       }
       if (r.t >= r.departT){
@@ -17757,16 +17923,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.lineTo(p.x + 96, p.y + 16); ctx.lineTo(p.x - 96, p.y + 16);
       ctx.closePath(); ctx.fill(); ctx.restore();
       pxEllipse(ctx, p.x, p.y + 10, 96, 34, '#dff8ff', 4, alpha * 0.35, 12);
+      ctx.globalAlpha = alpha; /* pxEllipse leaves its alpha behind */
     }
     /* downed cross / rejected X over the player */
     if (p.dead || (p.rescueDownT || 0) > 0){
       var bob = Math.sin(t * 7) * 4;
       if (r.mode === 'reject' && r.verdictDone){
+        /* verdict X stamps in: overshoot scale settling to 1 */
+        var stampK = clamp((r.t - r.verdictT) / 0.22, 0, 1);
+        var stampS = 1 + (1 - stampK) * (1 - stampK) * 1.1;
         ctx.save(); ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 7;
         ctx.lineCap = 'square';
         ctx.beginPath();
-        ctx.moveTo(p.x - 13, p.y - 105 + bob); ctx.lineTo(p.x + 13, p.y - 79 + bob);
-        ctx.moveTo(p.x + 13, p.y - 105 + bob); ctx.lineTo(p.x - 13, p.y - 79 + bob);
+        ctx.moveTo(p.x - 13 * stampS, p.y - 92 + bob - 13 * stampS);
+        ctx.lineTo(p.x + 13 * stampS, p.y - 92 + bob + 13 * stampS);
+        ctx.moveTo(p.x + 13 * stampS, p.y - 92 + bob - 13 * stampS);
+        ctx.lineTo(p.x - 13 * stampS, p.y - 92 + bob + 13 * stampS);
         ctx.stroke(); ctx.restore();
       } else {
         pxRect(ctx, p.x - 13, p.y - 104 + bob, 26, 26, '#0a1408');
@@ -17816,6 +17988,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           '#00e5ee', 4, alpha * 0.8, 10);
       }
     }
+    /* landing dust ring + identity scan line sweeping the patient */
+    if (r.landed && r.t < r.landT + 0.4){
+      var dk2 = clamp((r.t - r.landT) / 0.4, 0, 1);
+      pxEllipse(ctx, p.x, p.y + 12, 40 + dk2 * 130, 13 + dk2 * 42,
+        '#c9cbce', 4, alpha * (1 - dk2) * 0.55, 14);
+    }
+    if (r.mode === 'reject' && r.t >= r.landT && r.t < r.verdictT){
+      var scanY = p.y - 78 + ((t * 90) % 92);
+      ctx.save(); ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = '#00e5ee';
+      ctx.fillRect(pxSnap(p.x - 34), pxSnap(scanY), 68, 3);
+      ctx.globalAlpha = alpha * 0.25;
+      ctx.fillRect(pxSnap(p.x - 34), pxSnap(scanY - 7), 68, 7);
+      ctx.restore();
+    }
     /* ropes, then medics, then the VTOL over everything */
     r.medics.forEach(function(m){
       var mp = medicPos(m); if (!mp) return;
@@ -17846,10 +18033,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var sh2 = mp.rappel ? 82 : (m.kneel ? 74 : 86);
       var swd = sh2 * sprite.naturalWidth / sprite.naturalHeight;
       var bob2 = m.moving && !mp.rappel ? Math.abs(Math.sin(m.walk)) * 3 : 0;
-      ctx.save();
+      ctx.save(); ctx.globalAlpha = 1;
       ctx.translate(x + shake, y + 14 - bob2);
       if (f < 0) ctx.scale(-1, 1);
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
       ctx.drawImage(sprite, -swd / 2, -sh2, swd, sh2);
       ctx.restore();
       if (!mp.rappel && r.mode === 'save'){
@@ -17931,8 +18118,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(ax, ay - 8 + Math.sin(t * 2.1) * 3);
-      ctx.rotate(Math.sin(t * 1.3) * 0.018);
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      /* lean into the approach / climb-out, not just idle sway */
+      ctx.rotate(Math.sin(t * 1.3) * 0.018 +
+        clamp((G.player.x - ax) * 0.00016, -0.07, 0.07) +
+        (r.t >= r.departT ? -0.05 : 0));
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
       ctx.drawImage(RESCUE_ART.craft, -cw / 2, -ch / 2, cw, ch);
       /* blinking belly light under the hull */
       pxRect(ctx, -4, ch / 2 - 14, 8, 8,
@@ -18133,7 +18323,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       if (hasFx('ouroboros') && !p.ouroborosUsed){
         p.ouroborosUsed = true;
-        p.backupUsed = true; /* does not stack with 急救小隊 */
+        /* v0.2.126: the ouroboros save must NOT consume the medical
+           contract — it used to set backupUsed here, so a player
+           with 急救小隊 maxed died once to the ouroboros 1-HP save
+           and the squad then refused the next fatal hit as
+           "contract already spent" without ever having come.
+           The two once-per-run saves now chain: ouroboros first,
+           squad on the next fatal hit. */
         p.hp = 1; p.hurtCd = 2;
         /* v0.2.117 fix: hurtCd only gates contact damage, so enemy
            bullets/hazards killed the 1-HP revive on the next frame;
@@ -19559,6 +19755,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.dropFx[dfi].t -= dt;
       if (G.dropFx[dfi].t <= 0){ G.dropFx[dfi] = G.dropFx[G.dropFx.length-1]; G.dropFx.pop(); }
     }
+    /* safety net: any death path that somehow left no squad on
+       scene still gets the drop-in check before settlement */
+    if (p.dead && !G.rescue && G.state === 'playing')
+      startDeathRescue(skillLv('backup') > 0);
     updateRescue(dt);
     updateSedCraft(dt);
     /* missile / slam hazard zones: telegraphed, Neural Slowtime slows them too */
@@ -21447,7 +21647,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI1IiwgInZlcnNpb24iOiAiMC4yLjEyNSJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI2IiwgInZlcnNpb24iOiAiMC4yLjEyNiJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25029,7 +25229,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var K = p._poseK;
           if (!K || t < K.t - 0.001)
             K = p._poseK = { t:t, move:0, dash:0, lunge:0, hurt:0,
-              weak:0, berserk:0, hh:64 };
+              weak:0, berserk:0, down:0, hh:64 };
           var pdt = clamp(t - K.t, 0, 0.05); K.t = t;
           function kToward(cur, target, rateIn, rateOut){
             var rate = target > cur ? rateIn : rateOut;
@@ -25048,6 +25248,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           K.berserk = kToward(K.berserk, p.berserk > 0
             ? clamp(Math.min((berserkTime() - p.berserk) / 0.35,
                 p.berserk / 0.6), 0, 1) : 0, 7, 4.5);
+          /* downed: dead, or on the ground while the squad works —
+             the body falls sideways instead of standing through it */
+          K.down = kToward(K.down || 0,
+            (p.dead || ((p.rescueDownT || 0) > 0.05 && G.rescue)) ? 1 : 0,
+            6.5, 4.5);
           K.hh = 64 + 9 * K.berserk - 7 * K.weak * (1 - K.berserk); /* v0.2.106 hero 56->64px */
           var bob, sway = 0, lean, sx = 1, sy = 1, rot = 0;
           var wp = p.walkPhase, br = Math.sin(t * (2.6 - K.weak * 0.9));
@@ -25103,6 +25308,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           dx -= Math.cos(p.hurtAng || 0) * 6.5 * K.hurt;
           dy -= Math.sin(p.hurtAng || 0) * 3.2 * K.hurt;
           dy += 2.2 * K.weak;                    /* weak sinks lower */
+          if (K.down > 0.01){
+            rot += K.down * 1.18 * (p.face || 1);
+            dy += K.down * 9;
+            lean *= (1 - K.down * 0.8);
+            bob *= (1 - K.down);
+          }
           if (K.berserk > 0.01){
             lean += Math.sin(t*13) * 2 * K.berserk;
             rot += Math.sin(t*11) * 0.016 * K.berserk;
@@ -25118,7 +25329,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng,
             atkP:atkP, q:q, pulse:pulse, hh:K.hh,
             moveK:K.move, dashK:K.dash, lungeK:K.lunge, hurtK:K.hurt,
-            weakK:K.weak, berserkK:K.berserk,
+            weakK:K.weak, berserkK:K.berserk, downK:K.down,
             phase:null,
             opts:{ face:1, lean:lean * Math.cos(p.dirAng), rot:rot, sx:sx, sy:sy } };
         }
@@ -25128,7 +25339,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           pulse:_poseCore.pulse, hh:_poseCore.hh,
           moveK:_poseCore.moveK, dashK:_poseCore.dashK,
           lungeK:_poseCore.lungeK, hurtK:_poseCore.hurtK,
-          weakK:_poseCore.weakK, berserkK:_poseCore.berserkK };
+          weakK:_poseCore.weakK, berserkK:_poseCore.berserkK,
+          downK:_poseCore.downK };
       }
       function drawHeroImage(x, feetY, height, alpha, tint, main){
         var ps = heroPose(x, feetY, height);
@@ -25934,6 +26146,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             p.atkKind === 'iaido' || p.atkKind === 'twinScythe';
           var attacking = atkP2 > 0 && (isSlash2 || p.atkKind === 'gun');
           var behind = !attacking && (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
+          if ((ps2.downK || 0) > 0.45) attacking = false;
           /* phase: merc attacking up-frame splits the layer —
              support arm + gun behind the hair/body, main arm and
              both fists in front — so nothing bars across the back */
@@ -26415,8 +26628,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           var mercSplit = p.cls.id === 'merc' && attacking &&
             (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
-          if (behind) drawHeldWeapon();
-          else if (mercSplit) drawHeldWeapon('back');
+          var weaponDown = (ps2.downK || 0) > 0.45;
+          if (!weaponDown && behind) drawHeldWeapon();
+          else if (!weaponDown && mercSplit) drawHeldWeapon('back');
           /* berserk: red/yellow split ghosts tear away from the body
              opposite its jitter, so the figure reads as a signal
              breaking apart rather than a clean sprite */
@@ -26440,8 +26654,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (p.berserk > 0)
             drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
               0.26+Math.sin(t*10)*0.14, '#ff1744');
-          if (mercSplit) drawHeldWeapon('front');
-          else if (!behind) drawHeldWeapon();
+          if (!weaponDown && mercSplit) drawHeldWeapon('front');
+          else if (!weaponDown && !behind) drawHeldWeapon();
           if (p.berserk > 0) drawBerserkEyes(hh2, bj);
           /* glitch data bars slicing across the body, seeded per bucket */
           if (p.berserk > 0 && !REDUCED){
@@ -28827,6 +29041,9 @@ skipped:false, seen:{} };
     if (G && G.state==='playing'){
       trackFps(realDt);
       var simDt=rawDt*perf.speed;
+      /* the death-rescue check plays at real-time speed: at 2x it
+         was over before the aircraft crossed the screen */
+      if (G.rescue && G.rescue.mode === 'reject') simDt = rawDt;
       if ((G.slowmo || 0) > 0){ G.slowmo -= rawDt; simDt *= 0.2; }
       if (G.hitstop>0){
         G.hitstop-=rawDt; /* hitstop is a real-time beat, not sped up */
@@ -29516,7 +29733,7 @@ Object.assign(I18N, {
       settings:mkPage('settings') };
     pages.skin.innerHTML =
       '<div class="skinPageHead"><div class="spTitle">造型 · <b>WARDROBE</b></div>' +
-      '<div class="spSub">換衣服，不換人——同一張臉、同一髮型、同一動作，只換造型。' +
+      '<div class="spSub">換造型，不換人——同一張臉、同一比例、同一動作，衣服與髮型跟著造型走。' +
       '純外觀、無數值，解鎖後一鍵換上、隨時換回原造型。戰鬥、選角、裝備頁同步顯示。</div></div>' +
       '<div id="skinPageBody"></div>';
     function move(sel, page){
