@@ -6466,10 +6466,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function gearIconHTML(g, cls, size){
     /* v0.2.74: size is the canvas backing store, matched to the
        CSS display size (~2.5-3x for retina) instead of one big
-       128px bitmap downscaled into every 20-27px backpack cell */
+       128px bitmap downscaled into every 20-27px backpack cell.
+       v0.2.150: the icon also carries the slot enhancement level
+       (enhancement binds the slot, so every piece for that slot
+       wears it) — the plate's bottom tick rail + inner rail show
+       it in the same electronic green / Lv.12 black-red language
+       as the card frame. */
     var s = size || 96;
+    var elv = 0;
+    try { elv = g ? slotEnhLevel(g.slot) : 0; } catch(e) { elv = 0; }
     return '<canvas class="' + (cls || 'gearIcon') + '" data-gear-icon="' + gearIconName(g) +
       '" data-gear-rarity="' + (g ? g.rarity : 'common') +
+      '" data-gear-enh="' + elv +
       '" width="' + s + '" height="' + s + '" aria-hidden="true"></canvas>';
   }
   var gearIconCache = {};
@@ -6478,19 +6486,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var root = scope || document;
     root.querySelectorAll('[data-gear-icon]').forEach(function(cv){
       paintGearIconArt(cv, cv.getAttribute('data-gear-icon'),
-        cv.getAttribute('data-gear-rarity') || 'common');
+        cv.getAttribute('data-gear-rarity') || 'common',
+        parseInt(cv.getAttribute('data-gear-enh'), 10) || 0);
     });
   }
   /* sharp neon-noir chart icons on a dark plate: steel silhouette,
      one accent, rarity edge + corner mark. Cached per name+rarity. */
-  function paintGearIconArt(cv, name, rarity){
-    var key = name + '|' + rarity;
+  function paintGearIconArt(cv, name, rarity, enh){
+    enh = Math.max(0, Math.min(12, enh | 0));
+    /* backpack / worn canvases are tiny on screen: bold mode —
+       bigger object, stronger shard field, no fine traces */
+    var small = cv.width <= 72;
+    var key = name + '|' + rarity + '|' + enh + (small ? '|s' : '');
     var cached = gearIconCache[key];
     if (!cached){
       cached = document.createElement('canvas');
       cached.width = 192; cached.height = 192;
       var gc = cached.getContext('2d'); gc.scale(2, 2);
-      drawGearIconArt(gc, name, rarity);
+      drawGearIconArt(gc, name, rarity, enh, small);
       gearIconCache[key] = cached;
     }
     /* v0.2.74: keep the canvas at its requested backing size
@@ -6516,167 +6529,305 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     c.drawImage(scaled, 0, 0);
     cv.setAttribute('data-painted', skey);
   }
-  /* v0.2.13: beveled machined plate + faceted steel objects.
-     Flat silhouettes gained a drop shadow, top facet sheen, bottom
-     shade, dark rim and per-object hardware detail (fuller + hamon
-     on blades, panel lines / vents / screws on guns, cables on the
-     spine, seams on armor, scanlines on the deck screen). */
-  function drawGearIconArt(c, name, rarity){
+  /* v0.2.150 gear icons refined to the skill-icon language
+     (Black: 裝備圖示跟不上技能與地圖品質): same silhouettes, but
+     the soft brushed-metal / radial-glow / round-rivet rendering
+     is gone — chamfered plate, hard colour shards, black facet
+     seams, thick black casing + hard extrude on every shape,
+     octagon nodes, square caps, banded machined steel. The
+     square blueprint plate stays gear's identity (skills are
+     octagon/diamond). Enhancement now lives ON the plate too:
+     electronic-green inner rail + 12-tick bottom rail filling
+     with the slot level, Lv.12 breaking into the black-red
+     glitch arc — same ladder as the card frame, so icon and
+     frame never tell two stories. */
+  function drawGearIconArt(c, name, rarity, enh, small){
+    enh = Math.max(0, Math.min(12, enh | 0));
     var rc = (RARITIES[rarity] || RARITIES.common).color;
     var imm = rarity === 'immortal';
-    /* outer machined frame (immortal: blackened blood-red metal) */
-    var frame = c.createLinearGradient(0, 0, 96, 96);
+    var enhCol = enh >= 12 ? '#ff2138' : '#00ff66';
+    function platePath(inset){
+      var ch = 11 - inset * .55, a = inset, b = 96 - inset;
+      c.beginPath();
+      c.moveTo(a + ch, a); c.lineTo(b - ch, a); c.lineTo(b, a + ch);
+      c.lineTo(b, b - ch); c.lineTo(b - ch, b); c.lineTo(a + ch, b);
+      c.lineTo(a, b - ch); c.lineTo(a, a + ch);
+      c.closePath();
+    }
+    /* deep plate: hard two-band gradient, rarity-tinted shard field */
+    var bg = c.createLinearGradient(4, 0, 92, 96);
     if (imm){
-      frame.addColorStop(0, '#6e0f1c'); frame.addColorStop(.5, '#1a0309');
-      frame.addColorStop(1, '#470a14');
+      bg.addColorStop(0, '#2b060e'); bg.addColorStop(.48, '#16030a');
+      bg.addColorStop(.52, '#0d0206'); bg.addColorStop(1, '#030001');
     } else {
-      frame.addColorStop(0, '#3a434f'); frame.addColorStop(.5, '#161c24');
-      frame.addColorStop(1, '#2b333e');
+      bg.addColorStop(0, '#1b2740'); bg.addColorStop(.48, '#101828');
+      bg.addColorStop(.52, '#0a101c'); bg.addColorStop(1, '#03060c');
     }
-    c.fillStyle = frame; c.fillRect(0, 0, 96, 96);
-    /* recessed inner panel */
-    var bg = c.createRadialGradient(48, 38, 8, 48, 50, 74);
-    if (imm){
-      bg.addColorStop(0, '#330710'); bg.addColorStop(.62, '#16030a');
-      bg.addColorStop(1, '#050102');
-    } else {
-      bg.addColorStop(0, '#1b232e'); bg.addColorStop(.62, '#0d1219');
-      bg.addColorStop(1, '#05070a');
+    platePath(0); c.fillStyle = bg; c.fill();
+    c.save(); platePath(1.6); c.clip();
+    function shard(pts, col, alpha){
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.closePath(); c.fillStyle = icoAlpha(col, alpha); c.fill();
     }
-    c.fillStyle = bg; c.fillRect(4, 4, 88, 88);
-    c.save(); c.beginPath(); c.rect(4, 4, 88, 88); c.clip();
-    /* brushed metal: fine diagonal strokes */
-    c.strokeStyle = 'rgba(255,255,255,.045)'; c.lineWidth = 1;
-    for (var bx = -96; bx < 96; bx += 4){
-      c.beginPath(); c.moveTo(bx, 96); c.lineTo(bx + 96, 0); c.stroke();
+    var shardA = (rarity === 'common' ? .07 : rarity === 'rare' ? .13
+      : rarity === 'epic' ? .17 : .21) * (small ? 1.55 : 1);
+    shard([[0,0],[64,0],[32,54],[0,76]], rc, shardA);
+    shard([[96,32],[96,96],[36,96],[68,48]], rc, shardA * .72);
+    shard([[0,96],[0,58],[46,96]], '#000000', .42);
+    shard([[96,0],[96,32],[56,0]], '#000000', .34);
+    if (enh >= 5) /* enhancement wash rising from the bottom rail */
+      shard([[0,96],[96,96],[96,62],[0,80]], enhCol,
+        enh >= 12 ? .16 : enh >= 10 ? .15 : enh >= 8 ? .11 : .08);
+    /* black facet seams radiating from an off-centre hub */
+    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.7;
+    [[11,0],[85,0],[96,11],[96,85],[85,96],[11,96],[0,85],[0,11]]
+      .forEach(function(q){
+        c.beginPath(); c.moveTo(42, 40); c.lineTo(q[0], q[1]); c.stroke();
+      });
+    c.strokeStyle = 'rgba(0,0,0,.72)'; c.lineWidth = 2.4;
+    c.beginPath(); c.moveTo(2, 84); c.lineTo(84, 2); c.stroke();
+    c.strokeStyle = icoAlpha(rc, .30); c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(6, 88); c.lineTo(88, 6); c.stroke();
+    /* circuit traces, seeded by the piece so each icon is stable */
+    var seed = 0;
+    for (var si = 0; si < name.length; si++)
+      seed = seed * 31 + name.charCodeAt(si);
+    function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff; }
+    for (var ti = 0; ti < (small ? 0 : 5); ti++){
+      var tx = 13 + rnd() * 66, ty = 12 + rnd() * 62, horiz = rnd() > .5;
+      var tl = 11 + rnd() * 20;
+      var trace = [[tx, ty]];
+      if (horiz) trace.push([tx + tl, ty], [tx + tl + 6, ty + (rnd() > .5 ? 6 : -6)]);
+      else trace.push([tx, ty + tl], [tx + (rnd() > .5 ? 6 : -6), ty + tl + 6]);
+      [[3.2, 'rgba(0,0,0,.8)'], [1.4, icoAlpha(rc, .5)]].forEach(function(st){
+        c.strokeStyle = st[1]; c.lineWidth = st[0]; c.lineJoin = 'miter';
+        c.beginPath(); c.moveTo(trace[0][0], trace[0][1]);
+        c.lineTo(trace[1][0], trace[1][1]);
+        c.lineTo(trace[2][0], trace[2][1]); c.stroke();
+      });
+      c.fillStyle = icoAlpha(rc, .75);
+      c.beginPath(); c.moveTo(tx, ty - 2.6); c.lineTo(tx + 2.6, ty);
+      c.lineTo(tx, ty + 2.6); c.lineTo(tx - 2.6, ty); c.closePath(); c.fill();
     }
-    /* blueprint grid, fainter than the object */
-    c.strokeStyle = imm ? 'rgba(255,90,105,.10)' : 'rgba(120,180,220,.07)';
-    for (var gx = 16; gx < 96; gx += 16){
-      c.beginPath(); c.moveTo(gx, 4); c.lineTo(gx, 92); c.stroke();
-      c.beginPath(); c.moveTo(4, gx); c.lineTo(92, gx); c.stroke();
+    /* hard scanlines + floor shadow pool (flat, no soft radial) */
+    if (!small){
+      c.fillStyle = 'rgba(0,0,0,.16)';
+      for (var ly = 6; ly < 96; ly += 5) c.fillRect(0, ly, 96, 1.4);
     }
-    /* rarity aura wash for epic and up */
-    if (rarity === 'epic' || rarity === 'legendary' || rarity === 'immortal'){
-      var aura = c.createRadialGradient(48, 48, 6, 48, 48, 58);
-      aura.addColorStop(0, icoAlpha(rc, rarity === 'immortal' ? .44 : .20));
-      aura.addColorStop(1, icoAlpha(rc, 0));
-      c.fillStyle = aura; c.fillRect(0, 0, 96, 96);
-    }
-    /* floor shadow pool under the object */
-    var pool = c.createRadialGradient(48, 82, 2, 48, 82, 38);
-    pool.addColorStop(0, 'rgba(0,0,0,.55)'); pool.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = pool;
-    c.beginPath(); c.ellipse(48, 82, 38, 10, 0, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.5)';
+    c.beginPath(); c.ellipse(48, 83, 36, 8, 0, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.beginPath(); c.ellipse(48, 83, 26, 5.5, 0, 0, 6.2832); c.fill();
     c.restore();
-    /* bevel: light top/left, dark bottom/right, inner hairline */
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(1, 95); c.lineTo(1, 1); c.lineTo(95, 1); c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.8)';
-    c.beginPath(); c.moveTo(95, 1); c.lineTo(95, 95); c.lineTo(1, 95); c.stroke();
-    c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 1.4; c.strokeRect(4, 4, 88, 88);
-    c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1; c.strokeRect(5.5, 5.5, 85, 85);
-    /* rarity edge: left bar with gradient + corner ticks */
-    var edge = c.createLinearGradient(0, 0, 0, 96);
-    edge.addColorStop(0, icoShade(rc, 1.5)); edge.addColorStop(.5, rc);
-    edge.addColorStop(1, icoShade(rc, .5));
-    c.fillStyle = edge; c.fillRect(0, 0, 4, 96);
-    c.fillStyle = rc;
-    c.fillRect(86, 0, 10, 3.4); c.fillRect(92.6, 0, 3.4, 10);
-    c.fillRect(86, 92.6, 10, 3.4); c.fillRect(92.6, 86, 3.4, 10);
+    /* machined frame: black casing, rarity band, inner hairlines.
+       Enhancement rail sits just inside, stepped by tier. */
+    c.save(); c.lineJoin = 'miter'; c.lineCap = 'square';
+    platePath(1.8); c.strokeStyle = '#000000'; c.lineWidth = 7.5; c.stroke();
+    var ring = c.createLinearGradient(6, 4, 90, 94);
+    ring.addColorStop(0, icoShade(rc, 1.65)); ring.addColorStop(.42, rc);
+    ring.addColorStop(.58, icoShade(rc, .5)); ring.addColorStop(1, icoShade(rc, 1.15));
+    platePath(1.8); c.strokeStyle = ring; c.lineWidth = 3.6; c.stroke();
+    platePath(4.4); c.strokeStyle = 'rgba(0,0,0,.92)'; c.lineWidth = 1.6; c.stroke();
+    if (enh >= 5 && enh < 12){
+      platePath(6.1); c.strokeStyle = icoAlpha(enhCol, enh >= 10 ? .95 : .7);
+      c.lineWidth = enh >= 10 ? 2.2 : 1.5; c.stroke();
+      if (enh >= 11){
+        platePath(8.2); c.strokeStyle = 'rgba(186,255,210,.85)';
+        c.lineWidth = 1.1; c.stroke();
+      }
+    } else if (enh >= 12){
+      /* broken black-red arc: dashed rail, white-hot breaks */
+      c.setLineDash([13, 5, 4, 5]);
+      platePath(6.1); c.strokeStyle = '#ff2138'; c.lineWidth = 2.4; c.stroke();
+      c.setLineDash([3, 26]);
+      platePath(6.1); c.strokeStyle = 'rgba(255,255,255,.9)';
+      c.lineWidth = 2.4; c.stroke();
+      c.setLineDash([]);
+      platePath(8.6); c.strokeStyle = 'rgba(255,33,56,.5)';
+      c.lineWidth = 1.1; c.stroke();
+    } else {
+      platePath(6.1); c.strokeStyle = icoAlpha(rc, .38);
+      c.lineWidth = 1.2; c.stroke();
+    }
+    /* straight cut highlight along the top edges */
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(1.8, 12.8); c.lineTo(12.8, 1.8);
+    c.lineTo(83.2, 1.8); c.lineTo(94.2, 12.8); c.stroke();
+    /* corner brackets: rarity, turning enhancement-green at the
+       bottom pair once the slot is forged (red at MAX) */
+    function bracket(x, y, dx, dy, col){
+      c.strokeStyle = '#000000'; c.lineWidth = 5.4;
+      c.beginPath(); c.moveTo(x + dx * 13, y); c.lineTo(x, y);
+      c.lineTo(x, y + dy * 13); c.stroke();
+      c.strokeStyle = col; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(x + dx * 13, y); c.lineTo(x, y);
+      c.lineTo(x, y + dy * 13); c.stroke();
+    }
+    bracket(7, 7, 1, 1, rc); bracket(89, 7, -1, 1, rc);
+    bracket(7, 89, 1, -1, enh >= 5 ? enhCol : rc);
+    bracket(89, 89, -1, -1, enh >= 5 ? enhCol : rc);
+    c.restore();
     if (rarity === 'legendary' || rarity === 'immortal'){
+      /* faceted rarity gem, top-right, black-cased like skill nodes */
       c.save(); c.translate(79, 17); c.rotate(Math.PI / 4);
-      c.shadowColor = rc; c.shadowBlur = 7;
+      c.fillStyle = '#000000'; c.fillRect(-8.6, -8.6, 17.2, 17.2);
       var gem = c.createLinearGradient(-7, -7, 7, 7);
-      gem.addColorStop(0, icoShade(rc, 1.7)); gem.addColorStop(.55, rc);
-      gem.addColorStop(1, icoShade(rc, .45));
-      c.fillStyle = gem; c.fillRect(-6.5, -6.5, 13, 13);
-      c.shadowBlur = 0;
-      c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1.4; c.strokeRect(-6.5, -6.5, 13, 13);
+      gem.addColorStop(0, icoShade(rc, 1.75)); gem.addColorStop(.46, rc);
+      gem.addColorStop(.54, icoShade(rc, .68));
+      gem.addColorStop(1, icoShade(rc, .4));
+      c.fillStyle = gem; c.fillRect(-6.8, -6.8, 13.6, 13.6);
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(-6.8, -6.8); c.lineTo(6.8, 6.8);
+      c.moveTo(6.8, -6.8); c.lineTo(-6.8, 6.8); c.stroke();
       c.fillStyle = '#05070a'; c.fillRect(-2.6, -2.6, 5.2, 5.2);
-      c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(-5, -5, 3.4, 2);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(-5.4, -5.4, 3.6, 2);
       c.restore();
-      if (rarity === 'immortal'){
-        /* ouroboros double ring around the gem + orbiting sparks */
-        c.save(); c.strokeStyle = rc; c.lineWidth = 2.6;
-        c.shadowColor = rc; c.shadowBlur = 8;
+      if (imm){
+        /* ouroboros: segmented double arc + diamond sparks */
+        c.save(); c.lineCap = 'square';
+        c.strokeStyle = '#000000'; c.lineWidth = 5;
         c.beginPath(); c.arc(79, 17, 12.5, 0.6, 5.4); c.stroke();
+        c.strokeStyle = rc; c.lineWidth = 2.6; c.setLineDash([7, 3]);
+        c.beginPath(); c.arc(79, 17, 12.5, 0.6, 5.4); c.stroke();
+        c.setLineDash([]);
         c.lineWidth = 1.3; c.strokeStyle = 'rgba(255,255,255,.85)';
-        c.beginPath(); c.arc(79, 17, 9.6, 2.4, 6.6); c.stroke();
-        c.shadowBlur = 0; c.fillStyle = rc;
+        c.beginPath(); c.arc(79, 17, 9.4, 2.4, 6.6); c.stroke();
+        c.fillStyle = rc;
         [[79,2.5],[93.5,17],[79,31.5],[64.5,17]].forEach(function(q){
-          c.beginPath(); c.arc(q[0], q[1], 1.9, 0, 6.2832); c.fill();
+          c.beginPath(); c.moveTo(q[0], q[1] - 2.6); c.lineTo(q[0] + 2.6, q[1]);
+          c.lineTo(q[0], q[1] + 2.6); c.lineTo(q[0] - 2.6, q[1]);
+          c.closePath(); c.fill();
         });
         c.restore();
       }
     }
+    /* banded machined steel: hard facet stops, no soft blend */
     var steel = c.createLinearGradient(0, 8, 0, 90);
-    steel.addColorStop(0, '#f4f8fc'); steel.addColorStop(.34, '#c3d0dc');
-    steel.addColorStop(.62, '#8496a6'); steel.addColorStop(.85, '#5d6b77');
-    steel.addColorStop(1, '#39434e');
-    var dark = '#1c232c';
+    steel.addColorStop(0, '#ffffff'); steel.addColorStop(.30, '#d9e7f2');
+    steel.addColorStop(.33, '#a9bccd'); steel.addColorStop(.56, '#7e93a6');
+    steel.addColorStop(.59, '#55687a'); steel.addColorStop(.84, '#39485a');
+    steel.addColorStop(.87, '#232f3e'); steel.addColorStop(1, '#141c28');
+    var dark = '#131a24';
     function poly(pts, fill){
-      c.beginPath();
-      c.moveTo(pts[0][0], pts[0][1]);
-      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-      c.closePath();
-      c.save();
-      c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 4; c.shadowOffsetY = 3;
-      if (typeof fill === 'string' && icoRgb(fill)){
-        var minY = 96, maxY = 0;
-        pts.forEach(function(q){ minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); });
+      var minY = 96, maxY = 0, minX = 96, maxX = 0, cx = 0, cy = 0;
+      pts.forEach(function(q){
+        minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
+        minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]);
+        cx += q[0]; cy += q[1];
+      });
+      cx /= pts.length; cy /= pts.length;
+      function path(){
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+        c.closePath();
+      }
+      var isDark = typeof fill === 'string' && icoRgb(fill) && icoLum(fill) < .12;
+      if (!isDark){ /* hard extrude shadow, offset down-right */
+        c.save(); c.translate(2.4, 3); path();
+        c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); c.restore();
+      }
+      path();
+      if (typeof fill === 'string' && icoRgb(fill) && !isDark){
         var g = c.createLinearGradient(0, minY, 0, maxY);
-        g.addColorStop(0, icoShade(fill, 1.45)); g.addColorStop(.5, fill);
-        g.addColorStop(1, icoShade(fill, .55));
+        g.addColorStop(0, icoShade(fill, 1.55)); g.addColorStop(.44, fill);
+        g.addColorStop(.54, icoShade(fill, .7));
+        g.addColorStop(1, icoShade(fill, .4));
         c.fillStyle = g;
       } else c.fillStyle = fill;
-      c.fill(); c.restore();
-      /* facet sheen: diagonal light falling across the face */
-      c.save(); c.clip();
-      var sheen = c.createLinearGradient(10, 6, 74, 92);
-      sheen.addColorStop(0, 'rgba(255,255,255,.30)');
-      sheen.addColorStop(.42, 'rgba(255,255,255,.04)');
-      sheen.addColorStop(.72, 'rgba(0,0,0,.10)');
-      sheen.addColorStop(1, 'rgba(0,0,0,.34)');
-      c.fillStyle = sheen; c.fillRect(0, 0, 96, 96);
-      c.restore();
-      c.strokeStyle = 'rgba(2,4,8,.78)'; c.lineWidth = 1.7;
-      c.lineJoin = 'round'; c.stroke();
+      c.fill();
+      if (!isDark && (maxX - minX) * (maxY - minY) > 240){
+        c.save(); path(); c.clip();
+        c.strokeStyle = 'rgba(0,0,0,.30)'; c.lineWidth = 1.3;
+        pts.forEach(function(q){
+          c.beginPath(); c.moveTo(cx, cy); c.lineTo(q[0], q[1]); c.stroke();
+        });
+        /* hard diagonal sheen band across the face */
+        c.fillStyle = 'rgba(255,255,255,.15)';
+        c.beginPath();
+        c.moveTo(minX - 4, minY + (maxY - minY) * .44);
+        c.lineTo(maxX + 4, minY - (maxY - minY) * .18);
+        c.lineTo(maxX + 4, minY + (maxY - minY) * .1);
+        c.lineTo(minX - 4, minY + (maxY - minY) * .72);
+        c.closePath(); c.fill();
+        c.fillStyle = 'rgba(0,0,0,.22)';
+        c.fillRect(minX - 2, maxY - (maxY - minY) * .16,
+          (maxX - minX) + 4, (maxY - minY) * .16 + 2);
+        c.restore();
+      }
+      path();
+      c.strokeStyle = '#000000'; c.lineWidth = isDark ? 2.2 : (small ? 3.9 : 3.1);
+      c.lineJoin = 'miter'; c.stroke();
+      if (!isDark){ /* white cut edge along the top vertex */
+        var ti = 0;
+        pts.forEach(function(q, qi){ if (q[1] < pts[ti][1]) ti = qi; });
+        var pv = pts[(ti + pts.length - 1) % pts.length],
+            nv = pts[(ti + 1) % pts.length];
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.7;
+        c.beginPath(); c.moveTo(pv[0], pv[1]);
+        c.lineTo(pts[ti][0], pts[ti][1]); c.lineTo(nv[0], nv[1]); c.stroke();
+      }
     }
     function line(pts, col, w){
-      w = w || 3;
-      c.beginPath();
-      c.moveTo(pts[0][0], pts[0][1]);
-      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-      c.lineJoin = 'round'; c.lineCap = 'round';
-      c.strokeStyle = 'rgba(2,4,8,.6)'; c.lineWidth = w + 2; c.stroke();
-      c.strokeStyle = col; c.lineWidth = w; c.stroke();
-      if (w >= 3 && icoLum(col) > .22){
-        c.strokeStyle = 'rgba(255,255,255,.55)';
-        c.lineWidth = Math.max(.9, w * .28); c.stroke();
+      w = (w || 3) * (small ? 1.3 : 1);
+      function path(){
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      }
+      c.lineJoin = 'miter'; c.lineCap = 'square';
+      path(); c.strokeStyle = '#000000'; c.lineWidth = w + 3.4; c.stroke();
+      if (icoRgb(col)){
+        c.save(); c.translate(1, 1); path();
+        c.strokeStyle = icoShade(col, .42); c.lineWidth = w; c.stroke();
+        c.restore();
+      }
+      path(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+      if (w >= 2.6 && icoLum(col) > .18 && icoLum(col) < .92){
+        c.save(); c.translate(-.9, -.9); path();
+        c.strokeStyle = 'rgba(255,255,255,.8)';
+        c.lineWidth = Math.max(.9, w * .24); c.stroke();
+        c.restore();
       }
     }
     function dot(x, y, r, col){
-      var g = c.createRadialGradient(x - r*.35, y - r*.4, r*.15, x, y, r);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(.4, icoShade(col, 1.3));
-      g.addColorStop(1, icoShade(col, .45));
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-      c.strokeStyle = 'rgba(2,4,8,.7)'; c.lineWidth = 1.1; c.stroke();
+      /* octagon node, faceted — no round glowing orbs */
+      var pts = [];
+      for (var i = 0; i < 8; i++){
+        var a = Math.PI / 8 + i * Math.PI / 4;
+        pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+      }
+      if (r < 2.2){
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        pts.forEach(function(q){ c.lineTo(q[0], q[1]); });
+        c.closePath(); c.fillStyle = col; c.fill();
+        c.fillStyle = 'rgba(255,255,255,.85)';
+        c.fillRect(x - r * .4, y - r * .55, r * .55, r * .4);
+        return;
+      }
+      poly(pts, col);
+      var hx = x - r * .34, hy = y - r * .38, hr = r * .24;
+      c.beginPath(); c.moveTo(hx, hy - hr); c.lineTo(hx + hr, hy);
+      c.lineTo(hx, hy + hr); c.lineTo(hx - hr, hy); c.closePath();
+      c.fillStyle = 'rgba(255,255,255,.92)'; c.fill();
     }
     function screw(x, y, r){
-      var g = c.createRadialGradient(x - r*.4, y - r*.45, r*.15, x, y, r);
-      g.addColorStop(0, '#e8eef4'); g.addColorStop(.55, '#7d8b99');
-      g.addColorStop(1, '#2c343e');
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-      c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 1.1; c.stroke();
-      c.strokeStyle = 'rgba(10,14,20,.9)'; c.lineWidth = 1.5; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x - r*.62, y); c.lineTo(x + r*.62, y); c.stroke();
-      c.beginPath(); c.moveTo(x, y - r*.62); c.lineTo(x, y + r*.62); c.stroke();
+      /* octagon bolt head with a cross slot */
+      var pts = [];
+      for (var i = 0; i < 8; i++){
+        var a = Math.PI / 8 + i * Math.PI / 4;
+        pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+      }
+      poly(pts, '#7d8b99');
+      c.strokeStyle = 'rgba(5,8,12,.92)'; c.lineWidth = 1.5;
+      c.lineCap = 'square';
+      c.beginPath(); c.moveTo(x - r * .6, y); c.lineTo(x + r * .6, y); c.stroke();
+      c.beginPath(); c.moveTo(x, y - r * .6); c.lineTo(x, y + r * .6); c.stroke();
     }
     function blade(x, y, len, wid, ang, edge){
       c.save(); c.translate(x, y); c.rotate(ang);
       /* energy trail under the edge */
-      c.save(); c.shadowColor = edge; c.shadowBlur = 9;
+      c.save(); c.shadowColor = edge; c.shadowBlur = 0;
       line([[0, wid * .8], [len - 12, wid * .45], [len + 2, 0]], edge, 2.6);
       c.restore();
       poly([[0, -wid], [len - 14, -wid * .55], [len, 0], [len - 14, wid * .55], [0, wid]], steel);
@@ -6733,12 +6884,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       line([[18, top + 4], [14 + len - 4, top + 4]], 'rgba(255,255,255,.5)', 1.6);
       line([[34, top + 2], [34, bot - 2]], 'rgba(20,28,38,.55)', 1.8);
       screw(28, top + thick / 2, 3); screw(62, top + thick / 2, 2.6);
-      c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+      c.save(); c.shadowColor = accent; c.shadowBlur = 0;
       line([[18, bot - 3.4], [14 + len - 5, bot - 3.4]], accent, 3);
       c.restore();
       dot(40, top + thick / 2, 2.4, accent);
       if (kind === 'track'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         c.strokeStyle = accent; c.lineWidth = 2.6;
         c.beginPath(); c.arc(78, 24, 10, 0, 6.2832); c.stroke();
         c.beginPath(); c.arc(78, 24, 5.4, 0, 6.2832); c.stroke();
@@ -6746,7 +6897,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         line([[62, 24], [71, 24]], accent, 2.6); line([[85, 24], [92, 24]], accent, 2.6);
         c.restore(); dot(78, 24, 2.6, accent);
       } else if (kind === 'arc'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 7;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[68, 12], [58, 29], [69, 29], [55, 48]], accent, 3.6);
         line([[82, 18], [75, 30], [83, 30]], accent, 2.6);
         c.restore();
@@ -6758,7 +6909,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.beginPath(); c.moveTo(66, 20); c.lineTo(81, 27); c.lineTo(72, 34); c.stroke();
       } else if (kind === 'mark'){
         c.save(); c.translate(77, 23); c.rotate(Math.PI / 4);
-        c.shadowColor = accent; c.shadowBlur = 6;
+        c.shadowColor = accent; c.shadowBlur = 0;
         c.strokeStyle = accent; c.lineWidth = 3; c.strokeRect(-8.5, -8.5, 17, 17);
         c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2;
         c.strokeRect(-5.5, -5.5, 11, 11);
@@ -6768,7 +6919,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         poly([[78, 40], [83, 29], [86, 38], [82, 45]], '#fcee0a');
         dot(70, 30, 2.4, accent); dot(88, 16, 2, accent);
       } else if (kind === 'shock'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[80, 22], [88, 34], [80, 46]], accent, 4);
         line([[87, 16], [94, 34], [87, 52]], accent, 3);
         c.restore();
@@ -6791,7 +6942,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       line([[36, 37], [36, 54]], 'rgba(20,28,38,.55)', 1.8);
       c.fillStyle = '#05070a'; c.fillRect(39, 40, 9, 5); /* ejection port */
       screw(28, 46, 3); dot(44, 49, 2.4, accent);
-      c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+      c.save(); c.shadowColor = accent; c.shadowBlur = 0;
       line([[23, 52.4], [49, 52.4]], accent, 3);
       c.restore();
       /* barrel: the top tube */
@@ -6841,14 +6992,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       /* style mark above the barrel */
       if (kind === 'pump'){
         /* pump slide: double-headed arrow over the forend */
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[46, 23], [64, 23]], accent, 3.4);
         c.restore();
         poly([[46, 18], [38, 23], [46, 28]], accent);
         poly([[64, 18], [72, 23], [64, 28]], accent);
       } else if (kind === 'auto'){
         /* speed lines: it never stops firing */
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[14, 17], [36, 17]], accent, 3.4);
         line([[10, 24], [38, 24]], accent, 3.4);
         line([[16, 31], [34, 31]], accent, 3.4);
@@ -6858,7 +7009,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         poly([[61, 31], [65, 21], [69, 28], [66, 33]], '#fcee0a');
         dot(52, 20, 2.2, accent);
       } else if (kind === 'shock'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[50, 14], [60, 22], [50, 30]], accent, 4);
         line([[62, 12], [74, 22], [62, 32]], accent, 3.4);
         c.restore();
@@ -6897,7 +7048,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var y = 14 + i * 15.4;
         poly([[38, y], [58, y], [62.5, y + 7.5], [58, y + 13.4], [38, y + 13.4], [33.5, y + 7.5]], steel);
         line([[40, y + 3], [56, y + 3]], 'rgba(255,255,255,.55)', 1.7);
-        c.save(); c.shadowColor = accent; c.shadowBlur = 5;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         c.fillStyle = accent; c.fillRect(44.6, y + 4.4, 6.8, 5.4);
         c.restore();
         c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(46, y + 5.4, 2.2, 2);
@@ -6905,24 +7056,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
       dot(48, 9.5, 3.4, accent);
       if (kind === 'speed'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[13, 29], [29, 29]], accent, 4); line([[9, 47], [29, 47]], accent, 4);
         line([[13, 65], [29, 65]], accent, 4);
         line([[67, 38], [83, 38]], accent, 3.4); line([[67, 56], [79, 56]], accent, 3.4);
         c.restore();
       } else if (kind === 'arc'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 7;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[76, 14], [65, 33], [78, 33], [63, 56]], accent, 3.6);
         line([[22, 38], [14, 55], [25, 55], [15, 74]], accent, 3);
         c.restore();
       } else if (kind === 'eye'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         c.strokeStyle = accent; c.lineWidth = 3;
         c.beginPath(); c.ellipse(77, 29, 12.5, 7.6, 0, 0, 6.2832); c.stroke();
         c.restore(); dot(77, 29, 4, accent);
         line([[70, 14], [74, 19]], accent, 2.4); line([[84, 14], [80, 19]], accent, 2.4);
       } else if (kind === 'rage'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 6;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[70, 18], [83, 32]], accent, 5); line([[83, 18], [70, 32]], accent, 5);
         line([[14, 62], [27, 76]], accent, 5); line([[27, 62], [14, 76]], accent, 5);
         c.restore();
@@ -6998,7 +7149,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       c.fillStyle = 'rgba(255,255,255,.05)';
       for (var sl = 39; sl < 62; sl += 3.4) c.fillRect(25.5, sl, 39, 1.2);
       if (kind === 'chip'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 5;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         c.strokeStyle = accent; c.lineWidth = 2.6; c.strokeRect(36, 43, 18, 14);
         c.restore();
         c.fillStyle = icoAlpha(accent, .35); c.fillRect(38.5, 45.5, 13, 9);
@@ -7006,7 +7157,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         line([[25.5, 50], [36, 50]], accent, 2.4); line([[54, 50], [64.5, 50]], accent, 2.4);
         dot(45, 50, 2.8, accent);
       } else if (kind === 'ghost'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 7;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         c.fillStyle = accent;
         c.beginPath(); c.arc(45, 49, 10.5, Math.PI, 0); c.fill();
         c.fillRect(34.5, 49, 21, 9);
@@ -7017,14 +7168,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.fillStyle = 'rgba(255,255,255,.75)';
         c.fillRect(38, 41, 4.6, 2.2);
       } else if (kind === 'over'){
-        c.save(); c.shadowColor = accent; c.shadowBlur = 7;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[49, 39.5], [40, 51], [47.5, 51], [41.5, 61]], accent, 3.8);
         c.restore();
         line([[56, 44], [61, 44]], icoAlpha(accent, .7), 2.2);
         line([[56, 50], [63, 50]], icoAlpha(accent, .7), 2.2);
         line([[56, 56], [59, 56]], icoAlpha(accent, .7), 2.2);
       } else {
-        c.save(); c.shadowColor = accent; c.shadowBlur = 5;
+        c.save(); c.shadowColor = accent; c.shadowBlur = 0;
         line([[28, 56], [37, 45], [45, 52], [55, 41], [62, 47]], accent, 3.2);
         c.restore();
         dot(37, 45, 2.2, accent); dot(55, 41, 2.2, accent);
@@ -7041,7 +7192,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         dot(75, ky, 1.9, i === 0 ? accent : '#5d6b77');
       });
       screw(20.5, 33, 2.2); screw(80.5, 67.5, 2.2);
-      c.save(); c.shadowColor = accent; c.shadowBlur = 5;
+      c.save(); c.shadowColor = accent; c.shadowBlur = 0;
       line([[21, 76.5], [79, 76.5]], accent, 3.2);
       c.restore();
       /* base shadow lip */
@@ -7049,6 +7200,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     var Y = '#fcee0a', CY = '#00e5ee', RD = '#ff1744', OR = '#ff7a1a',
         GR = '#39ff6a', PU = '#b388ff', PK = '#ff2e9e';
+    var objK = small ? 1.14 : 1.05;
+    c.save(); c.translate(48, 45); c.scale(objK, objK); c.translate(-48, -45);
     if (name === 'w-iai' || name === 'katana') blade(28, 68, 66, 8, -0.72, Y);
     else if (name === 'w-dual'){ blade(26, 70, 56, 5, -0.95, CY); blade(70, 70, 56, 5, -2.2, Y); }
     else if (name === 'w-odachi') blade(24, 72, 74, 9, -0.72, OR);
@@ -7071,7 +7224,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       dot(48, 76, 4.2, Y); screw(39, 80, 2.3); screw(57, 80, 2.3);
     }
     else if (name === 'a-wire'){
-      c.save(); c.shadowColor = CY; c.shadowBlur = 7;
+      c.save(); c.shadowColor = CY; c.shadowBlur = 0;
       line([[44, 54], [16, 13]], CY, 2.6); line([[50, 51], [46, 9]], CY, 2.6);
       line([[57, 54], [81, 14]], CY, 2.6);
       c.restore();
@@ -7100,7 +7253,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       bore.addColorStop(0, '#000000'); bore.addColorStop(.75, '#0a0d12');
       bore.addColorStop(1, '#39434e');
       c.fillStyle = bore; c.beginPath(); c.arc(82, 53, 8.6, 0, 6.2832); c.fill();
-      c.save(); c.shadowColor = PK; c.shadowBlur = 7;
+      c.save(); c.shadowColor = PK; c.shadowBlur = 0;
       c.strokeStyle = PK; c.lineWidth = 3;
       c.beginPath(); c.arc(82, 53, 11.4, 0, 6.2832); c.stroke();
       line([[25, 75], [52, 75]], PK, 4);
@@ -7132,46 +7285,60 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       screw(24, 49, 2.4); screw(72, 49, 2.4);
       screw(24, 76, 2.4); screw(72, 76, 2.4);
     }
-    /* plate hardware: cross screws, engraved rarity tab, LED pip
-       strip and a final glass sweep - the square "physical item"
-       frame that skill discs deliberately never use */
-    screw(9.5, 9.5, 3.8); screw(86.5, 9.5, 3.8);
-    screw(9.5, 83, 3.8); screw(86.5, 83, 3.8);
-    var tab = c.createLinearGradient(0, 0, 0, 7);
-    tab.addColorStop(0, icoShade(rc, 1.6)); tab.addColorStop(1, icoShade(rc, .55));
-    c.fillStyle = tab; c.fillRect(41, 0, 14, 6.4);
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(45.6, 1.6, 4.8, 3.2);
+    c.restore();
+    /* bottom rail: rarity diamonds (left) + 12 enhancement ticks
+       (right, filled to the slot level — green ladder, the 12th
+       tick breaks black-red). One glance reads rarity AND forge. */
     var pipN = { common:1, rare:2, epic:3, legendary:4, immortal:5 }[rarity] || 1;
-    var strip = c.createLinearGradient(0, 88, 0, 96);
-    strip.addColorStop(0, '#1a212b'); strip.addColorStop(1, '#05070a');
-    c.fillStyle = strip; c.fillRect(0, 88.4, 96, 7.6);
-    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(0, 88.4, 96, 1);
+    c.fillStyle = 'rgba(0,0,0,.78)'; c.fillRect(6, 86.6, 84, 7.4);
+    c.fillStyle = 'rgba(255,255,255,.20)'; c.fillRect(6, 86.6, 84, 1);
     for (var pi2 = 0; pi2 < 5; pi2++){
-      var px = 8 + pi2 * 11.4;
+      var px = 11.5 + pi2 * 8.6, py = 90.3;
+      c.beginPath();
+      c.moveTo(px, py - 2.9); c.lineTo(px + 2.9, py);
+      c.lineTo(px, py + 2.9); c.lineTo(px - 2.9, py); c.closePath();
       if (pi2 < pipN){
-        c.save(); c.shadowColor = rc; c.shadowBlur = 5;
-        var led = c.createLinearGradient(0, 90, 0, 95);
-        led.addColorStop(0, icoShade(rc, 1.7)); led.addColorStop(1, icoShade(rc, .6));
-        c.fillStyle = led; c.fillRect(px, 90.4, 8.4, 3.8);
-        c.restore();
-        c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(px + .8, 90.9, 3, 1.1);
+        var led = c.createLinearGradient(px, py - 3, px, py + 3);
+        led.addColorStop(0, icoShade(rc, 1.7)); led.addColorStop(.5, rc);
+        led.addColorStop(1, icoShade(rc, .5));
+        c.fillStyle = led; c.fill();
+        c.strokeStyle = '#000000'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.85)';
+        c.fillRect(px - 1.4, py - 1.9, 1.6, 1);
       } else {
-        c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(px, 90.4, 8.4, 3.8);
-        c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = .8;
-        c.strokeRect(px, 90.4, 8.4, 3.8);
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = .8; c.stroke();
       }
     }
-    /* engraved slot marks, bottom right */
-    c.fillStyle = 'rgba(255,255,255,.30)';
-    c.fillRect(74, 91.4, 12, 1.6); c.fillRect(79, 93.6, 7, 1.4);
+    if (enh > 0){
+      for (var ei = 0; ei < 12; ei++){
+        var ex = 57.5 + ei * 2.72;
+        if (ei < enh){
+          c.fillStyle = ei === 11 ? '#ff2138'
+            : ei >= 9 ? '#baffd2' : ei >= 4 ? '#00ff66' : '#00b84a';
+          c.fillRect(ex, 88.2, 2, 4.2);
+          c.fillStyle = 'rgba(255,255,255,.75)';
+          c.fillRect(ex, 88.2, 2, 1);
+        } else {
+          c.fillStyle = 'rgba(255,255,255,.13)';
+          c.fillRect(ex, 89.4, 2, 3);
+        }
+      }
+      if (enh >= 12){ /* glitch slices eating the rail */
+        c.fillStyle = '#000000'; c.fillRect(63, 88.2, 3, 4.2);
+        c.fillRect(79, 88.2, 2, 4.2);
+        c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(71, 88.2, 1.6, 4.2);
+      }
+    }
     if (imm){
-      /* blackwall cracks: red lightning eating in from the corners,
-         plus a red inner hairline frame no other rarity gets */
-      c.save(); c.beginPath(); c.rect(4, 4, 88, 88); c.clip();
-      c.lineJoin = 'round'; c.lineCap = 'round';
-      c.shadowColor = rc; c.shadowBlur = 7;
+      /* blackwall cracks: red lightning eating in from the corners */
+      c.save(); platePath(3); c.clip();
+      c.lineJoin = 'miter'; c.lineCap = 'square';
       [[4,4,20,14,13,26,28,34],[92,6,76,16,84,28,68,38],
        [6,84,20,72,14,60,30,54]].forEach(function(q){
+        c.strokeStyle = '#000000'; c.lineWidth = 4.4;
+        c.beginPath(); c.moveTo(q[0],q[1]);
+        c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
         c.strokeStyle = rc; c.lineWidth = 2.2;
         c.beginPath(); c.moveTo(q[0],q[1]);
         c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
@@ -7180,17 +7347,39 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
       });
       c.restore();
-      c.save(); c.strokeStyle = 'rgba(255,33,56,.9)'; c.lineWidth = 1.6;
-      c.shadowColor = rc; c.shadowBlur = 6;
-      c.strokeRect(6.5, 6.5, 83, 83); c.restore();
     }
-    /* glass sweep over the whole plate */
-    c.save(); c.beginPath(); c.rect(0, 0, 96, 96); c.clip();
-    var sweep2 = c.createLinearGradient(0, 0, 70, 96);
-    sweep2.addColorStop(0, 'rgba(255,255,255,.14)');
-    sweep2.addColorStop(.34, 'rgba(255,255,255,.03)');
-    sweep2.addColorStop(.55, 'rgba(255,255,255,0)');
-    c.fillStyle = sweep2; c.fillRect(0, 0, 96, 96);
+    if (enh >= 12){
+      /* MAX glitch slices across the whole plate */
+      c.save(); platePath(2); c.clip();
+      c.fillStyle = 'rgba(255,33,56,.20)'; c.fillRect(0, 21, 96, 2.4);
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 57, 96, 3.4);
+      c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(12, 60.4, 30, 1.4);
+      c.fillStyle = 'rgba(255,33,56,.16)'; c.fillRect(0, 74, 96, 2);
+      c.restore();
+    }
+    /* hard slash highlight + black seams, no glass dome */
+    c.save(); platePath(2); c.clip();
+    c.fillStyle = 'rgba(255,255,255,.11)';
+    c.beginPath(); c.moveTo(-6, 44); c.lineTo(52, -6); c.lineTo(74, -6);
+    c.lineTo(16, 44); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.20)';
+    c.beginPath(); c.moveTo(20, 44); c.lineTo(78, -6); c.lineTo(84, -6);
+    c.lineTo(26, 44); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(96, 62); c.lineTo(62, 96); c.stroke();
+    c.beginPath(); c.moveTo(96, 78); c.lineTo(78, 96); c.stroke();
+    /* diamond sparks, seeded per piece */
+    var seed2 = 7;
+    for (var sj = 0; sj < name.length; sj++)
+      seed2 = seed2 * 41 + name.charCodeAt(sj);
+    function rnd2(){ seed2 = (seed2 * 1103515245 + 12345) & 0x7fffffff;
+      return seed2 / 0x7fffffff; }
+    for (var sp = 0; sp < 6; sp++){
+      var sx = 15 + rnd2() * 66, sy = 13 + rnd2() * 64, sr = 1 + rnd2() * 1.8;
+      c.fillStyle = 'rgba(255,255,255,' + (.35 + rnd2() * .5).toFixed(2) + ')';
+      c.beginPath(); c.moveTo(sx, sy - sr); c.lineTo(sx + sr, sy);
+      c.lineTo(sx, sy + sr); c.lineTo(sx - sr, sy); c.closePath(); c.fill();
+    }
     c.restore();
   }
   /* street xp curve: Lv.1-20 unchanged (100+(lv-1)*80, so the tower
@@ -13025,7 +13214,7 @@ return ok;
       if (elv > 1) hint += '<br>部位強化 Lv.' + elv + ' · 裝上即生效';
       var emptyInner = enhCornerHTML(elv) +
         '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
-        '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" width="72" height="72" aria-hidden="true"></canvas>' +
+        '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" data-gear-enh="' + elv + '" width="72" height="72" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash + enhDot;
       return inDoll
@@ -13034,7 +13223,7 @@ return ok;
     }
     var r = RARITIES[g.rarity];
     var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
-      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" width="72" height="72" aria-hidden="true"></canvas>' +
+      '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" data-gear-enh="' + slotEnhLevel(slot.id) + '" width="72" height="72" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
       '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span><span class="stScoreWrap"> · 評分 ' + gearScoreSplitHTML(g) + '</span>' +
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
@@ -22696,7 +22885,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ5IiwgInZlcnNpb24iOiAiMC4yLjE0OSJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTUwIiwgInZlcnNpb24iOiAiMC4yLjE1MCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -23702,6 +23891,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           c.fillRect(x + w / 2 - 14 + wnd * 11, tBot - tierH2 + 12, 7, 10);
         }
       }
+      /* tier ring bands + vertical edge lights + data slits:
+         the pillar reads as machined tower architecture, not
+         stacked trapezoids (v0.2.150) */
+      for (var ti2 = 0; ti2 < tiers; ti2++) {
+        var tBot2 = yBase - ti2 * tierH2;
+        var flare2 = 1 - ti2 * 0.045, tw4 = colW * flare2;
+        c.fillStyle = 'rgba(255,64,96,.5)';
+        c.fillRect(x + w / 2 - tw4 / 2, tBot2 - 3, tw4, 3);
+        c.fillStyle = 'rgba(255,180,200,.28)';
+        c.fillRect(x + w / 2 - tw4 / 2, tBot2 - 5, tw4, 2);
+        c.fillStyle = 'rgba(255,23,68,.34)';
+        c.fillRect(x + w / 2 - tw4 / 2, tBot2 - tierH2, 3, tierH2);
+        c.fillRect(x + w / 2 + tw4 / 2 - 3, tBot2 - tierH2, 3, tierH2);
+        for (var sl = 0; sl < 3; sl++) {
+          if (bgRand(seed, ti2 * 23 + sl * 5) < 0.4) continue;
+          c.fillStyle = sl === 1 ? 'rgba(255,180,90,.4)' : 'rgba(255,90,120,.42)';
+          c.fillRect(x + w / 2 - tw4 * 0.34 + sl * tw4 * 0.3,
+            tBot2 - tierH2 * 0.62, tw4 * 0.18, 3);
+        }
+      }
       /* spire + beacon + infinity glyph burned mid-pillar */
       c.fillStyle = '#2a121c';
       c.fillRect(x + w / 2 - 3, yTop - 34, 6, 36);
@@ -23711,14 +23920,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.textAlign = 'center';
       c.fillStyle = 'rgba(255,90,120,.16)';
       c.fillText('∞', x + w / 2, yTop + bh * 0.52);
-      /* sync rings hovering around the pillar */
-      c.strokeStyle = 'rgba(255,60,90,.28)'; c.lineWidth = 2;
+      /* segmented sync rings hovering around the pillar */
+      c.strokeStyle = 'rgba(255,60,90,.30)'; c.lineWidth = 2;
+      c.setLineDash([16, 7]);
       for (i = 0; i < 3; i++) {
         c.beginPath();
         c.ellipse(x + w / 2, yTop + bh * (0.24 + i * 0.26),
           colW * (0.72 - i * 0.08), 13, 0, 0, Math.PI * 2);
         c.stroke();
       }
+      c.setLineDash([]);
     } else if (themeId === 'blackwall' || themeId === 'endless') {
       /* glitch ruin: horizontal slices shifted sideways, chunks missing;
          endless slices tear further — the network out there collapsed */
@@ -24324,61 +24535,178 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.restore();
   }
 
-  function drawRecursionTower(camX, camY, t) {
-    var span = W + 560;
-    var bx = ((W * 0.80 - camX * 0.10) % span + span) % span - 280;
-    var baseY = H + 8, th2 = Math.min(H * 0.94, 780), tw2 = th2 * 0.30;
-    var tierH = th2 * 0.096, y = baseY;
+  /* v0.2.150 遞迴塔小地圖 (Black: 那座塔簡陋又擋視線，改在旁邊、
+     透明化、精緻一點、像小地圖、樓層數字明顯): a translucent
+     HUD panel pinned to the right edge — big floor number up top,
+     a miniature tiered tower under it showing the floors around
+     you (cleared below, current lit with a marker, locked above),
+     and the floor's time-to-gatekeeper as a thin rail. Drawn over
+     the world (under the DOM HUD) so the number always reads. */
+  function drawTowerMinimap(t) {
+    if (!G || !G.stage || G.stage.id !== 'tower') return;
+    var fl = G.stage.floor || towerState().floor;
+    var best = towerState().best || 0;
+    var pw = W < 640 ? 76 : 98;
+    var ph = Math.max(228, Math.min(H * 0.54, 372));
+    var px = W - pw - 10;
+    var py = Math.max(104, Math.min(H * 0.5 - ph * 0.5, H - ph - 148));
+    if (py + ph > H - 12) py = Math.max(64, H - ph - 12);
+    var cx = px + pw / 2;
     ctx.save();
-    /* spire + beacon */
-    var spireTop = baseY - tierH * 8 - th2 * 0.17;
-    ctx.fillStyle = 'rgba(40,6,14,.95)';
-    ctx.fillRect(bx - 3, spireTop, 6, th2 * 0.17);
-    ctx.fillStyle = 'rgba(255,23,68,.75)';
-    ctx.fillRect(bx - 1, spireTop, 2, th2 * 0.17);
-    ctx.beginPath();
-    ctx.moveTo(bx - tw2 * 0.16, baseY - tierH * 8);
-    ctx.lineTo(bx + tw2 * 0.16, baseY - tierH * 8);
-    ctx.lineTo(bx + tw2 * 0.07, baseY - tierH * 8 - th2 * 0.055);
-    ctx.lineTo(bx - tw2 * 0.07, baseY - tierH * 8 - th2 * 0.055);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(24,5,12,.94)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,23,68,.58)'; ctx.lineWidth = 2; ctx.stroke();
-    if (REDUCED || Math.sin(t * 2.4) > -0.2){
-      ctx.fillStyle = 'rgba(255,23,68,.95)';
-      ctx.beginPath(); ctx.arc(bx, spireTop - 3, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,23,68,.22)';
-      ctx.beginPath(); ctx.arc(bx, spireTop - 3, 13, 0, Math.PI * 2); ctx.fill();
-    }
-    /* eight stacked tiers, each flaring wider toward its base */
-    for (var i = 0; i < 8; i++){
-      var wBot = tw2 * (1 - i * 0.055), wTop = wBot * 0.84;
+    ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
+    function panelPath(inset){
+      var ch = 10 - inset * .5, a = inset;
       ctx.beginPath();
-      ctx.moveTo(bx - wBot / 2, y);
-      ctx.lineTo(bx + wBot / 2, y);
-      ctx.lineTo(bx + wTop / 2, y - tierH);
-      ctx.lineTo(bx - wTop / 2, y - tierH);
+      ctx.moveTo(px + a + ch, py + a); ctx.lineTo(px + pw - a - ch, py + a);
+      ctx.lineTo(px + pw - a, py + a + ch);
+      ctx.lineTo(px + pw - a, py + ph - a - ch);
+      ctx.lineTo(px + pw - a - ch, py + ph - a);
+      ctx.lineTo(px + a + ch, py + ph - a);
+      ctx.lineTo(px + a, py + ph - a - ch);
+      ctx.lineTo(px + a, py + a + ch);
       ctx.closePath();
-      ctx.fillStyle = i % 2 ? 'rgba(30,7,16,.92)' : 'rgba(19,4,10,.94)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,23,68,.58)'; ctx.lineWidth = 2; ctx.stroke();
-      /* lit windows, deterministic per tier */
-      for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 5; wx++){
-        if (bgRand(i * 31 + wy * 7, wx * 13) < 0.45) continue;
-        var fx = bx - wTop / 2 + (wx + 0.5) * (wTop / 5);
-        var fy = y - tierH + 8 + wy * (tierH / 3.4);
-        ctx.fillStyle = bgRand(i + wx, wy * 3) > 0.72
-          ? 'rgba(255,180,90,.55)' : 'rgba(255,64,96,.5)';
-        ctx.fillRect(fx - 3, fy, 6, 8);
-      }
-      y -= tierH;
     }
-    /* current floor marker at the base */
-    var fl = (G && G.stage && G.stage.floor) ? G.stage.floor : towerState().floor;
-    ctx.font = '900 17px "DotGothic16","Noto Sans TC",sans-serif';
+    /* translucent smoked panel + scanlines */
+    panelPath(0);
+    var pbg = ctx.createLinearGradient(px, py, px + pw, py + ph);
+    pbg.addColorStop(0, 'rgba(26,4,10,.46)');
+    pbg.addColorStop(.5, 'rgba(10,2,6,.38)');
+    pbg.addColorStop(1, 'rgba(4,1,3,.46)');
+    ctx.fillStyle = pbg; ctx.fill();
+    ctx.save(); panelPath(1.5); ctx.clip();
+    ctx.fillStyle = 'rgba(255,90,120,.05)';
+    for (var ly = py + 5; ly < py + ph; ly += 5)
+      ctx.fillRect(px, ly, pw, 1.2);
+    ctx.fillStyle = 'rgba(255,23,68,.10)';
+    ctx.beginPath();
+    ctx.moveTo(px, py + ph); ctx.lineTo(px + pw * .72, py);
+    ctx.lineTo(px + pw, py); ctx.lineTo(px + pw * .3, py + ph);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    panelPath(1); ctx.strokeStyle = 'rgba(0,0,0,.85)';
+    ctx.lineWidth = 4.5; ctx.stroke();
+    panelPath(1); ctx.strokeStyle = 'rgba(255,64,96,.72)';
+    ctx.lineWidth = 1.8; ctx.stroke();
+    panelPath(4.2); ctx.strokeStyle = 'rgba(255,138,160,.30)';
+    ctx.lineWidth = 1; ctx.stroke();
+    /* corner brackets */
+    ctx.strokeStyle = '#ff4060'; ctx.lineWidth = 2.6;
+    [[px + 5, py + 5, 1, 1], [px + pw - 5, py + 5, -1, 1],
+     [px + 5, py + ph - 5, 1, -1], [px + pw - 5, py + ph - 5, -1, -1]]
+      .forEach(function(q){
+        ctx.beginPath();
+        ctx.moveTo(q[0] + q[2] * 12, q[1]); ctx.lineTo(q[0], q[1]);
+        ctx.lineTo(q[0], q[1] + q[3] * 12); ctx.stroke();
+      });
+    /* header */
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,64,96,.85)';
-    ctx.fillText('第' + fl + '樓', bx, baseY - 14);
+    ctx.font = '900 12px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.fillStyle = 'rgba(255,179,194,.92)';
+    ctx.fillText(best > fl ? '遞迴塔 · 最高' + best + '樓' : '遞迴塔', cx, py + 21);
+    ctx.font = '700 8.5px "Share Tech Mono",monospace';
+    ctx.fillStyle = 'rgba(255,138,160,.62)';
+    ctx.fillText('RECURSION', cx, py + 32);
+    /* the floor number: the biggest thing on the panel */
+    var numSize = fl >= 100 ? 40 : fl >= 10 ? 50 : 56;
+    ctx.font = '900 ' + numSize + 'px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.88)';
+    ctx.strokeText(String(fl), cx, py + 34 + numSize * .92);
+    var ng = ctx.createLinearGradient(0, py + 34, 0, py + 34 + numSize);
+    ng.addColorStop(0, '#ffffff'); ng.addColorStop(.55, '#ffd3dc');
+    ng.addColorStop(1, '#ff5a7a');
+    ctx.fillStyle = ng;
+    ctx.fillText(String(fl), cx, py + 34 + numSize * .92);
+    ctx.font = '900 13px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.fillStyle = '#ff8aa0';
+    ctx.fillText('第 ' + fl + ' 樓', cx, py + 56 + numSize * .92);
+    /* miniature tower: 9 tiers centred on the current floor */
+    var twTop = py + 76 + numSize * .92;
+    var twBot = py + ph - 34;
+    var tiers = 9, tierH = Math.max(9, (twBot - twTop) / tiers);
+    var pulse = REDUCED ? 1 : 0.78 + Math.sin(t * 3.4) * 0.22;
+    /* spire + beacon */
+    ctx.fillStyle = 'rgba(255,64,96,.8)';
+    ctx.fillRect(cx - 1.5, twTop - 12, 3, 12);
+    ctx.beginPath(); ctx.arc(cx, twTop - 14, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,23,68,' + (0.65 + pulse * 0.35) + ')';
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, twTop - 14, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,23,68,.18)'; ctx.fill();
+    for (var i = 0; i < tiers; i++){
+      /* i=0 is the top tier = fl+4, bottom tier = fl-4 */
+      var f = fl + (tiers - 1) / 2 - i;
+      var ty = twTop + i * tierH;
+      var wBot = pw * (0.34 + i * 0.052), wTop = wBot * 0.86;
+      var cur = f === fl, cleared = f >= 1 && f < towerState().unlocked,
+          locked = f > fl;
+      ctx.beginPath();
+      ctx.moveTo(cx - wBot / 2, ty + tierH - 1.5);
+      ctx.lineTo(cx + wBot / 2, ty + tierH - 1.5);
+      ctx.lineTo(cx + wTop / 2, ty + 1);
+      ctx.lineTo(cx - wTop / 2, ty + 1);
+      ctx.closePath();
+      ctx.fillStyle = cur ? 'rgba(255,23,68,' + (0.5 + pulse * 0.3) + ')'
+        : cleared ? 'rgba(57,255,106,.20)'
+        : locked ? 'rgba(40,10,18,.55)' : 'rgba(20,8,12,.35)';
+      ctx.fill();
+      ctx.strokeStyle = cur ? 'rgba(255,255,255,.95)'
+        : cleared ? 'rgba(57,255,106,.55)'
+        : locked ? 'rgba(255,64,96,.42)' : 'rgba(255,64,96,.18)';
+      ctx.lineWidth = cur ? 1.8 : 1.1; ctx.stroke();
+      /* lit window slits */
+      if (f >= 1){
+        ctx.fillStyle = cur ? '#ffffff'
+          : cleared ? 'rgba(186,255,210,.75)' : 'rgba(255,120,150,.5)';
+        var slits = cur ? 3 : 2;
+        for (var wi = 0; wi < slits; wi++)
+          ctx.fillRect(cx - (slits - 1) * 5 + wi * 10 - 2.5,
+            ty + tierH / 2 - 1.5, 5, 3);
+      }
+      if (cur){
+        /* you-are-here marker on the left */
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(px + 7, ty + tierH / 2 - 5);
+        ctx.lineTo(px + 15, ty + tierH / 2);
+        ctx.lineTo(px + 7, ty + tierH / 2 + 5);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff1744';
+        ctx.beginPath();
+        ctx.moveTo(px + 9, ty + tierH / 2 - 3);
+        ctx.lineTo(px + 14, ty + tierH / 2);
+        ctx.lineTo(px + 9, ty + tierH / 2 + 3);
+        ctx.closePath(); ctx.fill();
+      }
+      /* floor numbers on the right edge of each tier */
+      if (f >= 1){
+        ctx.font = (cur ? '900 11px' : '700 9px') +
+          ' "Share Tech Mono",monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = cur ? '#ffffff'
+          : cleared ? 'rgba(141,255,184,.8)' : 'rgba(255,138,160,.62)';
+        ctx.fillText(String(f), px + pw - 22, ty + tierH / 2 + 3.5);
+        ctx.textAlign = 'center';
+      }
+    }
+    /* sync ring at the tower foot */
+    ctx.strokeStyle = 'rgba(255,64,96,.5)'; ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 4]);
+    ctx.beginPath();
+    ctx.ellipse(cx, twBot + 3, pw * 0.4, 6, 0, 0, Math.PI * 2);
+    ctx.stroke(); ctx.setLineDash([]);
+    /* floor progress rail: time until the gatekeeper (boss) */
+    var frac = G.stage.time ? clamp(G.t / G.stage.time, 0, 1) : 0;
+    var bossOn = G.boss && !G.boss.dead;
+    ctx.fillStyle = 'rgba(0,0,0,.7)';
+    ctx.fillRect(px + 10, py + ph - 22, pw - 20, 6);
+    ctx.fillStyle = bossOn ? '#ff1744' : '#ff8aa0';
+    ctx.fillRect(px + 10, py + ph - 22, (pw - 20) * (bossOn ? 1 : frac), 6);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillRect(px + 10, py + ph - 22, (pw - 20) * (bossOn ? 1 : frac), 2);
+    ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.fillStyle = bossOn ? '#ff5a7a' : 'rgba(255,179,194,.85)';
+    ctx.fillText(bossOn ? '守門人現身' : '守門人 ' +
+      fmtTime(Math.max(0, G.stage.time - G.t)), cx, py + ph - 26);
     ctx.restore();
   }
   var bgCrowdSmooth = 0;
@@ -24881,11 +25209,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var buildCell = themeId === 'sanchong' ? 480 : themeId === 'corp' ? 560
       : themeId === 'endless' ? 620 : 520;
     var buildDensity = themeId === 'sanchong' ? 0.86 : themeId === 'corp' ? 0.78
-      : themeId === 'endless' ? 0.52 : themeId === 'tower' ? 0.68 : 0.8;
-    drawBuildingLayer(camX, camY, t, themeId, th, buildCell, buildDensity, 0.86, 1, true);
-    /* ---- 遞迴塔: giant tower silhouette over the skyline,
-       eight flaring tiers + spire, slow parallax ---- */
-    if (themeId === 'tower') drawRecursionTower(camX, camY, t);
+      : themeId === 'endless' ? 0.52 : themeId === 'tower' ? 0.5 : 0.8;
+    /* v0.2.150: tower pillars sit translucent behind the fight;
+       the giant opaque tower silhouette is gone — the tower now
+       lives as a side minimap HUD (drawTowerMinimap) so it stops
+       eating the sightline (Black) */
+    drawBuildingLayer(camX, camY, t, themeId, th, buildCell, buildDensity,
+      0.86, themeId === 'tower' ? 0.52 : 1, true);
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40 &&
         themeId !== 'blackwall' && themeId !== 'tower') {
@@ -24943,12 +25273,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var bs = themeSign(th, seed);
             drawNeonSign(bs[0], bs[1], px, py - 56, seed, t, false, 0.88);
           } else if (hh < 0.62) {
-            /* leaning dead pole */
-            ctx.save();
-            ctx.translate(px, py); ctx.rotate(0.09 * face);
-            drawSprite(ctx, 'pole', 0, 0, 4, 1, 0.8, null);
-            ctx.restore();
-            poles.push(px + 8 * face, py - 82);
+            /* v0.2.150: no utility poles in data space (Black:
+               黑牆地圖不該有電線桿) — a data monolith stands here */
+            if (themeId === 'tower') drawGroundRing(px, py, '#ff1744');
+            else if (bgRand(seed, 86) > 0.45) drawDataMonolith(px, py, seed, t);
+            else drawDataShards(px, py, seed + 3, t);
           } else if (hh < 0.72) {
             if (themeId === 'tower') drawTowerShaft(px, py, seed + 4, t);
             else if (bgRand(seed, 84) > 0.4) drawDataMonolith(px, py, seed, t);
@@ -24979,8 +25308,25 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             if (ss[0] === '檳榔') ss = th.signs[3];
             drawNeonSign(ss[0], ss[1], px, py - 56, seed, t, false, 0.92);
           } else if (hh < 0.4) {
-            drawSprite(ctx, 'pole', px, py, 4, 1, 0.78, null);
-            poles.push(px, py - 84);
+            /* v0.2.150 電線桿貼人行道 (Black: 位置奇怪): poles snap
+               to the sidewalk band of the street grid (tile 128,
+               period 5) instead of standing mid-road, and wires
+               only run along that street line to the next pole */
+            var vert = bgRand(seed, 91) > 0.5;
+            var wxw = px + camX, wyw = py + camY, lineKey;
+            if (vert){
+              wxw = Math.round((wxw - 96) / 640) * 640 + 96;
+              lineKey = 'v' + wxw;
+            } else {
+              wyw = Math.round((wyw - 96) / 640) * 640 + 96;
+              lineKey = 'h' + wyw;
+            }
+            var poleX = wxw - camX, poleY = wyw - camY;
+            if (poleX > -90 && poleX < W + 90 && poleY > -40 && poleY < H + 60){
+              pxShadow(ctx, poleX, poleY + 2, 40);
+              drawSprite(ctx, 'pole', poleX, poleY, 4, 1, 0.82, null);
+              poles.push(poleX, poleY, vert ? 1 : 0, lineKey);
+            }
           } else if (hh < 0.64) { /* v0.2.122 先取消車: 原機車格改販賣機 */
             pxShadow(ctx, px, py + 2, 54);
             drawSprite(ctx, 'vending', px, py, 4, 1, 0.78, null);
@@ -24993,17 +25339,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
-    /* sagging wires between poles (smooth quality skips them) */
-    ctx.fillStyle = 'rgba(5,8,12,.6)';
-    for (var wi = 0; perf.level >= 1 && crowdBg <= 36 && wi < poles.length; wi += 2) {
-      for (var wj = wi + 2; wj < poles.length; wj += 2) {
-        var ax = poles[wi], ay = poles[wi + 1], bx = poles[wj], by = poles[wj + 1];
-        if (dist2(ax, ay, bx, by) < cell * cell * 2.6) {
-          for (var f = 0; f <= 1; f += 0.045) {
-            var wx = ax + (bx - ax) * f;
-            var wy = ay + (by - ay) * f + Math.sin(f * Math.PI) * 34;
-            ctx.fillRect(pxSnap(wx), pxSnap(wy), 4, 3);
+    /* sagging wires: only along the same street line, to the
+       nearest next pole, twin lines off the crossarm ends —
+       no more diagonal web across the rooftops (v0.2.150) */
+    if (perf.level >= 1 && crowdBg <= 36 && poles.length >= 8){
+      ctx.strokeStyle = 'rgba(5,8,12,.62)'; ctx.lineWidth = 2.4;
+      for (var wi = 0; wi < poles.length; wi += 4){
+        var ax = poles[wi], ay = poles[wi + 1];
+        var vert2 = poles[wi + 2], key2 = poles[wi + 3];
+        var bestD = 920, bx = 0, by = 0, found = false;
+        for (var wj = 0; wj < poles.length; wj += 4){
+          if (wj === wi || poles[wj + 3] !== key2) continue;
+          var ddx = poles[wj] - ax, ddy = poles[wj + 1] - ay;
+          var along = vert2 ? ddy : ddx;
+          if (along <= 60 || along > bestD) continue;
+          bestD = along; bx = poles[wj]; by = poles[wj + 1]; found = true;
+        }
+        if (!found) continue;
+        var offs = vert2 ? [[-24, -70], [24, -70]] : [[0, -84], [0, -70]];
+        for (var oi = 0; oi < 2; oi++){
+          var ox = offs[oi][0], oy = offs[oi][1];
+          ctx.beginPath();
+          for (var f = 0; f <= 1.001; f += 0.06){
+            var sag = Math.sin(Math.min(f, 1) * Math.PI) * 26;
+            var wx2 = ax + ox + (bx - ax) * f;
+            var wy2 = ay + oy + (by - ay) * f + sag;
+            if (f === 0) ctx.moveTo(wx2, wy2); else ctx.lineTo(wx2, wy2);
           }
+          ctx.stroke();
         }
       }
     }
@@ -28443,6 +28806,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     ctx.restore();
     drawRain(t);
+    drawTowerMinimap(t);
     var flashQ = (G && G.flash > 0) ? Math.round(clamp(G.flash, 0, 0.18) * 50) : 0;
     if (perf.flashQ !== flashQ){ perf.flashQ = flashQ;
       $('flashFx').style.opacity = String(flashQ / 50); }

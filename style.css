@@ -5516,6 +5516,80 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .upgradePreview.enh11{color:#b8ffc9;font-weight:700}
   .upgradePreview.enh12{color:#ffb3c8;font-weight:700;
     text-shadow:0 0 9px rgba(255,33,56,.65)}
+  /* ===== v0.2.150 enhancement colour refinement (Black) =====
+     Same ladder, finer rendering: the flat #00ff66 becomes a
+     machined three-band green (white-hot top, electronic body,
+     deep base) with black casing, matching the refined gear
+     plate; worn tiles gain green corner brackets that thicken
+     with the tier; Lv.12 keeps the black-red glitch arc. */
+  .slotTile.enh5::after,.slotTile.enh8::after,
+  .slotTile.enh10::after,.slotTile.enh11::after{
+    content:"";position:absolute;inset:-5px;z-index:2;pointer-events:none;
+    background:
+      linear-gradient(90deg,#baffd2,#00ff66 55%,#00b84a) left top/18px 3px no-repeat,
+      linear-gradient(180deg,#baffd2,#00ff66 55%,#00b84a) left top/3px 18px no-repeat,
+      linear-gradient(270deg,#baffd2,#00ff66 55%,#00b84a) right top/18px 3px no-repeat,
+      linear-gradient(180deg,#baffd2,#00ff66 55%,#00b84a) right top/3px 18px no-repeat,
+      linear-gradient(90deg,#00b84a,#00ff66 45%,#baffd2) left bottom/18px 3px no-repeat,
+      linear-gradient(0deg,#baffd2,#00ff66 55%,#00b84a) left bottom/3px 18px no-repeat,
+      linear-gradient(270deg,#00b84a,#00ff66 45%,#baffd2) right bottom/18px 3px no-repeat,
+      linear-gradient(0deg,#baffd2,#00ff66 55%,#00b84a) right bottom/3px 18px no-repeat;
+    filter:drop-shadow(0 0 3px rgba(0,255,102,.75))}
+  .slotTile.enh5::after{opacity:.55}
+  .slotTile.enh8::after{opacity:.8}
+  .slotTile.enh10::after,.slotTile.enh11::after{opacity:1;
+    filter:drop-shadow(0 0 5px rgba(0,255,102,.95))}
+  .slotTile.enh5{box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),
+    inset 0 0 0 2px rgba(0,255,102,.55),inset 0 -14px 18px rgba(0,255,102,.14),
+    0 0 12px rgba(0,255,102,.45),4px 4px 0 rgba(0,0,0,.6)}
+  .slotTile.enh8{box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),
+    inset 0 0 0 3px rgba(0,255,102,.75),inset 0 -18px 22px rgba(0,255,102,.20),
+    0 0 18px rgba(0,255,102,.65),4px 4px 0 rgba(0,0,0,.6)}
+  .slotTile.enh10{box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),
+    inset 0 0 0 3px rgba(186,255,210,.9),inset 0 0 0 5px rgba(0,255,102,.65),
+    inset 0 -22px 26px rgba(0,255,102,.26),
+    0 0 24px rgba(0,255,102,.85),4px 4px 0 rgba(0,0,0,.65)}
+  .slotTile.enh11{box-shadow:inset 0 0 0 2px #000,
+    inset 0 0 0 4px rgba(0,255,102,.95),inset 0 0 0 6px rgba(186,255,210,.55),
+    inset 0 -24px 28px rgba(0,255,102,.30),
+    0 0 30px rgba(0,255,102,.95),4px 4px 0 rgba(0,0,0,.65)}
+  /* forged empty slot: the plate's tick rail stays readable */
+  .slotTile.empty.enh5 .stIcon,.slotTile.empty.enh8 .stIcon,
+  .slotTile.empty.enh10 .stIcon,.slotTile.empty.enh11 .stIcon,
+  .slotTile.empty.enh12 .stIcon{opacity:.62;filter:grayscale(.35)}
+  .enhCorner{background:linear-gradient(180deg,#baffd2,#00ff66 52%,#00b84a);
+    box-shadow:-2px 2px 0 rgba(0,0,0,.65),0 0 12px rgba(0,255,102,.8),
+      inset 0 1px 0 rgba(255,255,255,.85)}
+  .enhLv.enh5{border-bottom:2px solid transparent;
+    border-image:linear-gradient(90deg,#00b84a,#00ff66,#baffd2) 1}
+  .enhLv.enh8{border-bottom:3px solid transparent;
+    border-image:linear-gradient(90deg,#00b84a,#00ff66,#baffd2) 1}
+  .enhLv.enh10,.enhLv.enh11{
+    background:linear-gradient(180deg,#baffd2,#00ff66 52%,#00b84a);
+    box-shadow:0 0 12px rgba(0,255,102,.8),inset 0 1px 0 rgba(255,255,255,.9)}
+  .enhTag.enh10,.enhTag.enh11{
+    background:linear-gradient(180deg,#baffd2,#00ff66 52%,#00b84a);
+    box-shadow:0 0 14px rgba(0,255,102,.8),inset 0 1px 0 rgba(255,255,255,.9)}
+  .invLegend .lgItem.lgEnh b{
+    background:linear-gradient(180deg,#baffd2,#00ff66 52%,#00b84a)}
+  @media (prefers-reduced-motion:reduce){
+    .slotTile.enh5::after,.slotTile.enh8::after,
+    .slotTile.enh10::after,.slotTile.enh11::after{filter:none}}
+  /* Lv. tab sits beside the small backpack icon, never over it */
+  .invCell .enhCorner{top:40px;right:1px;padding:0 3px;font-size:9.5px}
+  /* worn strip tiles are ~49px on phones: immortal + Lv.12 inset
+     glows used to flood the whole tile solid red and bury the
+     icon and label — keep the black body, glow at the edges */
+  #equipOverlay .wornStrip .slotTile.rarity-immortal.enh12{
+    animation:none;border-width:3px;
+    background:radial-gradient(circle at 50% 30%,rgba(255,33,56,.20),transparent 66%),
+      linear-gradient(170deg,rgba(40,5,11,.98),rgba(10,1,4,.98));
+    box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px rgba(255,33,56,.9),
+      inset 0 0 0 5px #000,inset 0 -14px 18px rgba(255,33,56,.26),
+      0 0 16px rgba(255,33,56,.55),4px 4px 0 rgba(0,0,0,.65)}
+  #equipOverlay .wornStrip .slotTile.enh12::before{opacity:.45;animation:none}
+  #equipOverlay .wornStrip .slotTile .stSlot{color:#ffd3dc;
+    text-shadow:0 1px 3px #000}
   /* action bar pinned to the top of the detail sheet: never scroll to it */
   #invDetail .gearBtns.gearActionBar{position:sticky;top:-14px;z-index:8;
     display:flex;gap:8px;flex-wrap:wrap;margin:0 -16px 12px;padding:10px 16px 12px;
