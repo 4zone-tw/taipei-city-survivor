@@ -5452,7 +5452,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= classes & skills ================= */
   var CLASSES = {
     samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:110, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
@@ -5592,8 +5592,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      抑制根本沒差): berserk never inverts healing, but healing is
      discounted while berserk — no inhibitor keeps only 20% of every
      heal (lifesteal / kill heal / regen / spray, all through
-     applyPlayerHeal), each inhibitor level buys back +16 points
-     (36/52/68/84%) and Lv.5 restores 100%. Outside berserk (weak
+     applyPlayerHeal), each inhibitor level buys back +13 points
+     (33/46/59/72%) and Lv.5 caps at 84% — never full
+     (v0.2.112: at 100% the burn went free from Lv.3 with max
+     regen; passive regen also keeps only a third, see
+     BERSERK_REGEN_KEEP, so even Lv.5 + max regen nets negative). Outside berserk (weak
      window included) healing is always full. Why 20%: max regen
      (regen5+heart5, ~4.4% max HP/s at 300 HP) used to nearly cancel
      the 5.0%/s burn on its own; at 20% it offsets only 0.88%/s, so
@@ -5627,7 +5630,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var BERSERK_DMG_MULT = [4.20, 3.85, 3.50, 3.15, 2.80, 2.45];
   var BERSERK_WEAK_TIME = [9.0, 7.8, 6.6, 5.4, 4.2, 3.0];
   var BERSERK_WEAK_PENALTY = [1, 0.84, 0.68, 0.52, 0.36, 0.20];
-  var BERSERK_HEAL_EFF = [0.20, 0.36, 0.52, 0.68, 0.84, 1.00]; /* heal kept while berserk */
+  var BERSERK_HEAL_EFF = [0.20, 0.33, 0.46, 0.59, 0.72, 0.84]; /* heal kept while berserk; Lv.5 caps at 84%, never full */
+  /* v0.2.112: berserk excess vs elite/Boss/sedative keeps only this
+     share (basics stack bzD x1.85 + fireRate +100% on top of the
+     x4.20 global mult, ~x15.5 DPS — full-gear pump melted a
+     nightmare Boss inside the phase guard). Crowd damage unchanged. */
+  var BERSERK_BIG_EXCESS_KEEP = 0.20;
+  /* v0.2.112: passive per-second regen keeps only a third AGAIN while berserk
+     on top of BERSERK_HEAL_EFF, so max regen can never cancel the
+     burn for free (Lv.3+max regen netted positive at the old table).
+     Lifesteal / spray / kill heal keep the table rate: earned or
+     consumable, not passive. */
+  var BERSERK_REGEN_KEEP = 1/3;
   function inhibitorTier(lv){
     lv = (lv == null ? skillLv('inhibitor') : lv);
     return Math.max(0, Math.min(5, lv|0));
@@ -5739,8 +5753,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* v0.2.107 抑制裝置 (Black): each level steadier — slower life
        burn, shorter + lighter weak window — and trims only the
        berserk damage bonus (base damage untouched). v0.2.110: each
-       level also buys back discounted berserk healing (+16 points,
-       Lv.5 = 100%). Healing never inverts; see the BERSERK_* tables
+       level also buys back discounted berserk healing (+13 points,
+       Lv.5 caps at 84%; passive regen keeps only a third on top). Healing never inverts; see the BERSERK_* tables
        above. No inhibitor = fastest burn (5.0%/s), healing kept at
        20%, longest heaviest crash, highest bonus (+320%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
@@ -5750,8 +5764,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var weak = weakTimeFor(lv).toFixed(1);
         var pen = Math.round(weakPenaltyScale(lv)*100);
         var heal = berserkHealPct(lv);
-        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 5.0%/秒，8 秒燒掉約 40%），暴走後虛弱只剩 ' + weak + ' 秒、虛弱罰則只剩 ' + pen + '%（不裝是 9.0 秒全額罰則：防禦 -18%、傷害 -30%、移速 -22%）；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +320%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中回血保留 ' + heal + '% 全額（不裝抑制裝置只剩 20%），修復噴霧、吸血、擊殺回血、每秒回復全適用、不反轉。';
-        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走中回血保留 ' + heal + '%，暴走後虛弱 ' + weak + ' 秒、虛弱罰則剩 ' + pen + '%；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -0.7%/秒、回血保留再 +16%、虛弱再 -1.2 秒、虛弱罰則再減輕，暴走傷害加成再 -35%。不裝抑制裝置：燃燒 5.0%/秒最快（8 秒燒掉約 40%）、回血只剩 20%、虛弱 9.0 秒全額罰則，但暴走傷害加成 +320% 最高。只壓暴走加成的部分，非暴走傷害完全不變；非暴走（含虛弱）回血全額，暴走中回血不反轉、只是打折。';
+        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 5.0%/秒，8 秒燒掉約 40%），暴走後虛弱只剩 ' + weak + ' 秒、虛弱罰則只剩 ' + pen + '%（不裝是 9.0 秒全額罰則：防禦 -18%、傷害 -30%、移速 -22%）；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +320%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中回血保留 ' + heal + '% 封頂、不回滿（不裝抑制裝置只剩 20%），每秒再生在保留率之外再乘三分之一；修復噴霧、吸血、擊殺回血照保留率、不反轉。暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成，小怪全額。';
+        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走中回血保留 ' + heal + '%，暴走後虛弱 ' + weak + ' 秒、虛弱罰則剩 ' + pen + '%；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -0.7%/秒、回血保留再 +13%（滿級封頂 84%、不回滿，每秒再生在保留率之外再乘三分之一）、虛弱再 -1.2 秒、虛弱罰則再減輕，暴走傷害加成再 -35%。不裝抑制裝置：燃燒 5.0%/秒最快（8 秒燒掉約 40%）、回血只剩 20%、虛弱 9.0 秒全額罰則，但暴走傷害加成 +320% 最高。只壓暴走加成的部分，非暴走傷害完全不變；非暴走（含虛弱）回血全額，暴走中回血不反轉、只是打折。';
       } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
@@ -14315,9 +14329,19 @@ return ok;
        the inverted-difficulty cliff goes. */
     var freshF = tutorial ? 0
       : clamp(1 - totalGearScore()/200 - (meta.runs||0)*0.09, 0, 1);
+    /* 裝備壓力 (v0.2.112): the mirror of 白手起家. Player growth is
+       permanent (gear + core) but enemy growth is run-time, so a
+       full-gear player idled through the first 5 minutes of a normal
+       stage. Normal difficulty only, from gear score 250 up
+       (full pressure at 900): early enemy HP / damage / density
+       ramp in front-loaded and decay to zero by 6:00, Boss HP
+       +45% at full pressure. Hard / nightmare / tower / endless
+       are the player's chosen walls — untouched. */
+    var gearPressure = (!tutorial && stage.time && stage.diffId === 'normal')
+      ? clamp((totalGearScore() - 250) / 650, 0, 1) : 0;
     G = {
       state:'playing', t:0, kills:0, streak:0, streakAt:0, bestStreak:0,
-      player:p, skills:{}, fresh:freshF, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[], rescue:null, noInsurance:false,
+      player:p, skills:{}, fresh:freshF, pressure:gearPressure, rifts:[], turrets:[], saws:[], shadowFx:[], dropFx:[], rescue:null, noInsurance:false,
       timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
@@ -14954,17 +14978,19 @@ return ok;
      heal through here is discounted to BERSERK_HEAL_EFF — spray /
      blood pack, lifesteal, kill heal, regen, vending, medic pulses,
      level-up and heart heals alike — and 抑制裝置 buys the discount
-     back level by level (20% -> 100% at Lv.5). Outside berserk the
+     back level by level (20% -> 84% cap at Lv.5, never full;
+     passive regen keeps only a third on top). Outside berserk the
      full amount always lands. Rescue/revive sets HP directly and
      is not a heal, so it is untouched; forceFull is only for the
      all-skills-maxed level-up fallback that promises 全回復.
      burst / quiet kept in the signature for existing callers.
      Returns the actual HP gained (>= 0), so floating +N text and
      spray numbers already show the discounted amount. */
-  function applyPlayerHeal(amount, burst, quiet, forceFull){
+  function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
-    if (p.berserk > 0 && !forceFull) amount *= berserkHealEff();
+    if (p.berserk > 0 && !forceFull)
+      amount *= berserkHealEff() * (regen ? BERSERK_REGEN_KEEP : 1);
     var before = p.hp;
     p.hp = clamp(p.hp + amount, 0, p.maxHp);
     return p.hp - before;
@@ -15218,20 +15244,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sedative:{ hp:700, speed:134, dmg:17, r:20, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
     boss:  { hp:12250, /* v0.2.81: Aiden +25% (9800 -> 12250); tower mirror kept via bossMult below */ speed:76, dmg:54, r:50, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
   };
+  /* 裝備壓力 helpers (v0.2.112): front-loaded, gone by 6:00 */
+  function pressureDecay(){ return Math.max(0, 1 - (G ? G.t : 0) / 360); }
+  function pressureHpMult(){
+    return 1 + ((G && G.pressure) || 0) * 1.6 * pressureDecay();
+  }
+  function pressureDmgMult(){
+    return 1 + ((G && G.pressure) || 0) * 0.30 * pressureDecay();
+  }
   function spawnEnemy(type, elite, opts){
     opts = opts || {};
     var p = G.player, base = ENEMY_TYPES[type], sc = enemyScale(G.t);
     var ang = opts.angle != null ? opts.angle : rand(0, Math.PI*2);
     var hp = base.hp * sc * rand(0.92,1.12);
-    if (type !== 'boss' && type !== 'sedative') hp *= 1 + 0.08 * (G.fresh || 0); /* 白手起家 (v0.2.66: +16% -> +8%) */
-    if (type==='boss') hp = base.hp * G.stage.bossMult * (1 + Math.max(0,G.bossCount-1)*0.9);
+    if (type !== 'boss' && type !== 'sedative') hp *= (1 + 0.08 * (G.fresh || 0)) * pressureHpMult(); /* 白手起家 + 裝備壓力 */
+    if (type==='boss') hp = base.hp * G.stage.bossMult * (1 + Math.max(0,G.bossCount-1)*0.9) * (1 + (G.pressure || 0) * 0.45); /* 裝備壓力: Boss +45% at full */
     var ex = opts.x != null ? opts.x : p.x + Math.cos(ang)*(W/2+rand(46,140));
     var ey = opts.y != null ? opts.y : p.y + Math.sin(ang)*(H/2+rand(46,140));
     var e = {
       type:type, x:ex, y:ey,
       hp:hp, maxHp:hp,
       speed:base.speed*rand(0.9,1.13)*(1+Math.min(0.55,G.t/680)+Math.max(0,G.t-300)/1100)*overdriveSpdMult(G.t)*((G.stage && G.stage.spdMult) || 1)*(G.t<50 ? 0.9+0.1*G.t/50 : 1), /* opening closes in fast; no free first minute */
-      dmg:base.dmg*(1+Math.max(0,G.t-60)/380+Math.max(0,G.t-300)/240)*overdriveDmgMult(G.t)*lateDmgMult(G.t)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(G.t<75 ? 0.44+0.08*(G.fresh||0)+0.42*G.t/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家加壓 */
+      dmg:base.dmg*(1+Math.max(0,G.t-60)/380+Math.max(0,G.t-300)/240)*overdriveDmgMult(G.t)*lateDmgMult(G.t)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(G.t<75 ? 0.44+0.08*(G.fresh||0)+0.42*G.t/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
       r:base.r, xp:base.xp,
       kx:0, ky:0, hitCd:0, touchCd:0, shootAt:rand(1.1,2.3), flash:0, hitT:0, hitDur:0.22, hitAng:0,
       hpGhostFrac:1, hpGhostT:0, glitchT:0, markT:0, seed:rand(0,100),
@@ -15246,7 +15280,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (elite){
       /* elites are mini-bosses: 5.0x HP (v0.2.81: 3.6 -> 5.0, +39%),
          1.9x damage, faster skills */
-      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.max(0,G.t-300)/220); e.r = Math.max(20, base.r*1.42); e.xp = 40;
+      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.max(0,G.t-300)/220)*pressureHpMult(); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
       if (G.stage && G.stage.id === 'tower'){
         /* 遞迴塔菁英詞綴: one random affix per elite, named in the banner */
@@ -15794,7 +15828,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (perf.frameMs > 20.5) cap = Math.min(cap, 66);
     G.spawnAt -= dt;
     if (G.spawnAt <= 0 && G.enemies.length < cap){
-      var interval = clamp(1.0 - t*0.0026 - Math.max(0,t-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) * (t < 90 ? 1.14 - 0.14*t/90 : 1); /* opening pressure, denser while 白手起家 */
+      var interval = clamp(1.0 - t*0.0026 - Math.max(0,t-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (t < 90 ? 1.14 - 0.14*t/90 : 1); /* opening pressure, denser while 白手起家 */
       if (overdriveOn(t)) interval *= Math.max(0.34, 0.58 - overdriveMin(t) * 0.04);
       G.spawnAt = interval;
       var batch = t < 40 ? 1 : (t < 110 ? 2 : (t < 200 ? 3 : (t < 320 ? 4 : 5)));
@@ -17003,14 +17037,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hasFx('lasttrain')) raw *= 1 + clamp((distPE - 120)/180, 0, 1) * 0.6;
     if (hasFx('wallCore') && distPE < 120) raw *= 1.25;
     var cuLv = skillLv('critup');
-    var critChance = G.player.crit + cuLv*0.04 + (cuLv>=5 ? 0.04 : 0) +
-      (skillLv('overclock')>=5 ? 0.18 : 0) + (G.player.berserk>0 ? 0.22 : 0);
+    /* v0.2.112: total crit chance caps at 85% (gear 75% + critup
+       24% + overclock 18% + berserk 22% used to pass 100%, making
+       late crit affixes dead rolls). Forced crits still always land. */
+    var critChance = Math.min(0.85, G.player.crit + cuLv*0.04 + (cuLv>=5 ? 0.04 : 0) +
+      (skillLv('overclock')>=5 ? 0.18 : 0) + (G.player.berserk>0 ? 0.22 : 0));
     var forcedCrit = !!G.player.nextCrit && !opts.quiet;
     if (forcedCrit) G.player.nextCrit = false;
     var crit = forcedCrit || Math.random() < critChance;
     var dmg = raw * globalDmg() * (crit ? 2.1 + cuLv*0.12 + (cuLv>=5?0.2:0) + exLv*0.15 +
       (exLv>=5?0.25:0) + (G.player.gearCritDmg||0)/100 : 1) * rand(0.9,1.12);
     if (forcedCrit && hasFx('platform')) dmg *= 2;
+    /* v0.2.112 berserk vs big targets: only BERSERK_BIG_EXCESS_KEEP
+       of the berserk excess lands on elite / Boss / sedative.
+       opts.bzScale carries the caller's own berserk scale (basics
+       1.85, cyberarm 1.6, skills 1) so the non-berserk equivalent
+       is preserved exactly and only the transform bonus is trimmed.
+       Crowd damage is untouched — the mowing fantasy stays. */
+    if (G.player.berserk > 0 && !opts.puppetHit &&
+        (e.elite || e.type === 'boss' || e.type === 'sedative')){
+      var bzTotal = berserkDmgMult() * (opts.bzScale || 1);
+      if (bzTotal > 1)
+        dmg *= (1 + (bzTotal - 1) * BERSERK_BIG_EXCESS_KEEP) / bzTotal;
+    }
     /* v0.2.66 DoT ceiling: percent-of-max-HP ticks (virus / burn)
        cannot melt a Boss or elite faster than a fixed slice of its
        bar per tick, whatever global / crit multipliers stack on
@@ -17151,7 +17200,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (e.hp <= 0) killEnemy(e, opts);
   }
-  function explodeAt(x,y,radius,dmg,color,tier,color2){
+  function explodeAt(x,y,radius,dmg,color,tier,color2,opts){
     ringFx(x,y,radius,color||'#fcee0a',6,{ tier:tier||1, color2:color2||null });
     blastFx(x,y,radius,color||'#fcee0a',{ tier:tier||1, color2:color2||null });
     burst(x,y,color||'#fcee0a',tier>=3?22:14,300,0.45,4);
@@ -17163,7 +17212,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var d2 = dist2(x,y,e.x,e.y);
       if (d2 < (radius+e.r)*(radius+e.r)){
         var d = Math.sqrt(d2)||1;
-        damageEnemy(e, dmg, (e.x-x)/d*260, (e.y-y)/d*260, { noChain:true, noFx:true });
+        damageEnemy(e, dmg, (e.x-x)/d*260, (e.y-y)/d*260,
+          { noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1 });
       }
       return false;
     });
@@ -18136,7 +18186,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     return hits;
   }
-  function chainArc(fromE, dmg, jumps, color, slow){
+  function chainArc(fromE, dmg, jumps, color, slow, opts){
     var hitSet = [fromE], from = { x:fromE.x, y:fromE.y };
     for (var j=0;j<jumps;j++){
       var next=null, nd=150*150;
@@ -18152,7 +18202,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       next.glitchT=0.3;
       if (slow) next.slowT = Math.max(next.slowT||0, slow); 
       hitSet.push(next);
-      damageEnemy(next, dmg, rand(-50,50), rand(-50,50), { color:color||'#00c8d8' });
+      damageEnemy(next, dmg, rand(-50,50), rand(-50,50),
+        Object.assign({ color:color||'#00c8d8' }, opts || {}));
       from = { x:next.x, y:next.y };
     }
     return hitSet.length - 1;
@@ -18174,6 +18225,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     b.split = opts.split || 0;
     b.aoe = opts.aoe || 0;
     b.kind = opts.kind || 'tracer';
+    b.bzScale = opts.bzScale || 1.85; /* fireBullet = basics (1.85) unless caller says otherwise (cyberarm cannon 1.6) */
     b.color = opts.color || null;
     b.tier = opts.tier || 1;
     G.bullets.push(b);
@@ -18225,7 +18277,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           iaidoFx(pp.x,pp.y-6,ang,bz2?196:162,'#ffffff',{tier:2,color2:'#ffd9a0'});
           sfx('slashHeavy');
           var iaiOpts = { heavy:true, showText:true, spark:'#ffd9a0',
-            noHitstop:true, iaiKillHeal:true,
+            noHitstop:true, iaiKillHeal:true, bzScale:1.85,
             iaiHealCap: pp.maxHp * 0.10 };
           var h1=coneHit(ang,1.7,bz2?200:160,64*(bz2?1.85:1),620,iaiOpts);
           if (h1){ G.hitstop=Math.max(G.hitstop,0.045); addShake(8); }
@@ -18244,7 +18296,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         slashFx(p.x,p.y-6,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#e8f0f2',side,fourth,{color2:'#a8ecf7',particle:true});
         sfx('slash');
         var h2=coneHit(ang,fourth?2.5:2.0,bz?122:96,(fourth?26:16)*bzD,fourth?460:260,
-          {heavy:fourth,showText:fourth,spark:'#e8f0f2',sparkN:fourth?18:12});
+          {heavy:fourth,showText:fourth,spark:'#e8f0f2',sparkN:fourth?18:12,bzScale:1.85});
         if (h2){ G.hitstop=Math.max(G.hitstop,fourth?0.05:0.02);
           if (fourth) addShake(7); }
         p.combo++;
@@ -18262,8 +18314,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         sfx('slashHeavy'); addShake(charged?11:7);
         if (charged) ringFx(p.x+Math.cos(ang)*80,p.y+Math.sin(ang)*56,84,'#ffb01a',6,{color2:'#ffffff'});
         var h3=coneHit(ang,charged?3.4:3.0,bz?(charged?214:190):(charged?176:152),
-          52*bzD*(charged?1.8:1),charged?980:760,
-          {heavy:true,showText:true,spark:'#ffb01a',armorBreak:charged?2:1,
+          56*bzD*(charged?1.8:1),charged?980:760, /* v0.2.112 odachi 52->56 */
+          {heavy:true,showText:true,spark:'#ffb01a',armorBreak:charged?2:1,bzScale:1.85,
            crowdCap:charged?{normalMult:0.75,after:6,mult:0.45}:null}); /* 1.8x elite/boss, 1.35x normal cap */
         if (h3) G.hitstop=Math.max(G.hitstop,charged?0.08:0.055);
         p.combo++;
@@ -18273,9 +18325,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         setAtk('slash',0.42,eside,ang);
         slashFx(p.x,p.y-6,ang,1.9,bz?120:96,'#a8ecf7',eside,false,{tier:2,color2:'#00e5ee',particle:true});
         sfx('slash'); sfx('zap');
-        var h4=coneHit(ang,1.95,bz?146:116,27*bzD,340,{spark:'#00c8d8',sparkN:14});
+        var h4=coneHit(ang,1.95,bz?146:116,30*bzD,340,{spark:'#00c8d8',sparkN:14,bzScale:1.85}); /* v0.2.112 em katana 27->30 */
         if (h4){ G.hitstop=Math.max(G.hitstop,0.024); addShake(6); }
-        if (h4) chainArc(tgt, 20*bzD, bz?7:5, '#00c8d8', 0.8); /* v0.2.65 longer chain + slow, arcs even off a killing cut */
+        if (h4) chainArc(tgt, 22*bzD, bz?7:5, '#00c8d8', 0.8, {bzScale:1.85}); /* v0.2.112 chain 20->22 */ /* v0.2.65 longer chain + slow, arcs even off a killing cut */
         p.combo++;
       }
     } else if (clsId==='netrunner'){
@@ -18300,7 +18352,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var gx=pp.x+Math.cos(a)*27, gy=pp.y-15+Math.sin(a)*27;
             if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx, y:gy, ang:a, life:0.08, maxLife:0.08, color:weaponFxColor('netrunner', style) });
             sfx('shoot');
-            var dmgB=(style==='hackmark'?10:12)*(bz2?1.85:1);
+            var dmgB=(style==='hackmark'?11:13)*(bz2?1.85:1); /* v0.2.112 hacker basic +1/bullet */
             fireBullet(a, style==='track'?560:820, dmgB, 0.85, {
               homing: style==='track' ? 7.5 : 0,
               pierce: style==='track' ? 2 : 0, split: style==='track' ? 1 : 0,
@@ -18339,7 +18391,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       if (style==='shock'){
         ringFx(p.x+Math.cos(baseAng)*70, p.y+Math.sin(baseAng)*50, 92, '#ff1744', 6, { color2:'#ffffff' });
-        coneHit(baseAng,1.1,150,10*bzD,720,{spark:'#ff4655'});
+        coneHit(baseAng,1.1,150,10*bzD,720,{spark:'#ff4655',bzScale:1.85});
       }
       if (bz){ /* berserk: second blast */
         G.pending.push({ t:0.16, fn:function(){
@@ -18371,7 +18423,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         setAtk('gun',0.4,1,ca); p.recoil=2.0;
         sfx('armCannon'); addShake(9);
         var cb=fireBullet(ca, 760, arm.dmg*(p.berserk>0?1.6:1), 0.8,
-          { aoe:86, pierce:3, color:'#ff2e88', tier:2, kind:'orb' });
+          { aoe:86, pierce:3, color:'#ff2e88', tier:2, kind:'orb', bzScale:1.6 });
         cb.color2='#ffffff';
         ringFx(p.x,p.y-20,64,'#ff2e88',6);
         dmgText(p.x,p.y-78,'手炮 · 蓄力炮擊',true,'#ff2e88');
@@ -18418,7 +18470,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         burst(pp.x+Math.cos(ang)*92,pp.y-10,'#ff5a7a',12,340,0.4,4);
         ringFx(pp.x+Math.cos(ang)*70,pp.y+Math.sin(ang)*56,74,'#ff2e88',5,
           {tier:2,color2:'#e8f0f2'});
-        var mh=coneHit(ang,2.1,136,dmg,640,{heavy:true,showText:true,spark:'#ff5a7a',noHitstop:true});
+        var mh=coneHit(ang,2.1,136,dmg,640,{heavy:true,showText:true,spark:'#ff5a7a',noHitstop:true,bzScale:1.6});
         if (mh){ G.hitstop=Math.max(G.hitstop,0.02); addShake(6); }
         dmgText(pp.x,pp.y-78,'雙鐮刃 · 左右雙斬',true,'#ff5a7a');
       });
@@ -18436,7 +18488,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (dd>36 && angDiff(ea,ang)>0.95) return false;
         e.slowT=Math.max(e.slowT||0,1.6);
         sparkFx(e.x,e.y-10,ea,'#00c8d8',7);
-        damageEnemy(e,dmg,Math.cos(ea)*380,Math.sin(ea)*380,{color:'#a8ecf7',slash:true});
+        damageEnemy(e,dmg,Math.cos(ea)*380,Math.sin(ea)*380,{color:'#a8ecf7',slash:true,bzScale:1.6});
         wh++;
         return false;
       });
@@ -18454,7 +18506,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var dd=Math.sqrt(dist2(p.x,p.y,e.x,e.y))||1;
         if (dd>148+e.r) return false;
         e.slowT=Math.max(e.slowT||0,0.7);
-        damageEnemy(e,dmg,(e.x-p.x)/dd*720,(e.y-p.y)/dd*720,{heavy:true,showText:true,spark:'#ff7a1a'});
+        damageEnemy(e,dmg,(e.x-p.x)/dd*720,(e.y-p.y)/dd*720,{heavy:true,showText:true,spark:'#ff7a1a',bzScale:1.6});
         return false;
       });
       G.hitstop=Math.max(G.hitstop,0.045);
@@ -19218,7 +19270,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     if (hasFx('wallArmor') && (p.stillT || 0) > 0.3)
-      applyPlayerHeal(p.maxHp * 0.01 * dt, false, true);
+      applyPlayerHeal(p.maxHp * 0.01 * dt, false, true, false, true); /* passive regen: third again while berserk */
     if (p.sheepT > 0){
       p.sheepT -= dt; p.sheepAt -= dt;
       if (p.sheepAt <= 0){
@@ -19454,7 +19506,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
-      applyPlayerHeal(dt*regenRate, false); /* discounted while berserk (v0.2.110) */
+      applyPlayerHeal(dt*regenRate, false, false, false, true); /* passive regen: heal-eff x BERSERK_REGEN_KEEP while berserk (v0.2.112) */
     /* ambient passive particles, hard-capped for perf / eye strain */
     var ocLv = skillLv('overclock');
     if (ocLv>=3 && G.parts.length < partCapEff()*0.7 && Math.random() < (ocLv>=5?0.5:0.28))
@@ -20049,7 +20101,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* hit past the bullet's own pierce = 黑牆核心 extra hit:
              reduced damage, no status/split re-trigger */
           var coreHit = (b.hitCount || 0) >= (b.baseHits || 1);
-          if (b.aoe) explodeAt(b.x,b.y,b.aoe,b.dmg,b.color||'#fcee0a',b.tier||1,b.color2||null);
+          if (b.aoe) explodeAt(b.x,b.y,b.aoe,b.dmg,b.color||'#fcee0a',b.tier||1,b.color2||null,{ bzScale:b.bzScale || 1 });
           else {
             sparkFx(en.x,en.y-10,Math.atan2(b.vy,b.vx),b.color||'#ffe9a8',5);
             var kbMul = b.knock ? b.knock/420 : 0.42;
@@ -20065,13 +20117,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               if (++en.shardWinN > 2) hitDmg *= 0.4;
             }
             damageEnemy(en, hitDmg, b.vx*kbMul*0.42/0.42*0.42, b.vy*kbMul*0.42/0.42*0.42,
-              { color:b.color||'#fff6cf' });
+              { color:b.color||'#fff6cf', bzScale:b.bzScale || 1 });
             if (b.knock){ var kbl=Math.sqrt(b.vx*b.vx+b.vy*b.vy)||1;
               en.kx += b.vx/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1));
               en.ky += b.vy/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1)); }
             if (!coreHit && !en.dead && b.status==='emg'){
               en.slowT=Math.max(en.slowT||0,1.4); en.glitchT=0.3; 
-              chainArc(en, b.dmg*0.55, 2, '#00c8d8', 1.0);
+              chainArc(en, b.dmg*0.55, 2, '#00c8d8', 1.0, { bzScale:b.bzScale || 1 });
             } else if (!coreHit && !en.dead && b.status==='virus'){
               en.poisonT=Math.max(en.poisonT||0,3.6);
               en.poisonDps=Math.max(en.poisonDps||0,11);
@@ -20101,6 +20153,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 var sb = allocBullet(en.x, en.y-10, Math.cos(sa)*520,
                   Math.sin(sa)*520, b.dmg*0.45, 0.65);
                 sb.homing = 7.5; sb.kind = 'tracer'; sb.color = b.color; sb.shard = 1;
+                sb.bzScale = b.bzScale;
                 sb.hitSet.push(en);
                 G.bullets.push(sb);
               }
@@ -21343,7 +21396,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTExIiwgInZlcnNpb24iOiAiMC4yLjExMSJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTEzIiwgInZlcnNpb24iOiAiMC4yLjExMyJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -27345,7 +27398,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 5.0%/秒燃燒、回血只剩 20%（不反轉，抑制裝置逐級救回、滿級全額），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦與傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、救回回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 5.0% max HP/s and healing keeps only 20% (never reverses; the inhibitor buys it back level by level, full at max) and the sedation squad hunts you; 9s weak after with defence and damage down hard. The inhibitor slows the burn level by level (1.5%/s at max), restores healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 5.0%/秒燃燒、回血只剩 20%（不反轉，抑制裝置逐級救回、滿級封頂 84%，每秒再生在保留率之外再乘三分之一，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦與傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、救回回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 5.0% max HP/s and healing keeps only 20% (never reverses; the inhibitor buys it back level by level, capped at 84% at max, passive regen is cut to a third again on top of that rate, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 9s weak after with defence and damage down hard. The inhibitor slows the burn level by level (1.5%/s at max), restores healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -28598,7 +28651,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 5.0%/秒燃燒、回血只剩 20%（不反轉，抑制裝置逐級救回、滿級全額），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦與傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、救回回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 5.0%/秒燃燒、回血只剩 20%（不反轉，抑制裝置逐級救回、滿級封頂 84%，每秒再生在保留率之外再乘三分之一，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦與傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、救回回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';

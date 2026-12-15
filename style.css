@@ -6560,3 +6560,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #rankSlam{right:5%;top:42%}}
   @media (prefers-reduced-motion:reduce){
     #streakChip.pop #streakText,#streakChip.mega #streakText{animation:none}}
+  /* ===== v0.2.113 連擊板下移：讓開暫停／加速按鈕列 =====
+     Black 實機截圖：右上連擊數字壓住加速（▶▶）按鈕。整塊
+     往下移 44px，落在按鈕列下方，彈跳放大也不再碰到按鈕。 */
+  #streakChip{top:calc(222px + env(safe-area-inset-top,0px))}
+  @media(max-width:640px){
+    #streakChip{top:calc(256px + env(safe-area-inset-top,0px))}}
