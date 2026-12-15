@@ -6325,6 +6325,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     letter-spacing:.34em;color:rgba(51,255,102,.55);margin-bottom:2px}
   .pfWallText{position:relative;display:block;min-height:3.6em;
     text-shadow:0 0 8px rgba(0,255,65,.65)}
+  /* v0.2.133 點牆換句: 整面牆(白兔角落除外)都是按鈕 */
+  .pfWallBtn{display:block;width:100%;min-height:44px;padding:0;border:0;
+    background:none;color:inherit;font:inherit;letter-spacing:inherit;
+    text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pfWallBtn:focus-visible{outline:2px solid #33ff66;outline-offset:3px}
+  .pfWall:active{border-color:rgba(0,255,65,.85)}
   .pfWallText .scr{color:#00ff41;opacity:.65;
     text-shadow:0 0 6px rgba(0,255,65,.9)}
   .pfWallCursor{position:relative;color:#33ff66;margin-left:2px;

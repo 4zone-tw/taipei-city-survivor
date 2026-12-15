@@ -8404,13 +8404,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (stage.id === 'tower') return towerQuote(stage.floor || 1);
     return STAGE_QUOTES[stage.id] || '';
   }
-  /* wall writing on the profile page (v0.2.131, Black: 進去出來
-     換一句): the canonical 「你的意識已同步。」plus WORLD_LAWS and
-     the hints below rotate — see WALL_LINES / rotateWallLine near
-     pfTabState. Entering the profile page swaps the line; staying
-     on the page (avatar picks, claims, renames) never does. */
+  /* wall writing on the profile page (v0.2.133, Black: 點擊換一句):
+     the canonical 「你的意識已同步。」plus WORLD_LAWS and the hints
+     below rotate — see WALL_LINES / rotateWallLine near pfTabState.
+     Tapping the wall draws the next line at random; entering the
+     page only plays the wake-up decode. Wall lines and Nicai's
+     BM_LINES are separate categories and never share a pool. */
   var EASTER_HINTS = [
     '是獨角獸，還是毒教授？',
+    '牠在等你敲門，敲到牠醒。',
     '銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。',
     '四界要全部打開，才感受得到世界。',
     '這座城的時間，停在4:20。',
@@ -12161,9 +12163,12 @@ return ok;
     if (typeof refreshDots === 'function') refreshDots();
   }
   var pfTabState = null; /* 檔案頁目前分頁, 重繪後保持 */
-  /* 牆上的字輪替 (v0.2.131): 23 句洗牌袋 — 每次進檔案頁抽下一句,
-     整袋抽完才重洗, 所以不會連續重複、也不會短時間一直撞到同幾句。
-     首句固定「你的意識已同步。」, 第一次進檔案頁就換掉它。 */
+  /* 牆上的字輪替 (v0.2.133, Black: 改成點擊換、隨機抽文本內的句子):
+     24 句洗牌袋 — 點一下牆面隨機抽下一句, 整袋抽完才重洗, 所以
+     不會連續重複、也不會短時間一直撞到同幾句。進檔案頁不再自動
+     換句, 只播叫醒解碼; 首句固定「你的意識已同步。」
+     分類: 牆字(世界法則+彩蛋提示)與妮彩台詞(BM_LINES)是不同
+     分類, 兩池分開、不併池抽取。 */
   var WALL_LINES = ['你的意識已同步。'].concat(WORLD_LAWS, EASTER_HINTS,
     ['不是每個人都能成神。','酷者恆酷。','跟著白兔走。']);
   var pfWallLine = WALL_LINES[0];
@@ -12177,14 +12182,15 @@ return ok;
       }
     }
     pfWallLine = pfWallBag.pop();
-    pfWallFresh = true; /* 下一次檔案頁重繪播解碼動畫 */
   }
   var pfWallFresh = false;
+  var pfWallAnim = 0; /* 連點牆面時作廢上一輪解碼, 只播最新一句 */
   /* 叫醒式終端打字 (v0.2.132, 致敬風格): 黑底綠字, 先逐字敲
      「醒醒，{玩家名}。」停一拍, 再敲牆上的字 — 每個字先閃一格
-     代碼亂碼才定型 (代碼中文)。只在進檔案頁換句時播一次;
-     點牆角白兔則只敲「跟著白兔走。」; reduced-motion 直接顯示。 */
+     代碼亂碼才定型 (代碼中文)。進檔案頁播完整叫醒; 點牆換句與
+     點牆角白兔只換第二行; reduced-motion 直接顯示。 */
   function animateWallLine(overrideLine){
+    var token = ++pfWallAnim;
     var el = document.querySelector('.pfWallText'); if (!el) return;
     var line = overrideLine || pfWallLine;
     var wake = '醒醒，' + ensureProfile().name + '。';
@@ -12201,6 +12207,7 @@ return ok;
     var wallStart = overrideLine ? 0 : wake.length * wakePer + pause;
     var t0 = performance.now();
     function frame(now){
+      if (token !== pfWallAnim) return; /* 已被下一次點擊取代 */
       if (!el.isConnected) return; /* 頁內重繪換掉節點就停, 顯示定型句 */
       var t = now - t0, html = '', done = true;
       if (overrideLine){
@@ -12413,16 +12420,18 @@ return ok;
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
-      '<p class="pfWall"><span class="pfWallCap">牆上的字</span>' +
+      '<div class="pfWall"><button type="button" class="pfWallBtn" ' +
+      'aria-label="牆上的字，點一下換一句">' +
+      '<span class="pfWallCap">牆上的字 · 點一下換一句</span>' +
       '<span class="pfWallText">醒醒，' + escHtml(pf.name) + '。<br>「' +
       escHtml(pfWallLine) + '」<span class="pfWallCursor" ' +
-      'aria-hidden="true">▌</span></span>' +
+      'aria-hidden="true">▌</span></span></button>' +
       '<button type="button" class="pfWallRabbit" aria-label="白兔" ' +
       'title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true">' +
       '<path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7z' +
       'M3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/>' +
       '<rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/>' +
-      '</svg></button></p>' +
+      '</svg></button></div>' +
       '<div class="pfStats">' +
       '<div class="pfStat"><b>' + achDone + ' / ' + achs.length + '</b><span>成就</span></div>' +
       '<div class="pfStat"><b>' + (meta.runs || 0) + '</b><span>出戰局數</span></div>' +
@@ -12480,13 +12489,21 @@ return ok;
       pfWallFresh = false;
       requestAnimationFrame(function(){ animateWallLine(); });
     }
+    /* 點牆換句 (v0.2.133): 隨機抽下一句, 只解碼第二行 */
+    var wallBtn = panel.querySelector('.pfWallBtn');
+    if (wallBtn) wallBtn.addEventListener('click', function(){
+      ensureAudio(); sfx('mark');
+      rotateWallLine();
+      animateWallLine(pfWallLine);
+    });
     var rabbit = panel.querySelector('.pfWallRabbit');
     if (rabbit) rabbit.addEventListener('click', function(){
       ensureAudio(); sfx('gem');
       rabbit.classList.remove('hop');
       void rabbit.offsetWidth; /* 重啟跳躍動畫 */
       rabbit.classList.add('hop');
-      animateWallLine('跟著白兔走。');
+      pfWallLine = '跟著白兔走。'; /* 牆上現在就是這句, 下次點擊不會抽回它 */
+      animateWallLine(pfWallLine);
     });
     /* 外觀分頁: 一次只展開一區 */
     panel.querySelectorAll('[data-pf-tab]').forEach(function(b){
@@ -21986,7 +22003,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTMyIiwgInZlcnNpb24iOiAiMC4yLjEzMiJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTM0IiwgInZlcnNpb24iOiAiMC4yLjEzNCJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -30238,10 +30255,10 @@ Object.assign(I18N, {
     if (typeof sysHintPage === 'function') sysHintPage(name);
     if (name === 'profile'){
       if (typeof dotEnterPage === 'function') dotEnterPage('profile');
-      /* 牆上的字: 進檔案頁換一句 (v0.2.131); 已在檔案頁內的重繪
+      /* 牆上的字 (v0.2.133): 進檔案頁只播叫醒解碼、不換句;
+         換句改由點牆觸發 (rotateWallLine), 已在檔案頁內的重繪
          不經過這裡的 prevPage 變化, 不會亂跳 */
-      if (prevPage !== 'profile' &&
-          typeof rotateWallLine === 'function') rotateWallLine();
+      if (prevPage !== 'profile') pfWallFresh = true;
       renderProfilePanel();
       /* re-assert top after the rebuild: entering the archive page
          always starts on the preview card / avatar picks */
