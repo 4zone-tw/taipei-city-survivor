@@ -4992,6 +4992,93 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #streakChip{transition:none}
     #streakChip.pop,#streakChip.mega,
     #streakChip.t3 #streakText,#streakChip.t4 #streakText{animation:none}}
+
+  /* ===== v0.2.106 rank letters + combo numbers + threat warnings =====
+     Letter grade rides the kill streak: D/C/B/A/S/SS/SSS, each rank its
+     own colour, chrome-italic letter with RGB-split shadow. Rank-up
+     slams a giant letter in from the right edge. Boss/elite arrivals
+     get a full-width hazard-striped warning band + red edge pulse. */
+  #streakChip{--rank:#8a94a2}
+  #streakChip .streakRow{display:flex;align-items:baseline;gap:8px}
+  #streakRankLetter{font-family:var(--tech);font-style:italic;font-weight:700;
+    font-size:64px;line-height:.9;color:var(--rank);
+    transform:skewX(-9deg) rotate(-3deg);
+    text-shadow:3px 3px 0 rgba(0,0,0,.9),-2px 0 0 rgba(0,229,238,.55),
+      2px 0 0 rgba(255,46,158,.5),0 0 26px var(--rank)}
+  #streakChip.rk4 #streakRankLetter,#streakChip.rk5 #streakRankLetter,#streakChip.rk6 #streakRankLetter{
+    animation:rankPulse .42s ease-in-out infinite alternate}
+  @keyframes rankPulse{from{transform:skewX(-9deg) rotate(-3deg) scale(1)}
+    to{transform:skewX(-9deg) rotate(-3deg) scale(1.09)}}
+  #rankWord{font-size:13px;font-weight:900;letter-spacing:.34em;color:#fff;
+    text-shadow:0 0 12px var(--rank),0 1px 3px #000}
+  #rankNext{font-size:11px;font-weight:700;letter-spacing:.14em;
+    color:rgba(255,255,255,.82);text-shadow:0 1px 3px #000}
+  #streakText{font-size:60px;transform:skewX(-7deg) scale(var(--streakScale,1));
+    text-shadow:3px 3px 0 rgba(0,0,0,.9),-2px 0 0 rgba(0,229,238,.45),
+      0 0 28px var(--streak)}
+  #streakChip.t3 #streakText,#streakChip.t4 #streakText{
+    text-shadow:4px 4px 0 rgba(0,0,0,.9),-3px 0 0 rgba(0,229,238,.6),
+      3px 0 0 rgba(255,46,158,.55),0 0 36px var(--streak)}
+  #streakChip.pop{animation:streakPop2 .3s cubic-bezier(.2,2,.4,1)}
+  #streakChip.mega{animation:streakMega2 .48s cubic-bezier(.2,2.2,.4,1)}
+  @keyframes streakPop2{0%{transform:translateX(0) rotate(-6deg) scale(1.42)}
+    55%{transform:translateX(0) rotate(-2deg) scale(.93)}
+    100%{transform:translateX(0) rotate(-3deg) scale(1)}}
+  @keyframes streakMega2{0%{transform:translateX(0) rotate(-9deg) scale(1.85)}
+    45%{transform:translateX(0) rotate(-1deg) scale(.88)}
+    72%{transform:translateX(0) rotate(-5deg) scale(1.16)}
+    100%{transform:translateX(0) rotate(-3deg) scale(1)}}
+  #rankSlam{position:absolute;z-index:7;pointer-events:none;right:5%;top:26%;
+    display:flex;flex-direction:column;align-items:center;opacity:0}
+  #rankSlam.show{animation:rankSlam .95s cubic-bezier(.16,1.4,.3,1) forwards}
+  #rankSlamLetter{font-family:var(--tech);font-style:italic;font-weight:700;
+    font-size:clamp(96px,24vw,176px);line-height:.9;color:var(--slam,#fcee0a);
+    text-shadow:5px 5px 0 rgba(0,0,0,.92),-4px 0 0 rgba(0,229,238,.65),
+      4px 0 0 rgba(255,46,158,.6),0 0 54px var(--slam,#fcee0a)}
+  #rankSlamWord{margin-top:2px;font-size:17px;font-weight:900;letter-spacing:.5em;
+    color:#fff;text-shadow:0 0 16px var(--slam,#fcee0a),0 2px 4px #000}
+  @keyframes rankSlam{0%{opacity:0;transform:translateX(90px) rotate(7deg) scale(2.7)}
+    18%{opacity:1;transform:translateX(0) rotate(-5deg) scale(1)}
+    30%{transform:translateX(-6px) rotate(-4deg) scale(1.06)}
+    42%{transform:translateX(3px) rotate(-5deg) scale(1)}
+    78%{opacity:1;transform:translateX(0) rotate(-5deg) scale(1.02)}
+    100%{opacity:0;transform:translateX(26px) rotate(-3deg) scale(.96)}}
+  #warnEdge{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 90px 34px rgba(255,23,68,.55)}
+  #warnEdge.on{animation:warnEdgePulse .5s ease-in-out 5 alternate}
+  @keyframes warnEdgePulse{from{opacity:.25}to{opacity:1}}
+  #banner.warnBoss,#banner.warnElite{top:19%;padding:20px 10px 16px;
+    background:linear-gradient(90deg,transparent,rgba(24,2,8,.88) 14%,
+      rgba(46,4,14,.92) 50%,rgba(24,2,8,.88) 86%,transparent)}
+  #banner.warnBoss::before,#banner.warnBoss::after,
+  #banner.warnElite::before,#banner.warnElite::after{content:"";position:absolute;
+    left:0;right:0;height:13px;
+    background:repeating-linear-gradient(45deg,#fcee0a 0 22px,#0a0a0a 22px 44px);
+    animation:hazardScroll .55s linear infinite}
+  #banner.warnElite::before,#banner.warnElite::after{
+    background:repeating-linear-gradient(45deg,#ff2e9e 0 22px,#0a0a0a 22px 44px)}
+  #banner.warnBoss::before,#banner.warnElite::before{top:0}
+  #banner.warnBoss::after,#banner.warnElite::after{bottom:0}
+  @keyframes hazardScroll{from{background-position:0 0}to{background-position:62px 0}}
+  #banner.warnBoss.show,#banner.warnElite.show{animation:warnSlam .34s cubic-bezier(.16,1.6,.3,1)}
+  @keyframes warnSlam{0%{transform:scale(1.5);filter:brightness(2.2)}
+    60%{transform:scale(.97)}100%{transform:scale(1);filter:none}}
+  #banner.warnBoss h2{font-size:clamp(36px,9vw,68px);color:#fff;letter-spacing:.1em;
+    text-shadow:4px 4px 0 rgba(160,0,38,.95),-3px 0 0 rgba(0,229,238,.6),
+      0 0 42px rgba(255,23,68,.85)}
+  #banner.warnElite h2{font-size:clamp(30px,7.4vw,54px);color:#fff;letter-spacing:.12em;
+    text-shadow:4px 4px 0 rgba(120,0,70,.95),-3px 0 0 rgba(0,229,238,.55),
+      0 0 36px rgba(255,46,158,.8)}
+  #banner.warnBoss p,#banner.warnElite p{font-size:14.5px;font-weight:700;
+    color:#ffe9ee;letter-spacing:.12em}
+  @media(max-width:640px){
+    #streakRankLetter{font-size:50px}#streakText{font-size:48px}
+    #rankWord{font-size:11.5px}#rankSlam{right:3%;top:24%}}
+  @media (prefers-reduced-motion:reduce){
+    #rankSlam.show,#warnEdge.on,#banner.warnBoss.show,#banner.warnElite.show,
+    #streakChip.rk4 #streakRankLetter,#streakChip.rk5 #streakRankLetter,
+    #streakChip.rk6 #streakRankLetter{animation:none}
+    #rankSlam.show{opacity:1}}
   /* ===== v0.2.28 phone home menu: labels wrap, never clip =====
      Half-width nodes at 320-390px: English "Core Upgrades" and the
      CORE UPGRADES sub-label must wrap inside the node instead of
