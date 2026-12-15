@@ -22050,7 +22050,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM4IiwidmVyc2lvbiI6IjAuMi4xMzgifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM5IiwidmVyc2lvbiI6IjAuMi4xMzkifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -29953,6 +29953,7 @@ Object.assign(I18N, {
   });
   Object.assign(I18N, {
     "選關出戰，活到打倒 Boss":"Pick a stage, beat the boss","開始遊戲":"Start Game","選關卡出戰 · 主線 / 黑牆之外 / 遞迴塔":"Pick a stage · Story / Blackwall / Tower","無盡生存 · 活越久賺越多，刷錢最快":"Endless survival · best money farm","逐樓打自己的分身 · 街頭 Lv.10 開放":"Fight your own copy, floor by floor · Lv.10",
+    "特殊模式在下方 ↓ 黑牆之外・遞迴塔往下捲就看得到。":"Special modes are below \u2193 scroll down for Blackwall \u00b7 Recursion Tower.",
     "選職業與武器":"Class & weapon",
     "穿裝、強化、分解":"Wear, enhance, scrap",
     "永久加成，越打越強":"Permanent power-ups",

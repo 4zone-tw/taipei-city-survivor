@@ -6956,3 +6956,16 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
   @media (prefers-reduced-motion:reduce){
     .pfRain i,.pfRain::after,.pfDoorCursor{animation:none}}
+
+  /* ===== v0.2.139 選關提示 + 設定全寬 (Black) =====
+     手機選關特殊模式在摺線下: 選關頁上方直接寫明在下方。
+     首頁「設定/語言」全寬一列, 右邊不再空一格 (含矮橫屏
+     三欄版面, 那裡黑市也一起全寬, 不留洞)。 */
+  .deployHint .specialHint{display:block;margin-top:2px;
+    color:#ff8fa8;font-weight:900;letter-spacing:.06em}
+  .homePage .nodeMenu .menuNode[data-node="settings"]{
+    grid-column:1/-1;width:100%}
+  @media(max-height:560px) and (min-width:640px){
+    .homePage .nodeMenu .menuNode[data-node="blackmarket"]{
+      grid-column:1/-1}
+  }
