@@ -14737,6 +14737,16 @@ return ok;
     if (!ev.target.closest) return;
     /* test god gear per class (home loadout + backpack test bar);
        clicking another class mid-test swaps the set, snapshot kept */
+    /* v0.2.148: slot filter chips rendered data-inv-filter but no
+       handler ever listened — tapping 全部/武器/手臂… did nothing */
+    var filterBtn = ev.target.closest('[data-inv-filter]');
+    if (filterBtn){
+      bulkArm = null;
+      invFilter = filterBtn.getAttribute('data-inv-filter');
+      renderEquip(invFilter === 'all' ? ''
+        : '只看「' + SLOT_SHORT[invFilter] + '」');
+      return;
+    }
     var sortBtn = ev.target.closest('[data-inv-sort]');
     if (sortBtn){
       bulkArm = null;
@@ -16038,8 +16048,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + (berserkHealPct() > 0 ? '幾乎無法回血（只剩 ' + berserkHealPct() + '%）' : '完全無法回血') + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
+      /* v0.2.148: refund half the charge DIRECTLY, before the slow
+         starts — routing it through addNeuralSlowCharge after
+         neuralSlow was set multiplied it by the in-slow gain of 0
+         (and the refractory cooldown blocked it too), so the refund
+         was always zero */
+      p.neuralSlowCharge = clamp(p.neuralSlowCharge +
+        neuralSlowNeed() * 0.5, 0, neuralSlowNeed());
       p.neuralSlow = neuralSlowTime();
-      addNeuralSlowCharge(neuralSlowNeed() * 0.5); /* v0.2.145: half the next slow, refunded */
       $('neuralSlowFx').classList.add('on');
       showToast('牆外來信：暴走觸發自動緩時（剩 ' + p.wallmailLeft + ' 次）');
     }
@@ -18253,7 +18269,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (e.elite || e.type === 'boss' || e.type === 'sedative'){
       if ((hasFx('funeral') || hasFx('rainArm')) && G.arm) G.arm.cd = 0;
       if (hasFx('funeral')){ Object.keys(G.timers).forEach(function(k){
-        G.timers[k] = Math.min(G.timers[k], 0.4); });
+        /* v0.2.148: the card says 冷卻減半 — halve the remaining
+           cooldown; clamping every timer to 0.4s was a near-reset
+           that made this the default arms pick */
+        G.timers[k] = G.timers[k] * 0.5; });
         /* v0.2.145 funeral sustain: elite/boss kills also heal, so
            arms choice is revive vs low-hp lifesteal vs kill snowball */
         if (p.hp > 0) applyPlayerHeal(p.maxHp * 0.08, false); }
@@ -21498,6 +21517,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
 
   function gainXp(v){
+    /* v0.2.148: gems vacuumed in during the clear fanfare must not
+       queue a level-up — picking a card after settlement revived the
+       finished run. XP after clear/over is moot. */
+    if (!G || G.cleared || G.state === 'over') return;
     var p = G.player;
     if (G.tutorial && !G.tutorial.allowLevel){
       /* chips still fly in and the bar fills, but the picker only
@@ -22076,6 +22099,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     glitchFx(p.x,p.y-26,aCol,{ tier:3, color2:aCol2 });
   }
   function chooseSkill(id){
+    /* v0.2.148: a card tap landing after clear/settlement must not
+       resurrect the run (the tail below sets state back to playing) */
+    if (!G || G.cleared || G.state === 'over'){
+      $('levelOverlay').classList.remove('open');
+      return;
+    }
     var s = skillById(id), p = G.player;
     var wasEvo = skillEvo(id);
     G.skills[id] = skillLv(id) + 1;
@@ -22317,8 +22346,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     burst(p.x, p.y-24, '#ffffff', 18, 300, 0.7, 4);
     G.enemies.forEach(function(e){ if (!e.dead) burst(e.x, e.y-14, '#fcee0a', 5, 220, 0.5, 4); });
     G.enemies = []; G.ebullets = [];
-    /* let the boss-kill slow-motion close-up play before settlement */
-    setTimeout(function(){ endRun(true); }, REDUCED ? 350 : 1250);
+    /* let the boss-kill slow-motion close-up play before settlement.
+       v0.2.148: the timeout carries THIS run's identity — pausing and
+       restarting inside the window used to let the stale timer force-
+       settle the brand-new run as a clear. */
+    var clearedRun = G;
+    setTimeout(function(){
+      if (G === clearedRun && clearedRun.cleared && clearedRun.state !== 'over')
+        endRun(true);
+    }, REDUCED ? 350 : 1250);
   }
   function gameOver(){ endRun(false); }
   function endRun(cleared, retreated, reason){
@@ -22568,7 +22604,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ3IiwgInZlcnNpb24iOiAiMC4yLjE0NyJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTQ4IiwgInZlcnNpb24iOiAiMC4yLjE0OCJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
