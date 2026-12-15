@@ -6566,3 +6566,63 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #streakChip{top:calc(222px + env(safe-area-inset-top,0px))}
   @media(max-width:640px){
     #streakChip{top:calc(256px + env(safe-area-inset-top,0px))}}
+  /* ===== v0.2.114 新手入口 30 秒進戰鬥 =====
+     First-ever player (0 runs, tutorial not done/skipped) gets ONE
+     yellow action per screen: on the cover a big 開始第一場戰鬥
+     button that goes straight into the tutorial battle in one tap
+     (先看主畫面 keeps the old route), and on home the tutorial card
+     is the only yellow CTA — util row hidden, menu nodes demoted —
+     until the first battle is done or the tutorial is skipped.
+     Veterans and skippers see the exact old screens. */
+  .coverNew{position:absolute;z-index:3;left:0;right:0;
+    bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    padding:0 18px;pointer-events:none}
+  .coverNewBtn{pointer-events:auto;width:min(520px,94vw);min-height:70px;
+    font:inherit;font-size:clamp(23px,6.4vw,29px);font-weight:900;
+    letter-spacing:.14em;text-indent:.14em;color:#0a0a0a;cursor:pointer;
+    background:var(--yel,#fcee0a);border:3px solid #fff;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
+    box-shadow:6px 6px 0 rgba(0,0,0,.8),0 0 34px rgba(252,238,10,.55);
+    animation:coverNewPulse 1.15s ease-in-out infinite alternate}
+  .coverNewBtn:active{transform:translate(2px,2px)}
+  @keyframes coverNewPulse{from{filter:brightness(.96)}to{filter:brightness(1.1)}}
+  .coverNewSub{font-size:15px;font-weight:900;letter-spacing:.08em;color:#fff;
+    text-shadow:0 2px 10px #000,0 0 16px rgba(0,0,0,.9);text-align:center}
+  .coverNewHome{pointer-events:auto;min-height:44px;padding:8px 22px;
+    font:inherit;font-size:15px;font-weight:900;letter-spacing:.14em;
+    color:#eaffff;background:rgba(4,10,14,.72);border:2px solid rgba(255,255,255,.55);
+    cursor:pointer}
+  .coverNewHome:hover,.coverNewHome:focus-visible{border-color:var(--yel,#fcee0a);color:var(--yel,#fcee0a)}
+  #coverGate.newCover .coverBrand{display:none}
+  /* portrait: lift the blinking tagline clear of the CTA stack */
+  #coverGate.newCover .coverPrompt{transform:translateY(calc(-50% - 138px))}
+  @media(min-width:760px),(min-width:560px) and (orientation:landscape){
+    /* wide: CTA sits above the tagline band, tagline stays the
+       tap-anywhere-to-home hint at the bottom */
+    .coverNew{bottom:calc(9dvh + 118px +
+      max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #coverGate.newCover .coverPrompt{transform:none}}
+  @media(prefers-reduced-motion:reduce){.coverNewBtn{animation:none}}
+  /* home, first run only: one yellow action, everything else waits */
+  .panel.wide.newPlayer.homePage .homeUtilRow{display:none}
+  .panel.wide.newPlayer.homePage .tutCard{margin-top:12px}
+  .panel.wide.newPlayer.homePage .tutCard h3{font-size:23px;text-align:center}
+  .tutBtnsStack{display:flex;flex-direction:column;flex-wrap:nowrap}
+  .tutBtnsStack .tutSubBtns{grid-column:1/-1}
+  .tutBtnsStack .bigBtn{flex:none;width:100%;min-height:66px;
+    font-size:clamp(21px,5.6vw,25px);letter-spacing:.14em}
+  .tutSubBtns{display:flex;gap:8px;width:100%}
+  .tutSubBtns .ghostBtn{flex:1 1 0;min-height:48px;max-width:none}
+  .panel.wide.newPlayer.homePage .menuNode{opacity:.55}
+  .panel.wide.newPlayer.homePage .menuNode:hover,
+  .panel.wide.newPlayer.homePage .menuNode:focus-visible{opacity:1}
+  .panel.wide.newPlayer.homePage .menuNode.primary{opacity:.85;
+    background:rgba(6,10,17,.86);color:#ececea;
+    border-color:rgba(252,238,10,.5);box-shadow:none}
+  .panel.wide.newPlayer.homePage .menuNode.primary .nodeLabel{
+    color:var(--yel);font-size:clamp(20px,5vw,25px)}
+  .panel.wide.newPlayer.homePage .menuNode.primary .nodeSub{color:#9fb6c6}
+  .panel.wide.newPlayer.homePage .menuNode.primary .nodePortal{
+    background:transparent;color:var(--yel)}
+  .panel.wide.newPlayer.homePage .menuNode.primary::after{color:rgba(255,255,255,.5)}

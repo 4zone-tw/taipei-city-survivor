@@ -21396,7 +21396,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTEzIiwgInZlcnNpb24iOiAiMC4yLjExMyJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTE0IiwgInZlcnNpb24iOiAiMC4yLjExNCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -27330,6 +27330,11 @@ Object.assign(I18N, {"加入 LINE 群組 · 點此領 50 P幣":"Join LINE Group 
 "點此領 50 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）":"Tap to claim 50 P-Coin (opens the official LINE group too, once per persona backup)",
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
+Object.assign(I18N, {"▶ 開始第一場戰鬥":"▶ Start Your First Battle",
+"只要移動，攻擊會自己打 · 90 秒邊打邊學":"Just move — attacks fire on their own · learn in 90 seconds",
+"先看主畫面":"See the Home Screen First","跳過教學":"Skip Tutorial",
+"只要移動，攻擊會自己打。90 秒邊打邊學，跟著圖示走就好。":"Just move — attacks fire on their own. Learn in 90 seconds, follow the icons.",
+"新手關卡 · 90 秒邊打邊學":"Tutorial · learn in 90 seconds"});
 Object.assign(I18N, {"街頭解鎖已全部完成":"All street unlocks complete","下一個解鎖":"Next unlock","街頭解鎖":"Street Unlocks"});
 Object.assign(I18N, {
 "新手關卡":"Tutorial","90 秒 · 跟著圖示走":"90 seconds · follow the icons",
@@ -28499,13 +28504,14 @@ if (tutPhaseA()){
 card.innerHTML =
 '<h3>第一次玩？</h3>' +
 TUT_PICS_HTML +
-    '<p style="text-align:center">90 秒，邊打邊學。跟著圖示走就好。' +
+    '<p style="text-align:center">只要移動，攻擊會自己打。90 秒邊打邊學，跟著圖示走就好。' +
     (meta.tutRewardClaimed ? '' : '<br>首次完成送 <b>60 P幣＋5 核心碎片</b>') +
     '</p>' +
-'<div class="tutBtns">' +
-'<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始新手關卡</button>' +
+'<div class="tutBtns tutBtnsStack">' +
+'<button class="bigBtn" id="tutStartBtn" type="button">▶ 開始第一場戰鬥</button>' +
+'<div class="tutSubBtns">' +
 '<button class="ghostBtn" id="tutClassBtn" type="button">選職業</button>' +
-'<button class="ghostBtn" id="tutSkipBtn" type="button">跳過</button></div>';
+'<button class="ghostBtn" id="tutSkipBtn" type="button">跳過教學</button></div></div>';
 $('tutStartBtn').addEventListener('click', function(){
 startTutorialRun();
 });
@@ -28567,7 +28573,35 @@ bakLine.textContent = '上一份備份（目前存檔 ' + slotRef(activeSlot) + 
 bakBtn.disabled = true;
 }
 }
+function initCoverNewPlayer(){
+/* v0.2.114: brand-new player only — one tap on the cover goes
+   straight into the first battle (tutorial run, forgiving class
+   picked by startTutorialRun); 先看主畫面 / tapping anywhere else
+   keeps the old route home. Anyone with a run played, or who
+   already finished/skipped the tutorial, never sees this. */
+var gate = $('coverGate');
+if (!gate || gate.classList.contains('gone')) return;
+if ((meta.runs || 0) !== 0 || !tutActive()) return;
+gate.classList.add('newCover');
+var box = document.createElement('div');
+box.className = 'coverNew';
+box.innerHTML =
+'<button class="coverNewBtn" id="coverNewBtn" type="button">▶ 開始第一場戰鬥</button>' +
+'<div class="coverNewSub">只要移動，攻擊會自己打 · 90 秒邊打邊學</div>' +
+'<button class="coverNewHome" id="coverNewHomeBtn" type="button">先看主畫面</button>';
+gate.appendChild(box);
+$('coverNewBtn').addEventListener('click', function(ev){
+ev.stopPropagation(); ensureAudio();
+gate.click(); /* dismiss cover (audio unlock rides the tap) */
+startTutorialRun();
+});
+$('coverNewHomeBtn').addEventListener('click', function(ev){
+ev.stopPropagation(); ensureAudio(); sfx('gem');
+gate.click();
+});
+}
 function initTutorialUI(){
+initCoverNewPlayer();
 var panel = document.querySelector('#startOverlay .panel.wide');
 var menu = $('nodeMenu');
 if (panel && menu){
@@ -28582,7 +28616,7 @@ var deployPanel = document.querySelector('.deployPanel');
 if (deployPanel && !$('tutDeployBtn')){
 var tutBtn = document.createElement('button');
 tutBtn.type = 'button'; tutBtn.id = 'tutDeployBtn';
-tutBtn.innerHTML = '<span>◎ 新手關卡</span><small>90 秒學會怎麼玩</small>';
+tutBtn.innerHTML = '<span>▶ 開始第一場戰鬥</span><small>新手關卡 · 90 秒邊打邊學</small>';
 tutBtn.addEventListener('click', function(){ startTutorialRun(); });
 var stageGrid = $('stageGrid');
 if (stageGrid && stageGrid.parentNode === deployPanel)
