@@ -10001,6 +10001,44 @@ return ok;
     });
     return b;
   }
+  /* Hard-cap overflow conversion (Black approved 2026-12-16, from the
+     v0.2.127 balance check): three totals hit a hard wall where extra
+     gear used to count for nothing. The excess now converts at a low
+     rate into a different payoff, each with its own cap, so washing /
+     enhancing / completing a set never goes dead — and the merc, who
+     is already the tankiest, converts into damage, never more tank.
+       neuralSlow charge bonus past +75% (gain cap x1.75):
+         every 10% excess -> +1% damage during slow-time, cap +12%
+       armor past 60% (character cap):
+         every 1% excess -> +0.5% damage while shield is up, cap +7%
+       crit chance past 85% (in-run, incl. skills / berserk):
+         every 1% excess -> +1% crit damage, cap +20%
+     Sources mirror newGame exactly (gear soft-capped totals + the
+     fixed fx bonuses), so the totals panel and the run agree. Armor
+     conversion uses the normal (non-weak) total only — weak already
+     spends the excess as a buffer, no double count. */
+  function overflowConversions(b, gb, cb, tb, fx, cls){
+    b = b || gearBonuses(); gb = gb || guildBonuses();
+    cb = cb || coreBonuses(selectedClass); tb = tb || titleBonuses();
+    fx = fx || wornFx(); cls = cls || CLASSES[selectedClass];
+    var slowRaw = (b.neuralSlow || 0) + (fx.silent ? 30 : 0) +
+      (fx.echoOs ? 40 : 0) + (fx.set3_netrunner ? 50 : 0);
+    var slowOver = Math.max(0, slowRaw - 75);
+    var armorRaw = cls.armor * 100 + (b.armor || 0) + (gb.armor || 0) +
+      (cb.armor || 0);
+    var armorOver = Math.max(0, armorRaw - 60);
+    var critEntry = 8 + (b.crit || 0) + (gb.crit || 0) + (cb.crit || 0) +
+      (tb.crit || 0);
+    return {
+      slowRaw: slowRaw, slowOver: slowOver,
+      slowDmg: Math.min(12, slowOver / 10),
+      armorRaw: armorRaw, armorOver: armorOver,
+      shieldDmg: Math.min(7, armorOver * 0.5),
+      critEntry: critEntry,
+      critOverEntry: Math.max(0, critEntry - 85),
+      critDmgEntry: Math.min(20, Math.max(0, critEntry - 85))
+    };
+  }
   function statsText(g){
     var st = effectiveStats(g);
     return Object.keys(st).map(function(k){ return STAT_LABEL[k] + ' +' + fmtNum(st[k]) + statUnitOf(k); }).join(' · ');
@@ -10017,9 +10055,11 @@ return ok;
     Object.keys(g.stats).forEach(function(k){ out[k] = g.stats[k]; });
     return out;
   }
-  function gearScoreOf(g, st){
+  function gearScoreOf(g, st, factors){
     var s = 0;
-    Object.keys(st).forEach(function(k){ s += st[k] * (STAT_WEIGHT[k] || 1); });
+    Object.keys(st).forEach(function(k){
+      s += st[k] * (STAT_WEIGHT[k] || 1) * ((factors && factors[k]) || 1);
+    });
     if (isClassWeapon(g)){
       s += 20; /* exclusive-type bonus counts toward score */
       if (gearStyle(g).id === chosenStyle().id) s += 12;
@@ -12559,6 +12599,24 @@ return ok;
     return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">溢出轉換（超過軟上限的部分不再作廢）：' +
       parts.join(' · ') + '。繼續洗詞條／強化仍會提升總能力。</div>';
   }
+  /* hard-cap overflow明細: the three totals that used to hit a wall
+     (slow charge / armor / crit) now convert — show the raw total,
+     the excess and what it became, capped or not. */
+  function hardCapOverflowHTML(b, gb, cb, tb, cls){
+    var ov = overflowConversions(b, gb, cb, tb, null, cls);
+    function capTag(hit){ return hit ? '（已封頂）' : ''; }
+    return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">硬上限溢出轉換：<br>' +
+      '緩時充能總量 +' + fmtNum(ov.slowRaw) + '%（上限 +75%），溢出 +' +
+        fmtNum(ov.slowOver) + '% → 緩時期間傷害 +' + fmtNum(ov.slowDmg) +
+        '%（每 10% 溢出 +1%，上限 +12%）' + capTag(ov.slowDmg >= 12) + '<br>' +
+      '減傷總量 ' + fmtNum(ov.armorRaw) + '%（上限 60%），溢出 +' +
+        fmtNum(ov.armorOver) + '% → 護盾存在時傷害 +' + fmtNum(ov.shieldDmg) +
+        '%（每 1% 溢出 +0.5%，上限 +7%）' + capTag(ov.shieldDmg >= 7) + '<br>' +
+      '進場暴擊率 ' + fmtNum(ov.critEntry) + '%（上限 85%），溢出 +' +
+        fmtNum(ov.critOverEntry) + '% → 暴擊傷害 +' + fmtNum(ov.critDmgEntry) +
+        '%（每 1% 溢出 +1%，上限 +20%）' + capTag(ov.critDmgEntry >= 20) +
+        '；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。</div>';
+  }
   function bonusDiff(before, after){
     var d = {};
     STAT_ORDER.forEach(function(k){
@@ -12829,7 +12887,7 @@ return ok;
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
         '<span class="srVal">' + (cls.shield + gb.shield + cb.shield) + ' <small>職業 ' + cls.shield + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + '</small></span></div>' +
         '<div class="srContrib">來源：職業被動 · 幫派 · 堡壘核心（重裝）· 局內「奈米壁壘」</div></div>' +
-      row('crit', '暴擊率', (8 + b.crit + gb.crit + cb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit, fromGear('crit')) +
+      row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit, fromGear('crit')) +
       row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed) / 100))) +
         ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
       row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp) + '% <small>職業倍率 ×' + cls.xpMult.toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
@@ -12841,6 +12899,7 @@ return ok;
       (b.killHeal||0) + ' · 拾取範圍 +' + (b.pickup||0) + '% · 緩時充能 +' + (b.neuralSlow||0) +
       '% · P幣掉落 +' + ((b.partsGain||0)+cb.coin) + '% · 掉裝率 +' + (b.dropRate||0) + '%</div>' +
       overflowLineHTML(b) +
+      hardCapOverflowHTML(b, gb, cb, tb, cls) +
       '<div class="tpSub" style="margin-top:8px">' + coreLine + '</div>' +
       (guildName ? '<div class="tpSub" style="margin-top:8px">幫派：「' + guildName + '」Lv.' + guildProg(meta.guild.id).level + ' 加成已計入</div>' : '');
   }
@@ -13089,9 +13148,37 @@ return ok;
     if (parts.length > 1 && sufNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
     return parts.join('・') || g.name;
   }
+  /* v0.2.129 legendary-weapon lifesteal wash (Black: 開放傳說武器
+     洗練有機會出吸血): the three named weapons (摺紙獸之角／故障
+     新娘／最後一班車) are the ONE exception to fixed legendary
+     affix families. Each wash, if the piece has no lifesteal yet,
+     a 25% roll converts one random non-atk affix into lifesteal
+     (atk is protected — sustain is bought with a secondary line,
+     never the weapon's core damage). Once converted it STICKS:
+     later washes only re-roll values, lifesteal included, so the
+     player can keep washing for a high roll without losing it;
+     restoring the original line means using another copy. Drops
+     are untouched (a fresh legendary weapon never drops with
+     lifesteal), other legendary slots and immortal pieces keep
+     fixed families — immortal weapons still cannot wash lifesteal,
+     so set weapon vs lifesteal legendary stays a real choice.
+     Value uses the normal affix formula (T5: 0.9–2.6% base), the
+     gear soft cap (4%, overflow at 25%) and the berserk heal gate
+     apply as usual. Returns the replaced stat key, or null. */
+  var LEG_WEAPON_LIFESTEAL_CHANCE = 0.25;
   function rerollGearStats(g){
     var m = RARITIES[g.rarity].mult, tier = clamp(g.tier || 1, 1, 5);
-    var stats = {}, qSum = 0, qN = 0;
+    var stats = {}, qSum = 0, qN = 0, lifestealFrom = null;
+    if (g.legId && g.slot === 'weapon' && g.affixes &&
+        !g.affixes.some(function(a){ return a.k === 'lifesteal'; }) &&
+        Math.random() < LEG_WEAPON_LIFESTEAL_CHANCE){
+      var cands = g.affixes.filter(function(a){ return a.k !== 'atk'; });
+      if (cands.length){
+        var victim = cands[Math.floor(rand(0, cands.length))];
+        lifestealFrom = victim.k;
+        victim.k = 'lifesteal';
+      }
+    }
     Object.keys(g.rolls).forEach(function(k){
       var r = g.rolls[k], v = rand(r.lo, r.hi);
       r.pct = r.hi > r.lo ? Math.round(clamp((v-r.lo)/(r.hi-r.lo),0,1)*100)/100 : 0.5;
@@ -13125,7 +13212,7 @@ return ok;
     g.rerolls = (g.rerolls || 0) + 1;
     if (g.q >= 0.85) g.lock = true; /* top rolls lock, same as drops */
     registerCodex(g);
-    return g;
+    return lifestealFrom;
   }
   function rarityWeights(){
     var lv = meta.streetLevel, luck = coreEff('luckCore')*2;
@@ -13355,17 +13442,33 @@ return ok;
   }
   function autoEquipBest(){
     /* strongest BASE per slot: slot enhancement carries over, so the
-       base winner is the total-score winner the moment it goes on */
+       base winner is the total-score winner the moment it goes on.
+       Overflow-aware: stats already past their hard cap are scored at
+       their conversion value, not face value (slow charge 10%->1% dmg
+       = 25% of weight; armor 1%->0.5% shield dmg = 37.5%; crit past
+       the in-run cap 1%->1% crit dmg = 27.5%), and at zero once the
+       conversion itself is capped — so one-click never swaps in a
+       dead-affix piece over real damage, nor breaks a set for it
+       (set/legendary flat bonuses are untouched). Display scores
+       elsewhere stay face-value. */
     var changed = 0;
     SLOTS.forEach(function(slot){
+      var ov = overflowConversions(), factors = {};
+      if (ov.slowOver > 0) factors.neuralSlow = ov.slowDmg >= 12 ? 0.001 : 0.25;
+      if (ov.armorOver > 0) factors.armor = ov.shieldDmg >= 7 ? 0.001 : 0.375;
+      if (ov.critEntry >= 43)
+        factors.crit = ov.critEntry >= 63 ? 0.001 : 0.275;
+      function adjScore(g){
+        return g ? gearScoreOf(g, baseStats(g), factors) : 0;
+      }
       var best = null;
       meta.inventory.forEach(function(g){
         if (g.slot !== slot.id) return;
         if (g.setId && g.setId !== selectedClass) return;
-        if (!best || baseGearScore(g) > baseGearScore(best)) best = g;
+        if (!best || adjScore(g) > adjScore(best)) best = g;
       });
       if (best && meta.equipped[slot.id] !== best.id &&
-          baseGearScore(best) > baseGearScore(gearById(meta.equipped[slot.id]))){
+          adjScore(best) > adjScore(gearById(meta.equipped[slot.id]))){
         var swappedOut = gearById(meta.equipped[slot.id]);
         if (swappedOut) swappedOut.isNew = false; /* worn = seen */
         meta.equipped[slot.id] = best.id; changed++;
@@ -13560,12 +13663,27 @@ return ok;
       (!rrOk || g.lock || meta.parts < rrCost ? ' disabled' : '') + '>洗練詞條 · ' + rrCost + ' P幣' +
       (!rrOk ? '（舊版裝備不可洗）' : g.lock ? '（已鎖定，先解鎖）'
         : meta.parts < rrCost ? '（P幣不足）' : '') + '</button>';
+    var fixedKeys = null;
+    if (g.legId || g.setId){
+      /* the piece's CURRENT families are what washing preserves —
+         a legendary weapon that already washed lifesteal lists
+         lifesteal here, not its original line */
+      fixedKeys = (g.affixes || []).map(function(a){ return a.k; });
+      if (!fixedKeys.length) fixedKeys = null;
+    }
+    var legWeaponNoLS = !!(g.legId && g.slot === 'weapon' &&
+      !(g.affixes || []).some(function(a){ return a.k === 'lifesteal'; }));
     var rrNoteHTML = '<div class="rerollNote"><b>洗練</b>：花 <b>' + rrCost +
       ' P幣</b>整件重 roll——底材品質＋詞條' +
       (g.legId || g.setId ? '數值（傳說／不朽詞條種類固定）'
         : (g.affixes && g.affixes.length) ? '種類與數值' : '（素體無詞條）') +
       '全部隨機，<b>可能變好也可能變差，舊結果不保留</b>；稀有度、部位、裝備等級' +
       (g.tier ? ' T' + g.tier : '') + '、特殊效果與部位強化不變。費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣。' +
+      (fixedKeys ? '這件的固定詞綴只有：<b>' +
+        fixedKeys.map(function(k){ return STAT_LABEL[k] || k; }).join('／') +
+        '</b>——不在清單內的詞綴洗多少次都不會出現' +
+        (legWeaponNoLS ? '，<b>吸血是唯一例外</b>：傳說武器每次洗練有 <b>25%</b> 機率，隨機一條非傷害詞綴被<b>吸血</b>取代（傷害詞綴不會被換掉）；一旦洗出就固定保留，之後洗練只重 roll 數值、不會消失，想恢復原詞綴要用另一件同名武器' : '') +
+        '。' : '') +
       (g.lock ? '目前已鎖定，解鎖後才能洗。' : '') +
       (!rrOk ? '這件是舊版裝備、沒有浮動紀錄，不能洗練。' : '') + '</div>';
     var upBtnClass = 'gearBtn upgradeBtn' + (upTarget >= 10 ? ' high' : '') +
@@ -14264,12 +14382,14 @@ return ok;
       if (meta.parts < rrFee){ renderEquip('P幣不足，洗練要 ' + rrFee + ' P幣。'); return; }
       var qBefore = gearQualityPct(g), baseBefore = baseGearScore(g), wasLocked = !!g.lock;
       meta.parts -= rrFee;
-      rerollGearStats(g);
+      var lsFrom = rerollGearStats(g);
       var qAfter = gearQualityPct(g);
       msg = '洗練完成：「' + g.name + '」完整度 ' + qBefore + '% → ' + qAfter +
         '%（' + qualityLabel(qAfter) + '）· 基礎評分 ' + baseBefore + ' → ' +
         baseGearScore(g) + ' · 花費 ' + rrFee + ' P幣（剩 ' + partsLabel() + '）' +
         (g.lock && !wasLocked ? ' · 完整度達極品，已自動鎖定保護' : '') +
+        (lsFrom ? ' · ★ 吸血洗出來了——取代了「' + (STAT_LABEL[lsFrom] || lsFrom) +
+          '」，之後固定保留，繼續洗只會重 roll 數值' : '') +
         '。不滿意就再洗，每次都重新隨機。';
     } else if (act === 'lock'){
       g.lock = !g.lock;
@@ -14485,6 +14605,7 @@ return ok;
     if (boost){ meta.guild.pendingBoost = null; saveMeta(); } /* one-run shop boost, consumed now */
     var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + (boost === 'hp' ? 40 : 0);
     var gearFx = wornFx();
+    var ovConv = overflowConversions(gear, gb, cb, tb, gearFx, cls);
     var shield = cls.shield + gb.shield + cb.shield + (boost === 'hp' ? 30 : 0) +
       (gear.shield || 0) + (gearFx.wallOs ? 30 : 0);
     if (gearFx.wallNerve) shield = Math.round(shield * 1.4);
@@ -14500,7 +14621,7 @@ return ok;
       weaponStyle: chosenStyle(classId).id,
       level:1, xp:0, xpNext: xpNeed(1),
       dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk)/100) * (boost === 'atk' ? 1.15 : 1),
-      crit: Math.min(0.75, 0.08 + (gear.crit + gb.crit + cb.crit + tb.crit)/100),
+      crit: 0.08 + (gear.crit + gb.crit + cb.crit + tb.crit)/100, /* raw: past-85% excess converts to crit dmg in damageEnemy */
       xpMult: cls.xpMult * (1 + (gear.xp + gb.xp + cb.xp + tb.xp)/100) * (boost === 'xp' ? 1.25 : 1),
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
@@ -14508,6 +14629,7 @@ return ok;
       magnet: 110, trail:[],
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
+      overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
       gearEliteDmg: gear.eliteDmg || 0, gearAtkSpd: gear.atkSpd || 0,
       gearLifesteal: gear.lifesteal || 0, gearKillHeal: gear.killHeal || 0,
       gearDodge: gear.dodge || 0, gearPickup: gear.pickup || 0,
@@ -14527,7 +14649,7 @@ return ok;
       var diceRoll = ['atk','speed','crit','xp'][Math.floor(rand(0,4))];
       if (diceRoll === 'atk') p.dmgMult *= 1.2;
       else if (diceRoll === 'speed') p.speed *= 1.2;
-      else if (diceRoll === 'crit') p.crit = Math.min(0.75, p.crit + 0.2);
+      else if (diceRoll === 'crit') p.crit = p.crit + 0.2; /* excess converts to crit dmg */
       else p.xpMult *= 1.2;
       p.diceRoll = diceRoll;
     }
@@ -14614,6 +14736,10 @@ return ok;
     if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +320% (x4.20), Lv.5 +145% (x2.45); base damage untouched */
     else if (G.player.weak > 0) m *= 1 - 0.30 * weakPenaltyScale(); /* crash: -30% dmg, inhibitor lightens it */
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
+    if (G.player.neuralSlow > 0 && G.player.overflowSlowDmg)
+      m *= 1 + G.player.overflowSlowDmg / 100; /* slow-charge overflow */
+    if (G.player.shield > 0 && G.player.overflowShieldDmg)
+      m *= 1 + G.player.overflowShieldDmg / 100; /* armor overflow */
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     return m;
   }
@@ -17252,13 +17378,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.2.112: total crit chance caps at 85% (gear 75% + critup
        24% + overclock 18% + berserk 22% used to pass 100%, making
        late crit affixes dead rolls). Forced crits still always land. */
-    var critChance = Math.min(0.85, G.player.crit + cuLv*0.04 + (cuLv>=5 ? 0.04 : 0) +
-      (skillLv('overclock')>=5 ? 0.18 : 0) + (G.player.berserk>0 ? 0.22 : 0));
+    var critRaw = G.player.crit + cuLv*0.04 + (cuLv>=5 ? 0.04 : 0) +
+      (skillLv('overclock')>=5 ? 0.18 : 0) + (G.player.berserk>0 ? 0.22 : 0);
+    var critChance = Math.min(0.85, critRaw);
+    /* crit past the 85% cap converts 1:1 into crit damage (cap +20%) */
+    var critOverDmg = Math.min(20, Math.max(0, (critRaw - 0.85) * 100));
     var forcedCrit = !!G.player.nextCrit && !opts.quiet;
     if (forcedCrit) G.player.nextCrit = false;
     var crit = forcedCrit || Math.random() < critChance;
     var dmg = raw * globalDmg() * (crit ? 2.1 + cuLv*0.12 + (cuLv>=5?0.2:0) + exLv*0.15 +
-      (exLv>=5?0.25:0) + (G.player.gearCritDmg||0)/100 : 1) * rand(0.9,1.12);
+      (exLv>=5?0.25:0) + (G.player.gearCritDmg||0)/100 + critOverDmg/100 : 1) * rand(0.9,1.12);
     if (forcedCrit && hasFx('platform')) dmg *= 2;
     /* v0.2.112 berserk vs big targets: only BERSERK_BIG_EXCESS_KEEP
        of the berserk excess lands on elite / Boss / sedative.
@@ -20801,7 +20930,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else armRow.hidden=true;
     if (hudTextOn()) hudText('attrLine', '攻擊 ×' + globalDmg().toFixed(2) +
       ' · 減傷 ' + Math.round(effArmor()*100) + '%' + (p.weak>0 && p.berserk<=0 ? '↓虛弱' : '') +
-      ' · 暴擊 ' + Math.round(p.crit*100) + '%' +
+      ' · 暴擊 ' + Math.min(85, Math.round(p.crit*100)) + '%' +
       ' · 移速 ' + Math.round(playerSpeed()) +
       ' · 經驗 ×' + p.xpMult.toFixed(2));
     hudText('timer', fmtTime(G.t));
@@ -21705,7 +21834,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI3IiwgInZlcnNpb24iOiAiMC4yLjEyNyJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI5IiwgInZlcnNpb24iOiAiMC4yLjEyOSJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
