@@ -55,15 +55,18 @@
      quality: auto adjusts the effect level from measured FPS; manual modes
      pin it. Level drives particle/text/fx caps, rain, background detail and
      the canvas resolution cap, so crowded fights stay smooth on phones. */
+  /* v0.2.109: caps trimmed across the board (Black: 手機直立窄屏
+     變卡+太亂) — fewer particles/fx/texts on screen at once, DPR
+     capped at 1 on 標準 so narrow phones are not fill-bound. */
   var QUALITY_LEVELS = [
-    { name:'流暢', partCap:80,  textCap:8,  fxCap:30, rainN:8,  dprCap:1,    spawn:0.4 },
-    { name:'標準', partCap:140, textCap:12, fxCap:48, rainN:16, dprCap:1.15, spawn:0.7 },
-    { name:'華麗', partCap:220, textCap:16, fxCap:80, rainN:24, dprCap:1.5,  spawn:1 }
+    { name:'流暢', partCap:64,  textCap:6,  fxCap:24, rainN:6,  dprCap:1,    spawn:0.35 },
+    { name:'標準', partCap:110, textCap:8,  fxCap:38, rainN:12, dprCap:1,    spawn:0.6 },
+    { name:'華麗', partCap:170, textCap:10, fxCap:60, rainN:18, dprCap:1.25, spawn:0.9 }
   ];
   var neuralSlowAuto = false; /* 神經緩時釋放方式：false=手動，true=充滿自動開啟 */
   var overheadHp = true; /* 主角頭上血條：預設開，設定／暫停可關，偏好保留 */
   var perf = { speed:1, quality:'auto', level:1,
-    partCap:140, textCap:12, fxCap:48, rainN:16, dprCap:1.15, spawn:0.7,
+    partCap:110, textCap:8, fxCap:38, rainN:12, dprCap:1, spawn:0.6,
     frameMs:16.7, checkAcc:0, upStreak:0 };
   /* crowd load tier, independent of the quality setting (manual 華麗
      included): 0 = normal, 1 = packed street, 2 = swarm / frame time
@@ -73,20 +76,20 @@
      change — only how much decoration is drawn/spawned. */
   function crowdLoad(){
     var n = (typeof G !== 'undefined' && G) ? G.enemies.length : 0;
-    var load = n >= 60 ? 2 : (n >= 40 ? 1 : 0);
-    if (perf.frameMs > 22) load = 2;
-    else if (perf.frameMs > 18.5 && load < 1) load = 1;
+    var load = n >= 48 ? 2 : (n >= 30 ? 1 : 0);
+    if (perf.frameMs > 20) load = 2;
+    else if (perf.frameMs > 17.5 && load < 1) load = 1;
     return load;
   }
   function partCapEff(){
     var load = crowdLoad();
-    return load >= 2 ? Math.min(perf.partCap, 90)
-      : (load === 1 ? Math.min(perf.partCap, 130) : perf.partCap);
+    return load >= 2 ? Math.min(perf.partCap, 70)
+      : (load === 1 ? Math.min(perf.partCap, 100) : perf.partCap);
   }
   function fxCapEff(){
     var load = crowdLoad();
-    return load >= 2 ? Math.min(perf.fxCap, 30)
-      : (load === 1 ? Math.min(perf.fxCap, 44) : perf.fxCap);
+    return load >= 2 ? Math.min(perf.fxCap, 24)
+      : (load === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap);
   }
   var suppressHud = false; /* substeps of a sped-up frame update HUD once */
   function applyQualityLevel(lv, announce){
@@ -231,7 +234,7 @@
        FPS -> downgrade again) right through the boss fight. */
     var nowMs = performance.now();
     var sinceQ = nowMs - (perf.lastQChange || 0);
-    if (fps < 50 && perf.level > 0 && (sinceQ > 3500 || (fps < 34 && sinceQ > 1200))){
+    if (fps < 54 && perf.level > 0 && (sinceQ > 2500 || (fps < 36 && sinceQ > 1000))){
       perf.upStreak = 0; perf.lastQChange = nowMs;
       /* severe dip (swarm + awakened fx): drop straight to 流暢 */
       applyQualityLevel(perf.level - (fps < 36 ? 2 : 1), true);
@@ -15924,9 +15927,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* spawn scale: quality level x crowd density */
   function fxScale(){
     var n = G ? G.enemies.length : 0;
-    var k = n >= 68 ? 0.34 : (n >= 44 ? 0.55 : (n >= 30 ? 0.78 : 1));
-    if (perf.frameMs > 24) k *= 0.65;
-    else if (perf.frameMs > 19.5) k *= 0.85;
+    var k = n >= 52 ? 0.3 : (n >= 34 ? 0.45 : (n >= 22 ? 0.65 : 1));
+    if (perf.frameMs > 21) k *= 0.6;
+    else if (perf.frameMs > 18) k *= 0.8;
     return perf.spawn * k;
   }
   /* ===== spatial grid over enemies (cell 128px, arrays reused) =====
@@ -15957,7 +15960,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   }
   function burst(x,y,color,n,speed,life,size){
-    n = Math.max(1, Math.round(n * 0.9 * fxScale()));
+    n = Math.max(1, Math.round(n * 0.72 * fxScale()));
     for (var i=0;i<n;i++){
       if (G.parts.length >= partCapEff()) return;
       var a = rand(0,Math.PI*2), s = rand(speed*0.25, speed);
@@ -15978,7 +15981,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var mech = isMech(e);
     var palette = mech ? SPRAY_PAL.mech
       : (e.type==='brute' ? SPRAY_PAL.brute : SPRAY_PAL.flesh);
-    var n = Math.max(3, Math.round((crit ? 36 : (slash ? 23 : 12)) * fxScale()));
+    var n = Math.max(3, Math.round((crit ? 26 : (slash ? 16 : 8)) * fxScale()));
     if (G.parts.length > partCapEff()*0.75) n = Math.ceil(n / 2);
     var ox = e.x, oy = e.y - e.r * 0.7;
     for (var i=0;i<n;i++){
@@ -15994,14 +15997,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         kind:mech ? 'spark' : 'blood',
         floorY:e.y + rand(4,22), bounce:mech ? 2 : 1, settled:false }));
     }
-    if (crit || slash) sparkFx(ox, oy, ang, mech ? '#ffd54a' : '#ff8fa8', crit ? 14 : 9);
+    if (crit || slash) sparkFx(ox, oy, ang, mech ? '#ffd54a' : '#ff8fa8', crit ? 10 : 6);
   }
   /* kill shatter: body breaks into pixel chunks that fly, bounce, settle */
   function chunkBurst(e){
     var mech = isMech(e);
     var palette = [ENEMY_TYPES[e.type].color, ENEMY_TYPES[e.type].color,
       '#ffffff', '#e6eef5', mech ? '#ffd54a' : '#2b3038'];
-    var n = Math.max(4, Math.round(((e.elite || e.type==='boss') ? 42 : 24) * fxScale()));
+    var n = Math.max(4, Math.round(((e.elite || e.type==='boss') ? 32 : 16) * fxScale()));
     if (G.parts.length > partCapEff()*0.75) n = Math.ceil(n / 2);
     for (var i=0;i<n;i++){
       if (G.parts.length >= partCapEff()) return;
@@ -16025,7 +16028,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var big = e.elite || e.type === 'boss' || e.type === 'sedative';
     var load = crowdLoad();
     /* scanline shards: horizontal bars tearing sideways */
-    var n = Math.max(5, Math.round((big ? 34 : 18) * fxScale()));
+    var n = Math.max(4, Math.round((big ? 26 : 12) * fxScale()));
     if (G.parts.length > partCapEff() * 0.75) n = Math.ceil(n / 2);
     for (var i = 0; i < n; i++){
       if (G.parts.length >= partCapEff()) break;
@@ -16041,7 +16044,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         kind:'shard', floorY:null, bounce:0, settled:false }));
     }
     /* data cubes: voxel fragments that rise, flicker and shrink */
-    var dn = Math.max(4, Math.round((big ? 36 : 20) * fxScale()));
+    var dn = Math.max(3, Math.round((big ? 28 : 13) * fxScale()));
     if (load >= 2 && !big) dn = Math.ceil(dn / 2);
     if (G.parts.length > partCapEff() * 0.75) dn = Math.ceil(dn / 2);
     for (var di = 0; di < dn; di++){
@@ -16058,9 +16061,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* code glyphs spilling out of the deleted body */
     var glyphs = '01<>/|=+*#$アイウエオカキクケコ';
-    var gn = big ? 10 : (load >= 2 ? 2 : 5);
+    var gn = big ? 7 : (load >= 1 ? 2 : 3);
     for (var gi = 0; gi < gn; gi++){
-      if (G.codeFx.length >= (load >= 2 ? 10 : 20)) break;
+      if (G.codeFx.length >= (load >= 1 ? 8 : 12)) break;
       var gLife = rand(0.45, 0.8);
       G.codeFx.push({ x:e.x + rand(-e.r, e.r), y:e.y - rand(6, e.r * 1.5),
         life:gLife, maxLife:gLife,
@@ -16912,11 +16915,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function angDiff(a,b){ return Math.abs(((a-b+Math.PI*3)%(Math.PI*2))-Math.PI); }
   function dmgText(x,y,val,crit,color){
-    if (!crit && crowdLoad() >= 2 && G.texts.length >= 6) return;
+    /* v0.2.109: numbers merge instead of stacking — a numeric hit
+       landing near a fresh numeric popup adds into it (total still
+       readable, one glyph instead of five). Non-crit numbers are
+       the first to yield when the street is packed. */
+    if (typeof val === 'number' && !crit){
+      if (crowdLoad() >= 1 && G.texts.length >= 5) return;
+      for (var mi = G.texts.length - 1; mi >= 0; mi--){
+        var mt = G.texts[mi];
+        if (typeof mt.val === 'number' && !mt.crit &&
+            mt.life > mt.maxLife * 0.45 &&
+            Math.abs(mt.x - x) < 58 && Math.abs(mt.y - (y - 14)) < 46){
+          mt.val += Math.round(val);
+          mt.life = Math.max(mt.life, mt.maxLife * 0.72);
+          return;
+        }
+      }
+    }
+    if (!crit && crowdLoad() >= 2 && G.texts.length >= 4) return;
     while (G.texts.length >= perf.textCap) releaseText(G.texts.shift());
     G.texts.push(Object.assign(allocText(), { x:x+rand(-8,8), y:y-14,
       val:typeof val === 'number' ? Math.round(val) : val, crit:!!crit, color:color||'#fff',
-      life:crit?0.9:0.68, maxLife:crit?0.9:0.68, vx:rand(-34,34) }));
+      life:crit?0.75:0.55, maxLife:crit?0.75:0.55, vx:rand(-26,26) }));
   }
   function nearestEnemy(x,y,maxDist,excludeSet){
     var best=null, bd=maxDist*maxDist;
@@ -17084,9 +17104,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var kNow = Math.sqrt(e.kx*e.kx + e.ky*e.ky);
     if (kNow > kCap){ e.kx *= kCap / kNow; e.ky *= kCap / kNow; }
     if (!opts.quiet && (crit || dmg >= 26 || opts.showText)) dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff');
-    if (crit && G.t - (G.lastCritStop || -9) > 0.12){
+    if (crit && G.t - (G.lastCritStop || -9) > 0.28){
       G.lastCritStop = G.t;
-      G.hitstop = Math.max(G.hitstop, 0.06); /* v0.2.106 crit 頓幀 */
+      G.hitstop = Math.max(G.hitstop, 0.032); /* crit 頓幀 (v0.2.109 收斂, 太頻繁讀作卡頓) */
     }
     if (!opts.quiet){
       /* swarm: ordinary hits keep flash/recoil/text, spray thins out;
@@ -17211,21 +17231,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sprayHit(e, rand(0,Math.PI*2), killBig, true);
     if (e.elite || e.type === 'boss' || e.type === 'sedative')
       dmgText(e.x, e.y - e.r - 26, e.type === 'sedative' ? '特勤組擊破！' : '擊破！', true, ENEMY_TYPES[e.type].color);
-    else if (G.streak > 0 && G.streak % 10 === 0)
-      dmgText(e.x, e.y - e.r - 22, '擊破 ×' + G.streak, true, ENEMY_TYPES[e.type].color);
-    burst(e.x, e.y, '#ffffff', 4, 180, 0.28, 4);
-    /* neon kill burst grows with the streak tier (capped:爽 but not亂) */
+    /* v0.2.109: no 擊破×N / N連殺 popup — the streak plate already
+       says it; duplicate text was pure screen noise. */
     var streakTier = Math.min(4, Math.floor(G.streak / 15));
-    burst(e.x, e.y - 10, ENEMY_TYPES[e.type].color, 10 + streakTier * 6, 360 + streakTier * 70, 0.5, 5);
-    if (streakTier >= 2) burst(e.x, e.y - 10, '#ff2e88', 6, 360, 0.4, 3);
-    if (killBig || killLoad < 2 || G.streak % 3 === 0)
+    if (killBig || killLoad === 0){
+      burst(e.x, e.y, '#ffffff', 3, 180, 0.28, 4);
+      burst(e.x, e.y - 10, ENEMY_TYPES[e.type].color, 8 + streakTier * 4, 340 + streakTier * 60, 0.45, 5);
+    }
+    if (killBig || killLoad === 0)
       ringFx(e.x, e.y, (e.elite||e.type==='sedative')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
     sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
     if (G.streak >= 5 && !REDUCED){
       /* right-edge counter pops on every kill (throttled so a swarm
          does not restart the animation 30x a second), harder every 25 */
       var popNow = performance.now();
-      if (popNow - (G.streakPopAt || 0) > 70 || G.streak % 25 === 0){
+      if (popNow - (G.streakPopAt || 0) > 180 || G.streak % 25 === 0){
         G.streakPopAt = popNow;
         var chip = $('streakChip');
         chip.classList.add('show');
@@ -17233,12 +17253,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         chip.classList.add(G.streak % 25 === 0 ? 'mega' : 'pop');
       }
     }
-    if (G.streak > 0 && G.streak % 25 === 0)
-      dmgText(p.x, p.y - 84, G.streak + ' 連殺！', true, '#fcee0a');
-    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(10); G.hitstop = Math.max(G.hitstop,0.065); }
-    else if (G.streak % 10 === 0) G.hitstop = Math.max(G.hitstop, 0.03);
-    else if (opts && (opts.heavy || opts.slash) && G.t - (G.lastKillStop || -9) > 0.16){
-      G.lastKillStop = G.t; G.hitstop = Math.max(G.hitstop, 0.032); /* heavy kill beat */
+    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(10); G.hitstop = Math.max(G.hitstop,0.05); }
+    else if (opts && (opts.heavy || opts.slash) && G.t - (G.lastKillStop || -9) > 0.32){
+      G.lastKillStop = G.t; G.hitstop = Math.max(G.hitstop, 0.02); /* heavy kill beat */
     }
     /* XP chips: one chip per kill; normal kills merge into a nearby
        resting chip (it grows a tier) instead of carpeting the street.
@@ -20323,7 +20340,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (rn.y > H+30){ rn.y = -30; rn.x = rand(0,W+200); }
       if (rn.x < -40) rn.x += W+240;
     }
-    if (Math.random()<(p.neuralSlow>0?0.02:0.3) && G.splashes.length<16)
+    if (Math.random()<(p.neuralSlow>0?0.02:0.22) && G.splashes.length<10)
       G.splashes.push({ x:rand(0,W), y:rand(0,H), life:0.4, maxLife:0.4 });
     for (var si=G.splashes.length-1;si>=0;si--){
       G.splashes[si].life-=dt;
@@ -20468,7 +20485,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('rankNext', rkNext
         ? '下一階 ' + rkNext.letter + ' · 還差 ' + (rkNext.at - G.streak) + ' 連殺'
         : 'SSS 頂點 — 別停');
-      var rkScale = Math.round((1 + Math.min(0.45, G.streak / 220)) * 100) / 100;
+      var rkScale = Math.round((1 + Math.min(0.22, G.streak / 420)) * 100) / 100;
       if (G.hudStreakScale !== rkScale){
         G.hudStreakScale = rkScale;
         streakChip.style.setProperty('--streakScale', String(rkScale));
@@ -21306,7 +21323,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTA4IiwgInZlcnNpb24iOiAiMC4yLjEwOCJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTA5IiwgInZlcnNpb24iOiAiMC4yLjEwOSJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25759,11 +25776,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (offView(tx.x,tx.y)) continue;
         ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.6, 0, 1);
         var txAge = 1 - tx.life / tx.maxLife;
-        var txPop = txAge < 0.16 ? 0.55 + (txAge / 0.16) * 0.75
-          : 1.3 - Math.min(0.3, (txAge - 0.16) * 0.8);
-        if (tx.crit) txPop *= 1.25;
-        ctx.font = '900 ' + Math.round((tx.crit ? 26 : 16) * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
-        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        var txPop = txAge < 0.16 ? 0.7 + (txAge / 0.16) * 0.42
+          : 1.12 - Math.min(0.12, (txAge - 0.16) * 0.5);
+        if (tx.crit) txPop *= 1.18;
+        ctx.font = '900 ' + Math.round((tx.crit ? 21 : 14) * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
         ctx.fillStyle = tx.color;
         ctx.fillText(String(tx.val), tx.x, tx.y);
@@ -25777,8 +25794,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     ctx.restore();
     drawRain(t);
-    if (G && G.flash > 0) $('flashFx').style.opacity = String(clamp(G.flash, 0, 0.18));
-    else $('flashFx').style.opacity = '0';
+    var flashQ = (G && G.flash > 0) ? Math.round(clamp(G.flash, 0, 0.18) * 50) : 0;
+    if (perf.flashQ !== flashQ){ perf.flashQ = flashQ;
+      $('flashFx').style.opacity = String(flashQ / 50); }
   }
 
   /* ================= class-card portraits (static) =================
