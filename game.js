@@ -23595,7 +23595,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTUzIiwgInZlcnNpb24iOiAiMC4yLjE1MyJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTU0IiwidmVyc2lvbiI6IjAuMi4xNTQifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25247,18 +25247,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
   /* v0.2.150 遞迴塔小地圖 (Black: 那座塔簡陋又擋視線，改在旁邊、
      透明化、精緻一點、像小地圖、樓層數字明顯): a translucent
-     HUD panel pinned to the right edge — big floor number up top,
-     a miniature tiered tower under it showing the floors around
-     you (cleared below, current lit with a marker, locked above),
-     and the floor's time-to-gatekeeper as a thin rail. Drawn over
-     the world (under the DOM HUD) so the number always reads. */
+     HUD panel pinned to the left edge (Black: 塔小地圖移到左邊,
+     clear of the right-thumb slow-time button) — big floor number up top,
+     a miniature tiered tower under it, and the floor's
+     time-to-gatekeeper as a thin rail. Drawn over the world
+     (under the DOM HUD) so the number always reads.
+     Black: 目前層數顯示先以101層算 — the minimap reads the tower
+     as 101 floors tall for now: the miniature tower is the whole
+     101-floor height (eight stacked segments), the cleared part
+     below you is lit green, the part still above stays dark, and
+     a marker line sits at your height on the 101 scale. Display
+     only — climbing itself stays endless past 101, the marker
+     just pins at the top once you are beyond it. */
+  var TOWER_DISPLAY_FLOORS = 101;
   function drawTowerMinimap(t) {
     if (!G || !G.stage || G.stage.id !== 'tower') return;
     var fl = G.stage.floor || towerState().floor;
     var best = towerState().best || 0;
     var pw = W < 640 ? 76 : 98;
     var ph = Math.max(228, Math.min(H * 0.54, 372));
-    var px = W - pw - 10;
+    var px = 10; /* left edge (was right; Black asked it moved) */
     var py = Math.max(104, Math.min(H * 0.5 - ph * 0.5, H - ph - 148));
     if (py + ph > H - 12) py = Math.max(64, H - ph - 12);
     var cx = px + pw / 2;
@@ -25326,83 +25334,116 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ng.addColorStop(1, '#ff5a7a');
     ctx.fillStyle = ng;
     ctx.fillText(String(fl), cx, py + 34 + numSize * .92);
-    ctx.font = '900 13px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.font = '900 ' + (pw < 90 ? 11 : 13) +
+      'px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.fillStyle = '#ff8aa0';
-    ctx.fillText('第 ' + fl + ' 樓', cx, py + 56 + numSize * .92);
-    /* miniature tower: 9 tiers centred on the current floor */
+    ctx.fillText(fl > TOWER_DISPLAY_FLOORS
+      ? '超越 ' + TOWER_DISPLAY_FLOORS + ' 層'
+      : '第' + fl + '樓 / ' + TOWER_DISPLAY_FLOORS + '層',
+      cx, py + 56 + numSize * .92);
+    /* miniature tower: the whole 101-floor height in eight stacked
+       segments, shifted left so the floor scale fits on the right */
     var twTop = py + 76 + numSize * .92;
     var twBot = py + ph - 34;
-    var tiers = 9, tierH = Math.max(9, (twBot - twTop) / tiers);
+    var tcx = px + pw * 0.42;
+    var segs = 8, segH = Math.max(9, (twBot - twTop) / segs);
     var pulse = REDUCED ? 1 : 0.78 + Math.sin(t * 3.4) * 0.22;
+    /* height of a floor on the 101 scale (1 = foot, 101 = top) */
+    function floorY(f){
+      return twBot - clamp(f, 0, TOWER_DISPLAY_FLOORS) /
+        TOWER_DISPLAY_FLOORS * (twBot - twTop);
+    }
+    var markY = floorY(fl);
     /* spire + beacon */
     ctx.fillStyle = 'rgba(255,64,96,.8)';
-    ctx.fillRect(cx - 1.5, twTop - 12, 3, 12);
-    ctx.beginPath(); ctx.arc(cx, twTop - 14, 3, 0, Math.PI * 2);
+    ctx.fillRect(tcx - 1.5, twTop - 12, 3, 12);
+    ctx.beginPath(); ctx.arc(tcx, twTop - 14, 3, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,23,68,' + (0.65 + pulse * 0.35) + ')';
     ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, twTop - 14, 7.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(tcx, twTop - 14, 7.5, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,23,68,.18)'; ctx.fill();
-    for (var i = 0; i < tiers; i++){
-      /* i=0 is the top tier = fl+4, bottom tier = fl-4 */
-      var f = fl + (tiers - 1) / 2 - i;
-      var ty = twTop + i * tierH;
-      var wBot = pw * (0.34 + i * 0.052), wTop = wBot * 0.86;
-      var cur = f === fl, cleared = f >= 1 && f < towerState().unlocked,
-          locked = f > fl;
+    function segPath(i){
+      /* i=0 is the top segment (floors ~89-101), i=7 the foot */
+      var ty = twTop + i * segH;
+      var wBot = pw * (0.34 + i * 0.038), wTop = wBot * 0.86;
       ctx.beginPath();
-      ctx.moveTo(cx - wBot / 2, ty + tierH - 1.5);
-      ctx.lineTo(cx + wBot / 2, ty + tierH - 1.5);
-      ctx.lineTo(cx + wTop / 2, ty + 1);
-      ctx.lineTo(cx - wTop / 2, ty + 1);
+      ctx.moveTo(tcx - wBot / 2, ty + segH - 1.5);
+      ctx.lineTo(tcx + wBot / 2, ty + segH - 1.5);
+      ctx.lineTo(tcx + wTop / 2, ty + 1);
+      ctx.lineTo(tcx - wTop / 2, ty + 1);
       ctx.closePath();
-      ctx.fillStyle = cur ? 'rgba(255,23,68,' + (0.5 + pulse * 0.3) + ')'
-        : cleared ? 'rgba(57,255,106,.20)'
-        : locked ? 'rgba(40,10,18,.55)' : 'rgba(20,8,12,.35)';
-      ctx.fill();
-      ctx.strokeStyle = cur ? 'rgba(255,255,255,.95)'
-        : cleared ? 'rgba(57,255,106,.55)'
-        : locked ? 'rgba(255,64,96,.42)' : 'rgba(255,64,96,.18)';
-      ctx.lineWidth = cur ? 1.8 : 1.1; ctx.stroke();
-      /* lit window slits */
-      if (f >= 1){
-        ctx.fillStyle = cur ? '#ffffff'
-          : cleared ? 'rgba(186,255,210,.75)' : 'rgba(255,120,150,.5)';
-        var slits = cur ? 3 : 2;
-        for (var wi = 0; wi < slits; wi++)
-          ctx.fillRect(cx - (slits - 1) * 5 + wi * 10 - 2.5,
-            ty + tierH / 2 - 1.5, 5, 3);
-      }
-      if (cur){
-        /* you-are-here marker on the left */
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(px + 7, ty + tierH / 2 - 5);
-        ctx.lineTo(px + 15, ty + tierH / 2);
-        ctx.lineTo(px + 7, ty + tierH / 2 + 5);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ff1744';
-        ctx.beginPath();
-        ctx.moveTo(px + 9, ty + tierH / 2 - 3);
-        ctx.lineTo(px + 14, ty + tierH / 2);
-        ctx.lineTo(px + 9, ty + tierH / 2 + 3);
-        ctx.closePath(); ctx.fill();
-      }
-      /* floor numbers on the right edge of each tier */
-      if (f >= 1){
-        ctx.font = (cur ? '900 11px' : '700 9px') +
-          ' "Share Tech Mono",monospace';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = cur ? '#ffffff'
-          : cleared ? 'rgba(141,255,184,.8)' : 'rgba(255,138,160,.62)';
-        ctx.fillText(String(f), px + pw - 22, ty + tierH / 2 + 3.5);
-        ctx.textAlign = 'center';
-      }
     }
+    /* the tower above you: dark, locked */
+    for (var i = 0; i < segs; i++){
+      segPath(i);
+      ctx.fillStyle = 'rgba(40,10,18,.55)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,64,96,.42)';
+      ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    /* the tower below you: lit green up to your floor height */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(px, markY, pw, twBot - markY); ctx.clip();
+    for (var i2 = 0; i2 < segs; i2++){
+      segPath(i2);
+      ctx.fillStyle = 'rgba(57,255,106,.22)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(57,255,106,.6)';
+      ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    ctx.restore();
+    /* lit window slits, green below your height, dim red above */
+    for (var i3 = 0; i3 < segs; i3++){
+      var sy = twTop + i3 * segH + segH / 2;
+      ctx.fillStyle = sy > markY
+        ? 'rgba(186,255,210,.8)' : 'rgba(255,120,150,.5)';
+      for (var wi = 0; wi < 2; wi++)
+        ctx.fillRect(tcx - 7.5 + wi * 10, sy - 1.5, 5, 3);
+    }
+    /* floor scale on the right: 101 at the top, 1 at the foot */
+    ctx.font = '700 9px "Share Tech Mono",monospace';
+    ctx.textAlign = 'left';
+    [TOWER_DISPLAY_FLOORS, 75, 50, 25, 1].forEach(function(f){
+      var fy = floorY(f);
+      ctx.strokeStyle = 'rgba(255,138,160,.45)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px + pw - 24, fy); ctx.lineTo(px + pw - 20, fy);
+      ctx.stroke();
+      if (f === TOWER_DISPLAY_FLOORS || f === 50 || f === 1){
+        ctx.fillStyle = f === TOWER_DISPLAY_FLOORS
+          ? '#ffffff' : 'rgba(255,138,160,.7)';
+        ctx.fillText(String(f), px + pw - 18, fy + 3);
+      }
+    });
+    ctx.textAlign = 'center';
+    /* highest cleared floor tick, when it is not where you stand */
+    if (best > 0 && best !== fl && best <= TOWER_DISPLAY_FLOORS){
+      var by = floorY(best);
+      ctx.strokeStyle = 'rgba(57,255,106,.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tcx - pw * 0.3, by); ctx.lineTo(tcx + pw * 0.3, by);
+      ctx.stroke();
+    }
+    /* you-are-here: bright line across the tower at your height,
+       triangle marker pointing in from the left */
+    ctx.fillStyle = 'rgba(255,23,68,' + (0.35 + pulse * 0.3) + ')';
+    ctx.fillRect(tcx - pw * 0.32, markY - 3, pw * 0.64, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(tcx - pw * 0.32, markY - 1, pw * 0.64, 2);
+    ctx.beginPath();
+    ctx.moveTo(px + 5, markY - 5);
+    ctx.lineTo(px + 14, markY);
+    ctx.lineTo(px + 5, markY + 5);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff1744';
+    ctx.beginPath();
+    ctx.moveTo(px + 7, markY - 3);
+    ctx.lineTo(px + 13, markY);
+    ctx.lineTo(px + 7, markY + 3);
+    ctx.closePath(); ctx.fill();
     /* sync ring at the tower foot */
     ctx.strokeStyle = 'rgba(255,64,96,.5)'; ctx.lineWidth = 1.6;
     ctx.setLineDash([7, 4]);
     ctx.beginPath();
-    ctx.ellipse(cx, twBot + 3, pw * 0.4, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(tcx, twBot + 3, pw * 0.36, 6, 0, 0, Math.PI * 2);
     ctx.stroke(); ctx.setLineDash([]);
     /* floor progress rail: time until the gatekeeper (boss) */
     var frac = G.stage.time ? clamp(G.t / G.stage.time, 0, 1) : 0;
@@ -30521,14 +30562,29 @@ skipped:false, seen:{} };
       x.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     syncDeploy();
-    if (typeof syncCharDeployBtn === 'function') syncCharDeployBtn();
     if (deferHeavy) deferAfterPaint(renderLoadout);
     else renderLoadout();
+  }
+  /* 選角頁優化 (Black): no deploy button on this page — picking a
+     character only picks. After a confirmed swap (or tapping the
+     already-selected card) 流派 is brought into view, since it used
+     to sit a full screen below the cards on phones. Only scrolls
+     when 流派 is actually off-screen, so desktop browsing is still. */
+  function scrollToWeaponPick(force){
+    var wp = $('weaponPick');
+    if (!wp || !wp.offsetParent) return; /* hidden for new players */
+    var r = wp.getBoundingClientRect();
+    if (!force && r.top < window.innerHeight - 140) return;
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { wp.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth',
+      block:'start' }); }
+    catch (e) { wp.scrollIntoView(); }
   }
   document.querySelectorAll('.classCard').forEach(function(card){
     card.addEventListener('click',function(){
       var id = card.getAttribute('data-class');
-      if (id === selectedClass) return;
+      if (id === selectedClass){ scrollToWeaponPick(true); return; }
       askPickConfirm('確認更換人物？',
         '出戰人物換成「<b>' + escHtml(CLASSES[id].name) + '</b>」？<br>取消就維持目前的人物。',
         avatarCanvas(id, 112),
@@ -30537,6 +30593,7 @@ skipped:false, seen:{} };
           selectedClass = id;
           meta.selectedClass = selectedClass; saveMeta();
           syncClassSelection(true);
+          setTimeout(function(){ scrollToWeaponPick(false); }, 90);
         });
     });
   });
@@ -31821,6 +31878,13 @@ Object.assign(I18N, {
     "街區地標：警察局、熱炒店、便利商店、便當店、遊戲廳、KTV、酒店、公園、夜市、網咖、宮廟":"District Landmarks: Police Station, Stir-Fry, Convenience Store, Bento, Arcade, KTV, Hotel, Park, Night Market, Internet Café, Temple",
     "三重街區一樓新增十一種地標門面，沿街隨機出現：警察局（藍底白字招牌、警徽、紅藍警示燈、門前警用停車格）、熱炒店（燈串、炒鍋火光、圓桌塑膠椅）、便利商店（條紋招牌、貨架、自動門、24H）、便當店（菜盤展示櫃、蒸氣、菜單板、疊好的便當盒）、遊戲廳（機台排、夾娃娃機）、KTV（跑馬燈、歡唱招牌）、酒店（金色招牌、雨遮、紅毯）、公園（草地、步道、樹、長椅、路燈，取代整棟建築）、夜市（攤位排、條紋遮棚、燈籠燈串）、網咖（整排螢幕光、24H）、宮廟（燕尾屋簷、紅柱、燈籠、香爐煙）。天台廣場屋頂廣告牌照舊；門面都畫在背景層並壓低亮度，不擋角色、敵人與技能特效，戰鬥判讀不變。":"Sanchong District gains eleven ground-floor landmarks along the street: a police station (blue sign, emblem, red-blue light bar, police parking bay), a stir-fry shop (string lights, wok flame, round tables and plastic stools), a convenience store (striped sign band, shelves, automatic doors, 24H), a bento shop (display counter of dishes, steam, menu board, stacked bento boxes), an arcade (cabinet row and claw machine), a KTV (marquee bulbs), a hotel (gold sign, canopy, red carpet), a park (grass, path, trees, bench and lamp, replacing the whole building), a night market (stall row, striped awnings, lanterns), an internet café (a row of glowing monitors, 24H), and a temple (swallowtail roof, red pillars, lanterns, incense smoke). The rooftop Tiantai Plaza billboard remains; every facade is drawn dim on the background layer and never covers characters, enemies or skill effects."
   });
+  Object.assign(I18N, {
+    "選擇流派":"Choose Style",
+    "點角色卡換人（會先確認）":"Tap a class card to switch (asks first)",
+    "流派就在角色正下方":"styles sit right under the classes",
+    "點已選的角色直接跳過去":"tap your current class to jump there",
+    "選好按左上「返回上一頁」回首頁開始戰鬥——戰鬥只要移動：WASD／方向鍵，或按住畫面拖曳。":"When you have picked, tap Back at the top-left to return home and start — in battle you only move: WASD / arrow keys, or press and drag."
+  });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   var trCache = {}, trCacheN = 0;
@@ -32627,10 +32691,6 @@ function tutPhaseA(){
 return (meta.runs || 0) === 0 ||
 (!!tutState().replay && !tutState().seen.replayRun);
 }
-function syncCharDeployBtn(){
-var b = $('tutDeployCur');
-if (b) b.textContent = '▶ 用' + CLASSES[selectedClass].name + '出戰';
-}
 /* ===== v0.2.75 首次提示 (系統直達列已移除) =====
 Feedback: 爽感成立、看不懂系統是最大卡點. Two fixes stay:
 (1) 入口一句話 on the home nodes (above);
@@ -32899,26 +32959,18 @@ d.className = 'clsShort'; d.textContent = shorts[id];
 var bars = c.querySelector('.statBars');
 if (bars) c.insertBefore(d, bars); else c.appendChild(d);
 });
-/* character page: direct deploy strip for the first run */
+/* character page: first-run guide only — no deploy button here
+   (Black: the sticky deploy bar ate taps meant for the class
+   cards and started runs with the wrong character). Deploying
+   lives on 開始遊戲; this strip just points a new player at a
+   class and back home. Static at the top, never sticky. */
 var charPage = document.querySelector('.menuPage[data-page="char"]');
 if (charPage && !$('tutCharStrip')){
 var strip = document.createElement('div');
 strip.className = 'tutStrip'; strip.id = 'tutCharStrip';
 strip.innerHTML =
-'<p class="tutGuide">選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦<b>重裝傭兵</b>。出戰後只要移動：WASD／方向鍵，或按住畫面拖曳。</p>' +
-'<div class="tutBtns">' +
-'<button class="bigBtn" id="tutDeployMerc" type="button">▶ 用重裝傭兵出戰</button>' +
-'<button class="bigBtn" id="tutDeployCur" type="button">▶ 用目前職業出戰</button></div>';
-charPage.appendChild(strip); /* sticky bottom deploy bar, every player */
-syncCharDeployBtn();
-$('tutDeployMerc').addEventListener('click', function(){
-selectedClass = 'merc'; meta.selectedClass = 'merc';
-saveMeta(); syncClassSelection(true);
-if ((meta.runs || 0) === 0) startTutorialRun(true); else startRun();
-});
-$('tutDeployCur').addEventListener('click', function(){
-if ((meta.runs || 0) === 0) startTutorialRun(true); else startRun();
-});
+'<p class="tutGuide">選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦<b>重裝傭兵</b>。選好按左上「返回上一頁」回首頁開始戰鬥——戰鬥只要移動：WASD／方向鍵，或按住畫面拖曳。</p>';
+charPage.insertBefore(strip, charPage.firstChild);
 }
 /* settings: replay + expandable system briefs */
 var settingsPage = document.querySelector('.menuPage[data-page="settings"]');

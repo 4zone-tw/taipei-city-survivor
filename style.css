@@ -5157,17 +5157,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 
   /* ===== v0.2.36 newcomer fixes =====
      HUD hint restored (a later redesign rule hid it entirely);
-     char-page deploy bar sticks to the bottom for every player and
-     names the current class; tutorial card compacts on small
-     screens so its buttons fit without scrolling. */
+     tutorial card compacts on small screens so its buttons fit
+     without scrolling. (The sticky char-page deploy bar from
+     this round was removed later — see 選角頁優化 at the end of
+     the stylesheet; the character page has no deploy button.) */
   #hint{display:block;right:146px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     max-width:340px;pointer-events:none}
-  .tutStrip{display:block;position:sticky;z-index:6;margin:14px 0 4px;
-    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  .tutStrip .tutGuide{display:none}
-  .panel.wide.newPlayer .tutStrip .tutGuide{display:block}
-  .tutStrip #tutDeployMerc{display:none}
-  .panel.wide.newPlayer .tutStrip #tutDeployMerc{display:block}
   @media(max-width:640px){
     #hint{left:8px;right:auto;text-align:left;max-width:60vw;font-size:11px;
       bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -7219,4 +7214,43 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:120px}
     #equipOverlay .invCell .newBadge{top:50px}
     #equipOverlay .wornStrip .slotTile .stIcon{width:38px;height:38px}
+  }
+
+  /* ===== 選角頁優化 (Black): 角色頁不再有出戰按鈕 =====
+     The sticky deploy bar that used to sit over the bottom of the
+     character page is gone — it ate taps meant for the class cards
+     and started runs with the wrong character. Deploying lives on
+     開始遊戲 only; the strip survives as a static first-run guide
+     at the top of the page (new players only, no buttons).
+     流派往上: on phones the three class cards used to stack full
+     height and push 選擇流派 a full screen down. Unselected cards
+     now show the one-line summary, the selected card shows the
+     full text, and the stat bars run three-across — so 流派 sits
+     right under the cards, in or near the first screen. */
+  .tutStrip{display:none;position:static;margin:0 0 12px}
+  .panel.wide.newPlayer .tutStrip{display:block}
+  .tutStrip p{margin:0}
+  .weaponPick{margin-top:14px;scroll-margin-top:84px}
+  @media(max-width:680px){
+    .classHead{margin:10px 0 8px}
+    .classHead p{font-size:11.5px;line-height:1.6;letter-spacing:.04em}
+    .classGrid{gap:8px}
+    .classCard{grid-template-columns:88px minmax(0,1fr);
+      column-gap:11px;padding:10px}
+    .classCard canvas{grid-row:span 5}
+    .classCard .clsEn{margin-top:0;font-size:9.5px;letter-spacing:.22em}
+    .classCard.selected .clsEn{margin-top:0;padding-right:92px}
+    .classCard h3{font-size:20px;margin:2px 0 4px}
+    .classCard .weapon{font-size:11px;padding:2px 7px}
+    .classCard:not(.selected)>p{display:none}
+    .classCard .clsShort{display:block;margin-top:7px;font-size:12.5px;
+      font-weight:700;line-height:1.55;color:#fff6cf}
+    .classCard.selected .clsShort{display:none}
+    .panel.wide.newPlayer .classCard.selected .clsShort{display:block}
+    .classCard p{font-size:12.5px;line-height:1.6;margin-top:7px}
+    .classCard .statBars{grid-column:2;grid-template-columns:repeat(3,1fr);
+      gap:8px;margin-top:8px}
+    .classCard .statBars div{grid-template-columns:1fr;gap:3px}
+    .weaponPick{margin-top:12px}
+    .weaponCard canvas{height:42px}
   }
