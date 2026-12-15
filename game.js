@@ -20617,6 +20617,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var hudTopEl = hudEl('hudTop');
         if (hudTopEl){
           var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 8;
+          /* v0.2.118: tutorial elite phase shows the guide strip
+             and this bar together — bar stacks below the strip */
+          var tutGuideEl = hudEl('tutGuide');
+          if (tutGuideEl && !tutGuideEl.hidden)
+            bossTop = Math.max(bossTop,
+              Math.round(tutGuideEl.getBoundingClientRect().bottom) + 8);
           if (G.hudBossTop !== bossTop){
             G.hudBossTop = bossTop;
             bossWrap.style.top = bossTop + 'px';
@@ -21440,7 +21446,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE3IiwidmVyc2lvbiI6IjAuMi4xMTcifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE4IiwidmVyc2lvbiI6IjAuMi4xMTgifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -28468,12 +28474,37 @@ function tutSpawn(type, dist, hpK, dmgK, ang){
 }
 /* guide DOM: cached writes only, so the i18n observer stays quiet */
 var tutGuideCache = '';
+var tutGuidePlacedAt = 0;
+/* v0.2.118: the guide is a slim strip hung under the HUD, never a
+   card over the fight. HUD height varies (phone wrap, Aa text
+   mode), so measure it — throttled, same pattern as the boss bar.
+   Also publishes the strip's bottom edge so the centre banner
+   starts below it. */
+function tutGuidePlace(force){
+  var guide = $('tutGuide');
+  if (!guide || guide.hidden) return;
+  var nowMs = performance.now();
+  if (!force && nowMs - tutGuidePlacedAt < 400) return;
+  tutGuidePlacedAt = nowMs;
+  var hudTopEl = $('hudTop');
+  if (!hudTopEl) return;
+  var hudBottom = hudTopEl.getBoundingClientRect().bottom;
+  if (hudBottom <= 0) return; /* HUD not up yet: CSS fallback holds */
+  guide.style.top = (Math.round(hudBottom) + 8) + 'px';
+  var app = $('app');
+  if (app){
+    app.classList.add('tutGuideOn');
+    app.style.setProperty('--tutGuideBottom',
+      Math.round(guide.getBoundingClientRect().bottom) + 'px');
+  }
+}
 function tutGuideSet(icon, main, sub, cls, phase, frac, arrow){
   var key = icon + '|' + main + '|' + sub + '|' + cls + '|' + phase + '|' + !!arrow;
   var guide = $('tutGuide');
   if (!guide) return;
   guide.hidden = false;
-  if (key !== tutGuideCache){
+  var changed = key !== tutGuideCache;
+  if (changed){
     tutGuideCache = key;
     $('tutGuideIcon').innerHTML = TUT_ICONS[icon] || '';
     $('tutGuideMain').textContent = main;
@@ -28487,10 +28518,13 @@ function tutGuideSet(icon, main, sub, cls, phase, frac, arrow){
   }
   $('tutGuideBar').style.width =
     Math.round(clamp(frac || 0, 0, 1) * 100) + '%';
+  tutGuidePlace(changed);
 }
 function tutGuideHide(){
   var guide = $('tutGuide');
   if (guide) guide.hidden = true;
+  var app = $('app');
+  if (app) app.classList.remove('tutGuideOn');
   $('tutArrow').hidden = true;
   $('tutHeartFx').classList.remove('on');
   tutGuideCache = '';

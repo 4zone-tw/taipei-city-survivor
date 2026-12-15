@@ -6690,3 +6690,44 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     min-height:44px;padding:8px 16px;font:inherit;font-size:14px;
     font-weight:900;letter-spacing:.08em;color:#0a0a0a;cursor:pointer;
     background:#fcee0a;border:2px solid #000}
+  /* ===== v0.2.118 新手教學指示不擋畫面 =====
+     The guide was a ~430x185px near-opaque card parked at 24vh,
+     dead centre over the lane enemies walk down to reach the
+     player. It is now a slim strip hung directly under the HUD
+     (JS measures the HUD bottom, same as the boss bar; the px
+     tops below are pre-measure fallbacks): icon + one big line +
+     one small line + skip in a single row, progress bar and
+     phase dots share one thin foot row. Height ~185px -> ~78px,
+     width shrinks to its content, background lets the street
+     show through. The fight centre stays clear. */
+  #tutGuide{top:calc(150px + env(safe-area-inset-top,0px));
+    /* left/right 0 + auto margins: with left:50% the shrink-to-fit
+       width caps at half the screen and crushes the text */
+    left:0;right:0;margin-left:auto;margin-right:auto;transform:none;
+    width:fit-content;max-width:min(560px,94vw);
+    padding:7px 10px 8px 12px;text-align:left;
+    background:rgba(4,8,10,.80);border-width:2px;border-radius:12px;
+    box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 16px rgba(252,238,10,.22)}
+  @media(max-width:640px){
+    #tutGuide{top:calc(198px + env(safe-area-inset-top,0px))}}
+  #tutGuide .tgRow{justify-content:flex-start;gap:10px}
+  #tutGuide .tgIcon{width:42px;height:42px;
+    box-shadow:0 0 0 2px rgba(252,238,10,.35),0 0 14px rgba(252,238,10,.45)}
+  #tutGuide .tgIcon svg{width:25px;height:25px}
+  #tutGuide .tgText{display:flex;flex-direction:column;gap:1px;flex:none}
+  #tutGuide .tgMain{font-size:clamp(21px,5.6vw,27px);line-height:1.15}
+  #tutGuide .tgSub{font-size:14.5px;line-height:1.25}
+  #tutGuide .tgFoot{display:flex;align-items:center;gap:10px;margin-top:6px}
+  #tutGuide .tgBar{flex:1 1 auto;height:5px;margin-top:0}
+  #tutGuide .tgDots{gap:6px;margin-top:0}
+  #tutGuide .tgDots i{width:9px;height:9px;border-width:1.5px}
+  #tutGuideSkipBtn{position:static;flex:none;margin-left:4px;
+    min-height:38px;padding:5px 12px;font-size:13.5px;
+    box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  #tutGuide.danger{box-shadow:0 6px 20px rgba(0,0,0,.55),
+    0 0 18px rgba(255,23,68,.45)}
+  #tutGuide.slow{box-shadow:0 6px 20px rgba(0,0,0,.55),
+    0 0 16px rgba(0,229,238,.4)}
+  /* while the guide strip is up, the centre banner (暴走！ etc.)
+     starts below it instead of sliding underneath */
+  #app.tutGuideOn #banner{top:calc(var(--tutGuideBottom,190px) + 12px)}
