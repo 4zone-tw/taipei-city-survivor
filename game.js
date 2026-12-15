@@ -3419,11 +3419,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.dither(22,19+bob,3,7,'#565e68');
     p.r(13,22+bob,1,5,skin ? '#ffb7d9' : '#ff2e88'); p.r(25,22+bob,1,5,skin ? '#b79cff' : '#00e5ee');
     for (yy=16;yy<25;yy++) p.span(yy+bob,17,22,'#e8e4da');     /* white top */
-    p.box(17,18+bob,6,5,'#062830'); p.r(18,19+bob,4,1,'#00e5ee');
-    p.r(18,21+bob,2,1,'#fcee0a'); p.px(21,21+bob,'#ff003c');
+    if (skin){ /* 粉彩月牙記號 on the white top, opening right + star */
+      p.r(18,17+bob,2,1,'#ff8fc7'); p.r(17,18+bob,2,1,'#ff8fc7');
+      p.r(16,19+bob,2,1,'#ffb7d9'); p.r(16,20+bob,2,1,'#ffb7d9');
+      p.r(16,21+bob,2,1,'#b79cff'); p.r(17,22+bob,2,1,'#8fd8ff');
+      p.r(18,23+bob,2,1,'#8fd8ff');
+      p.px(22,17+bob,'#8fd8ff'); p.px(22,18+bob,'#ffffff');
+      p.px(21,17+bob,'#ffb7d9'); p.px(23,17+bob,'#ffb7d9');
+    } else {
+      p.box(17,18+bob,6,5,'#062830'); p.r(18,19+bob,4,1,'#00e5ee');
+      p.r(18,21+bob,2,1,'#fcee0a'); p.px(21,21+bob,'#ff003c');
+    }
     var i;
-    for (i=0;i<5;i++){ p.r(14+i,16+i+bob,1,1,'#00e5ee'); p.r(24-i,16+i+bob,1,1,'#fcee0a'); }
-    p.line(14,24+bob,26,28+bob,2,'#c8b832');                   /* strap */
+    for (i=0;i<5;i++){ p.r(14+i,16+i+bob,1,1,skin ? '#ffb7d9' : '#00e5ee');
+      p.r(24-i,16+i+bob,1,1,skin ? '#b79cff' : '#fcee0a'); }
+    p.line(14,24+bob,26,28+bob,2,skin ? '#8a7fd8' : '#c8b832'); /* strap */
     p.r(14,26+bob,12,3,K); p.r(18,26+bob,4,3,'#00c8d8');      /* belt */
     p.r(11,14+bob,4,4,'#a8b2be'); p.r(25,14+bob,4,4,'#454e5e'); /* collar wings */
     p.r(14,12+bob,12,4,K); p.r(15,12+bob,10,2,'#00e5ee'); p.r(15,14+bob,2,2,'#ff2e9e'); p.r(23,14+bob,2,2,'#8a5cff'); /* high tech collar */
@@ -3436,7 +3446,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.fist(pose.armR[2][0],pose.armR[2][1],'#565e68','#1e222c');
     /* neural deck on hip + electric arc from the tech hand */
     var wsubN = gear && gear.weapon ? gear.weapon.sub : null;
-    if (!wsubN || wsubN === 'hack'){ p.box(5,24+bob,6,8,'#0c1014'); p.r(6,25+bob,4,4,'#00e5ee'); p.px(7,30+bob,'#fcee0a'); }
+    if (!wsubN || wsubN === 'hack'){ p.box(5,24+bob,6,8,'#0c1014'); p.r(6,25+bob,4,4,'#00e5ee'); p.px(7,30+bob,skin ? '#ffb7d9' : '#fcee0a'); }
     var hx = pose.armR[2][0], hy = pose.armR[2][1];
     function bolt(x0,y0,x1,y1,col){
       var mx = Math.round((x0+x1)/2), my = Math.round((y0+y1)/2);
@@ -3475,7 +3485,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.r(14,8+bob,13,4,K);
     p.r(15,9+bob,5,2,'#00c8d8'); p.r(21,9+bob,5,2,'#00c8d8');
     p.r(15,9+bob,2,1,'#ffffff'); p.r(21,9+bob,2,1,'#ffffff');
-    if (berserk){ p.r(15,10+bob,5,1,'#ff1744'); p.r(21,10+bob,5,1,'#ff1744'); }
+    if (berserk){ p.r(15,10+bob,5,1,'#ff1744'); p.r(21,10+bob,5,1,'#ff1744');
+      if (skin) p.r(14,12+bob,12,1,'#ffb7d9'); /* 粉彩眼線, not yellow */ }
     /* long hair over the top: centre part, sharp fringe points */
     [[1,16,23],[2,14,25],[3,13,26],[4,13,17],[4,23,26],[5,13,15],[5,25,26],
      [6,13,14],[6,25,26],[7,13,13],[7,25,26]]
@@ -4911,6 +4922,49 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           }
         }
         c.putImageData(mimg, 0, 0);
+        /* 粉彩月牙記號 on the white chest panel (front/diagonal
+           frames, same placement logic as the Moon Samurai's chest
+           logo): pink-to-blue crescent opening right + star spark,
+           clipped back inside the baked silhouette. */
+        if (idx === 0 || idx === 1 || idx === 7){
+          var mScale = idx === 0 ? 1 : 0.62;
+          var mCx = MW * mcx, mCy = MH * 0.688, mR = MH * 0.046 * mScale;
+          var maskA = c.getImageData(0, 0, MW, MH).data;
+          function bakeCrescent(R){
+            c.beginPath();
+            c.arc(mCx, mCy, R, -0.96, 0.96, true);
+            c.arc(mCx + R * 0.5, mCy, R * 0.826, 1.476, -1.476, false);
+            c.closePath();
+          }
+          var mGrad = c.createLinearGradient(
+            mCx - mR, mCy - mR, mCx + mR * 0.8, mCy + mR);
+          mGrad.addColorStop(0, '#ff8fc7');
+          mGrad.addColorStop(0.55, '#ffb7d9');
+          mGrad.addColorStop(1, '#8fd8ff');
+          c.globalAlpha = 0.85; c.fillStyle = '#b79cff';
+          bakeCrescent(mR * 1.22); c.fill();
+          c.globalAlpha = 1; c.fillStyle = mGrad;
+          bakeCrescent(mR); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,.95)';
+          c.lineWidth = Math.max(1.2, MH * 0.006 * mScale); c.stroke();
+          var mSx = mCx + mR * 0.95, mSy = mCy - mR * 0.95,
+              mSr = mR * 0.42;
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.moveTo(mSx, mSy - mSr);
+          c.lineTo(mSx + mSr*0.28, mSy - mSr*0.28);
+          c.lineTo(mSx + mSr, mSy);
+          c.lineTo(mSx + mSr*0.28, mSy + mSr*0.28);
+          c.lineTo(mSx, mSy + mSr);
+          c.lineTo(mSx - mSr*0.28, mSy + mSr*0.28);
+          c.lineTo(mSx - mSr, mSy);
+          c.lineTo(mSx - mSr*0.28, mSy - mSr*0.28);
+          c.closePath(); c.fill();
+          var mImg2 = c.getImageData(0, 0, MW, MH), mD2 = mImg2.data;
+          for (var mj = 0; mj < MW * MH; mj++)
+            if (maskA[mj * 4 + 3] < 40) mD2[mj * 4 + 3] = 0;
+          c.putImageData(mImg2, 0, 0);
+        }
       } catch (merr) { /* tainted canvas: fall back to the plain frame */ }
       sh.skinFrames[cacheKey] = cv;
       return cv;
@@ -10677,9 +10731,10 @@ return ok;
          silver-green ZV afterimages, stronger berserk red eyes.
          Pure appearance — no stats, no hitbox, no damage. */
       fx:{ trail:'#ffd60a', trailHi:'#fff0a0', trailDeep:'#f0bc00',
-           ghost:'#1edc5a', ghostCore:'#e1ffeb', ghostPale:'#b8ffd0' } },
+           ghost:'#1edc5a', ghostCore:'#e1ffeb', ghostPale:'#b8ffd0',
+           mark:'zv', eyeLine:'#ffd60a' } },
     { id:'moonrunner', cls:'netrunner', name:'白月行者',
-      desc:'短銀白髮、黑白網行者服、粉彩霓虹線——牆外沒有人能攔她。',
+      desc:'短銀白髮、黑白網行者服、粉彩霓虹線與月牙記號——牆外沒有人能攔她。',
       cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
       avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
@@ -10687,8 +10742,11 @@ return ok;
       /* combat sheet bake mode (sheetSkinFrame): short silver bob
          cut from the long-hair frames + black-white suit, pastel trim */
       sheet:{ mode:'moonrunner' },
+      /* own mark + eye line: pastel crescent, pink berserk eye line —
+         never the Moon Samurai's ZV or yellow line */
       fx:{ trail:'#ffb7d9', trailHi:'#ffffff', trailDeep:'#b79cff',
-           ghost:'#8fd8ff', ghostCore:'#ffffff', ghostPale:'#ffd7ec' } }
+           ghost:'#8fd8ff', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
+           mark:'crescent', eyeLine:'#ffb7d9' } }
   ];
   function skinDef(id){
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
@@ -19637,7 +19695,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                     (p.neuralSlow > 0 && (p.dashTime > 0 || p.moving)) ||
                     (p.berserk > 0 && (p.dashTime > 0 || p.moving)) ||
                     (skillLv('speed')>=5 && p.dashTime > 0) ||
-                    (edgeFx && p.moving); /* 月球武士: ZV殘影跟著跑 */
+                    (edgeFx && p.moving); /* 造型殘影跟著跑 (各自記號) */
     /* lunge/dash ghosts spawn by DISTANCE travelled (every ~13px), so
        the chain is continuous at any speed instead of time-spaced gaps;
        ambient neuralSlow/berserk ghosts stay time-spaced */
@@ -21647,7 +21705,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI2IiwgInZlcnNpb24iOiAiMC4yLjEyNiJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTI3IiwgInZlcnNpb24iOiAiMC4yLjEyNyJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -25418,9 +25476,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         var pulse = 0.78 + Math.sin(t*14)*0.22;
         var a = fade*pulse;
-        /* 月球武士暴走紅眼加強 (v0.2.99): bigger glow, longer light
+        /* 造型暴走紅眼加強 (v0.2.99): bigger glow, longer light
            trails and side flares, hotter core — same anchors, so the
-           eyes still ride the exact frame the body was stamped with */
+           eyes still ride the exact frame the body was stamped with.
+           The under-line / trail accent is the worn skin's own eyeLine
+           (月球武士 yellow, 白月行者 pastel pink), never shared. */
         var edgeEye = skinFx(p.cls.id);
         var eyeBoost = edgeEye ? 1.5 : 1;
         /* eye points for this facing: pair around the anchor, or the
@@ -25439,7 +25499,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           for (var i=trailN;i>=1;i--){
             var tx = eye.x - Math.cos(tAng)*i*6, ty = eye.y - Math.sin(tAng)*i*3.5;
             ctx.globalAlpha = a*(edgeEye?0.34:0.26)*(1-i/(trailN+1));
-            ctx.fillStyle = edgeEye && i % 3 === 0 ? '#ffd60a' : '#ff1744';
+            ctx.fillStyle = edgeEye && edgeEye.eyeLine && i % 3 === 0
+              ? edgeEye.eyeLine : '#ff1744';
             ctx.beginPath();
             ctx.arc(tx, ty, Math.max(0.8,(3.1-i*0.42)*eyeBoost), 0, 6.2832);
             ctx.fill();
@@ -25456,8 +25517,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.globalAlpha = a; ctx.fillStyle = '#ffe9e9';
           ctx.fillRect(Math.round(eyes[0].x - barPad), Math.round(ey - 0.5),
             Math.round(eyes[1].x - eyes[0].x + barPad * 2), edgeEye ? 2 : 1);
-          if (edgeEye){ /* thin yellow under-line: jacket colour in the glare */
-            ctx.globalAlpha = a * 0.8; ctx.fillStyle = '#ffd60a';
+          if (edgeEye && edgeEye.eyeLine){ /* thin skin-colour under-line in the glare */
+            ctx.globalAlpha = a * 0.8; ctx.fillStyle = edgeEye.eyeLine;
             ctx.fillRect(Math.round(eyes[0].x - barPad + 2),
               Math.round(ey + barH / 2 + 1),
               Math.round(eyes[1].x - eyes[0].x + barPad * 2 - 4), 1);
@@ -25476,8 +25537,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.globalAlpha = a*0.85; ctx.fillStyle = '#ff3b30';
           ctx.fillRect(Math.round(eye.side > 0 ? eye.x : eye.x - flareL),
             Math.round(eye.y - 1), flareL, edgeEye ? 3 : 2);
-          if (edgeEye){
-            ctx.globalAlpha = a*0.7; ctx.fillStyle = '#ffd60a';
+          if (edgeEye && edgeEye.eyeLine){
+            ctx.globalAlpha = a*0.7; ctx.fillStyle = edgeEye.eyeLine;
             ctx.fillRect(Math.round(eye.side > 0 ? eye.x + 3 : eye.x - flareL + 3),
               Math.round(eye.y + 2), flareL - 6, 1);
           }
@@ -25774,13 +25835,49 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         /* afterimage chain: each ghost is RGB-split (cyan / magenta / core),
            older ghosts smaller and more transparent — David-style, original.
-           月球武士 (v0.2.99): ghosts split silver-green instead and carry
-           the glowing ZV mark on the chest (front/diagonal facings). */
+           Skin ghosts split in the skin's colours and carry the skin's
+           own chest mark (front/diagonal facings): 月球武士 the glowing
+           ZV, 白月行者 a pastel crescent — marks are per-skin (fx.mark),
+           never shared between skins. */
         var edgeFxD = skinFx(p.cls.id);
-        function drawZvMark(mx, my, ms, ma){
-          if (ma <= 0.02) return;
+        function drawSkinMark(mx, my, ms, ma){
+          if (ma <= 0.02 || !edgeFxD || !edgeFxD.mark) return;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
+          if (edgeFxD.mark === 'crescent'){
+            /* 粉彩月牙: sharp crescent opening right, pink-to-blue
+               pastel gradient, white rim, small star spark at the
+               upper horn */
+            function crescentPath(cx2, cy2, R){
+              ctx.beginPath();
+              ctx.arc(cx2, cy2, R, -0.96, 0.96, true);
+              ctx.arc(cx2 + R * 0.5, cy2, R * 0.826, 1.476, -1.476, false);
+              ctx.closePath();
+            }
+            var cGrad = ctx.createLinearGradient(
+              mx - 9*ms, my - 9*ms, mx + 7*ms, my + 9*ms);
+            cGrad.addColorStop(0, edgeFxD.trail);
+            cGrad.addColorStop(0.55, edgeFxD.ghostPale);
+            cGrad.addColorStop(1, edgeFxD.ghost);
+            ctx.globalAlpha = ma * 0.45; ctx.fillStyle = edgeFxD.trail;
+            crescentPath(mx, my, 10.6*ms); ctx.fill();
+            ctx.globalAlpha = ma; ctx.fillStyle = cGrad;
+            crescentPath(mx, my, 9*ms); ctx.fill();
+            ctx.globalAlpha = ma * 0.9; ctx.strokeStyle = edgeFxD.ghostCore;
+            ctx.lineWidth = Math.max(1, 1.1*ms); ctx.stroke();
+            /* star spark */
+            ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.ghostCore;
+            var sx3 = mx + 8.5*ms, sy3 = my - 8.5*ms, sr = 3.4*ms;
+            ctx.beginPath();
+            ctx.moveTo(sx3, sy3 - sr); ctx.lineTo(sx3 + sr*0.28, sy3 - sr*0.28);
+            ctx.lineTo(sx3 + sr, sy3); ctx.lineTo(sx3 + sr*0.28, sy3 + sr*0.28);
+            ctx.lineTo(sx3, sy3 + sr); ctx.lineTo(sx3 - sr*0.28, sy3 + sr*0.28);
+            ctx.lineTo(sx3 - sr, sy3); ctx.lineTo(sx3 - sr*0.28, sy3 - sr*0.28);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+            return;
+          }
+          /* 月球武士 ZV: Z over V, one straight line through both */
           ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           [[3.4, edgeFxD.ghost, ma * 0.75], [1.6, edgeFxD.ghostCore, ma]]
             .forEach(function(pass){
@@ -25827,15 +25924,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               if (crowdLoad() < 2) ghost(tr.x,tr.y+4,trAlpha*0.26,'#ececea');
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
-              drawZvMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
+              drawSkinMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
             if (edgeFxD && !REDUCED && crowdLoad() < 2){
-              /* 故障切片 across the ZV ghost: data tearing sideways */
+              /* 故障切片 across the skin-mark ghost: data tearing sideways */
               var ggB = Math.floor(t * 18) + ti * 7;
               if (hash2(ggB * 0.917, ti * 3.3) > 0.45){
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 ctx.globalAlpha = trAlpha * 0.7;
-                ctx.fillStyle = ti % 2 ? edgeFxD.ghost : '#00e5ee';
+                ctx.fillStyle = ti % 2 ? edgeFxD.ghost
+                  : (edgeFxD.mark === 'crescent' ? edgeFxD.trailDeep : '#00e5ee');
                 ctx.fillRect(pxSnap(tr.x - 20 + (hash2(ti, ggB) - 0.5) * 16),
                   pxSnap(tr.y - 38 + hash2(ggB, ti) * 34), 40, 3);
                 ctx.globalAlpha = trAlpha * 0.9;
@@ -25862,7 +25960,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             drawCharacter(ctx, p.cls.id, { x:tr.x, y:tr.y, s:gScale, face:tr.face,
               walk:tr.walk, moving:true, atk:0, t:t,
               alpha:trAlpha * 0.26, ghost:edgeFxD ? edgeFxD.ghostPale : '#ececea' });
-            if (edgeFxD) drawZvMark(tr.x, tr.y - 26, 0.9, trAlpha * 0.85);
+            if (edgeFxD) drawSkinMark(tr.x, tr.y - 26, 0.9, trAlpha * 0.85);
             /* glitch bars slicing through the ghost */
             ctx.save();
             ctx.globalAlpha = trAlpha * 0.7;
@@ -25874,8 +25972,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         if (G.state === 'over') return;
         drawHeroMarker(0.85, 0.96);
-        /* 黃夾克拖尾 (月球武士): two pixel ribbons streaming off the
-           jacket hem opposite the motion, longer/brighter on dash,
+        /* 造型拖尾: two pixel ribbons in the skin's colours streaming
+           off the hem opposite the motion, longer/brighter on dash,
            lunge and mid-swing; sway rides the stride clock. */
         if (edgeFxD && (p.moving || p.dashTime > 0 || p.lungeT > 0 ||
                         p.atkAnim > 0)){
@@ -26103,7 +26201,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17, p.cls.color);
           }
           if (p.neuralSlow > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, '#00c8d8');
-          if (edgeFxD) /* ZV銀光綠光暈: breathing green halo behind the yellow */
+          if (edgeFxD) /* 造型光暈: breathing halo in the skin's ghost colour */
             drawHeroImage(p.x, p.y + 4, hh * 1.09,
               0.16 + (REDUCED ? 0.04 : Math.sin(t * 5.2) * 0.06) +
               (p.berserk > 0 ? 0.1 : 0), edgeFxD.ghost);
