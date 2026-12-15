@@ -3133,6 +3133,18 @@ clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 
 .panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]):hover,
 .panel.wide.newPlayer .menuNode:not(.primary):not([data-node="char"]):focus-visible{opacity:1}
 .panel.wide.newPlayer .menuNode.primary{box-shadow:0 0 34px rgba(252,238,10,.65)}
+  /* v0.2.145 新手前三局 B方案: systems unlock run by run; locked
+     nodes stay visible (the goal is readable) but dimmed, and the
+     one next step pulses */
+  .menuNode.lockedNode{opacity:.45;filter:grayscale(.65)}
+  .menuNode.guidePulse{box-shadow:0 0 0 3px var(--yel),0 0 26px rgba(252,238,10,.55);
+    animation:guidePulse 1.2s ease-in-out infinite}
+  @keyframes guidePulse{0%,100%{box-shadow:0 0 0 3px var(--yel),0 0 14px rgba(252,238,10,.35)}
+    50%{box-shadow:0 0 0 3px var(--yel),0 0 30px rgba(252,238,10,.7)}}
+  @media(prefers-reduced-motion:reduce){.menuNode.guidePulse{animation:none}}
+  #newbieGuide{margin:12px 0 4px;padding:12px 14px;font-size:15px;font-weight:900;
+    line-height:1.6;color:#0a0a0a;background:var(--yel);border:2px solid #000;
+    box-shadow:4px 4px 0 rgba(0,0,0,.65)}
 .panel.wide.newPlayer .menuNode.primary .nodeLabel{font-size:clamp(24px,6vw,32px)}
 .panel.wide.newPlayer .subtitle,
 .panel.wide.newPlayer .hazard{display:none}
@@ -5511,6 +5523,14 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #invDetail .gearActionBar .gearBtn{flex:1 1 118px;min-height:52px}
   #invDetail .gearActionBar .upgradeBtn{flex:2 1 230px}
   #invDetail .gearActionBar .equipBtn{flex:1 1 150px}
+  /* v0.2.145 close lives in the sticky action bar, first slot:
+     the old close sat below the bar + reroll note inside the
+     scrolling sheet, so players could not find it (Black) */
+  #invDetail .gearActionBar .detailCloseBtn{flex:0 0 auto;min-width:96px;
+    color:#0a0a0a;background:var(--yel);border:2px solid #000;
+    font-weight:900;letter-spacing:.1em;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  @media(max-width:640px){
+    #invDetail .gearActionBar .detailCloseBtn{min-width:84px}}
   @media(max-width:640px){
     #invDetail .gearBtns.gearActionBar{top:-12px;margin:0 -12px 10px;padding:9px 12px 11px;gap:7px}
     #invDetail .gearActionBar .gearBtn{flex:1 1 102px;min-height:50px;font-size:13px}
