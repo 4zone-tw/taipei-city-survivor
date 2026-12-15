@@ -7184,3 +7184,39 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:114px}
     #equipOverlay .wornStrip .slotTile .stIcon{width:32px;height:32px}
   }
+  /* ===== v0.2.152 裝備圖收進格內＋再放大 (Black) =====
+     圖案本體收進底盤安全框（見 drawGearIconArt 的 fit 表），
+     顯示尺寸再放大一級：背包、已裝備欄、詳情大圖、黑市與
+     掉落清單同步，格子只變高、欄數與文字不變。 */
+  .detailIconWrap{width:124px;height:124px}
+  .detailIcon{width:112px;height:112px}
+  #equipOverlay .invCell .cellIcon{width:min(62px,86%)}
+  #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:134px}
+  #equipOverlay .invCell .newBadge{top:62px}
+  #equipOverlay .wornStrip .slotTile .stIcon{width:70px;height:70px}
+  .gearIconWrap{width:64px;height:64px}
+  .gearIcon{width:56px;height:56px}
+  .lootRow .gearIconWrap{width:56px;height:56px}
+  .lootRow .gearIcon{width:48px;height:48px}
+  @media(max-width:899px){
+    #equipOverlay .invCell .cellIcon{width:min(58px,84%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:130px}
+    #equipOverlay .invCell .newBadge{top:58px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:44px;height:44px}
+  }
+  @media(max-width:640px){
+    .detailIconWrap{width:112px;height:112px}
+    .detailIcon{width:100px;height:100px}
+    #equipOverlay .invCell .cellIcon{width:min(54px,84%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:126px}
+    #equipOverlay .invCell .newBadge{top:54px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:42px;height:42px}
+  }
+  @media(max-width:400px){
+    .detailIconWrap{width:102px;height:102px}
+    .detailIcon{width:90px;height:90px}
+    #equipOverlay .invCell .cellIcon{width:min(50px,82%)}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:120px}
+    #equipOverlay .invCell .newBadge{top:50px}
+    #equipOverlay .wornStrip .slotTile .stIcon{width:38px;height:38px}
+  }
