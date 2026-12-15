@@ -5630,11 +5630,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      weak penalties down to 20% at Lv.5 — and trims ONLY the
      berserk damage bonus; base damage is never touched.
      Index = inhibitor level 0..5. */
-  var BERSERK_DRAIN_PCT = [0.060, 0.051, 0.042, 0.033, 0.024, 0.015];
+  var BERSERK_DRAIN_PCT = [0.080, 0.068, 0.056, 0.044, 0.032, 0.020]; /* v0.2.117: 6.0->8.0%/s no inhibitor (64% over 8s), -1.2%/s per level, Lv.5 2.0%/s */
   var BERSERK_DMG_MULT = [4.20, 3.85, 3.50, 3.15, 2.80, 2.45];
   var BERSERK_WEAK_TIME = [9.0, 7.8, 6.6, 5.4, 4.2, 3.0];
   var BERSERK_WEAK_PENALTY = [1, 0.84, 0.68, 0.52, 0.36, 0.20];
-  var BERSERK_HEAL_EFF = [0.05, 0.08, 0.11, 0.14, 0.17, 0.20]; /* v0.2.116: heal kept while berserk — almost none; Lv.5 caps at 20% */
+  var BERSERK_HEAL_EFF = [0, 0.02, 0.04, 0.06, 0.08, 0.10]; /* v0.2.117: no inhibitor = NO healing at all while berserk; +2 points per level, Lv.5 caps at 10% */
   /* v0.2.112: berserk excess vs elite/Boss/sedative keeps only this
      share (basics stack bzD x1.85 + fireRate +100% on top of the
      x4.20 global mult, ~x15.5 DPS — full-gear pump melted a
@@ -5658,7 +5658,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function weakPenaltyScale(lv){ return BERSERK_WEAK_PENALTY[inhibitorTier(lv)]; }
   function berserkHealEff(lv){ return BERSERK_HEAL_EFF[inhibitorTier(lv)]; }
   function berserkHealPct(lv){ return Math.round(berserkHealEff(lv)*100); }
-  function weakArmorPenalty(lv){ return 0.35 * weakPenaltyScale(lv); } /* v0.2.116: -18% -> -35% defence at full penalty, weak hits hurt */
+  function weakArmorPenalty(lv){ return 0.55 * weakPenaltyScale(lv); } /* v0.2.117: -35% -> -55% defence at full penalty; geared armour no longer absorbs the crash */
   var SKILLS = [
     { id:'katana', kind:'active', pair:'lifesteal', name:'千刃輪盤', evoName:'萬刃龍捲', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：外環 8 道熱能劍氣半徑 ' + skillRange('katana',5) + '、內環 6 道反向環繞，雙層劍氣龍捲＋劍風外圈，接觸傷害 ' + katanaDmg(5) + '，定期三向扇形劍氣齊發。範圍隨等級擴大。'
@@ -5667,7 +5667,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
         : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
     { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中幾乎無法回血，只剩 5%–20%，抑制裝置逐級多救回一點）。'
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點）。'
         : '雙鐮左右先後鉤出月牙刃光，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
@@ -5676,8 +5676,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：雙重超新星脈衝範圍 ' + skillRange('pulse',5) + '，每波 ' + pulseDmg(5) + ' 傷害並強力擊退，清除範圍內敵彈。'
         : '定期釋放環形脈衝，脈衝範圍 ' + skillRange('pulse',lv) + '（隨等級擴大），' + pulseDmg(lv) + ' 傷害並擊退敵人。'; } },
     { id:'lifesteal', kind:'passive', name:'血月噬體', evoName:'血月引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中幾乎無法回血，吸血只剩 5%–20%，抑制裝置逐級多救回一點。'
-        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中幾乎無法回血，只剩 5%–20%，抑制裝置逐級多救回一點。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：命中吸血 3.5% 傷害、擊殺回復 5 點（菁英/Boss 四倍），越殺越不死。暴走中幾乎無法回血，吸血只剩 0%–10%，抑制裝置逐級多救回一點。'
+        : '命中回復造成傷害的 ' + (lv*0.35).toFixed(2) + '% 生命，擊殺再回復 ' + (lv*0.5) + ' 點。暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點。'; } },
     { id:'critup', kind:'passive', name:'弱點獵殺', evoName:'處刑協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊傷害倍率 +0.8，弱點全在眼裡。'
         : '暴擊率 +' + (lv*4) + '%，暴擊傷害倍率 +' + (lv*0.12).toFixed(2) + '。'; } },
@@ -5694,7 +5694,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '滿階：半徑 ' + skillRange('firewall',5) + ' 的黑綠紅代碼防壁——敵彈進入光環被反彈回最近敵人（反彈傷害 ' + firewallDmg(5) + ' 起跳），但反彈靠充能：最多 ' + firewallCharges(5) + ' 發、每 ' + firewallRefill(5).toFixed(1) + ' 秒回復 1 發，連續彈幕會漏過；光環每 0.5 秒對圈內敵人造成 ' + firewallTick(5) + '＋目標最大生命 0.6% 傷害（對 Boss／菁英有上限）。'
         : '展開半徑 ' + skillRange('firewall',lv) + ' 的反入侵光環（隨等級擴大）：敵方遠程攻擊進入光環就被反彈回最近敵人，造成少量傷害（' + firewallDmg(lv) + ' 起跳）。反彈靠充能：最多 ' + firewallCharges(lv) + ' 發、每 ' + firewallRefill(lv).toFixed(1) + ' 秒回復 1 發，充能耗盡時敵彈會穿過；圈內敵人每 0.5 秒受 ' + firewallTick(lv) + '＋目標最大生命 ' + (lv*0.12).toFixed(2) + '% 傷害（對 Boss／菁英有上限）。'; } },
     { id:'heart', kind:'passive', name:'不死心臟', evoName:'不死引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中幾乎無法回血，只剩 5%–20%，抑制裝置逐級多救回一點。'
+      desc:function(lv){ return lv>=5 ? '滿階：生命上限 +150，每秒回復 3 點＋最大生命 0.5%，擊殺回血機率大幅提升。暴走中幾乎無法回血，只剩 0%–10%，抑制裝置逐級多救回一點。'
         : '生命上限 +30，並立即回復 36 點或最大生命 12%（取高者）。'; } },
     { id:'range', kind:'passive', name:'領域擴張', evoName:'全域覆蓋', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：全技能範圍 +70%——劍氣半徑、脈衝範圍、電弧跳躍、雙鐮斬距離、導彈爆炸、反入侵光環也擴大（幅度減半，避免罩住整條街）。'
@@ -5769,8 +5769,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var weak = weakTimeFor(lv).toFixed(1);
         var pen = Math.round(weakPenaltyScale(lv)*100);
         var heal = berserkHealPct(lv);
-        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 6.0%/秒，8 秒燒掉約 48%），暴走後虛弱只剩 ' + weak + ' 秒、虛弱罰則只剩 ' + pen + '%（不裝是 9.0 秒全額罰則：防禦 -35% 被打更痛、傷害 -30%、移速 -22%）；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +320%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中幾乎無法回血，回血保留 ' + heal + '% 封頂（不裝抑制裝置只剩 5%），每秒再生在保留率之外再乘三分之一；修復噴霧、吸血、擊殺回血照保留率、不反轉，修復噴霧暴走中不會被撿起、留到結束後全額。暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成，小怪全額。';
-        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走中幾乎無法回血、只剩 ' + heal + '%，暴走後虛弱 ' + weak + ' 秒、虛弱罰則剩 ' + pen + '%；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -0.9%/秒、回血保留再 +3%（滿級封頂 20%、幾乎回不起來，每秒再生在保留率之外再乘三分之一）、虛弱再 -1.2 秒、虛弱罰則再減輕，暴走傷害加成再 -35%。不裝抑制裝置：燃燒 6.0%/秒最快（8 秒燒掉約 48%）、回血只剩 5%、虛弱 9.0 秒全額罰則（防禦 -35%，被打更痛），但暴走傷害加成 +320% 最高。只壓暴走加成的部分，非暴走傷害完全不變；非暴走（含虛弱）回血全額，暴走中回血不反轉、只是幾乎沒有。修復噴霧暴走中不會被撿起，留到結束後全額。';
+        if (lv>=5) return '滿階・完全拘束：暴走最穩——生命燃燒降到最大生命 ' + drain + '/秒（不裝抑制裝置是 8.0%/秒，8 秒燒掉約 64%），暴走後虛弱只剩 ' + weak + ' 秒、虛弱罰則只剩 ' + pen + '%（不裝是 9.0 秒全額罰則：防禦 -55% 被打更痛、傷害 -30%、移速 -22%）；代價是暴走的傷害加成降到 +' + bonus + '%（不裝是 +320%）。只壓暴走加成的部分，非暴走傷害完全不變。暴走中幾乎無法回血，回血保留 ' + heal + '% 封頂（不裝抑制裝置完全無法回血），每秒再生在保留率之外再乘三分之一；修復噴霧、吸血、擊殺回血照保留率、不反轉，修復噴霧暴走中不會被撿起、留到結束後全額。暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成，小怪全額。';
+        return '暴走生命燃燒降到最大生命 ' + drain + '/秒，暴走中幾乎無法回血、只剩 ' + heal + '%，暴走後虛弱 ' + weak + ' 秒、虛弱罰則剩 ' + pen + '%；代價是暴走的傷害加成降到 +' + bonus + '%。每升一級更穩：燃燒再 -1.2%/秒、回血保留再 +2%（滿級封頂 10%、幾乎回不起來，每秒再生在保留率之外再乘三分之一）、虛弱再 -1.2 秒、虛弱罰則再減輕，暴走傷害加成再 -35%。不裝抑制裝置：燃燒 8.0%/秒最快（8 秒燒掉約 64%）、完全無法回血、虛弱 9.0 秒全額罰則（防禦 -55%，被打更痛），但暴走傷害加成 +320% 最高。只壓暴走加成的部分，非暴走傷害完全不變；非暴走（含虛弱）回血全額，暴走中回血不反轉、只是幾乎沒有。修復噴霧暴走中不會被撿起，留到結束後全額。';
       } }
   ];
   /* class-exclusive pools: a bladesman never rolls smartgun, a hacker
@@ -6099,7 +6099,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'生命低於 30% 時全傷害 +40%、義體技能冷卻減半',
       affixes:['atk','critDmg','hp','armor'] },
     { id:'ouroboros', name:'閉眼銜尾蛇', slot:'arms', fx:'ouroboros',
-      fxText:'死亡時以 1 血存活並觸發暴走（每局限一次，與急救小隊不疊加）',
+      fxText:'死亡時以 1 血存活、2 秒無敵並觸發暴走，暴走燃燒不會燒掉這 1 血（每局限一次，與急救小隊不疊加）',
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 2 次）',
@@ -14325,7 +14325,7 @@ return ok;
       gearPartsGain: (gear.partsGain || 0) + cb.coin,
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
       killCounter:0, nextCrit:false, rainLineReady:false,
-      wallmailLeft:2, rewriteLeft:3, ouroborosUsed:false,
+      wallmailLeft:2, rewriteLeft:3, ouroborosUsed:false, ouroborosBerserk:false,
       fortressT:0, fortressLeft:2, sheepT:0, sheepAt:0, vendingAt:20
     };
     if (gearFx.echoNerve) p.xpMult *= 1.25;
@@ -14986,7 +14986,7 @@ return ok;
     if (hasFx('rainCoat') && p.moving) a += 0.12;
     if (p.fortressT > 0) a += 0.50;
     return (p.weak > 0 && p.berserk <= 0)
-      ? clamp(a - weakArmorPenalty(), -0.35, 0.68) : clamp(a, 0, 0.68);
+      ? clamp(a - weakArmorPenalty(), -0.55, 0.68) : clamp(a, 0, 0.68);
   }
   /* Single gate for ALL player healing. v0.2.101 (Black): berserk
      never inverts healing. v0.2.116 (Black: 暴走中無法回血或很少):
@@ -15079,7 +15079,7 @@ showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? 
       p.psychWarned = true;
       if (!G.tutorial && tutActive() && !tutSeen('psych')){
 tutMark('psych');
-showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、幾乎無法回血（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。', 5400);
+showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、無法回血（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。', 5400);
 } else showToast('暴走即將就緒 — 精神病值接近滿格');
       sfx('mark');
     }
@@ -15101,7 +15101,7 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，留一點血撤退。', 4600);
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
-    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，幾乎無法回血（只剩 ' + berserkHealPct() + '%），結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜特勤組出動追殺');
+    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + (berserkHealPct() > 0 ? '幾乎無法回血（只剩 ' + berserkHealPct() + '%）' : '完全無法回血') + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜特勤組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       p.neuralSlow = neuralSlowTime();
@@ -15230,6 +15230,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function endBerserk(){
     var p = G.player;
     p.berserk = 0;
+    p.ouroborosBerserk = false;
     p.psych = 0;
     var weakT = weakTimeFor(); /* 無抑制 9.0s 全額罰則; 抑制 Lv.5 -> 3.0s、罰則剩兩成 */
     p.weak = hasFx('set3_samurai') ? weakT/2 : weakT;
@@ -18138,6 +18139,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.rewriteLeft--;
         p.hp = Math.round(p.maxHp * 0.25);
         p.hurtCd = 1.5;
+        p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 1.5); /* hurtCd alone only gates contact hits; bullets/hazards need the real invuln gate in hurtPlayer */
         G.ebullets.length = 0;
         p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
         $('neuralSlowFx').classList.add('on');
@@ -18150,8 +18152,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.ouroborosUsed = true;
         p.backupUsed = true; /* does not stack with 急救小隊 */
         p.hp = 1; p.hurtCd = 2;
+        /* v0.2.117 fix: hurtCd only gates contact damage, so enemy
+           bullets/hazards killed the 1-HP revive on the next frame;
+           rescueInvulnT is the gate hurtPlayer actually checks. And
+           the berserk this triggers must not burn the last 1 HP and
+           end itself instantly (ouroborosBerserk floors the drain). */
+        p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 2);
+        p.ouroborosBerserk = true;
         G.ebullets.length = 0;
-        showBanner('閉眼銜尾蛇', '以 1 血存活——輪迴還沒結束，暴走開始');
+        showBanner('閉眼銜尾蛇', '以 1 血存活、2 秒無敵——輪迴還沒結束，暴走開始');
         ringFx(p.x, p.y, 240, '#ff2138', 9, { tier:3 });
         sfx('awaken');
         if (p.berserk <= 0){ p.psych = 100; startBerserk(); }
@@ -19503,7 +19512,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         trailParticle(p.x + rand(-14,14), p.y - rand(6,46),
           edgeFx && Math.random() < 0.3 ? edgeFx.ghost
             : (Math.random()<0.5 ? '#ff1744' : '#fcee0a'));
-      if (p.hp <= 1){ p.hp = 1; endBerserk(); }
+      if (p.hp <= 1){ p.hp = 1; if (!p.ouroborosBerserk) endBerserk(); /* ouroboros revive: burn floors at 1 HP, the transform runs its full course */ }
       else if (p.berserk <= 0) endBerserk();
     } else if (p.psych >= 100 && !p.dead){
       startBerserk(); /* filled during level-up: transform now */
@@ -20597,6 +20606,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
     var bossWrap = hudEl('bossWrap');
+    /* v0.2.117: boss bar hangs below the HUD columns, never over
+       them. HUD height varies (arm row, Aa text mode, phone wrap),
+       so measure it — throttled, only while the bar is up. */
+    if ((G.boss && !G.boss.dead) ||
+        (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead)){
+      var nowMs = performance.now();
+      if (!G.hudBossTopAt || nowMs - G.hudBossTopAt > 400){
+        G.hudBossTopAt = nowMs;
+        var hudTopEl = hudEl('hudTop');
+        if (hudTopEl){
+          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 8;
+          if (G.hudBossTop !== bossTop){
+            G.hudBossTop = bossTop;
+            bossWrap.style.top = bossTop + 'px';
+          }
+        }
+      }
+    }
     if (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead){
       hudClass(bossWrap, 'show', true);
       hudBar('bossFill', G.tutorial.elite.hp / G.tutorial.elite.maxHp);
@@ -21413,7 +21440,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE2IiwidmVyc2lvbiI6IjAuMi4xMTYifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNSIsImxhYmVsIjoiQ0JUIHYwLjIuMTE3IiwidmVyc2lvbiI6IjAuMi4xMTcifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -27159,6 +27186,66 @@ skipped:false, seen:{} };
     }
   });
 
+  /* v0.2.117 backup honesty: triggering a download (or copying a
+     code) gives NO signal the file/text was actually saved — the
+     browser may block it, the player may cancel, the clipboard may
+     be overwritten. The old flow marked "已備份到裝置外" anyway.
+     Now the mark waits for the player's own confirmation below;
+     only showSaveFilePicker (write + close resolved) marks at once. */
+  var pendingBackupMark = null; /* {included:[slot...], ts, fps} */
+  function markBackupIncluded(included, ts, fps){
+    included.forEach(function(n){
+      if (n === activeSlot){
+        markExternalBackup(meta, ts);
+        /* fingerprint from export time, not confirm time: progress
+           made in between must still read as not-yet-backed-up */
+        if (fps && fps[n]) meta.backupFingerprint = fps[n];
+        saveMeta();
+      } else {
+        var m = window.__tcsReadSlotMeta(n);
+        if (m){
+          markExternalBackup(m, ts);
+          if (fps && fps[n]) m.backupFingerprint = fps[n];
+          try {
+            window.localStorage.setItem(slotKey(n), JSON.stringify(m));
+          } catch(e) {}
+        }
+      }
+    });
+    refreshBackupStatusUI();
+  }
+  function askBackupConfirm(included, ts, what){
+    var fps = {};
+    included.forEach(function(n){
+      var m = n === activeSlot ? meta : window.__tcsReadSlotMeta(n);
+      if (m) fps[n] = backupFingerprintOf(m);
+    });
+    pendingBackupMark = { included:included.slice(), ts:ts, fps:fps };
+    var box = $('saveBackupConfirm'), txt = $('saveBackupConfirmText');
+    if (txt) txt.textContent = what +
+      '還沒確認保存 — 確認已經存到裝置外（雲端、備忘錄或傳給自己），' +
+      '再按「我已保存好備份」，狀態才會標成已備份；沒存好就先別按。';
+    if (box) box.hidden = false;
+  }
+  $('saveBackupConfirmBtn').addEventListener('click',function(){
+    if (!pendingBackupMark){
+      saveMsg('沒有待確認的備份 — 先下載備份檔或產生存檔碼。', 'err');
+      return;
+    }
+    var pending = pendingBackupMark;
+    pendingBackupMark = null;
+    $('saveBackupConfirm').hidden = true;
+    markBackupIncluded(pending.included, pending.ts, pending.fps);
+    saveMsg('✓ 已確認備份保存（' +
+      pending.included.map(saveSlotName).join('、') +
+      '）— 之後有新進度會提醒再備份一次。', 'ok');
+    sfx('level');
+  });
+  $('saveBackupConfirmCancelBtn').addEventListener('click',function(){
+    pendingBackupMark = null;
+    $('saveBackupConfirm').hidden = true;
+    saveMsg('好，先不標記已備份 — 備份狀態維持未確認，存好後再下載／複製一次確認。');
+  });
   $('saveExportBtn').addEventListener('click',function(){
     ensureAudio();
     saveMsg('產生中…');
@@ -27168,14 +27255,12 @@ skipped:false, seen:{} };
       lastExportCode = code;
       lastExportFingerprint = backupFingerprintOf(meta);
       return copyText(code, el).then(function(copied){
-        if (copied){
-          markExternalBackup(meta, Date.now());
-          saveMeta(); refreshBackupStatusUI();
-        }
+        if (copied) askBackupConfirm([activeSlot], Date.now(),
+          slotRef(activeSlot) + '的存檔碼已複製到剪貼簿，但');
         saveMsg(copied
-          ? '✓ ' + slotRef(activeSlot) + '的存檔碼已複製（' + code.length + ' 字）— 貼到備忘錄或傳給自己保存，換手機貼回來就能還原到目前存檔。'
-          : slotRef(activeSlot) + '的存檔碼已產生（' + code.length + ' 字），但自動複製被擋下 — 長按上方文字全選複製保存。',
-          copied ? 'ok' : '');
+          ? slotRef(activeSlot) + '的存檔碼已複製（' + code.length + ' 字）— 貼到備忘錄或傳給自己保存後，按上方「我已保存好備份」才會標記已備份。'
+          : slotRef(activeSlot) + '的存檔碼已產生（' + code.length + ' 字），但自動複製被擋下 — 長按上方文字全選複製，保存好再按「再次複製」確認。',
+          '');
         sfx('level');
       });
     }).catch(function(){
@@ -27187,12 +27272,11 @@ skipped:false, seen:{} };
     if (!el.value){ saveMsg('還沒有存檔碼 — 先按「產生存檔碼並複製」。', 'err'); return; }
     copyText(el.value, el).then(function(copied){
       if (copied && el.value === lastExportCode &&
-          backupFingerprintOf(meta) === lastExportFingerprint){
-        markExternalBackup(meta, Date.now());
-        saveMeta(); refreshBackupStatusUI();
-      }
-      saveMsg(copied ? '✓ 已再次複製存檔碼。'
-        : '自動複製被擋下 — 長按存檔碼文字全選複製。', copied ? 'ok' : '');
+          backupFingerprintOf(meta) === lastExportFingerprint)
+        askBackupConfirm([activeSlot], Date.now(),
+          '存檔碼已再次複製到剪貼簿，但');
+      saveMsg(copied ? '已再次複製存檔碼 — 貼好保存後，按上方「我已保存好備份」才會標記已備份。'
+        : '自動複製被擋下 — 長按存檔碼文字全選複製。', '');
     });
   });
   /* v0.2.115 complete backup file download + file restore */
@@ -27208,36 +27292,59 @@ skipped:false, seen:{} };
     Promise.resolve().then(makeBackupFileText).then(function(result){
       var blob = new Blob([result.text],
         { type:'text/plain;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = backupFileName(result.ts);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
-      result.included.forEach(function(n){
-        if (n === activeSlot){
-          markExternalBackup(meta, result.ts);
-          saveMeta();
-        } else {
-          var m = window.__tcsReadSlotMeta(n);
-          if (m){
-            markExternalBackup(m, result.ts);
-            try {
-              window.localStorage.setItem(slotKey(n), JSON.stringify(m));
-            } catch(e) {}
+      var corruptNote = result.skippedCorrupt.length
+        ? '注意：' + result.skippedCorrupt.map(saveSlotName).join('、') +
+          '存檔損壞，沒有納入這份備份。' : '';
+      function anchorDownload(){
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = backupFileName(result.ts);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+        /* No success signal from an anchor download: park the full
+           text in the export box as a copy fallback and wait for
+           the player's confirmation before marking anything. */
+        var el = $('saveExportText');
+        if (el) el.value = result.text;
+        askBackupConfirm(result.included, result.ts,
+          '完整備份檔（' + result.included.map(saveSlotName).join('、') +
+          '）已觸發下載，但瀏覽器不會回報檔案是否真的存好，');
+        saveMsg('已觸發下載完整備份檔（' +
+          result.included.map(saveSlotName).join('、') +
+          '）— 先確認檔案真的在下載資料夾、並放到雲端或傳給自己，' +
+          '再按上方「我已保存好備份」。沒下載到的話，下方文字框已放好' +
+          '完整備份內容，整段複製保存也可以。' + corruptNote, '');
+        sfx('level');
+      }
+      if (window.showSaveFilePicker){
+        return window.showSaveFilePicker({
+          suggestedName: backupFileName(result.ts),
+          types: [{ description:'臺北城倖存者存檔備份',
+            accept:{ 'text/plain':['.txt'] } }]
+        }).then(function(handle){
+          return handle.createWritable().then(function(w){
+            return w.write(blob).then(function(){ return w.close(); });
+          });
+        }).then(function(){
+          /* write + close resolved: the file really is saved */
+          markBackupIncluded(result.included, result.ts);
+          saveMsg('✓ 完整備份檔已保存（' +
+            result.included.map(saveSlotName).join('、') +
+            '）— 把檔案放到雲端或傳給自己，換手機在這裡選檔案還原。' +
+            corruptNote, 'ok');
+          sfx('level');
+        }, function(err){
+          if (err && err.name === 'AbortError'){
+            saveMsg('已取消保存備份檔 — 沒有標記已備份，進度不受影響。', '');
+            return;
           }
-        }
-      });
-      refreshBackupStatusUI();
-      saveMsg('✓ 完整備份檔已下載（' +
-        result.included.map(saveSlotName).join('、') +
-        '）— 把檔案放到雲端或傳給自己，換手機在這裡選檔案還原。' +
-        (result.skippedCorrupt.length
-          ? '注意：' + result.skippedCorrupt.map(saveSlotName).join('、') +
-            '存檔損壞，沒有納入這份備份。' : ''), 'ok');
-      sfx('level');
+          anchorDownload(); /* picker failed: fall back, unconfirmed */
+        });
+      }
+      anchorDownload();
     }).catch(function(err){
       saveMsg(saveCodeErrorText(err), 'err');
       sfx('hurt');
@@ -27686,7 +27793,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 6.0%/秒燃燒、幾乎無法回血只剩 5%（不反轉，抑制裝置逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -35% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 6.0% max HP/s and healing keeps only 5%, almost none (never reverses; the inhibitor buys a little back level by level, capped at 20% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 9s weak after with defence -35%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.5%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 8.0%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.0%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 8.0% max HP/s and healing is completely blocked (never reverses; the inhibitor buys a little back level by level, capped at 10% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 9s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (2.0%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -27699,7 +27806,7 @@ Object.assign(I18N, {
 "目前進度":"Current Progress","匯入存檔":"Imported Save",
 "只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。":"Just move — WASD / arrow keys, or press and drag. Your basic attack auto-fires at the nearest enemy; grab gold XP shards to level up, and don't get surrounded.",
 "升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。":"Level up! Pick 1 of 3 cyberware (red Active = attack skill, cyan Passive = boost), then back to the fight.",
-"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、幾乎無法回血（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns fast and healing is almost none (the inhibitor buys a little back level by level), and the sedation squad hunts you.",
+"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、無法回血（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns fast and healing is blocked (the inhibitor buys a little back level by level), and the sedation squad hunts you.",
 "神經緩時充滿了 — 靠擊殺充能的小招：":"Neural Slowtime full — charged by kills: ",
 "點右下霓虹圓環":"tap the neon ring","按空白鍵":"press Space",
 "開啟，敵人與敵彈變慢，你維持高速。":" to slow enemies and bullets while you stay fast."
@@ -29007,7 +29114,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 6.0%/秒燃燒、幾乎無法回血只剩 5%（不反轉，抑制裝置逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -35% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.5%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 8.0%/秒燃燒、完全無法回血（不反轉，抑制裝置逐級救回、滿級封頂 10%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 9 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 2.0%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';

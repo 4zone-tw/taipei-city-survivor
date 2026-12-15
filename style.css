@@ -6667,3 +6667,26 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     letter-spacing:.06em;color:#ffe9a8}
   .slotSummary .slotBackup{color:#ffe9a8;font-size:12px;font-weight:800}
   .slotSummary .slotBackup.ok{color:#9fe8b4}
+  /* ===== v0.2.117 high-severity fixes =====
+     Boss bar: the slim-HUD pass parked it at top:52px/width:80vw,
+     straight over both HUD columns. It now sits BELOW the measured
+     HUD bottom (JS sets top in updateHud; 176px is the pre-measure
+     fallback) and, on phones, leaves the right streak column clear. */
+  #hudTop{z-index:3}
+  #bossWrap{top:calc(176px + env(safe-area-inset-top,0px));
+    width:min(560px,88vw);z-index:1}
+  @media(max-width:640px){
+    #bossWrap{top:calc(216px + env(safe-area-inset-top,0px));
+      left:calc(8px + env(safe-area-inset-left,0px));
+      transform:none;width:calc(100vw - 122px)}}
+  /* backup confirm: download/copy has no success signal, so the
+     "backed up off-device" mark waits for the player's own confirm */
+  .scBackupConfirm{margin-top:10px;padding:10px 12px;
+    border:1.5px solid rgba(252,238,10,.75);background:rgba(28,22,2,.72);
+    color:#ffe9a8;font-size:13.5px;font-weight:800;line-height:1.65}
+  .scBackupConfirm[hidden]{display:none}
+  .scBackupConfirm .scRow{margin-top:8px}
+  #installHint .installHintBtn{display:inline-block;margin:8px 8px 2px 0;
+    min-height:44px;padding:8px 16px;font:inherit;font-size:14px;
+    font-weight:900;letter-spacing:.08em;color:#0a0a0a;cursor:pointer;
+    background:#fcee0a;border:2px solid #000}
