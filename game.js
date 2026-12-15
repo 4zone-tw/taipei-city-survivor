@@ -4142,9 +4142,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         L([[28, 70], [42, 52]], A, 3); L([[54, 44], [68, 28]], A, 3);
         P([[55, 18], [33, 53], [45, 53], [39, 78], [65, 41], [52, 41]], M);
         C(28, 70, 6, A, 4); C(68, 28, 6, A, 4); break;
-      case 'twinScythe': /* X cross-slash */
-        L([[27, 25], [69, 71]], M, 8); L([[69, 25], [27, 71]], A, 8);
-        L([[27, 25], [69, 71]], W, 2.5); D(48, 48, 5, W); break;
+      case 'twinScythe': /* two scythe crescents hooking in */
+        ARC(48, 48, 27, -2.35, -0.55, M, 8);
+        ARC(48, 48, 27, 0.79, 2.59, A, 8);
+        ARC(48, 48, 17, -2.1, -0.8, W, 3);
+        ARC(48, 48, 17, 1.04, 2.34, W, 3);
+        D(48, 48, 5, W); break;
       case 'smart': /* homing darts curving into a target */
         C(67, 29, 9, A, 4); D(67, 29, 3.5, W);
         ARC(38, 62, 26, -1.2, -.25, M, 3.5); ARC(30, 48, 34, -1.05, -.35, M, 3.5);
@@ -4162,11 +4165,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           c.globalAlpha = g[1]; D(g[0], 32, 7, M);
           P([[g[0] - 8, 72], [g[0] - 6, 44], [g[0] + 6, 44], [g[0] + 8, 72]], M); });
         c.globalAlpha = 1; D(66, 32, 3, W); break;
-      case 'cyclone': /* pinwheel vortex */
+      case 'cyclone': /* crescent return-blades in orbit */
         for (i = 0; i < 3; i++){ a = i * 2.094 + .4;
-          ARC(48, 48, 25, a, a + 1.5, M, 7);
-          ARC(48, 48, 14, a + .7, a + 2.1, A, 5); }
-        D(48, 48, 5, W); break;
+          var bx2 = 48 + Math.cos(a) * 21, by2 = 48 + Math.sin(a) * 21;
+          ARC(bx2, by2, 11, a + 2.2, a + 5.4, M, 6);
+          ARC(bx2, by2, 11, a + 2.2, a + 3.4, W, 2.5); }
+        D(48, 48, 4.5, A); break;
       case 'virus': /* spiked pathogen */
         for (i = 0; i < 8; i++){ a = i * Math.PI / 4 + .4;
           L([[48 + Math.cos(a) * 13, 48 + Math.sin(a) * 13],
@@ -5437,7 +5441,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      skill; the recommended class gets shorter cooldown + more damage. */
   var ARM_TYPES = {
     twinScythe:  { id:'twinScythe', name:'雙鐮刃', skill:'突進雙斬', rec:'samurai', icon:'twinScythe', color:'#fcee0a',
-      cd:5.2, dmg:64, desc:'自動突進到最近敵人面前，雙臂 X 型交叉斬，強力擊退。' },
+      cd:5.2, dmg:64, desc:'自動突進到最近敵人面前，雙鐮左右鉤斬，強力擊退。' },
     wire:    { id:'wire', name:'粒子鎌線', skill:'扇形線切', rec:'netrunner', icon:'armWire', color:'#00c8d8',
       cd:6.0, dmg:48, desc:'甩出粒子鎌線扇形切割前方大片敵人，並使其減速。' },
     heavyFist: { id:'heavyFist', name:'液壓重拳', skill:'震地重拳', rec:'merc', icon:'armHeavyFist', color:'#ff7a1a',
@@ -5518,8 +5522,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:function(lv){ return lv>=5 ? '覺醒：連鎖跳躍 9 名敵人，跳躍範圍 ' + skillRange('hack',5) + '，每跳 ' + hackDmg(5) + ' 傷害，被擊殺者會爆炸連鎖。'
         : '連鎖電弧跳躍 ' + hackJumps(lv) + ' 名敵人，跳躍範圍 ' + skillRange('hack',lv) + '（隨等級擴大），每跳 ' + hackDmg(lv) + ' 傷害。'; } },
     { id:'twinScythe', kind:'active', pair:'speed', name:'處刑雙鐮刃', evoName:'處刑弧光', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙臂 X 型交叉斬，第三次大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血，配抑制裝置剩三分之一）。'
-        : '雙臂交叉揮出 X 型光軌斬擊，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：朝敵群連續三次雙鐮鉤斬，第三次雙臂齊出大弧光範圍 ' + skillRange('twinScythe',5) + '，每斬 ' + twinScytheDmg(5) + ' 傷害，強力擊退並回血（暴走中反轉扣血，配抑制裝置剩三分之一）。'
+        : '雙鐮左右先後鉤出月牙刃光，斬擊範圍 ' + skillRange('twinScythe',lv) + '（隨等級擴大），' + twinScytheDmg(lv) + ' 傷害並擊退。'; } },
     { id:'smart', kind:'active', pair:'critup', name:'智能蜂刺', evoName:'蜂群導彈', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：一次齊射 7 枚蜂群導彈，每枚 ' + smartDmg(5) + ' 傷害，爆炸範圍 ' + skillRange('smart',5) + ' 連環引爆。'
         : '定期發射 ' + (lv+1) + ' 枚自動追蹤彈，每枚 ' + smartDmg(lv) + ' 傷害，命中爆炸範圍 ' + skillRange('smart',lv) + '（隨等級擴大）。'; } },
@@ -5567,9 +5571,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'shadow', kind:'active', pair:'speed', name:'殘影協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：5 道青白殘影同時現身環繞處刑，每影 ' + shadowDmg(5) + ' 傷害。'
         : '召喚 ' + shadowCount(lv) + ' 道青白殘影在敵群中現身交叉斬，每影 ' + shadowDmg(lv) + ' 傷害。'; } },
-    { id:'cyclone', kind:'active', pair:'critup', name:'陀螺裂空', evoName:'裂空陀螺陣', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：8 枚橙色鋸盤螺旋擴散再收回，來回切割，每擊 ' + cycloneDmg(5) + ' 傷害。'
-        : '放出 ' + cycloneCount(lv) + ' 枚橙色鋸盤螺旋向外擴散再收回，來回切割，每擊 ' + cycloneDmg(lv) + ' 傷害。'; } },
+    { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
+      desc:function(lv){ return lv>=5 ? '覺醒：8 枚月牙迴刃螺旋擴散再收回，刃緣拖著橙色刀光來回切割，每擊 ' + cycloneDmg(5) + ' 傷害。'
+        : '放出 ' + cycloneCount(lv) + ' 枚月牙迴刃螺旋向外擴散再收回，來回切割，每擊 ' + cycloneDmg(lv) + ' 傷害。'; } },
     { id:'virus', kind:'active', pair:'xplearn', name:'病毒蔓延', evoName:'記憶瘟疫', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：綠色代碼瘟疫每秒 ' + virusDps(5) + ' 傷害＋目標最大生命 ' + virusPct(5).toFixed(2) + '%（取高者），宿主死亡爆炸並傳染周圍，整群一起燒。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'
         : '感染最近敵人：綠色代碼每秒 ' + virusDps(lv) + ' 傷害＋目標最大生命 ' + virusPct(lv).toFixed(2) + '%（取高者），宿主死亡時傳染周圍敵人。（持續傷害對 Boss 每秒上限最大生命 1.2%、菁英 2%）'; } },
@@ -5779,7 +5783,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var mid = {
       katana:'特效進階：攻擊輪盤轉速提升，劍氣爪拖出風切軌跡，定期揮出扇形劍氣',
       hack:'特效進階：黑紅閃電變雙股，黑芯紅邊，每跳迸出火花',
-      twinScythe:'特效進階：改為二連 X 斬，刀光帶殘影拖尾',
+      twinScythe:'特效進階：左右鐮臂先後鉤斬，刃光帶殘影拖尾與爪痕',
       smart:'特效進階：追蹤彈帶光軌，命中小範圍爆炸',
       speed:'特效進階：移動拖出青色速度線與粒子',
       shield:'特效進階：護盾變雙層旋轉力場環',
@@ -5795,7 +5799,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       firewall:'特效進階：光環變雙層旋轉綠色代碼環，代碼雨加密，反彈時迸出綠色代碼碎片',
       iaido:'特效進階：白線鎖定後拖出雙道斬痕，線尾迸出白黃火花',
       shadow:'特效進階：殘影現身帶青白故障拖尾，交叉斬更亮',
-      cyclone:'特效進階：鋸盤邊緣拖出橙色火花軌，螺旋更密',
+      cyclone:'特效進階：迴刃刃緣拖出橙色刀光弧軌，螺旋更密',
       virus:'特效進階：感染者頭頂綠色代碼菱形，傳染時綠色碎片飛散',
       puppet:'特效進階：傀儡線變雙股洋紅，傀儡頭頂洋紅菱形',
       swarm:'特效進階：無人機拖出青色光軌，曳光彈帶尾焰',
@@ -5829,7 +5833,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       firewall:'滿階特效：黑綠紅三色代碼防壁——綠色代碼雨罩住全身，黑芯環＋紅色外環，敵彈一碰就被彈回去',
       iaido:'覺醒特效：三道白黃無明斬交錯切過整條線，斬痕久久不散',
       shadow:'覺醒特效：五道殘影同時現身，青白交叉斬織成處刑網',
-      cyclone:'覺醒特效：八枚鋸盤螺旋陣，橙黃火花軌連成風暴',
+      cyclone:'覺醒特效：八枚月牙迴刃天翔陣，橙色刀光弧軌連成風暴',
       virus:'覺醒特效：記憶瘟疫——綠色代碼爆發傳染，宿主死亡爆炸',
       puppet:'覺醒特效：傀儡王座——洋紅傀儡線纏滿全身，它替你屠殺',
       swarm:'覺醒特效：蜂后協議——五架無人機齊射青黃曳光彈幕',
@@ -10761,7 +10765,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, window.__A[22], false, 'low'); });
+    im.decoding = 'async'; loadAssetImg(im, window.__A[22]);
   })();
   (function(){
     var im = new Image();
@@ -10803,7 +10807,11 @@ return ok;
     bajiu:window.__A[65],
     /* 普蘿米大頭貼 (v0.2.94): full-body cutout of the clinic sprite,
        same proportion as the other character avatars */
-    promi:window.__A[67]
+    promi:window.__A[67],
+    /* 龍大頭貼 (v0.2.98): same cutout table + eager load as the
+       rest — it used to load alone through the warm queue and
+       the tile could sit on the loading glyph indefinitely */
+    dragon:window.__A[22]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -10821,7 +10829,7 @@ return ok;
        just unlocked and goes looking for; queued behind every other
        cutout at low priority, the profile page painted the opaque
        portrait fallback over the moon background in the meantime */
-    if (k === 'edgeSamurai') loadAssetImg(im, AVATAR_CUTOUTS[k]);
+    if (k === 'edgeSamurai' || k === 'dragon' || k === 'bajiu') loadAssetImg(im, AVATAR_CUTOUTS[k]);
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
   /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級,
@@ -11351,6 +11359,62 @@ return ok;
     tc.globalCompositeOperation = 'source-over';
     c.drawImage(tintCanvas, dx, dy, dw, dh);
   }
+  /* 統一頭貼大小比例 (v0.2.98): source art has wildly different
+     margins (full-body 普蘿米/妮彩 small in frame, head crops huge),
+     so measure each source rect's alpha bbox once (cached, sampled
+     at 96px) and scale the draw so the SUBJECT — not the file —
+     fills the same box on every tile. */
+  var avatarBBoxCache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  var avatarBBoxCanvas = null;
+  function avatarAlphaBBox(img, sx, sy, sw, sh){
+    var key = Math.round(sx) + ',' + Math.round(sy) + ',' +
+      Math.round(sw) + ',' + Math.round(sh);
+    var per = avatarBBoxCache ? avatarBBoxCache.get(img) : null;
+    if (per && per[key]) return per[key];
+    if (!avatarBBoxCanvas) avatarBBoxCanvas = document.createElement('canvas');
+    var S = 96;
+    avatarBBoxCanvas.width = S; avatarBBoxCanvas.height = S;
+    var bc = avatarBBoxCanvas.getContext('2d', { willReadFrequently:true });
+    bc.clearRect(0, 0, S, S);
+    var bb = null;
+    try {
+      bc.drawImage(img, sx, sy, sw, sh, 0, 0, S, S);
+      var px = bc.getImageData(0, 0, S, S).data;
+      var x0 = S, y0 = S, x1 = -1, y1 = -1;
+      for (var yy = 0; yy < S; yy++) for (var xx = 0; xx < S; xx++){
+        if (px[(yy * S + xx) * 4 + 3] > 20){
+          if (xx < x0) x0 = xx; if (xx > x1) x1 = xx;
+          if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
+        }
+      }
+      if (x1 >= x0 && y1 >= y0)
+        bb = { x:x0 / S, y:y0 / S, w:(x1 - x0 + 1) / S, h:(y1 - y0 + 1) / S };
+    } catch (e) { bb = null; }
+    if (!bb) bb = { x:0, y:0, w:1, h:1 };
+    if (avatarBBoxCache){
+      if (!per){ per = {}; avatarBBoxCache.set(img, per); }
+      per[key] = bb;
+    }
+    return bb;
+  }
+  /* dest rect for drawing source rect (sx,sy,sw,sh) of img so its
+     alpha subject contain-fills box (bx,by,bw,bh), centred */
+  function avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh){
+    var bb = avatarAlphaBBox(img, sx, sy, sw, sh);
+    var subjW = Math.max(0.01, bb.w), subjH = Math.max(0.01, bb.h);
+    var sc = Math.min(bw / (sw * subjW), bh / (sh * subjH));
+    var dw = sw * sc, dh = sh * sc;
+    return {
+      dx: bx + (bw - dw * subjW) / 2 - dw * bb.x,
+      dy: by + (bh - dh * subjH) / 2 - dh * bb.y,
+      dw: dw, dh: dh
+    };
+  }
+  function drawAvatarNorm(c, img, sx, sy, sw, sh, bx, by, bw, bh){
+    var r = avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh);
+    c.drawImage(img, sx, sy, sw, sh, r.dx, r.dy, r.dw, r.dh);
+    return r;
+  }
   function paintPlayerAvatar(cv, id){
     if (!cv) return;
     var c = cv.getContext('2d');
@@ -11383,7 +11447,8 @@ return ok;
       /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
          art drawn whole in the inset; ring centre is transparent so
          the chosen background shows through */
-      c.drawImage(cutoutImgs.ouroboros, m, m, iw, iw);
+      drawAvatarNorm(c, cutoutImgs.ouroboros, 0, 0,
+        cutoutImgs.ouroboros.naturalWidth, cutoutImgs.ouroboros.naturalHeight, m, m, iw, iw);
       drew = true;
     } else if (id === 'ouroboros'){
       /* 銜尾蛇 fallback while the cutout loads: gold ring biting its
@@ -11419,12 +11484,13 @@ return ok;
         /* new gang emblem, same file as the gang page: transparent
            cutout contain-fit in the inset, whole mark visible and
            the chosen avatar background shows around it */
-        drawContain(c, gimg, m, m, iw, iw);
+        drawAvatarNorm(c, gimg, 0, 0, gimg.naturalWidth, gimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'dragon'){
-      if (DRAGON_IMG.img){
-        c.drawImage(DRAGON_IMG.img, m, m, iw, iw);
+      var dimg = cutoutImgs.dragon || DRAGON_IMG.img;
+      if (dimg){
+        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
@@ -11440,28 +11506,23 @@ return ok;
       var eimg = cutoutImgs.edgeSamurai;
       if (eimg){
         var ew = eimg.naturalWidth;
-        c.drawImage(eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
+        drawAvatarNorm(c, eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
         drew = true;
       } else if (SHEETS['hero-samurai'] && SHEETS['hero-samurai'].frames){
         var esh = SHEETS['hero-samurai'];
         var efr = sheetSkinFrame(esh, 0, 'edge'), eside = efr.height * 0.64;
         var esx = clamp(efr.width / 2 - eside / 2, 0, efr.width - eside);
-        c.drawImage(efr, esx, 0, eside, eside, m, m, iw, iw);
+        drawAvatarNorm(c, efr, esx, 0, eside, eside, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'medic' || id === 'bajiu' || id === 'promi'){
-      /* square cutout drawn whole in the inset; the chosen
-         background shows around it (巴玖的銅鈴在畫面正下方) */
-      if (cutoutImgs[id]){
-        c.drawImage(cutoutImgs[id], m, m, iw, iw);
-        drew = true;
-      }
-    } else if (id === 'nicai'){
-      var nimg = cutoutImgs.nicai || NICAI_IMG.img;
-      if (nimg){
-        var nw = nimg.naturalWidth;
-        c.drawImage(nimg, nw * 0.22, nw * 0.08, nw * 0.56,
-          nw * 0.56, m, m, iw, iw);
+    } else if (id === 'medic' || id === 'bajiu' || id === 'promi' || id === 'nicai'){
+      /* whole cutout, subject normalised to the uniform box —
+         full-body art (普蘿米/妮彩/醫療員/巴玖) now stands the
+         same height as the head-crop avatars instead of floating
+         small in its file margins */
+      var wimg = cutoutImgs[id] || (id === 'nicai' ? NICAI_IMG.img : null);
+      if (wimg){
+        drawAvatarNorm(c, wimg, 0, 0, wimg.naturalWidth, wimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'boss' && cutoutImgs.boss){
@@ -11470,7 +11531,7 @@ return ok;
          724x900 portrait (visor centre x .555 / y .241) */
       var bimg = cutoutImgs.boss, bw = bimg.naturalWidth, bh = bimg.naturalHeight;
       var bside = bw * 0.56;
-      c.drawImage(bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw);
+      drawAvatarNorm(c, bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw);
       drew = true;
     } else if (AVATAR_ENEMY[id]){
       /* enemy 大頭貼: tight head crop of the new holo8 sheet front frame
@@ -11479,7 +11540,7 @@ return ok;
       if (sh && sh.frames){
         var fr = sh.frames[0], side = fr.height * 0.64;
         var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
-        c.drawImage(fr, sx, 0, side, side, m, m, iw, iw);
+        drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw);
         drew = true;
       }
     } else {
@@ -11490,12 +11551,14 @@ return ok;
         /* 大頭貼 straight from the approved big art, face filling frame;
            cutout version lets the chosen background show around it */
         var pw = pimg.naturalWidth;
+        var nr = avatarNormRect(pimg, crop[0] * pw, crop[1] * pw,
+          crop[2] * pw, crop[2] * pw, m, m, iw, iw);
         if (id === 'heart'){
           drawTintedCrop(c, pimg, crop[0] * pw, crop[1] * pw,
-            crop[2] * pw, crop[2] * pw, m, m, iw, iw, 'rgba(120,0,16,.22)');
+            crop[2] * pw, crop[2] * pw, nr.dx, nr.dy, nr.dw, nr.dh, 'rgba(120,0,16,.22)');
         } else {
           c.drawImage(pimg, crop[0] * pw, crop[1] * pw, crop[2] * pw,
-            crop[2] * pw, m, m, iw, iw);
+            crop[2] * pw, nr.dx, nr.dy, nr.dw, nr.dh);
         }
         drew = true;
         if (id === 'heart'){
@@ -11503,7 +11566,7 @@ return ok;
              measured in the head crop at x 0.5±0.129, y 0.654
              (the old y 0.69 sat on the cheeks below the glasses) */
           [-1, 1].forEach(function(sideS){
-            var gx = m + iw * (0.5 + sideS * 0.129), gy = m + iw * 0.654;
+            var gx = nr.dx + nr.dw * (0.5 + sideS * 0.129), gy = nr.dy + nr.dh * 0.654;
             var rg = c.createRadialGradient(gx, gy, 0, gx, gy, iw * 0.11);
             rg.addColorStop(0, 'rgba(255,70,70,.98)');
             rg.addColorStop(0.3, 'rgba(255,23,68,.65)');
@@ -11526,7 +11589,7 @@ return ok;
           var fr2 = sh2.frames[AVATAR_FRAME[clsId] || 0];
           var side2 = fr2.height * 0.64;
           var sx2 = clamp(fr2.width / 2 - side2 / 2, 0, fr2.width - side2);
-          c.drawImage(fr2, sx2, 0, side2, side2, m, m, iw, iw);
+          drawAvatarNorm(c, fr2, sx2, 0, side2, side2, m, m, iw, iw);
           drew = true;
         }
       }
@@ -11536,7 +11599,8 @@ return ok;
       c.fillStyle = accent;
       c.font = '900 ' + Math.round(W * 0.44) + 'px "Noto Sans TC",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('夜', W / 2, W / 2 + 2);
+      var avDef = AVATARS.filter(function(a){ return a.id === id; })[0];
+      c.fillText(avDef ? avDef.name.charAt(0) : '夜', W / 2, W / 2 + 2);
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     }
     paintAvatarFrame(c, W, accent, frameId);
@@ -11627,11 +11691,12 @@ return ok;
         (dotPageNew.profile['avatar:' + a.id] ? ' redDot' : '') +
         '" data-avatar="' + a.id + '"' + (locked ? ' disabled' : '') +
         ' title="' + (locked ? lockWhy : a.name) + '">' +
-        /* 月球武士 tile showcases its own moon set; every other
-           tile wears the saved combo (v0.2.85) */
-        '<canvas data-pavatar="' + a.id + '" data-pframe="' +
-        (a.id === 'edgeSamurai' ? 'moonSamurai' : pf.frame) +
-        '" data-pbg="' + (a.id === 'edgeSamurai' ? 'moon' : pf.bg) +
+        /* 統一背景/框 (v0.2.98): every tile wears the same saved
+           combo — no per-avatar showcase exception, so the grid
+           reads as one set and previews exactly what equipping
+           each avatar will look like */
+        '<canvas data-pavatar="' + a.id + '" data-pframe="' + pf.frame +
+        '" data-pbg="' + pf.bg +
         '" width="128" height="128" aria-hidden="true"></canvas>' +
         (locked ? '' : '') + a.name +
         (a.cond ? '<span class="pfPickCond">' +
@@ -14440,9 +14505,10 @@ return ok;
           c.beginPath(); c.arc(px, py, w / 2, 0, Math.PI * 2); c.fill();
         }
       }
-      /* pale tip */
-      c.fillStyle = CREAM; c.beginPath();
-      c.arc(x1, y1, w0 * 0.3, 0, Math.PI * 2); c.fill();
+      /* black tail tip (v0.2.98, from Black's photos: ringed
+         tail ending in solid black, not pale) */
+      c.fillStyle = '#17110b'; c.beginPath();
+      c.arc(x1, y1, w0 * 0.34, 0, Math.PI * 2); c.fill();
     }
     function leg(x, swing, lift, col, pawCol){
       c.strokeStyle = OUT; c.lineWidth = 7.4;
@@ -14505,9 +14571,9 @@ return ok;
         c.beginPath(); c.moveTo(3.3, 0.8); c.quadraticCurveTo(6.5, 2.2, 9.7, 0.8); c.stroke();
       } else {
         [-6, 6.5].forEach(function(ex){
-          ellO(ex, 0, 3.6, 4.1, '#c8d94e');
-          ell(ex, 0, 1.05, 3.6, '#141005');       /* slit pupil */
-          ell(ex - 1.2, -1.7, 1, 1, '#ffffff');   /* catchlight */
+          ellO(ex, 0, 4.1, 4.6, '#f5b81e');       /* big yellow eyes */
+          ell(ex, 0, 1.15, 4.0, '#141005');       /* slit pupil */
+          ell(ex - 1.4, -1.9, 1.1, 1.1, '#ffffff'); /* catchlight */
           c.strokeStyle = OUT; c.lineWidth = 1.4;
           c.beginPath(); c.arc(ex, -0.6, 4.1, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
         });
@@ -15164,8 +15230,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       sfx('zap');
     } else if (sk.id === 'twinScythe'){
-      slashFx(e.x, e.y-24, ang, 1.7, 190, neg, 1, true, { tier:2, color2:'#ffffff' });
-      slashFx(e.x, e.y-24, ang, 1.7, 190, '#ffffff', -1, true, { tier:2, color2:neg });
+      clawFx(e.x, e.y-18, ang, 205, neg, -1, true, { tier:2, color2:'#ffffff' });
+      clawFx(e.x, e.y-18, ang, 195, '#ffffff', 1, true, { tier:2, color2:neg });
       sfx('slashHeavy');
       var tad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
       if (d < 205 && tad < 0.85) mirrorHit(e, mirrorDmg(e, 0.72, lv), e.x, e.y);
@@ -15187,7 +15253,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (sk.id === 'iaido'){
       e.state = 'mDash'; e.stateT = 0.34; e.lockDx = ux; e.lockDy = uy;
       e.mDashHit = false;
-      slashFx(e.x, e.y-24, ang, 0.5, 260, '#ffffff', 1, true, { tier:2, color2:neg });
+      iaidoFx(e.x, e.y, ang, 300, '#ffffff', { tier:2, color2:neg });
       sfx('slashHeavy');
     } else if (sk.id === 'shadow'){
       var sn = 2 + Math.floor(lv / 2);
@@ -15895,6 +15961,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var life = heavy?0.3:0.24; if (opts.tier>=3) life += 0.1;
     G.fx.push({ kind:'xslash', x:x, y:y, ang:ang, r:r, life:life, maxLife:life,
       color:color, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null });
+  }
+  /* 鐮爪弧斬 (v0.2.98): one mantis-scythe arm hooking across —
+     a tapered crescent blade sweeping in from one side with rake
+     lines behind the edge, NOT a static X. side=-1 left arm
+     (sweeps clockwise into the target), +1 right arm. */
+  function clawFx(x,y,ang,r,color,side,heavy,opts){
+    opts = opts || {};
+    if (fxFull(opts.tier)) return;
+    var life = heavy ? 0.34 : 0.28; if (opts.tier >= 3) life += 0.06;
+    G.fx.push({ kind:'claw', x:x, y:y, ang:ang, r:r, life:life, maxLife:life,
+      color:color, side:side || 1, heavy:!!heavy, tier:opts.tier || 1,
+      color2:opts.color2 || null });
+  }
+  /* 居合斬線 (v0.2.98): lock line narrows, then one straight
+     tapered cut flashes along it and lingers as a hairline —
+     the cut itself is the effect, no arc blob. */
+  function iaidoFx(x,y,ang,len,color,opts){
+    opts = opts || {};
+    if (fxFull(opts.tier)) return;
+    var life = 0.46;
+    G.fx.push({ kind:'iaidoCut', x:x, y:y, ang:ang, r:len, life:life,
+      maxLife:life, color:color || '#ffffff', tier:opts.tier || 2,
+      color2:opts.color2 || '#fcee0a' });
   }
   function sparkFx(x,y,ang,color,n,opts){
     opts = opts || {};
@@ -17374,7 +17463,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var dmg=arm.dmg*(p.berserk>0?1.6:1);
     arm.cd=arm.cdMax;
     if (arm.type==='twinScythe'){
-      /* slide to the target, X cross slash on arrival */
+      /* slide to the target, twin scythe hook-slash on arrival (v0.2.98) */
       var d=Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y));
       var step=Math.max(0,d-46);
       var lDur=clamp(step/980,0.11,0.24);
@@ -17385,9 +17474,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var pp=G.player;
         setAtk('twinScythe',0.4,1,ang);
         sfx('armTwinScythe');
-        xSlashFx(pp.x,pp.y-8,ang,168,'#fcee0a',true,{tier:2,color2:'#ff2e88'});
-        slashFx(pp.x,pp.y-6,ang-0.45,1.7,150,'#ffffff',-1,true,{tier:2,color2:'#fcee0a'});
-        slashFx(pp.x,pp.y-6,ang+0.45,1.7,150,'#ff2e88',1,true,{tier:2,color2:'#fcee0a'});
+        clawFx(pp.x,pp.y-6,ang,175,'#ffffff',-1,true,{tier:2,color2:'#fcee0a'});
+        clawFx(pp.x,pp.y-6,ang,168,'#ff2e88',1,true,{tier:2,color2:'#fcee0a'});
         sparkFx(pp.x+Math.cos(ang)*92,pp.y-10+Math.sin(ang)*74,ang,'#fcee0a',12,
           {tier:2,color2:'#ff2e88'});
         burst(pp.x+Math.cos(ang)*92,pp.y-10,'#fcee0a',12,340,0.4,4);
@@ -17569,7 +17657,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
 
-    /* twinScythe blades: double-arm X cross slash (directional, never a plain ring) */
+    /* twinScythe blades: alternating scythe-arm hook slashes (v0.2.98, was X) */
     var mLv = skillLv('twinScythe'), mEvo = skillEvo('twinScythe');
     if (mLv){
       G.timers.twinScythe -= dt;
@@ -17592,16 +17680,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 var range=rng(big?218:twinScytheRad(mLv)), arc=big?2.45:1.7;
                 var mTier=fxTier(mEvo?5:Math.min(mLv,4)), mCol=skillFxColor('twinScythe',mEvo?5:Math.min(mLv,4)),
                     mCol2=skillFxColor2('twinScythe',mEvo?5:Math.min(mLv,4));
-                xSlashFx(pp.x,pp.y-8,ang,range,mCol,big,{ tier:mTier, color2:mCol2 });
-                slashFx(pp.x,pp.y-6,ang-0.5,arc*0.8,range*0.92,'#ffffff',-1,big,
-                  { tier:mTier, color2:mCol });
-                slashFx(pp.x,pp.y-6,ang+0.5,arc*0.8,range*0.92,mCol,1,big,
-                  { tier:mTier, color2:mCol2 });
-                /* afterimage claws + edge sparks: the blades tear the air */
-                slashFx(pp.x,pp.y-6,ang-0.92,arc*0.62,range*0.8,mCol2,-1,false,
-                  { tier:mTier, color2:'#ffffff' });
-                slashFx(pp.x,pp.y-6,ang+0.92,arc*0.62,range*0.8,'#ffffff',1,false,
-                  { tier:mTier, color2:mCol });
+                /* 雙鐮鉤斬 (v0.2.98): left scythe hooks across,
+                   right scythe answers a beat later — two sweeping
+                   crescent blades with rake gouges, never a static X.
+                   The big evo strike throws both arms at once. */
+                var armSide = idx % 2 ? 1 : -1;
+                clawFx(pp.x,pp.y-6,ang,range*1.02,armSide<0?'#ffffff':mCol,
+                  armSide,big,{ tier:mTier, color2:mCol2 });
+                (function(side2, col2){
+                  G.pending.push({ t: big ? 0.03 : 0.09, fn:function(){
+                    if (!G || G.state==='over') return;
+                    clawFx(pp.x,pp.y-6,ang,range*0.96,col2,side2,big,
+                      { tier:mTier, color2:'#ffffff' });
+                    sfx('slash');
+                  }});
+                })(-armSide, armSide<0?mCol:'#ffffff');
                 var tipX = pp.x + Math.cos(ang)*range*0.62,
                     tipY = pp.y - 10 + Math.sin(ang)*range*0.5;
                 sparkFx(tipX,tipY,ang,mCol,big?14:9,{ tier:mTier, color2:mCol2 });
@@ -17612,9 +17705,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 burst(tipX,tipY,mCol,big?16:9,360,0.42,4);
                 burst(tipX,tipY,'#ffffff',5,260,0.3,3);
                 if (big){
-                  G.pending.push({ t:0.07, fn:function(){
+                  G.pending.push({ t:0.10, fn:function(){
                     if (!G || G.state==='over') return;
-                    xSlashFx(pp.x,pp.y-8,ang,range*1.08,mCol2,true,{ tier:3, color2:mCol });
+                    /* finishing overhead hook, both colours layered */
+                    clawFx(pp.x,pp.y-10,ang,range*1.14,mCol2,armSide,true,
+                      { tier:3, color2:mCol });
+                    clawFx(pp.x,pp.y-10,ang,range*1.05,'#ffffff',-armSide,true,
+                      { tier:3, color2:mCol2 });
                     glitchFx(tipX,tipY-8,mCol,{ tier:3, color2:mCol2 });
                   }});
                   evoEdgeFx('twinScythe');
@@ -17772,22 +17869,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.timers.iaido = (iaEvo ? 2.1 : 2.6) / fr;
           var iaAng = Math.atan2(iaTgt.y - p.y, iaTgt.x - p.x);
           var iaLen = rng(skillRange('iaido', iaLv));
-          faceToward(iaAng); setAtk('slashHeavy', 0.4, 1, iaAng); sfx('slashHeavy');
+          faceToward(iaAng); setAtk('iaido', 0.55, 1, iaAng); sfx('mark');
           var iaCuts = iaEvo ? [-0.16, 0, 0.16] : [0];
           iaCuts.forEach(function(off, ci){
-            G.pending.push({ t: ci * 0.09, fn: function(){
+            /* lock line first (iaidoFx phase 1), damage lands when
+               the cut flashes at ~0.14s — you see the line, then
+               everything on it is already cut */
+            iaidoFx(p.x, p.y, iaAng + off, iaLen, '#ffffff',
+              { tier: iaEvo ? 3 : 2, color2:'#fcee0a' });
+            G.pending.push({ t: 0.14 + ci * 0.09, fn: function(){
               if (!G || G.state === 'over') return;
               var pp = G.player, ca = iaAng + off;
-              for (var ls = 0; ls <= 10; ls++){
-                var lf = ls / 10;
-                trailParticle(pp.x + Math.cos(ca) * iaLen * lf,
-                  pp.y - 18 + Math.sin(ca) * iaLen * lf * 0.9,
-                  ls % 3 === 0 ? '#fcee0a' : '#ffffff');
+              sfx('slashHeavy');
+              for (var ls = 1; ls <= 5; ls++){
+                var lf = ls / 6;
+                sparkFx(pp.x + Math.cos(ca) * iaLen * lf,
+                  pp.y - 24 + Math.sin(ca) * iaLen * lf * 0.92,
+                  ca + (ls % 2 ? 1.2 : -1.2), ls % 2 ? '#fcee0a' : '#ffffff',
+                  5, { tier:2, color2:'#fcee0a' });
               }
-              slashFx(pp.x + Math.cos(ca) * iaLen * 0.5, pp.y, ca, 0.5, iaLen * 0.55,
-                '#ffffff', ci % 2 ? -1 : 1, true, { tier: iaEvo ? 3 : 2, color2:'#fcee0a' });
-              coneHit(ca, 0.34, iaLen, iaidoDmg(iaLv) * (ci === 1 || !iaEvo ? 1 : 0.65), 420,
+              var iaHits = coneHit(ca, 0.34, iaLen,
+                iaidoDmg(iaLv) * (ci === 1 || !iaEvo ? 1 : 0.65), 420,
                 { heavy:true, showText: ci === 0, spark:'#ffffff' });
+              if (iaHits){ G.hitstop = Math.max(G.hitstop, 0.04); addShake(5); }
             }});
           });
           dmgText(p.x, p.y - 76, '斷線居合', true, '#ffffff');
@@ -17836,7 +17940,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.shadowFx[sfi].life -= rdt;
       if (G.shadowFx[sfi].life <= 0){ G.shadowFx[sfi] = G.shadowFx[G.shadowFx.length-1]; G.shadowFx.pop(); }
     }
-    /* 陀螺裂空: orange saw discs spiral out and come back */
+    /* 裂空迴刃 (v0.2.98, was 陀螺裂空): crescent return-blades spiral out and back */
     var cyLv = skillLv('cyclone');
     if (cyLv){
       G.timers.cyclone -= dt;
@@ -19612,7 +19716,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
     else if (s.id==='iaido'){ d('斬線傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斬線長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
     else if (s.id==='shadow'){ d('殘影數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每影傷害', shadowDmg(Math.max(1,cur)), shadowDmg(next)); }
-    else if (s.id==='cyclone'){ d('鋸盤數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
+    else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
     else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
     else if (s.id==='swarm'){ d('無人機', shadowCount(Math.max(1,cur)), shadowCount(next), ' 架'); d('每發傷害', swarmDmg(Math.max(1,cur)), swarmDmg(next)); }
@@ -20227,7 +20331,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTciLCAidmVyc2lvbiI6ICIwLjIuOTcifQo= and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTUiLCAibGFiZWwiOiAiQ0JUIHYwLjIuOTgiLCAidmVyc2lvbiI6ICIwLjIuOTgifQo= and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -20892,7 +20996,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           c.restore();
         }
       }
-      /* 陀螺裂空 saws */
+      /* 裂空迴刃 blades */
       if (e.mCycloneT > 0){
         var cR2 = 96 + Math.sin(G.t * 3.4) * 58;
         for (var cb = 0; cb < 5; cb++){
@@ -22154,20 +22258,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.fillStyle = '#ff7a1a'; ctx.fillRect(pxSnap(tu2.x - 16), pxSnap(tu2.y + 13), Math.round(32 * tuFrac), 4);
       }
       if (G.saws) for (var sdi = 0; sdi < G.saws.length; sdi++){
+        /* 裂空迴刃 (v0.2.98): a spinning crescent blade — dark
+           steel moon with a white-hot cutting edge and an orange
+           motion arc trailing behind it. No petal/saw disc. */
         var saw2 = G.saws[sdi];
         if (saw2.x == null) continue;
+        var spin = t * 26 + sdi * 2.1;
         ctx.save();
-        ctx.translate(saw2.x, saw2.y); ctx.rotate(t * 22 + sdi);
-        ctx.fillStyle = '#2a1c0e';
-        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
-        for (var sth = 0; sth < 8; sth++){
-          ctx.save(); ctx.rotate(sth / 8 * Math.PI * 2);
-          ctx.fillStyle = sth % 2 ? '#ff9100' : '#fcee0a';
-          ctx.fillRect(13, -4, 11, 8);
-          ctx.restore();
-        }
-        ctx.fillStyle = '#ececea'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(saw2.x, saw2.y);
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = '#ff9100'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, 25, spin - 2.4, spin - 0.5); ctx.stroke();
+        ctx.globalAlpha = 0.18;
+        ctx.strokeStyle = '#fcee0a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 30, spin - 2.9, spin - 1.1); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.rotate(spin);
+        ctx.beginPath();
+        ctx.arc(0, 0, 21, -2.25, 2.25);
+        ctx.arc(9, 0, 16.5, 2.05, -2.05, true);
+        ctx.closePath();
+        ctx.fillStyle = '#23262e'; ctx.fill();
+        ctx.strokeStyle = '#ff9100'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 21, -1.85, 1.85);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 17.5, -1.7, 1.7);
+        ctx.strokeStyle = '#ffb74d'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#ececea';
+        ctx.beginPath(); ctx.arc(4, 0, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff7a1a';
+        ctx.beginPath(); ctx.arc(4, 0, 1.7, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
       if (skillLv('swarm') > 0 && G.state !== 'over'){
@@ -23856,6 +23976,169 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (fx.tier >= 3)
             pxEllipse(ctx, cx3, cy3, 26 + pr * 60, (26 + pr * 60) * 0.62,
               fx.color2 || '#fcee0a', 5, 0.65 * (1 - pr), 9);
+        } else if (fx.kind === 'claw') {
+          /* tapered crescent scythe sweeping across the facing arc:
+             fast ease-out sweep, white-hot leading edge, coloured
+             body, three rake gouges trailing inside the arc */
+          var cSide = fx.side || 1;
+          var cEase = 1 - Math.pow(1 - pr, 3);
+          var cSpan = fx.heavy ? 2.15 : 1.85;
+          var cSweep = fx.ang + cSide * (cEase - 0.5) * 1.15;
+          var cFade = pr < 0.55 ? 1 : 1 - (pr - 0.55) / 0.45;
+          var cGhosts = fxLoad >= 2 ? 1 : 2;
+          for (var cg = cGhosts; cg >= 0; cg--){
+            var gSweep = cSweep - cSide * cg * 0.30;
+            var gAlpha = (cg ? 0.16 / cg : 1) * cFade;
+            /* crescent body: outer edge radius swells mid-arc,
+               tips taper to points — a blade, not a ring segment */
+            var cSteps = fxLoad >= 2 ? 14 : 22;
+            for (var band2 = 0; band2 < 3; band2++){
+              ctx.beginPath();
+              for (var cs = 0; cs <= cSteps; cs++){
+                var cf = cs / cSteps;
+                var ca3 = gSweep - cSide * cSpan / 2 + cSide * cSpan * cf;
+                var taper = Math.sin(Math.min(1, Math.max(0.02, cf)) * Math.PI);
+                var rOut = fx.r * (0.62 + 0.38 * taper) * (1 - band2 * 0.13);
+                var px3 = fx.x + Math.cos(ca3) * rOut;
+                var py3 = fx.y - 20 + Math.sin(ca3) * rOut * 0.86;
+                if (cs === 0) ctx.moveTo(px3, py3); else ctx.lineTo(px3, py3);
+              }
+              for (var cs2 = cSteps; cs2 >= 0; cs2--){
+                var cf2 = cs2 / cSteps;
+                var ca4 = gSweep - cSide * cSpan / 2 + cSide * cSpan * cf2;
+                var taper2 = Math.sin(Math.min(1, Math.max(0.02, cf2)) * Math.PI);
+                var thick = (fx.heavy ? 0.30 : 0.24) * taper2;
+                var rIn = fx.r * (0.62 + 0.38 * taper2 - thick) * (1 - band2 * 0.13);
+                ctx.lineTo(fx.x + Math.cos(ca4) * rIn,
+                  fx.y - 20 + Math.sin(ca4) * rIn * 0.86);
+              }
+              ctx.closePath();
+              ctx.globalAlpha = gAlpha * (band2 === 0 ? 0.85 : (band2 === 1 ? 0.45 : 0.22));
+              ctx.fillStyle = band2 === 0 ? fx.color
+                : (band2 === 1 ? (fx.color2 || '#ffffff') : '#ffffff');
+              ctx.fill();
+            }
+            /* white-hot leading edge line */
+            if (!cg){
+              ctx.beginPath();
+              for (var es = 0; es <= cSteps; es++){
+                var ef = es / cSteps;
+                var ea = gSweep - cSide * cSpan / 2 + cSide * cSpan * ef;
+                var eTaper = Math.sin(Math.min(1, Math.max(0.02, ef)) * Math.PI);
+                var eR = fx.r * (0.62 + 0.38 * eTaper);
+                var ex3 = fx.x + Math.cos(ea) * eR;
+                var ey3 = fx.y - 20 + Math.sin(ea) * eR * 0.86;
+                if (es === 0) ctx.moveTo(ex3, ey3); else ctx.lineTo(ex3, ey3);
+              }
+              ctx.globalAlpha = 0.95 * cFade;
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = fx.heavy ? 4.5 : 3.5;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+              /* rake gouges: three thin arcs lagging inside */
+              for (var rk = 0; rk < 3; rk++){
+                ctx.beginPath();
+                var rkR = fx.r * (0.50 - rk * 0.11);
+                var rkSpan = cSpan * (0.78 - rk * 0.10);
+                for (var rs = 0; rs <= 12; rs++){
+                  var rf = rs / 12;
+                  var ra = gSweep - cSide * 0.22 - cSide * rkSpan / 2 + cSide * rkSpan * rf;
+                  var rx3 = fx.x + Math.cos(ra) * rkR * (0.8 + 0.2 * Math.sin(rf * Math.PI));
+                  var ry3 = fx.y - 20 + Math.sin(ra) * rkR * 0.86 * (0.8 + 0.2 * Math.sin(rf * Math.PI));
+                  if (rs === 0) ctx.moveTo(rx3, ry3); else ctx.lineTo(rx3, ry3);
+                }
+                ctx.globalAlpha = (0.55 - rk * 0.14) * cFade;
+                ctx.strokeStyle = rk === 1 ? (fx.color2 || '#ffffff') : fx.color;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.globalAlpha = 1;
+        } else if (fx.kind === 'iaidoCut') {
+          /* lock -> cut -> hairline. Origin at the swordsman,
+             line runs fx.r along fx.ang. */
+          var iUx = Math.cos(fx.ang), iUy = Math.sin(fx.ang) * 0.92;
+          var iPx = -Math.sin(fx.ang), iPy = Math.cos(fx.ang);
+          var iX0 = fx.x - iUx * 26, iY0 = fx.y - 24 - iUy * 26;
+          var iX1 = fx.x + iUx * fx.r, iY1 = fx.y - 24 + iUy * fx.r;
+          ctx.save();
+          ctx.lineCap = 'round';
+          if (pr < 0.30){
+            /* lock line: dashed, narrowing onto the cut path */
+            var lk = pr / 0.30;
+            ctx.globalAlpha = 0.25 + lk * 0.65;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = 3.2 - lk * 2.0;
+            ctx.setLineDash([14, 10]);
+            ctx.lineDashOffset = -pr * 220;
+            ctx.beginPath(); ctx.moveTo(iX0, iY0); ctx.lineTo(iX1, iY1); ctx.stroke();
+            ctx.setLineDash([]);
+            /* end bracket closing in */
+            var brk = 26 - lk * 16;
+            ctx.globalAlpha = 0.9;
+            ctx.strokeStyle = fx.color2; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(iX1 + iPx * brk, iY1 + iPy * brk);
+            ctx.lineTo(iX1, iY1);
+            ctx.lineTo(iX1 - iPx * brk, iY1 - iPy * brk);
+            ctx.stroke();
+          } else {
+            var cp = (pr - 0.30) / 0.70; /* cut + linger */
+            var flash = cp < 0.22 ? 1 : Math.max(0, 1 - (cp - 0.22) / 0.78);
+            /* coloured under-glow, tapered both ends */
+            var gw2 = (fx.tier >= 3 ? 30 : 22) * (0.35 + flash * 0.65);
+            ctx.globalAlpha = 0.30 * flash + 0.05;
+            ctx.fillStyle = fx.color2;
+            ctx.beginPath();
+            ctx.moveTo(iX0, iY0);
+            ctx.lineTo(fx.x + iUx * fx.r * 0.45 + iPx * gw2,
+              fx.y - 24 + iUy * fx.r * 0.45 + iPy * gw2);
+            ctx.lineTo(iX1, iY1);
+            ctx.lineTo(fx.x + iUx * fx.r * 0.45 - iPx * gw2,
+              fx.y - 24 + iUy * fx.r * 0.45 - iPy * gw2);
+            ctx.closePath(); ctx.fill();
+            /* white core: thick at the hand, needle at the tip */
+            var cw2 = (fx.tier >= 3 ? 11 : 8.5) * (0.30 + flash * 0.70);
+            ctx.globalAlpha = 0.35 + flash * 0.65;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(iX0 + iPx * cw2 * 0.4, iY0 + iPy * cw2 * 0.4);
+            ctx.lineTo(fx.x + iUx * fx.r * 0.30 + iPx * cw2,
+              fx.y - 24 + iUy * fx.r * 0.30 + iPy * cw2);
+            ctx.lineTo(iX1, iY1);
+            ctx.lineTo(fx.x + iUx * fx.r * 0.30 - iPx * cw2,
+              fx.y - 24 + iUy * fx.r * 0.30 - iPy * cw2);
+            ctx.lineTo(iX0 - iPx * cw2 * 0.4, iY0 - iPy * cw2 * 0.4);
+            ctx.closePath(); ctx.fill();
+            /* offset hairline ghosts shearing off the cut */
+            if (fxLoad < 2) for (var hg = -1; hg <= 1; hg += 2){
+              ctx.globalAlpha = 0.5 * flash;
+              ctx.strokeStyle = hg < 0 ? fx.color : fx.color2;
+              ctx.lineWidth = 2;
+              var hOff = hg * (10 + cp * 26);
+              ctx.beginPath();
+              ctx.moveTo(iX0 + iPx * hOff, iY0 + iPy * hOff);
+              ctx.lineTo(iX1 + iPx * hOff * 0.4, iY1 + iPy * hOff * 0.4);
+              ctx.stroke();
+            }
+            /* perpendicular shear ticks along the line */
+            if (flash > 0.25 && fxLoad < 2){
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+              for (var tk2 = 1; tk2 <= 6; tk2++){
+                var tf = tk2 / 7;
+                var tx3 = fx.x + iUx * fx.r * tf, ty3 = fx.y - 24 + iUy * fx.r * tf;
+                var tLen = (1 - tf) * 30 * flash + 6;
+                ctx.globalAlpha = 0.8 * flash;
+                ctx.beginPath();
+                ctx.moveTo(tx3 + iPx * tLen, ty3 + iPy * tLen);
+                ctx.lineTo(tx3 - iPx * tLen * 0.5, ty3 - iPy * tLen * 0.5);
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.restore();
+          ctx.globalAlpha = 1;
         } else if (fx.kind === 'spark') {
           ctx.save();
           for (var spi = 0; spi < Math.min(fx.n || 6, fxLoad >= 2 ? 6 : 14); spi++) {
