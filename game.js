@@ -8003,6 +8003,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     endless:'∞', tower:'塔' };
   function renderStageGrid(){
     var grid = $('stageGrid'); if (!grid) return;
+    /* v0.2.132: 難度/開始/摘要/說明是 grid 內的常駐節點 (帶事件),
+       重建卡片前先救回 deployPanel, 建完再塞回選中卡正下方 */
+    var deployPanelEl = grid.parentElement;
+    ['diffRow','startBtn','deploySub','stageDetail'].forEach(function(id){
+      var el = $(id);
+      if (el && el.parentElement === grid) deployPanelEl.appendChild(el);
+    });
     grid.innerHTML = STAGES.map(function(st){
       var un = stageUnlocked(st.id), sel = selectedStage === st.id;
       var stars = st.time && st.id !== 'tower' ? diffStars(st.id, stageDiffSel(st.id)) : 0;
@@ -8055,6 +8062,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (detail) detail.innerHTML = '<b>' + cur.name + '</b> — ' + cur.desc;
     renderDiffRow();
     syncDeploy();
+    var selCard = grid.querySelector('.stageCard.selected');
+    if (selCard){
+      var anchor = selCard;
+      ['diffRow','startBtn','deploySub','stageDetail'].forEach(function(id){
+        var el = $(id); if (!el) return;
+        anchor.after(el); anchor = el;
+      });
+    }
   }
   function renderDiffRow(){
     var row = $('diffRow'); if (!row) return;
@@ -8135,11 +8150,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ' · 碎片 +' + eff.shards + ' · 保證' + RARITIES[eff.clearRarity].name + '裝' +
           (d.legChance ? '（' + Math.round(d.legChance*100) + '% 傳說）' : '') + '</div>' +
           first + lock + '</button>';
-      }).join('') + '</div>' +
-      '<div class="diffNote starNote"><b>星級</b>：通關 1 星（B）· 通關時血量 ≥40% 再 +1 星 · 擊殺達 ' +
+      }).join('') + '</div>';
+    /* v0.2.132: 星級說明移到開始鈕下方的說明區, 不擋在難度與開始之間 */
+    var det = $('stageDetail');
+    if (det){
+      var oldNote = det.querySelector('.starNote');
+      if (oldNote) oldNote.remove(); /* 重複呼叫不堆疊 */
+      det.innerHTML += '<div class="diffNote starNote"><b>星級</b>：通關 1 星（B）· 通關時血量 ≥40% 再 +1 星 · 擊殺達 ' +
       Math.round(st.starKills * diffById(sel).spawn) + ' 名再 +1 星（2 星＝A、3 星＝S）。' +
       '<b>首通星級獎勵</b>只算首通、之後補星不補發：2 星首通獎勵 P幣／核心碎片 +50%、街頭聲望 +15%；' +
       '3 星 +100%、聲望 +30%，普通難度 3 星首通結算保底裝備由改裝（藍）升稀有（紫）。</div>';
+    }
   }
   /* effective numbers for an arbitrary stage+difficulty (preview) */
   function runStageFor(base, d){
@@ -8383,8 +8404,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (stage.id === 'tower') return towerQuote(stage.floor || 1);
     return STAGE_QUOTES[stage.id] || '';
   }
-  /* wall writing on the profile page: one sentence only —
-     「你的意識已同步。」(hints below kept for later use) */
+  /* wall writing on the profile page (v0.2.131, Black: 進去出來
+     換一句): the canonical 「你的意識已同步。」plus WORLD_LAWS and
+     the hints below rotate — see WALL_LINES / rotateWallLine near
+     pfTabState. Entering the profile page swaps the line; staying
+     on the page (avatar picks, claims, renames) never does. */
   var EASTER_HINTS = [
     '是獨角獸，還是毒教授？',
     '銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。',
@@ -12137,6 +12161,81 @@ return ok;
     if (typeof refreshDots === 'function') refreshDots();
   }
   var pfTabState = null; /* 檔案頁目前分頁, 重繪後保持 */
+  /* 牆上的字輪替 (v0.2.131): 23 句洗牌袋 — 每次進檔案頁抽下一句,
+     整袋抽完才重洗, 所以不會連續重複、也不會短時間一直撞到同幾句。
+     首句固定「你的意識已同步。」, 第一次進檔案頁就換掉它。 */
+  var WALL_LINES = ['你的意識已同步。'].concat(WORLD_LAWS, EASTER_HINTS,
+    ['不是每個人都能成神。','酷者恆酷。','跟著白兔走。']);
+  var pfWallLine = WALL_LINES[0];
+  var pfWallBag = [];
+  function rotateWallLine(){
+    if (!pfWallBag.length){
+      pfWallBag = WALL_LINES.filter(function(l){ return l !== pfWallLine; });
+      for (var i = pfWallBag.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = pfWallBag[i]; pfWallBag[i] = pfWallBag[j]; pfWallBag[j] = t;
+      }
+    }
+    pfWallLine = pfWallBag.pop();
+    pfWallFresh = true; /* 下一次檔案頁重繪播解碼動畫 */
+  }
+  var pfWallFresh = false;
+  /* 叫醒式終端打字 (v0.2.132, 致敬風格): 黑底綠字, 先逐字敲
+     「醒醒，{玩家名}。」停一拍, 再敲牆上的字 — 每個字先閃一格
+     代碼亂碼才定型 (代碼中文)。只在進檔案頁換句時播一次;
+     點牆角白兔則只敲「跟著白兔走。」; reduced-motion 直接顯示。 */
+  function animateWallLine(overrideLine){
+    var el = document.querySelector('.pfWallText'); if (!el) return;
+    var line = overrideLine || pfWallLine;
+    var wake = '醒醒，' + ensureProfile().name + '。';
+    var finalHTML = escHtml(wake) + '<br>「' + escHtml(line) + '」';
+    if (window.matchMedia &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches){
+      el.innerHTML = finalHTML +
+        '<span class="pfWallCursor" aria-hidden="true">▌</span>'; return;
+    }
+    var glyphs = '01<>/#$%&@=アイウエオカキクケコサシスセソ' +
+      'タチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+    var wakePer = 62, pause = 420;
+    var per = Math.min(50, 1150 / Math.max(line.length, 1));
+    var wallStart = overrideLine ? 0 : wake.length * wakePer + pause;
+    var t0 = performance.now();
+    function frame(now){
+      if (!el.isConnected) return; /* 頁內重繪換掉節點就停, 顯示定型句 */
+      var t = now - t0, html = '', done = true;
+      if (overrideLine){
+        html += escHtml(wake) + '<br>'; /* 白兔: 叫醒句保留, 只換第二行 */
+      } else {
+        var wn = Math.min(wake.length, Math.floor(t / wakePer));
+        html += escHtml(wake.slice(0, wn));
+        if (wn < wake.length) done = false;
+        else html += '<br>';
+      }
+      if (t >= wallStart){
+        var wt = t - wallStart;
+        html += '「';
+        for (var i = 0; i < line.length; i++){
+          var c = line.charAt(i), at = i * per;
+          if (wt >= at + per ||
+              '，。？、：；·—…'.indexOf(c) >= 0 && wt >= at)
+            html += escHtml(c);
+          else if (wt >= at){
+            done = false;
+            html += '<span class="scr">' +
+              glyphs.charAt(Math.floor(Math.random() * glyphs.length)) +
+              '</span>';
+          } else done = false;
+        }
+        if (wt >= line.length * per) html += '」';
+      } else done = false;
+      el.innerHTML = html +
+        '<span class="pfWallCursor" aria-hidden="true">▌</span>';
+      if (!done) requestAnimationFrame(frame);
+      else el.innerHTML = finalHTML +
+        '<span class="pfWallCursor" aria-hidden="true">▌</span>';
+    }
+    requestAnimationFrame(frame);
+  }
   var pfFoldState = { title:null, ach:null }; /* 稱號/成就摺疊, null=有新東西才自動展開 */
   /* 成就領取帳本: 獎勵(稱號/頭貼/邊框/背景)達成即解鎖可用,
      領取是把已完成的成就逐項/一鍵收進檔案, 領完紅點才熄。
@@ -12314,7 +12413,16 @@ return ok;
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
-      '<p class="pfWall"><span class="pfWallCap">牆上的字</span>「你的意識已同步。」</p>' +
+      '<p class="pfWall"><span class="pfWallCap">牆上的字</span>' +
+      '<span class="pfWallText">醒醒，' + escHtml(pf.name) + '。<br>「' +
+      escHtml(pfWallLine) + '」<span class="pfWallCursor" ' +
+      'aria-hidden="true">▌</span></span>' +
+      '<button type="button" class="pfWallRabbit" aria-label="白兔" ' +
+      'title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7z' +
+      'M3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/>' +
+      '<rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/>' +
+      '</svg></button></p>' +
       '<div class="pfStats">' +
       '<div class="pfStat"><b>' + achDone + ' / ' + achs.length + '</b><span>成就</span></div>' +
       '<div class="pfStat"><b>' + (meta.runs || 0) + '</b><span>出戰局數</span></div>' +
@@ -12368,6 +12476,18 @@ return ok;
       (achStats.rescueDenied || 0) + '</b>）</p>' +
       '<div class="titleList">' + achCards + '</div></div></div>';
     paintSkillIcons(panel);
+    if (pfWallFresh){
+      pfWallFresh = false;
+      requestAnimationFrame(function(){ animateWallLine(); });
+    }
+    var rabbit = panel.querySelector('.pfWallRabbit');
+    if (rabbit) rabbit.addEventListener('click', function(){
+      ensureAudio(); sfx('gem');
+      rabbit.classList.remove('hop');
+      void rabbit.offsetWidth; /* 重啟跳躍動畫 */
+      rabbit.classList.add('hop');
+      animateWallLine('跟著白兔走。');
+    });
     /* 外觀分頁: 一次只展開一區 */
     panel.querySelectorAll('[data-pf-tab]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -21866,7 +21986,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTMwIiwgInZlcnNpb24iOiAiMC4yLjEzMCJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTMyIiwgInZlcnNpb24iOiAiMC4yLjEzMiJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -30078,6 +30198,7 @@ Object.assign(I18N, {
     showMenuPage('home');
   }
   function showMenuPage(name, fromBack){
+    var prevPage = menuPage;
     if (window.__tcsCloseSaveSlots) window.__tcsCloseSaveSlots();
     /* history: forward jumps remember where they came from so 返回上一頁
        lands there; going home (or arriving via back) never pushes */
@@ -30117,6 +30238,10 @@ Object.assign(I18N, {
     if (typeof sysHintPage === 'function') sysHintPage(name);
     if (name === 'profile'){
       if (typeof dotEnterPage === 'function') dotEnterPage('profile');
+      /* 牆上的字: 進檔案頁換一句 (v0.2.131); 已在檔案頁內的重繪
+         不經過這裡的 prevPage 變化, 不會亂跳 */
+      if (prevPage !== 'profile' &&
+          typeof rotateWallLine === 'function') rotateWallLine();
       renderProfilePanel();
       /* re-assert top after the rebuild: entering the archive page
          always starts on the preview card / avatar picks */
@@ -30591,7 +30716,7 @@ core:'花結算帶回的 P幣與核心碎片換永久加成，下一局自動生
 guild:'選一個加入就好：每局結算自動累積貢獻與每日任務，代幣換裝備與下一局增益。',
 blackmarket:'高價買裝備的地方：每件可跟妮彩賭骰打折，拉霸只賭 P幣。新手先打幾局、存點 P幣再來。',
 char:'選職業與出戰武器就好，數值與流派之後慢慢看；第一次玩推薦重裝傭兵。',
-game:'點關卡 → 選難度 → 按下方黃色「開始」。戰鬥只要移動，普攻自動打最近的敵人。',
+game:'點一關，難度跟黃色「開始」就在它正下方。戰鬥只要移動，普攻自動打最近的敵人。',
 settings:'音量、語言、存檔備份都在這；每個系統的一句話簡介在下方「新手教學與系統簡介」。',
 profile:'街頭等級、稱號與頭貼在這；街頭等級越高，解鎖越多核心節點與系統功能。'
 };

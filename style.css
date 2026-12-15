@@ -6302,11 +6302,44 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      重點前置: 檔案標題、頭貼預覽、牆上的字、改名、戰績摘要全在
      頂部一屏內; 頭貼/邊框/背景/稱號/成就改分頁, 一次只展開一區,
      不再整頁往下拉。手機上頭貼格改等寬網格對齊, 不再參差換行。 */
-  .pfWall{margin:0 0 12px;padding:9px 12px;text-align:center;
-    border:1px solid rgba(0,200,216,.4);background:rgba(4,14,18,.72);
-    font-size:15px;font-weight:900;letter-spacing:.3em;color:#dff6ff}
+  /* v0.2.132 牆上的字代碼化 (Black: 特別一點、代碼中文效果):
+     黑綠終端牆面 + 掃描線, 進檔案頁時整句先是一串代碼亂碼,
+     再逐字解碼成中文 (animateWallLine); 解完留掃描線與閃爍游標 */
+  .pfWall{position:relative;overflow:hidden;margin:0 0 12px;
+    padding:10px 34px 12px 14px;text-align:left;
+    border:1px solid rgba(0,255,65,.4);background:#000;
+    box-shadow:inset 0 0 26px rgba(0,255,65,.1);
+    font-family:'Share Tech Mono','Noto Sans TC',monospace;
+    font-size:15px;font-weight:700;letter-spacing:.1em;line-height:1.8;
+    color:#33ff66;text-wrap:balance}
+  .pfWall::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(180deg,
+      rgba(255,255,255,.045) 0 1px,transparent 1px 3px)}
+  .pfWall::after{content:"";position:absolute;left:0;right:0;top:-30%;
+    height:26%;pointer-events:none;
+    background:linear-gradient(180deg,transparent,
+      rgba(0,255,157,.13),transparent);
+    animation:pfWallScan 4.6s linear infinite}
+  @keyframes pfWallScan{0%{top:-30%}55%,100%{top:112%}}
   .pfWall .pfWallCap{display:block;font-size:10px;font-weight:700;
-    letter-spacing:.34em;color:#7f93a6;margin-bottom:3px}
+    letter-spacing:.34em;color:rgba(51,255,102,.55);margin-bottom:2px}
+  .pfWallText{position:relative;display:block;min-height:3.6em;
+    text-shadow:0 0 8px rgba(0,255,65,.65)}
+  .pfWallText .scr{color:#00ff41;opacity:.65;
+    text-shadow:0 0 6px rgba(0,255,65,.9)}
+  .pfWallCursor{position:relative;color:#33ff66;margin-left:2px;
+    animation:pfWallBlink 1.1s steps(1) infinite}
+  /* 白兔彩蛋: 牆角一隻小白兔, 點它有事發生 */
+  .pfWallRabbit{position:absolute;right:7px;bottom:6px;width:24px;height:24px;
+    padding:0;border:0;background:none;cursor:pointer;opacity:.92;
+    filter:drop-shadow(0 0 5px rgba(255,255,255,.55))}
+  .pfWallRabbit svg{display:block;width:100%;height:100%}
+  .pfWallRabbit.hop{animation:pfRabbitHop .55s ease-in-out 3}
+  @keyframes pfRabbitHop{0%,100%{transform:translate(0,0)}
+    35%{transform:translate(-9px,-11px)}70%{transform:translate(-18px,0)}}
+  @keyframes pfWallBlink{0%,55%{opacity:1}56%,100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){
+    .pfWall::after,.pfWallCursor,.pfWallRabbit.hop{animation:none}}
   .pfStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
   .pfStats .pfStat{border:1px solid rgba(252,238,10,.35);
     background:rgba(10,12,6,.66);padding:7px 4px;text-align:center;min-width:0}
@@ -6362,7 +6395,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .pfPreview .pfPrevName{font-size:18px;overflow-wrap:break-word}
     .pfPreview .pfPrevName .pfTitle{display:block;margin:2px 0 0;font-size:12.5px}
     .pfPreview .pfPrevSub{font-size:12px;line-height:1.6}
-    .pfWall{font-size:14px;letter-spacing:.22em;margin-bottom:10px}
+    .pfWall{font-size:14px;letter-spacing:.1em;margin-bottom:10px}
     .pfStats{gap:5px;margin-bottom:10px}
     .pfStats .pfStat b{font-size:15px}
     .pfNameRow{flex-wrap:nowrap}
@@ -6761,14 +6794,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     letter-spacing:.06em;font-size:11.5px;line-height:1.45}
   .deployPanel{padding-bottom:26px}
   .stageCard:disabled{opacity:.62}
-  .deploySteps{display:flex;gap:6px;margin:0 0 11px}
-  .deploySteps span{flex:1;text-align:center;padding:7px 2px;
-    font-size:13.5px;font-weight:900;letter-spacing:.08em;color:#cfe3ec;
-    background:rgba(0,229,238,.08);border:1.5px solid rgba(0,229,238,.4)}
-  .deploySteps span b{color:var(--yel,#fcee0a);margin-right:4px}
-  .deploySteps span:last-child{color:#0a0a0a;background:var(--yel,#fcee0a);
-    border-color:#000}
-  .deploySteps span:last-child b{color:#0a0a0a}
+  /* v0.2.132 (Black: 上面3點關卡誤判開始鍵): 三步指示拿掉格子與
+     黃底, 只剩一行灰字說明, 不再長得像三顆按鈕 */
+  .deployHint{margin:0 0 10px;font-size:12.5px;font-weight:700;
+    letter-spacing:.06em;color:#8fa8b8;line-height:1.6}
+  .deployHint b{color:#cfe3ec}
+  /* v0.2.132 (Black: 開始太下面、難度離關卡太遠): 難度列、開始鈕、
+     出戰摘要、關卡說明直接展開在選中關卡的正下方 (手風琴),
+     點哪關就在哪關下面選難度按開始, 不用捲到頁尾找 */
+  .stageGrid>#diffRow,.stageGrid>#startBtn,.stageGrid>#deploySub,
+  .stageGrid>#stageDetail{grid-column:1/-1}
+  .stageGrid>#diffRow .diffHead{margin-top:2px}
+  .stageGrid>#deploySub{margin-top:8px}
+  .stageGrid>#stageDetail{margin-top:8px}
   .stageGrid{grid-template-columns:repeat(6,1fr);gap:8px}
   .stageGroup{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;
     margin-top:4px;font-size:15px;font-weight:900;letter-spacing:.22em;
@@ -6824,11 +6862,10 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1.5px solid rgba(255,255,255,.22)}
   .stageDetail b{color:var(--yel,#fcee0a)}
   .stageDetail:empty{display:none}
-  .deployBtn{position:sticky;z-index:6;
-    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),
-      var(--bottom-padding,0px)));
-    margin-top:12px;letter-spacing:.18em;
-    box-shadow:0 -8px 24px rgba(0,0,0,.55)}
+  /* v0.2.132: 開始鈕不再黏底 (黏底會蓋住正上方的難度卡),
+     它就排在難度正下方, 跟著選中關卡走 */
+  .deployBtn{margin-top:10px;letter-spacing:.18em;
+    box-shadow:0 6px 20px rgba(0,0,0,.55)}
   #tutDeployBtn{margin:12px 0 0;min-height:50px;font-size:16px}
   @media(max-width:760px){
     .deployPanel{padding:11px 10px}
