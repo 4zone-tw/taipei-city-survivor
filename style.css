@@ -6785,19 +6785,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      bottom of the screen so 開始 is always in reach. */
   .menuNode.primary .nodeSub{white-space:normal;letter-spacing:.1em;
     font-size:12.5px;line-height:1.45}
-  .menuNode[data-node="endless"]{border-color:rgba(255,46,158,.6)}
-  .menuNode[data-node="endless"] .nodePortal{color:#ff7ac4;
-    border-color:rgba(255,46,158,.75);background:rgba(255,46,158,.1)}
-  .menuNode[data-node="endless"] .nodeLabel{color:#ffd7ee}
-  .menuNode[data-node="endless"] .nodeSub{color:#ff9fd2}
-  .menuNode[data-node="tower"]{border-color:rgba(255,23,68,.65)}
-  .menuNode[data-node="tower"] .nodePortal{color:#ff5c7a;
-    border-color:rgba(255,23,68,.8);background:rgba(255,23,68,.1)}
-  .menuNode[data-node="tower"] .nodeLabel{color:#ffd3dc}
-  .menuNode[data-node="tower"] .nodeSub{color:#ff8fa8}
-  .menuNode[data-node="endless"] .nodeSub,
-  .menuNode[data-node="tower"] .nodeSub{white-space:normal;
-    letter-spacing:.06em;font-size:11.5px;line-height:1.45}
   .deployPanel{padding-bottom:26px}
   .stageCard:disabled{opacity:.62}
   /* v0.2.132 (Black: 上面3點關卡誤判開始鍵): 三步指示拿掉格子與

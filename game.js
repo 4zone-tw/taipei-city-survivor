@@ -7615,8 +7615,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var tw = towerState();
     return clamp(Math.max(1, tw.best - 5), 1, tw.unlocked);
   }
-  /* v0.2.137: 遞迴塔預設最高可打樓層 (Black) — 從首頁進選關、
-     點塔卡或首頁塔入口進來時, 樓層直接停在最高已解鎖樓, 不用
+  /* v0.2.137: 遞迴塔預設最高可打樓層 (Black) — 從首頁進選關
+     或點塔卡時, 樓層直接停在最高已解鎖樓, 不用
      從上次打的那樓一層層按上去。同一次選關內手動調樓照舊有效
      (調樓不經過這裡), 金手指選樓不被洗掉。回傳是否有改樓。 */
   function towerDefaultFloor(){
@@ -22050,7 +22050,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM3IiwidmVyc2lvbiI6IjAuMi4xMzcifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM4IiwidmVyc2lvbiI6IjAuMi4xMzgifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -30215,9 +30215,10 @@ Object.assign(I18N, {
        plain line (was name + English tag only, the top feedback
        blocker: 看不懂系統). */
     var nodes = [
+      /* v0.2.138 (Black): 首頁拿掉黑牆之外（無盡）與遞迴塔兩個
+         直接入口，首頁只留開始遊戲一個出戰入口；兩種模式照舊
+         在「開始遊戲」的選關頁「特殊模式」裡選。 */
       { page:'game', icon:'▶', label:'開始遊戲', sub:'選關卡出戰 · 主線 / 黑牆之外 / 遞迴塔', primary:true },
-      { page:'endless', icon:'∞', label:'黑牆之外', sub:'無盡生存 · 活越久賺越多，刷錢最快' },
-      { page:'tower', icon:'▲', label:'遞迴塔', sub:'逐樓打自己的分身 · 街頭 Lv.10 開放' },
       { page:'char', icon:'◎', label:'角色', sub:'選職業與武器' },
       { page:'gear', icon:'■', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'skin', icon:'▲', label:'造型', sub:'換衣服，不換人 · 純外觀' },
@@ -30348,21 +30349,6 @@ Object.assign(I18N, {
     else if (page === 'guild'){ ensureAudio(); openGuild('startOverlay'); }
     else if (page === 'clinic'){ ensureAudio(); openClinic('startOverlay'); }
     else if (page === 'blackmarket'){ ensureAudio(); openBlackMarket('startOverlay'); }
-    else if (page === 'endless' || page === 'tower'){
-      /* home shortcut: land on 選關 with that mode already picked;
-         a locked tower still opens the page so the lock reason shows */
-      ensureAudio(); sfx('gem');
-      if (stageUnlocked(page)){
-        selectedStage = page;
-        if (page === 'tower') towerDefaultFloor(); /* 預設最高可打樓層 */
-        meta.stage.selected = page; saveMeta();
-        renderStageGrid();
-      }
-      showMenuPage('game');
-      if (!stageUnlocked(page))
-        showToast('遞迴塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放（目前 Lv.' +
-          meta.streetLevel + '）— 先打主線升級');
-    }
     else showMenuPage(page);
     /* no fullscreen portal flash: the page switch itself is the feedback,
        and a clip-path repaint over it read as lag on phones */
