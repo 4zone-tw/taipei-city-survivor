@@ -496,7 +496,7 @@
   .clTitle{margin-top:8px;font-size:16px;font-weight:900;letter-spacing:.14em;color:#9dff2e}
   .clEntry ul{margin:9px 0 8px;padding:0;list-style:none;display:grid;gap:7px}
   .clEntry li{position:relative;padding-left:18px;font-size:14px;line-height:1.65;color:#e6e8ea}
-  .clEntry li::before{content:"▸";position:absolute;left:0;color:#a78bfa;font-weight:900}
+  .clEntry li::before{content:"›";position:absolute;left:0;color:#a78bfa;font-weight:900}
   @media(prefers-reduced-motion:reduce){#reloadBtn.hasUpdate{animation:none}
     #updateBanner{transition:none}}
   @media(max-width:640px){#unicornBtn svg{width:62px}.verCredit{font-size:11px;letter-spacing:.16em}
@@ -564,7 +564,7 @@
   .coverTag span{display:block;margin-top:.38em;font-size:.8em;color:#ff4d6d;
     letter-spacing:.4em;text-indent:.4em;
     text-shadow:0 2px 12px #000,0 0 20px rgba(255,0,60,.5)}
-  /* ⌫ keycap closing the tagline in place of a full stop */
+  /* 退回鍵 keycap closing the tagline in place of a full stop */
   .coverTag .coverKey{display:inline-block;margin:0 0 0 .16em;padding:.04em .24em;
     font-size:.76em;line-height:1.15;vertical-align:.1em;color:#fff;
     letter-spacing:0;text-indent:0;border:2px solid rgba(255,255,255,.85);
@@ -3871,8 +3871,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     padding:2px 8px;background:#fcee0a;color:#14030d;vertical-align:1px}
   /* v0.2.27: unlock list lives on the street panel, not buried in 02C */
   .unlockBtn{background:#fcee0a!important;color:#14030d!important;border-color:#000!important;font-weight:900}
-  .unlockBtn::after{content:" ▾";font-weight:900}
-  .unlockBtn[aria-expanded="true"]::after{content:" ▴"}
+  .unlockBtn::after{content:" ▼";font-weight:900}
+  .unlockBtn[aria-expanded="true"]::after{content:" ▲"}
   .unlockBtn:hover{background:#fff36b!important;color:#14030d!important}
   .nextUnlockLine{flex:1 1 100%;font-size:13px;font-weight:700;letter-spacing:.05em;color:#fff6b0;
     border:1px solid rgba(252,238,10,.65);background:rgba(0,0,0,.55);padding:8px 12px;line-height:1.65}
@@ -4977,7 +4977,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     100%{transform:translateX(0) rotate(-3deg) scale(1)}}
   @media(max-width:640px){
     .hudCol.left{width:40vw}
-    .hudCol.right{max-width:56vw}
+    .hudCol.right{width:56vw;max-width:56vw}
     #timer{font-size:23px;padding:2px 10px 4px}
     #waveLabel{max-width:100%;font-size:9.5px;letter-spacing:.06em}
     #streakChip{right:calc(6px + env(safe-area-inset-right,0px));top:33%;
@@ -6288,5 +6288,81 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(max-width:360px){
     .avatarGrid{grid-template-columns:repeat(3,1fr)}
     .pfStats{grid-template-columns:repeat(2,1fr)}
+  }
+
+  /* ===== playtest hotfix (same version, no announcement):
+     combat right edge / tofu glyphs / red-dot+NEW clipping /
+     tutorial skip over the guide title ===== */
+  body{font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC",
+    "Microsoft JhengHei","Noto Sans Symbols 2","Segoe UI Symbol",
+    "Apple Symbols",sans-serif}
+  .coverTag .coverKey svg{width:.95em;height:.95em;display:block}
+  .pauseBars{display:inline-flex;gap:3px;margin-right:5px;vertical-align:-1px}
+  .pauseBars i{width:3px;height:10px;background:currentColor;display:block}
+  /* combat HUD: nothing may run past the right safe edge */
+  #hudTop{left:calc(10px + env(safe-area-inset-left,0px));
+    right:calc(10px + env(safe-area-inset-right,0px));box-sizing:border-box}
+  .hudCol.right{min-width:0;width:min(430px,42vw);max-width:58vw}
+  .hudCol.right>*{max-width:100%}
+  .hudBtns{width:100%}
+  #streakChip{visibility:hidden}
+  #streakChip.show{visibility:visible}
+  .timerRow,.timerTop{max-width:100%}
+  .timerTop{justify-content:flex-end}
+  #waveLabel{overflow-wrap:break-word}
+  .hudBtns{max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+  .hudBtns .iconBtn,.hudBtns .chip{max-width:100%}
+  .hudBtns>*{flex:none}
+  .hudBtns .chip{flex:0 1 auto;min-width:0;white-space:normal;
+    text-align:center;line-height:1.35}
+  .hudBtns .iconBtn{padding:3px 7px;letter-spacing:0;white-space:nowrap}
+  #neuralSlowAutoBtn{white-space:nowrap}
+  #neuralSlowAutoBtn .saLabel,#neuralSlowAutoBtn .saTrack,
+  #neuralSlowAutoBtn .saState{flex:none}
+  #neuralSlowWrap{right:calc(12px + env(safe-area-inset-right,0px))}
+  #streakChip{max-width:calc(100vw - 16px)}
+  #toast{max-width:calc(100vw - 24px);white-space:normal;text-align:center;
+    line-height:1.5}
+  @media(max-width:640px){
+    #hudTop{left:calc(8px + env(safe-area-inset-left,0px));
+      right:calc(8px + env(safe-area-inset-right,0px))}
+    .hudCol.right{width:56vw;max-width:56vw}
+    #neuralSlowWrap{right:calc(10px + env(safe-area-inset-right,0px))}
+  }
+  /* red dots / NEW pills sit fully inside the stepped clip corners */
+  .newBadge{right:4px}
+  #changelogBtn.hasNew::after{top:8px;right:11px}
+  #feedbackBtn.giftDot::after,#feedbackBtnOver.giftDot::after,
+  .socialBtn.giftDot::after{top:8px;right:12px}
+  .pfTab.redDot::after{top:7px;right:10px}
+  .avatarBtn,.titleCard,.skinCard,.memberCard,.taskRow{overflow:visible}
+  @media(max-width:640px){
+    .homePage .homeUtilRow #changelogBtn.hasNew::after{top:7px;right:9px}
+  }
+  /* tutorial guide: skip gets its own row, never over the title */
+  #tutGuide{padding-top:54px}
+  #tutGuideSkipBtn{top:8px;right:8px}
+  /* cheat-only tower floor picker row (hidden unless cheat is on) */
+  .towerPick .twBtn10{min-width:52px;font-size:15px}
+  .twCheatRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    margin-top:9px;font-size:13px;font-weight:900;letter-spacing:.1em;color:#ffd3dc}
+  .twCheatRow input{width:96px;min-height:44px;padding:6px 10px;font:inherit;
+    font-size:17px;font-weight:900;text-align:center;color:#fff;
+    background:rgba(0,0,0,.65);border:2px solid #ff003c;border-radius:0}
+  .twCheatGo{min-height:44px;padding:6px 18px;font:inherit;font-size:14px;
+    font-weight:900;letter-spacing:.14em;color:#0a0a0a;background:#fcee0a;
+    border:2px solid #000;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .twCheatGo:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.65)}
+  @media(max-width:760px){
+    .towerPick .twHead{flex-direction:column;align-items:stretch}
+    .towerPick .twStep{flex-wrap:nowrap;justify-content:space-between;width:100%}
+    .towerPick .twBtn{min-width:44px;flex:none}
+    .towerPick .twBtn10{min-width:48px}
+    .towerPick .twFloor{min-width:0;flex:1}
+    /* NEW pill + red dot share the button without eating the label */
+    .homePage .homeUtilRow #changelogBtn.hasNew{justify-content:center;
+      align-items:flex-start;padding:7px 12px 18px 24px;font-size:11px}
+    .homePage .homeUtilRow #changelogBtn.hasNew::after{top:auto;bottom:5px;right:8px}
+    .homePage .homeUtilRow .utilBtn.giftDot{font-size:11px;line-height:1.3}
   }
 
