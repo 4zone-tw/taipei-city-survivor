@@ -8426,7 +8426,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '傳說裝不會保底。它只出現在你沒在等它的時候。',
     '主線噩夢的首通，是這城裡唯一說到做到的承諾。',
     '強化到+5之前，命運不收費。之後，每一步都是賭。',
-    '深夜的網咖裡，螢幕光比太陽誠實。'
+    '深夜的網咖裡，螢幕光比太陽誠實。',
+    '妮彩什麼都知道，但她不說。',
+    '普蘿米的診所，門後有聲音。',
+    '巴玖走過的地方，留下爪印。',
+    '塔頂的人，是你自己。',
+    '拉霸的777，藏著別的東西。',
+    '骰子擲出來的，不只是折扣。'
   ];
   var BM_LINES = [
     '「沒有命運，只有你擲出的結果。」',
@@ -12164,7 +12170,7 @@ return ok;
   }
   var pfTabState = null; /* 檔案頁目前分頁, 重繪後保持 */
   /* 牆上的字輪替 (v0.2.133, Black: 改成點擊換、隨機抽文本內的句子):
-     24 句洗牌袋 — 點一下牆面隨機抽下一句, 整袋抽完才重洗, 所以
+     30 句洗牌袋 — 點一下牆面隨機抽下一句, 整袋抽完才重洗, 所以
      不會連續重複、也不會短時間一直撞到同幾句。進檔案頁不再自動
      換句, 只播叫醒解碼; 首句固定「你的意識已同步。」
      分類: 牆字(世界法則+彩蛋提示)與妮彩台詞(BM_LINES)是不同
@@ -22003,7 +22009,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTM0IiwgInZlcnNpb24iOiAiMC4yLjEzNCJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTM1IiwgInZlcnNpb24iOiAiMC4yLjEzNSJ9Cg== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
