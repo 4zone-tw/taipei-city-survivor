@@ -143,7 +143,7 @@
   <div class="coverFrame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
   <div class="coverBrand" aria-hidden="true">4ZONE</div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
-  <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵<span class="coverKey">⌫</span><span>屠龍者終成惡龍</span></div></div>
+  <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵<span class="coverKey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5l5 5M17 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>屠龍者終成惡龍</span></div></div>
 </div>
 <script>
 (function(){
@@ -222,7 +222,7 @@
     <div id="xpWrap"><div id="xpBar"></div><div id="xpText">EXP</div></div>
     <div id="hudTop">
       <div class="hudPanel hudCol left" aria-label="角色狀態">
-        <div class="hudPanelHead"><span class="netDot"></span>神經接口<span class="hudHeadSub" id="netLine">NET ▱▱▱▱▱ —ms</span></div>
+        <div class="hudPanelHead"><span class="netDot"></span>神經接口<span class="hudHeadSub" id="netLine">NET □□□□□ —ms</span></div>
         <div class="vitalRow">
           <div class="barLabel"><span>生命 HP</span><span class="val" id="hpText">— / —</span></div>
           <div class="bar hpBar"><div class="fill" id="hpFill"></div></div>
@@ -256,7 +256,7 @@
         <div class="statChips hudBtns">
           <span class="chip" id="classChip">街頭武士</span>
           <button class="iconBtn" id="volBtnHud" type="button" aria-expanded="false" aria-label="音量設定">音量</button>
-          <button class="iconBtn" id="pauseBtn" type="button">❚❚ 暫停</button>
+          <button class="iconBtn" id="pauseBtn" type="button"><span class="pauseBars" aria-hidden="true"><i></i><i></i></span>暫停</button>
           <button class="iconBtn" id="speedBtn" type="button" aria-label="遊戲速度切換（1 倍、1.5 倍、2 倍）">▶▶ 1x</button>
         </div>
       </div>
@@ -381,7 +381,7 @@
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon.svg" alt="">安裝到桌面</button>
-          <a class="utilBtn" id="feedbackBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSepkMiGlYa9KuH1bplYp_lUmL6iAndT9G0YSKoa_1772HIXlA/viewform" target="_blank" rel="noopener noreferrer">✎ 試玩回饋</a>
+          <a class="utilBtn" id="feedbackBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSepkMiGlYa9KuH1bplYp_lUmL6iAndT9G0YSKoa_1772HIXlA/viewform" target="_blank" rel="noopener noreferrer">試玩回饋</a>
           <button class="utilBtn" id="fullscreenBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="fullscreenLabel">全螢幕</span></button>
           <button class="utilBtn" id="reloadBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg><span id="reloadLabel">重整更新</span></button>
           <button class="utilBtn" id="changelogBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span>更新公告</span></button>
@@ -414,7 +414,7 @@
         </div>
         <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="partsText">P幣 0</span></span>
         <span class="partsChip shardChip" id="shardText">核心碎片 0</span>
-        <button class="ghostBtn unlockBtn" id="unlockBtn" type="button" aria-expanded="false" aria-controls="unlockPanel">▤ 街頭解鎖</button>
+        <button class="ghostBtn unlockBtn" id="unlockBtn" type="button" aria-expanded="false" aria-controls="unlockPanel">■ 街頭解鎖</button>
         <div class="nextUnlockLine" id="nextUnlockText" role="status">下一個解鎖：—</div>
       </div>
       <section class="unlockPanel" id="unlockPanel" hidden aria-label="街頭等級解鎖清單">
@@ -820,7 +820,7 @@
         <div class="kicker">LEVEL UP // 義體升級</div>
         <h2 id="levelTitle">等級 2</h2>
         <p id="levelSub">選擇一項裝上身體 — 每次升級，全屬性都會變強</p>
-        <button type="button" class="rerollBtn" id="rerollBtn">↻ 刷新技能</button>
+        <button type="button" class="rerollBtn" id="rerollBtn">刷新技能</button>
       </div>
       <div class="cards" id="cards"></div>
     </div>
@@ -835,7 +835,7 @@
       <div class="pauseSummary" id="pauseSummary"></div>
       <div class="btnRow" style="margin-top:28px">
         <button class="bigBtn" id="resumeBtn" type="button">▶ 繼續戰鬥</button>
-        <button class="ghostBtn" id="restartBtn1" type="button">↻ 重新開始</button>
+        <button class="ghostBtn" id="restartBtn1" type="button">重新開始</button>
         <button class="navBackBtn" id="changeClassBtn1" type="button" title="離開遊戲"><span class="navArrow" aria-hidden="true">✕</span><span>離開遊戲</span></button>
         <button class="ghostBtn" id="musicBtnPause" type="button">音樂 開</button>
         <button class="ghostBtn" id="soundBtnPause" type="button">音效 開</button>
@@ -881,8 +881,8 @@
         <button class="bigBtn" id="settleConfirmBtn" type="button">確認 · 回首頁</button>
         <button class="bigBtn" id="nextStageBtn" type="button" hidden>▶ 下一關</button>
         <button class="bigBtn" id="restartBtn2" type="button">▶ 再來一局</button>
-        <a class="ghostBtn" id="feedbackBtnOver" href="https://docs.google.com/forms/d/e/1FAIpQLSepkMiGlYa9KuH1bplYp_lUmL6iAndT9G0YSKoa_1772HIXlA/viewform" target="_blank" rel="noopener noreferrer">✎ 試玩回饋</a>
-        <button class="navBackBtn" id="changeClassBtn2" type="button" title="回首頁"><span class="navArrow" aria-hidden="true">⌂</span><span>回首頁</span></button>
+        <a class="ghostBtn" id="feedbackBtnOver" href="https://docs.google.com/forms/d/e/1FAIpQLSepkMiGlYa9KuH1bplYp_lUmL6iAndT9G0YSKoa_1772HIXlA/viewform" target="_blank" rel="noopener noreferrer">試玩回饋</a>
+        <button class="navBackBtn" id="changeClassBtn2" type="button" title="回首頁"><span class="navArrow" aria-hidden="true">←</span><span>回首頁</span></button>
       </div>
       <div class="controls" id="bestLine"></div>
     </div>
@@ -902,7 +902,7 @@
           <span><b>選關出戰</b><small>打正式關卡，拿裝備和 P幣</small></span>
         </button>
         <button class="tdDoor" id="tutDoneEquip" type="button">
-          <span class="tdIco" aria-hidden="true">⚙</span>
+          <span class="tdIco" aria-hidden="true">■</span>
           <span><b>裝備</b><small>穿上裝備，變得更強</small></span>
         </button>
         <button class="tdDoor" id="tutDoneGuild" type="button">
@@ -910,7 +910,7 @@
           <span><b>幫派</b><small>加入一個，拿專屬加成</small></span>
         </button>
       </div>
-      <button id="tutDoneHomeBtn" type="button">⌂ 回首頁</button>
+      <button id="tutDoneHomeBtn" type="button">回首頁</button>
     </div>
   </section>
 
@@ -1020,7 +1020,7 @@
     if (isIOS)
       showHint('<b>iPhone / iPad 安裝方式：</b>用 Safari 開這個網址，點下方「分享」按鈕 →「加入主畫面」，桌面就會出現 4ZONE 銜尾蛇圖示。');
     else
-      showHint('<b>安裝方式：</b>用 Chrome 開這個網址，點右上角選單 ⋮ →「安裝應用程式」或「加入主畫面」，桌面就會出現 4ZONE 銜尾蛇圖示。若選單沒有這個選項，先重新整理一次再看。');
+      showHint('<b>安裝方式：</b>用 Chrome 開這個網址，點右上角選單（三個點）→「安裝應用程式」或「加入主畫面」，桌面就會出現 4ZONE 銜尾蛇圖示。若選單沒有這個選項，先重新整理一次再看。');
   });
 })();
 </script>
@@ -1170,14 +1170,14 @@
 '寬螢幕封面位置修正：電腦／橫式螢幕的進場封面改為三張各對齊人物臉部——重裝封面不再只剩軀幹、臉被裁掉，駭客與刀客的構圖同步對正；標題與標語在矮視窗也不再壓住人物或超出畫面。手機直式封面不變。'
     ]},
     { version:'CBT v0.2.69', date:'2026-12-14', items:[
-'裝備洗練上線：點背包任一裝備，詳情頁新增粉紫色「⟳ 洗練詞條」按鈕——花 P幣整件重 roll，底材品質與詞條一起洗，每次都重新隨機，可能變好也可能變差、舊結果不保留，洗到滿意為止。藍改裝／紫稀有連詞條種類都重抽（條數與前後綴位置不變）；金傳說／血紅不朽詞條種類固定、只重 roll 數值。稀有度、部位、裝備等級、武器／義臂種類、特殊效果、套裝與部位強化全部不變，穿戴中的裝備也能直接洗。',
+'裝備洗練上線：點背包任一裝備，詳情頁新增粉紫色「洗練詞條」按鈕——花 P幣整件重 roll，底材品質與詞條一起洗，每次都重新隨機，可能變好也可能變差、舊結果不保留，洗到滿意為止。藍改裝／紫稀有連詞條種類都重抽（條數與前後綴位置不變）；金傳說／血紅不朽詞條種類固定、只重 roll 數值。稀有度、部位、裝備等級、武器／義臂種類、特殊效果、套裝與部位強化全部不變，穿戴中的裝備也能直接洗。',
 '洗練費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣，每次同價、不累進——部位衝滿 +12 之後，P幣的新去處就是把整套裝洗向極品（完整度 85%）與完美（100%）。洗出極品會自動鎖定保護（跟掉落一樣）；已鎖定的裝備要先解鎖才能洗，避免手滑洗掉頂裝。舊版沒有浮動紀錄的裝備不能洗練，按鈕會明寫。洗練次數顯示在裝備詳情，圖鑑最高完整度同步更新。',
 '核心圖全面換新：14 顆核心改用科技立體版圖示——統一反應爐外殼、金屬斜面、玻璃高光與霓虹內光，每顆核心有自己的圖案與顏色，不再跟技能圖共用。未解鎖的核心圖灰暗、滿級的核心圖發光。'
     ]},
     { version:'CBT v0.2.68', date:'2026-12-14', items:[
 '職業核心再調整（不綁流派、數值保守）：刀客「瞬獄核心」改加攻速——每級攻速 +2.5%（普攻間隔與技能冷卻一起縮短，深層減半，滿級 +10%），居合、雙刀、大太刀、電磁刀都吃；原緩時／暴走窗口傷害、神經冷卻縮短、虛弱縮短移除，神經冷卻與虛弱回到各職業原值。',
 '駭客「黑牆核心」改加貫穿：普攻子彈貫穿 +1 名敵人，四流派都吃（追蹤本來打兩名，變三名）；貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%），只造成傷害、不重複觸發電弧／病毒／標記。原經驗與狀態加成移除，狀態持續與傷害回到原值。重裝「堡壘核心」坦度不變。已投入的等級與費用不變，不用重練。',
-'裝備圖鑑點亮：收集到的金傳說與血紅不朽在圖鑑亮起來（金框／紅光＋「✓ 已點亮」），未收集的灰暗虛線框＋「○ 未收集」；圖鑑頂部與每套套裝標題顯示已點亮數量，完美（100%）再亮一層。曾擁有過的紀錄保留，分解掉也不會熄滅，舊存檔背包裡的裝備會自動點亮。',
+'裝備圖鑑點亮：收集到的金傳說與血紅不朽在圖鑑亮起來（金框／紅光＋「✓ 已點亮」），未收集的灰暗虛線框＋「□ 未收集」；圖鑑頂部與每套套裝標題顯示已點亮數量，完美（100%）再亮一層。曾擁有過的紀錄保留，分解掉也不會熄滅，舊存檔背包裡的裝備會自動點亮。',
 '入口整理：點「裝備」直接進裝備頁，身上裝備、背包道具與圖鑑同一頁看完，不再有分開的背包入口；裝備頁的幫派資訊與幫派按鈕移除（幫派從首頁「幫派」進），街頭等級與解鎖清單移到檔案頁。背包裝備圖示縮小，格子更緊湊，點格看的詳細圖不變。'
     ]},
     { version:'CBT v0.2.67', date:'2026-12-14', items:[
@@ -1269,7 +1269,7 @@
     ]},
     { version:'CBT v0.2.49', date:'2026-12-14', items:[
 '手機封面底部鋪滿：封面圖下方改為雨街倒影延伸到畫面最底，不再有黑色空帶；綠色 HUD 框線貼齊畫面四角，不再錯位或被裁切，4ZONE 置於畫面底部中央。',
-'封面標語改為「現實無法按下退回鍵⌫」，句號換成退回鍵標示。'
+'封面標語改為「現實無法按下退回鍵退回鍵」，句號換成退回鍵標示。'
     ]},
     { version:'CBT v0.2.48', date:'2026-12-14', items:[
 '艾登・史密斯換上新外型「企業處刑人」：黑西裝黃滾邊、黃條紋領帶、綠色護目鏡、雙肩飛彈艙與巨型機械右臂；戰鬥模型八方向朝向跟隨移動與攻擊方向，上下左右與斜向都看得出他往哪邊壓過來。',
@@ -1432,9 +1432,9 @@
       '裝備維持方形藍圖底板＋鋼鐵實體物件（畫的是「東西本身」），再加四角螺絲、頂部稀有度色籤與底部稀有度格數條（素體 1 格到不朽 5 格），跟技能的圓盤放在一起一眼就分得出來。核心強化圖示同步換新符號，重抽核心與星骰核心有了自己的圖，不再借用裝備的晶片與磁鐵圖。'
     ]},
     { version:'CBT v0.2.11', date:'2026-12-14', items:[
-      '七項一次修：①設定／語言按鈕不再被底緣裁切——首頁整體壓縮，桌面與手機首屏都看得到完整選單。②黑市／公告開啟時背景不再 60fps 重繪耗電（背景畫布停繪清單補齊所有 overlay）。③文案校準：背包掉率欄寫明菁英／Boss／特勤組的實際掉法，核心頁直接顯示全滿還差多少 P幣與碎片、約幾局（碎片是瓶頸，以往「約五十局」估太少，實際約七十至一百一十局）。',
-      '④傳說密度再收：保底件（菁英／Boss／結算／首通保證的裝）不再疊一般掉落表的傳說機率——傳說只剩明示機率（Boss 約 4% 起、通關結算機率、黑市公開表）與噩夢首通保證。結算裝也不再無條件給：通關或存活滿 3 分鐘才有結算裝，短局重開刷不到。',
-      '⑤裝備圖示換新：舊的粉紫像素圖退場，改黑底銳利線條圖表——每種武器流派／義臂／神經／護甲／作業系統各有自己的圖，稀有度用邊色與角標辨識，金傳說與暗金不朽另有標記。⑥頭貼邊框 14 款保留不刪，但每款改成各自的圖案（以前好幾款只是換顏色），檔案頁標明邊框 14 款／背景 8 款，預覽與實際一致。'
+      '七項一次修：(1)設定／語言按鈕不再被底緣裁切——首頁整體壓縮，桌面與手機首屏都看得到完整選單。(2)黑市／公告開啟時背景不再 60fps 重繪耗電（背景畫布停繪清單補齊所有 overlay）。(3)文案校準：背包掉率欄寫明菁英／Boss／特勤組的實際掉法，核心頁直接顯示全滿還差多少 P幣與碎片、約幾局（碎片是瓶頸，以往「約五十局」估太少，實際約七十至一百一十局）。',
+      '(4)傳說密度再收：保底件（菁英／Boss／結算／首通保證的裝）不再疊一般掉落表的傳說機率——傳說只剩明示機率（Boss 約 4% 起、通關結算機率、黑市公開表）與噩夢首通保證。結算裝也不再無條件給：通關或存活滿 3 分鐘才有結算裝，短局重開刷不到。',
+      '(5)裝備圖示換新：舊的粉紫像素圖退場，改黑底銳利線條圖表——每種武器流派／義臂／神經／護甲／作業系統各有自己的圖，稀有度用邊色與角標辨識，金傳說與暗金不朽另有標記。(6)頭貼邊框 14 款保留不刪，但每款改成各自的圖案（以前好幾款只是換顏色），檔案頁標明邊框 14 款／背景 8 款，預覽與實際一致。'
     ]},
     { version:'CBT v0.2.10', date:'2026-12-13', items:[
       '文本更新：成就「龍」置頂顯示，說明「屠龍者終成惡龍」，達成獎勵新增頭像「龍」。'
@@ -1541,7 +1541,7 @@
       '主畫面與各關卡不同 BGM，同曲風越後關越熱血：主畫面另編 84 BPM 黑膠爵士（新和弦與旋律）、目前 BGM 定為第一關三重街區 122 夜市花車、企業園區 128 冷硬金屬打擊、黑牆邊界 134 故障警報、黑牆之外 142 高速警報驅動，後關鼓組更密——調性、貝斯線與標誌音色各不同，進出關卡在小節線上平滑切換，暫停與升級保留該關音樂的放鬆版。'
     ]},
     { version:'CBT v0.1.9', date:'2026-12-12', items:[
-      '返回按鈕全面改版：每個子頁面左上角固定一顆醒目的黃色大按鈕——主選單子頁與暫停／結算是「⌂ 回首頁」，裝備／幫派／核心強化／黑市是「← 返回上一頁」。位置統一、夠大，頁面捲再長也一直看得到，不用再找返回在哪。',
+      '返回按鈕全面改版：每個子頁面左上角固定一顆醒目的黃色大按鈕——主選單子頁與暫停／結算是「回首頁」，裝備／幫派／核心強化／黑市是「← 返回上一頁」。位置統一、夠大，頁面捲再長也一直看得到，不用再找返回在哪。',
       '更新公告與裝備詳細的關閉鈕改成「✕ 關閉」文字按鈕，不再只有一個小叉。',
       '電腦版按 Esc 就能返回上一頁（裝備詳細、更新公告、音量面板開啟時，Esc 先關閉它們）。',
       '三角色武器攻擊動作重做：武士刀揮砍改為蓄勢後快速斬過目標、跟隨收刀回待機姿勢，手部跟著刀弧同步移動並帶刀身殘影，雙刀副手慢半拍跟斬，居合收刀時刀鞘淡入；不再等速轉刀、收招跳回。',

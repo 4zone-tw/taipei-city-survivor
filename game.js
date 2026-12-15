@@ -351,7 +351,7 @@
       var strip = document.createElement('div');
       strip.className = 'netStrip';
       strip.innerHTML = '<span class="netDot"></span><b>神經接口已連線</b>' +
-        '<span class="sig">訊號 ▰▰▰▰▱</span><span>延遲 12ms</span>' +
+        '<span class="sig">訊號 ■■■■□</span><span>延遲 12ms</span>' +
         '<span>NC-NET // ' + labels[id] + '</span>' +
         '<span class="warnTxt">數據流 0x4E43·0420</span>';
       panel.insertBefore(strip, panel.firstChild);
@@ -7301,7 +7301,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var t = m.stage.tower;
     t.unlocked = clamp(Math.floor(t.unlocked) || 1, 1, 9999);
     t.best = clamp(Math.floor(t.best) || 0, 0, 9999);
-    t.floor = clamp(Math.floor(t.floor) || 1, 1, t.unlocked);
+    /* cheat session may pick any floor; snapshot restore discards it */
+    t.floor = clamp(Math.floor(t.floor) || 1, 1, m.cheat ? 999 : t.unlocked);
     return t;
   }
   /* street Lv.11: skip re-climbing low floors — jump straight to
@@ -7676,7 +7677,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ? '<div class="stDiffs">' + DIFFS.map(function(d){
             var ds = diffStars(st.id, d.id), dun = diffUnlocked(st.id, d.id);
             return '<span style="--dc:' + d.color + '"' + (ds ? ' class="done"' : '') + '>' +
-              d.name + (ds ? ' ★' + ds : (dun ? ' —' : ' 🔒')) + '</span>';
+              d.name + (ds ? ' ★' + ds : (dun ? ' —' : ' · 鎖定')) + '</span>';
           }).join('') + '</div>'
         : '';
       var tw = st.id === 'tower' ? towerState() : null;
@@ -7707,22 +7708,34 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var st = stageById(selectedStage);
     if (st.id === 'tower'){
       var tw = towerState(), eff = runStage('tower'), fc = towerFirstBonus(tw.floor);
+      var twCap = meta.cheat ? 999 : tw.unlocked;
       row.innerHTML = '<div class="towerPick">' +
         '<div class="twHead"><span class="twTitle">遞迴塔 · <b>RECURSION</b></span>' +
-        '<span class="twStep"><button type="button" class="twBtn" data-tower="-1"' +
-          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下一層">◀</button>' +
+        '<span class="twStep">' +
+        (meta.cheat ? '<button type="button" class="twBtn twBtn10" data-tower="-10"' +
+          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下十層">-10</button>' : '') +
+        '<button type="button" class="twBtn" data-tower="-1"' +
+          (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下一層">‹</button>' +
         '<span class="twFloor">第' + tw.floor + '樓</span>' +
         '<button type="button" class="twBtn" data-tower="1"' +
-          (tw.floor >= tw.unlocked ? ' disabled' : '') + ' aria-label="往上一層">▶</button></span></div>' +
+          (tw.floor >= twCap ? ' disabled' : '') + ' aria-label="往上一層">›</button>' +
+        (meta.cheat ? '<button type="button" class="twBtn twBtn10" data-tower="10"' +
+          (tw.floor >= twCap ? ' disabled' : '') + ' aria-label="往上十層">+10</button>' : '') +
+        '</span></div>' +
+        (meta.cheat
+          ? '<div class="twCheatRow"><label for="twCheatFloor">選樓</label>' +
+            '<input id="twCheatFloor" type="number" inputmode="numeric" min="1" max="999" step="1" value="' + tw.floor + '" aria-label="遞迴塔樓層">' +
+            '<span>樓</span><button type="button" class="twCheatGo" data-tower-go="1">前往</button></div>'
+          : '') +
         '<div class="twSkipRow" style="margin-top:9px">' +
         (streetAtLeast(11)
           ? '<button type="button" class="twSkipBtn" data-tower-skip="1"' +
             (tw.best > 1 && tw.floor !== towerSkipFloor() ? '' : ' disabled') + '>' +
             (tw.best > 1
-              ? '⏫ 跳至第' + towerSkipFloor() + '樓（最高已通第' + tw.best + '樓 -5）'
-              : '⏫ 樓層跳過（先攻下一樓）') + '</button>'
+              ? '▲▲ 跳至第' + towerSkipFloor() + '樓（最高已通第' + tw.best + '樓 -5）'
+              : '▲▲ 樓層跳過（先攻下一樓）') + '</button>'
           : '<button type="button" class="twSkipBtn" disabled>' +
-            '⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.' + meta.streetLevel + '）</button>') +
+            '▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.' + meta.streetLevel + '）</button>') +
         '</div>' +
         '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
         '已解鎖至<b>第' + tw.unlocked + '樓</b> · ' +
@@ -7752,7 +7765,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var eff = runStageFor(st, d);
         var fc = firstClearBonus(st, d);
         var lock = !un
-          ? '<div class="dfLock">🔒 通關「' + st.name + ' · ' + DIFFS[diffIndex(d.id)-1].name + '」解鎖</div>' : '';
+          ? '<div class="dfLock">通關「' + st.name + ' · ' + DIFFS[diffIndex(d.id)-1].name + '」解鎖</div>' : '';
         var first = !stars && un
           ? '<div class="dfReward">首通獎勵：P幣 +' + fc.parts + ' · 核心碎片 +' + fc.shards +
             ' · ' + RARITIES[fc.gear].name + '裝備 ×1</div>' : '';
@@ -11558,7 +11571,7 @@ return ok;
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
       ' · 街頭 Lv.' + meta.streetLevel + '</span>' +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
-      '<button class="ghostBtn" id="profileEditBtn" type="button">✎ 檔案 · 頭貼 / 稱號</button>' +
+      '<button class="ghostBtn" id="profileEditBtn" type="button">檔案 · 頭貼 / 稱號</button>' +
       '</div>';
     paintSkillIcons(bar);
     var saveBtn = $('homeSaveBtn');
@@ -11620,7 +11633,7 @@ return ok;
         (a.id === 'edgeSamurai' ? 'moonSamurai' : pf.frame) +
         '" data-pbg="' + (a.id === 'edgeSamurai' ? 'moon' : pf.bg) +
         '" width="128" height="128" aria-hidden="true"></canvas>' +
-        (locked ? '🔒 ' : '') + a.name +
+        (locked ? '' : '') + a.name +
         (a.cond ? '<span class="pfPickCond">' +
           (locked ? '成就：' + a.cond + '（' +
             Math.min(a.prog()[0], a.prog()[1]).toLocaleString() + ' / ' +
@@ -11644,7 +11657,7 @@ return ok;
             ? ' data-pframe="' + it.id + '" data-pbg="' + pf.bg + '"'
             : ' data-pframe="' + pf.frame + '" data-pbg="' + it.id + '"') +
           ' width="128" height="128" aria-hidden="true"></canvas>' +
-          (locked ? '🔒 ' : '') + it.name +
+          (locked ? '' : '') + it.name +
           '<span class="pfPickCond">' +
           (it.cond
             ? (locked
@@ -11665,7 +11678,7 @@ return ok;
         (equipped ? ' equipped' : '') +
         (dotPageNew.profile['title:' + t.id] ? ' redDot' : '') +
         '" data-title-card="' + t.id + '">' +
-        '<div class="tName">' + (unlocked ? '★ ' : '🔒 ') + t.name +
+        '<div class="tName">' + (unlocked ? '★ ' : '') + t.name +
         (equipped ? ' · 裝備中' : '') + '</div>' +
         '<div class="tCond">' + t.cond + '</div>' +
         '<div class="tBonus">裝備加成：' + t.bonusText + '</div>' +
@@ -11701,7 +11714,7 @@ return ok;
         (a._done ? ' unlocked' : ' locked') +
         ((a._done && !a._claimed) || dotPageNew.profile['ach:' + a.name] ||
           (a.name === '與你的相遇' && dotPageNew.cat) ? ' redDot' : '') + '">' +
-        '<div class="tName">' + (a._done ? '★ ' : '🔒 ') + a.name +
+        '<div class="tName">' + (a._done ? '★ ' : '') + a.name +
         (a._done ? (a._claimed ? ' · 已領取' : ' · 已達成 · 待領取') : '') +
 '</div>' +
         '<div class="tCond">' + a.cond + '</div>' +
@@ -11788,7 +11801,7 @@ return ok;
       '<span class="pfFoldMeta">' +
       (equippedT ? '裝備中「<b>' + equippedT.name + '</b>」 · ' : '尚未裝備 · ') +
       '點開選一個裝備，獲得小額加成</span>' +
-      '<span class="pfFoldArrow" aria-hidden="true">▾</span></button>' +
+      '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
       '<div class="pfFoldBody" data-pf-fold-body="title"' + (titleOpen ? '' : ' hidden') + '>' +
       '<div class="titleList">' + titles + '</div></div></div>' +
       '<div class="pfFold' + (achOpen ? ' open' : '') + '">' +
@@ -11797,7 +11810,7 @@ return ok;
       '<span class="pfFoldName">成就</span>' +
       '<span class="pfFoldMeta">已達成 <b>' + achDone + ' / ' + achs.length + '</b>' +
       (achWait.length ? ' · <b>' + achWait.length + ' 項待領取</b>' : ' · 待領取的排最前') +
-      '</span><span class="pfFoldArrow" aria-hidden="true">▾</span></button>' +
+      '</span><span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
       '<div class="pfFoldBody" data-pf-fold-body="ach"' + (achOpen ? '' : ' hidden') + '>' +
       claimAllBtn +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
@@ -12417,7 +12430,7 @@ return ok;
     el.innerHTML = STREET_UNLOCKS.map(function(u){
       var done = cur >= u[0], isNext = u[0] === nextLv;
       return '<li class="' + (done ? 'done' : '') + (isNext ? ' next' : '') + '">' +
-        (done ? '✓ ' : '◇ ') + '街頭 Lv.' + u[0] + ' — ' + u[1] +
+        (done ? '✓ ' : '□ ') + '街頭 Lv.' + u[0] + ' — ' + u[1] +
         (isNext ? '<span class="nextTag">下一個解鎖</span>' : '') + '</li>';
     }).join('');
     var nx = $('nextUnlockText');
@@ -12486,7 +12499,7 @@ return ok;
       '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
       '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
       '" width="224" height="224" aria-hidden="true"></canvas>' +
-      '<div class="scName">' + (locked ? '🔒 ' : '') +
+      '<div class="scName">' + (locked ? '' : '') +
       (def ? def.name : '原造型') + (on ? ' · 穿著中' : '') + '</div>' +
       '<div class="scDesc">' + (def ? def.desc
         : CLASSES[clsId].name + '的原始造型。') + '</div>' +
@@ -12815,7 +12828,7 @@ return ok;
       (equipped ? enhCornerHTML(slotEnhLevel(g.slot)) : '') +
       gearIconHTML(g, 'cellIcon', 64) +
       '<span class="rarityPips">' + '◆'.repeat(RARITY_ORDER[g.rarity]) + '</span>' +
-      '<span class="cellName">' + (g.lock ? '🔒 ' : '') + escHtml(g.name) + '</span>' +
+      '<span class="cellName">' + (g.lock ? '' : '') + escHtml(g.name) + '</span>' +
       (g.rarity === 'immortal' && g.setId && IMMORTAL_SETS[g.setId]
         ? '<span class="setTag">◎ 套裝《' + IMMORTAL_SETS[g.setId].name + '》</span>' : '') +
       '<span class="cellMain">' + mainStatHTML(g) + '</span>' +
@@ -12930,7 +12943,7 @@ return ok;
     var smart = smartCandidates();
     var smartParts = smart.reduce(function(s, g){ return s + dismantleValue(g); }, 0);
     $('invBulk').innerHTML = '<span class="tgCap">整理</span>' +
-      '<button type="button" class="bulkBtn" data-autoequip>⚙ 一鍵換最強基礎</button>' +
+      '<button type="button" class="bulkBtn" data-autoequip>一鍵換最強基礎</button>' +
       '<button type="button" class="bulkBtn' + (bulkArm === 'smart' ? ' armed' : '') +
       '" data-smartclean' + (smart.length ? '' : ' disabled') + '>' +
       (bulkArm === 'smart'
@@ -12990,7 +13003,7 @@ return ok;
       html += '<div class="setLine">套裝《' + set.name + '》目前穿戴 ' + n + ' / 5 件</div>' +
         [2,3,5].map(function(t){
           return '<div class="setLine' + (n >= t ? ' on' : '') + '">' +
-            (n >= t ? '✓ ' : '◇ ') + t + ' 件：' + set['set'+t].text + '</div>';
+            (n >= t ? '✓ ' : '□ ') + t + ' 件：' + set['set'+t].text + '</div>';
         }).join('');
     }
     return html + '</div>';
@@ -13019,7 +13032,7 @@ return ok;
       return '<div class="codexCell gold ' + (lit ? 'lit' : 'locked') +
         (best >= 100 ? ' perfect' : '') + '">' +
         '<div class="cxName">' + L.name + '<span class="cxState">' +
-        (lit ? '✓ 已點亮' : '○ 未收集') + '</span></div>' +
+        (lit ? '✓ 已點亮' : '□ 未收集') + '</span></div>' +
         '<div class="cxMeta">金傳說 · ' + SLOT_SHORT[L.slot] +
         (L.cls ? ' · ' + CLASSES[L.cls].name : '') + '</div>' +
         '<div>' + (lit ? '最高完整度 <b>' + best + '%</b>（' + qualityLabel(best) + '）'
@@ -13041,7 +13054,7 @@ return ok;
           return '<div class="codexCell immortal ' + (lit ? 'lit' : 'locked') +
             (best >= 100 ? ' perfect' : '') + '">' +
             '<div class="cxName">◎ ' + pc.name + '<span class="cxState">' +
-            (lit ? '✓ 已點亮' : '○ 未收集') + '</span></div>' +
+            (lit ? '✓ 已點亮' : '□ 未收集') + '</span></div>' +
             '<div class="cxMeta">◎ 血紅不朽 · ' + SLOT_SHORT[slot.id] + '</div>' +
             '<div>' + (lit ? '最高完整度 <b>' + best + '%</b>（' + qualityLabel(best) + '）'
               : '未收集 — 掉落或兌換後點亮') + '</div>' +
@@ -13068,10 +13081,10 @@ return ok;
     var slotLv = slotEnhLevel(g.slot), upTarget = Math.min(UPGRADE_MAX, slotLv + 1);
     var rrCost = rerollCost(g), rrOk = canRerollGear(g);
     var rrBtnHTML = '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollGear" data-id="' + g.id + '"' +
-      (!rrOk || g.lock || meta.parts < rrCost ? ' disabled' : '') + '>⟳ 洗練詞條 · ' + rrCost + ' P幣' +
+      (!rrOk || g.lock || meta.parts < rrCost ? ' disabled' : '') + '>洗練詞條 · ' + rrCost + ' P幣' +
       (!rrOk ? '（舊版裝備不可洗）' : g.lock ? '（已鎖定，先解鎖）'
         : meta.parts < rrCost ? '（P幣不足）' : '') + '</button>';
-    var rrNoteHTML = '<div class="rerollNote">⟳ <b>洗練</b>：花 <b>' + rrCost +
+    var rrNoteHTML = '<div class="rerollNote"><b>洗練</b>：花 <b>' + rrCost +
       ' P幣</b>整件重 roll——底材品質＋詞條' +
       (g.legId || g.setId ? '數值（傳說／不朽詞條種類固定）'
         : (g.affixes && g.affixes.length) ? '種類與數值' : '（素體無詞條）') +
@@ -13104,7 +13117,7 @@ return ok;
             upgradeCostN(g, 5 - slotLv) + ' P幣</button>' : '') +
         rrBtnHTML +
         '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
-          (g.lock ? '🔓 解除鎖定' : '🔒 鎖定保護') + '</button>' +
+          (g.lock ? '解除鎖定' : '鎖定保護') + '</button>' +
         '<button type="button" class="gearBtn danger" data-act="dismantle" data-id="' + g.id + '"' +
           (g.lock ? ' disabled' : '') + '>分解 +' + dismantleValue(g) + ' P幣' +
           (dismantleShards(g) ? ' · 不朽碎片 +' + dismantleShards(g) : '') +
@@ -13127,7 +13140,7 @@ return ok;
           ' ' + gearQualityPct(g) + '%</b>' : '') +
         ' · 分解 +' + dismantleValue(g) + ' P幣（部位強化不隨分解消失）' +
         (g.rerolls ? ' · 已洗練 ' + g.rerolls + ' 次' : '') +
-        (g.lock ? ' · 🔒 已鎖定' : '') + '</div>' +
+        (g.lock ? ' · 已鎖定' : '') + '</div>' +
       statsChipsHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
       '</div>' +
       '<button type="button" class="detailClose" data-inv-close aria-label="關閉裝備詳細">✕ <span>關閉</span></button></div>' +
@@ -13777,7 +13790,7 @@ return ok;
       meta.parts -= rrFee;
       rerollGearStats(g);
       var qAfter = gearQualityPct(g);
-      msg = '⟳ 洗練完成：「' + g.name + '」完整度 ' + qBefore + '% → ' + qAfter +
+      msg = '洗練完成：「' + g.name + '」完整度 ' + qBefore + '% → ' + qAfter +
         '%（' + qualityLabel(qAfter) + '）· 基礎評分 ' + baseBefore + ' → ' +
         baseGearScore(g) + ' · 花費 ' + rrFee + ' P幣（剩 ' + partsLabel() + '）' +
         (g.lock && !wasLocked ? ' · 完整度達極品，已自動鎖定保護' : '') +
@@ -13802,7 +13815,7 @@ return ok;
     if (act === 'rerollGear'){
       invDetailFx = { kind:'reroll', level: slotEnhLevel(g.slot),
         high: (gearQualityPct(g) || 0) >= 85, token: ++invDetailFxToken,
-        label:'⟳ 洗練 · 完整度 ' + gearQualityPct(g) + '%' };
+        label:'洗練 · 完整度 ' + gearQualityPct(g) + '%' };
       (function(token){
         setTimeout(function(){
           if (invDetailFx && invDetailFx.token === token){
@@ -19347,7 +19360,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.netSec !== netSec){
       G.netSec = netSec;
       var ping = 9 + Math.floor(hash2(netSec,7)*16) + (p.berserk>0?38:0) + (G.boss?14:0);
-      var sig = p.berserk>0 ? '▰▰▱▱▱' : (G.boss ? '▰▰▰▱▱' : '▰▰▰▰▱');
+      var sig = p.berserk>0 ? '■■□□□' : (G.boss ? '■■■□□' : '■■■■□');
       hudText('netLine', 'NET ' + sig + ' ' + ping + 'ms');
     }
     hudBar('psychFill', p.psych/100);
@@ -19713,7 +19726,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var willEvo = next >= 5 && (s.kind === 'passive' || pairLv >= 3);
       var tier = willEvo ? 'tier-evo' : (cur===0 ? 'tier-new' : (next===3 ? 'tier-fx' : 'tier-up'));
       var tierName = willEvo ? (s.kind === 'active' ? '★ 覺醒' : '★ 滿階')
-        : (cur===0 ? '◆ 新技能' : (next===3 ? '✦ 特效進階' : '▲ 強化'));
+        : (cur===0 ? '◆ 新技能' : (next===3 ? '★ 特效進階' : '▲ 強化'));
       var fxPrev = willEvo || next < 5 ? skillFxPreview(s.id, next) : '';
       var delta = skillDelta(s, next).map(function(x){ return '<span>' + x + '</span>'; }).join('');
       var descText = (next >= 5 && !willEvo)
@@ -19741,7 +19754,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var anyReady = acts.some(function(a){ return skillLv(a.id) >= 5; });
           var anyNear = acts.some(function(a){ return skillLv(a.id) >= 4; });
           awakenLine = '<span class="awakenLine' +
-            (anyNear && cur < 3 ? ' pairBoost' : '') + '">⬢ 覺醒搭檔：' + actList +
+            (anyNear && cur < 3 ? ' pairBoost' : '') + '">◆ 覺醒搭檔：' + actList +
             ' — 本被動「' + s.name + '」Lv.3（' + Math.min(next,3) + '/3）時，' +
             (anyReady ? '已 Lv.5 的搭檔立刻覺醒' : '搭檔升到 Lv.5 即覺醒') +
             '</span>';
@@ -19779,13 +19792,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var left = G.skillRerolls || 0;
     if (left > 0){
       btn.disabled = false;
-      btn.textContent = '↻ 刷新技能 · 本局剩 ' + left + ' 次（R）';
+      btn.textContent = '刷新技能 · 本局剩 ' + left + ' 次（R）';
     } else if (coreLv('refreshCore') > 0 || streetAtLeast(4)){
       btn.disabled = true;
-      btn.textContent = '↻ 刷新技能 · 本局次數用完';
+      btn.textContent = '刷新技能 · 本局次數用完';
     } else {
       btn.disabled = true;
-      btn.textContent = '↻ 刷新技能 · 街頭 Lv.4 或核心強化「重抽核心」解鎖';
+      btn.textContent = '刷新技能 · 街頭 Lv.4 或核心強化「重抽核心」解鎖';
     }
   }
   function rerollSkills(){
@@ -24549,8 +24562,8 @@ refreshTutorialUI();
     });
   }
   function syncSoundButtons(){
-    var sLabel='✦ 音效 '+(audio.on?'開':'關');
-    var mLabel='♪ 音樂 '+(audio.musicOn?'開':'關');
+    var sLabel='★ 音效 '+(audio.on?'開':'關');
+    var mLabel='音樂 '+(audio.musicOn?'開':'關');
     ['soundBtnVol','soundBtnStart','soundBtnPause'].forEach(function(id){ if ($(id)) $(id).textContent=sLabel; });
     ['musicBtnVol','musicBtnStart','musicBtnPause'].forEach(function(id){ if ($(id)) $(id).textContent=mLabel; });
     var allMuted = !audio.on && !audio.musicOn;
@@ -24965,11 +24978,23 @@ skipped:false, seen:{} };
       renderStageGrid();
       return;
     }
+    var twGo = ev.target.closest ? ev.target.closest('[data-tower-go]') : null;
+    if (twGo && meta.cheat){
+      var twIn = $('twCheatFloor');
+      var twWant = twIn ? Math.floor(Number(twIn.value)) : NaN;
+      if (isFinite(twWant)){
+        ensureAudio(); sfx('gem');
+        towerState().floor = clamp(twWant, 1, 999);
+        saveMeta();
+        renderStageGrid();
+      }
+      return;
+    }
     var twBtn = ev.target.closest ? ev.target.closest('[data-tower]') : null;
     if (twBtn && !twBtn.disabled){
       ensureAudio(); sfx('gem');
       var tws2 = towerState();
-      tws2.floor = clamp(tws2.floor + Number(twBtn.getAttribute('data-tower')), 1, tws2.unlocked);
+      tws2.floor = clamp(tws2.floor + Number(twBtn.getAttribute('data-tower')), 1, meta.cheat ? 999 : tws2.unlocked);
       saveMeta();
       renderStageGrid();
       return;
@@ -24990,6 +25015,12 @@ skipped:false, seen:{} };
         saveMeta();
         renderStageGrid();
       });
+  });
+  $('diffRow').addEventListener('keydown',function(ev){
+    if (ev.key !== 'Enter' || !ev.target || ev.target.id !== 'twCheatFloor') return;
+    ev.preventDefault();
+    var go = document.querySelector('[data-tower-go]');
+    if (go) go.click();
   });
   function setUnlockPanel(open){
     var panel = $('unlockPanel'), btn = $('unlockBtn');
@@ -25444,7 +25475,7 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
   Object.assign(I18N, {"持有":"Balance","黑市 — 高價裝備、賭骰與拉霸":"Black Market — pricey gear, dice and slots","自動停＋自動下一把":"Auto-stop + auto next","差一格就三同":"one strip from a triple","手氣來了":"Heating up","連勝":"Win streak","差一格":"One away","連拉":"Auto spin","拉桿":"Lever","貨架":"Stock","拉霸":"Slots","黑市":"Black Market"});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
   Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
-  Object.assign(I18N, {"已點亮":"Lit","未收集":"Not collected","圖鑑已點亮":"Codex lit","普攻貫穿":"Basic pierce","貫穿命中保留":"pierced hit keeps","攻速":"Attack speed","⚙ 去裝備":"⚙ Open Gear","收集到就點亮，未收集灰暗":"Collected pieces light up; uncollected stay dark"});
+  Object.assign(I18N, {"已點亮":"Lit","未收集":"Not collected","圖鑑已點亮":"Codex lit","普攻貫穿":"Basic pierce","貫穿命中保留":"pierced hit keeps","攻速":"Attack speed","去裝備":"Open Gear","收集到就點亮，未收集灰暗":"Collected pieces light up; uncollected stay dark"});
   Object.assign(I18N, {"已達上限":"Maxed","目前":"Worn","換上":"New",
     "高階強化：上限 Lv.12":"High-tier: cap Lv.12",
     "高階強化：拚滿階 Lv.12 MAX":"High-tier: push for Lv.12 MAX",
@@ -25470,7 +25501,7 @@ importSummaryHTML(result.meta, result.ts) + '</div></div>';
     "五度暴走":"Berserk x5",
     "已達強化上限 Lv.12 MAX（里程碑加成全開）":"Upgrade cap Lv.12 MAX reached (all milestones on)"});
   Object.assign(I18N, {
-"✎ 試玩回饋 · 點此領補給":"✎ Feedback · Tap to Claim Supply",
+"試玩回饋 · 點此領補給":"Feedback · Tap to Claim Supply",
 "知道了":"Got It",
 "回饋補給":"Feedback Supply","已入帳":"Credited",
 "點下入口 50 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。":"Tapping the entry credits 50 P-Coin right away, no code, once per persona backup.",
@@ -25537,7 +25568,7 @@ Object.assign(I18N, {
 "每局帶回的 P幣、裝備與核心碎片不會消失：":"P-Coin, gear and core shards you bring back are kept:",
 "裝備背包":"Backpack","穿上掉落的裝備，":"equip the drops,",
 "核心強化":"Core Upgrades","是永久加成。幫派、黑市與遞迴塔之後慢慢開，不用一次全部懂。":"are permanent. Gangs, the black market and the Recursion Tower open up later — no need to learn it all now.",
-"⚙ 去裝備背包":"⚙ Open Backpack","⬢ 核心強化":"⬢ Core Upgrades","完成教學":"Finish Tutorial",
+"去裝備背包":"Open Backpack","◆ 核心強化":"◆ Core Upgrades","完成教學":"Finish Tutorial",
 "教學已跳過 — 設定頁可隨時重看新手教學":"Tutorial skipped — replay it anytime in Settings",
 "選一個身分就好，流派與數值之後慢慢研究。第一次玩推薦":"Just pick an identity; styles and stats can wait. First run, try the",
 "▶ 用重裝傭兵出戰":"▶ Deploy as Heavy Merc","▶ 用":"▶ Deploy as ",
@@ -25722,7 +25753,7 @@ Object.assign(I18N, {
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
      substring stitching left Chinese residue and broken sentences */
-  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限": "“Recursion Tower” opens: consciousness uploaded, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "Recursion Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "⏫ 跳至第": "⏫ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "⏫ 樓層跳過（先攻下一樓）": "⏫ Floor Skip (clear a floor first)", "⏫ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "⏫ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
+  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「黑牆」解鎖": "Cores “Weakpoint” and “Blackwall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限": "“Recursion Tower” opens: consciousness uploaded, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "Recursion Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「黑牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Blackwall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "▲▲ 跳至第": "▲▲ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "▲▲ 樓層跳過（先攻下一樓）": "▲▲ Floor Skip (clear a floor first)", "▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "▲▲ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
   Object.assign(I18N, {"無明雨": "Mumei Rain", "牆外回聲": "Echo Beyond the Wall", "不退的牆": "The Wall That Won't Retreat", "樓": "", "第": "Floor ", "套裝《": "Set “", "》": "”", "《": "“", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "作者": "by"});
   Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折": "Five of a Kind 80% off · Four of a Kind 60% off · Full House 45% off · Straight 35% off · Three of a Kind 25% off · Two Pair 15% off · One Pair 10% off · High Card 5% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "◎ 血紅不朽": "◎ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被企業買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand"});
   Object.assign(I18N, {
@@ -25809,7 +25840,7 @@ Object.assign(I18N, {
     "格子，換裝保留、不掉級——基礎更強，換上總評分就更高":"slot; kept on swap, never drops — a stronger base scores higher the moment it goes on",
     "部位強化 Lv.":"Slot enhancement Lv.",
     " 換裝保留":" kept on swap",
-    "⚙ 一鍵換最強基礎":"⚙ Equip Best Base",
+    "一鍵換最強基礎":"Equip Best Base",
     "已一鍵換上各部位基礎最強裝備（換了 ":"Equipped the best-base piece in every slot (swapped ",
     " 件，部位強化保留）":" pieces, slot enhancement kept)",
     "目前穿戴已是各部位基礎最強組合":"Already wearing the best-base combo in every slot",
@@ -26071,14 +26102,14 @@ Object.assign(I18N, {
        blocker: 看不懂系統). */
     var nodes = [
       { page:'game', icon:'▶', label:'進入遊戲', sub:'選關出戰，活到打倒 Boss', primary:true },
-      { page:'char', icon:'◉', label:'角色', sub:'選職業與武器' },
-      { page:'gear', icon:'⚙', label:'裝備', sub:'穿裝、強化、分解' },
-      { page:'skin', icon:'⬣', label:'造型', sub:'換衣服，不換人 · 純外觀' },
-      { page:'core', icon:'⬢', label:'核心強化', sub:'永久加成，越打越強' },
+      { page:'char', icon:'◎', label:'角色', sub:'選職業與武器' },
+      { page:'gear', icon:'■', label:'裝備', sub:'穿裝、強化、分解' },
+      { page:'skin', icon:'▲', label:'造型', sub:'換衣服，不換人 · 純外觀' },
+      { page:'core', icon:'◆', label:'核心強化', sub:'永久加成，越打越強' },
       { page:'guild', icon:'◆', label:'幫派', sub:'任務、代幣、專屬加成' },
-      { page:'clinic', icon:'✚', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
-      { page:'blackmarket', icon:'☠', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
-      { page:'settings', icon:'✦', label:'設定/語言', sub:'音量、語言、存檔' }
+      { page:'clinic', icon:'＋', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
+      { page:'blackmarket', icon:'＄', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
+      { page:'settings', icon:'★', label:'設定/語言', sub:'音量、語言、存檔' }
     ];
     var menu = document.createElement('nav');
     menu.className = 'nodeMenu'; menu.id = 'nodeMenu';
@@ -26682,7 +26713,7 @@ card.innerHTML =
 '<h3>接下來，選一個</h3>' +
 '<div class="tutBtns">' +
 '<button class="bigBtn" id="tutAgainBtn" type="button">▶ 選關出戰</button>' +
-'<button class="ghostBtn" id="tutGearBtn" type="button">⚙ 裝備</button>' +
+'<button class="ghostBtn" id="tutGearBtn" type="button">裝備</button>' +
 '<button class="ghostBtn" id="tutGuildBtn" type="button">◆ 幫派</button>' +
 '<button class="ghostBtn" id="tutDoneBtn" type="button">完成教學</button></div>';
 $('tutAgainBtn').addEventListener('click', function(){
@@ -27370,7 +27401,7 @@ return meta.feedbackGiftClaimed ? 'claimed' : 'ready';
 }
 function syncFeedbackGiftUI(){
 var st = feedbackGiftState();
-var label = st === 'claimed' ? '✎ 試玩回饋' : '✎ 試玩回饋 · 點此領補給';
+var label = st === 'claimed' ? '試玩回饋' : '試玩回饋 · 點此領補給';
 ['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 if (el.textContent !== label) el.textContent = label;
