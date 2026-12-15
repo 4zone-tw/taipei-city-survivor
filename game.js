@@ -8432,7 +8432,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '巴玖走過的地方，留下爪印。',
     '塔頂的人，是你自己。',
     '拉霸的777，藏著別的東西。',
-    '骰子擲出來的，不只是折扣。'
+    '骰子擲出來的，不只是折扣。',
+    '5...？還是10....?'
   ];
   var BM_LINES = [
     '「沒有命運，只有你擲出的結果。」',
@@ -22009,7 +22010,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTYiLCAibGFiZWwiOiAiQ0JUIHYwLjIuMTM1IiwgInZlcnNpb24iOiAiMC4yLjEzNSJ9Cg== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTM2IiwidmVyc2lvbiI6IjAuMi4xMzYifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
