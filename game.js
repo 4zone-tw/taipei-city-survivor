@@ -11225,11 +11225,18 @@ return ok;
      Half-point steps keep every single upgrade visible on screen.
      Enhancement is proportional to the piece's own base stats
      (Black confirmed v0.2.51): Lv.12 multiplies base stats by
-     ~x3.73, so a low-base piece maxed out still cannot catch a
+     ~x4.62, so a low-base piece maxed out still cannot catch a
      late-game piece — the base decides the ceiling, enhancement
-     only amplifies it. */
+     only amplifies it.
+     v0.2.164 (Black: 提高+11+12加成): the last two levels used to
+     add only ~+7%/+6% over the previous level while costing the
+     most and succeeding 14%/8% of the time — the milestone ladder
+     now extends through them (Lv.11 x1.40, Lv.12 x1.55), so
+     Lv.10 x3.28 -> Lv.11 x3.92 (+20%) -> Lv.12 x4.62 (+18%).
+     Cost, odds and failure rules unchanged. */
   function upgradeFactor(lv){
-    return (1 + (lv-1)*0.18) * (lv >= 10 ? 1.25 : (lv >= 5 ? 1.1 : 1));
+    return (1 + (lv-1)*0.18) * (lv >= 12 ? 1.55 : lv >= 11 ? 1.4 :
+      lv >= 10 ? 1.25 : (lv >= 5 ? 1.1 : 1));
   }
   function fmtNum(v){
     var r = Math.round(v*10)/10;
@@ -14110,7 +14117,7 @@ return ok;
       return '<button type="button" class="slotUpBtn" disabled>' +
         '▲ 部位強化 Lv.12 MAX</button>';
     var cost = upgradeCost(fake);
-    var mile = (lv + 1 === 5 || lv + 1 === 10) ? ' ★' : '';
+    var mile = (lv + 1 === 5 || lv + 1 >= 10) ? ' ★' : ''; /* v0.2.164: Lv.11/12 are milestones too */
     var chance = Math.round(upgradeChance(fake) * 100);
     return '<button type="button" class="slotUpBtn" data-slot-upgrade="' +
       slot.id + '"' + (meta.parts < cost ? ' disabled' : '') +
@@ -16169,7 +16176,9 @@ return ok;
       else if (!upFails)
         upMsg = '「' + equipSlotName(upSlot) + '部位」強化成功到 Lv.' + upEnd +
           (upEnd === 5 ? ' ★ 里程碑全屬性 +10%！' : upEnd === 10
-            ? ' ★ 里程碑全屬性 +25%！' : upEnd === 12 ? ' ★ 滿階 Lv.12 MAX！' : '') +
+            ? ' ★ 里程碑全屬性 +25%！' : upEnd === 11
+            ? ' ★ 里程碑全屬性 +40%！' : upEnd === 12
+            ? ' ★ 滿階 Lv.12 MAX · 里程碑全屬性 +55%！' : '') +
           '（花費 ' + upSpent + ' P幣；換裝保留，不用重練）。';
       else
         upMsg = '✕ 強化失敗：「' + equipSlotName(upSlot) + '部位」Lv.' + upStart +
@@ -24213,7 +24222,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTYzIiwidmVyc2lvbiI6IjAuMi4xNjMifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTY0IiwidmVyc2lvbiI6IjAuMi4xNjQifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -32030,7 +32039,7 @@ skipped:false, seen:{} };
     "最多掉到 Lv.6":"drops at most to Lv.6",
     "50% 保持原樣，沒掉級":"50% hold — no drop",
     "最低 Lv.6，保持原樣":"floor Lv.6 — held",
-    "里程碑 Lv.5 +10% / Lv.10 +25% · 上限 Lv.12":"Milestones Lv.5 +10% / Lv.10 +25% · Cap Lv.12",
+    "里程碑 Lv.5 +10% / Lv.10 +25% / Lv.11 +40% / Lv.12 +55% · 上限 Lv.12":"Milestones Lv.5 +10% / Lv.10 +25% / Lv.11 +40% / Lv.12 +55% · Cap Lv.12",
     
     "滿階 Lv.12 MAX":"Lv.12 MAX","強化成功":"Upgrade Success","強化失敗":"Upgrade Failed",
     "五千人斬":"5,000 Kills","萬人斬":"10,000 Kills","百戰獵手":"Veteran Hunter",
