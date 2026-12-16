@@ -7488,3 +7488,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .wornStrip .slotTile{height:112px}
   #equipOverlay .slotWrap .slotUpBtn{height:56px;min-height:56px}
   #equipOverlay .slotWrap .slotUpBtn.ghost{height:42px;min-height:42px}
+
+  /* v0.2.171 角色圖清晰: pixel-art rendering, no blur upscale */
+  #equipOverlay .wornStrip .charTile canvas{width:min(190px,58%);image-rendering:pixelated}
