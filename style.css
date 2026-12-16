@@ -7613,3 +7613,17 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 
   #equipDoll .slotTile{position:relative!important;overflow:visible!important}
   #equipDoll .slotWrap{overflow:visible!important}
+
+  /* pause current skills (v0.2.187): chips match level-up colours,
+     active red frame / passive cyan frame, evolved gold */
+  .pauseSummary .pauseSkills{flex-basis:100%;margin-top:8px;text-align:left}
+  .pauseSummary .pauseSkillsHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px}
+  .pauseSummary .pauseSkillsHead b{font-size:14px;letter-spacing:.18em;color:#fff}
+  .pauseSummary .pauseSkillsHead small{font-size:11px;color:#a8e6ee;letter-spacing:.08em}
+  .pauseSummary .pauseSkillChips{display:flex;flex-wrap:wrap;gap:6px}
+  .pauseSummary .pauseSkillChips .skillChip{border:2px solid;padding:3px 8px 3px 3px;font-size:12px;letter-spacing:.04em;color:#e2e2e0}
+  .pauseSummary .pauseSkillChips .skillChip .skillName{display:inline}
+  .pauseSummary .pauseSkillChips .skillChip .glyph{border:0;background:transparent}
+  .pauseSummary .pauseSkillChips .skillChip .lv{color:#fcee0a}
+  .pauseSummary .pauseSkillChips .evoTag{color:#fcee0a;font-weight:900}
+  .pauseSummary .pauseSkillsEmpty{font-size:12px;color:#9aa3ad}

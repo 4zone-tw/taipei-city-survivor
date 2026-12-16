@@ -30665,6 +30665,30 @@ if (G && G.state === 'playing')
 tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
 }, 2300);
   }
+  function pauseSkillsHtml(){
+    var owned = SKILLS.filter(function(sk){ return skillLv(sk.id) > 0; });
+    owned.sort(function(a,b){
+      var ka=(a.kind==='active'?0:2)-(skillEvo(a.id)?1:0);
+      var kb=(b.kind==='active'?0:2)-(skillEvo(b.id)?1:0);
+      return ka-kb || skillLv(b.id)-skillLv(a.id);
+    });
+    var nA=owned.filter(function(sk){return sk.kind==='active';}).length;
+    var nP=owned.length-nA;
+    var chips=owned.map(function(sk){
+      var lv=skillLv(sk.id), evo=skillEvo(sk.id);
+      var col=evo?'#fcee0a':(sk.kind==='active'?'rgba(255,0,60,.85)':'rgba(0,200,216,.85)');
+      return '<span class="skillChip'+(evo?' evolved':'')+'" style="border-color:'+col+'">' +
+        '<span class="glyph">'+skillIcon(sk.id,evo)+'</span>' +
+        '<span class="skillName">'+(evo?sk.evoName:sk.name)+'</span>' +
+        '<span class="lv">Lv.'+lv+'</span>' +
+        (evo?'<span class="evoTag">★'+(sk.kind==='active'?'覺醒':'滿階')+'</span>':'') +
+        '</span>';
+    }).join('');
+    return '<div class="pauseSkills"><div class="pauseSkillsHead"><b>目前技能</b>' +
+      '<small>主動 '+nA+'/5 · 被動 '+nP+'/5</small></div>' +
+      (chips?'<div class="pauseSkillChips">'+chips+'</div>'
+            :'<div class="pauseSkillsEmpty">尚未選技能</div>') + '</div>';
+  }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
     G.state='paused'; stopNeuralSlowHum(); suspendJoy();
@@ -30679,11 +30703,8 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
       (ensureGuild().id ? '<span>' + GUILDS[meta.guild.id].name + ' Lv.' + guildProg(meta.guild.id).level + '</span>' : '') +
       '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>' +
-      '<div style="flex-basis:100%;margin-top:8px;text-align:left"><b>目前技能</b><br>' +
-      (Object.keys(G.skills||{}).filter(function(id){return G.skills[id]>0;}).map(function(id){
-        var sk=SKILLS.filter(function(x){return x.id===id;})[0];
-        return (sk?sk.name:id)+' Lv'+G.skills[id];
-      }).join(' · ') || '尚未選技能') + '</div>';
+      pauseSkillsHtml();
+    paintSkillIcons($('pauseSummary'));
     showOverlay('pauseOverlay');
   }
   function resumeGame(){
