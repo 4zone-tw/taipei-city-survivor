@@ -29473,12 +29473,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   x: gx2 + Math.cos(ang2) * (len2 * 0.36) - Math.sin(ang2) * sDrop,
                   y: gy2 + Math.sin(ang2) * (len2 * 0.36) + Math.cos(ang2) * sDrop };
                 if (drawBackPart){
-                  drawMercArm(shS, elS, supFist, true, bladeAlpha);
+                  /* arm hidden: proportion */
                   drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                     bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
                 }
                 if (drawFrontPart){
-                  drawMercArm(shM, elM, mainFist, false, bladeAlpha);
+                  /* arm hidden */
                   drawMercFist(supFist.x, supFist.y, ang2, bladeAlpha, 0.92, mainFlip);
                   drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
                 }
