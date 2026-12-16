@@ -14115,7 +14115,7 @@ return ok;
     var lv = slotEnhLevel(slot.id), fake = { slot:slot.id };
     if (lv >= UPGRADE_MAX)
       return '<button type="button" class="slotUpBtn" disabled>' +
-        'MAX<br>Lv.12</button>';
+        'MAX</button>';
     var cost = upgradeCost(fake);
     var mile = (lv + 1 === 5 || lv + 1 >= 10) ? ' ★' : ''; /* v0.2.164: Lv.11/12 are milestones too */
     var chance = Math.round(upgradeChance(fake) * 100);
@@ -14126,8 +14126,7 @@ return ok;
       ' aria-label="強化' + slot.name + '部位 Lv.' + lv + ' 到 Lv.' +
       (lv + 1) + '，成功率 ' + chance + '%，' + cost + ' P幣' +
       (meta.parts < cost ? '，P幣不足' : '') + '">▲ 強化' + mile +
-      '<br>Lv' + lv + '→' + (lv + 1) + '<br>' +
-      (chance < 100 ? chance + '%·' : '') + cost + 'P' +
+      '<br>Lv' + lv + '→' + (lv + 1) +
       (meta.parts < cost ? '<br>不足' : '') + '</button>' +
       (lv < 5
         ? (function(){
@@ -14138,7 +14137,7 @@ return ok;
               ' title="連升至 Lv.5（必成），共 ' + total5 + ' P幣"' +
               ' aria-label="連升' + slot.name + '部位至 Lv.5，必成，共 ' +
               total5 + ' P幣' + (meta.parts < total5 ? '，P幣不足' : '') +
-              '">▲▲ 連升<br>Lv.5 · ' + total5 + ' P幣' +
+              '">▲▲ 連升 Lv.5' +
               (meta.parts < total5 ? '<br>不足' : '') + '</button>';
           })()
         : '');
@@ -14168,11 +14167,10 @@ return ok;
       if (elv > 1) hint += '<br>部位強化 Lv.' + elv + ' · 裝上即生效';
       var emptyInner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
         '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" data-gear-enh="' + elv + '" width="160" height="160" aria-hidden="true"></canvas>' +
-        '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>' +
-        (inDoll ? slotUpBtnHTML(slot) : '');
+        '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash + enhDot;
       return inDoll
-        ? '<div class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</div>'
+        ? '<div class="slotWrap"><div class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</div>' + slotUpBtnHTML(slot) + '</div>'
         : '<button type="button" class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</button>';
     }
     var r = RARITIES[g.rarity];
@@ -14180,11 +14178,11 @@ return ok;
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" data-gear-enh="' + slotEnhLevel(slot.id) + '" width="160" height="160" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
       '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span><span class="stScoreWrap"> · 評分 ' + gearScoreSplitHTML(g) + '</span>' +
-      weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>' +
-      (inDoll ? slotUpBtnHTML(slot) +
-        '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>' : '');
+      weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>';
     return inDoll
-      ? '<div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>'
+      ? '<div class="slotWrap"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
+        slotUpBtnHTML(slot) +
+        '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button></div>'
       : '<button type="button" class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</button>';
   }
   function dollCenterHTML(compact){
@@ -14517,7 +14515,8 @@ return ok;
     var doll = $('equipDoll');
     if (doll){
       doll.innerHTML = '<div class="charTile">' + dollCenterHTML(true) + '</div>' +
-        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('');
+        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('') +
+        '<div class="equipBalance">P幣 ' + meta.parts.toLocaleString() + '</div>';
       paintGearIcons(doll);
       var wm = $('wornMeta');
       if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 總評分 ' +
