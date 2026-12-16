@@ -14115,7 +14115,7 @@ return ok;
     var lv = slotEnhLevel(slot.id), fake = { slot:slot.id };
     if (lv >= UPGRADE_MAX)
       return '<button type="button" class="slotUpBtn" disabled>' +
-        '▲ MAX<br>Lv.12</button>';
+        'MAX<br>Lv.12</button>';
     var cost = upgradeCost(fake);
     var mile = (lv + 1 === 5 || lv + 1 >= 10) ? ' ★' : ''; /* v0.2.164: Lv.11/12 are milestones too */
     var chance = Math.round(upgradeChance(fake) * 100);
@@ -17148,6 +17148,13 @@ return ok;
      arcs when happy, half-mast grooming), whiskers, broken
      e-collar with blinking cyan lights + shaded copper bell,
      ringed tail on a curve. Walk / sit-groom / happy poses. */
+
+  /* 巴玖 sprite (v0.2.166, Black 核准灰虎斑瘦版): photo-based
+     pixel sprites replace the vector cat; walk/groom/happy. */
+  var BAJIU_SPRITES = {};
+  [['walk',window.__A[70]],['groom',window.__A[71]],['happy',window.__A[72]]].forEach(function(pair){
+    var im = new Image(); im.src = pair[1]; BAJIU_SPRITES[pair[0]] = im;
+  });
   function drawCatNpc(c, t){
     var cat = G.cat; if (!cat) return;
     for (var i = 0; i < G.catPrints.length; i++){
@@ -17167,6 +17174,18 @@ return ok;
     pxShadow(c, cat.x, cat.y + 3, 36);
     pxEllipse(c, cat.x, cat.y + 3, 31 + Math.sin(t * 3.2) * 3, 9,
       '#ffb84d', 3, 0.5 * cat.alpha, 16);
+    var spr = BAJIU_SPRITES[cat.state === 'happy' ? 'happy'
+      : (cat.state === 'groom' || cat.state === 'sit') ? 'groom' : 'walk'];
+    if (spr && spr.complete && spr.naturalWidth){
+      var sw = sit ? 62 : 78, sh = sw * spr.naturalHeight / spr.naturalWidth;
+      c.save(); c.globalAlpha = cat.alpha;
+      c.translate(cat.x, cat.y - bob); c.scale(cat.face, 1);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(spr, -sw / 2, -sh + 4, sw, sh);
+      c.restore();
+      drawCatNameplate(c, t);
+      return;
+    }
     c.save();
     c.globalAlpha = cat.alpha;
     c.translate(cat.x, cat.y - bob);
@@ -17200,14 +17219,29 @@ return ok;
       c.fillStyle = col; c.beginPath();
       c.moveTo(-wid / 2, 0); c.lineTo(wid / 2, 0);
       c.lineTo(wid * 0.16, len); c.lineTo(-wid * 0.16, len);
+      c.closePath(); c.fill();
+      c.fillStyle = 'rgba(63,40,18,.55)'; c.beginPath();
+      c.moveTo(-wid * 0.16, len * 0.18); c.lineTo(wid * 0.16, len * 0.18);
+      c.lineTo(wid * 0.05, len * 0.92); c.lineTo(-wid * 0.05, len * 0.92);
       c.closePath(); c.fill(); c.restore();
+    }
+    /* fine fur strokes, deterministic pseudo-random by seed */
+    function fur(x, y, w, h, n, seed){
+      c.strokeStyle = 'rgba(120,82,42,.5)'; c.lineWidth = 0.7;
+      c.beginPath();
+      for (var i = 0; i < n; i++){
+        var fx = x + ((seed * (i + 3) * 37) % 97) / 97 * w;
+        var fy = y + ((seed * (i + 5) * 53) % 89) / 89 * h;
+        c.moveTo(fx, fy); c.lineTo(fx + ((i % 5) - 2) * 0.7, fy + 2.6);
+      }
+      c.stroke();
     }
     /* ringed tail along a quadratic curve, outline pass first */
     function tail(x0, y0, cx, cy, x1, y1, w0){
       var pass, k, px, py, u;
       for (pass = 0; pass < 2; pass++){
-        for (k = 0; k <= 14; k++){
-          u = k / 14;
+        for (k = 0; k <= 26; k++){
+          u = k / 26;
           px = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
           py = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
           var w = (w0 * (1 - u * 0.38)) + (pass === 0 ? 2.6 : 0);
@@ -17230,6 +17264,9 @@ return ok;
       c.beginPath(); c.moveTo(x, -15);
       c.lineTo(x + swing * 0.55, -7 - lift * 0.5);
       c.lineTo(x + swing, -2.2 - lift); c.stroke();
+      c.strokeStyle = DARK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x + swing * 0.3 - 2.4, -10.5 - lift * 0.3);
+      c.lineTo(x + swing * 0.3 + 2.4, -9 - lift * 0.3); c.stroke();
       ellO(x + swing + 1.6, -1.8 - lift, 4.2, 2.3, pawCol);
       c.strokeStyle = 'rgba(36,20,7,.55)'; c.lineWidth = 0.8;
       c.beginPath();
@@ -17261,6 +17298,8 @@ return ok;
       poly([[13.5,1],[18,4.5],[13,6.5]], BASE);
       ell(-2, -8.5, 10.5, 5.5, LIGHT);            /* crown light */
       c.save(); c.beginPath(); c.ellipse(0, 0, 15, 13.5, 0, 0, Math.PI * 2); c.clip();
+      stripe(-8.5, -12.5, 5.5, 1.6, 0.22, DARK);
+      stripe(8.5, -12.5, 5.5, 1.6, -0.22, DARK);
       stripe(-5.5, -13.5, 7, 2.6, 0.16, DARK);    /* forehead M */
       stripe(0, -14, 8, 2.8, 0, DARK);
       stripe(5.5, -13.5, 7, 2.6, -0.16, DARK);
@@ -17283,8 +17322,10 @@ return ok;
       } else {
         [-6, 6.5].forEach(function(ex){
           ellO(ex, 0, 4.1, 4.6, '#f5b81e');       /* big yellow eyes */
+          ell(ex, 0.4, 2.7, 3.4, '#ffcd3c');      /* iris light */
           ell(ex, 0, 1.15, 4.0, '#141005');       /* slit pupil */
           ell(ex - 1.4, -1.9, 1.1, 1.1, '#ffffff'); /* catchlight */
+          ell(ex + 1.5, 2.2, 0.55, 0.55, '#ffffff');
           c.strokeStyle = OUT; c.lineWidth = 1.4;
           c.beginPath(); c.arc(ex, -0.6, 4.1, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
         });
@@ -17303,6 +17344,11 @@ return ok;
       c.stroke();
       if (groom && Math.sin(cat.phase * 7) > 0.2)
         ell(4.5, 11, 2.1, 2.8, PINK);
+      ell(3.2, 6.2, 0.9, 0.6, '#ffd0da');          /* nose shine */
+      c.fillStyle = DEEP;
+      for (var wd = 0; wd < 5; wd++){              /* whisker dots */
+        c.beginPath(); c.arc(1.2 + wd * 1.7, 8.6, 0.32, 0, Math.PI * 2); c.fill();
+      }
       /* whiskers */
       c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.9;
       c.beginPath();
@@ -17354,6 +17400,7 @@ return ok;
         stripe(sx[si], -42, 15 - (si % 2) * 3.5, 3.6, (si - 2.5) * 0.07, DARK);
       stripe(-22, -26, 9, 3, 0.5, DEEP);          /* shoulder / hip marks */
       stripe(17, -27, 10, 3, -0.45, DEEP);
+      fur(-24, -40, 44, 24, 26, 7);
       ell(19, -21, 7.5, 8.5, CREAM);              /* chest bib */
       c.restore();
       ellS(-2, -27, 25, 14.5);
@@ -17371,6 +17418,7 @@ return ok;
       stripe(-19, -27, 13, 3.4, 0.35, DARK);
       stripe(-12, -28.5, 14, 3.6, 0.12, DARK);
       stripe(-5, -28, 12, 3.2, -0.1, DARK);
+      fur(-26, -26, 34, 20, 18, 11);
       c.restore();
       ellS(-9, -14, 19, 14.5);
       ellO(7, -27, 13.5, 18, BASE);               /* chest */
@@ -17399,7 +17447,10 @@ return ok;
       collar(9, -33.5);
     }
     c.restore();
-    /* name plate + bouncing marker; stays up while 巴玖 lingers */
+    drawCatNameplate(c, t);
+  }
+  function drawCatNameplate(c, t){
+    var cat = G.cat; if (!cat) return;
     if (cat.state !== 'flee' && cat.state !== 'leave'){
       var my = cat.y - 88 + Math.sin(t * 4.2) * 3;
       c.save(); c.globalAlpha = cat.alpha;

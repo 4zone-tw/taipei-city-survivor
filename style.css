@@ -7157,7 +7157,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .bulkBtn.armedBest{background:#1d7a0e;color:#fff;border-color:#fff}
   /* v0.2.160 強化搬部位格: the upgrade button lives on the slot tile */
   .slotTile .slotUpBtn{display:block;width:100%;margin-top:8px;min-height:52px;
-    padding:7px 0;font-size:12px;box-sizing:border-box;overflow:hidden;line-height:1.45;letter-spacing:0;font-weight:900;cursor:pointer;
+    padding:7px 0;font-size:10.5px;box-sizing:border-box;overflow:hidden;text-align:center;letter-spacing:-.04em;line-height:1.45;letter-spacing:0;font-weight:900;cursor:pointer;
     font-family:inherit;color:#061206;background:#39ff14;white-space:nowrap;
     border:3px solid #fcee0a;box-shadow:0 0 12px rgba(57,255,20,.75),3px 3px 0 rgba(0,0,0,.7)}
   .slotTile{min-width:0;overflow:hidden}
