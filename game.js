@@ -29196,10 +29196,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 ctx.beginPath(); ctx.moveTo(a.x, a.y);
                 ctx.lineTo(b.x, b.y); ctx.stroke();
               }
-              seg(sh, el, hh2 * 0.106, '#05070a');
-              seg(el, fist, hh2 * 0.094, '#05070a');
-              seg(sh, el, hh2 * 0.084, base);
-              seg(el, fist, hh2 * 0.072, base);
+              seg(sh, el, hh2 * 0.14, '#05070a');
+              seg(el, fist, hh2 * 0.125, '#05070a');
+              seg(sh, el, hh2 * 0.115, base);
+              seg(el, fist, hh2 * 0.10, base);
               /* top light along both segments */
               [[sh, el], [el, fist]].forEach(function(pr2){
                 var dx = pr2[1].x - pr2[0].x, dy = pr2[1].y - pr2[0].y;
@@ -29241,7 +29241,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                side mirroring with the weapon flip */
             function drawMercFist(fx3, fy3, hang, alpha, scale, flip){
               if (alpha <= 0.02) return;
-              var rx = hh2 * 0.053 * scale, ry = hh2 * 0.045 * scale;
+              var rx = hh2 * 0.075 * scale, ry = hh2 * 0.064 * scale;
               ctx.save();
               ctx.globalAlpha = alpha;
               ctx.translate(fx3, fy3); ctx.rotate(hang);
