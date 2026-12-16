@@ -29393,8 +29393,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                    crotch with the stock beside the chin. */
                 var vertAim = clamp((0.45 - Math.abs(Math.cos(aim))) / 0.45, 0, 1);
                 aimAng += (Math.sin(aim) >= 0 ? 0.80 : -0.80) * vertAim;
-                var pullAim = ps2.frame === 0 ? 0.70
-                  : ps2.frame === 4 ? 0.60
+                var pullAim = ps2.frame === 0 ? 0.85
+                  : ps2.frame === 4 ? 0.78
                   : (ps2.frame === 3 || ps2.frame === 5) ? 0.45 : 0.28;
                 gx2 += (ps2.hx - gx2) * pullAim * aimBlend;
                 gy2 -= hh2 * (0.085 - 0.11 * Math.abs(Math.sin(aim))) * aimBlend;
