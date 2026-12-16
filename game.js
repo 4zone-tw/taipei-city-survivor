@@ -29113,7 +29113,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                  the main-side shoulder — never a vertical pole with
                  the stock poking past the face (Black: 正面不自然) */
               var vertK = clamp((0.45 - Math.abs(Math.cos(idleAng))) / 0.45, 0, 1);
-              idleAng += 0.35 * vertK;
+              idleAng += 0.80 * vertK;
             }
             var restBlend = attacking ? sstep(0.72, 1, q2) : 1;
             if (restBlend > 0){
@@ -29392,7 +29392,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                    left it a steep pole stacked in front of the
                    crotch with the stock beside the chin. */
                 var vertAim = clamp((0.45 - Math.abs(Math.cos(aim))) / 0.45, 0, 1);
-                aimAng += (Math.sin(aim) >= 0 ? 0.35 : -0.35) * vertAim;
+                aimAng += (Math.sin(aim) >= 0 ? 0.80 : -0.80) * vertAim;
                 var pullAim = ps2.frame === 0 ? 0.70
                   : ps2.frame === 4 ? 0.60
                   : (ps2.frame === 3 || ps2.frame === 5) ? 0.45 : 0.28;
