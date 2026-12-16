@@ -5383,8 +5383,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* style energy halo in the family colour */
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = (0.34 + pulse * 0.20) * alpha * (1 - (calm||0) * 0.62);
-    try { c.shadowColor = fx; c.shadowBlur = 24; } catch (e) {}
+    c.globalAlpha = (0.20 + pulse * 0.12) * alpha * (1 - (calm||0) * 0.62);
+    try { c.shadowColor = fx; c.shadowBlur = 16; } catch (e) {}
     c.drawImage(hw.img, dx, dy, W, H);
     c.restore();
     if (clsId === 'merc'){
