@@ -7491,3 +7491,52 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 
   /* v0.2.171 角色圖清晰: pixel-art rendering, no blur upscale */
   #equipOverlay .wornStrip .charTile canvas{width:min(190px,58%);image-rendering:pixelated}
+
+  /* v0.2.172 強化外框特效 (Black): outer animated frame around
+     the rarity frame, colors unchanged (+5 green/+8 yellow/
+     +10 orange-red/+12 purple), breathing glow + traveling light,
+     +10/+12 arc flicker. */
+  @keyframes enhPulse{0%,100%{opacity:.55}50%{opacity:1}}
+  @keyframes enhArc{0%,88%,100%{opacity:.9}90%{opacity:.25}92%{opacity:1}94%{opacity:.4}}
+  @keyframes enhTravel{to{--enhA:360deg}}
+  @property --enhA{syntax:'<angle>';initial-value:0deg;inherits:false}
+  #equipOverlay .wornStrip .slotTile{position:relative;overflow:visible}
+  #equipOverlay .wornStrip .slotTile.enh5,
+  #equipOverlay .wornStrip .slotTile.enh8,
+  #equipOverlay .wornStrip .slotTile.enh10,
+  #equipOverlay .wornStrip .slotTile.enh11,
+  #equipOverlay .wornStrip .slotTile.enh12{--enhC:#39ff14}
+  #equipOverlay .wornStrip .slotTile.enh8{--enhC:#fcee0a}
+  #equipOverlay .wornStrip .slotTile.enh10,
+  #equipOverlay .wornStrip .slotTile.enh11{--enhC:#ff6a00}
+  #equipOverlay .wornStrip .slotTile.enh12{--enhC:#be50ff}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    content:'';position:absolute;inset:-7px;border-radius:10px;pointer-events:none;
+    border:3px solid var(--enhC);
+    box-shadow:0 0 14px var(--enhC),inset 0 0 10px color-mix(in srgb,var(--enhC) 45%,transparent);
+    animation:enhPulse 2.2s ease-in-out infinite}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::after{
+    content:'';position:absolute;inset:-7px;border-radius:10px;pointer-events:none;
+    padding:3px;background:conic-gradient(from var(--enhA),transparent 0 78%,#fff 88%,transparent 96%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    animation:enhTravel 3.4s linear infinite}
+  #equipOverlay .wornStrip .slotTile.enh10::before,
+  #equipOverlay .wornStrip .slotTile.enh11::before,
+  #equipOverlay .wornStrip .slotTile.enh12::before{
+    border-width:4px;animation:enhPulse 1.6s ease-in-out infinite,enhArc 2.8s steps(1) infinite}
+  #equipOverlay .wornStrip .slotTile.enh12::before{
+    box-shadow:0 0 20px #be50ff,0 0 34px rgba(255,0,60,.55),inset 0 0 14px rgba(190,80,255,.6)}
+
+  /* 華麗加強: double outer frame + corner brackets + halo */
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    inset:-8px;border-width:4px;border-radius:12px;
+    outline:2px solid color-mix(in srgb,var(--enhC) 55%,transparent);outline-offset:4px;
+    box-shadow:0 0 22px var(--enhC),0 0 44px color-mix(in srgb,var(--enhC) 50%,transparent),
+      inset 0 0 16px color-mix(in srgb,var(--enhC) 55%,transparent)}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::after{inset:-8px;padding:4px;border-radius:12px}
+  #equipOverlay .wornStrip .slotTile.enh12::before{
+    box-shadow:0 0 28px #be50ff,0 0 58px rgba(255,0,60,.65),0 0 90px rgba(190,80,255,.4),
+      inset 0 0 20px rgba(190,80,255,.75)}
+
+  #equipOverlay .wornStrip .charTile canvas{width:min(150px,46%)}
