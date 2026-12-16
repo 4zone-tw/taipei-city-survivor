@@ -18740,58 +18740,84 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      instantly even mid-swarm */
   /* pickup icons: 資料回收四箭頭輪迴、微型核彈 */
   function drawRecyclePickup(c, cx, cy, R, t){
-    /* 資料回收: square data frame, four arrowheads converging on the
-       centre diamond, corner slits all slanting the same rotational
-       way so the frame reads as a cycle; one data spark travels the
-       frame to keep the loop turning. */
-    var a = R * 0.88, b = R * 0.52;
+    /* 資料回收 (Black 核准示意方向): cyan U-magnet centre, four thick
+       arrows converging inward, thin circuit ring with nodes.
+       Arrows breathe inward; a data spark runs the ring. */
+    var pulse = REDUCED ? 0 : (Math.sin(t * 3.2) * 0.5 + 0.5);
     c.save();
     c.translate(cx, cy);
-    c.lineJoin = 'round';
-    c.fillStyle = '#00a8bc'; c.strokeStyle = '#05070a';
-    c.lineWidth = Math.max(1.5, R * 0.09);
-    c.beginPath();
-    if (c.roundRect) c.roundRect(-a, -a, a * 2, a * 2, R * 0.16);
-    else c.rect(-a, -a, a * 2, a * 2);
-    c.fill(); c.stroke();
-    c.fillStyle = '#0a1018';
-    c.beginPath(); c.rect(-b, -b, b * 2, b * 2); c.fill(); c.stroke();
-    /* corner cycle slits */
-    c.fillStyle = '#0a1018';
-    for (var k = 0; k < 4; k++){
-      c.save(); c.rotate(k * Math.PI / 2);
-      c.beginPath();
-      c.moveTo(b, -a); c.lineTo(a, -b); c.lineTo(R * 0.70, -b);
-      c.lineTo(b, -R * 0.70); c.closePath(); c.fill();
-      c.restore();
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    var CY = '#00e5ee', DK = '#04141a';
+    /* circuit ring */
+    c.strokeStyle = CY; c.lineWidth = Math.max(1.4, R * 0.055);
+    c.globalAlpha = 0.85;
+    for (var q = 0; q < 4; q++){
+      var a0 = q * Math.PI / 2 + 0.42, a1 = (q + 1) * Math.PI / 2 - 0.42;
+      c.beginPath(); c.arc(0, 0, R * 0.80, a0, a1); c.stroke();
     }
-    /* four arrowheads pointing at the centre */
-    c.fillStyle = '#aef7ff'; c.strokeStyle = '#05070a';
-    c.lineWidth = Math.max(1.2, R * 0.07);
+    c.globalAlpha = 1;
+    /* ring nodes */
+    c.fillStyle = CY;
+    for (var nd = 0; nd < 8; nd++){
+      var na = nd * Math.PI / 4 + Math.PI / 8;
+      var nx = Math.cos(na) * R * 0.80, ny = Math.sin(na) * R * 0.80;
+      var ns = Math.max(1.6, R * (nd % 2 ? 0.05 : 0.075));
+      c.save(); c.translate(nx, ny); c.rotate(na);
+      c.fillRect(-ns, -ns, ns * 2, ns * 2); c.restore();
+    }
+    /* four thick arrows pointing inward, breathing */
+    var reach = R * (1.05 - pulse * 0.06);
+    c.fillStyle = CY; c.strokeStyle = DK;
+    c.lineWidth = Math.max(1.2, R * 0.05);
     for (var h = 0; h < 4; h++){
       c.save(); c.rotate(h * Math.PI / 2);
+      var tip = -R * 0.52, tail = -reach, hw = R * 0.26, sw = R * 0.09;
       c.beginPath();
-      c.moveTo(-R * 0.35, -R * 0.58); c.lineTo(R * 0.35, -R * 0.58);
-      c.lineTo(0, -R * 0.13); c.closePath(); c.fill(); c.stroke();
+      c.moveTo(-sw, tail); c.lineTo(sw, tail);
+      c.lineTo(sw, tip - R * 0.34); c.lineTo(hw, tip - R * 0.34);
+      c.lineTo(0, tip); c.lineTo(-hw, tip - R * 0.34);
+      c.lineTo(-sw, tip - R * 0.34);
+      c.closePath(); c.fill(); c.stroke();
       c.restore();
     }
-    /* centre data diamond */
-    var dr2 = R * 0.15;
+    /* U-magnet body */
+    var mw = R * 0.26, mt = -R * 0.10, mb = R * 0.34, th = R * 0.15;
+    c.fillStyle = CY; c.strokeStyle = DK;
+    c.lineWidth = Math.max(1.4, R * 0.06);
+    c.beginPath();
+    c.moveTo(-mw, mt);
+    c.lineTo(-mw, mb - th);
+    c.arc(0, mb - th, mw, Math.PI, 0, true);
+    c.lineTo(mw, mt);
+    c.lineTo(mw - th, mt);
+    c.lineTo(mw - th, mb - th);
+    c.arc(0, mb - th, mw - th, 0, Math.PI, false);
+    c.lineTo(-mw + th, mt);
+    c.closePath(); c.fill(); c.stroke();
+    /* pole caps, separated by a dark slit */
+    for (var sgn = -1; sgn <= 1; sgn += 2){
+      var px = sgn < 0 ? -mw : mw - th;
+      c.fillStyle = '#aef7ff';
+      c.fillRect(px, mt - R * 0.14, th, R * 0.11);
+      c.strokeRect(px, mt - R * 0.14, th, R * 0.11);
+      /* signal arcs above each pole */
+      c.strokeStyle = CY; c.lineWidth = Math.max(1.3, R * 0.05);
+      var pcx = px + th / 2;
+      for (var wv = 1; wv <= 2; wv++){
+        c.beginPath();
+        c.arc(pcx, mt - R * 0.16, R * 0.07 * wv + pulse * R * 0.012,
+              Math.PI * 1.18, Math.PI * 1.82);
+        c.stroke();
+      }
+      c.strokeStyle = DK; c.lineWidth = Math.max(1.4, R * 0.06);
+    }
+    /* data spark running the ring */
+    var sa = (REDUCED ? 0.6 : t * 1.4) % (Math.PI * 2);
     c.fillStyle = '#ffffff';
     c.beginPath();
-    c.moveTo(0, -dr2); c.lineTo(dr2 * 0.72, 0);
-    c.lineTo(0, dr2); c.lineTo(-dr2 * 0.72, 0);
-    c.closePath(); c.fill(); c.stroke();
-    /* data spark travelling the frame (the loop, turning) */
-    var m = R * 0.70, per = m * 8;
-    var sp = ((REDUCED ? 0.125 : t * 0.14) % 1) * per;
-    var sx, sy;
-    if (sp < m * 2){ sx = -m + sp; sy = -m; }
-    else if (sp < m * 4){ sx = m; sy = -m + (sp - m * 2); }
-    else if (sp < m * 6){ sx = m - (sp - m * 4); sy = m; }
-    else { sx = -m; sy = m - (sp - m * 6); }
-    c.globalAlpha = 0.9; c.fillStyle = '#ffffff';
-    c.beginPath(); c.arc(sx, sy, Math.max(1.6, R * 0.10), 0, Math.PI * 2); c.fill();
+    c.arc(Math.cos(sa) * R * 0.80, Math.sin(sa) * R * 0.80,
+          Math.max(1.8, R * 0.07), 0, Math.PI * 2);
+    c.fill();
     c.restore();
   }
   function drawNukePickup(c, cx, cy, R, t){
