@@ -14181,8 +14181,7 @@ return ok;
       weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>';
     return inDoll
       ? '<div class="slotWrap"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
-        slotUpBtnHTML(slot) +
-        '<button type="button" class="gearBtn ghost unequipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button></div>'
+        slotUpBtnHTML(slot) + '</div>'
       : '<button type="button" class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</button>';
   }
   function dollCenterHTML(compact){

@@ -7442,3 +7442,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #equipOverlay .invGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
     #equipOverlay .wornStrip .charTile canvas{width:min(190px,94%)}
   }
+
+  /* v0.2.168 fix (Black screenshot): character is the center and
+     must be biggest; slots shrink, worn section no longer sticky
+     covering the backpack. */
+  #equipOverlay .wornSection{position:static!important}
+  #equipOverlay .wornStrip{grid-template-columns:.82fr 1.36fr .82fr;gap:8px}
+  #equipOverlay .wornStrip .charTile{padding:10px 4px}
+  #equipOverlay .wornStrip .charTile canvas{width:min(230px,98%)}
+  #equipOverlay .wornStrip .slotTile{padding:7px 4px 8px}
+  #equipOverlay .wornStrip .slotTile .stIcon{width:40px;height:40px;margin:4px auto 2px}
+  #equipOverlay .wornStrip .slotTile .stName{display:none}
+  #equipOverlay .wornStrip .slotTile .stScoreWrap{display:none}
+  #equipOverlay .wornStrip .slotTile .stMeta{font-size:11px}
+  #equipOverlay .slotWrap{gap:6px}
+  #equipOverlay .slotWrap .slotUpBtn{min-height:54px;font-size:15px;border-radius:14px}
+  #equipOverlay .slotWrap .slotUpBtn.ghost{min-height:40px;font-size:13px}
