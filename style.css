@@ -172,6 +172,20 @@
   .coinIcon { width:18px; height:18px; vertical-align:-4px; margin-right:5px; display:inline-block; }
   .partsChip { font-size:13px; font-weight:900; letter-spacing:.14em; color:#0a0a0a; background:#fcee0a; padding:7px 12px; white-space:nowrap; }
   .saveNote { font-size:11.5px; color:rgba(220,255,235,.66); letter-spacing:.06em; margin-top:8px; line-height:1.7; text-shadow:0 1px 4px #000; }
+  /* v0.2.158 currency guide: four currencies, each with amount/use/source */
+  .walletGuide { margin-top:12px; border:1px solid rgba(0,200,216,.45); background:rgba(4,10,14,.72); padding:10px 12px; }
+  .walletGuide h3 { margin:0 0 8px; font-size:13px; letter-spacing:.18em; color:#ffeeb0; }
+  .walletGuide h3 small { margin-left:8px; font-size:11px; letter-spacing:.06em; color:#9fb4c4; font-weight:400; }
+  .walletGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (max-width:760px){ .walletGrid { grid-template-columns:repeat(2,1fr); } }
+  .walletCell { border:1px solid rgba(255,255,255,.16); border-top:3px solid var(--wc); padding:8px; background:rgba(0,0,0,.35); min-width:0; }
+  .walletCell .wName { font-weight:900; letter-spacing:.06em; color:var(--wc); font-size:13px; }
+  .walletCell .wAmt { font-family:"DotGothic16",monospace; font-size:18px; color:#fff; margin:2px 0; }
+  .walletCell .wUse { font-size:11.5px; line-height:1.65; color:#cfd6dd; }
+  .walletCell .wGet { font-size:11px; line-height:1.6; color:#8fa3b0; }
+  .walletNote { margin-top:8px; font-size:11.5px; line-height:1.7; color:#ffeeb0; }
+  .lgArrow { color:#8fa3b0; font-weight:900; }
+  .rarityHint { flex-basis:100%; font-size:11.5px; color:#ffeeb0; line-height:1.7; }
 
   .classHead { display:flex; align-items:end; justify-content:space-between; gap:14px; margin:20px 0 10px; flex-wrap:wrap; }
   .classHead h2 { margin:0; font-size:clamp(20px,3.4vw,28px); letter-spacing:.18em; text-shadow:0 1px 6px #000; }
@@ -4289,6 +4303,47 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .slotCoin{display:none}
   }
 
+  /* ===== v0.2.161 SLOT SMOOTH + LEVER (Black: 轉起來有點卡/拉桿粗糙動作lag):
+     spinning reels drop the per-frame blur/drop-shadow filters (the
+     priciest repaint on a phone) for transform-only strip motion;
+     the lever gets a pivot base, a notched track, an instant press
+     dip, a fast pull and a springy return. ===== */
+  .slotReel{contain:layout paint}
+  .slotGhost{filter:saturate(.75) brightness(.8)}
+  .slotReel.spinning .slotSym{filter:none;opacity:.94;will-change:transform;
+    animation:slotReelScroll .14s linear infinite}
+  @keyframes slotReelScroll{0%{transform:translateY(-10px)}100%{transform:translateY(10px)}}
+  .slotReel.anticipation .slotSym{filter:none;opacity:1}
+  .slotReel.spinning::before{top:-26px;bottom:auto;height:calc(100% + 26px);
+    animation:slotStripSlide .14s linear infinite;will-change:transform}
+  @keyframes slotStripSlide{from{transform:translateY(0)}to{transform:translateY(26px)}}
+  .slotReel.spinning .slotGhost{will-change:transform}
+  .slotLever{width:48px;touch-action:manipulation}
+  .slotLever .leverSlot{width:12px;margin-left:-6px;border-radius:6px;
+    background:repeating-linear-gradient(180deg,#05010c 0 10px,#2a0a2e 10px 12px)}
+  .slotLever .leverSlot::after{content:"";position:absolute;left:50%;bottom:-7px;
+    width:26px;height:26px;margin-left:-13px;border-radius:50%;
+    background:radial-gradient(circle at 36% 32%,#f4f4f6,#9a9ea6 55%,#4c4f55);
+    border:2px solid rgba(255,122,196,.85);box-shadow:0 0 12px rgba(255,46,158,.55),inset 0 -3px 6px rgba(0,0,0,.5)}
+  .slotLever .leverArm{width:9px;margin-left:-4.5px;border-radius:5px;
+    background:linear-gradient(90deg,#5c6066,#f2f2f4 42%,#c9ccd2 62%,#565a60);
+    box-shadow:1px 0 3px rgba(0,0,0,.55);
+    transition:transform .3s cubic-bezier(.18,1.45,.36,1)}
+  .slotLever .leverBall{width:38px;height:38px;margin-left:-19px;
+    background:radial-gradient(circle at 32% 26%,#fff0f8,#ff7ac4 34%,#ff2e9e 58%,#8f0a56);
+    box-shadow:0 0 20px rgba(255,46,158,.9),inset 0 -6px 10px rgba(0,0,0,.45),inset 0 3px 5px rgba(255,255,255,.55);
+    transition:transform .3s cubic-bezier(.18,1.45,.36,1);will-change:transform}
+  .slotLever.pressed .leverBall{transform:translateY(12px);transition:transform .06s ease-out}
+  .slotLever.pressed .leverArm{transform:scaleY(.85);transition:transform .06s ease-out}
+  .slotLever.dipped .leverBall{transform:translateY(28px);transition:transform .1s cubic-bezier(.5,0,.8,.4)}
+  .slotLever.dipped .leverArm{transform:scaleY(.6);transition:transform .1s cubic-bezier(.5,0,.8,.4)}
+  .slotLever.pulled .leverBall{transform:translateY(60px);transition:transform .13s cubic-bezier(.55,0,.85,.36)}
+  .slotLever.pulled .leverArm{transform:scaleY(.24);transition:transform .13s cubic-bezier(.55,0,.85,.36)}
+  @media (max-width:640px){ .slotLever{width:40px} .slotStops{margin-right:50px} }
+  @media (prefers-reduced-motion: reduce){
+    .slotReel.spinning .slotSym,.slotReel.spinning::before{animation:none}
+    .slotLever .leverArm,.slotLever .leverBall{transition:none} }
+
   /* ===== v0.1.9 NAVIGATION: one obvious way back =====
      Every non-home screen gets the same solid-yellow back/home button,
      fixed at the top-left and always visible, even after scrolling a
@@ -7073,7 +7128,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     color:#ffd3dc;margin-bottom:6px}
   .uselessPreview .upList{list-style:none;margin:0;padding:0;display:grid;
     gap:3px;max-height:264px;overflow-y:auto}
-  .uselessPreview .upList li{display:flex;align-items:baseline;gap:8px;
+  .uselessPreview .upList li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;
     font-size:13px;color:#e8e2e6;padding:3px 6px;background:rgba(255,255,255,.04)}
   .uselessPreview .upSlot{flex:none;font-size:11px;font-weight:900;
     letter-spacing:.14em;color:#9fb4c4}
@@ -7083,6 +7138,31 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     font-size:12px;color:#c9cbce}
   .uselessPreview .upParts{flex:none;font-family:"DotGothic16",monospace;
     font-size:12.5px;color:#ffeeb0}
+  .uselessPreview .upWhy{flex:1 1 100%;font-size:11.5px;line-height:1.5;color:#b9c4cc}
+  .uselessPreview .upKept{margin-top:6px;font-size:12px;line-height:1.6;color:#9beaff}
+  /* v0.2.160 一鍵預覽確認: same list language as the dismantle
+     preview, green edge (equip, not destroy) */
+  .autoPreview{flex:1 1 100%;border:2px solid rgba(57,255,20,.7);
+    background:rgba(2,18,6,.88);padding:9px 11px;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .autoPreview .upHead{font-size:13px;font-weight:900;letter-spacing:.08em;
+    color:#c9ffc0;margin-bottom:6px}
+  .autoPreview .upList{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  .autoPreview .upList li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;
+    font-size:13px;color:#e6f2e4;padding:3px 6px;background:rgba(255,255,255,.04)}
+  .autoPreview .upSlot{flex:none;font-size:11px;font-weight:900;
+    letter-spacing:.14em;color:#9fb4c4}
+  .autoPreview .upName{flex:1 1 auto;min-width:0;font-weight:700;line-height:1.5}
+  .autoPreview .upWhy{flex:1 1 100%;font-size:11.5px;line-height:1.5;color:#b9c4cc}
+  .autoPreview .upKept{margin-top:6px;font-size:12px;line-height:1.6;color:#9beaff}
+  .bulkBtn.armedBest{background:#1d7a0e;color:#fff;border-color:#fff}
+  /* v0.2.160 強化搬部位格: the upgrade button lives on the slot tile */
+  .slotTile .slotUpBtn{display:block;width:100%;margin-top:8px;min-height:38px;
+    padding:6px 1px;font-size:10.5px;line-height:1.5;letter-spacing:0;font-weight:900;cursor:pointer;
+    font-family:inherit;color:#c9ffc0;background:rgba(20,60,14,.55);
+    border:2px solid rgba(57,255,20,.65)}
+  .slotTile .slotUpBtn:disabled{opacity:.38;cursor:default}
+  .slotTile .slotUpBtn.ghost{color:#c9cbce;background:transparent;
+    border-color:rgba(255,255,255,.35);min-height:32px;font-size:11.5px;margin-top:5px}
   @media (max-width:760px){
     #invBulk{flex:1 1 100%}
     #invBulk .bulkBtn{flex:1 1 140px;min-height:52px;padding:10px 12px;
