@@ -16651,7 +16651,7 @@ return ok;
   /* ===== 10:00 overdrive: the city stops tolerating you =====
      Past ten minutes enemy strength escalates HARD and keeps
      compounding every minute (survivor-style death pressure), and
-     the sedative taskforce (鎮靜特勤組) squads hunt the player.
+     the sedative taskforce (鎮靜組) squads hunt the player.
      Density, batch size and elite frequency jump in updateSpawning.
      v0.2.141 黑牆之外20分鐘倍率到不了修復: the old stack (quadratic
      base curve x HP 1.32/min x damage 1.18/min x uncapped time-damage)
@@ -16744,11 +16744,11 @@ return ok;
   }
   function phaseLabel(t){
     if (G && G.huntAlive > 0 && !overdriveOn(t))
-      return '⚠ 鎮靜特勤組追殺中 ×' + G.huntAlive +
+      return '⚠ 鎮靜組追殺中 ×' + G.huntAlive +
         ((G.boss && !G.boss.dead) ? ' · ' + G.stage.bossName : '');
     if (overdriveOn(t))
       return '⚠ 急速強化 Lv' + overdriveLv(t) +
-        ((G && G.huntAlive > 0) ? ' · 特勤組追殺 ×' + G.huntAlive : '') +
+        ((G && G.huntAlive > 0) ? ' · 鎮靜組追殺 ×' + G.huntAlive : '') +
         ((G && G.boss && !G.boss.dead) ? ' · ' + G.stage.bossName : '');
     if (G && G.boss && !G.boss.dead) return G.stage.bossName + ' · ' + bossPhaseName(G.boss);
     var base = waveAt(t).label;
@@ -17653,7 +17653,7 @@ showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? 
       p.psychWarned = true;
       if (!G.tutorial && tutActive() && !tutSeen('psych')){
 tutMark('psych');
-showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。', 5400);
+showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜組追殺。', 5400);
 } else showToast('暴走即將就緒 — 精神病值接近滿格');
       sfx('mark');
     }
@@ -17675,7 +17675,7 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，留一點血撤退。', 4600);
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
-    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜特勤組出動追殺');
+    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       /* v0.2.148: refund half the charge DIRECTLY, before the slow
@@ -17729,7 +17729,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* whole teams only: a partial team never drops */
     var squad = Math.min(want, Math.floor(Math.max(0, cap - aliveMt) / 4) * 4);
     if (squad <= 0){
-      showToast('⚠ 鎮靜特勤組仍在追殺 — 暴走訊號已被鎖定');
+      showToast('⚠ 鎮靜組仍在追殺 — 暴走訊號已被鎖定');
       sfx('sedativeAlarm');
       return;
     }
@@ -17756,8 +17756,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       waveHpScale = waveBudget /
         (unitEst * ((squad - dropTeams) + dropTeams * leaderHpMult));
     }
-    showBanner('⚠ 鎮靜特勤組空降 ×' + dropTeams + ' 組',
-      '暴走訊號鎖定 — ' + squad + ' 名特勤組正在空降（四人一組' +
+    showBanner('⚠ 鎮靜組空降 ×' + dropTeams + ' 組',
+      '暴走訊號鎖定 — ' + squad + ' 名鎮靜組正在空降（四人一組' +
       (dropTeams > 1 ? '，分波次環繞' : '') +
       '）；組長頭頂綠標、腳下綠圈，會開神經緩時 — 優先點殺，虛弱時他們還在', 'elite');
     triggerGlitch(true); sfx('sedativeAlarm');
@@ -17795,7 +17795,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           burst(lx, ly - 10, '#39ff6a', 14, 340, 0.55, 5);
           burst(lx, ly - 30, '#ffffff', 8, 260, 0.4, 4);
           glitchFx(lx, ly - 36, '#39ff6a', { tier:3 });
-          dmgText(lx, ly - 84, mt.sedLeader ? '鎮靜組・組長' : '鎮靜特勤組', true, mt.sedLeader ? '#baffd2' : '#39ff6a');
+          dmgText(lx, ly - 84, mt.sedLeader ? '鎮靜組・組長' : '鎮靜組', true, mt.sedLeader ? '#baffd2' : '#39ff6a');
           addShake(10); G.hitstop = Math.max(G.hitstop, 0.055);
           if (idx === 0){ G.slowmo = REDUCED ? 0 : 0.42; G.flash = Math.max(G.flash, 0.3); sfx('boom'); }
         }});
@@ -17840,7 +17840,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* sedative taskforce hunter (10:00+ only): black armour, honeycomb
        green multi-eye mask. Fast, knockback-resistant, burst fire +
        telegraphed lunge. HP base is tuned against enemyScale(600). */
-    sedative:{ hp:700, speed:134, dmg:17, r:20, xp:60, color:'#39ff6a', faction:'鎮靜特勤組', role:'sedative' },
+    sedative:{ hp:700, speed:134, dmg:17, r:20, xp:60, color:'#39ff6a', faction:'鎮靜組', role:'sedative' },
     boss:  { hp:12250, /* v0.2.81: Aiden +25% (9800 -> 12250); tower mirror kept via bossMult below */ speed:76, dmg:54, r:50, xp:160, color:'#ff1744', faction:'艾登・史密斯', role:'boss' }
   };
   /* 裝備壓力 helpers (v0.2.112): front-loaded, gone by 6:00 */
@@ -20091,7 +20091,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (killBig || killLoad === 0)
       sprayHit(e, rand(0,Math.PI*2), killBig, true);
     if (e.elite || e.type === 'boss' || e.type === 'sedative')
-      dmgText(e.x, e.y - e.r - 26, e.type === 'sedative' ? '特勤組擊破！' : '擊破！', true, ENEMY_TYPES[e.type].color);
+      dmgText(e.x, e.y - e.r - 26, e.type === 'sedative' ? '鎮靜組擊破！' : '擊破！', true, ENEMY_TYPES[e.type].color);
     /* v0.2.109: no 擊破×N / N連殺 popup — the streak plate already
        says it; duplicate text was pure screen noise. */
     var streakTier = Math.min(4, Math.floor(G.streak / 15));
@@ -20199,7 +20199,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ringFx(e.x, e.y, drop.gear.rarity === 'legendary' ? 150 : 105, drCol, 6, { tier:2 });
         sfx(drop.gear.rarity === 'legendary' || drop.gear.rarity === 'epic' ? 'evo' : 'level');
       }
-      if (drop) showToast((e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'特勤組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
+      if (drop) showToast((e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'鎮靜組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
         '（' + RARITIES[drop.gear.rarity].name + '）— 已直接入背包');
     } else if (Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
@@ -20528,7 +20528,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* name plate */
     ctx.font = '900 13px "Noto Sans TC",sans-serif';
     ctx.textAlign = 'center';
-    var label = '⚠ 鎮靜特勤組';
+    var label = '⚠ 鎮靜組';
     var lw = ctx.measureText(label).width + 18;
     ctx.fillStyle = 'rgba(10,2,4,.86)';
     ctx.fillRect(pxSnap(c.x - lw / 2), pxSnap(c.y - 132), lw, 20);
@@ -22771,7 +22771,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (d > 125 && d < 345 && e.atkCd <= 0){
             e.state = 'windup'; e.stateT = 0.38; e.lockDx = ux; e.lockDy = uy;
             e.burstLeft = 0;
-            dmgText(e.x, e.y - 72, '特勤組突進', true, '#ff1744'); sfx('mark');
+            dmgText(e.x, e.y - 72, '鎮靜組突進', true, '#ff1744'); sfx('mark');
           } else if (e.eliteSkillAt <= 0 && d > 150 && d < 520){
             e.state = 'scatterWind'; e.stateT = 0.55; e.lockDx = ux; e.lockDy = uy;
             e.burstLeft = 0;
@@ -32519,7 +32519,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -32532,7 +32532,7 @@ Object.assign(I18N, {
 "目前進度":"Current Progress","匯入存檔":"Imported Save",
 "只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。":"Just move — WASD / arrow keys, or press and drag. Your basic attack auto-fires at the nearest enemy; grab gold XP shards to level up, and don't get surrounded.",
 "升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。":"Level up! Pick 1 of 3 cyberware (red Active = attack skill, cyan Passive = boost), then back to the fight.",
-"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜特勤組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns fast and healing is cut to a tenth (the inhibitor buys a little back level by level), and the sedation squad hunts you.",
+"賽博精神病值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜組追殺。":"Psychosis nearly full — kills and damage build it. At full you berserk: huge attacks, but HP burns fast and healing is cut to a tenth (the inhibitor buys a little back level by level), and the sedation squad hunts you.",
 "神經緩時充滿了 — 靠擊殺充能的小招：":"Neural Slowtime full — charged by kills: ",
 "點右下霓虹圓環":"tap the neon ring","按空白鍵":"press Space",
 "開啟，敵人與敵彈變慢，你維持高速。":" to slow enemies and bullets while you stay fast."
@@ -34001,7 +34001,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
