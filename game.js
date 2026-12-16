@@ -5375,8 +5375,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* style energy halo in the family colour */
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = (0.20 + pulse * 0.12) * alpha * (1 - (calm||0) * 0.62);
-    try { c.shadowColor = fx; c.shadowBlur = 16; } catch (e) {}
+    c.globalAlpha = (0.34 + pulse * 0.20) * alpha * (1 - (calm||0) * 0.62);
+    try { c.shadowColor = fx; c.shadowBlur = 24; } catch (e) {}
     c.drawImage(hw.img, dx, dy, W, H);
     c.restore();
     if (clsId === 'merc'){
@@ -30195,6 +30195,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (pt.kind === 'chunk') {
           ctx.fillStyle = '#05070a';
           ctx.fillRect(pxSnap(pt.x) - psz / 2 - 1, pxSnap(pt.y) - psz / 2 - 1, psz + 2, psz + 2);
+        }
+        if (pt.kind === 'spark' && fxLoad < 2) {
+          /* electronic streak: bright core + colored tail along velocity */
+          var spd = Math.hypot(pt.vx, pt.vy) || 1;
+          var tl = Math.min(26, spd * 0.045) * pa;
+          ctx.strokeStyle = pt.color; ctx.lineWidth = Math.max(2, psz * 0.55);
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x - pt.vx / spd * tl, pt.y - pt.vy / spd * tl); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x - pt.vx / spd * tl * 0.45, pt.y - pt.vy / spd * tl * 0.45); ctx.stroke();
         }
         ctx.fillStyle = pt.color;
         ctx.fillRect(pxSnap(pt.x) - psz / 2, pxSnap(pt.y) - psz / 2,
