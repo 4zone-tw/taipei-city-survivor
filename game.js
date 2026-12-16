@@ -14115,7 +14115,7 @@ return ok;
     var lv = slotEnhLevel(slot.id), fake = { slot:slot.id };
     if (lv >= UPGRADE_MAX)
       return '<button type="button" class="slotUpBtn" disabled>' +
-        '▲ 部位強化 Lv.12 MAX</button>';
+        '▲ MAX<br>Lv.12</button>';
     var cost = upgradeCost(fake);
     var mile = (lv + 1 === 5 || lv + 1 >= 10) ? ' ★' : ''; /* v0.2.164: Lv.11/12 are milestones too */
     var chance = Math.round(upgradeChance(fake) * 100);
@@ -14127,7 +14127,7 @@ return ok;
       (lv + 1) + '，成功率 ' + chance + '%，' + cost + ' P幣' +
       (meta.parts < cost ? '，P幣不足' : '') + '">▲ 強化' + mile +
       '<br>Lv' + lv + '→' + (lv + 1) + '<br>' +
-      (chance < 100 ? chance + '%·' : '') + cost + ' P幣' +
+      (chance < 100 ? chance + '%·' : '') + cost + 'P' +
       (meta.parts < cost ? '<br>不足' : '') + '</button>' +
       (lv < 5
         ? (function(){
