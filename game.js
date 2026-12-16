@@ -23001,6 +23001,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* pickups: pop out, bob on a glowing base, magnet-fly when close */
     if (G.pickups.length>120) G.pickups.splice(0,G.pickups.length-120);
+    G.pickups=G.pickups.filter(function(pk){return (pk.t||0)<90;});
     for (var pi=p.dead?-1:G.pickups.length-1;pi>=0;pi--){ /* dead: pickups wait */
       var pk = G.pickups[pi]; pk.t += dt;
       var pdx = p.x-pk.x, pdy = (p.y-14)-pk.y, pd = Math.sqrt(pdx*pdx+pdy*pdy)||1;
