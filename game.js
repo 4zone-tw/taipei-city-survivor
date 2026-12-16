@@ -16931,7 +16931,7 @@ return ok;
   }
   function magnetRadius(){
     var sp = skillLv('speed'), xl = skillLv('xplearn');
-    return G.player.magnet * (1 + sp*0.10 + (sp>=5?0.15:0) + xl*0.06 + (xl>=5?0.15:0) +
+    return G.player.magnet * (1 + sp*0.22 + (sp>=5?0.35:0) + xl*0.14 + (xl>=5?0.35:0) +
       (G.player.gearPickup||0)/100);
   }
 
