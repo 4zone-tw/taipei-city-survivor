@@ -7589,3 +7589,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       inset 0 0 12px color-mix(in srgb,var(--enhC) 35%,transparent);
     animation:enhPulse 2s ease-in-out infinite}
   #equipOverlay .wornStrip .slotTile[class*="enh"]::after{inset:-7px;padding:3px;border-radius:8px}
+
+  /* no inner glow, level label neutral: enh color outer only */
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    box-shadow:0 0 16px var(--enhC),0 0 34px color-mix(in srgb,var(--enhC) 45%,transparent)}
+  #equipOverlay .wornStrip .slotTile .enhLv{background:rgba(0,0,0,.55)!important;
+    color:#fff!important;border:1px solid rgba(255,255,255,.35)}
