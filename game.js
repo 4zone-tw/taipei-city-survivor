@@ -1157,10 +1157,14 @@
     var buf = audio.buffers[name];
     if (buf) {
       /* normal path: one buffer source + one pooled gain = one voice */
-      var vol = sfxVoiceGate(audio.sfxGain, 1);
+      /* v0.2.215: level-up / skill-pick sound is identical in every
+         stage (incl. 黑牆之外): fixed pitch, never dropped or
+         thinned by the combat voice gate. */
+      var vol = name === 'level' ? 1 : sfxVoiceGate(audio.sfxGain, 1);
       if (!vol) return;
+      if (name === 'level') audio.voices++;
       var src = audio.ctx.createBufferSource(); src.buffer = buf;
-      src.playbackRate.value = pitch * rand(0.97, 1.03);
+      src.playbackRate.value = name === 'level' ? 1 : pitch * rand(0.97, 1.03);
       var g = acquireGain(); g.gain.setValueAtTime(vol, audio.ctx.currentTime);
       src.connect(g); g.connect(audio.sfxGain);
       src.onended = function(){ releaseNodes(g, null); voiceDone(); };
@@ -1477,7 +1481,7 @@
        combat at musicVol*0.34, each times the track compensation;
        endless pause / level-up (inten 0) ducks under the choice UI */
     var want = audio.musicVol * (scene === 'menu' ? 0.58 : 0.34) * cur.comp *
-      (scene === 'endless' && inten === 0 ? 0.55 : 1);
+      (scene === 'endless' && inten === 0 ? 0.586 : 1); /* same duck ratio as synth stages */
     cur.el.volume = clamp(want, 0, 1);
     cur.el.playbackRate = 1; /* BGM never follows game speed-up */
     /* never attempt play() before the first gesture — browsers reject
@@ -2659,7 +2663,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     "..C..Y.WW.Y..C..","..C..Y....Y..C..","..C..Y....Y..C..","..C..YYYYYY..C..",
     "..C..........C..","..CCCCCCCCCCCC..","C..............C","CC............CC"] };
   ICONS.iaido = { pal:Object.assign({}, ICONS.katana.pal, { M:'#ffffff', W:'#a8ecf7', Y:'#ffffff' }), rows:ICONS.katana.rows };
-  ICONS.shadow = { pal:Object.assign({}, ICONS.twinScythe.pal, { W:'#a8ecf7', M:'#00e5ee' }), rows:ICONS.twinScythe.rows };
+  /* 殘影協議專屬圖示: the player's digital identity split into
+     offset ghosts (yellow/cyan/orange cores = the three classes) */
+  ICONS.shadow = { pal:{ C:'#00e5ee', W:'#ffffff', M:'#ff2e88', Y:'#fcee0a', O:'#ff7a1a', K:'#05070a' }, rows:[
+    "..C..........M..",".CCC...WW...MMM.","..C...WWWW...M..",".....WWKKWW.....",
+    ".Y...WWWWWW...O.","YY..CWWWWWWC..OO",".Y.CCWWYYWWCC.O.","...C.WWWWWW.C...",
+    "..CC.WWCCWW.CC..",".C...WWWWWW...C.",".....WW..WW.....","....WW....WW....",
+    "...WW......WW...","..CC........MM..",".C............M.","................"] };
   ICONS.cyclone = { pal:Object.assign({}, ICONS.bomb.pal, { Y:'#14c8a0', O:'#eafff8' }), rows:ICONS.bomb.rows };
   ICONS.virus = { pal:Object.assign({}, ICONS.chip.pal, { Y:'#39ff6a', C:'#7dff6a', O:'#0a3d16' }), rows:ICONS.chip.rows };
   ICONS.puppet = { pal:Object.assign({}, ICONS.hack.pal, { G:'#8a4dff', C:'#ff2e9e', Y:'#ffffff' }), rows:ICONS.hack.rows };
@@ -5967,7 +5977,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群。' : '鎖定最密敵群，一刀斜斬切過。'; } },
     { id:'shadow', kind:'active', pair:'speed', name:'殘影協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 道殘影同時環繞處刑。' : '召喚殘影在敵群中交叉斬。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：5 道自己的數位分身同時環繞處刑。' : '召喚自己的數位分身殘影，在敵群中交叉攻擊。'; } },
     { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：8 枚迴刃螺旋來回切割。' : '月牙迴刃螺旋擴散再收回，來回切割。'; } },
     { id:'virus', kind:'active', pair:'xplearn', name:'病毒蔓延', evoName:'記憶瘟疫', magenta:false, max:5, weapon:true,
@@ -6028,7 +6038,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
                 'lifesteal','speed','critup','heart','range','power','regen','xplearn','firewall','bloodrage','coolant','backup','thorns','executioner','inhibitor','rapidfire'],
     netrunner: ['hack','pulse','smart','virus','puppet','swarm','rift','shadow',
                 'overclock','shield','speed','critup','heart','range','power','regen','xplearn','firewall','fortress','coolant','backup','executioner','inhibitor','rapidfire'],
-    merc:      ['smart','pulse','cyclone','swarm','turret','quake',
+    merc:      ['smart','pulse','cyclone','swarm','turret','quake','shadow',
                 'shield','lifesteal','critup','heart','range','power','regen','xplearn','speed','firewall','bloodrage','fortress','coolant','backup','thorns','executioner','inhibitor','rapidfire']
   };
   function ownedCount(kind){
@@ -21772,7 +21782,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var shdEvo = skillEvo('shadow');
           G.timers.shadow = (shdEvo ? 2.8 : 3.4) / fr;
           var shdN = shadowCount(shdLv);
-          sfx('twinScythe');
+          /* v0.2.215: the clone IS the player's digital identity —
+             same class silhouette/skin, class colour and weapon
+             language for all three classes (merc included). */
+          var shdCls = p.cls.id;
+          var shdCol = shdCls === 'samurai' ? '#fcee0a'
+            : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee');
+          sfx(shdCls === 'samurai' ? 'twinScythe'
+            : (shdCls === 'merc' ? 'gun' : 'zap'));
           for (var sci2 = 0; sci2 < shdN; sci2++){
             (function(idx){
               G.pending.push({ t: idx * 0.11, fn: function(){
@@ -21783,15 +21800,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 var ca2 = idx / shdN * Math.PI * 2 + G.t;
                 var cx2 = tgt2.x + Math.cos(ca2) * 44, cy2 = tgt2.y + Math.sin(ca2) * 34;
                 var fa2 = Math.atan2(tgt2.y - cy2, tgt2.x - cx2);
-                G.shadowFx.push({ x:cx2, y:cy2, ang:fa2, life:0.42, maxLife:0.42, evo:shdEvo });
-                xSlashFx(cx2, cy2, fa2, shdEvo ? 150 : 118, '#00e5ee', shdEvo,
-                  { tier: shdEvo ? 3 : 2, color2:'#ffffff', wide:true });
-                glitchFx(cx2, cy2 - 20, '#a8ecf7', { tier:2 });
+                G.shadowFx.push({ x:cx2, y:cy2, ang:fa2, life:0.55, maxLife:0.55,
+                  evo:shdEvo, cls:shdCls, col:shdCol,
+                  face:Math.cos(fa2) >= 0 ? 1 : -1, seed:idx * 1.7 });
+                if (shdCls === 'samurai'){
+                  xSlashFx(cx2, cy2, fa2, shdEvo ? 150 : 118, shdCol, shdEvo,
+                    { tier: shdEvo ? 3 : 2, color2:'#ffffff', wide:true });
+                } else if (shdCls === 'merc'){
+                  /* shotgun clone: orange pellet cone from the clone */
+                  for (var mpi = -2; mpi <= 2; mpi++)
+                    sparkFx(cx2 + Math.cos(fa2) * 26, cy2 - 26 + Math.sin(fa2) * 26,
+                      fa2 + mpi * 0.16, mpi ? '#ffb01a' : '#ffffff', 7, { tier:2 });
+                  ringFx(cx2, cy2 - 10, 74, shdCol, 5, { tier:2 });
+                } else {
+                  /* netrunner clone: cyan data bolts / hack arcs */
+                  sparkFx(cx2, cy2 - 26, fa2, shdCol, 12, { tier:2 });
+                  sparkFx(cx2, cy2 - 26, fa2 + 0.5, '#ffffff', 6, { tier:2 });
+                  ringFx(cx2, cy2 - 10, 66, shdCol, 4, { tier:2 });
+                }
+                glitchFx(cx2, cy2 - 20, shdCol, { tier:2 });
                 queryEnemies(cx2, cy2, 150, function(e){
                   if (e.dead || (e.puppetT || 0) > 0) return false;
                   if (dist2(cx2, cy2, e.x, e.y) < 118 * 118)
                     damageEnemy(e, shadowDmg(shdLv), Math.cos(fa2) * 380, Math.sin(fa2) * 380,
-                      { slash:true, color:'#a8ecf7' });
+                      { slash:true, color:shdCol });
                   return false;
                 });
               }});
@@ -28159,6 +28191,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            silhouette — horizontal slices offset and dissolving,
            ice-cyan edges, no solid ellipse blob. */
         var sfx2 = G.shadowFx[sfxi], sfxK = clamp(sfx2.life / sfx2.maxLife, 0, 1);
+        var sfxCol = sfx2.col || '#00e5ee';
+        /* the clone itself: player's own class silhouette + skin,
+           ghost-tinted in the class colour, mid-attack pose */
+        if (sfx2.cls) drawCharacter(ctx, sfx2.cls, {
+          x:sfx2.x, y:sfx2.y + 4, s:1.24, face:sfx2.face || 1,
+          walk:(sfx2.seed || 0) * 3 + t * 9, moving:true,
+          atk:clamp(1 - sfxK, 0.15, 0.85),
+          atkKind:sfx2.cls === 'samurai' ? 'slash'
+            : (sfx2.cls === 'merc' ? 'gun' : 'hack'),
+          t:t + (sfx2.seed || 0), alpha:0.72 * sfxK, ghost:sfxCol });
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         var slices = crowdLoad() >= 2 ? 6 : 10;
@@ -28169,11 +28211,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             * (4 + (1 - sfxK) * 16);
           var sy2 = sfx2.y - 52 + sf * 50;
           ctx.globalAlpha = 0.5 * sfxK * (1 - sf * 0.45);
-          ctx.fillStyle = sli % 4 === 0 ? '#ffffff' : '#00e5ee';
+          ctx.fillStyle = sli % 4 === 0 ? '#ffffff' : sfxCol;
           ctx.fillRect(pxSnap(sfx2.x - sw2 / 2 + sOff), pxSnap(sy2), sw2, 3.4);
           if (sli % 3 === 0){
             ctx.globalAlpha = 0.35 * sfxK;
-            ctx.fillStyle = '#a8ecf7';
+            ctx.fillStyle = '#ffffff';
             ctx.fillRect(pxSnap(sfx2.x + sw2 / 2 + sOff + 3), pxSnap(sy2), 5, 2.4);
           }
         }
@@ -28182,9 +28224,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           needleStreak(ctx,
             sfx2.x - Math.cos(sfx2.ang) * 30, sfx2.y - 26 - Math.sin(sfx2.ang) * 24,
             sfx2.x + Math.cos(sfx2.ang) * 34, sfx2.y - 26 + Math.sin(sfx2.ang) * 27,
-            '#00e5ee', 0.8 * sfxK, 8.5);
+            sfxCol, 0.8 * sfxK, 8.5);
         ctx.restore();
-        drawAuraRing(ctx, sfx2.x, sfx2.y + 4, 24, 9, '#00e5ee',
+        drawAuraRing(ctx, sfx2.x, sfx2.y + 4, 24, 9, sfxCol,
           0.75 * sfxK, t * 2, sfxi * 4.3, 4.3);
       }
       /* 千刃輪盤精緻化 (v0.2.105): the orbit is a ring of slender
@@ -32300,6 +32342,16 @@ skipped:false, seen:{} };
       if (!G.deathWallAt) G.deathWallAt = ts;
       else if (ts - G.deathWallAt > 6000 && !document.hidden) gameOver();
     }
+    /* v0.2.215 death soft-lock guard: hp hit 0 but the lethal-hit
+       chain never flipped dead (or an update/draw error froze the
+       world mid-death) — after a short wall-clock grace, enter the
+       normal death-rescue presentation instead of hanging forever. */
+    if (G && G.state==='playing' && G.player && !G.player.dead &&
+        G.player.hp <= 0 && !(G.rescue && G.rescue.mode === 'save')){
+      if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
+      else if (ts - G.zeroHpWallAt > 800 && !document.hidden)
+        startDeathRescue(!!G.player.backupUsed);
+    } else if (G) G.zeroHpWallAt = 0;
     if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
       var ovEl = $('overOverlay');
       if (ovEl && !ovEl.classList.contains('open') && !anyOverlayOpen()){
@@ -32326,18 +32378,28 @@ skipped:false, seen:{} };
       for (var s=0;s<steps;s++){
         if (!G || G.state!=='playing') break; /* level-up / death mid-frame */
         suppressHud = s<steps-1;
-        try { update(stepDt); } catch (err) {
-          /* v0.2.142: an update error used to throw before draw()
-             every frame — frozen screen, audio scheduler unaffected.
-             Log once, and if the player is down, settle immediately
-             instead of re-throwing through the rescue forever. */
-          if (!perf.updateErrLogged){
-            perf.updateErrLogged = true;
+        try { update(stepDt); perf.updateErrStreak = 0; perf.updateErrAt = 0; }
+        catch (err) {
+          /* v0.2.215: a mid-update throw used to freeze enemies /
+             weapons / rescue while movement + afterimages (earlier
+             in update) kept running, with no rescue unless already
+             dead — the ~20s 'dead but no settlement' soft-lock.
+             Track the streak on the wall clock: log the stack once
+             per streak, and if it persists ~1.8s, quarantine the
+             transient queues and settle the run (loot/rewards are
+             kept by endRun) instead of hanging indefinitely. */
+          if (!perf.updateErrStreak){
+            perf.updateErrAt = ts;
             if (window.console) console.error('update error', err);
           }
+          perf.updateErrStreak = (perf.updateErrStreak || 0) + 1;
           suppressHud = false;
-          if (G && G.player && G.player.dead && G.state === 'playing')
+          if (G && G.state === 'playing' &&
+              (G.player.dead || ts - (perf.updateErrAt || ts) > 1800)){
+            perf.updateErrStreak = 0; perf.updateErrAt = 0;
+            if (G.pending) G.pending.length = 0;
             gameOver();
+          }
           break;
         }
       }
@@ -32362,10 +32424,17 @@ skipped:false, seen:{} };
       } else {
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-        try { draw(); } catch (err) {
-          if (!perf.drawErrLogged){
-            perf.drawErrLogged = true;
+        try { draw(); perf.drawErrStreak = 0; perf.drawErrAt = 0; }
+        catch (err) {
+          if (!perf.drawErrStreak){
+            perf.drawErrAt = ts;
             if (window.console) console.error('draw error', err);
+          }
+          perf.drawErrStreak = (perf.drawErrStreak || 0) + 1;
+          if (G && G.state === 'playing' &&
+              ts - (perf.drawErrAt || ts) > 2500){
+            perf.drawErrStreak = 0; perf.drawErrAt = 0;
+            gameOver();
           }
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
