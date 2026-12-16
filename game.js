@@ -3072,7 +3072,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         p.r(13,9+bob,2,3,skin); p.r(25,9+bob,2,3,skin); /* ears */
         return;
       }
-      var rows = [[4,16,24],[5,15,25],[6,15,25],[7,15,25],[8,15,25],
+      var rows = window.__heroSide
+        ? [[4,17,24],[5,16,25],[6,16,25],[7,16,25],[8,16,25],[9,16,25],[10,16,25],[11,17,24],[12,17,24],[13,18,23],[14,19,22]]
+        : [[4,16,24],[5,15,25],[6,15,25],[7,15,25],[8,15,25],
                   [9,15,25],[10,15,25],[11,16,24],[12,16,24],[13,17,23],[14,18,22]];
       rows.forEach(function(rw){ p.span(rw[0]+bob,rw[1]-2,rw[2]+2,K); p.span(rw[0]+bob,rw[1],rw[2],skin); });
       p.r(13,8+bob,2,4,K); p.px(13,9+bob,skin);              /* far ear, 3/4 view */
@@ -29076,6 +29078,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                weapon settles into the carry instead of snapping. */
             var faceAng = DIR_ANG[ps2.frame];
             window.__heroBack = Math.sin(attacking ? (p.atkDir || faceAng) : faceAng) < -0.5;
+            window.__heroSide = Math.abs(Math.cos(attacking ? (p.atkDir || faceAng) : faceAng)) > 0.85;
             /* mirror reference: attack direction while attacking,
                facing at rest — stable through the whole swing/aim */
             var flipRef = attacking ? (p.atkDir || 0) : faceAng;
