@@ -33787,7 +33787,10 @@ more.appendChild(sub);
    Replays and anyone who finished/skipped keep the full home. */
 var beginnerSystemsOpen = false;
 function beginnerFocusActive(){
-return tutActive() && !tutState().replay && (meta.runs || 0) < 3;
+/* v0.2.214 homepage restored at Black's call: the full menu
+   (profile, all system nodes, utility row) is always shown;
+   the first-three-runs collapsed home is retired. */
+return false;
 }
 function refreshTutorialUI(){
 var panel = document.querySelector('#startOverlay .panel.wide');
@@ -33796,7 +33799,7 @@ if (tutActive() && (meta.runs || 0) >= 3 && !tutState().replay){
 tutFinish(false); /* three runs in: stop guiding, no nagging */
 return;
 }
-panel.classList.toggle('newPlayer', tutActive() && tutPhaseA());
+panel.classList.toggle('newPlayer', false); /* v0.2.214 home restored */
 var focus = beginnerFocusActive();
 if (!focus) beginnerSystemsOpen = false;
 panel.classList.toggle('beginnerFocus', focus);
@@ -33810,6 +33813,9 @@ beginnerSystemsOpen ? 'true' : 'false');
 }
 var card = $('tutCard');
 if (!card) return;
+/* v0.2.214: no tutorial card on the home screen (restored home);
+   the tutorial itself stays reachable from deploy/settings/cover. */
+card.style.display = 'none'; return;
 if (!tutActive()){ card.style.display = 'none'; return; }
 card.style.display = '';
 if (tutPhaseA()){
