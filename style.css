@@ -4987,13 +4987,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #levelOverlay .rerollBtn{width:100%}
     #cards,#cards.n4,#cards.n2,#cards.n1{grid-template-columns:minmax(0,1fr);
       gap:10px;max-width:none;margin:0}
-    #cards .card{display:grid;grid-template-columns:40px minmax(0,1fr);
-      column-gap:8px;row-gap:3px;align-items:start;height:auto;padding:8px}
+    #cards .card{display:grid;grid-template-columns:56px minmax(0,1fr);
+      column-gap:12px;row-gap:7px;align-items:start;height:auto;padding:14px}
     #cards .cardBody{display:contents}
-    #cards .card .glyphBig{width:40px;height:40px;margin:0;
+    #cards .card .glyphBig{width:56px;height:56px;margin:0;
       grid-column:1;grid-row:1/span 3}
     #cards .tagRow{grid-column:2}
-    #cards .card h3{grid-column:2;font-size:16px;min-height:0}
+    #cards .card h3{grid-column:2;font-size:19px;min-height:0}
     #cards .card .lvTag{grid-column:2;min-height:0}
     #cards .card p,#cards.n4 .card p{grid-column:1/-1;min-height:0;
       font-size:12px;line-height:1.4}
