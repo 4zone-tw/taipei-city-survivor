@@ -5977,7 +5977,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群。' : '鎖定最密敵群，一刀斜斬切過。'; } },
     { id:'shadow', kind:'active', pair:'speed', name:'殘影協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 道自己的數位分身同時環繞處刑。' : '召喚自己的數位分身殘影，在敵群中交叉攻擊。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：5 道自己的全息分身持續在場，環繞你並輪流處刑敵群。' : '召喚自己的全息分身持續在場一段時間，環繞你並輪流攻擊；冷卻可被氮冷協議縮短。'; } },
     { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：8 枚迴刃螺旋來回切割。' : '月牙迴刃螺旋擴散再收回，來回切割。'; } },
     { id:'virus', kind:'active', pair:'xplearn', name:'病毒蔓延', evoName:'記憶瘟疫', magenta:false, max:5, weapon:true,
@@ -6054,6 +6054,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function iaidoDmg(lv){ return Math.round(48 * Math.pow(1.45, lv-1)); }
   function shadowDmg(lv){ return Math.round(30 * Math.pow(1.42, lv-1)); }
   function shadowCount(lv){ return lv>=5 ? 5 : 2 + Math.floor(lv/2); }
+  /* v0.2.216 persistent hologram clones (Black): clones stay on
+     field for shadowDur, strike every 1.3s at 52% of the old
+     one-shot damage, then a real cooldown gap. Total cycle DPS
+     matches the old burst (Lv1 2x16x4/7.1s, Lv5 5x63x5/8.7s,
+     evo 5x63x6/9.3s vs old 2x30/3.4, 5x122/3.4, 5x122/2.8).
+     Cooldown clock runs on coolant-scaled dt / fireRateMult, so
+     氮冷協議 (and overclock/berserk) shrink the downtime gap;
+     clone lifetime itself is real time and never shrinks. */
+  function shadowDur(lv, evo){ return evo ? 7.2 : 4.5 + (lv - 1) * 0.4; }
+  function shadowGap(evo){ return evo ? 2.1 : 2.6; }
+  function shadowHitDmg(lv){ return Math.max(1, Math.round(shadowDmg(lv) * 0.52)); }
   function cycloneDmg(lv){ return Math.round(22 * Math.pow(1.42, lv-1)); }
   function cycloneCount(lv){ return lv>=5 ? 8 : 2 + lv; }
   function virusDps(lv){ return Math.round(15 * Math.pow(1.5, lv-1)); }
@@ -21772,69 +21783,101 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else G.timers.iaido = 0.25;
       }
     }
-    /* 殘影協議: cyan-white clones materialise inside the crowd */
+    /* 殘影協議 v0.2.216: persistent hologram clones of the
+       player's own class. Summon -> clones hover in formation
+       around the player (semi-transparent projection), dash-glitch
+       to a target and strike every 1.3s for shadowDur seconds,
+       then dissipate; cooldown (duration+gap, coolant-scaled)
+       must finish before the next summon. No stacking: a new
+       summon only starts when no clones remain. */
     var shdLv = skillLv('shadow');
     if (shdLv){
-      G.timers.shadow -= dt;
-      if (G.timers.shadow <= 0){
+      G.timers.shadow -= dt; /* dt is coolant-scaled: passive CDR */
+      var shdActive = false;
+      for (var sai = 0; sai < G.shadowFx.length; sai++)
+        if (G.shadowFx[sai].persistent){ shdActive = true; break; }
+      if (G.timers.shadow <= 0 && !shdActive){
         var shdTgt = nearestEnemy(p.x, p.y, rng(skillRange('shadow', shdLv)));
         if (shdTgt){
           var shdEvo = skillEvo('shadow');
-          G.timers.shadow = (shdEvo ? 2.8 : 3.4) / fr;
+          var shdDur = shadowDur(shdLv, shdEvo);
+          G.timers.shadow = (shdDur + shadowGap(shdEvo)) / fr;
           var shdN = shadowCount(shdLv);
-          /* v0.2.215: the clone IS the player's digital identity —
-             same class silhouette/skin, class colour and weapon
-             language for all three classes (merc included). */
           var shdCls = p.cls.id;
           var shdCol = shdCls === 'samurai' ? '#fcee0a'
             : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee');
-          sfx(shdCls === 'samurai' ? 'twinScythe'
-            : (shdCls === 'merc' ? 'gun' : 'zap'));
+          sfx('zap');
+          dmgText(p.x, p.y - 84, '殘影協議', true, shdCol);
           for (var sci2 = 0; sci2 < shdN; sci2++){
-            (function(idx){
-              G.pending.push({ t: idx * 0.11, fn: function(){
-                if (!G || G.state === 'over') return;
-                var pp = G.player;
-                var tgt2 = nearestEnemy(pp.x, pp.y, rng(330));
-                if (!tgt2) return;
-                var ca2 = idx / shdN * Math.PI * 2 + G.t;
-                var cx2 = tgt2.x + Math.cos(ca2) * 44, cy2 = tgt2.y + Math.sin(ca2) * 34;
-                var fa2 = Math.atan2(tgt2.y - cy2, tgt2.x - cx2);
-                G.shadowFx.push({ x:cx2, y:cy2, ang:fa2, life:0.55, maxLife:0.55,
-                  evo:shdEvo, cls:shdCls, col:shdCol,
-                  face:Math.cos(fa2) >= 0 ? 1 : -1, seed:idx * 1.7 });
-                if (shdCls === 'samurai'){
-                  xSlashFx(cx2, cy2, fa2, shdEvo ? 150 : 118, shdCol, shdEvo,
-                    { tier: shdEvo ? 3 : 2, color2:'#ffffff', wide:true });
-                } else if (shdCls === 'merc'){
-                  /* shotgun clone: orange pellet cone from the clone */
-                  for (var mpi = -2; mpi <= 2; mpi++)
-                    sparkFx(cx2 + Math.cos(fa2) * 26, cy2 - 26 + Math.sin(fa2) * 26,
-                      fa2 + mpi * 0.16, mpi ? '#ffb01a' : '#ffffff', 7, { tier:2 });
-                  ringFx(cx2, cy2 - 10, 74, shdCol, 5, { tier:2 });
-                } else {
-                  /* netrunner clone: cyan data bolts / hack arcs */
-                  sparkFx(cx2, cy2 - 26, fa2, shdCol, 12, { tier:2 });
-                  sparkFx(cx2, cy2 - 26, fa2 + 0.5, '#ffffff', 6, { tier:2 });
-                  ringFx(cx2, cy2 - 10, 66, shdCol, 4, { tier:2 });
-                }
-                glitchFx(cx2, cy2 - 20, shdCol, { tier:2 });
-                queryEnemies(cx2, cy2, 150, function(e){
-                  if (e.dead || (e.puppetT || 0) > 0) return false;
-                  if (dist2(cx2, cy2, e.x, e.y) < 118 * 118)
-                    damageEnemy(e, shadowDmg(shdLv), Math.cos(fa2) * 380, Math.sin(fa2) * 380,
-                      { slash:true, color:shdCol });
-                  return false;
-                });
-              }});
-            })(sci2);
+            var shdAng0 = sci2 / shdN * Math.PI * 2;
+            G.shadowFx.push({ x:p.x + Math.cos(shdAng0) * 74,
+              y:p.y + Math.sin(shdAng0) * 52, ang:shdAng0,
+              life:shdDur, maxLife:shdDur, age:0, persistent:true,
+              idx:sci2, n:shdN, lv:shdLv, atkT:0.12 * sci2, atkAnim:0,
+              evo:shdEvo, cls:shdCls, col:shdCol, face:1, seed:sci2 * 1.7 });
+            glitchFx(p.x + Math.cos(shdAng0) * 74,
+              p.y + Math.sin(shdAng0) * 52 - 20, shdCol, { tier:2 });
           }
         } else G.timers.shadow = 0.3;
       }
     }
     for (var sfi = G.shadowFx.length - 1; sfi >= 0; sfi--){
-      G.shadowFx[sfi].life -= rdt;
-      if (G.shadowFx[sfi].life <= 0){ G.shadowFx[sfi] = G.shadowFx[G.shadowFx.length-1]; G.shadowFx.pop(); }
+      var shc = G.shadowFx[sfi];
+      shc.life -= rdt;
+      if (shc.life <= 0){ G.shadowFx[sfi] = G.shadowFx[G.shadowFx.length-1]; G.shadowFx.pop(); continue; }
+      if (!shc.persistent) continue;
+      shc.age = (shc.age || 0) + rdt;
+      shc.atkAnim = Math.max(0, (shc.atkAnim || 0) - rdt);
+      /* hover formation around the player, slowly orbiting */
+      var shcOrbit = shc.idx / Math.max(1, shc.n) * Math.PI * 2 + G.t * 0.55;
+      var shcHx = p.x + Math.cos(shcOrbit) * 78;
+      var shcHy = p.y + Math.sin(shcOrbit) * 54 - 6 + Math.sin(G.t * 3 + shc.seed) * 4;
+      if (shc.atkAnim <= 0){
+        var shcK = Math.min(1, rdt * 7);
+        shc.x += (shcHx - shc.x) * shcK;
+        shc.y += (shcHy - shc.y) * shcK;
+        shc.face = Math.cos(shcOrbit) >= 0 ? 1 : -1;
+      }
+      shc.atkT -= rdt;
+      if (shc.atkT <= 0 && shc.life > 0.35){
+        shc.atkT = 1.3;
+        var shcTgt = nearestEnemy(p.x, p.y, rng(360));
+        if (shcTgt){
+          var shcCa = shc.idx / Math.max(1, shc.n) * Math.PI * 2 + G.t;
+          var shcCx = shcTgt.x + Math.cos(shcCa) * 46;
+          var shcCy = shcTgt.y + Math.sin(shcCa) * 36;
+          var shcFa = Math.atan2(shcTgt.y - shcCy, shcTgt.x - shcCx);
+          shc.x = shcCx; shc.y = shcCy; shc.ang = shcFa;
+          shc.face = Math.cos(shcFa) >= 0 ? 1 : -1;
+          shc.atkAnim = 0.34;
+          sfx(shc.cls === 'samurai' ? 'twinScythe'
+            : (shc.cls === 'merc' ? 'gun' : 'zap'));
+          if (shc.cls === 'samurai'){
+            xSlashFx(shcCx, shcCy, shcFa, shc.evo ? 138 : 108, shc.col, shc.evo,
+              { tier: shc.evo ? 3 : 2, color2:'#ffffff', wide:true });
+          } else if (shc.cls === 'merc'){
+            for (var mpi = -2; mpi <= 2; mpi++)
+              sparkFx(shcCx + Math.cos(shcFa) * 26, shcCy - 26 + Math.sin(shcFa) * 26,
+                shcFa + mpi * 0.16, mpi ? '#ffb01a' : '#ffffff', 7, { tier:2 });
+            ringFx(shcCx, shcCy - 10, 68, shc.col, 5, { tier:2 });
+          } else {
+            sparkFx(shcCx, shcCy - 26, shcFa, shc.col, 12, { tier:2 });
+            sparkFx(shcCx, shcCy - 26, shcFa + 0.5, '#ffffff', 6, { tier:2 });
+            ringFx(shcCx, shcCy - 10, 60, shc.col, 4, { tier:2 });
+          }
+          glitchFx(shcCx, shcCy - 20, shc.col, { tier:2 });
+          (function(clone, fa){
+            queryEnemies(clone.x, clone.y, 140, function(e){
+              if (e.dead || (e.puppetT || 0) > 0) return false;
+              if (dist2(clone.x, clone.y, e.x, e.y) < 108 * 108)
+                damageEnemy(e, shadowHitDmg(clone.lv),
+                  Math.cos(fa) * 300, Math.sin(fa) * 300,
+                  { slash:true, color:clone.col });
+              return false;
+            });
+          })(shc, shcFa);
+        }
+      }
     }
     /* 裂空迴刃 (v0.2.98, was 陀螺裂空): crescent return-blades spiral out and back */
     var cyLv = skillLv('cyclone');
@@ -23582,7 +23625,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hud) hud.classList.toggle('textOn', hudTextOn());
     if (btn) btn.setAttribute('aria-pressed', hudTextOn() ? 'true' : 'false');
   }
-  var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:3.4, cyclone:4.2, virus:2.4, puppet:7, swarm:0.9, rift:5.5, turret:6, quake:3.2 };
+  var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:8.0, cyclone:4.2, virus:2.4, puppet:7, swarm:0.9, rift:5.5, turret:6, quake:3.2 };
   function skillCdFrac(id){
     if (!G) return 1;
     var t = G.timers[id];
@@ -23804,7 +23847,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
     else if (s.id==='iaido'){ d('斜斬傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斜斬長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
-    else if (s.id==='shadow'){ d('殘影數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每影傷害', shadowDmg(Math.max(1,cur)), shadowDmg(next)); }
+    else if (s.id==='shadow'){ d('殘影數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, next>=5).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
     else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
     else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
@@ -28190,17 +28233,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         /* 殘影精緻化 (v0.2.105): the clone is a sliced glitch
            silhouette — horizontal slices offset and dissolving,
            ice-cyan edges, no solid ellipse blob. */
-        var sfx2 = G.shadowFx[sfxi], sfxK = clamp(sfx2.life / sfx2.maxLife, 0, 1);
+        var sfx2 = G.shadowFx[sfxi];
+        /* persistent hologram: fade in/out at the ends, steady
+           semi-transparent projection in between (not life-linear) */
+        var sfxK = sfx2.persistent
+          ? clamp(Math.min((sfx2.age || 0) / 0.35, sfx2.life / 0.5), 0, 1)
+          : clamp(sfx2.life / sfx2.maxLife, 0, 1);
+        var sfxFlicker = sfx2.persistent
+          ? 0.82 + 0.18 * Math.sin(t * 23 + (sfx2.seed || 0) * 9) : 1;
         var sfxCol = sfx2.col || '#00e5ee';
         /* the clone itself: player's own class silhouette + skin,
            ghost-tinted in the class colour, mid-attack pose */
         if (sfx2.cls) drawCharacter(ctx, sfx2.cls, {
           x:sfx2.x, y:sfx2.y + 4, s:1.24, face:sfx2.face || 1,
           walk:(sfx2.seed || 0) * 3 + t * 9, moving:true,
-          atk:clamp(1 - sfxK, 0.15, 0.85),
+          atk:sfx2.persistent ? clamp((sfx2.atkAnim || 0) / 0.34, 0.08, 0.9) : clamp(1 - sfxK, 0.15, 0.85),
           atkKind:sfx2.cls === 'samurai' ? 'slash'
             : (sfx2.cls === 'merc' ? 'gun' : 'hack'),
-          t:t + (sfx2.seed || 0), alpha:0.72 * sfxK, ghost:sfxCol });
+          t:t + (sfx2.seed || 0), alpha:(sfx2.persistent ? 0.52 : 0.72) * sfxK * sfxFlicker, ghost:sfxCol });
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         var slices = crowdLoad() >= 2 ? 6 : 10;
@@ -28219,8 +28269,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.fillRect(pxSnap(sfx2.x + sw2 / 2 + sOff + 3), pxSnap(sy2), 5, 2.4);
           }
         }
+        /* hologram scanlines + projection cone to the ground ring */
+        if (sfx2.persistent){
+          ctx.globalAlpha = 0.16 * sfxK;
+          ctx.fillStyle = sfxCol;
+          ctx.beginPath();
+          ctx.moveTo(sfx2.x - 7, sfx2.y - 30); ctx.lineTo(sfx2.x + 7, sfx2.y - 30);
+          ctx.lineTo(sfx2.x + 22, sfx2.y + 6); ctx.lineTo(sfx2.x - 22, sfx2.y + 6);
+          ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 0.55 * sfxK * sfxFlicker;
+          ctx.fillStyle = '#ffffff';
+          for (var sci3 = 0; sci3 < 7; sci3++){
+            var scy = sfx2.y - 50 + ((sci3 * 8 + Math.floor(t * 26)) % 56);
+            ctx.fillRect(pxSnap(sfx2.x - 13), pxSnap(scy), 26, 1.4);
+          }
+        }
         /* claw streak through the clone, along its strike direction */
-        if (sfx2.ang != null)
+        if (sfx2.ang != null && (!sfx2.persistent || (sfx2.atkAnim || 0) > 0))
           needleStreak(ctx,
             sfx2.x - Math.cos(sfx2.ang) * 30, sfx2.y - 26 - Math.sin(sfx2.ang) * 24,
             sfx2.x + Math.cos(sfx2.ang) * 34, sfx2.y - 26 + Math.sin(sfx2.ang) * 27,
