@@ -7577,3 +7577,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     font:700 8px/1 monospace;letter-spacing:.08em;color:var(--enhC);
     text-align:center;padding-top:1px;overflow:hidden;white-space:nowrap;
     background:transparent}
+
+  /* v0.2.175 (Black): rarity color untouched, animated energy
+     frame套在外層 only, no code text. */
+  #equipOverlay .wornStrip .slotTile[class*="enh"]{border-color:var(--rc,#666)!important;
+    background:rgba(8,10,16,.92)}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    content:'';font-size:0;padding:0;inset:-7px;border:3px solid var(--enhC);
+    border-radius:8px;clip-path:none;background:transparent;
+    box-shadow:0 0 16px var(--enhC),0 0 34px color-mix(in srgb,var(--enhC) 45%,transparent),
+      inset 0 0 12px color-mix(in srgb,var(--enhC) 35%,transparent);
+    animation:enhPulse 2s ease-in-out infinite}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::after{inset:-7px;padding:3px;border-radius:8px}
