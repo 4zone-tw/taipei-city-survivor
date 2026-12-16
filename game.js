@@ -3066,15 +3066,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* adult face: narrow, long sharp jaw, steep angled brows, implant eye.
        Head is deliberately small against the long body — no chibi. */
     p.face = function(bob,skin,shadow,eye,berserk,mood){
-      if (window.__heroBack){ /* back view: hair covers head, no face */
-        var brows2 = [[3,15,25],[4,14,26],[5,14,26],[6,14,26],[7,14,26],[8,14,26],[9,14,26],[10,15,25],[11,15,25],[12,16,24],[13,16,24],[14,17,23]];
-        brows2.forEach(function(rw){ p.span(rw[0]+bob,rw[1]-2,rw[2]+2,K); p.span(rw[0]+bob,rw[1],rw[2],'#1a1a22'); });
-        p.r(13,9+bob,2,3,skin); p.r(25,9+bob,2,3,skin); /* ears */
-        return;
-      }
-      var rows = window.__heroSide
-        ? [[4,17,24],[5,16,25],[6,16,25],[7,16,25],[8,16,25],[9,16,25],[10,16,25],[11,17,24],[12,17,24],[13,18,23],[14,19,22]]
-        : [[4,16,24],[5,15,25],[6,15,25],[7,15,25],[8,15,25],
+      var rows = [[4,16,24],[5,15,25],[6,15,25],[7,15,25],[8,15,25],
                   [9,15,25],[10,15,25],[11,16,24],[12,16,24],[13,17,23],[14,18,22]];
       rows.forEach(function(rw){ p.span(rw[0]+bob,rw[1]-2,rw[2]+2,K); p.span(rw[0]+bob,rw[1],rw[2],skin); });
       p.r(13,8+bob,2,4,K); p.px(13,9+bob,skin);              /* far ear, 3/4 view */
@@ -5565,7 +5557,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          core, glowing circuit traces, curved cell mag, school muzzle */
       var accent = fx;
       P([[-38,-4],[-30,-6],[-30,6],[-36,9]], '#141922', '#05070a');
-      R(-32, -7.5, 60, 15, '#232b38');
+      R(-32, -7.5, 60, 15, '#232b38'); c.strokeStyle = '#05070a';
+      c.lineWidth = 2.2; c.strokeRect(-32, -7.5, 60, 15);
       R(-32, -7.5, 60, 4.5, '#39465a');
       R(-32, 4.5, 60, 3, '#141a24');
       R(-24, -3, 16, 7, '#1a212e'); c.strokeStyle = '#05070a';
@@ -5575,8 +5568,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.fillStyle = '#8a97a8';
         c.beginPath(); c.arc(sc[0], sc[1], 1.5, 0, 6.2832); c.fill();
       });
-      
-      
+      arc([[-28,2],[-14,2],[-8,-2],[2,-2]], accent, 1.8);
+      arc([[-28,-4],[-16,-4],[-10,0]], accent, 1.4);
       glowDot(6, -1, 4.6, accent);
       c.strokeStyle = '#05070a'; c.lineWidth = 1.6;
       c.beginPath(); c.arc(6, -1, 5.6, 0, 6.2832); c.stroke();
@@ -5591,7 +5584,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       R(28, -4.5, 24, 2.6, '#39465a');
       for (var hg = 0; hg < 4; hg++) R(31 + hg * 5.4, 0.5, 2.6, 2.6, accent);
       P([[-18,7.5],[-8,7.5],[-11,21],[-20,21]], '#12161d', '#05070a');
-      
+      arc([[-4,7.5],[2,12],[8,7.5]], '#39465a', 2);
       P([[10,7.5],[21,7.5],[19,27],[8,27]], '#1c2431', '#05070a');
       for (var mc = 0; mc < 3; mc++){
         c.save(); c.globalAlpha = 0.45 + pulse * 0.55;
@@ -29076,8 +29069,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                Attack recovery already blends back to idleAng, so the
                weapon settles into the carry instead of snapping. */
             var faceAng = DIR_ANG[ps2.frame];
-            window.__heroBack = Math.sin(attacking ? (p.atkDir || faceAng) : faceAng) < -0.5;
-            window.__heroSide = Math.abs(Math.cos(attacking ? (p.atkDir || faceAng) : faceAng)) > 0.85;
             /* mirror reference: attack direction while attacking,
                facing at rest — stable through the whole swing/aim */
             var flipRef = attacking ? (p.atkDir || 0) : faceAng;
@@ -29392,8 +29383,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                    crotch with the stock beside the chin. */
                 var vertAim = clamp((0.45 - Math.abs(Math.cos(aim))) / 0.45, 0, 1);
                 aimAng += (Math.sin(aim) >= 0 ? 0.80 : -0.80) * vertAim;
-                var pullAim = ps2.frame === 0 ? 0.85
-                  : ps2.frame === 4 ? 0.78
+                var pullAim = ps2.frame === 0 ? 0.70
+                  : ps2.frame === 4 ? 0.60
                   : (ps2.frame === 3 || ps2.frame === 5) ? 0.45 : 0.28;
                 gx2 += (ps2.hx - gx2) * pullAim * aimBlend;
                 gy2 -= hh2 * (0.085 - 0.11 * Math.abs(Math.sin(aim))) * aimBlend;
@@ -29473,12 +29464,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   x: gx2 + Math.cos(ang2) * (len2 * 0.36) - Math.sin(ang2) * sDrop,
                   y: gy2 + Math.sin(ang2) * (len2 * 0.36) + Math.cos(ang2) * sDrop };
                 if (drawBackPart){
-                  /* arm hidden: proportion */
+                  drawMercArm(shS, elS, supFist, true, bladeAlpha);
                   drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                     bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
                 }
                 if (drawFrontPart){
-                  /* arm hidden */
+                  drawMercArm(shM, elM, mainFist, false, bladeAlpha);
                   drawMercFist(supFist.x, supFist.y, ang2, bladeAlpha, 0.92, mainFlip);
                   drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
                 }
@@ -30204,17 +30195,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (pt.kind === 'chunk') {
           ctx.fillStyle = '#05070a';
           ctx.fillRect(pxSnap(pt.x) - psz / 2 - 1, pxSnap(pt.y) - psz / 2 - 1, psz + 2, psz + 2);
-        }
-        if (pt.kind === 'spark' && fxLoad < 2) {
-          /* electronic streak: bright core + colored tail along velocity */
-          var spd = Math.hypot(pt.vx, pt.vy) || 1;
-          var tl = Math.min(26, spd * 0.045) * pa;
-          ctx.strokeStyle = pt.color; ctx.lineWidth = Math.max(2, psz * 0.55);
-          ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(pt.x - pt.vx / spd * tl, pt.y - pt.vy / spd * tl); ctx.stroke();
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(pt.x - pt.vx / spd * tl * 0.45, pt.y - pt.vy / spd * tl * 0.45); ctx.stroke();
         }
         ctx.fillStyle = pt.color;
         ctx.fillRect(pxSnap(pt.x) - psz / 2, pxSnap(pt.y) - psz / 2,
