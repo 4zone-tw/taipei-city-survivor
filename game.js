@@ -20142,7 +20142,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* gear + parts land on the street as glowing pickups; walk close and
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
-      if (drop) G.pickups.push({ kind:'gear', x:e.x, y:e.y-8, t:0, vx:rand(-30,30), vy:-110, drop:drop });
+      if (drop) recordRunLoot(drop); /* v0.2.200 direct to bag + run list */
       /* immortal source 1: 黑牆邊界噩夢 Boss 8%; 遞迴塔 Boss 3% 起、
          每上一樓 +0.5%（上限 15%） */
       if (e.type === 'boss' && ((G.stage.id === 'blackwall' &&
@@ -20151,8 +20151,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            Math.random() < (G.stage.immortalChance || 0.03)))){
         var imm = rollImmortalPiece();
         var immDrop = grantGear(imm);
-        G.pickups.push({ kind:'gear', x:e.x-44, y:e.y-8, t:0, vx:-40, vy:-130, drop:immDrop });
-        showBanner('◎ 血紅不朽掉落', imm.name + '（完整度 ' + gearQualityPct(imm) + '%）— 靠近拾取');
+        recordRunLoot(immDrop); /* v0.2.200 direct to bag + run list */
+        showBanner('◎ 血紅不朽掉落', imm.name + '（完整度 ' + gearQualityPct(imm) + '%）— 已直接入背包');
         immortalDropFx(e.x - 44, e.y - 8);
         sfx('immortalDrop');
       }
@@ -20167,7 +20167,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         sfx(drop.gear.rarity === 'legendary' || drop.gear.rarity === 'epic' ? 'evo' : 'level');
       }
       if (drop) showToast((e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'特勤組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
-        '（' + RARITIES[drop.gear.rarity].name + '）— 靠近拾取');
+        '（' + RARITIES[drop.gear.rarity].name + '）— 已直接入背包');
     } else if (Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
     } else if (Math.random() < 0.0036){
@@ -22133,7 +22133,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.deepAt = G.t + 180;
       if (Math.random() < (G.t >= 600 ? 0.06 : 0.03)){
         var deepImm = rollImmortalPiece();
-        var deepDrop = grantGear(deepImm);
+        var deepDrop = grantGear(deepImm); recordRunLoot(deepDrop);
         showBanner('◎ 黑牆之外回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
           gearQualityPct(deepImm) + '%）' +
           (deepDrop.autoParts ? '背包已滿，自動分解轉P幣 +' + deepDrop.autoParts +
@@ -23402,6 +23402,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     hudText('lvText', String(p.level));
     hudText('killText', String(G.kills));
     hudText('runPartsText', '+' + runPartsEarned());
+    if (G._lootShown !== G.runLoot.length){ G._lootShown = G.runLoot.length; renderRunLoot(); }
     var streakChip = hudEl('streakChip');
     hudClass(streakChip, 'show', G.streak >= 5);
     hudClass(streakChip, 't2', G.streak >= 30);
@@ -23599,6 +23600,50 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (G) renderSkillsRow();
     });
     applyHudText();
+  })();
+  /* v0.2.200: gear drops go straight into the bag (addGearDrop /
+     grantGear already bank them in inventory) and into this run's
+     loot list at drop time — no walking over a pickup, any distance.
+     The HUD button stays collapsed to a count until tapped. */
+  function recordRunLoot(drop){
+    if (!G || !drop || !drop.gear) return;
+    G.runLoot.push(drop);
+    renderRunLoot();
+  }
+  function renderRunLoot(){
+    var wrap = $('runLootWrap'); if (!wrap) return;
+    var loot = (G && G.runLoot) || [];
+    var cnt = $('runLootCount'); if (cnt) cnt.textContent = String(loot.length);
+    var btn = $('runLootBtn');
+    if (btn) btn.innerHTML = '掉落 <b id="runLootCount">' + loot.length + '</b> ' +
+      (wrap.classList.contains('open') ? '▾' : '▸');
+    var list = $('runLootList'), empty = $('runLootEmpty');
+    if (!list) return;
+    list.textContent = '';
+    if (empty) empty.style.display = loot.length ? 'none' : '';
+    loot.slice().reverse().forEach(function(d){
+      var g = d.gear, r = RARITIES[g.rarity] || {};
+      var li = document.createElement('li');
+      var name = document.createElement('span');
+      name.textContent = (r.name || '') + ' ' + g.name;
+      name.style.color = r.color || '#fff';
+      var sub = document.createElement('span');
+      sub.className = 'rlSub';
+      sub.textContent = d.autoParts ? '已分解 +' + d.autoParts + ' P幣'
+        : equipSlotName(g.slot) + ' · 已入包';
+      li.appendChild(name); li.appendChild(sub);
+      list.appendChild(li);
+    });
+  }
+  (function(){
+    var btn = $('runLootBtn'); if (!btn) return;
+    btn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var wrap = $('runLootWrap');
+      var open = wrap.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      renderRunLoot();
+    });
   })();
   function showBanner(title, sub, kind){
     $('bannerTitle').textContent = title;

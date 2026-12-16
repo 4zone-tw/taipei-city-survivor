@@ -3329,6 +3329,25 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     font-family:"Share Tech Mono",monospace;font-size:13px;font-weight:900;letter-spacing:.05em;
     box-shadow:2px 2px 0 rgba(0,0,0,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
   #hudTextBtn[aria-pressed="true"]{color:#0a0a0a;background:#fcee0a;border-color:#000}
+  /* v0.2.200 本局掉落: collapsed to one small button (right edge, below
+     the top HUD) so it never blocks combat; tap expands the list. */
+  #runLootWrap{position:absolute;right:10px;top:calc(118px + env(safe-area-inset-top,0px));z-index:6;
+    display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+  #runLootBtn{pointer-events:auto;cursor:pointer;padding:6px 10px;
+    background:rgba(4,8,12,.72);border:1px solid rgba(0,229,238,.55);color:#bffcff;
+    font-family:inherit;font-size:12px;font-weight:900;letter-spacing:.08em;
+    box-shadow:2px 2px 0 rgba(0,0,0,.45)}
+  #runLootBtn b{color:#fcee0a}
+  #runLootPanel{display:none;pointer-events:auto;width:min(252px,72vw);max-height:42vh;overflow:auto;
+    background:rgba(5,7,11,.94);border:1px solid rgba(0,229,238,.4);padding:10px 12px}
+  #runLootWrap.open #runLootPanel{display:block}
+  #runLootPanel h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;color:#fff}
+  #runLootList{list-style:none;margin:0;padding:0}
+  #runLootList li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;
+    border-bottom:1px solid rgba(255,255,255,.12);font-size:12.5px;line-height:1.45}
+  #runLootList li:last-child{border-bottom:0}
+  #runLootList .rlSub{color:#9fb4c4;font-size:11px;white-space:nowrap}
+  #runLootEmpty{color:#9fb4c4;font-size:12.5px;margin:0}
   /* volume: one compact button on the main menu (beside the language
      button) and one in the combat HUD row; both open the same small
      panel — music / SFX toggles + sliders + one-tap mute. Choices
