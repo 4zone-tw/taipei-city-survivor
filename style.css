@@ -3331,8 +3331,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #hudTextBtn[aria-pressed="true"]{color:#0a0a0a;background:#fcee0a;border-color:#000}
   /* v0.2.200 本局掉落: collapsed to one small button (right edge, below
      the top HUD) so it never blocks combat; tap expands the list. */
-  #runLootWrap{position:absolute;right:10px;top:calc(118px + env(safe-area-inset-top,0px));z-index:6;
-    display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+  #runLootWrap{position:absolute;left:14px;top:calc(196px + env(safe-area-inset-top,0px));z-index:6;
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+  @media(max-width:640px){#runLootWrap{left:8px;top:calc(172px + env(safe-area-inset-top,0px))}}
   #runLootBtn{pointer-events:auto;cursor:pointer;padding:6px 10px;
     background:rgba(4,8,12,.72);border:1px solid rgba(0,229,238,.55);color:#bffcff;
     font-family:inherit;font-size:12px;font-weight:900;letter-spacing:.08em;
@@ -3348,6 +3349,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #runLootList li:last-child{border-bottom:0}
   #runLootList .rlSub{color:#9fb4c4;font-size:11px;white-space:nowrap}
   #runLootEmpty{color:#9fb4c4;font-size:12.5px;margin:0}
+  .bulkRarityRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+  #skillsRow{display:flex;flex-direction:row;align-items:flex-end;gap:6px}
+  #skillsRow .skillDockMain{display:flex;flex-direction:column;gap:5px}
+  #skillsRow .skillRowLine{display:flex;gap:5px;align-items:center}
+  #skillsRow .skillRowCap{font-size:10px;font-weight:900;letter-spacing:.1em;width:26px;text-align:center}
+  #skillsRow .skillRowCap.act{color:#ff5c7a} #skillsRow .skillRowCap.pas{color:#5ce8f2}
+  #skillsRow .skillChip.empty{opacity:.45;border-style:dashed;background:rgba(4,8,12,.35);color:rgba(255,255,255,.5);font-weight:900}
+  #skillsRow .skillChip.evolved{box-shadow:0 0 14px rgba(252,238,10,.85),0 0 28px rgba(252,238,10,.45),2px 2px 0 rgba(0,0,0,.5)!important;border-color:#fcee0a!important}
+  #hud.textOn #skillsRow .skillRowLine{flex-wrap:wrap}
   /* volume: one compact button on the main menu (beside the language
      button) and one in the combat HUD row; both open the same small
      panel — music / SFX toggles + sliders + one-tap mute. Choices
