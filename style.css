@@ -7458,3 +7458,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .slotWrap{gap:6px}
   #equipOverlay .slotWrap .slotUpBtn{min-height:54px;font-size:15px;border-radius:14px}
   #equipOverlay .slotWrap .slotUpBtn.ghost{min-height:40px;font-size:13px}
+
+  /* v0.2.169 對稱修正: left/right columns exactly equal, tiles
+     same box, level line never wraps one side taller. */
+  #equipOverlay .wornStrip{grid-template-columns:1fr 1.22fr 1fr}
+  #equipOverlay .slotWrap{width:100%}
+  #equipOverlay .wornStrip .slotTile{width:100%;box-sizing:border-box;min-height:118px}
+  #equipOverlay .wornStrip .slotTile .stMeta{white-space:nowrap}
+  #equipOverlay .wornStrip .slotTile .enhLv{font-size:10.5px;white-space:nowrap;padding:1px 4px}
+  #equipOverlay .wornStrip .charTile{align-self:center}
