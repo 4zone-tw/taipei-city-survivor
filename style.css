@@ -7540,3 +7540,30 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       inset 0 0 20px rgba(190,80,255,.75)}
 
   #equipOverlay .wornStrip .charTile canvas{width:min(150px,46%)}
+
+  /* v0.2.173 代碼質感 (Black 核准試作): single outer code frame,
+     no overlapping frames, no stray inner color; chamfered code
+     upgrade button. Colors unchanged. */
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    inset:-6px;border:3px solid var(--enhC);outline:none;border-radius:4px;
+    clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+    background:
+      repeating-linear-gradient(0deg,transparent 0 3px,color-mix(in srgb,var(--enhC) 14%,transparent) 3px 4px);
+    box-shadow:0 0 16px color-mix(in srgb,var(--enhC) 70%,transparent),
+      inset 0 0 12px color-mix(in srgb,var(--enhC) 35%,transparent)}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::after{inset:-6px;padding:3px;border-radius:4px}
+  #equipOverlay .slotWrap .slotUpBtn{
+    clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
+    border:none;border-radius:0;background:
+      repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 5px),
+      linear-gradient(135deg,#0d2b12,#39ff14 55%,#0d2b12);
+    color:#eaffea;text-shadow:0 0 8px rgba(57,255,20,.9),0 1px 2px #000;
+    box-shadow:0 0 18px rgba(57,255,20,.5)}
+  #equipOverlay .slotWrap .slotUpBtn:disabled{
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 2px,transparent 2px 5px),
+      linear-gradient(135deg,#22262c,#4a5058 55%,#22262c);
+    color:#d6dde5;text-shadow:none;box-shadow:none}
+  #equipOverlay .slotWrap .slotUpBtn.ghost{
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 5px),
+      linear-gradient(135deg,#2b270d,#fcee0a 55%,#2b270d);
+    color:#fffbe6;text-shadow:0 0 8px rgba(252,238,10,.9),0 1px 2px #000}
