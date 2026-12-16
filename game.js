@@ -27348,6 +27348,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (gemDetail)
           pxEllipse(ctx, g.x, g.y + 5, cw * 0.78 + Math.sin(t*4+(g.seed||0))*1.5,
             cw * 0.26, edge, 3, 0.8, 20);
+        if (gemDetail && G.gems.length <= 60){
+          ctx.save();
+          for (var ds=0; ds<3; ds++){
+            var dxo=(ds-1)*cw*0.34, ph=((t*0.9+(g.seed||0)*0.37+ds*0.33)%1);
+            ctx.globalAlpha=0.55*(1-ph); ctx.fillStyle='#7dff6a';
+            ctx.fillRect(pxSnap(g.x+dxo-1), pxSnap(g.y+4-ph*26), 2, 6);
+          }
+          ctx.restore();
+        }
         /* clean glowing diamond orb-chip: halo, tier shell, dark glass,
            bright core, one sparkle. Tier1 cyan / tier2 violet-pink /
            tier3 magenta-white. Stretches slightly while vacuum-flying. */
