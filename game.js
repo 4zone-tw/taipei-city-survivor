@@ -22980,7 +22980,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         g.vx += (gdx/gd*pull - g.vx) * steer;
         g.vy += (gdy/gd*pull - g.vy) * steer;
         if (Math.random() < 0.4)
-          trailParticle(g.x, g.y-6, g.v>=25 ? '#ff2e9e' : (g.v>=5 ? '#ff7ac8' : '#00e5ee'));
+          trailParticle(g.x, g.y-6, g.v>=25 ? '#ff2138' : (g.v>=5 ? '#4d7bff' : '#008cff'));
       } else { g.magV = 260; g.vx *= Math.pow(0.02,dt); g.vy *= Math.pow(0.02,dt); }
       /* drop pop: chips burst out, bounce twice, then rest */
       if (g.z != null && !(gd < mag || vac)){
@@ -22993,7 +22993,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.gemChain = (G.t - (G.gemChainAt || -9) < 0.9) ? Math.min(24, (G.gemChain || 0) + 1) : 0;
         G.gemChainAt = G.t;
         sfx('gem', 1 + G.gemChain * 0.045);
-        burst(p.x,p.y-14,g.v>=25?'#ff2e9e':(g.v>=5?'#ff7ac8':'#00e5ee'),2,100,0.26,4);
+        burst(p.x,p.y-14,g.v>=25?'#ff2138':(g.v>=5?'#4d7bff':'#008cff'),2,100,0.26,4);
         if (G.gemChain === 10 || G.gemChain === 20) ringFx(p.x,p.y-12,54,'#00e5ee',3);
         G.gems[gi]=G.gems[G.gems.length-1]; G.gems.pop();
         releaseGem(g);
