@@ -277,7 +277,7 @@
        loop flapped 標準<->華麗 on 60Hz phones, and every flap
        resized the canvas. The level is re-evaluated at the next
        run start (startRun), never mid-fight. */
-    if (fps < 50 && perf.level > 0 && (sinceQ > 4000 || (fps < 34 && sinceQ > 1500))){
+    if (false && fps < 50 && perf.level > 0){
       perf.upStreak = 0; perf.lastQChange = nowMs;
       /* severe dip (swarm + awakened fx): drop straight to 流暢 */
       applyQualityLevel(perf.level - (fps < 34 ? 2 : 1), true);
