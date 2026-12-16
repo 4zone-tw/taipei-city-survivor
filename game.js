@@ -5565,8 +5565,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          core, glowing circuit traces, curved cell mag, school muzzle */
       var accent = fx;
       P([[-38,-4],[-30,-6],[-30,6],[-36,9]], '#141922', '#05070a');
-      R(-32, -7.5, 60, 15, '#232b38'); c.strokeStyle = '#05070a';
-      c.lineWidth = 2.2; c.strokeRect(-32, -7.5, 60, 15);
+      R(-32, -7.5, 60, 15, '#232b38');
       R(-32, -7.5, 60, 4.5, '#39465a');
       R(-32, 4.5, 60, 3, '#141a24');
       R(-24, -3, 16, 7, '#1a212e'); c.strokeStyle = '#05070a';
