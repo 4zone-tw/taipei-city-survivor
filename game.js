@@ -16780,7 +16780,7 @@ return ok;
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
-      magnet: 110, trail:[],
+      magnet: 140, trail:[],
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
@@ -23005,8 +23005,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     for (var pi=p.dead?-1:G.pickups.length-1;pi>=0;pi--){ /* dead: pickups wait */
       var pk = G.pickups[pi]; pk.t += dt;
       var pdx = p.x-pk.x, pdy = (p.y-14)-pk.y, pd = Math.sqrt(pdx*pdx+pdy*pdy)||1;
-      var magR = (pk.kind==='gear' || pk.kind==='parts') ? 350
-        : (pk.kind==='heal' ? (p.berserk > 0 ? 0 : 135) : 210); /* v0.2.116: spray waits out the berserk — almost no healing in it, full value after */
+      var magR = Math.max(mag, (pk.kind==='gear' || pk.kind==='parts') ? 350 : (pk.kind==='heal' ? (p.berserk > 0 ? 0 : 135) : 210)); /* v0.2.116: spray waits out the berserk — almost no healing in it, full value after */
       if (pd < magR && pk.t > 0.35){
         /* magnet acceleration: starts gentle, snaps in fast */
         pk.magV = Math.min(1780, (pk.magV || 240) + 3400 * dt);
