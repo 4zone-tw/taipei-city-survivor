@@ -29474,6 +29474,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
                 }
               } else {
+              /* arm follows weapon: shoulder -> elbow -> fist on grip */
+              var shA = { x: p.x + Math.cos(ang2) * hh2 * 0.05, y: p.y - hh2 * 0.52 };
+              var fistA = { x: gx2, y: gy2 };
+              var elA = { x: (shA.x + fistA.x) / 2, y: (shA.y + fistA.y) / 2 + hh2 * 0.10 };
+              drawMercArm(shA, elA, fistA, false, bladeAlpha);
               drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                 bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
               /* fist sits on the handle: just behind the tsuba for the
