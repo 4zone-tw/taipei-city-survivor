@@ -5576,8 +5576,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.fillStyle = '#8a97a8';
         c.beginPath(); c.arc(sc[0], sc[1], 1.5, 0, 6.2832); c.fill();
       });
-      arc([[-28,2],[-14,2],[-8,-2],[2,-2]], accent, 1.8);
-      arc([[-28,-4],[-16,-4],[-10,0]], accent, 1.4);
+      
+      
       glowDot(6, -1, 4.6, accent);
       c.strokeStyle = '#05070a'; c.lineWidth = 1.6;
       c.beginPath(); c.arc(6, -1, 5.6, 0, 6.2832); c.stroke();
