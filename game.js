@@ -30678,7 +30678,12 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
       '<span>生命 ' + Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp) + '</span>' +
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
       (ensureGuild().id ? '<span>' + GUILDS[meta.guild.id].name + ' Lv.' + guildProg(meta.guild.id).level + '</span>' : '') +
-      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>';
+      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>' +
+      '<div style="flex-basis:100%;margin-top:8px;text-align:left"><b>目前技能</b><br>' +
+      (Object.keys(G.skills||{}).filter(function(id){return G.skills[id]>0;}).map(function(id){
+        var sk=SKILLS.filter(function(x){return x.id===id;})[0];
+        return (sk?sk.name:id)+' Lv'+G.skills[id];
+      }).join(' · ') || '尚未選技能') + '</div>';
     showOverlay('pauseOverlay');
   }
   function resumeGame(){
