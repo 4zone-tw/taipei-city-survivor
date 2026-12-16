@@ -7467,3 +7467,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .wornStrip .slotTile .stMeta{white-space:nowrap}
   #equipOverlay .wornStrip .slotTile .enhLv{font-size:10.5px;white-space:nowrap;padding:1px 4px}
   #equipOverlay .wornStrip .charTile{align-self:center}
+
+  /* v0.2.170 換編排 (Black): character on top center, slots below
+     in an equal 3+2 grid, balance bottom-right. Columns use
+     minmax(0,..) so content width cannot break symmetry. */
+  #equipOverlay .wornStrip{grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:auto auto auto}
+  #equipOverlay .wornStrip .charTile{grid-column:1/-1;grid-row:1;align-self:auto}
+  #equipOverlay .wornStrip .charTile canvas{width:min(200px,60%)}
+  #equipOverlay .wornStrip>:nth-child(2){grid-column:1;grid-row:2}
+  #equipOverlay .wornStrip>:nth-child(3){grid-column:2;grid-row:2}
+  #equipOverlay .wornStrip>:nth-child(4){grid-column:3;grid-row:2}
+  #equipOverlay .wornStrip>:nth-child(5){grid-column:1;grid-row:3}
+  #equipOverlay .wornStrip>:nth-child(6){grid-column:2;grid-row:3}
+  #equipOverlay .equipBalance{grid-column:3;grid-row:3;align-self:end;justify-self:stretch;
+    text-align:center}
+  #equipOverlay .slotWrap{min-width:0}
+  #equipOverlay .wornStrip .slotTile{min-height:112px}
+
+  #equipOverlay .wornStrip .slotTile{height:112px}
+  #equipOverlay .slotWrap .slotUpBtn{height:56px;min-height:56px}
+  #equipOverlay .slotWrap .slotUpBtn.ghost{height:42px;min-height:42px}
