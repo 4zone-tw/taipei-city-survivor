@@ -33108,7 +33108,7 @@ Object.assign(I18N, {
       { page:'guild', icon:'◆', label:'幫派', sub:'任務、幫派代幣、專屬加成' },
       { page:'clinic', icon:'＋', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
       { page:'blackmarket', icon:'＄', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
-      { page:'settings', icon:'★', label:'設定/語言', sub:'音量、語言、存檔' }
+      { page:'settings', icon:'★', label:'設定/語言', sub:'音量、語言、存檔、快捷鍵' }
     ];
     var menu = document.createElement('nav');
     menu.className = 'nodeMenu'; menu.id = 'nodeMenu';
@@ -34004,6 +34004,16 @@ guide.innerHTML =
 '<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜特勤組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
+'<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
+'<p>WASD／方向鍵 移動<br>' +
+'空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
+'G 切換自動緩時（開＝充滿立刻開啟）<br>' +
+'F 切換加速 1x／1.5x／2x<br>' +
+'P／Esc 暫停與繼續<br>' +
+'L 開關本局掉落（左邊狀態欄下方那顆）<br>' +
+'H 技能／屬性文字顯示（同畫面 Aa）<br>' +
+'M 全部靜音／取消靜音<br>' +
+'升級選技能時：1–4 直接選卡，R 重抽</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';
 var savePanel = settingsPage.querySelector('.saveCodePanel');
 if (savePanel && savePanel.nextSibling)
