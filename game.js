@@ -14515,8 +14515,7 @@ return ok;
     var doll = $('equipDoll');
     if (doll){
       doll.innerHTML = '<div class="charTile">' + dollCenterHTML(true) + '</div>' +
-        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('') +
-        '<div class="equipBalance">P幣 ' + meta.parts.toLocaleString() + '</div>';
+        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('');
       paintGearIcons(doll);
       var wm = $('wornMeta');
       if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 總評分 ' +

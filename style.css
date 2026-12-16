@@ -7428,7 +7428,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* v0.2.167 裝備頁重排 (Black 裁決): character center breathing
      (uniform scale, never stretched), slots left/right, upgrade
      button separate below each slot, big and distinct, few words;
-     balance bottom-right; backpack 3-per-row big cells. */
+     backpack 3-per-row big cells. */
   @keyframes charBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
   #equipOverlay .wornStrip{display:grid;grid-template-columns:1fr 1.15fr 1fr;
     grid-template-rows:auto auto auto;gap:10px;align-items:start}
@@ -7444,9 +7444,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .wornStrip>:nth-child(4){grid-column:1;grid-row:3}
   #equipOverlay .wornStrip>:nth-child(5){grid-column:3;grid-row:1}
   #equipOverlay .wornStrip>:nth-child(6){grid-column:3;grid-row:2}
-  #equipOverlay .equipBalance{grid-column:3;grid-row:3;align-self:end;justify-self:end;
-    font-size:17px;font-weight:900;color:#39ff14;background:rgba(10,26,14,.85);
-    border:2px solid #39ff14;border-radius:10px;padding:9px 14px;white-space:nowrap}
   #equipOverlay .slotWrap{display:flex;flex-direction:column;gap:8px;min-width:0}
   #equipOverlay .wornStrip .slotTile{padding:9px 6px 10px;min-height:0}
   #equipOverlay .wornStrip .slotTile .stSlot{font-size:12.5px;white-space:normal}
@@ -7499,7 +7496,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .wornStrip .charTile{align-self:center}
 
   /* v0.2.170 換編排 (Black): character on top center, slots below
-     in an equal 3+2 grid, balance bottom-right. Columns use
+     in an equal 3+2 grid. Columns use
      minmax(0,..) so content width cannot break symmetry. */
   #equipOverlay .wornStrip{grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-rows:auto auto auto}
@@ -7510,8 +7507,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipOverlay .wornStrip>:nth-child(4){grid-column:3;grid-row:2}
   #equipOverlay .wornStrip>:nth-child(5){grid-column:1;grid-row:3}
   #equipOverlay .wornStrip>:nth-child(6){grid-column:2;grid-row:3}
-  #equipOverlay .equipBalance{grid-column:3;grid-row:3;align-self:end;justify-self:stretch;
-    text-align:center}
   #equipOverlay .slotWrap{min-width:0}
   #equipOverlay .wornStrip .slotTile{min-height:112px}
 
