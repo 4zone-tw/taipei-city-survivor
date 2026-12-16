@@ -7567,3 +7567,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 5px),
       linear-gradient(135deg,#2b270d,#fcee0a 55%,#2b270d);
     color:#fffbe6;text-shadow:0 0 8px rgba(252,238,10,.9),0 1px 2px #000}
+
+  /* v0.2.174 誠實修正: rarity frame hidden under enh frame,
+     code characters on the frame edge, no inner scanlines. */
+  #equipOverlay .wornStrip .slotTile[class*="enh"]{border-color:transparent!important;
+    box-shadow:none!important;background:rgba(8,10,16,.92)}
+  #equipOverlay .wornStrip .slotTile[class*="enh"]::before{
+    content:'0x7A13 0x9F2C 0x4BEE 0x02D7 0x5C11 0xC8A9 0xE22F 0x3A91';
+    font:700 8px/1 monospace;letter-spacing:.08em;color:var(--enhC);
+    text-align:center;padding-top:1px;overflow:hidden;white-space:nowrap;
+    background:transparent}
