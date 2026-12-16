@@ -27348,7 +27348,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (gemDetail)
           pxEllipse(ctx, g.x, g.y + 5, cw * 0.78 + Math.sin(t*4+(g.seed||0))*1.5,
             cw * 0.26, edge, 3, 0.8, 20);
-        if (gemDetail && G.gems.length <= 60){
+        if (G.gems.length <= 60){
           ctx.save();
           for (var ds=0; ds<3; ds++){
             var dxo=(ds-1)*cw*0.34, ph=((t*0.9+(g.seed||0)*0.37+ds*0.33)%1);
