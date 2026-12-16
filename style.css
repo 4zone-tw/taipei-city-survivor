@@ -2444,6 +2444,7 @@
   .deploySub{margin-top:10px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.1em;color:#ffeeb0;line-height:1.7}
   .deploySub b{color:#fff}
   .shardChip{background:#00c8d8!important}
+  .immShardChip{background:#c8102e!important;color:#fff!important;border:0;cursor:pointer;font-family:inherit}
   .coreGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
   .coreCard{--cc:#fcee0a;border:2px solid rgba(255,255,255,.24);position:relative;
     background:linear-gradient(170deg,rgba(14,18,22,.97),rgba(5,6,8,.97));padding:13px;

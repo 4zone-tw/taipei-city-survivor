@@ -14830,6 +14830,7 @@ return ok;
     if ($('walletParts')) $('walletParts').textContent = partsLabel();
     if ($('walletCoreShards')) $('walletCoreShards').textContent = meta.core.shards;
     if ($('walletImmShards')) $('walletImmShards').textContent = meta.immortalShards || 0;
+    if ($('equipImmShards')) $('equipImmShards').textContent = '◎ 不朽碎片 ' + (meta.immortalShards || 0) + '/60';
     if ($('walletTokens')) $('walletTokens').textContent = ensureGuild().tokens;
     renderProfile();
     if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
@@ -31432,6 +31433,7 @@ skipped:false, seen:{} };
     }
     startRun();
   });
+  if ($('equipImmShards')) $('equipImmShards').addEventListener('click',function(){ var t=$('codexSection'); if (t) t.scrollIntoView({behavior:'smooth',block:'start'}); });
   $('equipCloseBtn').addEventListener('click',function(){
     bulkArm = null;
     /* one level at a time: detail open -> back to the backpack list,
