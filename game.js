@@ -2663,7 +2663,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     "..C..Y.WW.Y..C..","..C..Y....Y..C..","..C..Y....Y..C..","..C..YYYYYY..C..",
     "..C..........C..","..CCCCCCCCCCCC..","C..............C","CC............CC"] };
   ICONS.iaido = { pal:Object.assign({}, ICONS.katana.pal, { M:'#ffffff', W:'#a8ecf7', Y:'#ffffff' }), rows:ICONS.katana.rows };
-  /* 殘影協議專屬圖示: the player's digital identity split into
+  /* 幽靈協議專屬圖示: the player's digital identity split into
      offset ghosts (yellow/cyan/orange cores = the three classes) */
   ICONS.shadow = { pal:{ C:'#00e5ee', W:'#ffffff', M:'#ff2e88', Y:'#fcee0a', O:'#ff7a1a', K:'#05070a' }, rows:[
     "..C..........M..",".CCC...WW...MMM.","..C...WWWW...M..",".....WWKKWW.....",
@@ -5976,8 +5976,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        you move / stand / pick targets, not just the damage number) ===== */
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群。' : '鎖定最密敵群，一刀斜斬切過。'; } },
-    { id:'shadow', kind:'active', pair:'speed', name:'殘影協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：5 道自己的全息分身持續在場，環繞你並輪流處刑敵群。' : '召喚自己的全息分身持續在場一段時間，環繞你並輪流攻擊；冷卻可被氮冷協議縮短。'; } },
+    { id:'shadow', kind:'active', pair:'speed', name:'幽靈協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
+      desc:function(lv){ return lv>=5 ? '覺醒：召喚 5 道網路幽靈分身出來攻擊，持續在場，環繞你並輪流處刑敵群。' : '召喚網路幽靈分身出來攻擊，持續在場一段時間，環繞你並輪流攻擊；冷卻可被氮冷協議縮短。'; } },
     { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：8 枚迴刃螺旋來回切割。' : '月牙迴刃螺旋擴散再收回，來回切割。'; } },
     { id:'virus', kind:'active', pair:'xplearn', name:'病毒蔓延', evoName:'記憶瘟疫', magenta:false, max:5, weapon:true,
@@ -21783,7 +21783,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else G.timers.iaido = 0.25;
       }
     }
-    /* 殘影協議 v0.2.216: persistent hologram clones of the
+    /* 幽靈協議 v0.2.216: persistent hologram clones of the
        player's own class. Summon -> clones hover in formation
        around the player (semi-transparent projection), dash-glitch
        to a target and strike every 1.3s for shadowDur seconds,
@@ -21807,7 +21807,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var shdCol = shdCls === 'samurai' ? '#fcee0a'
             : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee');
           sfx('zap');
-          dmgText(p.x, p.y - 84, '殘影協議', true, shdCol);
+          dmgText(p.x, p.y - 84, '幽靈協議', true, shdCol);
           for (var sci2 = 0; sci2 < shdN; sci2++){
             var shdAng0 = sci2 / shdN * Math.PI * 2;
             G.shadowFx.push({ x:p.x + Math.cos(shdAng0) * 74,
@@ -23847,7 +23847,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
     else if (s.id==='iaido'){ d('斜斬傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斜斬長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
-    else if (s.id==='shadow'){ d('殘影數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, next>=5).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
+    else if (s.id==='shadow'){ d('分身數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, next>=5).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
     else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
     else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
