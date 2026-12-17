@@ -17228,7 +17228,7 @@ return ok;
   }
   function touchCatNpc(cat){
     var p = G.player;
-    cat.touched = true; cat.state = 'happy'; cat.leaveT = 0;
+    cat.touched = true; cat.state = 'happy'; cat.leaveT = 0; cat.glowT = 1.6; /* touch: warm glow blooms */
     G.catTouches = (G.catTouches || 0) + 1;
     ensureProfile(); meta.stats.catMet++; saveMeta();
     var catMet = meta.stats.catMet;
@@ -17287,6 +17287,7 @@ return ok;
     }
     var cat = G.cat;
     cat.phase += dt;
+    if ((cat.glowT || 0) > 0) cat.glowT = Math.max(0, cat.glowT - dt);
     if (cat.state === 'happy'){
       cat.leaveT += dt;
       cat.face = p.x >= cat.x ? 1 : -1; /* stays facing you */
@@ -17419,6 +17420,33 @@ return ok;
     var run = cat.state === 'flee' || cat.state === 'leave';
     var bob = sit ? Math.sin(cat.phase * 2.2) * 0.5
       : Math.abs(Math.sin(cat.phase * (run ? 11 : 8))) * 1.8;
+    /* 巴玖 soft halo: always gently glowing; on touch it warms,
+       brightens and blooms outward so the pet feels felt */
+    (function(){
+      var gt = cat.glowT || 0;
+      var bloom = gt > 0 ? Math.sin(clamp(1 - gt / 1.6, 0, 1) * Math.PI) : 0;
+      var pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+      var R = 58 + pulse * 7 + bloom * 52;
+      var cy = cat.y - 26;
+      var grad = c.createRadialGradient(cat.x, cy, 4, cat.x, cy, R);
+      if (bloom > 0.02){
+        grad.addColorStop(0, 'rgba(255,214,150,' + ((0.34 + bloom * 0.38) * cat.alpha) + ')');
+        grad.addColorStop(0.45, 'rgba(255,150,170,' + ((0.16 + bloom * 0.26) * cat.alpha) + ')');
+        grad.addColorStop(1, 'rgba(255,120,160,0)');
+      } else {
+        grad.addColorStop(0, 'rgba(255,205,140,' + ((0.20 + pulse * 0.07) * cat.alpha) + ')');
+        grad.addColorStop(0.55, 'rgba(255,184,77,' + ((0.09 + pulse * 0.04) * cat.alpha) + ')');
+        grad.addColorStop(1, 'rgba(255,184,77,0)');
+      }
+      c.save(); c.globalCompositeOperation = 'lighter';
+      c.fillStyle = grad; c.beginPath(); c.arc(cat.x, cy, R, 0, Math.PI * 2); c.fill();
+      if (bloom > 0.02){
+        c.globalAlpha = bloom * 0.55 * cat.alpha;
+        c.strokeStyle = '#ffd9a0'; c.lineWidth = 2.5;
+        c.beginPath(); c.ellipse(cat.x, cat.y + 3, 34 + bloom * 58, 10 + bloom * 16, 0, 0, Math.PI * 2); c.stroke();
+      }
+      c.restore();
+    })();
     pxShadow(c, cat.x, cat.y + 3, 36);
     pxEllipse(c, cat.x, cat.y + 3, 31 + Math.sin(t * 3.2) * 3, 9,
       '#ffb84d', 3, 0.5 * cat.alpha, 16);
