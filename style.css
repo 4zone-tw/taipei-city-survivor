@@ -8006,3 +8006,39 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock #neuralSlowAutoBtn.on:active{
     box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -4px 7px rgba(122,84,0,.5),
       0 1px 0 #6b5600,0 4px 8px rgba(0,0,0,.55),0 0 16px rgba(252,238,10,.9)}
+
+  /* ===== v0.2.233 MOBILE DOCK ALIGNMENT (phone only, PC untouched) =====
+     Black's phone screenshot: the dock's bottom block was not aligned.
+     Three causes, all phone-only:
+     1. Skill rows were taller than the slow button (chips 38px ->
+        rows 81px vs dashBtn 72px), so Aa / basics / skill rows shared
+        one top+bottom line while the slow ring floated inset.
+     2. The auto pill rode half-in/half-out of the dock's top edge.
+     3. #toast still used the old bottom:108px; after v0.2.223 lifted
+        the phone dock 58px clear of the nav bar, the toast landed
+        INSIDE the dock, covering the active skill row.
+     Fix: one shared --dockChip drives everything. Chip size now
+     solves the full dock width including a dashBtn grown to the
+     two-row height (minus 3px, centred, same proportion as PC
+     93px rows / 90px ring), so Aa, basics, both skill rows and the
+     slow ring share the same top and bottom lines at every phone
+     width. The auto pill's bottom edge sits flush on the dock's
+     top edge, right edge flush with the dock's right edge. The
+     toast moves above dock + pill, computed from the same chip
+     size, so it never covers the skill rows again. */
+  @media(max-width:640px){
+    #app{--dockChip:clamp(22px,calc((100vw - 114px)/8),38px)}
+    #bottomDock{--dockChip:clamp(22px,calc((100vw - 114px)/8),38px);
+      align-items:center}
+    #bottomDock #hudTextBtn{height:calc(var(--dockChip)*2 + 5px);align-self:center}
+    #bottomDock #skillsRow{align-items:center}
+    #bottomDock #skillsRow .skillDockMain{gap:5px}
+    #bottomDock #skillsRow .skillRowLine{align-items:center}
+    #bottomDock #skillsRow .skillRowCap{align-self:center}
+    #bottomDock #neuralSlowWrap{align-items:center}
+    #bottomDock #dashBtn{width:calc(var(--dockChip)*2 + 2px);
+      height:calc(var(--dockChip)*2 + 2px);align-self:center}
+    #bottomDock #neuralSlowAutoBtn{top:-34px;right:-6px}
+    #toast{bottom:calc(max(58px,calc(12px + env(safe-area-inset-bottom,0px)))
+      + var(--dockChip)*2 + 58px)}
+  }
