@@ -23632,6 +23632,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudCache.dashRing = ringQ;
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
+    hudText('dashPct', ringQ + '%');
     hudText('dashLabel', p.neuralSlow > 0 ? '緩時中'
       : (cooling ? '冷卻' : (ready ? '就緒' : '緩時')));
     hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'

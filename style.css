@@ -4525,6 +4525,48 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #neuralSlowAutoBtn .saTrack{display:none}
   }
 
+  /* ===== v0.2.219 SANDE MODULE: refined + lifted double =====
+     Preview lift was +62px desktop / +56px phone (66->128, 62->118);
+     Black asked for double that lift, so the cluster now sits at
+     190px / 174px. Auto switch + ring share one cut-corner module
+     panel (124px) with scanlines and yellow locator corners; the
+     switch track is cut-corner, the ring gains outer/inner tick
+     rings and a charge % badge. Button size unchanged. */
+  #neuralSlowWrap{width:124px;align-items:stretch;gap:6px;
+    padding:8px 4px 2px;
+    bottom:calc(190px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:repeating-linear-gradient(0deg,rgba(0,229,238,.05) 0 2px,transparent 2px 6px),
+      linear-gradient(180deg,rgba(6,22,30,.88),rgba(3,10,14,.82));
+    border:1.5px solid rgba(0,229,238,.55);
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+    box-shadow:0 0 18px rgba(0,229,238,.28),0 6px 18px rgba(0,0,0,.55)}
+  #neuralSlowWrap::before,#neuralSlowWrap::after{content:"";position:absolute;
+    width:14px;height:14px;pointer-events:none}
+  #neuralSlowWrap::before{top:0;left:0;border-top:3px solid #fcee0a;border-left:3px solid #fcee0a}
+  #neuralSlowWrap::after{bottom:0;right:0;border-bottom:3px solid #fcee0a;border-right:3px solid #fcee0a}
+  #neuralSlowAutoBtn{width:auto;min-height:38px;border-radius:0;
+    clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+  #neuralSlowAutoBtn .saTrack{border-radius:2px;
+    clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px))}
+  #neuralSlowAutoBtn .saKnob{border-radius:2px;
+    clip-path:polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,4px 100%,0 calc(100% - 4px))}
+  #dashBtn{align-self:center}
+  #dashBtn .ringTicksOuter{fill:none;stroke:rgba(125,243,255,.5);stroke-width:2.5;
+    stroke-dasharray:3 10.2}
+  #dashBtn .ringTicksInner{fill:none;stroke:rgba(252,238,10,.4);stroke-width:1.8;
+    stroke-dasharray:2 6.7}
+  #dashBtn .dPct{position:absolute;top:1px;right:3px;z-index:2;
+    font-family:"DotGothic16",monospace;font-size:12px;font-weight:900;
+    letter-spacing:.04em;color:#7df3ff;text-shadow:0 0 6px rgba(0,229,238,.9),0 1px 2px #000}
+  #dashBtn.ready .dPct{color:#fcee0a;text-shadow:0 0 8px rgba(252,238,10,.95),0 1px 2px #000}
+  @media(max-width:640px){
+    #neuralSlowWrap{width:118px;
+      bottom:calc(174px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    #neuralSlowWrap{width:98px}
+  }
+
   /* ===== pick confirm modal: character / avatar / frame / bg / stage
      selections ask first; cancel (or backdrop / Esc) keeps the current
      pick untouched ===== */
