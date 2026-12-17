@@ -6478,7 +6478,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，移動後 2 秒內衰減；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
-      set5:{ text:'《牆還在》護盾破裂或生命低於 35% 時進入堡壘形態 8 秒（冷卻 45 秒）：受傷獨立 ×0.65、攻速 ×1.7、站定蓄勢鎖定蓄滿' } }
+      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +30%、受傷獨立 ×0.65、攻速 ×1.7、站定蓄勢鎖定蓄滿' } }
   };
   function legendaryById(id){
     for (var i=0;i<LEGENDARIES.length;i++) if (LEGENDARIES[i].id===id) return LEGENDARIES[i];
@@ -17075,6 +17075,7 @@ return ok;
       m *= 1 + G.player.overflowPsychDmg / 100; /* v0.2.142 psych overflow */
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     if (hasFx('set5_netrunner')) m *= 1 + 0.07 * clamp(G.player.rewriteLeft || 0, 0, 3); /* v0.3.15 改寫預支 */
+    if (hasFx('set5_merc') && G.player.fortressT > 0) m *= 1.30; /* v0.3.16 全系統超載全傷害 +30% */
     return m;
   }
   function fortressK(){ return clamp((G.player.stillT || 0) / 1.2, 0, 1); }
@@ -21155,12 +21156,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     ctx.restore(); ctx.textAlign = 'left';
   }
-  /* v0.3.15 《牆還在》: cooldown fortress, shield-break or low-HP trigger */
+  /* v0.3.16 《全系統超載》: all prosthetics overload, 12s duration / 18s cooldown */
   function triggerFortress(){
     var p = G.player;
     if (!hasFx('set5_merc') || p.fortressT > 0 || (p.fortressCd || 0) > 0 || p.hp <= 0) return false;
-    p.fortressT = 8; p.fortressCd = 45; p.wallCharge = 1;
-    showBanner('牆還在', '堡壘形態 8 秒：受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
+    p.fortressT = 12; p.fortressCd = 18; p.wallCharge = 1;
+    showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +30%、受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
     ringFx(p.x, p.y, 190, '#ff8a2a', 8, { tier:3 });
     burst(p.x, p.y - 18, '#ff8a2a', 16, 320, 0.5, 5);
     sfx('armHeavyFist'); addShake(5);
@@ -29807,6 +29808,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (hasFx('set5_samurai')) {
           var rainK = p.rainLineReady ? 1 : clamp((p.rainLineCount || 0) / 42, 0, 1);
           ctx.save();
+          /* overload arcs: jittering electric lines between plates, hotter as HP drops */
+          ctx.globalAlpha = 0.95; ctx.lineWidth = 1.8;
+          for (var farc = 0; farc < 5; farc++){
+            var fa1 = farc / 5 * Math.PI * 2 + t * 3.1, fa2 = fa1 + 1.15;
+            var fx1 = p.x + Math.cos(fa1) * 34, fy1 = p.y - 22 + Math.sin(fa1) * 28;
+            var fx2 = p.x + Math.cos(fa2) * 34, fy2 = p.y - 22 + Math.sin(fa2) * 28;
+            var fmx = (fx1 + fx2) / 2 + (Math.random() - 0.5) * 16;
+            var fmy = (fy1 + fy2) / 2 + (Math.random() - 0.5) * 16;
+            ctx.strokeStyle = farc % 2 ? '#ffd23e' : '#ff5a1a';
+            ctx.beginPath(); ctx.moveTo(fx1, fy1); ctx.lineTo(fmx, fmy); ctx.lineTo(fx2, fy2); ctx.stroke();
+          }
           ctx.globalAlpha = 0.9; ctx.fillStyle = '#05070a';
           ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
           ctx.fillStyle = p.rainLineReady ? '#ffffff' : '#fcee0a';
@@ -29862,7 +29874,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
         }
         if (hasFx('set5_merc') && p.fortressT > 0) {
-          var fortK = clamp(p.fortressT / 8, 0, 1);
+          var fortK = clamp(p.fortressT / 12, 0, 1);
           var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
           ctx.save();
           for (var fpl = 0; fpl < 6; fpl++){
@@ -29871,7 +29883,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var fpY = p.y - 22 + Math.sin(fpAng) * 30;
             ctx.globalAlpha = 0.82;
             ctx.fillStyle = (p.fortressFlashT || 0) > 0 ? '#ffffff' : '#2a1608';
-            ctx.strokeStyle = fortLow > 0.65 ? '#ffb02a' : '#ff8a2a';
+            ctx.strokeStyle = fortLow > 0.5 ? '#ffd23e' : '#ff8a2a';
             ctx.lineWidth = 2.4;
             ctx.beginPath();
             for (var fh2 = 0; fh2 < 6; fh2++){
@@ -29880,7 +29892,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               if (fh2 === 0) ctx.moveTo(fhX2, fhY2); else ctx.lineTo(fhX2, fhY2);
             }
             ctx.closePath(); ctx.fill(); ctx.stroke();
-            if (fortLow > 0.45){
+            if (fortLow > 0.25){
               ctx.globalAlpha = fortLow; ctx.strokeStyle = '#ffb02a'; ctx.lineWidth = 1.4;
               ctx.beginPath(); ctx.moveTo(fpX - 7, fpY + 6); ctx.lineTo(fpX + 2, fpY - 2);
               ctx.lineTo(fpX + 8, fpY + 5); ctx.stroke();
@@ -29895,7 +29907,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.save(); ctx.globalAlpha = 0.75;
           ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
           ctx.fillStyle = '#8a5a2a';
-          ctx.fillRect(p.x - 26, p.y - 95, 52 * clamp(1 - p.fortressCd / 45, 0, 1), 4);
+          ctx.fillRect(p.x - 26, p.y - 95, 52 * clamp(1 - p.fortressCd / 18, 0, 1), 4);
           ctx.restore();
         }
         if (heroArtReady()){
