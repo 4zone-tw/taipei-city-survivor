@@ -24675,7 +24675,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNiIsImxhYmVsIjoiQ0JUIHYwLjIuMTY0IiwidmVyc2lvbiI6IjAuMi4xNjQifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNyIsImxhYmVsIjoiQ0JUIHYwLjIuMjI1IiwidmVyc2lvbiI6IjAuMi4yMjUifQ== and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */

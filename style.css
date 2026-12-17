@@ -7978,3 +7978,26 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #dashBtn .dCount{font-size:12.5px}
     #bottomDock #dashBtn .dPct{font-size:10px}
   }
+
+  /* ===== v0.2.225 DOCK AUTO PILL UNCUT + PC SKILLS TOGETHER =====
+     Root cause of the cut auto pill: #bottomDock had a clip-path,
+     which clips ALL descendants -- the pill riding the top edge
+     (top:-22px) lost its top half to the dock's own clip. Remove
+     the dock clip-path entirely; border + shadow keep the panel.
+     PC weirdness: v0.2.224 stretched the desktop dock to 980px
+     with skills centred in free space, so Aa sat far left, skills
+     floated mid-dock and slow pinned far right with big empty
+     gaps. Desktop goes back to content-width centred: Aa, skills
+     and slow adjacent on one baseline. Phone keeps edge-to-edge. */
+  #bottomDock{clip-path:none;overflow:visible}
+  #bottomDock #neuralSlowWrap{overflow:visible}
+  #bottomDock #neuralSlowAutoBtn{white-space:nowrap;overflow:visible}
+  #bottomDock #dashBtn{overflow:visible}
+  @media(min-width:641px){
+    #bottomDock{left:50%;right:auto;transform:translateX(-50%);
+      width:fit-content;max-width:calc(100vw - 16px);
+      justify-content:center;gap:12px;padding:10px 14px}
+    #bottomDock #skillsRow{flex:none;min-width:0;justify-content:center}
+    #hud.textOn #bottomDock{width:fit-content;max-width:min(980px,calc(100vw - 16px))}
+    #hud.textOn #bottomDock #skillsRow{flex:none}
+  }
