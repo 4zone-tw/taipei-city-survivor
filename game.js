@@ -10346,14 +10346,34 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return slotShuffle3([x, y, z]);
   }
   var SLOT777_GIRL = window.__A[73];
+  var slot777LineTimer = null;
   function slot777Show(payout){
     var ov = $('slot777Overlay'); if (!ov) return;
     var im = $('slot777Img'); if (im && !im.src) im.src = SLOT777_GIRL;
     var sub = $('slot777Sub'); if (sub) sub.textContent = '大獎四百二十倍——P幣 +' + payout + ' 已入帳。';
     ov.hidden = false; ov.classList.add('open');
+    var line = $('slot777Line');
+    if (line){
+      var text = '「機率沒有選你，是我選的。今晚，你是我的了。」';
+      if (slot777LineTimer){ clearInterval(slot777LineTimer); slot777LineTimer = null; }
+      line.classList.remove('done');
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        line.textContent = text; line.classList.add('done');
+      } else {
+        line.textContent = '';
+        var i = 0;
+        slot777LineTimer = setInterval(function(){
+          i++; line.textContent = text.slice(0, i);
+          if (i >= text.length){ clearInterval(slot777LineTimer); slot777LineTimer = null; line.classList.add('done'); }
+        }, 72);
+      }
+    }
     var btn = $('slot777CloseBtn'); if (btn) btn.focus();
   }
-  function slot777Hide(){ var ov = $('slot777Overlay'); if (ov){ ov.classList.remove('open'); ov.hidden = true; } }
+  function slot777Hide(){
+    if (slot777LineTimer){ clearInterval(slot777LineTimer); slot777LineTimer = null; }
+    var ov = $('slot777Overlay'); if (ov){ ov.classList.remove('open'); ov.hidden = true; }
+  }
   document.addEventListener('click', function(e){ if (e.target && (e.target.id === 'slot777CloseBtn' || e.target.id === 'slot777Overlay')) slot777Hide(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') slot777Hide(); });
   function slotEval(reels){

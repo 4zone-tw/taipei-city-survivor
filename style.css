@@ -8089,7 +8089,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #slot777Overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(60,0,50,.92),rgba(2,0,8,.97) 70%);padding:16px;box-sizing:border-box}
   #slot777Overlay.open{display:flex}
   #slot777Overlay .s777Card{max-width:min(92vw,520px);max-height:92dvh;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-  #slot777Overlay img{max-width:100%;max-height:68dvh;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 24px rgba(255,46,158,.55))}
+  #slot777Overlay img{max-width:100%;max-height:58dvh;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 24px rgba(255,46,158,.55))}
+  #slot777Overlay .s777Line{min-height:1.7em;max-width:min(92vw,520px);color:#fff;font-size:clamp(17px,4.6vw,23px);font-weight:800;letter-spacing:.06em;line-height:1.45;text-shadow:0 0 14px rgba(255,46,158,.75),0 2px 8px rgba(0,0,0,.9)}
+  #slot777Overlay .s777Line::after{content:'▌';color:#ff2e9e;animation:s777Caret .8s steps(1) infinite}
+  #slot777Overlay .s777Line.done::after{content:'';animation:none}
+  @keyframes s777Caret{50%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#slot777Overlay .s777Line::after{animation:none}}
   #slot777Overlay .s777Title{font-size:clamp(28px,7vw,44px);font-weight:900;letter-spacing:.18em;color:#ffe600;text-shadow:0 0 18px rgba(252,238,10,.8)}
   #slot777Overlay .s777Sub{color:#ffd7f2;font-weight:700}
   #slot777CloseBtn{min-width:180px;min-height:48px;font-size:17px;font-weight:900;cursor:pointer}
