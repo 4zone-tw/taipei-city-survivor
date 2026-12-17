@@ -4932,6 +4932,52 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sh.tints[k] = cv;
     return cv;
   }
+  /* Boss form dye (v0.3.25, Black approved): whole-figure recolour
+     baked per frame, luminance ramp keeps shading/detail — street
+     yellow-black, mk2 ice-white, datawall red/cyan split by slice
+     bands. Replaces the crude geometric armour overlays. */
+  function sheetDye(sh, idx, form){
+    var cache = sh.dyes = sh.dyes || {};
+    var k = idx + '|' + form;
+    if (cache[k]) return cache[k];
+    var src = sh.frames[idx], cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    var c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    var RAMPS = {
+      street:   [[8,6,2],[58,44,4],[150,118,6],[252,238,10],[255,252,210]],
+      mk2:      [[10,16,26],[38,58,84],[110,150,190],[205,232,255],[255,255,255]],
+      dataRed:  [[16,2,6],[74,6,18],[168,10,34],[255,23,68],[255,214,224]],
+      dataCyan: [[2,14,18],[4,58,72],[0,140,160],[0,229,238],[220,255,255]]
+    };
+    function ramp(cols, t){
+      var x = Math.max(0, Math.min(0.999, t)) * (cols.length - 1);
+      var i = Math.floor(x), f = x - i, a = cols[i], b = cols[i+1];
+      return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f];
+    }
+    try {
+      var img = c.getImageData(0, 0, cv.width, cv.height), d = img.data;
+      for (var y = 0; y < cv.height; y++){
+        for (var x = 0; x < cv.width; x++){
+          var i = (y * cv.width + x) * 4;
+          if (d[i+3] === 0) continue;
+          var L = (0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]) / 255;
+          L = Math.pow(L, 0.82);
+          var cols;
+          if (form === 'datawall'){
+            var band = Math.floor(y / Math.max(6, cv.height * 0.045));
+            var split = 0.5 + ((band % 3) - 1) * 0.14;
+            cols = (x / cv.width < split) ? RAMPS.dataRed : RAMPS.dataCyan;
+          } else cols = RAMPS[form] || RAMPS.street;
+          var col = ramp(cols, L);
+          d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2];
+        }
+      }
+      c.putImageData(img, 0, 0);
+    } catch (err) { /* tainted canvas: plain frame */ }
+    cache[k] = cv;
+    return cv;
+  }
   /* negative-film frames (遞迴塔負片分身): per-pixel RGB inversion of
      the hero sheet, baked lazily once per sheet — the clone wears the
      player's exact figure in inverted colours (yellow->blue, cyan->red,
@@ -5220,11 +5266,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -5234,8 +5280,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
     var src = opts.tint ? sheetTint(sh, idx, opts.tint)
+      : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.negative ? sheetNegative(sh, idx, opts.skin)
-      : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin) : sh.frames[idx]));
+      : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin) : sh.frames[idx])));
     var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
        sub-pixel placement (no rounding) so slow movement glides */
@@ -5249,7 +5296,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var gA = Math.min(0.5, 0.24 + gl * 0.14) *
         (opts.alpha != null ? opts.alpha : 1);
       var gBase = { face:opts.face, lean:opts.lean, rot:opts.rot,
-        sx:opts.sx, sy:opts.sy, skin:opts.skin };
+        sx:opts.sx, sy:opts.sy, skin:opts.skin, dye:opts.dye };
       gBase.alpha = gA; gBase.tint = gCols[0];
       drawSheet(c, key, idx, x - gOff, feetY, height, gBase);
       gBase.alpha = gA * 0.85; gBase.tint = gCols[1];
@@ -8704,11 +8751,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'sanchong', no:'STAGE 01', name:'三重街區', time:260, diff:1, dmgMult:1, bossMult:1,
       loot:1, shards:6, clearParts:60, clearRarity:'rare', starKills:420,
       bossName:'深淵渡鴉・艾登', bossSub:'三重街區 · 近身處刑人',
-      desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗深淵渡鴉・艾登：黃黑警戒裝、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
+      desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗深淵渡鴉・艾登：黃黑裝甲、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
     { id:'corp', no:'STAGE 02', name:'企業園區', time:360, diff:1.22, dmgMult:1.08, bossMult:1.38,
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:620,
       bossName:'企業屠夫・艾登', bossSub:'企業園區 · 重裝甲鎮壓型',
-      desc:'玻璃帷幕高樓與全息廣告下，企業保安主場。撐到 <b>6:00</b> 擊敗企業屠夫・艾登：冰白重裝甲與雙肩飛彈艙，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
+      desc:'玻璃帷幕高樓與全息廣告下，企業保安主場。撐到 <b>6:00</b> 擊敗企業屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:420, diff:1.78, dmgMult:1.28, bossMult:2.25,
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:850,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
@@ -25554,7 +25601,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     function drawBody(bx, by, alpha, tint, hMul, main){
       if (useSheet)
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
-          { face:1, alpha:alpha, tint:tint, negative:!!e.mirror && !tint,
+          { face:1, alpha:alpha, tint:tint,
+            dye:(e.type==='boss' && !tint) ? (e.bossForm || 'datawall') : null,
+            negative:!!e.mirror && !tint,
             skin:e.mirror ? wornSkinId(e.mCls) : null,
             lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
@@ -25793,23 +25842,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       for (var hc=0;hc<3;hc++)
         pxRect(c,gxE-16+hc*14,gyE-32-((t*34+hc*13+e.seed)%16),4,6,hc%2?'#fcee0a':'#00c8d8');
     } else if (e.type==='boss'){
-      /* v0.3.23 boss form armour overlays: same sheet/face/skeleton */
-      if (e.bossForm==='mk2'){
-        pxRect(c,gxE-58,gyE-bodyH*0.82,34,22,'#d7e9ff'); pxRect(c,gxE+24,gyE-bodyH*0.82,34,22,'#d7e9ff');
-        pxRect(c,gxE-52,gyE-bodyH*0.82+5,8,8,'#ff1744'); pxRect(c,gxE+44,gyE-bodyH*0.82+5,8,8,'#ff1744');
-        pxRect(c,gxE-34,gyE-bodyH*0.58,68,12,'#9fc7e8'); pxRect(c,gxE-4,gyE-bodyH*0.58,8,12,'#00c8d8');
-      } else if (e.bossForm==='datawall'){
-        for (var dw=0;dw<6;dw++){
-          var dwa=t*2.2+dw/6*Math.PI*2;
-          pxRect(c,gxE+Math.cos(dwa)*72-5,gyE-bodyH*0.55+Math.sin(dwa)*34-5,10,10,dw%2?'#00e5ee':'#ff1744');
-        }
-        pxRect(c,gxE-46,gyE-bodyH*0.72,92,5,'#00e5ee'); pxRect(c,gxE-38,gyE-bodyH*0.38,76,5,'#ff1744');
-      } else if (e.bossForm==='street'){
-        for (var sw2=0;sw2<4;sw2++){
-          pxRect(c,gxE-52+sw2*28,gyE-bodyH*0.8,16,8,sw2%2?'#11131a':'#fcee0a');
-          pxRect(c,gxE-44+sw2*28,gyE-bodyH*0.34,16,8,sw2%2?'#fcee0a':'#11131a');
-        }
-      }
+      /* v0.3.25: form identity is whole-figure dye (sheetDye) */
       if (e.phase>=3 && Math.sin(t*24+e.seed)>0.25){
         drawBody(gxE+7,gyE,0.32,'#00c8d8');
         drawBody(gxE-7,gyE-3,0.28,'#fcee0a');
