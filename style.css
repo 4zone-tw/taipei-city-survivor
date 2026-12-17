@@ -531,7 +531,7 @@
      there is no frame around it. Wide screens use the original
      art below. */
   #coverGate{position:fixed;inset:0;z-index:120;
-    background:#05070b;cursor:pointer;transition:opacity .45s ease}
+    background:#000000;cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
   #coverGate:focus-visible{outline:2px solid #fcee0a;outline-offset:-2px}
   .coverArt{position:absolute;inset:0}
