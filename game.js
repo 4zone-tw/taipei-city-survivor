@@ -23887,10 +23887,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var mmPh = Math.max(190, Math.min(H * 0.40, 300));
         var mmPy = Math.max(104, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148));
         if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
-        var tGeo = (10 + mmPw + 6) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
+        var tGeo = (10 + mmPw + 2) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
         if (G.hudTowerGeo !== tGeo){
           G.hudTowerGeo = tGeo;
-          towerWrap.style.left = (10 + mmPw + 6) + 'px';
+          towerWrap.style.left = (10 + mmPw + 2) + 'px';
           towerWrap.style.top = Math.round(mmPy) + 'px';
           towerWrap.style.height = Math.round(mmPh) + 'px';
         }
@@ -26611,7 +26611,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        collapses to a floor badge so the centred boss bar and the
        fight centre stay clear */
     var bossOn0 = G.boss && !G.boss.dead;
-    var ph = bossOn0 ? (W < 640 ? 104 : 118)
+    var ph = bossOn0 ? (W < 640 ? 78 : 90)
       : Math.max(190, Math.min(H * 0.40, 300));
     var px = 10; /* left edge (was right; Black asked it moved) */
     var py = Math.max(104, Math.min(H * 0.5 - ph * 0.5, H - ph - 148));
@@ -26663,38 +26663,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.moveTo(q[0] + q[2] * 12, q[1]); ctx.lineTo(q[0], q[1]);
         ctx.lineTo(q[0], q[1] + q[3] * 12); ctx.stroke();
       });
-    /* header */
+    /* v0.3.7 (Black): minimap keeps ONLY the current floor number —
+       no tower name, no best-floor line, no 101 limit text */
     ctx.textAlign = 'center';
-    ctx.font = '900 12px "DotGothic16","Noto Sans TC",sans-serif';
-    ctx.fillStyle = 'rgba(255,179,194,.92)';
-    ctx.fillText(best > fl ? '遞迴塔 · 最高' + best + '樓' : '遞迴塔', cx, py + 21);
     /* the floor number: the biggest thing on the panel */
     var numSize = fl >= 100 ? 30 : fl >= 10 ? 38 : 44;
     ctx.font = '900 ' + numSize + 'px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.88)';
-    ctx.strokeText(String(fl), cx, py + 26 + numSize * .92);
-    var ng = ctx.createLinearGradient(0, py + 26, 0, py + 26 + numSize);
+    ctx.strokeText(String(fl), cx, py + 14 + numSize * .92);
+    var ng = ctx.createLinearGradient(0, py + 14, 0, py + 14 + numSize);
     ng.addColorStop(0, '#ffffff'); ng.addColorStop(.55, '#ffd3dc');
     ng.addColorStop(1, '#ff5a7a');
     ctx.fillStyle = ng;
-    ctx.fillText(String(fl), cx, py + 26 + numSize * .92);
-    ctx.font = '900 ' + (pw < 90 ? 11 : 13) +
-      'px "DotGothic16","Noto Sans TC",sans-serif';
-    ctx.fillStyle = '#ff8aa0';
-    ctx.fillText(fl > TOWER_DISPLAY_FLOORS
-      ? '超越 ' + TOWER_DISPLAY_FLOORS + ' 層'
-      : '第' + fl + '樓 / ' + TOWER_DISPLAY_FLOORS + '層',
-      cx, py + 44 + numSize * .92);
+    ctx.fillText(String(fl), cx, py + 14 + numSize * .92);
     if (bossOn0){
-      ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
-      ctx.fillStyle = '#ff5a7a';
-      ctx.fillText('守門人現身', cx, py + ph - 12);
+      /* boss badge: floor number only */
       ctx.restore();
       return;
     }
     /* miniature tower: the whole 101-floor height in eight stacked
        segments, shifted left so the floor scale fits on the right */
-    var twTop = py + 62 + numSize * .92;
+    var twTop = py + 34 + numSize * .92;
     var twBot = py + ph - 34;
     var tcx = px + pw * 0.42;
     var segs = 8, segH = Math.max(9, (twBot - twTop) / segs);
@@ -26758,11 +26747,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.beginPath();
       ctx.moveTo(px + pw - 24, fy); ctx.lineTo(px + pw - 20, fy);
       ctx.stroke();
-      if (f === TOWER_DISPLAY_FLOORS || f === 1){
-        ctx.fillStyle = f === TOWER_DISPLAY_FLOORS
-          ? '#ffffff' : 'rgba(255,138,160,.7)';
-        ctx.fillText(String(f), px + pw - 18, fy + 3);
-      }
+      /* v0.3.7: no scale numbers — the limit is not shown */
     });
     ctx.textAlign = 'center';
     /* highest cleared floor tick, when it is not where you stand */
@@ -26798,12 +26783,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.stroke(); ctx.setLineDash([]);
     /* v0.3.5: sync progress lives on the vertical DOM rail beside
        this panel; the panel foot only flags the guardian's arrival. */
-    var bossOn = G.boss && !G.boss.dead;
-    if (bossOn){
-      ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
-      ctx.fillStyle = '#ff5a7a';
-      ctx.fillText('守門人現身', cx, py + ph - 18);
-    }
+    /* boss state shows on the centred boss bar; panel stays number-only */
     ctx.restore();
   }
   var bgCrowdSmooth = 0;
