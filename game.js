@@ -5027,7 +5027,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             var cHair = cr > 140 && cg > 55 && cg < 150 && cb < 90 && cr > cg * 1.45;
             var cHairWide = cr > 100 && cg > 30 && cg < 195 && cb < 115 && cr > cg * 1.3;
             var cGlasses = cfy >= 0.30 && cfy < 0.45 && cx2 > CW * 0.24 && cx2 < CW * 0.76;
-            var cHairZone = cfy < 0.52 || cx2 < CW * 0.20 || cx2 > CW * 0.80;
+            /* back frames (up-left/up/up-right): the long hair mass runs
+               down the centre to ~0.76 — without this the lower hair fell
+               into the armour recolour below and split into light/deep
+               orange at the 0.52 line */
+            var cBack = idx === 3 || idx === 4 || idx === 5;
+            var cHairZone = cfy < 0.52 || cx2 < CW * 0.20 || cx2 > CW * 0.80 ||
+              (cBack && cfy < 0.76 && cx2 > CW * 0.20 && cx2 < CW * 0.80);
             if (cHairWide && !cSkin && !cGlasses && cHairZone){
               /* 橘髮黑挑染: near-vertical black strands through the
                  orange hair, luminance kept for strand shading */
@@ -5035,6 +5041,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               if (cPhase < 0.42){
                 var cV = 14 + cL * 0.13;
                 cd[ci] = cV; cd[ci+1] = cV * 0.92; cd[ci+2] = cV * 1.08;
+              } else if (cBack){
+                /* unify back hair to one orange: compressed luminance
+                   ramp around #e06a1e, no light/deep two-tone split */
+                var cT = Math.max(0, Math.min(1, (cL - 45) / 110));
+                cd[ci]   = 198 + 42 * cT;
+                cd[ci+1] = 88 + 36 * cT;
+                cd[ci+2] = 20 + 16 * cT;
               }
               continue;
             }
