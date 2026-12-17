@@ -10654,7 +10654,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotEggPrev = null;
       slotPaintReels(null);
       slotPaintBulbs(0);
-      setTimeout(function(){ if (!slotSpinning) slotPaintBulbs(null); }, 520);
+      /* third tap fires the jackpot spin itself (current bet,
+         auto-stops, settles) — no lever pull needed */
+      setTimeout(function(){
+        if (slotEggArmed && meta && meta.cheat && !slotSpinning) slotSpin();
+      }, 450);
       return;
     }
     slotPaintReels(null);
@@ -10741,7 +10745,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     run.autoTimers = [];
   }
   function slotScheduleAuto(){
-    if (!slotAuto || !slotSpinning || !slotRun) return;
+    if ((!slotAuto && !(slotRun && slotRun.egg)) || !slotSpinning || !slotRun) return;
     var run = slotRun;
     slotClearAuto(run);
     var remaining = [0,1,2].filter(function(i){ return !run.stopped[i]; });
@@ -10794,7 +10798,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        mid-spin simply never recorded the deduction. */
     var machine = $('slotMachine'), result = $('slotResult');
     machine.classList.remove('jackpot', 'suspense', 'thunk');
-    result.innerHTML = slotAuto
+    result.innerHTML = (slotAuto || slotEggArmed)
       ? '轉起來了——<span class="win">自動停</span>，三格由左到右自己落下，想提早停就按。'
       : '轉起來了——<span class="win">三格都由你停</span>，想停哪格就按哪格。';
     var eggJackpot = !!(slotEggArmed && meta.cheat);
@@ -10808,7 +10812,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       spinTimer: null,
       bulbTimer: null,
       autoTimers: [],
-      anticipation: -1, tickTimer: null
+      anticipation: -1, tickTimer: null, egg: eggJackpot
     };
     var fast = REDUCED;
     var bulbPhase = 0;
@@ -10912,6 +10916,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotSpinning = false;
     slotRun = null;
     if (outcome.kind === 'jackpot'){
+      meta.stats = meta.stats || {};
       meta.stats.slot777 = (meta.stats.slot777 || 0) + 1;
     }
     saveMeta();
@@ -11901,7 +11906,7 @@ return ok;
       prog:function(){ return [meta.stats.catMet || 0, 7]; } },
     { id:'slot777', name:'777', bonus:{ crit:2 }, bonusText:'暴擊率 +2%',
       cond:'拉霸拉到 777 一次',
-      prog:function(){ return [meta.stats.slot777 || 0, 1]; } },
+      prog:function(){ return [(meta.stats && meta.stats.slot777) || 0, 1]; } },
     /* v0.2.61 title batch helpers: read-only progress over existing
      lifetime stats / stage stars / tower best / slot enhancement */
   { id:'kills5000', name:'五千人斬', bonus:{ atk:3 }, bonusText:'傷害 +3%',
@@ -32091,13 +32096,42 @@ skipped:false, seen:{} };
     ensureAudio();
     slotStopReel(Number(stopBtn.getAttribute('data-slot-stop')), true);
   });
-  $('slotReels').addEventListener('click',function(ev){
-    var reel = ev.target.closest ? ev.target.closest('[data-slot-reel]') : null;
-    if (!reel) return;
-    ensureAudio();
-    if (!slotSpinning){ slotEggTap(Number(reel.getAttribute('data-slot-reel'))); return; }
-    slotStopReel(Number(reel.getAttribute('data-slot-reel')), true);
-  });
+  /* Reel taps via pointerup, not click alone: inside the scrollable
+     black-market panel a phone tap with any drift becomes a scroll
+     gesture and the click never fires (idle reels felt un-tappable).
+     A short, near-stationary press counts as a tap; click remains as
+     mouse/keyboard fallback, deduped against the pointerup. */
+  (function(){
+    var wrap = $('slotReels'), down = null, lastTapAt = 0, lastTapIdx = -1;
+    function reelIdx(ev){
+      var reel = ev.target.closest ? ev.target.closest('[data-slot-reel]') : null;
+      return reel ? Number(reel.getAttribute('data-slot-reel')) : -1;
+    }
+    function tapReel(idx){
+      ensureAudio();
+      if (!slotSpinning){ slotEggTap(idx); return; }
+      slotStopReel(idx, true);
+    }
+    wrap.addEventListener('pointerdown',function(ev){
+      down = { idx:reelIdx(ev), x:ev.clientX, y:ev.clientY, t:performance.now() };
+    },{passive:true});
+    wrap.addEventListener('pointerup',function(ev){
+      if (!down) return;
+      var d = down; down = null;
+      if (d.idx < 0 || reelIdx(ev) !== d.idx) return;
+      if (performance.now() - d.t > 600) return;
+      if (Math.abs(ev.clientX - d.x) > 14 || Math.abs(ev.clientY - d.y) > 14) return;
+      lastTapAt = performance.now(); lastTapIdx = d.idx;
+      tapReel(d.idx);
+    },{passive:true});
+    wrap.addEventListener('pointercancel',function(){ down = null; },{passive:true});
+    wrap.addEventListener('click',function(ev){
+      var idx = reelIdx(ev);
+      if (idx < 0) return;
+      if (idx === lastTapIdx && performance.now() - lastTapAt < 700) return;
+      tapReel(idx);
+    });
+  })();
   document.addEventListener('keydown',function(ev){
     if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     var t = ev.target;
