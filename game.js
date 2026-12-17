@@ -3621,7 +3621,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (berserk) p.r(13,1+bob,14,1,'#ff1744');
   }
 
-  function paintMerc(p,pose,poseName,berserk,gear,skin){
+  function paintMerc(p,pose,poseName,berserk,gear){
     var bob = pose.bob, K = p.K;
     /* orange long hair mass behind the shoulders */
     var hyy, hsway = pose.sway || 0;
@@ -3647,11 +3647,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var yy, w;
     for (yy=14;yy<29;yy++){
       w = yy<24 ? 10 : 8;
-      p.span(yy+bob,20-w-1,19+w+1,K); p.span(yy+bob,20-w,19+w,skin ? '#171a20' : '#7d1228');
+      p.span(yy+bob,20-w-1,19+w+1,K); p.span(yy+bob,20-w,19+w,'#7d1228');
       p.r(20-w,yy+bob,3,1,'#d92a44'); p.r(17+w,yy+bob,3,1,'#3d0614');
     }
     p.dither(23,17+bob,5,8,'#3d0614');
-    p.r(11,16+bob,7,7,skin ? '#e65c00' : '#c41430'); p.r(22,16+bob,7,7,skin ? '#c44a00' : '#a81228'); /* red chest plates */
+    p.r(11,16+bob,7,7,'#c41430'); p.r(22,16+bob,7,7,'#a81228'); /* red chest plates */
     p.r(12,17+bob,5,2,'#ff8aa0'); p.r(23,17+bob,5,2,'#ff5c7a');
     p.box(17,18+bob,6,6,'#0c0d10');
     p.r(18,19+bob,4,4,berserk ? '#ff1744' : '#ff003c'); p.r(19,20+bob,2,2,'#ffffff');
@@ -3660,13 +3660,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.r(12,27+bob,16,3,'#0c0d10');
     for (i=13;i<27;i+=4) p.r(i,27+bob,2,2,'#c8ccd2');
     /* giant shoulder pads */
-    p.box(2,11+bob,9,7,skin ? '#e65c00' : '#c41430'); p.r(3,12+bob,7,2,'#ff8aa0'); p.r(3,16+bob,7,1,'#d8c832');
-    p.box(29,11+bob,9,7,skin ? '#c44a00' : '#a81228'); p.r(30,12+bob,7,2,'#ff5c7a'); p.r(30,16+bob,7,1,'#d8c832');
+    p.box(2,11+bob,9,7,'#c41430'); p.r(3,12+bob,7,2,'#ff8aa0'); p.r(3,16+bob,7,1,'#d8c832');
+    p.box(29,11+bob,9,7,'#a81228'); p.r(30,12+bob,7,2,'#ff5c7a'); p.r(30,16+bob,7,1,'#d8c832');
     /* huge mech arms: left thick, right enormous */
     var armL = [[8,18+bob],pose.armL[1],pose.armL[2]];
     var armR = [[32,18+bob],pose.armR[1],pose.armR[2]];
     p.limb(armL,5,'#454e5e','#c8ccd2');
-    p.limb(armR,7,skin ? '#23262e' : '#4a3572',skin ? '#ff7a1a' : '#ff2e9e'); p.limb(armR,3,skin ? '#3a3f4a' : '#6a4aa8',skin ? '#39ff6a' : '#00e5ee');
+    p.limb(armR,7,'#4a3572','#ff2e9e'); p.limb(armR,3,'#6a4aa8','#00e5ee');
     p.r(armR[1][0]-3,armR[1][1]-3,7,7,K); p.r(armR[1][0]-2,armR[1][1]-2,5,5,'#ff003c');
     p.r(armR[1][0]-1,armR[1][1]-1,3,3,'#fcee0a');
     p.r(armL[1][0]-2,armL[1][1]-2,5,5,K); p.r(armL[1][0]-1,armL[1][1]-1,3,3,'#00c8d8');
@@ -3719,12 +3719,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       .forEach(function(rw){ p.span(rw[0]+bob,rw[1]-1,rw[2]+1,K);
         p.span(rw[0]+bob,rw[1],rw[2],'#e06a1e'); });
     p.r(15,1+bob,6,1,'#ffb01a'); p.r(22,2+bob,3,1,'#ffb01a');
-    if (skin){ /* 黑石傭兵 橘髮黑挑染: black strands, top + sides */
-      p.r(17,0+bob,2,5,'#141418'); p.r(23,1+bob,2,4,'#141418');
-      p.r(13,2+bob,2,4,'#1c1c22');
-      p.r(10+hsway,13+bob,2,17,'#141418'); p.r(14+hsway,20+bob,2,12,'#1c1c22');
-      p.r(28+hsway,13+bob,2,17,'#141418'); p.r(24+hsway,20+bob,2,12,'#1c1c22');
-    }
     p.r(13,8+bob,14,4,K);                                      /* red sunglasses */
     p.r(14,9+bob,5,2,'#ff003c'); p.r(21,9+bob,5,2,'#ff003c');
     p.r(14,9+bob,2,1,'#ffffff'); p.r(21,9+bob,2,1,'#ffffff');
@@ -3955,7 +3949,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (id === 'drone') paintDroneHD(p,pose);
       else paintEnemyHD(p,id,variant || 0,pose,poseName);
     } else if (id === 'netrunner') paintNetrunner(p,pose,poseName,berserk,gear,skinDef(variant));
-    else if (id === 'merc') paintMerc(p,pose,poseName,berserk,gear,skinDef(variant));
+    else if (id === 'merc') paintMerc(p,pose,poseName,berserk,gear);
     else paintSamurai(p,pose,poseName,berserk,gear,skinDef(variant));
     /* baked silhouette: forward hunch shear + low crouch squash anchored
        at the feet — head and shoulders pitch ahead of the hips, legs stay
@@ -5007,75 +5001,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     cv.width = src.width; cv.height = src.height;
     var c = cv.getContext('2d');
     c.drawImage(src, 0, 0);
-    if (pal.mode === 'corpmerc'){
-      /* 黑石傭兵烘焙: same face/hair/skeleton — red/magenta armour
-         becomes orange tactical plate, purple mech arm becomes
-         black-orange義體 with green lights, torso darkens to a
-         black vest. Skin and red sunglasses untouched; orange hair
-         gets black streaks (橘髮黑挑染). */
-      try {
-        var CW = cv.width, CH = cv.height;
-        var cimg = c.getImageData(0, 0, CW, CH), cd = cimg.data;
-        for (var cy = 0; cy < CH; cy++){
-          var cfy = cy / CH;
-          for (var cx2 = 0; cx2 < CW; cx2++){
-            var ci = (cy * CW + cx2) * 4;
-            if (cd[ci+3] < 40) continue;
-            var cr = cd[ci], cg = cd[ci+1], cb = cd[ci+2];
-            var cL = 0.299 * cr + 0.587 * cg + 0.114 * cb;
-            var cSkin = cr > 150 && cg > 90 && cg < 210 && cb < 180 && cr > cg + 15;
-            var cHair = cr > 140 && cg > 55 && cg < 150 && cb < 90 && cr > cg * 1.45;
-            var cHairWide = cr > 100 && cg > 30 && cg < 195 && cb < 115 && cr > cg * 1.3;
-            var cGlasses = cfy >= 0.30 && cfy < 0.45 && cx2 > CW * 0.24 && cx2 < CW * 0.76;
-            /* back frames (up-left/up/up-right): the long hair mass runs
-               down the centre to ~0.76 — without this the lower hair fell
-               into the armour recolour below and split into light/deep
-               orange at the 0.52 line */
-            var cBack = idx === 3 || idx === 4 || idx === 5;
-            var cHairZone = cfy < 0.52 || cx2 < CW * 0.20 || cx2 > CW * 0.80 ||
-              (cBack && cfy < 0.76 && cx2 > CW * 0.20 && cx2 < CW * 0.80);
-            if (cHairWide && !cSkin && !cGlasses && cHairZone){
-              /* 橘髮黑挑染: near-vertical black strands through the
-                 orange hair, luminance kept for strand shading */
-              var cPhase = ((cx2 + cy * 0.12) % (CW * 0.13)) / (CW * 0.13);
-              if (cPhase < 0.42){
-                var cV = 14 + cL * 0.13;
-                cd[ci] = cV; cd[ci+1] = cV * 0.92; cd[ci+2] = cV * 1.08;
-              } else if (cBack){
-                /* unify back hair to one orange: compressed luminance
-                   ramp around #e06a1e, no light/deep two-tone split */
-                var cT = Math.max(0, Math.min(1, (cL - 45) / 110));
-                cd[ci]   = 198 + 42 * cT;
-                cd[ci+1] = 88 + 36 * cT;
-                cd[ci+2] = 20 + 16 * cT;
-              }
-              continue;
-            }
-            if (cSkin || cfy < 0.30) continue;
-            if (cfy < 0.45 && cx2 > CW * 0.24 && cx2 < CW * 0.76) continue; /* keep red sunglasses */
-            var cRed = cr > 110 && cr > cg * 1.7 && cr > cb * 1.5;
-            var cMag = cr > 120 && cb > 90 && cg < cr * 0.55;
-            var cPur = cb > 70 && cr > 45 && cg < cb * 0.8 && cfy > 0.42;
-            if (cRed || cMag){
-              var ct = Math.max(0, Math.min(1, cL / 190));
-              cd[ci]   = 150 + 105 * ct;
-              cd[ci+1] = 55 + 78 * ct;
-              cd[ci+2] = 6 + 26 * ct;
-            } else if (cPur){
-              var pt2 = Math.max(0, Math.min(1, cL / 160));
-              cd[ci]   = 26 + 190 * pt2;
-              cd[ci+1] = 22 + 84 * pt2;
-              cd[ci+2] = 26 + 18 * pt2;
-            } else if (cfy > 0.50 && cfy < 0.80 && cL < 70 && !cHair){
-              cd[ci] *= 0.72; cd[ci+1] *= 0.74; cd[ci+2] *= 0.85;
-            }
-          }
-        }
-        c.putImageData(cimg, 0, 0);
-      } catch (cerr) { /* fall back to plain frame */ }
-      sh.skinFrames[cacheKey] = cv;
-      return cv;
-    }
     if (pal.mode === 'moonrunner'){
       /* 白月行者烘焙: same face/goggles/skeleton — the long black
          hair is recolored silver-white and CUT to a chin-length
@@ -11941,8 +11866,6 @@ return ok;
       prog:function(){ return [towerBestFloor(), 10]; } },
     { id:'moonRunner', name:'白月行者', cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; } },
-    { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
-      prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } }
   ];
@@ -12346,21 +12269,7 @@ return ok;
          never the Moon Samurai's ZV or yellow line */
       fx:{ trail:'#ffb7d9', trailHi:'#ffffff', trailDeep:'#b79cff',
            ghost:'#8fd8ff', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
-           mark:'crescent', eyeLine:'#ffb7d9' } },
-    { id:'corpmerc', cls:'merc', name:'黑石傭兵',
-      desc:'公測慶祝贈送。堅若磐石。橘髮黑挑染、橘黑戰術背心、紅墨鏡與義體右臂，移動拖出黑石粒子殘影。',
-      cond:'公開測試慶祝贈送',
-      prog:function(){ return [1, 1]; },
-      avatar:'corpMerc', avatarFrame:'circuit', avatarBg:'void',
-      portrait:window.__A[74],
-      sheet:{ mode:'corpmerc' },
-      /* 黑石粒子殘影: same spec as 月球武士/白月行者 (movement
-         afterimage chain + trail particles + own chest mark +
-         berserk eye line), black-stone palette — charcoal shard
-         ghosts, ember-orange rim/core so the black reads on dark */
-      fx:{ trail:'#3a3a42', trailHi:'#ff9a3c', trailDeep:'#141418',
-           ghost:'#26262e', ghostCore:'#ffb066', ghostPale:'#8a8a96',
-           mark:'blackstone', eyeLine:'#ff7a1a' } }
+           mark:'crescent', eyeLine:'#ffb7d9' } }
   ];
   function skinDef(id){
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
@@ -12966,7 +12875,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#ff7a1a', bajiu:'#ffb02e', promi:'#ff5c8a' };
+    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', bajiu:'#ffb02e', promi:'#ff5c8a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -13562,19 +13471,6 @@ return ok;
         var mfr = sheetSkinFrame(msh, 0, 'moonrunner'), mside = mfr.height * 0.64;
         var msx = clamp(mfr.width / 2 - mside / 2, 0, mfr.width - mside);
         drawAvatarNorm(c, mfr, msx, 0, mside, mside, m, m, iw, iw);
-        drew = true;
-      }
-    } else if (id === 'corpMerc'){
-      var cimg2 = skinDef('corpmerc') && skinDef('corpmerc')._img;
-      if (cimg2){
-        var cw2 = cimg2.naturalWidth, ch2 = cimg2.naturalHeight;
-        drawAvatarNorm(c, cimg2, cw2 * 0.146, ch2 * 0.118, cw2 * 0.708, cw2 * 0.708, m, m, iw, iw);
-        drew = true;
-      } else if (SHEETS['hero-merc'] && SHEETS['hero-merc'].frames){
-        var csh = SHEETS['hero-merc'];
-        var cfr = sheetSkinFrame(csh, 0, 'corpmerc'), cside = cfr.height * 0.64;
-        var csx = clamp(cfr.width / 2 - cside / 2, 0, cfr.width - cside);
-        drawAvatarNorm(c, cfr, csx, 0, cside, cside, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'medic' || id === 'bajiu' || id === 'promi' || id === 'nicai'){
@@ -29687,35 +29583,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.lineTo(sx3, sy3 + sr); ctx.lineTo(sx3 - sr*0.28, sy3 + sr*0.28);
             ctx.lineTo(sx3 - sr, sy3); ctx.lineTo(sx3 - sr*0.28, sy3 - sr*0.28);
             ctx.closePath(); ctx.fill();
-            ctx.restore();
-            return;
-          }
-          if (edgeFxD.mark === 'blackstone'){
-            /* 黑石記號: faceted black diamond, ember rim + core spark */
-            function stonePath(cx2, cy2, R){
-              ctx.beginPath();
-              ctx.moveTo(cx2, cy2 - R);
-              ctx.lineTo(cx2 + R * 0.72, cy2 - R * 0.18);
-              ctx.lineTo(cx2 + R * 0.42, cy2 + R * 0.92);
-              ctx.lineTo(cx2 - R * 0.42, cy2 + R * 0.92);
-              ctx.lineTo(cx2 - R * 0.72, cy2 - R * 0.18);
-              ctx.closePath();
-            }
-            ctx.globalAlpha = ma * 0.5; ctx.fillStyle = edgeFxD.trailHi;
-            stonePath(mx, my, 10.4*ms); ctx.fill();
-            ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.trailDeep;
-            stonePath(mx, my, 9*ms); ctx.fill();
-            ctx.globalAlpha = ma * 0.9; ctx.strokeStyle = edgeFxD.trailHi;
-            ctx.lineWidth = Math.max(1, 1.1*ms); ctx.stroke();
-            /* facet lines + ember core */
-            ctx.globalAlpha = ma * 0.75; ctx.strokeStyle = edgeFxD.ghostPale;
-            ctx.lineWidth = Math.max(1, 0.8*ms);
-            ctx.beginPath();
-            ctx.moveTo(mx - 6.5*ms, my - 1.6*ms); ctx.lineTo(mx + 6.5*ms, my - 1.6*ms);
-            ctx.moveTo(mx, my - 9*ms); ctx.lineTo(mx, my + 8.3*ms);
-            ctx.stroke();
-            ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.ghostCore;
-            ctx.beginPath(); ctx.arc(mx, my - 1.6*ms, 1.8*ms, 0, 6.2832); ctx.fill();
             ctx.restore();
             return;
           }
