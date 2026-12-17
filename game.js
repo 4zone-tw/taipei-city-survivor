@@ -11974,8 +11974,8 @@ return ok;
       bonusText:'傷害 +3% · 暴擊率 +2%',
       cond:'被急救小隊拒絕救援 5 次', prog:function(){ return [meta.stats.rescueDenied || 0, 5]; } },
     { id:'catMet', name:'與你的相遇', bonus:{ speed:2 }, bonusText:'移速 +2%',
-      cond:'與巴玖相遇（摸到牠）累積 7 次',
-      prog:function(){ return [meta.stats.catMet || 0, 7]; } },
+      cond:'與巴玖相遇（摸到牠）累積 9 次',
+      prog:function(){ return [meta.stats.catMet || 0, 9]; } },
     { id:'slot777', name:'777', bonus:{ crit:2 }, bonusText:'暴擊率 +2%',
       cond:'拉霸拉到 777 一次',
       prog:function(){ return [(meta.stats && meta.stats.slot777) || 0, 1]; } },
@@ -12139,10 +12139,10 @@ return ok;
         prog:[st.rescueDenied || 0, 1] },
       { name:'被放生的人', cond:'被急救小隊拒絕救援 5 次', reward:'稱號「被放生的人」',
         prog:[st.rescueDenied || 0, 5] },
-      { name:'與你的相遇', desc:'整座城把你推向暴走，只有牠往回拉。第七次，牠還是認得你。',
-        cond:'與巴玖相遇（摸到牠）累積 7 次',
-        reward:'頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（7 次）',
-        prog:[st.catMet || 0, 7] },
+      { name:'與你的相遇', desc:'整座城把你推向暴走，只有牠往回拉。第九次，牠還是認得你。',
+        cond:'與巴玖相遇（摸到牠）累積 9 次',
+        reward:'頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（9 次）',
+        prog:[st.catMet || 0, 9] },
       { name:'首次通關', cond:'通關任意關卡 1 次', reward:'背景「深網格」',
         prog:[st.clears || 0, 1] },
       { name:'數據牆行者', cond:'通關「數據牆邊界」',
@@ -12513,7 +12513,7 @@ return ok;
         delete seen['avatar:promi'];
       }
       meta.dots = { init:1, seen:seen,
-        catSeen:(meta.stats && meta.stats.catMet) || 0,
+        catSeen:Math.min((meta.stats && meta.stats.catMet) || 0, 9),
         bmSeen:'', coreSig:coreAffordSig(), enhSig:enhAffordSig() };
     }
     if (!meta.dots.seen || typeof meta.dots.seen !== 'object') meta.dots.seen = {};
@@ -12563,7 +12563,9 @@ return ok;
       blackmarket:(typeof nodeUnlocked !== 'function' ||
         nodeUnlocked('blackmarket')) && d.bmSeen !== guildToday(),
       profile:fresh.profile.length > 0 || achUnclaimed().length > 0 ||
-        ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0),
+        (!meta.cheat &&
+          Math.min((meta.stats && meta.stats.catMet) || 0, 9) >
+            Math.min(d.catSeen || 0, 9)),
       skin:fresh.skin.length > 0,
       settings:!meta.socialGiftClaimed
     };
@@ -12597,7 +12599,14 @@ return ok;
      then mark seen so the entrance dot clears */
   function dotEnterPage(page){
     var d = ensureDots();
-    if (meta.cheat) return;
+    if (meta.cheat){
+      if (page === 'profile'){
+        dotPageNew.cat = false;
+        d.catSeen = Math.min((meta.stats && meta.stats.catMet) || 0, 9);
+        saveMeta();
+      }
+      return;
+    }
     var fresh = dotNewKeys();
     if (page === 'profile'){
       dotPageNew.profile = {};
@@ -12605,8 +12614,9 @@ return ok;
         dotPageNew.profile[k] = 1; d.seen[k] = 1;
       });
       dotPageNew.cat =
-        ((meta.stats && meta.stats.catMet) || 0) > (d.catSeen || 0);
-      d.catSeen = (meta.stats && meta.stats.catMet) || 0;
+        Math.min((meta.stats && meta.stats.catMet) || 0, 9) >
+          Math.min(d.catSeen || 0, 9);
+      d.catSeen = Math.min((meta.stats && meta.stats.catMet) || 0, 9);
       saveMeta();
     } else if (page === 'skin'){
       dotPageNew.skin = {};
@@ -12655,7 +12665,10 @@ return ok;
   }
   function titleUnlocked(t){
     if (!t) return false;
-    if (meta.cheat) return true; /* 金手指: every title open (virtual, progress untouched) */
+    if (meta.cheat) return true;
+    /* 巴玖成就 7->9 次: 已領取玩家稱號不沒收 */
+    if (t.id === 'catMet' && meta.achClaimed &&
+        meta.achClaimed['與你的相遇']) return true; /* 金手指: every title open (virtual, progress untouched) */
     var pr = t.prog();
     return pr[0] >= pr[1];
   }
@@ -13868,7 +13881,8 @@ return ok;
       a._i = i;
       /* 金手指: the unlock ledger reads fully open too, matching the
          avatars / titles / frames / backgrounds it grants */
-      a._done = !!meta.cheat || a.prog[0] >= a.prog[1];
+      a._done = !!meta.cheat || a.prog[0] >= a.prog[1] ||
+        (a.name === '與你的相遇' && !!ensureAchClaimed()[a.name]);
       a._claimed = !!meta.cheat || !!ensureAchClaimed()[a.name];
       a._pct = a._done ? 100 : Math.min(100, Math.round(a.prog[0] / a.prog[1] * 100));
       return a;
@@ -14081,6 +14095,10 @@ return ok;
         if (!claimed[n]){ claimed[n] = 1; got.push(n); }
       });
       if (!got.length) return;
+      got.forEach(function(n){
+        delete dotPageNew.profile['ach:' + n];
+        if (n === '與你的相遇') dotPageNew.cat = false;
+      });
       saveMeta(); ensureAudio(); sfx('levelup');
       if (typeof showToast === 'function')
         showToast('★ 已領取 ' + got.length + ' 項成就獎勵：' + got.join('、'));
@@ -17201,7 +17219,7 @@ return ok;
      hearts 1.6s, then sits and grooms ~3.4s facing you with small
      hearts, then trots off slowly with a soft meow + bell (catLeave)
      instead of bolting. Each pet counts toward the lifetime
-     achievement 與你的相遇 (7 pets, meta.stats.catMet). */
+     achievement 與你的相遇 (9 pets, meta.stats.catMet). */
   var CAT_ROLL = 0.18, CAT_LIFE = 15, CAT_COOLDOWN = 90;
   function catTargetNearPlayer(){
     var p = G.player, a = rand(0, Math.PI * 2), d = rand(150, 330);
@@ -17245,15 +17263,15 @@ return ok;
     burst(cat.x, cat.y - 24, '#ffd9a0', 8, 130, 0.5, 4);
     dmgText(p.x, p.y - 86, '被治癒了', true, '#ff8fb8');
     dmgText(cat.x, cat.y - 58, '巴玖：喵嗚', true, '#ffb84d');
-    if (catMet === 7){
+    if (catMet === 9){
       ringFx(cat.x, cat.y, 96, '#ffd60a', 6);
       dmgText(p.x, p.y - 114, '成就解鎖「與你的相遇」', true, '#ffd60a');
-      showToast('成就解鎖「與你的相遇」— 第七次摸到巴玖，稱號「與你的相遇」已解鎖');
+      showToast('成就解鎖「與你的相遇」— 第九次摸到巴玖，稱號「與你的相遇」已解鎖');
     } else {
       showToast((p.berserk > 0
         ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
         : '摸到巴玖 — 崩壞值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）') +
-        (catMet < 7 ? '（與巴玖相遇 ' + catMet + '/7）' : ''));
+        (catMet < 9 ? '（與巴玖相遇 ' + catMet + '/9）' : ''));
     }
     updateHud(true);
   }
@@ -33690,7 +33708,7 @@ Object.assign(I18N, {
     "位成員還沒聊":"members not chatted with yet",
     "巴玖":"Bajiu",
     "與巴玖相遇（摸到牠）1 次":"Meet Bajiu (pet him) once",
-    "頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（7 次）":"Avatar “Bajiu” (meet once) · Title “Meeting You” (7 times)",
+    "頭貼「巴玖」（相遇 1 次）· 稱號「與你的相遇」（9 次）":"Avatar “Bajiu” (meet once) · Title “Meeting You” (9 times)",
     "紅點提醒與每日 4:20 重置":"Red Dots & the 04:20 Daily Reset",
     "紅點提醒上線：有事情等你處理的入口右上角會出現紅點，處理完或看完就消失，不會一直吵。幫派每日任務未完成、或有成員今天還沒聊，幫派入口亮紅點；打到比身上更強的新裝備，裝備入口亮紅點（點開那件或換上就消失）；核心碎片與 P幣夠升新節點、或部位強化夠錢再升一級，核心／裝備入口亮紅點；黑市每天換新貨、還沒去看，黑市入口亮紅點；新成就、新稱號、新頭貼／邊框／背景解鎖，檔案入口亮紅點，進去後新解鎖的那張卡片也標著紅點；新造型解鎖亮在造型入口；巴玖每多相遇一次，檔案入口也會提醒你去看「與你的相遇」進度。公告未讀、回饋與社群獎勵未領，照舊有提醒。":"Red-dot reminders are live: any entrance with something waiting gets a red dot at its top-right corner, and it clears once you handle or view it — no nagging. Gang: daily quests unfinished, or a member not yet chatted with today. Gear: a new piece stronger than what you wear (open or equip it to clear). Core/Gear: enough shards and P-Coin for a new node, or enough to enhance a slot again. Black Market: fresh daily stock you have not looked at. Profile: a new achievement, title, avatar, frame or background — the newly unlocked card is dotted inside too. Skins: a new skin unlocked. Each new meeting with Bajiu also dots the Profile entrance so you can check your “Meeting You” progress. Unread patch notes and unclaimed feedback/community rewards keep their reminders.",
     "幫派新增一鍵按鈕：「一鍵完成任務」一次完成今天所有每日任務，「一鍵對話」一次跟今天還沒聊的成員全部聊完。獎勵與好感直接入帳，不用逐個點、不用待領；做完紅點立刻消失。":"New one-tap gang buttons: “Finish All Quests” completes every daily quest for today at once, “Talk to All” chats with every member you have not talked to today. Rewards and affinity land directly — no tapping one by one, nothing left pending — and the red dot clears the moment you are done.",
