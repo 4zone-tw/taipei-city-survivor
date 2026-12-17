@@ -8728,28 +8728,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     t.floor = clamp(Math.floor(t.floor) || 1, 1, m.cheat ? 999 : t.unlocked);
     return t;
   }
-  /* v0.3.4 遞迴塔同步進度 (Black): the guardian no longer arrives on
-     a fixed 4:00 clock. Kills fill a sync-progress bar; at 100% the
-     mirror guardian spawns. Progress points mirror the XP a kill is
-     worth (enemy XP x floor XP multiplier x player XP multiplier),
-     so the bar fills exactly as the build comes online: the target
-     is the cumulative XP of ~Lv.33 on floor 1 rising to ~Lv.50
-     (5 actives + 5 passives full) by floor 20. Floor XP multiplier
-     1 + 0.08*(floor-1), capped x3 (floor 20 = x2.52) fixes the old wall where
-     enemy HP scaled x108 by floor 20 but XP never scaled, so the
-     boss arrived at ~Lv.30 with half a build. Elites give only a
-     token direct amount; their real progress drops as a fluorescent
-     data-core orb worth 2.5% of the bar, credited on pickup only. */
+  /* v0.3.5 遞迴塔同步進度跟清怪速度掛鉤 (Black): the guardian
+     arrives when the sync bar fills, never on a fixed clock. The
+     same enemy is worth the same progress on every floor (base XP
+     weight x player XP multiplier only — the floor XP multiplier
+     speeds levelling, NOT the bar), so the bar literally tracks
+     clear speed: weak low floors die fast and the bar races, hard
+     high floors die slowly and the bar crawls. The requirement is
+     calibrated in kills: it equals the cumulative XP of the target
+     level divided by the floor XP multiplier, with the target
+     rising ~Lv.23.5 on floor 1 (boss in ~2.5 min) to Lv.50
+     (5 actives + 5 passives full) by floor 20 (~4.7 min), so low
+     floors are quick and high floors still meet the guardian with
+     a finished build. Floor XP multiplier 1 + 0.08*(floor-1),
+     capped x3 (floor 20 = x2.52). Elites give only a token direct
+     amount; their real progress drops as a fluorescent data-core
+     orb worth 4% of the bar on floor 1 tapering to 2.5% by
+     floor 10, credited on pickup only. */
   function towerXpMult(floor){ return Math.min(3, 1 + 0.08 * Math.max(0, (floor || 1) - 1)); }
   function towerTargetLevel(floor){
-    return Math.min(50, 33 + Math.max(0, (floor || 1) - 1) * 0.9);
+    return Math.min(50, 23.5 + Math.max(0, (floor || 1) - 1) * 1.4);
   }
   function towerProgressNeed(floor){
     var lv = towerTargetLevel(floor), lo = Math.floor(lv), cum = 0, i;
     for (i = 1; i < lo; i++) cum += xpNeed(i);
-    return cum + xpNeed(lo) * (lv - lo);
+    cum += xpNeed(lo) * (lv - lo);
+    return cum / towerXpMult(floor);
   }
-  function towerOrbValue(floor){ return towerProgressNeed(floor) * 0.025; }
+  function towerOrbPct(floor){
+    return Math.max(0.025, 0.04 - 0.0017 * Math.max(0, (floor || 1) - 1));
+  }
+  function towerOrbValue(floor){ return towerProgressNeed(floor) * towerOrbPct(floor); }
   /* street Lv.11: skip re-climbing low floors — jump straight to
      best-cleared minus 5 (floor 1 minimum). Rewards stay per-floor. */
   function towerSkipFloor(){
@@ -20355,14 +20364,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        resting chip (it grows a tier) instead of carpeting the street.
        Value is never lost, entity count stays low. */
     var gemVal = e.xp, chipMerged = false;
-    /* v0.3.4 tower sync progress + floor XP scaling. Normal kills
-       credit progress worth their XP; elites credit only a token
+    /* v0.3.5 tower sync progress tracks clear speed: the same
+       enemy gives the same progress on every floor (base XP weight
+       x player XP multiplier; the floor XP multiplier below only
+       speeds levelling, not the bar). Elites credit only a token
        amount directly — their real progress is the data-core orb
        they drop, credited on pickup (see towerOrb pickup). */
     if (G.stage.id === 'tower' && !G.towerBossSpawned && e.type !== 'boss'){
       var xlP = skillLv('xplearn');
       var progBase = e.elite ? 2 : Math.min(e.xp, 6);
-      addTowerProgress(progBase * (G.stage.xpMultTower || 1) * p.xpMult *
+      addTowerProgress(progBase * p.xpMult *
         (1 + xlP*0.12 + (xlP>=5?0.2:0)));
       if (e.elite && !G.tutorial)
         G.pickups.push({ kind:'towerOrb', x:e.x, y:e.y, t:0,
@@ -23577,10 +23588,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           burst(p.x,p.y-18,'#00e5ee',14,300,0.5,4);
           sfx('zap');
         } else if (pk.kind==='towerOrb'){
-          /* v0.3.4 data-core progress orb: +2.5% sync progress,
-             credited only when picked up. */
+          /* v0.3.5 data-core progress orb: +4% on floor 1 tapering
+             to +2.5% by floor 10, credited only when picked up. */
           addTowerProgress(pk.amount || 0);
-          dmgText(p.x,p.y-46,'同步進度 +2.5%',true,'#39ff6a');
+          dmgText(p.x,p.y-46,'同步進度 +' +
+            (Math.round(towerOrbPct(G.stage.floor || 1) * 1000) / 10) + '%',
+            true,'#39ff6a');
           sfx('evo');
           burst(p.x,p.y-18,'#39ff6a',16,260,0.5,5);
           burst(p.x,p.y-18,'#ffffff',6,180,0.4,4);
@@ -23851,26 +23864,35 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
       : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
-    /* v0.3.4 tower sync progress bar: shown until the guardian is
-       out (then the boss bar takes its place below the HUD). */
+    /* v0.3.5 tower sync progress: vertical rail beside the left
+       minimap (Black: the horizontal bar covered HUD text), shown
+       until the guardian is out. Geometry mirrors drawTowerMinimap
+       so the rail sits flush against the panel, same height. */
     var towerWrap = hudEl('towerProgWrap');
     var towerShow = G.stage.id === 'tower' && !G.towerBossSpawned &&
       !(G.boss && !G.boss.dead);
     hudClass(towerWrap, 'show', towerShow);
     if (towerShow){
       var tFrac = clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1);
-      hudBar('towerProgFill', tFrac);
+      var tQ = Math.round(tFrac * 200);
+      if (hudCache.towerProgFill !== tQ){
+        hudCache.towerProgFill = tQ;
+        hudEl('towerProgFill').style.transform = 'scaleY(' + (tQ / 200) + ')';
+      }
       hudText('towerProgPct', Math.floor(tFrac * 100) + '%');
       var tNowMs = performance.now();
       if (!G.hudTowerTopAt || tNowMs - G.hudTowerTopAt > 400){
         G.hudTowerTopAt = tNowMs;
-        var hudTopEl2 = hudEl('hudTop');
-        if (hudTopEl2){
-          var towerTop = Math.round(hudTopEl2.getBoundingClientRect().bottom) + 8;
-          if (G.hudTowerTop !== towerTop){
-            G.hudTowerTop = towerTop;
-            towerWrap.style.top = towerTop + 'px';
-          }
+        var mmPw = W < 640 ? 76 : 98;
+        var mmPh = Math.max(228, Math.min(H * 0.54, 372));
+        var mmPy = Math.max(104, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148));
+        if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
+        var tGeo = (10 + mmPw + 8) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
+        if (G.hudTowerGeo !== tGeo){
+          G.hudTowerGeo = tGeo;
+          towerWrap.style.left = (10 + mmPw + 8) + 'px';
+          towerWrap.style.top = Math.round(mmPy) + 'px';
+          towerWrap.style.height = Math.round(mmPh) + 'px';
         }
       }
     }
@@ -26764,19 +26786,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.beginPath();
     ctx.ellipse(tcx, twBot + 3, pw * 0.36, 6, 0, 0, Math.PI * 2);
     ctx.stroke(); ctx.setLineDash([]);
-    /* floor progress rail: time until the gatekeeper (boss) */
-    var frac = clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1); /* v0.3.4 sync progress rail */
+    /* v0.3.5: sync progress lives on the vertical DOM rail beside
+       this panel; the panel foot only flags the guardian's arrival. */
     var bossOn = G.boss && !G.boss.dead;
-    ctx.fillStyle = 'rgba(0,0,0,.7)';
-    ctx.fillRect(px + 10, py + ph - 22, pw - 20, 6);
-    ctx.fillStyle = bossOn ? '#ff1744' : '#ff8aa0';
-    ctx.fillRect(px + 10, py + ph - 22, (pw - 20) * (bossOn ? 1 : frac), 6);
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.fillRect(px + 10, py + ph - 22, (pw - 20) * (bossOn ? 1 : frac), 2);
-    ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
-    ctx.fillStyle = bossOn ? '#ff5a7a' : 'rgba(255,179,194,.85)';
-    ctx.fillText(bossOn ? '守門人現身' : '同步進度 ' +
-      Math.floor(frac * 100) + '%', cx, py + ph - 26);
+    if (bossOn){
+      ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.fillStyle = '#ff5a7a';
+      ctx.fillText('守門人現身', cx, py + ph - 18);
+    }
     ctx.restore();
   }
   var bgCrowdSmooth = 0;
@@ -28205,7 +28222,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         /* short label: what it is, at a glance */
         var shortSlot = { weapon:'武器', arms:'手臂', nervous:'神經',
           armor:'護甲', os:'系統' };
-        var label = pk.kind === 'towerOrb' ? '進度球 +2.5%'
+        var label = pk.kind === 'towerOrb'
+          ? '進度球 +' + (Math.round(towerOrbPct(G.stage.floor || 1) * 1000) / 10) + '%'
           : pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '資料回收'
           : pk.kind === 'bomb' ? '微型核彈' : pk.kind === 'parts' ? 'P幣 +' + pk.amount
           : (rarity === 'immortal' ? '◎ ' : '') + RARITIES[rarity].name +
