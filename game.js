@@ -28171,9 +28171,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var platePop = pk.t < 0.4 ? 0.6 + (pk.t / 0.4) * 0.55 : 1.15 - clamp((pk.t - 0.4) / 0.25, 0, 1) * 0.15;
         if (rarity === 'immortal')
           platePop *= 1.12 + Math.sin(t * 5.2 + pk.x * 0.03) * 0.09;
-        pxShadow(ctx, pk.x, pk.y + 6, 28);
-        pxEllipse(ctx, pk.x, pk.y + 5, 21 + Math.sin(t*4.4+pk.x)*2, 7, pcol, 3, 0.85, 16);
-        pxEllipse(ctx, pk.x, pk.y + 5, 14, 4, '#ffffff', 2, 0.5, 18);
+        /* v0.3.5 progress orb enlarged ~1.8x (Black): core ~25px ->
+           ~44px so it reads instantly in combat; plate, halo and
+           ground ring scale with it, label grows and drops clear. */
+        var orbBig = pk.kind === 'towerOrb';
+        if (orbBig) platePop *= 1.8;
+        pxShadow(ctx, pk.x, pk.y + 6, orbBig ? 44 : 28);
+        pxEllipse(ctx, pk.x, pk.y + 5, (21 + Math.sin(t*4.4+pk.x)*2) * (orbBig ? 1.7 : 1), orbBig ? 11 : 7, pcol, 3, 0.85, 16);
+        pxEllipse(ctx, pk.x, pk.y + 5, orbBig ? 24 : 14, orbBig ? 7 : 4, '#ffffff', 2, 0.5, 18);
         /* clean medallion: soft halo, dark glass disc, item/rarity ring,
            inner hairline. Heal / magnet / P-coin / gear all read at a glance
            without a busy square plate. */
@@ -28216,8 +28221,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         for (var sp2 = 0; sp2 < 3; sp2++) {
           var sa2 = t * 2.6 + sp2 * 2.09 + pk.x * 0.03;
           ctx.fillStyle = sp2 % 2 ? '#ffffff' : pcol;
-          ctx.fillRect(pxSnap(pk.x + Math.cos(sa2) * 22) - 1,
-            pxSnap(cyP + Math.sin(sa2) * 18) - 1, 3, 3);
+          ctx.fillRect(pxSnap(pk.x + Math.cos(sa2) * (orbBig ? 40 : 22)) - 1,
+            pxSnap(cyP + Math.sin(sa2) * (orbBig ? 32 : 18)) - 1, 3, 3);
         }
         /* short label: what it is, at a glance */
         var shortSlot = { weapon:'武器', arms:'手臂', nervous:'神經',
@@ -28231,6 +28236,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.save();
         ctx.font = rarity === 'immortal'
           ? '900 13px "Noto Sans TC",sans-serif'
+          : orbBig ? '900 12.5px "Noto Sans TC",sans-serif'
           : '900 10.5px "Noto Sans TC",sans-serif';
         ctx.textAlign = 'center';
         if (pk._lwLabel !== label){
@@ -28238,12 +28244,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           pk._lw = ctx.measureText(label).width + 14;
         }
         var lw = pk._lw;
-        var labH = rarity === 'immortal' ? 20 : 16;
+        var labH = rarity === 'immortal' ? 20 : orbBig ? 19 : 16;
+        var labY = pk.y + (orbBig ? 16 : 10);
         ctx.globalAlpha = 0.88;
         ctx.fillStyle = rarity === 'immortal' ? '#3d020b' : '#05070a';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(pk.x - lw / 2, pk.y + 10, lw, labH, 8);
-        else ctx.rect(pk.x - lw / 2, pk.y + 10, lw, labH);
+        if (ctx.roundRect) ctx.roundRect(pk.x - lw / 2, labY, lw, labH, 8);
+        else ctx.rect(pk.x - lw / 2, labY, lw, labH);
         ctx.fill();
         if (rarity === 'immortal') {
           ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 1.5;
@@ -28251,7 +28258,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         ctx.globalAlpha = 1;
         ctx.fillStyle = rarity === 'immortal' ? '#ffffff' : pcol;
-        ctx.fillText(label, pk.x, pk.y + 10 + labH - 4);
+        ctx.fillText(label, pk.x, labY + labH - 4);
         ctx.restore(); ctx.textAlign = 'left';
       }
       /* ===== expanded skill entities: each silhouette is its own ===== */
