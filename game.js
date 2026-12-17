@@ -23336,10 +23336,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var pkVac = !!pk.vacuum && G.t >= (pk.vacuumAt || 0) &&
         (pk.kind === 'parts' || (pk.kind === 'heal' && p.berserk <= 0));
       var magR = (pk.kind==='heal' && p.berserk > 0) ? 0 : mag;
-      if ((pd < magR || pkVac) && pk.t > 0.2){
-        /* magnet acceleration: starts gentle, snaps in fast */
+      if ((pd < magR || pkVac) && pk.t > (pk.kind==='bomb' ? 0.2 : 0.05)){
+        /* v0.2.234 magnet gate 0.05s (bomb 0.2s), pull = XP-chip level */
         pk.magV = Math.min(2600, (pk.magV || 320) + 7200 * dt);
-        var ppull = Math.max(clamp(1250 - pd*0.85, 520, 1250), pk.magV * clamp(1 - pd / (pkVac ? 1200 : magR), 0.55, 1));
+        var ppull = Math.max(clamp(1500 - pd*1.05, 560, 1500), pk.magV * clamp(1 - pd / (pkVac ? 1200 : magR), 0.55, 1));
         pk.vx = pdx/pd*ppull; pk.vy = pdy/pd*ppull;
         if (Math.random() < 0.8) trailParticle(pk.x, pk.y-10, pickupColor(pk));
       } else {
@@ -23349,7 +23349,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       pk.x += (pk.vx||0)*dt; pk.y += (pk.vy||0)*dt;
       var pd2 = Math.sqrt((p.x-pk.x)*(p.x-pk.x) + ((p.y-14)-pk.y)*((p.y-14)-pk.y)) || 1;
-      if (pd2 < p.r+28 && pk.t > (pk.kind==='bomb' ? 0.6 : 0.2) && !(pk.kind==='heal' && p.berserk > 0)){
+      if (pd2 < p.r+28 && (pk.kind!=='bomb' || pk.t > 0.6) && !(pk.kind==='heal' && p.berserk > 0)){
         if (pk.kind==='heal'){
           var healed = Math.round(p.maxHp*0.24);
           var sprayApplied = applyPlayerHeal(healed, true, true);
@@ -23364,14 +23364,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else if (pk.kind==='magnet'){
           G.gems.forEach(function(gm){
             gm.vacuum = true;
-            gm.vacuumAt = G.t + Math.sqrt(dist2(p.x,p.y,gm.x,gm.y)) / 1500;
+            gm.vacuumAt = G.t + Math.sqrt(dist2(p.x,p.y,gm.x,gm.y)) / 3000;
           });
           /* v0.2.218 資料回收 also vacuums heal spray + P幣 parts
              (not other magnets/nukes — no chain detonation). */
           G.pickups.forEach(function(opk){
             if (opk.kind === 'heal' || opk.kind === 'parts'){
               opk.vacuum = true;
-              opk.vacuumAt = G.t + Math.sqrt(dist2(p.x,p.y,opk.x,opk.y)) / 1500;
+              /* v0.2.234 heal flies immediately, parts wave halved */
+              opk.vacuumAt = opk.kind === 'heal' ? G.t
+                : G.t + Math.sqrt(dist2(p.x,p.y,opk.x,opk.y)) / 3000;
             }
           });
           G.magnetFx = { t:0, rings:0 };
