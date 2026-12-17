@@ -23321,14 +23321,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     for (var pi=p.dead?-1:G.pickups.length-1;pi>=0;pi--){ /* dead: pickups wait */
       var pk = G.pickups[pi]; pk.t += dt;
       var pdx = p.x-pk.x, pdy = (p.y-14)-pk.y, pd = Math.sqrt(pdx*pdx+pdy*pdy)||1;
-      /* v0.2.218: bomb/magnet are never magnet-pulled — walk over
-         them to trigger, so a Boss nuke is not auto-detonated the
-         moment the field is empty. Heal/parts vacuumed by 資料回收
-         fly home from anywhere (heal still waits out berserk). */
+      /* v0.2.220 (Black): heal / 資料回收 / 微型核彈 use the exact
+         same pickup radius as XP chips — magnetRadius() pulls them
+         in, no walk-over touch required. Heal still waits out
+         berserk so the spray is not wasted; parts vacuumed by
+         資料回收 fly home from anywhere. */
       var pkVac = !!pk.vacuum && G.t >= (pk.vacuumAt || 0) &&
         (pk.kind === 'parts' || (pk.kind === 'heal' && p.berserk <= 0));
-      var magR = (pk.kind==='bomb' || pk.kind==='magnet' ||
-        (pk.kind==='heal' && p.berserk > 0)) ? 0 : mag;
+      var magR = (pk.kind==='heal' && p.berserk > 0) ? 0 : mag;
       if ((pd < magR || pkVac) && pk.t > 0.2){
         /* magnet acceleration: starts gentle, snaps in fast */
         pk.magV = Math.min(2600, (pk.magV || 320) + 7200 * dt);
