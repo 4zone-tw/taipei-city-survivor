@@ -8716,7 +8716,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'BEYOND THE DATA WALL', name:'數據牆之外', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
-      desc:'數據牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化。結算 P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.5；10:00 後核心碎片、血紅不朽判定與結算裝備同步提高，活得越久傳說機率越高——長局是全遊戲刷錢最快的路徑，短局不划算。' },
+      desc:'數據牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化。結算 P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5；10:00 後核心碎片每分鐘 +12、血紅不朽判定全程每 3 分鐘 3%，結算裝備傳說機率同步提高，活得越久傳說機率越高——長局是全遊戲刷錢最快的路徑，短局不划算。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -8911,9 +8911,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.diff = 1.9 * hpM;
       out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
       out.bossMult = 1.4 * hpM; /* mirror HP unchanged: 12250 x 1.4 = 17,150 f1 (v0.2.78 value), x1.35/floor */
-      out.loot = Math.min(7.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.2.142: cap raised so deep floors still pay */
+      out.loot = Math.min(4.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.3.22 loot split: tower is gear, not money/core */
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
-      out.shards = Math.round(12 * Math.pow(1.16, f - 1)); /* v0.2.157: late core-shard yield up */
+      out.shards = Math.round(12 * Math.pow(1.08, f - 1)); /* v0.3.22 loot split: core growth eased */
       out.clearRarity = 'epic';
       out.legChance = Math.min(0.32, 0.05 + 0.014 * (f - 1)); /* v0.2.157: F10 17.6%, F17 27.4% settlement legendary */
       out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (f - 1));
@@ -9259,7 +9259,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               ' · 獎勵 P幣+' + st.clearParts +
               ' 碎片+' + st.shards + '</div>'
             : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
-              ' · 20:00 結算倍率封頂 ×6.5</div>');
+              ' · 20:00 結算倍率封頂 ×7.5</div>');
       var mark101 = tw
         ? '<svg class="st101" viewBox="0 0 60 96" aria-hidden="true"><rect x="28.6" y="2" width="2.8" height="18"/><polygon points="24,26 36,26 33.5,19 26.5,19"/><polygon points="23.5,26.0 36.5,26.0 38.8,35.5 21.2,35.5"/><polygon points="22.2,37.1 37.8,37.1 40.0,46.6 19.9,46.6"/><polygon points="20.9,48.2 39.1,48.2 41.4,57.7 18.6,57.7"/><polygon points="19.6,59.3 40.4,59.3 42.6,68.8 17.4,68.8"/><polygon points="18.3,70.4 41.7,70.4 44.0,79.9 16.1,79.9"/><polygon points="17.0,81.5 43.0,81.5 45.2,91.0 14.8,91.0"/><rect x="14" y="93" width="32" height="3"/></svg>'
         : '';
@@ -9345,7 +9345,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!st.time){
       row.innerHTML = '<div class="diffNote"><b>數據牆之外</b>沒有難度分級 — ' +
         '5:00 艾登・史密斯登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
-        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×6.5——長局刷錢最快；10:00 後每分鐘再 +7 核心碎片、每 3 分鐘血紅不朽判定 6%，結算裝備保底紫稀有×2、其中一件傳說機率 12% 起隨存活時間漲到 24%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
+        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×7.5——長局刷錢最快；10:00 後每分鐘再 +12 核心碎片、每 3 分鐘血紅不朽判定 3%，結算裝備保底紫稀有×2、其中一件傳說機率 12% 起隨存活時間漲到 24%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
       return;
     }
     var sel = stageDiffSel(st.id);
@@ -15446,7 +15446,7 @@ return ok;
       '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12</b>黑紅電弧；等級綁格子，換裝／分解不掉）</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
-      '）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢・遞迴塔 5 樓起・數據牆之外 10:00 後 78%／約 1/3 紫，掉裝率加成上限後期 90%、其餘 85%）' +
+      '）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢・遞迴塔 78%／約 1/3 紫、加成上限 90%；數據牆之外菁英 35%／上限 45%，鎮靜組無盡 10%・塔 15% 且不出傳說）' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
       ' · <b>不朽碎片</b> ' + meta.immortalShards + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
@@ -20465,10 +20465,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* teaching street drops nothing bankable — no gear, no P幣,
          no farming the 90 seconds; XP chips above still teach pickups */
     } else if (e.elite || e.type==='boss' || e.type==='sedative'){
-      var mtFull = e.type==='sedative' && e.fullUnit; /* post-10:00 berserk unit only */
-      if (e.type==='boss' || mtFull || Math.random()<0.45)
+      var isEndless = G.stage && !G.stage.time;
+      var isTower = G.stage && G.stage.id === 'tower';
+      if (e.type==='boss' || Math.random()<0.45)
         G.pickups.push({ kind:'heal', x:e.x-38, y:e.y+6, t:0, vx:-70, vy:-60 });
-      if (e.type==='boss' || mtFull || Math.random()<0.5)
+      if (e.type==='boss' || Math.random()<0.5)
         G.pickups.push({ kind:'magnet', x:e.x+38, y:e.y+6, t:0, vx:70, vy:-60 });
       if (e.type==='boss') G.pickups.push({ kind:'bomb', x:e.x, y:e.y-42, t:0, vx:0, vy:-90 });
       /* gear: boss always (epic+, rarely legendary); elite 68% rare+
@@ -20479,22 +20480,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          legChance, so the raised late legChance lifts boss and
          settlement together (nightmare ~11.5% + 15%, tower F17
          ~17.7% + 27.4%). */
-      var lateDrop = G.stage && (G.stage.diffId === 'nightmare' ||
-        (G.stage.id === 'tower' && (G.stage.floor || 1) >= 5) ||
-        (!G.stage.time && G.t >= 600));
+      /* v0.3.22 loot split (Black A): endless = money/core, gear is
+         incidental (elite 35% cap 45%, sedative 10% no legendary);
+         tower = gear home (elite 78% cap 90%, sedative 15% no
+         legendary, never guaranteed). Mainline keeps prior rates. */
+      var lateDrop = G.stage && (G.stage.diffId === 'nightmare' || isTower);
       var hardDrop = G.stage && G.stage.diffId === 'hard';
-      var eliteDropChance = e.berserkHunt ? 0.4
-        : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68));
-      var eliteEpicChance = lateDrop ? 0.32 : (hardDrop ? 0.26 : 0.2);
-      var gearDrops = e.type==='boss' || mtFull ||
-        Math.random() < Math.min(lateDrop ? 0.9 : 0.85,
+      var eliteDropChance = e.type === 'sedative'
+        ? (isEndless ? 0.10 : (isTower ? 0.15 : 0.4))
+        : (isEndless ? 0.35 : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68)));
+      var eliteEpicChance = (isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2);
+      var dropCap = isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85);
+      var gearDrops = e.type==='boss' ||
+        Math.random() < Math.min(dropCap,
           eliteDropChance + (p.gearDropRate||0)/100);
       var drop = gearDrops ? addGearDrop(e.type==='boss'
         ? (Math.random() < 0.04 + ((G.stage && G.stage.legChance) || 0)*0.5
             ? 'legendary' : 'epic')
-        : (mtFull
-          ? (Math.random()<0.04 ? 'legendary' : 'epic')
-          : (Math.random()<eliteEpicChance ? 'epic' : 'rare'))) : null;
+        : (Math.random()<eliteEpicChance ? 'epic' : 'rare')) : null;
       /* gear + parts land on the street as glowing pickups; walk close and
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
@@ -20513,7 +20516,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         sfx('immortalDrop');
       }
       G.pickups.push({ kind:'parts', x:e.x+44, y:e.y+24, t:0, vx:90, vy:-70,
-        amount:Math.round((e.type==='boss' ? 100 : (mtFull ? 70 : (drop ? 32 : 48))) *
+        amount:Math.round((e.type==='boss' ? 100 : ((isEndless && e.type==='sedative') ? 140 : (drop ? 32 : 48))) *
           (1 + (p.gearPartsGain||0)/100)) });
       if (drop){
         var drCol = RARITIES[drop.gear.rarity].color;
@@ -22561,10 +22564,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     /* immortal source 2: 數據牆之外 every 3 minutes survived —
-       3% before 10:00, 6% from 10:00 on (v0.2.157 late drops) */
+       flat 3% all run (v0.3.22 loot split; tower is gear home) */
     if (!G.stage.time && G.t >= (G.deepAt || 180)){
       G.deepAt = G.t + 180;
-      if (Math.random() < (G.t >= 600 ? 0.06 : 0.03)){
+      if (Math.random() < 0.03){
         var deepImm = rollImmortalPiece();
         var deepDrop = grantGear(deepImm); recordRunLoot(deepDrop);
         showBanner('○ 數據牆之外回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
@@ -24565,12 +24568,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      reads this so the number on screen is the number you take home. */
   /* v0.2.82 數據牆之外成長掉落: the settlement P幣 multiplier grows
      with depth — x1.15 until 5:00, then linear growth every minute
-     to a x6.5 cap at 20:00 (held after). Short runs stay poor;
+     to a x7.5 cap at 20:00 (held after). Short runs stay poor;
      a 20-minute run out-earns 數據牆噩夢 per minute, making the deep
      run the fastest money path. Street XP keeps the base loot. */
   function endlessLootMult(minutes){
     if (minutes <= 5) return 1.15;
-    return Math.min(6.5, 1.15 + (minutes - 5) * (6.5 - 1.15) / 15);
+    return Math.min(7.5, 1.15 + (minutes - 5) * (7.5 - 1.15) / 15);
   }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
@@ -24601,13 +24604,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.2.61 shard yield raised to match the core page's stated
        25-40/run: stage-1 clear now lands ~28 (was ~16-19, a 4-6x
        gap against the claim on short runs). */
-    var shards = Math.floor(minutes*2.5) + (G.eliteKills||0)*2 + (G.bossKills||0)*6 +
+    var coreEliteKills = !stage.time
+      ? Math.max(0, (G.eliteKills||0) - (G.sedativeKills||0))
+      : (G.eliteKills||0); /* v0.3.22: endless sedative kills pay P幣, not core shards */
+    var shards = Math.floor(minutes*2.5) + coreEliteKills*2 + (G.bossKills||0)*6 +
       (G.cleared ? stage.shards : 0);
     /* v0.2.82: 數據牆之外 past 10:00 pays bonus core shards per minute
        survived (pro-rated), on top of the time/elite/boss shards.
-       v0.2.157 late drops: +5 -> +7/min past 10:00, alongside the
-       raised hard/nightmare and tower shard yields. */
-    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 7);
+       v0.3.22 loot split: +12/min past 10:00, endless is the core home. */
+    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 12);
     shards = Math.floor(shards * (1 + coreDeepLv('coinCore')*0.02)); /* 鍍金深層碎片 */
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
@@ -31629,7 +31634,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         : G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
-        : '數據牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.5') +
+        : '數據牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
