@@ -5911,7 +5911,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      berserk damage bonus; base damage is never touched.
      Index = inhibitor level 0..5. */
   var BERSERK_DRAIN_PCT = [0.046, 0.040, 0.034, 0.029, 0.023, 0.017]; /* v0.2.156 暴走扣血速度再放慢 (Black: full-gear hacker tower 17 ended berserk at ~10% HP, target ~30%+ left): ladder ~38% slower than the 7.4..2.8%/s he tested (v0.2.149), saving ~22 pts max HP over a base 8s no-inhibitor berserk (burn 59%->37%) and ~31 pts at max 狂化核心 11.2s (83%->52%), so the same run ends around 30%+ instead of ~10%; Lv.5 8s burn 14%. Damage bonus / heal eff / weak crash untouched, inhibitor still buys ~0.6%/s per level */
-  var BERSERK_DMG_MULT = [4.20, 3.85, 3.50, 3.15, 2.80, 2.45];
+  var BERSERK_DMG_MULT = [4.60, 4.25, 3.90, 3.55, 3.20, 2.85]; /* v0.2.228 Black: 暴走傷害調高點 — +40pts every tier (+360% no inhibitor .. +185% Lv.5), burn/heal/weak untouched */
   var BERSERK_WEAK_TIME = [8.4, 7.4, 6.4, 5.4, 4.4, 3.4]; /* v0.2.149: was 9.0..3.0 */
   var BERSERK_WEAK_PENALTY = [1, 0.86, 0.72, 0.58, 0.44, 0.30]; /* v0.2.149: Lv.5 keeps 30% of the crash, was 20% */
   var BERSERK_HEAL_EFF = [0.10, 0.12, 0.14, 0.16, 0.18, 0.20]; /* v0.2.162 (Black: 暴走還是能回一點血，不要完全不行): no inhibitor keeps 10% of every heal, inhibitor buys back +2 points per level, Lv.5 caps at 20% — felt, never enough to out-heal the burn (regen still x1/3 on top) */
@@ -6011,7 +6011,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Lv.5 caps at 20% — almost none; passive regen keeps only a
        third on top). Healing never inverts; see the BERSERK_* tables
        above. No inhibitor = fastest burn (6.0%/s), healing kept at
-       5%, longest heaviest crash (defence -35%), highest bonus (+320%). */
+       5%, longest heaviest crash (defence -35%), highest bonus (+360%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } },
     /* v0.2.122 攻速被動 (Black: 加攻速被動): pure basic-attack speed,
@@ -16938,7 +16938,7 @@ return ok;
     if (foLv) m *= 1 + fortressK() * (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0));
     if (oc) m *= 1 + oc*0.14 + (oc>=5 ? 0.18 : 0);
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
-    if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +320% (x4.20), Lv.5 +145% (x2.45); base damage untouched */
+    if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +360% (x4.60), Lv.5 +185% (x2.85); base damage untouched */
     else if (G.player.weak > 0) m *= 1 - 0.30 * weakPenaltyScale(); /* crash: -30% dmg, inhibitor lightens it */
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
     if (G.player.neuralSlow > 0 && G.player.overflowSlowDmg)
@@ -28120,7 +28120,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.translate(tu2.x, tu2.y + (1 - deployK) * -14);
         ctx.globalAlpha = deployK;
         /* tripod legs: three splayed struts with foot pads */
-        ctx.strokeStyle = '#23262e'; ctx.lineWidth = 5; ctx.lineCap = 'butt';
+        ctx.strokeStyle = '#454e5e'; ctx.lineWidth = 5; ctx.lineCap = 'butt';
         [[-17, 9], [17, 9], [0, 12]].forEach(function(ft){
           ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(ft[0], ft[1]); ctx.stroke();
         });
@@ -28141,9 +28141,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.beginPath();
         ctx.moveTo(-13, -16); ctx.lineTo(-6, -21); ctx.lineTo(10, -21);
         ctx.lineTo(13, -16); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ff7a1a'; ctx.fillRect(-13, -15, 27, 3.5);
-        ctx.fillStyle = '#ececea';
-        for (var hz = 0; hz < 4; hz++) ctx.fillRect(-11 + hz * 7, -15, 3, 3.5);
+        /* yellow-black hazard band (v0.2.228 colour pass: orange now
+           only on the eye, barrel rings and muzzle) */
+        ctx.fillStyle = '#fcee0a'; ctx.fillRect(-13, -15, 27, 3.5);
+        ctx.fillStyle = '#0a0a0c';
+        for (var hz = 0; hz < 4; hz++){
+          ctx.beginPath();
+          ctx.moveTo(-12 + hz * 7, -11.5); ctx.lineTo(-9 + hz * 7, -15);
+          ctx.lineTo(-6.5 + hz * 7, -15); ctx.lineTo(-9.5 + hz * 7, -11.5);
+          ctx.closePath(); ctx.fill();
+        }
         ctx.strokeStyle = 'rgba(236,236,234,.35)'; ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(-9, -9); ctx.lineTo(-9, 0);
@@ -28152,9 +28159,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.fillStyle = '#2a2118';
         ctx.beginPath(); ctx.arc(-11, -4, 5.5, 0, 6.2832); ctx.fill();
         ctx.strokeStyle = '#ff9100'; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ff1744' : '#7a0018';
+        ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ff7a1a' : '#8a3c08';
         ctx.fillRect(9, -10, 5, 5);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(10.5, -8.5, 2, 2);
+        /* small cyan indicator echoing the swarm drones */
+        ctx.fillStyle = Math.sin(t * 5 + 1) > 0 ? '#00e5ee' : '#0a4a52';
+        ctx.fillRect(9, -3, 3, 3);
         /* rotating head: twin tapered barrels, recoil slide */
         ctx.translate(0, -22);
         ctx.rotate(tu2.ang);
@@ -28259,7 +28269,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.translate(dp.x, dp.y + Math.sin(t * 9 + dri * 2) * 2);
           /* rotor needle lines, blurred by speed */
           ctx.globalCompositeOperation = 'lighter';
-          var rotW = 15 + Math.sin(t * 60 + dri) * 4;
+          var rotW = 12 + Math.sin(t * 60 + dri) * 3;
           [-11, 11].forEach(function(rx2){
             ctx.globalAlpha = 0.55;
             ctx.strokeStyle = '#a8ecf7'; ctx.lineWidth = 2;
@@ -28278,13 +28288,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.beginPath();
           ctx.moveTo(-11, -8); ctx.lineTo(0, -2); ctx.lineTo(11, -8);
           ctx.stroke();
-          ctx.fillStyle = '#0a1418';
+          ctx.fillStyle = '#0a1220';
           ctx.beginPath();
           ctx.moveTo(-13, -3); ctx.lineTo(-4, -8); ctx.lineTo(6, -8);
           ctx.lineTo(13, -2); ctx.lineTo(7, 5); ctx.lineTo(-6, 5);
           ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#00c8d8'; ctx.lineWidth = 1.6; ctx.stroke();
+          /* deep-purple shadow facet (colour-layered body, v0.2.228) */
+          ctx.fillStyle = '#1d1430';
+          ctx.beginPath();
+          ctx.moveTo(-6, 5); ctx.lineTo(7, 5); ctx.lineTo(13, -2);
+          ctx.lineTo(4, 0); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#00c8d8'; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-13, -3); ctx.lineTo(-4, -8); ctx.lineTo(6, -8);
+          ctx.lineTo(13, -2); ctx.lineTo(7, 5); ctx.lineTo(-6, 5);
+          ctx.closePath(); ctx.stroke();
           ctx.fillStyle = '#00e5ee'; ctx.fillRect(-12, -4.5, 24, 2.2);
+          /* yellow hazard ticks on both flanks + thruster marks */
+          ctx.fillStyle = '#fcee0a';
+          ctx.fillRect(-12, 0.5, 3, 1.8); ctx.fillRect(-8.5, 0.5, 2, 1.8);
+          ctx.fillRect(9, 0.5, 3, 1.8); ctx.fillRect(6.5, 0.5, 2, 1.8);
+          ctx.fillRect(-12.5, -7, 2.4, 2.4); ctx.fillRect(10.1, -7, 2.4, 2.4);
           /* eye lens */
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
