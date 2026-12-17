@@ -5007,19 +5007,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border-color:rgba(255,255,255,.3);box-shadow:none}
   /* v0.3.9 collapse skill pick: peek at field + dock, game stays paused */
   #levelOverlay .panel{position:relative}
-  #levelCollapseBtn{position:absolute;top:12px;right:12px;z-index:3;min-height:44px;
-    padding:8px 14px;font:inherit;font-weight:900;font-size:14px;letter-spacing:.08em;
-    color:#0a0a0a;background:#fcee0a;border:2px solid #fff;cursor:pointer;
-    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  /* v0.3.11: collapse btn UI cyan, lower + more obvious; panel see-through a bit */
+  #levelOverlay{background:radial-gradient(ellipse at 50% 45%,rgba(16,16,18,.28),rgba(0,0,0,.60) 78%)}
+  #levelOverlay .panel{background:linear-gradient(180deg,rgba(8,8,18,.80),rgba(3,4,12,.84))}
+  #levelOverlay .card{background:linear-gradient(170deg,rgba(15,15,18,.90),rgba(7,7,9,.92))}
+  #levelOverlay .card.tier-evo{background:linear-gradient(170deg,rgba(30,27,4,.92),rgba(18,4,8,.92))}
+  #levelCollapseBtn{position:absolute;top:98px;right:14px;z-index:3;min-height:48px;
+    padding:10px 18px;font:inherit;font-weight:900;font-size:15px;letter-spacing:.08em;
+    color:#04222a;background:var(--cyn);border:2px solid #fff;cursor:pointer;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65),0 0 16px rgba(0,200,216,.45)}
   #levelExpandBar{display:none}
   #levelOverlay.collapsed{background:transparent;pointer-events:none;overflow:visible}
   #levelOverlay.collapsed .panel{display:none}
   #levelOverlay.collapsed #levelExpandBar{display:flex;position:absolute;right:0;top:50%;
     transform:translateY(-50%);z-index:4;pointer-events:auto;writing-mode:vertical-rl;
     align-items:center;gap:8px;min-height:150px;padding:14px 9px;font:inherit;
-    font-weight:900;font-size:15px;letter-spacing:.22em;color:#0a0a0a;background:#fcee0a;
+    font-weight:900;font-size:15px;letter-spacing:.22em;color:#04222a;background:var(--cyn);
     border:2px solid #fff;border-right:0;cursor:pointer;box-shadow:-3px 3px 0 rgba(0,0,0,.65)}
-  @media(max-width:860px){#levelCollapseBtn{top:8px;right:8px;min-height:42px;padding:7px 11px;font-size:13px}}
+  @media(max-width:860px){#levelCollapseBtn{top:112px;right:10px;min-height:46px;padding:9px 15px;font-size:14px}}
   #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     gap:14px;align-items:stretch}
   #cards.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
