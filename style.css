@@ -3648,7 +3648,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      landscape compacts instead of scrolling the primary actions away. */
   html,body{height:100dvh}
   #app{height:100dvh}
-  #app:fullscreen{width:100%;height:100%}
+  html:fullscreen #app,html:-webkit-full-screen #app{width:100%;height:100%}
   .overlay{padding-top:calc(14px + env(safe-area-inset-top,0px));
     padding-left:calc(14px + env(safe-area-inset-left,0px));
     padding-right:calc(14px + env(safe-area-inset-right,0px));
@@ -8040,5 +8040,34 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       height:calc(var(--dockChip)*2 + 2px);align-self:center}
     #bottomDock #neuralSlowAutoBtn{top:-34px;right:-6px}
     #toast{bottom:calc(max(58px,calc(12px + env(safe-area-inset-bottom,0px)))
+      + var(--dockChip)*2 + 58px)}
+  }
+
+  /* ===== v0.2.235 PHONE FULLSCREEN DOCK ALIGNMENT =====
+     Black: entering fullscreen made the bottom block "run away".
+     Cause: the phone dock bottom is at least 58px (v0.2.223) to
+     clear the Android nav bar in normal browser mode, where
+     100dvh extends behind it and safe-area-inset-bottom reports
+     0. In true fullscreen the nav bar is gone and the stage is
+     taller, but the 58px stayed, so the dock floated ~58px above
+     the bottom edge with dead space under it; the toast used the
+     same 58px and drifted with it. Fix: only in fullscreen
+     (request is on <html>, so :fullscreen is an ancestor of the
+     dock) the dock drops back to 12px + safe-area inset and the
+     toast recomputes from that same base, keeping the exact
+     dock/pill/toast spacing from v0.2.233. Normal mode keeps
+     58px; desktop untouched. display-mode:fullscreen covers an
+     installed PWA launched fullscreen, where :fullscreen does
+     not match. */
+  @media(max-width:640px){
+    :fullscreen #bottomDock,:-webkit-full-screen #bottomDock{
+      bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+    :fullscreen #toast,:-webkit-full-screen #toast{
+      bottom:calc(12px + env(safe-area-inset-bottom,0px)
+        + var(--dockChip)*2 + 58px)}
+  }
+  @media(max-width:640px) and (display-mode:fullscreen){
+    #bottomDock{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+    #toast{bottom:calc(12px + env(safe-area-inset-bottom,0px)
       + var(--dockChip)*2 + 58px)}
   }
