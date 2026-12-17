@@ -24216,6 +24216,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 ? (tutMark('levelup'), '升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。')
 : '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
+    $('levelOverlay').classList.remove('collapsed');
     if (renderLevelCards()) $('levelOverlay').classList.add('open');
   }
   /* roll + render one offer of skill cards; false when nothing left
@@ -24393,7 +24394,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.2.148: a card tap landing after clear/settlement must not
        resurrect the run (the tail below sets state back to playing) */
     if (!G || G.cleared || G.state === 'over'){
-      $('levelOverlay').classList.remove('open');
+      $('levelOverlay').classList.remove('open','collapsed');
       return;
     }
     var s = skillById(id), p = G.player;
@@ -24455,7 +24456,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       showToast((s.kind === 'active' ? '主動 · ' : '被動 · ') + s.name + ' Lv.' + lv + ' — 變強了');
     }
     G.levelQueue--;
-    $('levelOverlay').classList.remove('open');
+    $('levelOverlay').classList.remove('open','collapsed');
     if (G.levelQueue > 0){ openLevelUp(); }
     else { G.state = 'playing'; resumeJoy(); }
     if (G.tutorial && G.tutorial.phase === 'skill' && G.state === 'playing')
@@ -31052,6 +31053,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (G.state==='playing') pauseGame();
       else if (G.state==='paused') resumeGame();
     }
+    if (G.state==='levelup' && k==='c'){ toggleLevelCollapse(); return; }
+    if (G.state==='levelup' && $('levelOverlay').classList.contains('collapsed')) return;
     if (G.state==='levelup' && k==='r') rerollSkills();
     if (G.state==='levelup' && ['1','2','3','4'].indexOf(k)>=0){
       var cards=$('cards').querySelectorAll('.card');
@@ -32108,6 +32111,15 @@ skipped:false, seen:{} };
     setUnlockPanel(false);
     $('unlockBtn').focus();
   });
+  function toggleLevelCollapse(force){
+    if (!G || G.state !== 'levelup') return;
+    var ov = $('levelOverlay');
+    var collapse = typeof force === 'boolean' ? force : !ov.classList.contains('collapsed');
+    ov.classList.toggle('collapsed', collapse);
+    if (collapse) renderSkillsRow(); /* dock shows owned active/passive while peeking */
+  }
+  $('levelCollapseBtn').addEventListener('click',function(){ ensureAudio(); sfx('gem'); toggleLevelCollapse(true); });
+  $('levelExpandBar').addEventListener('click',function(){ ensureAudio(); sfx('gem'); toggleLevelCollapse(false); });
   $('rerollBtn').addEventListener('click',function(){ ensureAudio(); rerollSkills(); });
   $('coreCloseBtn').addEventListener('click',function(){
     showOverlay(coreReturnTo);

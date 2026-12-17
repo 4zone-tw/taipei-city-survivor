@@ -5005,6 +5005,21 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:2px solid #fff;box-shadow:4px 4px 0 rgba(0,0,0,.65)}
   #levelOverlay .rerollBtn:disabled{background:rgba(20,22,28,.85);color:#9aa3ad;
     border-color:rgba(255,255,255,.3);box-shadow:none}
+  /* v0.3.9 collapse skill pick: peek at field + dock, game stays paused */
+  #levelOverlay .panel{position:relative}
+  #levelCollapseBtn{position:absolute;top:12px;right:12px;z-index:3;min-height:44px;
+    padding:8px 14px;font:inherit;font-weight:900;font-size:14px;letter-spacing:.08em;
+    color:#0a0a0a;background:#fcee0a;border:2px solid #fff;cursor:pointer;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  #levelExpandBar{display:none}
+  #levelOverlay.collapsed{background:transparent;pointer-events:none;overflow:visible}
+  #levelOverlay.collapsed .panel{display:none}
+  #levelOverlay.collapsed #levelExpandBar{display:flex;position:absolute;right:0;top:50%;
+    transform:translateY(-50%);z-index:4;pointer-events:auto;writing-mode:vertical-rl;
+    align-items:center;gap:8px;min-height:150px;padding:14px 9px;font:inherit;
+    font-weight:900;font-size:15px;letter-spacing:.22em;color:#0a0a0a;background:#fcee0a;
+    border:2px solid #fff;border-right:0;cursor:pointer;box-shadow:-3px 3px 0 rgba(0,0,0,.65)}
+  @media(max-width:860px){#levelCollapseBtn{top:8px;right:8px;min-height:42px;padding:7px 11px;font-size:13px}}
   #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     gap:14px;align-items:stretch}
   #cards.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
