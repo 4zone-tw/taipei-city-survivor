@@ -31101,7 +31101,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     triggerGlitch(false);
     if (isTutorial){
       $('tutDoneOverlay').classList.remove('open');
-      $('hint').style.display = 'none'; /* the guide is the only instruction */
+      var _hintEl = $('hint'); if (_hintEl) _hintEl.style.display = 'none'; /* the guide is the only instruction */
       tutGuideShow('move');
     } else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
       (G.stage.time
@@ -33782,7 +33782,7 @@ function tutDirector(dt){
 }
 function tutCleanupRun(){
   tutGuideHide();
-  $('hint').style.display = '';
+  var _hintEl2 = $('hint'); if (_hintEl2) _hintEl2.style.display = '';
   stopNeuralSlowHum(); resetJoy(true);
   $('hud').classList.add('hidden');
   $('berserkFx').classList.remove('on');
@@ -33799,7 +33799,7 @@ function tutFinishRun(skipped){
   G.tutorial.done = true;
   G.state = 'over';
   tutGuideHide();
-  $('hint').style.display = '';
+  var _hintEl2 = $('hint'); if (_hintEl2) _hintEl2.style.display = '';
   stopNeuralSlowHum(); resetJoy(true);
   $('hud').classList.add('hidden');
   $('berserkFx').classList.remove('on');
