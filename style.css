@@ -7921,3 +7921,18 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #neuralSlowAutoBtn{top:-19px;min-height:24px}
     #hint{display:none}
   }
+  /* ===== v0.2.223 DOCK NAV-BAR CLEARANCE (phone) =====
+     Black's phone screenshot: the dock's lower half sat under the
+     Android system nav bar -- 100dvh extends behind it and
+     safe-area-inset-bottom reports 0 in his browser, so bottom:12px
+     was not 12px above anything visible. On phones the dock now
+     clears a full nav bar: bottom is at least 58px, or 12px above
+     the safe-area inset when the browser does report one. The hint
+     moves up by the same amount so it never sits on the dock. */
+  @media(max-width:640px){
+    #bottomDock{bottom:max(58px,calc(12px + env(safe-area-inset-bottom,0px)))}
+    #hint{bottom:max(164px,calc(118px + env(safe-area-inset-bottom,0px)))}
+  }
+  @media(max-width:400px){
+    #hint{bottom:max(156px,calc(110px + env(safe-area-inset-bottom,0px)))}
+  }
