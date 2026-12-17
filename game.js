@@ -5022,6 +5022,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       try {
         var BW = cv.width, BH = cv.height;
         var bimg = c.getImageData(0, 0, BW, BH), bd = bimg.data;
+        /* skin-shadow guard (face fix): the tan shading on cheeks /
+           forehead / hands is saturated enough to read as orange and
+           was dyed black, breaking the face. Protect low-saturation
+           skin-shadow colours, but only within a few px of true skin
+           (integral-image lookup) so hair/armour edge pixels of the
+           same colour family still turn black with no orange speckle. */
+        var bRad = Math.max(2, Math.round(BW * 0.008));
+        var bInteg = new Int32Array((BW + 1) * (BH + 1));
+        for (var iy = 0; iy < BH; iy++){
+          var irow = 0;
+          for (var ix = 0; ix < BW; ix++){
+            var ii = (iy * BW + ix) * 4;
+            if (bd[ii+3] >= 40 && bd[ii] > 150 && bd[ii+1] > 120 &&
+                bd[ii+1] < 225 && bd[ii+2] > 85 && bd[ii+2] < 205 &&
+                bd[ii] > bd[ii+1] + 12 && bd[ii] < bd[ii+1] * 1.45) irow++;
+            bInteg[(iy + 1) * (BW + 1) + ix + 1] =
+              bInteg[iy * (BW + 1) + ix + 1] + irow;
+          }
+        }
+        var bNearSkin = function(nx, ny){
+          var x0 = Math.max(0, nx - bRad), x1 = Math.min(BW, nx + bRad + 1);
+          var y0 = Math.max(0, ny - bRad), y1 = Math.min(BH, ny + bRad + 1);
+          return bInteg[y1 * (BW + 1) + x1] - bInteg[y0 * (BW + 1) + x1] -
+                 bInteg[y1 * (BW + 1) + x0] + bInteg[y0 * (BW + 1) + x0] > 0;
+        };
         for (var by = 0; by < BH; by++){
           for (var bx = 0; bx < BW; bx++){
             var bi = (by * BW + bx) * 4;
@@ -5030,7 +5055,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             var bmx = Math.max(br, bg, bb), bmn = Math.min(br, bg, bb);
             var bL = 0.299 * br + 0.587 * bg + 0.114 * bb;
             var bSkin = br > 150 && bg > 120 && bg < 225 && bb > 85 && bb < 205 && br > bg + 12 && br < bg * 1.45;
-            if (bSkin || bmx === 0) continue;
+            if (bmx === 0) continue;
+            var bSat0 = (bmx - bmn) / bmx;
+            if (!bSkin && br >= 110 && bg >= 60 && bb >= 45 &&
+                br > bg && bg > bb && bSat0 <= 0.62 && bb > br * 0.28 &&
+                bNearSkin(bx, by)) bSkin = true;
+            if (bSkin) continue;
             var bSat = (bmx - bmn) / bmx;
             var bHue;
             if (bmx === br) bHue = ((bg - bb) / (bmx - bmn) + 6) % 6;
