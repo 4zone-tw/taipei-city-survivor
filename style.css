@@ -7787,3 +7787,137 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #skillsRow .skillChip{width:30px;height:30px}
     #hint{display:none}
   }
+
+  /* ===== v0.2.222 COMPACT DOCK + 3D SLOW BUTTON =====
+     v0.2.221 dock stretched full width: huge empty middle on desktop,
+     slow column taller than the skill rows, phone dock clipped at the
+     bottom edge. Now the dock is content-width and centred (no empty
+     middle), skill chips grow to match the slow button height, and
+     the auto switch becomes a pill riding the dock's top edge so it
+     costs no extra height. The slow button gets a real button feel:
+     round core (cut corners removed), top gloss, inset light/shadow,
+     a hard base shadow underneath, and a press-down travel. */
+  #bottomDock{width:fit-content;max-width:calc(100vw - 16px);
+    align-items:center;gap:10px;padding:9px 12px;
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #bottomDock #hudTextBtn{width:38px;min-height:0;height:93px;align-self:center;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.55),0 4px 0 rgba(0,0,0,.65)}
+  #bottomDock #hudTextBtn:active{transform:translateY(3px);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -4px 8px rgba(0,0,0,.6),0 1px 0 rgba(0,0,0,.65)}
+  #bottomDock #skillsRow{flex:none;gap:8px;align-items:center}
+  #bottomDock #skillsRow .skillDockMain{gap:5px;justify-content:center}
+  #bottomDock #skillsRow .skillRowLine{gap:5px}
+  #bottomDock #skillsRow .skillRowCap{width:28px}
+  #bottomDock #skillsRow .skillChip{width:44px;height:44px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -6px 10px rgba(0,0,0,.55),0 3px 0 rgba(0,0,0,.6)}
+  #bottomDock #skillsRow .skillChip .glyph{width:33px;height:33px}
+  #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:31px;height:31px}
+  #bottomDock #neuralSlowWrap{width:auto;padding:0 0 0 12px;gap:0;
+    border-left:1px solid rgba(0,229,238,.35);align-items:center}
+  #bottomDock #neuralSlowAutoBtn{position:absolute;top:-22px;right:0;z-index:3;
+    width:auto;min-height:27px;padding:2px 9px;gap:6px;font-size:12.5px;
+    border-width:2px;border-radius:999px;clip-path:none;
+    background:linear-gradient(180deg,#123845,#04141c 70%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.6),
+      0 4px 0 #02141a,0 8px 14px rgba(0,0,0,.55),0 0 12px rgba(0,229,238,.4)}
+  #bottomDock #neuralSlowAutoBtn .saTrack{width:32px;height:18px;border-radius:999px;clip-path:none;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,255,255,.25)}
+  #bottomDock #neuralSlowAutoBtn .saKnob{width:13px;height:13px;border-radius:50%;clip-path:none;
+    background:radial-gradient(circle at 35% 30%,#ffffff,#9fd8e2 70%);
+    box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 -2px 3px rgba(0,0,0,.35)}
+  #bottomDock #neuralSlowAutoBtn.on .saKnob{transform:translateX(14px)}
+  #bottomDock #neuralSlowAutoBtn:active{transform:translateY(3px);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.2),inset 0 -4px 7px rgba(0,0,0,.65),
+      0 1px 0 #02141a,0 4px 8px rgba(0,0,0,.55)}
+  /* --- 3D slow button --- */
+  #bottomDock #dashBtn{width:90px;height:90px;border-radius:50%;
+    transition:transform .06s ease-out;
+    filter:drop-shadow(0 7px 0 rgba(1,10,14,.9)) drop-shadow(0 14px 16px rgba(0,0,0,.55))}
+  #bottomDock #dashBtn .ring{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) drop-shadow(0 0 7px rgba(0,200,216,.6))}
+  #bottomDock #dashBtn .core{inset:12px;border-radius:50%;clip-path:none;
+    border:2px solid rgba(160,240,250,.85);
+    background:radial-gradient(circle at 34% 26%,#3d6b78 0%,#16333d 42%,#07161d 74%,#030a0e 100%);
+    box-shadow:inset 0 4px 7px rgba(255,255,255,.38),inset 0 -12px 18px rgba(0,0,0,.78),
+      inset 5px 0 12px rgba(125,243,255,.16),inset -6px 0 14px rgba(0,0,0,.55),
+      0 0 0 2px rgba(0,0,0,.55),0 0 18px rgba(0,229,238,.35)}
+  #bottomDock #dashBtn .core::before{content:"";position:absolute;left:16%;right:22%;top:7%;height:34%;
+    border-radius:50%;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.04));
+    transform:rotate(-14deg)}
+  #bottomDock #dashBtn .core::after{content:"";position:absolute;left:20%;right:20%;bottom:5%;height:16%;
+    border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(125,243,255,.35),transparent 70%)}
+  #bottomDock #dashBtn .bolt{width:24px;height:24px;position:relative;z-index:1;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.75)) drop-shadow(0 0 6px rgba(125,243,255,.8))}
+  #bottomDock #dashBtn .dLabel{font-size:15px;position:relative;z-index:1;
+    text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 8px rgba(125,243,255,.55)}
+  #bottomDock #dashBtn .dCount{font-size:15px;position:relative;z-index:1;
+    text-shadow:0 2px 3px rgba(0,0,0,.85)}
+  #bottomDock #dashBtn.ready .core{
+    background:radial-gradient(circle at 34% 24%,#ffffff 0%,#fff35c 34%,#fcee0a 58%,#c8a400 92%);
+    box-shadow:inset 0 5px 8px rgba(255,255,255,.85),inset 0 -13px 18px rgba(122,84,0,.65),
+      inset 5px 0 12px rgba(255,255,255,.35),0 0 0 2px rgba(0,0,0,.5),
+      0 0 26px rgba(252,238,10,.8),0 0 44px rgba(0,200,216,.5)}
+  #bottomDock #dashBtn.active .core{
+    background:radial-gradient(circle at 34% 24%,#eaffff 0%,#7df3ff 36%,#00c8d8 66%,#04505e 100%);
+    box-shadow:inset 0 5px 8px rgba(255,255,255,.8),inset 0 -13px 18px rgba(0,40,52,.75),
+      0 0 0 2px rgba(0,0,0,.5),0 0 34px rgba(0,200,216,.95),0 0 58px rgba(0,200,216,.5)}
+  #bottomDock #dashBtn:active{transform:translateY(5px) scale(.98);
+    filter:drop-shadow(0 2px 0 rgba(1,10,14,.9)) drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+  #bottomDock #dashBtn:active .core{
+    box-shadow:inset 0 2px 5px rgba(255,255,255,.25),inset 0 -6px 12px rgba(0,0,0,.85),
+      inset 0 8px 16px rgba(0,0,0,.45),0 0 0 2px rgba(0,0,0,.55),0 0 14px rgba(0,229,238,.3)}
+  #hint{bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #hud.textOn #bottomDock{width:min(920px,calc(100vw - 16px))}
+  #hud.textOn #bottomDock #skillsRow{flex:1 1 auto;min-width:0}
+  @media(max-width:640px){
+    #bottomDock{max-width:calc(100vw - 8px);gap:7px;padding:8px;
+      bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #bottomDock #hudTextBtn{width:30px;height:69px;font-size:12px}
+    #bottomDock #skillsRow{gap:6px}
+    #bottomDock #skillsRow .skillDockMain{gap:5px}
+    #bottomDock #skillsRow .skillRowLine{gap:4px}
+    #bottomDock #skillsRow .skillRowCap{width:20px;font-size:9.5px}
+    #bottomDock #skillsRow .skillChip{width:32px;height:32px}
+    #bottomDock #skillsRow .skillChip .glyph{width:24px;height:24px}
+    #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:22px;height:22px}
+    #bottomDock #neuralSlowWrap{padding-left:8px}
+    #bottomDock #neuralSlowAutoBtn{top:-20px;min-height:25px;padding:2px 7px;gap:5px;font-size:11.5px}
+    #bottomDock #neuralSlowAutoBtn .saTrack{width:27px;height:16px}
+    #bottomDock #neuralSlowAutoBtn .saKnob{width:11px;height:11px}
+    #bottomDock #neuralSlowAutoBtn.on .saKnob{transform:translateX(11px)}
+    #bottomDock #neuralSlowAutoBtn .saState{font-size:10.5px;min-width:1.7em}
+    #bottomDock #dashBtn{width:76px;height:76px}
+    #bottomDock #dashBtn .core{inset:10px}
+    #bottomDock #dashBtn .bolt{width:20px;height:20px}
+    #bottomDock #dashBtn .dLabel{font-size:12.5px}
+    #bottomDock #dashBtn .dCount{font-size:12.5px}
+    #bottomDock #dashBtn .dPct{font-size:10px}
+    #hint{bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media(max-width:400px){
+    #bottomDock{gap:5px;padding:7px 6px}
+    #bottomDock #hudTextBtn{width:27px;height:63px}
+    #bottomDock #skillsRow{gap:5px}
+    #bottomDock #skillsRow .skillRowLine{gap:3px}
+    #bottomDock #skillsRow .skillRowCap{width:18px}
+    #bottomDock #skillsRow .skillChip{width:29px;height:29px}
+    #bottomDock #skillsRow .skillChip .glyph{width:22px;height:22px}
+    #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:20px;height:20px}
+    #bottomDock #neuralSlowWrap{padding-left:6px}
+    #bottomDock #dashBtn{width:70px;height:70px}
+    #hint{bottom:calc(110px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    #bottomDock{padding:6px 10px}
+    #bottomDock #hudTextBtn{height:65px}
+    #bottomDock #skillsRow .skillChip{width:30px;height:30px}
+    #bottomDock #skillsRow .skillChip .glyph{width:23px;height:23px}
+    #bottomDock #dashBtn{width:66px;height:66px}
+    #bottomDock #dashBtn .core{inset:9px}
+    #bottomDock #dashBtn .bolt{width:17px;height:17px}
+    #bottomDock #dashBtn .dLabel{font-size:11.5px}
+    #bottomDock #dashBtn .dCount{font-size:11.5px}
+    #bottomDock #neuralSlowAutoBtn{top:-19px;min-height:24px}
+    #hint{display:none}
+  }
