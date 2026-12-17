@@ -8703,20 +8703,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAGES = [
     { id:'sanchong', no:'STAGE 01', name:'三重街區', time:260, diff:1, dmgMult:1, bossMult:1,
       loot:1, shards:6, clearParts:60, clearRarity:'rare', starKills:420,
-      bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
-      desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗終點 Boss 通關。' },
+      bossName:'艾登・史密斯', bossSub:'三重型 · 近身處刑人',
+      desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗三重型 Boss：黃黑警戒裝、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
     { id:'corp', no:'STAGE 02', name:'企業園區', time:360, diff:1.22, dmgMult:1.08, bossMult:1.38,
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:620,
-      bossName:'艾登・史密斯 MK-II', bossSub:'企業園區鎮壓型 · 裝甲與火力強化',
-      desc:'玻璃帷幕高樓與全息廣告下，企業保安主場，敵人更硬更痛。撐到 <b>6:00</b> 擊敗 MK-II 通關，掉落明顯更好。' },
+      bossName:'艾登・史密斯 MK-II', bossSub:'企業 MK-II · 重裝甲鎮壓型',
+      desc:'玻璃帷幕高樓與全息廣告下，企業保安主場。撐到 <b>6:00</b> 擊敗 MK-II：冰白重裝甲與雙肩飛彈艙，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:420, diff:1.78, dmgMult:1.28, bossMult:2.25,
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:850,
-      bossName:'艾登・史密斯 · 數據牆型', bossSub:'數據牆邊界守門人 · 最終鎮壓規格',
-      desc:'紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>7:00</b> 擊敗數據牆型通關——最高掉落與碎片。' },
+      bossName:'艾登・史密斯 · 數據牆型', bossSub:'數據牆型 · 故障守門人',
+      desc:'紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>7:00</b> 擊敗數據牆型：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
     { id:'endless', no:'BEYOND THE DATA WALL', name:'數據牆之外', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化企業殺手',
-      desc:'數據牆之外沒有終點，只有訊號雜訊與追殺。5:00 艾登・史密斯登場，之後每 3 分鐘再來一隻，10:00 全場急速強化。結算 P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5；10:00 後核心碎片每分鐘 +12、血紅不朽判定全程每 3 分鐘 3%，結算裝備傳說機率同步提高，活得越久傳說機率越高——長局是全遊戲刷錢最快的路徑，短局不划算。' },
+      desc:'無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 輕量急速強化</b>（血量 +22%、傷害 +15%，之後每分鐘血量 ×1.15、傷害 ×1.09）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -9343,9 +9343,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     if (!st.time){
-      row.innerHTML = '<div class="diffNote"><b>數據牆之外</b>沒有難度分級 — ' +
-        '5:00 艾登・史密斯登場、每 3 分鐘再來一隻，10:00 全場急速強化並持續疊加。' +
-        '結算 P幣倍率 ×' + st.loot + ' 起，5:00 後每分鐘成長、20:00 封頂 ×7.5——長局刷錢最快；10:00 後每分鐘再 +12 核心碎片、每 3 分鐘血紅不朽判定 3%，結算裝備保底紫稀有×2、其中一件傳說機率 12% 起隨存活時間漲到 24%。Boss 擊殺給核心碎片，拚最佳存活 <b>' + fmtTime(bestTime) + '</b>。</div>';
+      row.innerHTML = '<div class="diffNote">沒有難度分級 · 最佳存活 <b>' +
+        fmtTime(bestTime) + '</b></div>';
       return;
     }
     var sel = stageDiffSel(st.id);
@@ -9493,7 +9492,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (st.diffId === 'normal' && stageIndex(st.id) < 2
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
           (st.diffId === 'hard' ? '，解鎖本關噩夢' : '')
-        : '數據牆之外生存，5:00 後難度陡升，拚最佳存活與核心碎片') +
+        : '數據牆之外生存，刷 P幣與核心碎片，9:00 輕量急速強化') +
       '';
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
@@ -9504,7 +9503,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? st.name + ' · ' + st.diffName + ' · 掉落 ×' + st.loot +
         ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
         (diffStars(st.id, st.diffId) ? '' : ' · 首通另有獎勵')
-      : '數據牆之外 · 掉落 ×' + st.loot + ' · Boss 擊殺給核心碎片';
+      : '數據牆之外 · P幣／核心碎片主場 · 裝備去遞迴塔';
   }
   var coreReturnTo = 'startOverlay';
   function renderCore(msg){
@@ -15694,7 +15693,7 @@ return ok;
     var html = '<div class="dropRates">圖鑑已點亮：金傳說 <b>' + legLit + ' / ' +
       LEGENDARIES.length + '</b> · 血紅不朽 <b>' + immLit + ' / ' + immTotal +
       '</b>——收集到就點亮，未收集灰暗，完美（100%）再亮一層。不朽碎片 <b>' + shards +
-      '</b> / 60 · 取得：遞迴塔 Boss 3% 起、每樓 +0.5%（上限 15%）掉不朽件，數據牆邊界噩夢 Boss 8%、數據牆之外每存活 3 分鐘 3% 判定（10:00 後 6%）、黑市 0.08% 上架；' +
+      '</b> / 60 · 取得：遞迴塔 Boss 3% 起、每樓 +0.5%（上限 15%）掉不朽件，數據牆邊界噩夢 Boss 8%、數據牆之外每存活 3 分鐘 3% 判定、黑市 0.08% 上架；' +
       '分解金傳說 +3、不朽 +25。</div>';
     html += '<div class="codexGrid">' + LEGENDARIES.map(function(L){
       var best = meta.codex[L.id], lit = best != null;
@@ -18088,6 +18087,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (e.hp > bossHpCap) e.hp = e.maxHp = bossHpCap;
       }
     }
+    if (type === 'boss' && !(G.stage && G.stage.id === 'tower')){
+      /* v0.3.23 three boss forms: same face/skeleton, form = armour,
+         scale, ring colour and moveset. Name stays stage-driven. */
+      e.bossForm = G.stage && G.stage.id === 'corp' ? 'mk2'
+        : (G.stage && G.stage.id === 'blackwall' ? 'datawall' : 'street');
+      if (e.bossForm === 'mk2'){ e.r = 57; e.speed *= 0.9; }
+      else if (e.bossForm === 'datawall'){ e.r = 52; e.speed *= 1.08; }
+      else { e.r = 48; e.speed *= 1.06; }
+    }
     if (type === 'sedative'){
       /* relentless but escapable: capped just above base player speed,
          dash / slow-time still breaks contact. First lunge comes soon
@@ -18719,13 +18727,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.bossCount++;
       G.boss = spawnEnemy('boss', false, {
         x:G.player.x, y:G.player.y - Math.max(320,H/2+60) });
-      G.boss.chargeAt = 4.2; G.boss.missileAt = 2.8; G.boss.summonAt = 6; G.boss.slamAt = 5; G.boss.neuralSlowAt = 9;
+      G.boss.chargeAt = G.boss.bossForm === 'street' ? 3.2 : 4.2;
+      G.boss.missileAt = G.boss.bossForm === 'mk2' ? 2.2 : (G.boss.bossForm === 'street' ? 4.2 : 2.8);
+      G.boss.summonAt = G.boss.bossForm === 'mk2' ? 4.5 : 6;
+      G.boss.slamAt = G.boss.bossForm === 'street' ? 3.6 : 5;
+      G.boss.neuralSlowAt = G.boss.bossForm === 'datawall' ? 6 : 9;
       if (G.stage.id === 'tower') setupMirrorBoss(G.boss);
       showBanner(G.stage.bossName,
         G.boss.mirror
           ? G.stage.bossSub + ' — 它用的是你的技能：' + mirrorSkillNames(G.boss) +
             '。打倒它，攻下第' + (G.stage.floor || 1) + '樓！'
-          : G.stage.bossSub + ' — 飛彈齊射、衝鋒、扇形彈幕，還會開神經緩時突進，別停下來' +
+          : G.stage.bossSub + ' — ' + (G.boss.bossForm === 'mk2'
+              ? '飛彈齊射、召喚保安、大範圍重擊，先清保安別站紅圈'
+              : (G.boss.bossForm === 'datawall'
+                ? '神經緩時連斬更密、雙層彈幕，留緩時對抗'
+                : '近身衝鋒與重擊頻繁，橫移躲衝鋒、離開紅圈')) +
             (G.bossFinal ? '。打倒它，通關「' + G.stage.name + '」！' : ''), 'boss');
       triggerGlitch(true);
       sfx('boom'); addShake(10); G.flash = Math.max(G.flash,0.32);
@@ -22955,8 +22971,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         e.phaseT = (e.phaseT || 0) + eDt;
         if (newPhase > e.phase){
           e.phase = newPhase; e.phaseT = 0;
-          showBanner(newPhase===2 ? '艾登・史密斯 · 第二階段' : '艾登・史密斯 · 最終階段',
-            newPhase===2 ? '飛彈齊射加密 — 它也會開神經緩時了' : '全義體超載 — 飛彈、彈幕與神經緩時全開', 'boss');
+          showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
+            e.bossForm === 'mk2' ? '飛彈艙全開 — 齊射與召喚加密'
+              : (e.bossForm === 'datawall' ? '故障加深 — 神經緩時連斬加密'
+              : '近身壓迫升級 — 衝鋒與重擊加密'), 'boss');
           triggerGlitch(true); sfx('berserk'); addShake(9);
           e.missileAt = Math.min(e.missileAt,0.7); e.summonAt = Math.min(e.summonAt,1.2);
           e.neuralSlowAt = Math.min(e.neuralSlowAt==null?9:e.neuralSlowAt, newPhase===3?4.5:6);
@@ -22967,9 +22985,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         e.stateT-=eDt;
         if (e.state==='windup'){
           vx=-ux*26; vy=-uy*26; e.glitchT=Math.max(e.glitchT,0.08);
-          if (e.stateT<=0){ e.state='charge'; e.stateT=e.phase===3?0.82:0.72; e.charging=e.stateT; sfx('berserk'); }
+          if (e.stateT<=0){ e.state='charge'; e.stateT=(e.phase===3?0.82:0.72)*(e.bossForm==='mk2'?0.9:1); e.charging=e.stateT; sfx('berserk'); }
         } else if (e.state==='charge'){
-          var cSpd=e.phase===3?760:665;
+          var cSpd=(e.phase===3?760:665)*(e.bossForm==='street'?1.12:(e.bossForm==='mk2'?0.88:1.04));
           vx=e.lockDx*cSpd; vy=e.lockDy*cSpd;
           if (Math.random()<0.75) burst(e.x+rand(-34,34),e.y+34,'#ff5252',2,110,0.32,4);
           if (e.stateT<=0){ e.state='recover'; e.stateT=0.55; e.charging=0; }
@@ -22977,9 +22995,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           vx=ux*18; vy=uy*18;
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.7;
-            ringFx(e.x,e.y,188,'#ff1744',10); burst(e.x,e.y,'#ff5252',24,440,0.55,6);
+            var slamR=e.bossForm==='mk2'?228:(e.bossForm==='street'?176:196);
+            ringFx(e.x,e.y,slamR,'#ff1744',10); burst(e.x,e.y,'#ff5252',24,440,0.55,6);
             sfx('boom'); addShake(10);
-            if (d<188) hurtPlayer(e.dmg*1.15, e.x, e.y);
+            if (d<slamR) hurtPlayer(e.dmg*1.15, e.x, e.y);
           }
         } else if (e.state==='neuralSlowWind'){
           /* boss neural slow-time: 0.75s glitch warning, then dash slashes.
@@ -22987,7 +23006,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           vx=ux*14; vy=uy*14; e.glitchT=Math.max(e.glitchT,0.1);
           if (Math.random()<0.8) trailParticle(e.x+rand(-30,30),e.y-rand(0,70),Math.random()<0.5?'#ff8a80':'#ff1744');
           if (e.stateT<=0){
-            e.state='neuralSlowDash'; e.stateT=e.phase===3?2.0:1.7;
+            e.state='neuralSlowDash'; e.stateT=(e.phase===3?2.0:1.7)*(e.bossForm==='datawall'?1.18:(e.bossForm==='street'?0.88:1));
             e.dashT=0; e.neuralSlowDashAt=0.12;
             triggerGlitch(true); sfx('slashHeavy');
             ringFx(e.x,e.y,150,'#ff8a80',7); ringFx(e.x,e.y,96,'#ff1744',6);
@@ -23007,15 +23026,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var aimY=p.y+(p.moving?Math.sin(p.moveAng)*playerSpeed()*0.32:0);
               var adx=aimX-e.x, ady=aimY-e.y, ad=Math.sqrt(adx*adx+ady*ady)||1;
               e.lockDx=adx/ad; e.lockDy=ady/ad;
-              e.dashT=0.30; e.neuralSlowDashAt=0.64;
+              e.dashT=0.30; e.neuralSlowDashAt=e.bossForm==='datawall'?0.5:0.64;
               slashFx(e.x,e.y-24,Math.atan2(e.lockDy,e.lockDx),1.5,150,'#ff1744',1,true);
               glitchFx(e.x,e.y-40,'#ff2e63'); sfx('slash');
             }
           }
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.75; e.dashT=0;
-            e.neuralSlowAt=e.phase===3?8:(e.phase===2?9.5:11.5); /* long cooldown, no chaining */
-            showToast('艾登・史密斯神經緩時結束 — 反擊窗口！');
+            e.neuralSlowAt=(e.phase===3?8:(e.phase===2?9.5:11.5))*(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1));
+            showToast(G.stage.bossName + '神經緩時結束 — 反擊窗口！');
           }
         } else if (e.state==='recover'){
           vx=ux*e.speed*0.35; vy=uy*e.speed*0.35;
@@ -23025,28 +23044,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           vx=ux*bSpd; vy=uy*bSpd;
           if (e.neuralSlowAt<=0 && d>170 && d<740 && !enemySlowBusy(e)){
             e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
-            showToast('▲ 艾登・史密斯開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
+            showToast('▲ ' + G.stage.bossName + '開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
             dmgText(e.x,e.y-96,'神經緩時',true,'#ff5252');
             triggerGlitch(true); sfx('berserk'); addShake(8);
             ringFx(e.x,e.y,190,'#ff1744',8); glitchFx(e.x,e.y-48,'#ff2e63');
           } else if (d<150 && e.slamAt<=0){
-            e.state='slamWind'; e.stateT=0.58; e.slamAt=e.phase===3?3.4:4.4;
-            showToast('艾登・史密斯重擊蓄勢 — 離開紅圈！'); sfx('mark');
+            e.state='slamWind'; e.stateT=0.58; e.slamAt=(e.phase===3?3.4:4.4)*(e.bossForm==='street'?0.72:(e.bossForm==='mk2'?0.9:1));
+            showToast(G.stage.bossName + '重擊蓄勢 — 離開紅圈！'); sfx('mark');
           } else if (d>215 && d<680 && e.chargeAt<=0){
             e.state='windup'; e.stateT=0.65; e.lockDx=ux; e.lockDy=uy;
-            e.chargeAt=e.phase===3?3.6:4.6;
-            showToast('艾登・史密斯衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
+            e.chargeAt=(e.phase===3?3.6:4.6)*(e.bossForm==='street'?0.68:(e.bossForm==='mk2'?1.25:0.92));
+            showToast(G.stage.bossName + '衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
           }
         }
         if (e.missileAt<=0 && e.state!=='charge' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
           /* signature missile volley: red ground circles, 1.05s to walk out.
              One locks the player's predicted spot, the rest ring around with
              gaps — always dodgeable by moving, never a guaranteed hit. */
-          e.missileAt=e.phase===3?3.5:(e.phase===2?4.2:5.0);
-          var mCount=e.phase===3?13:(e.phase===2?10:7);
+          e.missileAt=(e.phase===3?3.5:(e.phase===2?4.2:5.0))*(e.bossForm==='mk2'?0.72:(e.bossForm==='street'?1.45:1));
+          var mCount=(e.phase===3?13:(e.phase===2?10:7))+(e.bossForm==='mk2'?5:(e.bossForm==='street'?-3:2));
           var lead=p.moving?70:0;
           for (var mi=0;mi<mCount;mi++){
-            var ma=rand(0,Math.PI*2), mr=mi===0?0:rand(105,285);
+            var ma=e.bossForm==='datawall' ? mi/mCount*Math.PI*2 + G.t : rand(0,Math.PI*2), mr=mi===0?0:(e.bossForm==='datawall'?150+(mi%2)*105:rand(105,285));
             G.hazards.push({ x:p.x+Math.cos(ma)*mr+(p.moving?Math.cos(p.moveAng)*lead:0),
               y:p.y+Math.sin(ma)*mr*0.82+(p.moving?Math.sin(p.moveAng)*lead:0),
               r:94,t:1.0,maxT:1.0,dmg:e.dmg*0.55 }); /* v0.2.142: scales with stage dmgMult like every other hit */
@@ -23054,23 +23073,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* launch flares from the shoulder pods */
           burst(e.x-46,e.y-84,'#ff8a80',7,260,0.4,5);
           burst(e.x+46,e.y-84,'#ff1744',7,260,0.4,5);
-          showToast('艾登・史密斯飛彈齊射 — 離開地面紅圈！'); sfx('mark');
+          showToast(G.stage.bossName + '飛彈齊射 — 離開地面紅圈！'); sfx('mark');
         }
         if (e.summonAt<=0 && G.enemies.length<64 && e.state!=='neuralSlowDash'){
-          e.summonAt=e.phase===3?9:12;
-          spawnEnemy('corp',false,{x:e.x-90,y:e.y+40});
-          spawnEnemy('corp',false,{x:e.x+90,y:e.y+40});
-          if (e.phase>=3) spawnEnemy('drone',false,{x:e.x,y:e.y-90});
-          showToast('艾登・史密斯召喚企業保安'); glitchFx(e.x,e.y-50,'#ff1744');
+          e.summonAt=(e.phase===3?9:12)*(e.bossForm==='mk2'?0.68:(e.bossForm==='street'?1.3:1));
+          var sumType=e.bossForm==='street'?'punk':(e.bossForm==='datawall'?'hacker':'corp');
+          spawnEnemy(sumType,false,{x:e.x-90,y:e.y+40});
+          spawnEnemy(sumType,false,{x:e.x+90,y:e.y+40});
+          if (e.bossForm==='mk2' || e.phase>=3) spawnEnemy('drone',false,{x:e.x,y:e.y-90});
+          showToast(G.stage.bossName + (e.bossForm==='mk2'?'召喚企業保安':(e.bossForm==='datawall'?'召喚深網駭客':'召喚街頭混混'))); glitchFx(e.x,e.y-50,'#ff1744');
         }
         if (e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' &&
             e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind'){
-          e.shootAt=e.phase===3?2.5:3.0;
-          var fan=e.phase===3?14:(e.phase===2?11:8);
-          for (var bs=0;bs<fan;bs++){
-            var ba=Math.atan2(dy,dx)+(bs-(fan-1)/2)*0.14;
-            G.ebullets.push({x:e.x,y:e.y-30,vx:Math.cos(ba)*368,vy:Math.sin(ba)*368,
-              dmg:e.dmg*0.36,life:3.4,kind:'boss',color:'#ff1744'}); /* v0.2.142 */
+          e.shootAt=(e.phase===3?2.5:3.0)*(e.bossForm==='datawall'?0.82:1);
+          var fan=(e.phase===3?14:(e.phase===2?11:8))+(e.bossForm==='mk2'?3:(e.bossForm==='street'?-2:0));
+          var fanLayers=e.bossForm==='datawall'?2:1;
+          for (var fl=0;fl<fanLayers;fl++) for (var bs=0;bs<fan;bs++){
+            var ba=Math.atan2(dy,dx)+(bs-(fan-1)/2)*(e.bossForm==='mk2'?0.17:0.14)+fl*0.07;
+            var bSpd=368-fl*72;
+            G.ebullets.push({x:e.x,y:e.y-30,vx:Math.cos(ba)*bSpd,vy:Math.sin(ba)*bSpd,
+              dmg:e.dmg*0.36,life:3.4,kind:'boss',color:fl?'#00e5ee':'#ff1744'});
           }
           sfx('shoot');
         }
@@ -25445,7 +25467,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var eFx = { lean:eLeanFx, sx:eSx, sy:eSy };
     var scale = (ENEMY_SCALE[e.type] || 1.02) * (e.elite ? 1.32 : 1);
-    var eH = e.mirror ? 104 : (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1);
+    var eH = e.mirror ? 104 : (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1) * (e.bossForm==='mk2'?1.1:(e.bossForm==='datawall'?1.04:(e.bossForm==='street'?0.96:1)));
     var bodyH = useSheet ? eH : (eImg.height / HD_SS) * scale;
     var feetY = e.y + (e.type === 'drone' ? -18 : 6) + bob;
     var lean = leanDir * eDx;
@@ -25468,7 +25490,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (e.type === 'boss'){
       var bp = 1 + Math.sin(t * 5 + e.seed) * 0.07;
       pxEllipse(c, e.x, e.y + 7, (e.r + 16) * bp, (e.r + 16) * 0.34 * bp, '#ff1744', 7, 0.95, 9);
-      pxEllipse(c, e.x, e.y + 7, (e.r + 6) * bp, (e.r + 6) * 0.34 * bp, '#ff7a1a', 5, 0.9, 11);
+      pxEllipse(c, e.x, e.y + 7, (e.r + 6) * bp, (e.r + 6) * 0.34 * bp, e.bossForm==='mk2'?'#d7e9ff':(e.bossForm==='datawall'?'#00e5ee':'#fcee0a'), 5, 0.9, 11);
     } else if (e.type === 'sedative'){
       /* taskforce marker: pulsing green double ring inside a red
          hostile ring — readable as "hunter" at a glance, distinct
@@ -25558,7 +25580,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.elite || e.type === 'boss' || e.type === 'sedative'){
         var auraA = 0.26 + Math.sin(t * 6 + e.seed) * 0.1;
         var auraCol = e.mirror ? '#b388ff'
-          : (e.type === 'boss' ? '#ff1744'
+          : (e.type === 'boss' ? (e.bossForm==='mk2'?'#7fb7ff':(e.bossForm==='datawall'?'#ff2e9e':'#fcee0a'))
           : (e.type === 'sedative' ? '#39ff6a' : '#fcee0a'));
         drawBody(bodyX, bodyFeetY, auraA, auraCol, 1.07);
         pxEllipse(c, bodyX, bodyFeetY - bodyH * 0.52, bodyH * 0.42, bodyH * 0.56,
@@ -25771,6 +25793,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       for (var hc=0;hc<3;hc++)
         pxRect(c,gxE-16+hc*14,gyE-32-((t*34+hc*13+e.seed)%16),4,6,hc%2?'#fcee0a':'#00c8d8');
     } else if (e.type==='boss'){
+      /* v0.3.23 boss form armour overlays: same sheet/face/skeleton */
+      if (e.bossForm==='mk2'){
+        pxRect(c,gxE-58,gyE-bodyH*0.82,34,22,'#d7e9ff'); pxRect(c,gxE+24,gyE-bodyH*0.82,34,22,'#d7e9ff');
+        pxRect(c,gxE-52,gyE-bodyH*0.82+5,8,8,'#ff1744'); pxRect(c,gxE+44,gyE-bodyH*0.82+5,8,8,'#ff1744');
+        pxRect(c,gxE-34,gyE-bodyH*0.58,68,12,'#9fc7e8'); pxRect(c,gxE-4,gyE-bodyH*0.58,8,12,'#00c8d8');
+      } else if (e.bossForm==='datawall'){
+        for (var dw=0;dw<6;dw++){
+          var dwa=t*2.2+dw/6*Math.PI*2;
+          pxRect(c,gxE+Math.cos(dwa)*72-5,gyE-bodyH*0.55+Math.sin(dwa)*34-5,10,10,dw%2?'#00e5ee':'#ff1744');
+        }
+        pxRect(c,gxE-46,gyE-bodyH*0.72,92,5,'#00e5ee'); pxRect(c,gxE-38,gyE-bodyH*0.38,76,5,'#ff1744');
+      } else if (e.bossForm==='street'){
+        for (var sw2=0;sw2<4;sw2++){
+          pxRect(c,gxE-52+sw2*28,gyE-bodyH*0.8,16,8,sw2%2?'#11131a':'#fcee0a');
+          pxRect(c,gxE-44+sw2*28,gyE-bodyH*0.34,16,8,sw2%2?'#fcee0a':'#11131a');
+        }
+      }
       if (e.phase>=3 && Math.sin(t*24+e.seed)>0.25){
         drawBody(gxE+7,gyE,0.32,'#00c8d8');
         drawBody(gxE-7,gyE-3,0.28,'#fcee0a');
