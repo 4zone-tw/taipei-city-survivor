@@ -6972,6 +6972,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #towerProgPct{font-size:12px;padding:2px 4px}
     .towerProgName{font-size:10px;letter-spacing:.3em}
     #towerProgBar{width:12px}}
+  /* v0.3.6 遞迴塔畫面精簡 (Black 真機: 有點擠、王血條偏左重疊):
+     boss bar truly centred (mobile rule used to pin it left to
+     dodge the streak chip); sync rail slimmer, name dropped —
+     percent + green fill already say it; empty wave label hides. */
+  #bossWrap{left:50%;transform:translateX(-50%);width:min(560px,92vw)}
+  #waveLabel:empty{display:none}
+  #towerProgWrap{width:30px;gap:4px}
+  .towerProgName{display:none}
+  #towerProgBar{width:10px}
+  @media(max-width:640px){
+    #bossWrap{left:50%;transform:translateX(-50%);width:min(430px,92vw)}
+    #towerProgWrap{width:28px}
+    #towerProgBar{width:9px}}
   /* backup confirm: download/copy has no success signal, so the
      "backed up off-device" mark waits for the player's own confirm */
   .scBackupConfirm{margin-top:10px;padding:10px 12px;

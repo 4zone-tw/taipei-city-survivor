@@ -16876,8 +16876,8 @@ return ok;
     if (G && G.boss && !G.boss.dead) return G.stage.bossName + ' · ' + bossPhaseName(G.boss);
     var base = waveAt(t).label;
     if (G && G.stage && G.stage.id === 'tower')
-      return '遞迴塔 第' + (G.stage.floor || 1) + '樓 · 同步進度 ' +
-        Math.floor(clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1) * 100) + '%';
+      return ''; /* v0.3.6: floor is on the minimap, sync % on the
+        rail — the right-top duplicate only crowded the HUD */
     if (G && G.stage && G.stage.time)
       return base + (G.stage.diffId && G.stage.diffId !== 'normal'
         ? ' · ' + G.stage.diffName : '') + ' · 目標 ' + fmtTime(G.stage.time);
@@ -23883,14 +23883,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tNowMs = performance.now();
       if (!G.hudTowerTopAt || tNowMs - G.hudTowerTopAt > 400){
         G.hudTowerTopAt = tNowMs;
-        var mmPw = W < 640 ? 76 : 98;
-        var mmPh = Math.max(228, Math.min(H * 0.54, 372));
+        var mmPw = W < 640 ? 60 : 80;
+        var mmPh = Math.max(190, Math.min(H * 0.40, 300));
         var mmPy = Math.max(104, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148));
         if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
-        var tGeo = (10 + mmPw + 8) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
+        var tGeo = (10 + mmPw + 6) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
         if (G.hudTowerGeo !== tGeo){
           G.hudTowerGeo = tGeo;
-          towerWrap.style.left = (10 + mmPw + 8) + 'px';
+          towerWrap.style.left = (10 + mmPw + 6) + 'px';
           towerWrap.style.top = Math.round(mmPy) + 'px';
           towerWrap.style.height = Math.round(mmPh) + 'px';
         }
@@ -23932,7 +23932,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudBar('bossFill', G.boss.hp/G.boss.maxHp);
       hudText('bossName', G.stage.bossName + (G.bossFinal ? ' · 終點 Boss' : ''));
       var bossNeuralSlow = G.boss.state==='neuralSlowWind' || G.boss.state==='neuralSlowDash';
-      hudText('bossSub', G.stage.bossSub + ' · ' + bossPhaseName(G.boss) +
+      hudText('bossSub', (G.stage.id === 'tower' ? '守門人' : G.stage.bossSub) +
+        ' · ' + bossPhaseName(G.boss) +
         ((G.boss.phaseT || 0) < 7 ? ' · 階段保護 ' + Math.ceil(7 - (G.boss.phaseT || 0)) + 's' : '') +
         (bossNeuralSlow ? ' · ⚠ 神經緩時' : '') +
         ' · ' + Math.ceil(G.boss.hp) + ' / ' + Math.round(G.boss.maxHp));
@@ -26605,8 +26606,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!G || !G.stage || G.stage.id !== 'tower') return;
     var fl = G.stage.floor || towerState().floor;
     var best = towerState().best || 0;
-    var pw = W < 640 ? 76 : 98;
-    var ph = Math.max(228, Math.min(H * 0.54, 372));
+    var pw = W < 640 ? 60 : 80;
+    /* v0.3.6 declutter: panel shrinks; while the guardian is out it
+       collapses to a floor badge so the centred boss bar and the
+       fight centre stay clear */
+    var bossOn0 = G.boss && !G.boss.dead;
+    var ph = bossOn0 ? (W < 640 ? 104 : 118)
+      : Math.max(190, Math.min(H * 0.40, 300));
     var px = 10; /* left edge (was right; Black asked it moved) */
     var py = Math.max(104, Math.min(H * 0.5 - ph * 0.5, H - ph - 148));
     if (py + ph > H - 12) py = Math.max(64, H - ph - 12);
@@ -26628,9 +26634,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* translucent smoked panel + scanlines */
     panelPath(0);
     var pbg = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    pbg.addColorStop(0, 'rgba(26,4,10,.46)');
-    pbg.addColorStop(.5, 'rgba(10,2,6,.38)');
-    pbg.addColorStop(1, 'rgba(4,1,3,.46)');
+    pbg.addColorStop(0, 'rgba(26,4,10,.34)');
+    pbg.addColorStop(.5, 'rgba(10,2,6,.28)');
+    pbg.addColorStop(1, 'rgba(4,1,3,.34)');
     ctx.fillStyle = pbg; ctx.fill();
     ctx.save(); panelPath(1.5); ctx.clip();
     ctx.fillStyle = 'rgba(255,90,120,.05)';
@@ -26662,29 +26668,33 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.font = '900 12px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.fillStyle = 'rgba(255,179,194,.92)';
     ctx.fillText(best > fl ? '遞迴塔 · 最高' + best + '樓' : '遞迴塔', cx, py + 21);
-    ctx.font = '700 8.5px "Share Tech Mono",monospace';
-    ctx.fillStyle = 'rgba(255,138,160,.62)';
-    ctx.fillText('RECURSION', cx, py + 32);
     /* the floor number: the biggest thing on the panel */
-    var numSize = fl >= 100 ? 40 : fl >= 10 ? 50 : 56;
+    var numSize = fl >= 100 ? 30 : fl >= 10 ? 38 : 44;
     ctx.font = '900 ' + numSize + 'px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.88)';
-    ctx.strokeText(String(fl), cx, py + 34 + numSize * .92);
-    var ng = ctx.createLinearGradient(0, py + 34, 0, py + 34 + numSize);
+    ctx.strokeText(String(fl), cx, py + 26 + numSize * .92);
+    var ng = ctx.createLinearGradient(0, py + 26, 0, py + 26 + numSize);
     ng.addColorStop(0, '#ffffff'); ng.addColorStop(.55, '#ffd3dc');
     ng.addColorStop(1, '#ff5a7a');
     ctx.fillStyle = ng;
-    ctx.fillText(String(fl), cx, py + 34 + numSize * .92);
+    ctx.fillText(String(fl), cx, py + 26 + numSize * .92);
     ctx.font = '900 ' + (pw < 90 ? 11 : 13) +
       'px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.fillStyle = '#ff8aa0';
     ctx.fillText(fl > TOWER_DISPLAY_FLOORS
       ? '超越 ' + TOWER_DISPLAY_FLOORS + ' 層'
       : '第' + fl + '樓 / ' + TOWER_DISPLAY_FLOORS + '層',
-      cx, py + 56 + numSize * .92);
+      cx, py + 44 + numSize * .92);
+    if (bossOn0){
+      ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.fillStyle = '#ff5a7a';
+      ctx.fillText('守門人現身', cx, py + ph - 12);
+      ctx.restore();
+      return;
+    }
     /* miniature tower: the whole 101-floor height in eight stacked
        segments, shifted left so the floor scale fits on the right */
-    var twTop = py + 76 + numSize * .92;
+    var twTop = py + 62 + numSize * .92;
     var twBot = py + ph - 34;
     var tcx = px + pw * 0.42;
     var segs = 8, segH = Math.max(9, (twBot - twTop) / segs);
@@ -26748,7 +26758,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.beginPath();
       ctx.moveTo(px + pw - 24, fy); ctx.lineTo(px + pw - 20, fy);
       ctx.stroke();
-      if (f === TOWER_DISPLAY_FLOORS || f === 50 || f === 1){
+      if (f === TOWER_DISPLAY_FLOORS || f === 1){
         ctx.fillStyle = f === TOWER_DISPLAY_FLOORS
           ? '#ffffff' : 'rgba(255,138,160,.7)';
         ctx.fillText(String(f), px + pw - 18, fy + 3);
@@ -30955,7 +30965,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var txPop = txAge < 0.16 ? 0.7 + (txAge / 0.16) * 0.42
           : 1.12 - Math.min(0.12, (txAge - 0.16) * 0.5);
         if (tx.crit) txPop *= 1.18;
-        ctx.font = '900 ' + Math.round((tx.crit ? 21 : 14) * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+        /* v0.3.6: long string labels (arm skill names) at crit size
+           spanned half the phone screen over the minimap */
+        var txBase = typeof tx.val === 'string' ? 14.5 : (tx.crit ? 21 : 14);
+        ctx.font = '900 ' + Math.round(txBase * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
         ctx.fillStyle = tx.color;
