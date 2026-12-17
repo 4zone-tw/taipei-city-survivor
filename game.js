@@ -6050,7 +6050,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'quake', kind:'active', pair:'heart', name:'裂街震波', evoName:'裂街斷層', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：雙重震波裂開街道，強力擊退。' : '朝敵群震裂地面，傷害並強力擊退。'; } },
     { id:'bloodrage', kind:'passive', name:'血怒迴路', evoName:'血怒引擎', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：殘血時傷害最高 +75%、攻速最高 +15%。' : '生命越低，傷害越高（殘血最高 +' + (lv * 9) + '%）。'; } },
+      desc:function(lv){ var cap=Math.round(65*lv/5); return lv>=5 ? '滿階：70% 生命傷害 +25%、50% +45%、30% +65% 封頂，攻速最高 +15%，生命低於 50% 受傷獨立 -10%。' : '生命越低傷害越高（30% 生命 +' + cap + '% 封頂），攻速同步提升，生命低於 50% 受傷獨立 -' + (2*lv) + '%。'; } },
     { id:'fortress', kind:'passive', name:'不動明王', evoName:'鋼鐵壁壘', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動消散。'; } },
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
@@ -17053,12 +17053,18 @@ return ok;
     return G;
   }
   function skillLv(id){ return (G && G.skills[id]) || 0; }
+  /* v0.3.18 血怒平衡版: max lv 70%hp +25% / 50% +45% / 30% +65% cap; per-level scale lv/5 */
+  function bloodrageBonus(lv, hpRatio){
+    if (!lv) return 0;
+    var miss = 1 - clamp(hpRatio, 0, 1);
+    var base = miss <= 0.3 ? miss * (0.25/0.3) : Math.min(0.65, miss - 0.05);
+    return base * lv / 5;
+  }
   function globalDmg(){
     var oc = skillLv('overclock');
     var m = G.player.dmgMult * (1 + (G.player.tri ? G.player.tri.atk * 0.022 : 0));
     var brLv = skillLv('bloodrage');
-    if (brLv) m *= 1 + (1 - clamp(G.player.hp / Math.max(1, G.player.maxHp), 0, 1)) *
-      (brLv * 0.09 + (brLv >= 5 ? 0.3 : 0));
+    if (brLv) m *= 1 + bloodrageBonus(brLv, G.player.hp / Math.max(1, G.player.maxHp));
     var foLv = skillLv('fortress');
     if (foLv) m *= 1 + fortressK() * (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0));
     if (hasFx('set3_merc')) m *= 1 + 0.35 * clamp(G.player.wallCharge || 0, 0, 1); /* v0.3.13 站定蓄勢 */
@@ -17082,7 +17088,7 @@ return ok;
   function fireRateMult(){
     var oc = skillLv('overclock');
     var brLv = skillLv('bloodrage');
-    var brK = brLv ? (1 - clamp(G.player.hp / Math.max(1, G.player.maxHp), 0, 1)) * brLv * 0.03 : 0;
+    var brK = brLv ? bloodrageBonus(brLv, G.player.hp / Math.max(1, G.player.maxHp)) / 0.65 * 0.15 : 0; /* atk spd up to +15% at cap, scaled by level via bonus */
     /* v0.2.68 瞬獄核心: samurai attack speed — basic interval and
        skill cooldowns share fireRateMult, so every style eats it */
     return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
@@ -21181,7 +21187,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
     }
-    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.65 : 1), absorbed = 0; /* v0.3.15 fortress independent x0.65, bypasses armor cap */
+    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.65 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* v0.3.15 fortress independent x0.65, bypasses armor cap */
     if (p.fortressT > 0) p.fortressFlashT = 0.18;
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
@@ -24253,7 +24259,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (s.id==='rift'){ d('漩渦傷害', riftDmg(Math.max(1,cur)), riftDmg(next)); d('裂縫半徑', skillRange('rift',Math.max(1,cur)), skillRange('rift',next)); }
     else if (s.id==='turret'){ d('每發傷害', turretDmg(Math.max(1,cur)), turretDmg(next)); if (next>=5) out.push('炮塔 <b>2 座</b>'); }
     else if (s.id==='quake'){ d('震波傷害', quakeDmg(Math.max(1,cur)), quakeDmg(next)); d('震波範圍', skillRange('quake',Math.max(1,cur)), skillRange('quake',next)); }
-    else if (s.id==='bloodrage'){ d('殘血最高傷害', '+'+(cur*9)+'%', '+'+(next*9+(next>=5?30:0))+'%'); }
+    else if (s.id==='bloodrage'){ d('30%生命傷害', '+'+Math.round(65*cur/5)+'%', '+'+Math.round(65*next/5)+'%'); d('低血受傷', '-'+(2*cur)+'%', '-'+(2*next)+'%'); }
     else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*2.5)+'%', '+'+(next*2.5+(next>=5?5:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
     else if (s.id==='coolant'){ d('冷卻速度', '+'+(cur*6)+'%', '+'+(next*6+(next>=5?8:0))+'%'); }
     else if (s.id==='backup'){ d('復活生命', Math.round((0.30+cur*0.09)*100)+'%', Math.round((0.30+next*0.09)*100)+'%'); /* v0.2.143: delta mirrors desc + startRescue (39%->75%), was stale 40->60 */ out.push('每局 <b>一次</b>'); out.push('醫療員掩護 <b>10 秒</b>'); }
