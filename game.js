@@ -6450,7 +6450,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','xp','pickup','crit'] } },
       set2:{ text:'傷害 +12% · 移速 +6%', stats:{ atk:12, speed:6 } },
       set3:{ text:'暴擊率 +8% · 暴走後虛弱時間減半', stats:{ crit:8 } },
-      set5:{ text:'《雨停之前》每 42 次擊殺，下一次攻擊化為全屏斬線（傷害 ×3），斬線上的敵人被標記「已看見」受傷 +20% 持續 5 秒' } },
+      set5:{ text:'《雨停之前》累積 42 次擊殺後，下一次攻擊化為全屏斬線（觸發擊傷害 ×3 全場），敵人被標記「已看見」受傷 +25% 持續 6 秒；攻擊菁英／Boss 也累積斬線，斬線擊殺不計數' } },
     netrunner: { id:'netrunner', name:'牆外回聲', color:'#00c8d8', pieces:{
       weapon:{ name:'牆外回聲・核心', fx:'echoCore', fxText:'暴擊時黑紅電弧跳向最近的敵人（60% 傷害）',
         affixes:['atk','crit','critDmg','xp'] },
@@ -6464,7 +6464,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['neuralSlow','critDmg','atk','dropRate'] } },
       set2:{ text:'傷害 +10% · 經驗 +20%', stats:{ atk:10, xp:20 } },
       set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.3 秒', stats:{ neuralSlow:50 } },
-      set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命——系統預測你會死，你決定不' } },
+      set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命；每剩 1 次改寫，全傷害 +7%、緩時充能 +15%（滿 3 次 +21%／+45%），消耗即失去對應加成——系統預測你會死，你決定不' } },
     merc: { id:'merc', name:'不退的牆', color:'#ff8a2a', pieces:{
       weapon:{ name:'不退的牆・核心', fx:'wallCore', fxText:'貼臉傷害 +25%（120 距離內）——牆不後退',
         affixes:['atk','eliteDmg','critDmg','hp'] },
@@ -6478,7 +6478,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，移動後 2 秒內衰減；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
-      set5:{ text:'《牆還在》生命低於 25% 時進入堡壘形態 8 秒：減傷 +50%、攻速 ×2（每局 2 次）' } }
+      set5:{ text:'《牆還在》護盾破裂或生命低於 35% 時進入堡壘形態 8 秒（冷卻 45 秒）：受傷獨立 ×0.65、攻速 ×1.7、站定蓄勢鎖定蓄滿' } }
   };
   function legendaryById(id){
     for (var i=0;i<LEGENDARIES.length;i++) if (LEGENDARIES[i].id===id) return LEGENDARIES[i];
@@ -16966,7 +16966,7 @@ return ok;
       gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
       killCounter:0, nextCrit:false, rainLineReady:false,
       wallmailLeft:3, rewriteLeft:3, ouroborosUsed:false, ouroborosBerserk:false,
-      fortressT:0, fortressLeft:2, sheepT:0, sheepAt:0, vendingAt:20
+      fortressT:0, fortressCd:0, fortressFlashT:0, rainLineCount:0, rainLineAt:-9, rainSlashT:0, rewriteFxT:0, sheepT:0, sheepAt:0, vendingAt:20
     };
     if (gearFx.echoNerve) p.xpMult *= 1.25;
     if (gearFx.wallOs) p.dmgMult *= 1.08;
@@ -17074,6 +17074,7 @@ return ok;
     if (G.player.berserk > 0 && G.player.overflowPsychDmg)
       m *= 1 + G.player.overflowPsychDmg / 100; /* v0.2.142 psych overflow */
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
+    if (hasFx('set5_netrunner')) m *= 1 + 0.07 * clamp(G.player.rewriteLeft || 0, 0, 3); /* v0.3.15 改寫預支 */
     return m;
   }
   function fortressK(){ return clamp((G.player.stillT || 0) / 1.2, 0, 1); }
@@ -17085,7 +17086,7 @@ return ok;
        skill cooldowns share fireRateMult, so every style eats it */
     return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
-      (G.player.fortressT > 0 ? 2 : 1) *
+      (G.player.fortressT > 0 ? 1.7 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
   }
   /* 疾射迴路: basic attacks only (+8%/lv, Lv.5 +12% more = +52%) —
@@ -17697,7 +17698,6 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     if (foLv) a += fortressK() * (foLv * 0.025 + (foLv >= 5 ? 0.05 : 0));
     if (hasFx('room0') && (p.stillT || 0) >= 1.2) a += 0.30;
     if (hasFx('rainCoat') && p.moving) a += 0.12;
-    if (p.fortressT > 0) a += 0.50;
     /* v0.2.141 重裝滿裝太坦: effective armor ceiling 68% -> 62% for
        everyone — full-gear merc stacked base+gear+guild+core+set+
        fortress+thorns past the 60% character cap and the extra 8
@@ -17784,7 +17784,8 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     var p = G.player, need = neuralSlowNeed();
     if (p.neuralSlowCd > 0) return; /* neural cooldown: no charge */
     var was = p.neuralSlowCharge >= need;
-    var eff = (p.neuralSlow > 0 ? 0 : 1) * (p.gearNeuralSlowGain || 1); /* v0.2.57: no charging during slow-time */
+    var eff = (p.neuralSlow > 0 ? 0 : 1) * (p.gearNeuralSlowGain || 1) *
+      (hasFx('set5_netrunner') ? 1 + 0.15 * clamp(p.rewriteLeft || 0, 0, 3) : 1); /* v0.3.15 改寫預支充能 */
     p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * eff, 0, need);
     if (G.tutorial && (G.tutorial.phase === 'move' || G.tutorial.phase === 'skill'))
       p.neuralSlowCharge = Math.min(p.neuralSlowCharge, Math.max(0, need - 1));
@@ -20047,7 +20048,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if ((e.eyeMark || 0) > 0 && G.t < (e.eyeMarkUntil || 0))
       raw *= 1 + 0.15 * e.eyeMark;
     if (G.t < (e.puppetMarkUntil || 0)) raw *= 1 + (e.puppetMarkPct || 0); /* 傀儡標記 v0.2.88 */
-    if (G.t < (e.seenUntil || 0)) raw *= 1.2; /* 已看見 */
+    if (G.t < (e.seenUntil || 0)) raw *= 1.25; /* 已看見 v0.3.15 +25% */
     if (e.armorBreak && G.t < (e.armorBreakUntil || 0))
       raw *= 1 + 0.08 * e.armorBreak; /* v0.2.65 odachi armor break: +8%/stack */
     var distPE = Math.sqrt(dist2(e.x, e.y, G.player.x, G.player.y));
@@ -20085,15 +20086,35 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        bar per tick, whatever global / crit multipliers stack on
        top. Normal enemies are uncapped (dotCapFrac 0). */
     if (opts.dotCapFrac) dmg = Math.min(dmg, e.maxHp * opts.dotCapFrac);
-    /* 《雨停之前》full-screen slash line on the next hit */
-    if (G.player.rainLineReady && !opts.quiet && !opts.noFx){
+    /* v0.3.15 《雨停之前》: elite/Boss hits feed the line too (throttled
+       so multi-hit skills cannot farm it in seconds; boss cadence ~20s) */
+    if (hasFx('set5_samurai') && !G.player.rainLineReady && !opts.noFx && !opts.quiet &&
+        (e.elite || e.type === 'boss' || e.type === 'sedative') &&
+        G.t - (G.player.rainLineAt || -9) >= 3){
+      G.player.rainLineAt = G.t;
+      G.player.rainLineCount = Math.min(42, (G.player.rainLineCount || 0) + 6);
+      if (G.player.rainLineCount >= 42){
+        G.player.rainLineReady = true;
+        dmgText(G.player.x, G.player.y - 84, '雨停之前：下一擊全屏斬線', true, '#fcee0a');
+      }
+    }
+    /* 《雨停之前》full-screen slash line on the next hit: 300% of the
+       triggering hit's final damage to every enemy (fixed, so it scales
+       with gear instead of the old flat number); slash kills do not
+       feed the counter (opts.rainLine), preventing chain slashes */
+    if (G.player.rainLineReady && !opts.quiet && !opts.noFx && !opts.rainLine){
       G.player.rainLineReady = false;
+      G.player.rainLineCount = 0;
+      G.player.rainSlashT = 0.22;
       showBanner('雨停之前', '全屏斬線 — 已看見的，都躲不掉');
       ringFx(G.player.x, G.player.y, 460, '#fcee0a', 9, { tier:3 });
+      sfx('slashHeavy'); addShake(6);
+      var rainDmg = dmg * 3;
       G.enemies.slice().forEach(function(ne){
         if (ne.dead || (ne.puppetT || 0) > 0) return;
-        ne.seenUntil = G.t + 5;
-        damageEnemy(ne, 90 * (1 + G.player.level * 0.08), (ne.x-G.player.x), (ne.y-G.player.y), { noFx:true, heavy:true }); /* v0.2.142 */
+        ne.seenUntil = G.t + 6;
+        damageEnemy(ne, rainDmg, (ne.x-G.player.x), (ne.y-G.player.y),
+          { noFx:true, heavy:true, fixed:true, rainLine:true });
       });
     }
     if (crit && !opts.noFx && !opts.quiet){
@@ -20318,9 +20339,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.nextCrit = true;
       dmgText(p.x, p.y - 84, '420 號月台：下一擊必暴擊 ×2', true, '#fcee0a');
     }
-    if (hasFx('set5_samurai') && p.killCounter % 42 === 0){
-      p.rainLineReady = true;
-      dmgText(p.x, p.y - 84, '雨停之前：下一擊全屏斬線', true, '#fcee0a');
+    if (hasFx('set5_samurai') && !(opts && opts.rainLine) && !p.rainLineReady){
+      p.rainLineCount = Math.min(42, (p.rainLineCount || 0) + 1);
+      if (p.rainLineCount >= 42){
+        p.rainLineReady = true;
+        dmgText(p.x, p.y - 84, '雨停之前：下一擊全屏斬線', true, '#fcee0a');
+      }
     }
     if (e.elite || e.type === 'boss' || e.type === 'sedative'){
       if ((hasFx('funeral') || hasFx('rainArm')) && G.arm) G.arm.cd = 0;
@@ -21131,6 +21155,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     ctx.restore(); ctx.textAlign = 'left';
   }
+  /* v0.3.15 《牆還在》: cooldown fortress, shield-break or low-HP trigger */
+  function triggerFortress(){
+    var p = G.player;
+    if (!hasFx('set5_merc') || p.fortressT > 0 || (p.fortressCd || 0) > 0 || p.hp <= 0) return false;
+    p.fortressT = 8; p.fortressCd = 45; p.wallCharge = 1;
+    showBanner('牆還在', '堡壘形態 8 秒：受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
+    ringFx(p.x, p.y, 190, '#ff8a2a', 8, { tier:3 });
+    burst(p.x, p.y - 18, '#ff8a2a', 16, 320, 0.5, 5);
+    sfx('armHeavyFist'); addShake(5);
+    return true;
+  }
   function hurtPlayer(raw, srcX, srcY){
     var p = G.player;
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0) return;
@@ -21145,7 +21180,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
     }
-    var dmg = raw * (1 - effArmor()), absorbed = 0; /* weak: defence down */
+    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.65 : 1), absorbed = 0; /* v0.3.15 fortress independent x0.65, bypasses armor cap */
+    if (p.fortressT > 0) p.fortressFlashT = 0.18;
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
       var shieldWas = p.shield;
@@ -21164,6 +21200,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           explodeAt(p.x, p.y, 170, 55, '#ff8a2a', 2);
           showToast('不退的牆：護盾震波＋短暫無敵');
         }
+        triggerFortress(); /* v0.3.15 shield break opens the wall */
       }
       if (p.shield <= 0 && skillLv('shield')>=5){
         explodeAt(p.x, p.y, 152, 80, '#fcee0a');
@@ -21208,12 +21245,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sfx('hurt');
     if (hasFx('silent') && dmg > 0)
       explodeAt(p.x, p.y, 120, raw * 0.8, '#00e65c', 1);
-    if (hasFx('set5_merc') && p.hp > 0 && p.hp < p.maxHp * 0.25 &&
-        p.fortressLeft > 0 && p.fortressT <= 0){
-      p.fortressLeft--; p.fortressT = 8;
-      showBanner('牆還在', '堡壘形態 8 秒：減傷 +50%、攻速 ×2（剩 ' + p.fortressLeft + ' 次）');
-      ringFx(p.x, p.y, 190, '#ff8a2a', 8, { tier:3 });
-    }
+    if (p.hp > 0 && p.hp < p.maxHp * 0.35) triggerFortress(); /* v0.3.15 */
     var thLv = skillLv('thorns');
     if (thLv && dmg > 0 && G.t >= (p.thornAt || 0)){
       p.thornAt = G.t + 0.5;
@@ -21243,6 +21275,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         $('neuralSlowFx').classList.add('on');
         showBanner('預測不等於決定', '改寫 ' + (3 - p.rewriteLeft) + '/3：致命傷被改寫，緩時開啟、敵彈全清');
         ringFx(p.x, p.y, 240, '#00c8d8', 9, { tier:3 });
+        p.rewriteFxT = 0.6;
+        burst(p.x, p.y - 24, '#00c8d8', 18, 340, 0.55, 5);
         sfx('awaken'); updateHud(true);
         return;
       }
@@ -22466,7 +22500,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.neuralSlowCd <= 0 &&
         p.dashTime <= 0 && p.lungeT <= 0 && neuralSlowReady()) tryDash();
     var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
-    if (p.fortressT > 0) p.fortressT -= dt;
+    if (p.fortressCd > 0) p.fortressCd -= dt;
+    if (p.fortressFlashT > 0) p.fortressFlashT -= dt;
+    if (p.rainSlashT > 0) p.rainSlashT -= dt;
+    if (p.rewriteFxT > 0) p.rewriteFxT -= dt;
+    if (p.fortressT > 0){
+      p.fortressT -= dt;
+      if (p.fortressT <= 0) burst(p.x, p.y - 18, '#ff8a2a', 14, 260, 0.5, 5); /* plates shed */
+    }
+    if (hasFx('set5_merc') && p.hp > 0 && p.hp < p.maxHp * 0.35) triggerFortress();
     if (hasFx('vending')){
       p.vendingAt -= dt;
       if (p.vendingAt <= 0){
@@ -22626,7 +22668,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0;
     if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 3);
     else p.stillT = Math.min(1.6, (p.stillT || 0) + dt);
-    if (hasFx('set3_merc')) /* v0.3.13 站定蓄勢: 1.2s to full, 2s decay while moving */
+    if (p.fortressT > 0) p.wallCharge = 1; /* v0.3.15 fortress locks stance charge */
+    else if (hasFx('set3_merc')) /* v0.3.13 站定蓄勢: 1.2s to full, 2s decay while moving */
       p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? -dt / 2 : dt / 1.2), 0, 1);
     else p.wallCharge = 0;
     /* stride rate follows actual ground speed, easing in/out with it */
@@ -25745,6 +25788,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       pxRect(c, bodyX - 2, ldTop + 10, 5, 5, '#baffd2');
       pxRect(c, bodyX + 13, bodyFeetY - bodyH + 14, 7, 7,
         Math.sin(t * 9 + e.seed) > 0 ? '#baffd2' : '#39ff6a');
+    }
+    if (G.t < (e.seenUntil || 0)) {
+      /* v0.3.15 已看見: red reticle diamond shrinking over the mark */
+      var seenK = clamp((e.seenUntil - G.t) / 6, 0, 1);
+      var seenR = 9 + seenK * 13, seenY = bodyFeetY - bodyH - 24;
+      c.save(); c.globalAlpha = 0.55 + (1 - seenK) * 0.45;
+      c.strokeStyle = '#ff2138'; c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(bodyX, seenY - seenR); c.lineTo(bodyX + seenR, seenY);
+      c.lineTo(bodyX, seenY + seenR); c.lineTo(bodyX - seenR, seenY);
+      c.closePath(); c.stroke();
+      c.fillStyle = '#ffffff'; c.fillRect(bodyX - 2, seenY - 2, 4, 4);
+      if (crowd < 40 || e.elite || e.type === 'boss'){
+        c.font = 'bold 10px sans-serif'; c.textAlign = 'center';
+        c.fillStyle = '#ff5a6e'; c.fillText('已看見', bodyX, seenY - seenR - 4);
+      }
+      c.restore();
     }
     /* red HP bar on every damaged enemy — friend/foe at a glance.
        On hit the bar pops bigger with a white frame, and the pale
@@ -29742,6 +29802,101 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (p.berserk > 0) {
           drawAuraRing(ctx, p.x, p.y + 3, 22, 9, '#ff1744', 0.9, t * 3, 6.1, 3.8);
           drawAuraRing(ctx, p.x, p.y + 3, 16, 7, '#ff7a1a', 0.75, -t * 2.4, 11.9, 3);
+        }
+        /* v0.3.15 immortal 5pc signature fx (canvas, perf-capped counts) */
+        if (hasFx('set5_samurai')) {
+          var rainK = p.rainLineReady ? 1 : clamp((p.rainLineCount || 0) / 42, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = 0.9; ctx.fillStyle = '#05070a';
+          ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
+          ctx.fillStyle = p.rainLineReady ? '#ffffff' : '#fcee0a';
+          ctx.fillRect(p.x - 26, p.y - 95, 52 * rainK, 4);
+          for (var rtk = 1; rtk < 7; rtk++){
+            ctx.fillStyle = '#05070a';
+            ctx.fillRect(p.x - 27 + rtk * 7.7, p.y - 96, 1.5, 6);
+          }
+          if (p.rainLineReady && !REDUCED)
+            drawAuraRing(ctx, p.x, p.y + 3, 30 + Math.sin(t * 9) * 3, 12, '#fcee0a', 0.85, t * 3.2, 8.4, 3.4);
+          ctx.restore();
+          if ((p.rainSlashT || 0) > 0) {
+            var slashK = clamp(p.rainSlashT / 0.22, 0, 1);
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            for (var rsl = 0; rsl < 3; rsl++){
+              var rOff = (rsl - 1) * 7;
+              ctx.globalAlpha = slashK * (rsl === 1 ? 0.95 : 0.5);
+              ctx.strokeStyle = rsl === 1 ? '#ffffff' : (rsl === 0 ? '#00e5ee' : '#ff2e88');
+              ctx.lineWidth = rsl === 1 ? 5 : 3;
+              ctx.beginPath();
+              ctx.moveTo(p.x - W * 0.62 + rOff, p.y - H * 0.42 + rOff);
+              ctx.lineTo(p.x + W * 0.62 + rOff, p.y + H * 0.30 + rOff);
+              ctx.stroke();
+              ctx.globalAlpha = slashK * 0.55; ctx.strokeStyle = '#fcee0a'; ctx.lineWidth = 10;
+              ctx.beginPath();
+              ctx.moveTo(p.x - W * 0.62, p.y - H * 0.40);
+              ctx.lineTo(p.x + W * 0.62, p.y + H * 0.32);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+        if (hasFx('set5_netrunner')) {
+          for (var rwc = 0; rwc < 3; rwc++){
+            var rwAng = t * 1.7 + rwc / 3 * Math.PI * 2;
+            var rwX = p.x + Math.cos(rwAng) * 34;
+            var rwY = p.y - 34 + Math.sin(rwAng) * 13 + (REDUCED ? 0 : Math.sin(t * 3 + rwc * 2) * 3);
+            var rwOn = rwc < clamp(p.rewriteLeft || 0, 0, 3);
+            ctx.save();
+            ctx.globalAlpha = rwOn ? 0.95 : 0.28;
+            ctx.fillStyle = rwOn ? '#00c8d8' : '#12333a';
+            ctx.strokeStyle = rwOn ? '#baffd2' : '#1d4a52'; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(rwX, rwY - 9); ctx.lineTo(rwX + 7, rwY);
+            ctx.lineTo(rwX, rwY + 9); ctx.lineTo(rwX - 7, rwY);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            if (rwOn){ ctx.fillStyle = '#ffffff'; ctx.fillRect(rwX - 2, rwY - 2, 4, 4); }
+            ctx.restore();
+          }
+          if ((p.rewriteFxT || 0) > 0)
+            drawAuraRing(ctx, p.x, p.y - 18, 46 + (0.6 - p.rewriteFxT) * 160,
+              34 + (0.6 - p.rewriteFxT) * 110, '#00c8d8',
+              clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
+        }
+        if (hasFx('set5_merc') && p.fortressT > 0) {
+          var fortK = clamp(p.fortressT / 8, 0, 1);
+          var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
+          ctx.save();
+          for (var fpl = 0; fpl < 6; fpl++){
+            var fpAng = fpl / 6 * Math.PI * 2 + Math.PI / 6;
+            var fpX = p.x + Math.cos(fpAng) * 36;
+            var fpY = p.y - 22 + Math.sin(fpAng) * 30;
+            ctx.globalAlpha = 0.82;
+            ctx.fillStyle = (p.fortressFlashT || 0) > 0 ? '#ffffff' : '#2a1608';
+            ctx.strokeStyle = fortLow > 0.65 ? '#ffb02a' : '#ff8a2a';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (var fh2 = 0; fh2 < 6; fh2++){
+              var fhAng = fh2 / 6 * Math.PI * 2;
+              var fhX2 = fpX + Math.cos(fhAng) * 13, fhY2 = fpY + Math.sin(fhAng) * 13;
+              if (fh2 === 0) ctx.moveTo(fhX2, fhY2); else ctx.lineTo(fhX2, fhY2);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            if (fortLow > 0.45){
+              ctx.globalAlpha = fortLow; ctx.strokeStyle = '#ffb02a'; ctx.lineWidth = 1.4;
+              ctx.beginPath(); ctx.moveTo(fpX - 7, fpY + 6); ctx.lineTo(fpX + 2, fpY - 2);
+              ctx.lineTo(fpX + 8, fpY + 5); ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 0.9; ctx.fillStyle = '#05070a';
+          ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
+          ctx.fillStyle = '#ff8a2a'; ctx.fillRect(p.x - 26, p.y - 95, 52 * fortK, 4);
+          ctx.restore();
+          drawAuraRing(ctx, p.x, p.y + 3, 44, 18, '#ff8a2a', 0.75, t * 1.4, 6, 3.6);
+        } else if (hasFx('set5_merc') && (p.fortressCd || 0) > 0) {
+          ctx.save(); ctx.globalAlpha = 0.75;
+          ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
+          ctx.fillStyle = '#8a5a2a';
+          ctx.fillRect(p.x - 26, p.y - 95, 52 * clamp(1 - p.fortressCd / 45, 0, 1), 4);
+          ctx.restore();
         }
         if (heroArtReady()){
           var hh = heroPose(p.x, p.y + 4, 56).hh;
