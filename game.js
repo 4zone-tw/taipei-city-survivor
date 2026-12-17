@@ -16784,9 +16784,20 @@ return ok;
      time-damage), so a full build can actually cash the 20:00 cap
      and the wall keeps rising after it. Stage/tower curves untouched. */
   var OVERDRIVE_AT = 600;
+  /* v0.3.14 tower boss freeze (Black chose B only): once the
+     recursion-tower guardian spawns, every time-based enemy
+     multiplier stops at that moment — HP curve, damage time-growth,
+     the 8:00+ late wall, overdrive and spawn density no longer
+     escalate during the boss fight. Floor slope and berserk-vs-boss
+     retention are untouched. */
+  function scaleT(t){
+    if (G && G.stage && G.stage.id === 'tower' && G.towerFreezeT != null)
+      return Math.min(t, G.towerFreezeT);
+    return t;
+  }
   /* stage runs are exempt: dragging the endpoint boss past 10:00 must
      not trigger a forced ending; overdrive is 黑牆之外 only */
-  function overdriveOn(t){ return t >= OVERDRIVE_AT && !(G && G.stage && G.stage.time); }
+  function overdriveOn(t){ t = scaleT(t); return t >= OVERDRIVE_AT && !(G && G.stage && G.stage.time); }
   function overdriveMin(t){ return overdriveOn(t) ? (t - OVERDRIVE_AT) / 60 : 0; }
   function overdriveLv(t){ return overdriveOn(t) ? 1 + Math.floor(overdriveMin(t)) : 0; }
   function overdriveHpMult(t){
@@ -16804,15 +16815,18 @@ return ok;
      slope in endless so hits stay survivable-with-armor to 20:00
      (stage runs keep the full anti-drag curve) */
   function enemyDmgTimeMult(t){
+    t = scaleT(t);
     var f = 1 + Math.max(0,t-60)/380 + Math.max(0,t-300)/240;
     if (t > 600 && !(G && G.stage && G.stage.time))
       f = (1 + 540/380 + 300/240) + (t - 600) / 900;
     return f;
   }
   function lateDmgMult(t){
+    t = scaleT(t);
     return t > 480 ? 1 + Math.min(0.85, (t - 480) / 240 * 0.55) : 1;
   }
   function enemyScale(t){
+    t = scaleT(t);
     /* gentle first minutes, then a steep wall after 5:00 — HP, and via
        spawnEnemy also damage / density / elite frequency. Stage diff
        multiplies the whole curve. Past 10:00 the overdrive
@@ -16993,7 +17007,7 @@ return ok;
       /* v0.3.4 tower sync progress: kills fill it, 100% spawns the
          guardian; 8:00 hard cap forces completion (anti-drag). */
       towerProg:0, towerProgNeed:stage.progressNeed || 1,
-      towerBossReady:false, towerBossSpawned:false, towerWarned90:false,
+      towerBossReady:false, towerBossSpawned:false, towerWarned90:false, towerFreezeT:null,
       boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
       waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
@@ -17874,9 +17888,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var aliveMt = 0;
     for (var i = 0; i < G.enemies.length; i++)
       if (!G.enemies[i].dead && G.enemies[i].type === 'sedative') aliveMt++;
-    var teams = G.t >= 480 ? 3 : (G.t >= 240 ? 2 : 1);
+    var huntT = scaleT(G.t); /* v0.3.14: tower boss fight freezes hunt size too */
+    var teams = huntT >= 480 ? 3 : (huntT >= 240 ? 2 : 1);
     var want = teams * 4;
-    var cap = G.t >= OVERDRIVE_AT ? 14 : 12;
+    var cap = huntT >= OVERDRIVE_AT ? 14 : 12;
     /* whole teams only: a partial team never drops */
     var squad = Math.min(want, Math.floor(Math.max(0, cap - aliveMt) / 4) * 4);
     if (squad <= 0){
@@ -17899,8 +17914,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        Damage is not capped — it keeps its time scaling. */
     var bossHpEq = 12250 * ((G.stage && G.stage.bossMult) || 1) *
       (1 + Math.max(0, (G.bossCount || 0) - 1) * 0.9);
-    var waveBudget = bossHpEq * (G.t >= 480 ? 0.95 : (G.t >= 240 ? 0.8 : 0.65));
-    var unitEst = 700 * enemyScale(G.t) * (G.t < OVERDRIVE_AT ? 0.95 : 1) * 1.02;
+    var waveBudget = bossHpEq * (huntT >= 480 ? 0.95 : (huntT >= 240 ? 0.8 : 0.65));
+    var unitEst = 700 * enemyScale(G.t) * (huntT < OVERDRIVE_AT ? 0.95 : 1) * 1.02;
     var waveHpScale = 1, leaderHpMult = 1;
     if (unitEst * squad > waveBudget){
       leaderHpMult = 1.3;
@@ -17930,11 +17945,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (!G || G.state === 'over' || G.cleared){ G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1); return; }
           var mt = spawnEnemy('sedative', false, { x:lx, y:ly });
           mt.berserkHunt = true;
-          mt.fullUnit = G.t >= OVERDRIVE_AT;
+          mt.fullUnit = scaleT(G.t) >= OVERDRIVE_AT;
           /* slot 0 of each team is the leader: only leaders may
              open slow-time, and a dead leader is never replaced */
           mt.sedLeader = (idx % 4 === 0);
-          if (G.t < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.95; mt.xp = 36; }
+          if (scaleT(G.t) < OVERDRIVE_AT){ mt.hp = mt.maxHp = mt.maxHp * 0.95; mt.xp = 36; }
           mt.hp = mt.maxHp = mt.maxHp * waveHpScale *
             (mt.sedLeader ? leaderHpMult : 1);
           mt.atkCd = rand(1.0, 1.6); mt.shootAt = rand(0.5, 0.9);
@@ -18004,7 +18019,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function spawnEnemy(type, elite, opts){
     opts = opts || {};
-    var p = G.player, base = ENEMY_TYPES[type], sc = enemyScale(G.t);
+    var p = G.player, base = ENEMY_TYPES[type], st = scaleT(G.t), sc = enemyScale(st);
     var ang = opts.angle != null ? opts.angle : rand(0, Math.PI*2);
     var hp = base.hp * sc * rand(0.92,1.12);
     if (type !== 'boss' && type !== 'sedative') hp *= (1 + 0.08 * (G.fresh || 0)) * pressureHpMult(); /* 白手起家 + 裝備壓力 */
@@ -18014,8 +18029,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var e = {
       type:type, x:ex, y:ey,
       hp:hp, maxHp:hp,
-      speed:base.speed*rand(0.9,1.13)*(1+Math.min(0.55,G.t/680)+Math.max(0,G.t-300)/1100)*overdriveSpdMult(G.t)*((G.stage && G.stage.spdMult) || 1)*(G.t<50 ? 0.9+0.1*G.t/50 : 1), /* opening closes in fast; no free first minute */
-      dmg:base.dmg*enemyDmgTimeMult(G.t)*overdriveDmgMult(G.t)*lateDmgMult(G.t)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(G.t<75 ? 0.44+0.08*(G.fresh||0)+0.42*G.t/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
+      speed:base.speed*rand(0.9,1.13)*(1+Math.min(0.55,st/680)+Math.max(0,st-300)/1100)*overdriveSpdMult(st)*((G.stage && G.stage.spdMult) || 1)*(st<50 ? 0.9+0.1*st/50 : 1), /* opening closes in fast; no free first minute */
+      dmg:base.dmg*enemyDmgTimeMult(st)*overdriveDmgMult(st)*lateDmgMult(st)*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(st<75 ? 0.44+0.08*(G.fresh||0)+0.42*st/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
       r:base.r, xp:base.xp,
       kx:0, ky:0, hitCd:0, touchCd:0, shootAt:rand(1.1,2.3), flash:0, hitT:0, hitDur:0.22, hitAng:0,
       hpGhostFrac:1, hpGhostT:0, glitchT:0, markT:0, seed:rand(0,100),
@@ -18030,7 +18045,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (elite){
       /* elites are mini-bosses: 5.0x HP (v0.2.81: 3.6 -> 5.0, +39%),
          1.9x damage, faster skills */
-      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.min(Math.max(0,G.t-300), (G.stage && G.stage.time) ? 9999 : 420)/220)*pressureHpMult(); e.r = Math.max(20, base.r*1.42); e.xp = 40;
+      e.hp = e.maxHp = base.hp*sc*5.0*(1+Math.min(Math.max(0,st-300), (G.stage && G.stage.time) ? 9999 : 420)/220)*pressureHpMult(); e.r = Math.max(20, base.r*1.42); e.xp = 40;
       e.dmg *= 1.9; e.speed *= 1.18; e.eliteSkillAt = rand(1.8, 2.8);
       if (G.stage && G.stage.id === 'tower'){
         /* 遞迴塔菁英詞綴: one random affix per elite, named in the banner */
@@ -18572,8 +18587,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        deploys when the player goes berserk (spawnBerserkHunt).
        The 10:00 strength surge above stays. */
     var spawnMult = (G.stage && G.stage.spawnMult) || 1;
+    var st = scaleT(t); /* v0.3.14: density frozen during tower boss fight */
     var cap = Math.min(perf.level===0 ? 64 : (perf.level===1 ? 82 : 100),
-      (7 + t*0.145 + Math.max(0,t-90)*0.04 + Math.max(0,t-300)*0.065 + (overdriveOn(t) ? 16 : 0)) * spawnMult);
+      (7 + st*0.145 + Math.max(0,st-90)*0.04 + Math.max(0,st-300)*0.065 + (overdriveOn(st) ? 16 : 0)) * spawnMult);
     if (crowdLoad() >= 2) cap = Math.min(cap, 72); /* stop feeding a swarm */
     /* v0.2.1: frame time already slipping = hard-stop new spawns
        lower, so a boss + ring + elite stack thins out instead of
@@ -18582,18 +18598,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (perf.frameMs > 20.5) cap = Math.min(cap, 66);
     G.spawnAt -= dt;
     if (G.spawnAt <= 0 && G.enemies.length < cap){
-      var interval = clamp(1.0 - t*0.0026 - Math.max(0,t-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (t < 90 ? 1.14 - 0.14*t/90 : 1); /* opening pressure, denser while 白手起家 */
-      if (overdriveOn(t)) interval *= Math.max(0.34, 0.58 - overdriveMin(t) * 0.04);
+      var interval = clamp(1.0 - st*0.0026 - Math.max(0,st-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (st < 90 ? 1.14 - 0.14*st/90 : 1); /* opening pressure, denser while 白手起家 */
+      if (overdriveOn(st)) interval *= Math.max(0.34, 0.58 - overdriveMin(st) * 0.04);
       G.spawnAt = interval;
-      var batch = t < 40 ? 1 : (t < 110 ? 2 : (t < 200 ? 3 : (t < 320 ? 4 : 5)));
-      if (overdriveOn(t)) batch += 2;
+      var batch = st < 40 ? 1 : (st < 110 ? 2 : (st < 200 ? 3 : (st < 320 ? 4 : 5)));
+      if (overdriveOn(st)) batch += 2;
       var baseAng = rand(0, Math.PI*2);
       for (var b=0;b<batch && G.enemies.length < cap;b++){
         /* after 2:00 squads arrive from opposite sides: encirclement, not a queue.
            Batch members stagger in over ~0.2s: no same-frame spawn spike. */
-        var a = t > 120 ? baseAng + (b%2)*Math.PI + rand(-0.55,0.55)
+        var a = st > 120 ? baseAng + (b%2)*Math.PI + rand(-0.55,0.55)
                         : baseAng + rand(-0.9,0.9);
-        if (b === 0) spawnEnemy(pickWaveType(t), false, { angle:a });
+        if (b === 0) spawnEnemy(pickWaveType(st), false, { angle:a });
         else (function(ang, delay){
           G.pending.push({ t:delay, fn:function(){
             if (G.state === 'playing') spawnEnemy(pickWaveType(G.t), false, { angle:ang });
@@ -18617,13 +18633,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* scheduled encirclement ring: a full faction circle closes in */
     if (t >= G.ringAt){
-      var ringN = t < 200 ? 14 : (t < 330 ? 18 : 23);
+      var ringN = st < 200 ? 14 : (st < 330 ? 18 : 23);
       /* ring must fit under the cap whole — it used to overshoot by 23 */
       if (G.enemies.length + ringN > (perf.level===0 ? 72 : 96)){
         G.ringAt = t + 6; /* street too packed: retry shortly */
       } else {
-      G.ringAt = t + (overdriveOn(t) ? rand(20,30) : (t > 300 ? rand(30,44) : rand(44,62)));
-      var ringType = pickWaveType(t);
+      G.ringAt = t + (overdriveOn(st) ? rand(20,30) : (st > 300 ? rand(30,44) : rand(44,62)));
+      var ringType = pickWaveType(st);
       if (ringType === 'brute' || ringType === 'hacker' || ringType === 'corp') ringType = 'sakura';
       var n = ringN;
       var rr = Math.min(Math.max(W,H)*0.55, 560);
@@ -18642,8 +18658,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     if (t >= G.eliteAt){
-      G.eliteAt = t + (overdriveOn(t) ? 19 : (t > 360 ? 29 : (t > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often */
-      var kinds = t < 90 ? ['sakura','punk'] : (t < 180 ? ['brute','hacker','sakura'] : ['corp','brute','drone','sakura']);
+      G.eliteAt = t + (overdriveOn(st) ? 19 : (st > 360 ? 29 : (st > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often */
+      var kinds = st < 90 ? ['sakura','punk'] : (st < 180 ? ['brute','hacker','sakura'] : ['corp','brute','drone','sakura']);
       var ek = kinds[Math.floor(rand(0,kinds.length))];
       var spawnedElite = spawnEnemy(ek, true);
       showBanner('▲ 菁英出現' + (spawnedElite.affixName ? ' · 詞綴「' + spawnedElite.affixName + '」' : ''),
@@ -18673,7 +18689,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          (G.stage.id === 'tower' && G.towerBossReady && !G.towerBossSpawned &&
           G.levelQueue <= 0 && G.state === 'playing')) &&
         !(G.boss && !G.boss.dead)){
-      if (G.stage.id === 'tower'){ G.towerBossSpawned = true; G.towerProg = G.towerProgNeed; }
+      if (G.stage.id === 'tower'){ G.towerBossSpawned = true; G.towerProg = G.towerProgNeed; G.towerFreezeT = t; } /* v0.3.14 B: freeze time multipliers from guardian spawn */
       G.bossFinal = !!G.stage.time; /* stage boss = endpoint; endless repeats */
       G.bossAt = G.stage.time ? Infinity : t + 180;
       G.bossWarned = false;
@@ -23162,7 +23178,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (e.shootAt<=0 && d<430){
             if (e.type==='hacker'){
               e.shootAt=rand(2.2,3.0)*(e.elite?0.68:1);
-              var hShots=(e.elite||G.t>210)?2:1;
+              var hShots=(e.elite||scaleT(G.t)>210)?2:1;
               for (var hs=0;hs<hShots;hs++){
                 var ha=Math.atan2(dy,dx)+(hs-(hShots-1)/2)*0.16;
                 G.ebullets.push({x:e.x,y:e.y-26,vx:Math.cos(ha)*352,vy:Math.sin(ha)*352,
@@ -23171,7 +23187,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               sfx('zap');
             } else {
               e.shootAt=rand(1.8,2.6)*(e.elite?0.65:1);
-              var dShots=e.elite?3:(G.t>300?2:1);
+              var dShots=e.elite?3:(scaleT(G.t)>300?2:1);
               for (var ds=0;ds<dShots;ds++){
                 var da=Math.atan2(dy,dx)+(ds-(dShots-1)/2)*0.17;
                 G.ebullets.push({x:e.x,y:e.y+4,vx:Math.cos(da)*302,vy:Math.sin(da)*302,
