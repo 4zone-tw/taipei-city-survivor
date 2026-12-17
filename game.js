@@ -5911,7 +5911,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      berserk damage bonus; base damage is never touched.
      Index = inhibitor level 0..5. */
   var BERSERK_DRAIN_PCT = [0.046, 0.040, 0.034, 0.029, 0.023, 0.017]; /* v0.2.156 暴走扣血速度再放慢 (Black: full-gear hacker tower 17 ended berserk at ~10% HP, target ~30%+ left): ladder ~38% slower than the 7.4..2.8%/s he tested (v0.2.149), saving ~22 pts max HP over a base 8s no-inhibitor berserk (burn 59%->37%) and ~31 pts at max 狂化核心 11.2s (83%->52%), so the same run ends around 30%+ instead of ~10%; Lv.5 8s burn 14%. Damage bonus / heal eff / weak crash untouched, inhibitor still buys ~0.6%/s per level */
-  var BERSERK_DMG_MULT = [4.60, 4.25, 3.90, 3.55, 3.20, 2.85]; /* v0.2.228 Black: 暴走傷害調高點 — +40pts every tier (+360% no inhibitor .. +185% Lv.5), burn/heal/weak untouched */
+  var BERSERK_DMG_MULT = [5.00, 4.65, 4.30, 3.95, 3.60, 3.25]; /* v0.2.229 Black: 暴走平衡 — another +40pts every tier (+400% no inhibitor .. +225% Lv.5) paired with the heal cap below, so the extra damage cannot buy back the burn through lifesteal; burn/weak untouched */
   var BERSERK_WEAK_TIME = [8.4, 7.4, 6.4, 5.4, 4.4, 3.4]; /* v0.2.149: was 9.0..3.0 */
   var BERSERK_WEAK_PENALTY = [1, 0.86, 0.72, 0.58, 0.44, 0.30]; /* v0.2.149: Lv.5 keeps 30% of the crash, was 20% */
   var BERSERK_HEAL_EFF = [0.10, 0.12, 0.14, 0.16, 0.18, 0.20]; /* v0.2.162 (Black: 暴走還是能回一點血，不要完全不行): no inhibitor keeps 10% of every heal, inhibitor buys back +2 points per level, Lv.5 caps at 20% — felt, never enough to out-heal the burn (regen still x1/3 on top) */
@@ -5926,6 +5926,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      Lifesteal / spray / kill heal keep the table rate: earned or
      consumable, not passive. */
   var BERSERK_REGEN_KEEP = 1/3;
+  /* v0.2.229 (Black: 滿裝刀客無盡15分暴走沒抑制血量沒壓力、抑制裝置感覺沒什麼用):
+     lifesteal eats final damage incl. berserk mult/crit/overkill, so a
+     full-gear lifesteal build out-healed the 4.6%/s burn at ~4,400 total
+     DPS and the inhibitor became a pure damage tax. Cap ALL berserk
+     healing (after BERSERK_HEAL_EFF) at 1.5% max HP per second via a
+     token bucket in applyPlayerHeal: no-inhibitor 8s nets about -24.8%
+     max HP, inhibitor Lv.3 about -11.2%, Lv.5 about -1.6% (but -38%
+     berserk DPS vs no inhibitor at the old ladder; -35% at +400/+225),
+     so stability is a real trade again. Builds with no lifesteal heal
+     far below the cap and are untouched; burn is NOT raised, so typical
+     hacker/merc are not punished for the samurai's lifesteal. */
+  var BERSERK_HEAL_CAP_PCT = 0.015;
   function inhibitorTier(lv){
     lv = (lv == null ? skillLv('inhibitor') : lv);
     return Math.max(0, Math.min(5, lv|0));
@@ -6011,9 +6023,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Lv.5 caps at 20% — almost none; passive regen keeps only a
        third on top). Healing never inverts; see the BERSERK_* tables
        above. No inhibitor = fastest burn (6.0%/s), healing kept at
-       5%, longest heaviest crash (defence -35%), highest bonus (+360%). */
+       5%, longest heaviest crash (defence -35%), highest bonus (+400%). */
     { id:'inhibitor', kind:'passive', name:'抑制裝置', evoName:'抑制裝置・完全拘束', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血；代價是暴走傷害加成降低。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：暴走最穩，燃燒最慢、虛弱最短，幾乎不燒血；代價是暴走加成最低。' : '暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血（暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒）；代價是暴走傷害加成降低。'; } },
     /* v0.2.122 攻速被動 (Black: 加攻速被動): pure basic-attack speed,
        all classes — distinct from 超頻奇點 (hacker dmg+射速) and
        氮冷協議 (active-skill cooldowns). +8%/lv, Lv.5 +12 more = +52%.
@@ -16938,7 +16950,7 @@ return ok;
     if (foLv) m *= 1 + fortressK() * (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0));
     if (oc) m *= 1 + oc*0.14 + (oc>=5 ? 0.18 : 0);
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
-    if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +360% (x4.60), Lv.5 +185% (x2.85); base damage untouched */
+    if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +400% (x5.00), Lv.5 +225% (x3.25); base damage untouched */
     else if (G.player.weak > 0) m *= 1 - 0.30 * weakPenaltyScale(); /* crash: -30% dmg, inhibitor lightens it */
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
     if (G.player.neuralSlow > 0 && G.player.overflowSlowDmg)
@@ -17601,8 +17613,24 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
   function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
-    if (p.berserk > 0) /* v0.2.116: almost no healing while berserk, no bypass */
+    if (p.berserk > 0){ /* v0.2.116: almost no healing while berserk, no bypass */
       amount *= berserkHealEff() * (regen ? BERSERK_REGEN_KEEP : 1);
+      /* v0.2.229 heal cap token bucket: refill 1.5% max HP/s, bucket
+         holds at most one second of cap, so lifesteal snowball cannot
+         out-heal the burn no matter how high DPS goes. */
+      var capAmt = p.maxHp * BERSERK_HEAL_CAP_PCT;
+      var nowT = (G && typeof G.t === 'number') ? G.t : 0;
+      if (p.berserkHealLastT == null || nowT < p.berserkHealLastT){
+        p.berserkHealTokens = capAmt; p.berserkHealLastT = nowT;
+      } else if (nowT > p.berserkHealLastT){
+        p.berserkHealTokens = Math.min(capAmt,
+          (p.berserkHealTokens || 0) + capAmt * (nowT - p.berserkHealLastT));
+        p.berserkHealLastT = nowT;
+      }
+      if (amount > p.berserkHealTokens) amount = p.berserkHealTokens;
+      if (!(amount > 0)) return 0;
+      p.berserkHealTokens -= amount;
+    }
     var before = p.hp;
     p.hp = clamp(p.hp + amount, 0, p.maxHp);
     return p.hp - before;
@@ -17687,6 +17715,8 @@ showHintToast('賽博精神病值快滿了 — 擊殺與受傷會累積它。滿
     p.psych = 100;
     G.berserkCount = (G.berserkCount || 0) + 1;
     p.berserk = berserkTime();
+    p.berserkHealTokens = p.maxHp * BERSERK_HEAL_CAP_PCT; /* v0.2.229 fresh heal-cap bucket */
+    p.berserkHealLastT = (G && typeof G.t === 'number') ? G.t : 0;
     p.weak = 0;
     p.psychWarned = false;
     p.basicCd = Math.min(p.basicCd, 0.04); /* transformed basic fires at once */
@@ -17696,7 +17726,7 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，留一點血撤退。', 4600);
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
-    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜組出動追殺');
+    else showBanner('賽博精神病暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%（每秒最多回最大生命 1.5%）' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜組出動追殺');
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       /* v0.2.148: refund half the charge DIRECTLY, before the slow
@@ -32753,7 +32783,7 @@ Object.assign(I18N, {
 "遞迴塔與黑牆之外 — 後期挑戰":"Recursion Tower & Beyond the Blackwall — late game",
 "通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Beyond the Blackwall is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "賽博精神病與暴走":"Cyberpsychosis & Berserk",
-"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, and berserk healing is capped at 1.5% max HP per second so lifesteal can never out-heal the burn; passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -34241,7 +34271,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與黑牆之外 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；黑牆之外是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>賽博精神病與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積精神病值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
