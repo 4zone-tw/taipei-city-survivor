@@ -315,15 +315,60 @@
     resizeQueued = true;
     requestAnimationFrame(function(){ resizeQueued = false; resize(); });
   }
-  window.addEventListener('resize', queueResize);
+  /* v0.2.236: measure actual bottom occlusion instead of guessing
+     a nav-bar height. #app is 100dvh; on some Android browsers its
+     bottom extends behind the system nav bar, on others (and in
+     fullscreen) it ends exactly at the visible bottom. The gap
+     between #app's bottom edge and the visual viewport's bottom
+     edge is exactly the hidden strip, so the dock can sit 12px
+     above what the player can actually see in both modes. */
+  var bottomOcclusionQueued = false;
+  function syncBottomOcclusion(){
+    if (bottomOcclusionQueued) return;
+    bottomOcclusionQueued = true;
+    requestAnimationFrame(function(){
+      bottomOcclusionQueued = false;
+      var app = document.getElementById('app');
+      if (!app) return;
+      var vv = window.visualViewport;
+      var occ = 0;
+      if (vv && vv.scale <= 1.01) {
+        var appBottom = app.getBoundingClientRect().bottom;
+        var visibleBottom = vv.offsetTop + vv.height;
+        occ = appBottom - visibleBottom;
+      }
+      /* clamp: ignore sub-pixel noise; cap well above any nav bar
+         so a keyboard / pinch-zoom viewport shrink cannot launch
+         the dock up the screen */
+      occ = Math.max(0, Math.min(96, Math.round(occ)));
+      app.style.setProperty('--bottom-occlusion', occ + 'px');
+    });
+  }
+  function queueResizeAndOcclusion(){
+    queueResize(); syncBottomOcclusion();
+  }
+  window.addEventListener('resize', queueResizeAndOcclusion);
   window.addEventListener('orientationchange', function(){
-    queueResize(); setTimeout(queueResize, 260);
+    queueResizeAndOcclusion();
+    setTimeout(queueResizeAndOcclusion, 260);
+    setTimeout(syncBottomOcclusion, 700);
   });
-  if (window.visualViewport)
-    window.visualViewport.addEventListener('resize', queueResize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', queueResizeAndOcclusion);
+    window.visualViewport.addEventListener('scroll', syncBottomOcclusion);
+  }
   document.addEventListener('fullscreenchange', function(){
-    queueResize(); setTimeout(queueResize, 300);
+    queueResizeAndOcclusion();
+    setTimeout(queueResizeAndOcclusion, 300);
+    setTimeout(syncBottomOcclusion, 800);
   });
+  document.addEventListener('webkitfullscreenchange', function(){
+    queueResizeAndOcclusion();
+    setTimeout(queueResizeAndOcclusion, 300);
+    setTimeout(syncBottomOcclusion, 800);
+  });
+  syncBottomOcclusion();
+  setTimeout(syncBottomOcclusion, 500);
   resize();
   /* v0.2.96 black-screen fix: a lost 2d context (GPU reset / memory
      pressure on phones) left the canvas permanently black while the

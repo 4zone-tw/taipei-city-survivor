@@ -8071,3 +8071,16 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #toast{bottom:calc(12px + env(safe-area-inset-bottom,0px)
       + var(--dockChip)*2 + 58px)}
   }
+  /* ===== v0.2.236 MEASURED BOTTOM OCCLUSION (phone) =====
+     Fixed 58px was wrong in the opposite direction on Black's
+     phone once fullscreen proved the visible bottom: normal mode
+     floated. JS measures how much of #app's bottom lies below the
+     visual viewport and writes --bottom-occlusion; fullscreen and
+     normal mode then share one rule: 12px above the *visible*
+     bottom (or safe-area inset, whichever is larger). */
+  @media(max-width:640px){
+    #bottomDock{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-occlusion,0px)))}
+    #toast{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-occlusion,0px)) + var(--dockChip)*2 + 58px)}
+  }
