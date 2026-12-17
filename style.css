@@ -8132,7 +8132,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #slot777Overlay .s777Card{max-width:min(92vw,520px);max-height:92dvh;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
   #slot777Overlay img{max-width:100%;max-height:58dvh;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 24px rgba(255,46,158,.55))}
   #slot777Overlay .s777Line{min-height:1.7em;max-width:min(92vw,520px);color:#fff;font-size:clamp(17px,4.6vw,23px);font-weight:800;letter-spacing:.06em;line-height:1.45;text-shadow:0 0 14px rgba(255,46,158,.75),0 2px 8px rgba(0,0,0,.9)}
-  #slot777Overlay .s777Line::after{content:'▌';color:#ff2e9e;animation:s777Caret .8s steps(1) infinite}
+  #slot777Overlay .s777Line::after{content:'|';color:#ff2e9e;animation:s777Caret .8s steps(1) infinite}
   #slot777Overlay .s777Line.done::after{content:'';animation:none}
   @keyframes s777Caret{50%{opacity:0}}
   @media (prefers-reduced-motion:reduce){#slot777Overlay .s777Line::after{animation:none}}
@@ -8167,3 +8167,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .foldableText.foldOpen{display:block;-webkit-line-clamp:unset;overflow:visible}
   .foldBtn{display:inline-block;margin:4px 0 2px;padding:2px 10px;font-size:12px;line-height:1.6;color:#fcee0a;background:rgba(0,0,0,.45);border:1px solid rgba(252,238,10,.55);border-radius:999px;cursor:pointer;vertical-align:middle}
   .foldBtn:active{transform:translateY(1px)}
+
+  /* v0.3.8 five overlap fixes (Black approved) */
+  body{font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Segoe UI Symbol","Noto Sans Symbols 2",sans-serif}
+  #pauseOverlay .centerPanel,#overOverlay .centerPanel{padding-top:82px}
+  .bmTabs{position:static}
+  #dashBtn .dPct{top:auto;bottom:2px;left:2px;right:auto;z-index:4;background:rgba(0,10,14,.72);padding:1px 4px;border-radius:3px}
+  #updateBanner{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translate(-50%,calc(100% + 40px))}
+  #updateBanner.on{transform:translate(-50%,0)}
