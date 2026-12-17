@@ -24643,10 +24643,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.cleared || G.state === 'over') return;
     G.cleared = true;
     var p = G.player;
-    /* stars: clear + healthy finish + kill count */
-    G.stars = 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
+    /* stars: mainline stages only — tower/endless have no star rating */
+    var noStars = G.stage.id === 'tower' || G.stage.id === 'endless';
+    G.stars = noStars ? 0
+      : 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
     showBanner('通關「' + G.stage.name + ' · ' + G.stage.diffName + '」',
-      G.stars + ' 星 — 終點 Boss 擊墜，帶著P幣與核心碎片回家強化');
+      noStars ? '守門人擊墜 — 帶著P幣與核心碎片回家強化'
+              : G.stars + ' 星 — 終點 Boss 擊墜，帶著P幣與核心碎片回家強化');
     sfx('stageClear'); triggerGlitch(true); addShake(9);
     G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 260, '#fcee0a', 10);
@@ -24720,8 +24723,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (G.player.hp >= G.player.maxHp * 0.9)
             ? '系統預測你會死在這裡。它算錯了。'
             : stage.bossName + ' 倒下 — 這條街今晚歸你。';
-        starsEl.hidden = false;
-        starsEl.innerHTML = starHTML(result.stars);
+        var noStars = stage.id === 'tower' || stage.id === 'endless';
+        starsEl.hidden = noStars;
+        if (!noStars) starsEl.innerHTML = starHTML(result.stars);
       } else if (stage.time){
         $('overKicker').textContent = 'SIGNAL LOST // ' + stage.no;
         $('overTitle').textContent = '挑戰失敗';
@@ -24755,6 +24759,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         : (G.t>=300 || G.kills>=550) ? ['A','艾登・史密斯剋星']
         : (G.t>=180 || G.kills>=300) ? ['B','街頭狠角色']
         : (G.t>=90 || G.kills>=120) ? ['C','站穩腳步'] : ['D','街頭新血'];
+      $('rankBox').style.display = (cleared && stage.id === 'tower') ? 'none' : '';
       $('rankLetter').textContent = rank[0];
       $('rankTitle').textContent = rank[1];
       var nextStage = (cleared && stage.time && stage.diffId === 'normal' && stageIndex(stage.id) < 2)
@@ -24831,7 +24836,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ? '<div><b>主動撤退</b> — 存活 <b>' + fmtTime(G.t) + '</b>，本局收益全數結算如下</div>'
           : stage.time
           ? '<div>' + (cleared
-              ? '<b>通關「' + stage.name + ' · ' + stage.diffName + '」' + result.stars + ' 星</b>' +
+              ? '<b>通關「' + stage.name + ' · ' + stage.diffName + '」' +
+                (stage.id === 'tower' || stage.id === 'endless' ? '' : result.stars + ' 星') + '</b>' +
                 (nextStage ? ' — <b>已解鎖「' + nextStage.name + '」</b>' : '') +
                 (result.towerClear
                   ? ' — <b>已解鎖第' + (result.towerClear.floor + 1) + '樓</b>（最高攻下第' +
