@@ -12407,6 +12407,15 @@ return ok;
   /* Blackstone-only fx palette: wearing 黑石傭兵 turns overload +
      ghost-protocol effects black/grey; original skin keeps its colours. */
   function blackstoneWorn(clsId){ return wornSkinId(clsId) === 'corpmerc'; }
+  /* ghost-protocol colour, resolved at summon / attack / draw time
+     (never trust a colour stored on the clone): wearing 黑石傭兵
+     turns the whole protocol black/grey, original skin keeps the
+     class colour. */
+  function ghostFxColor(clsId){
+    if (blackstoneWorn(clsId)) return '#4a505c';
+    return clsId === 'samurai' ? '#fcee0a'
+      : (clsId === 'merc' ? '#ff7a1a' : '#00e5ee');
+  }
   function overloadFxColors(clsId){
     return blackstoneWorn(clsId)
       ? { main:'#8a929e', hot:'#c7ccd4', crack:'#6a707c', plate:'#101014', bar:'#8a929e', cd:'#4a505c' }
@@ -22312,9 +22321,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.timers.shadow = (shdDur + shadowGap(shdEvo)) / fr;
           var shdN = shadowCount(shdLv);
           var shdCls = p.cls.id;
-          var shdCol = blackstoneWorn(shdCls) ? '#8a929e'
-            : (shdCls === 'samurai' ? '#fcee0a'
-            : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee'));
+          var shdCol = ghostFxColor(shdCls);
           sfx('zap');
           dmgText(p.x, p.y - 84, '幽靈協議', true, shdCol);
           for (var sci2 = 0; sci2 < shdN; sci2++){
@@ -22359,6 +22366,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           shc.x = shcCx; shc.y = shcCy; shc.ang = shcFa;
           shc.face = Math.cos(shcFa) >= 0 ? 1 : -1;
           shc.atkAnim = 0.34;
+          shc.col = ghostFxColor(shc.cls);
           sfx(shc.cls === 'samurai' ? 'twinScythe'
             : (shc.cls === 'merc' ? 'gun' : 'zap'));
           if (shc.cls === 'samurai'){
@@ -22367,7 +22375,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (shc.cls === 'merc'){
             for (var mpi = -2; mpi <= 2; mpi++)
               sparkFx(shcCx + Math.cos(shcFa) * 26, shcCy - 26 + Math.sin(shcFa) * 26,
-                shcFa + mpi * 0.16, mpi ? (blackstoneWorn(shc.cls) ? '#6a707c' : '#ffb01a') : '#ffffff', 7, { tier:2 });
+                shcFa + mpi * 0.16, mpi ? (blackstoneWorn(shc.cls) ? '#26262e' : '#ffb01a') : '#ffffff', 7, { tier:2 });
             ringFx(shcCx, shcCy - 10, 68, shc.col, 5, { tier:2 });
           } else {
             sparkFx(shcCx, shcCy - 26, shcFa, shc.col, 12, { tier:2 });
@@ -28915,7 +28923,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : clamp(sfx2.life / sfx2.maxLife, 0, 1);
         var sfxFlicker = sfx2.persistent
           ? 0.82 + 0.18 * Math.sin(t * 23 + (sfx2.seed || 0) * 9) : 1;
-        var sfxCol = sfx2.col || '#00e5ee';
+        var sfxCol = sfx2.cls ? ghostFxColor(sfx2.cls)
+          : (sfx2.col || '#00e5ee');
         /* the clone itself: player's own class silhouette + skin,
            ghost-tinted in the class colour, mid-attack pose */
         if (sfx2.cls) drawCharacter(ctx, sfx2.cls, {
