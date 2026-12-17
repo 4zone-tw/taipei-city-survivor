@@ -22509,7 +22509,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.fortressT -= dt;
       if (p.fortressT <= 0) burst(p.x, p.y - 18, '#ff8a2a', 14, 260, 0.5, 5); /* plates shed */
     }
-    if (hasFx('set5_merc') && p.hp > 0 && p.hp < p.maxHp * 0.35) triggerFortress();
+    if (hasFx('set5_merc') && p.hp > 0 && (p.hp < p.maxHp * 0.35 || ((p.maxShield||0) > 0 && p.shield <= 0))) triggerFortress(); /* v0.3.17 continuous shield check: cooldown ready + shield 0 triggers */
     if (hasFx('vending')){
       p.vendingAt -= dt;
       if (p.vendingAt <= 0){
