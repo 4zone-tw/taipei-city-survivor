@@ -5022,17 +5022,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       try {
         var BW = cv.width, BH = cv.height;
         var bimg = c.getImageData(0, 0, BW, BH), bd = bimg.data;
-        /* skin-shadow guard v2 (face fix): scar / tan shading on
-           cheeks, forehead and chin is saturated enough to read as
-           orange and was dyed black, breaking the face; the first
-           guard also left tan patches that read as holes against
-           black hair. Now a warm pixel only survives if true skin
-           encloses it (skin-pixel count in its neighbourhood, via
-           integral image) — hair strands and the sunglasses frame
-           touch skin on one side only and still turn black — and
-           surviving scar/shadow is softened toward pale skin so no
-           tan patch or black stitch dot remains. Dark scar stitches
-           need stronger enclosure. Alpha untouched. */
+        /* FACE ZONE (Black, 2026-12-17): the whole face region is
+           never dyed — skin, scar, stitches and shading stay pixel-
+           exact as the original; only hair strands and the red
+           sunglasses/collar inside the zone turn black (strong
+           orange / strong red, low green ratio — scar tan has a
+           high green ratio and never matches). Two colour-based
+           guards broke the face, so geometry decides now: one
+           ellipse per direction around the measured eye anchor
+           (back frame: no face). Outside the zone the v2 skin-
+           shadow guard still protects hands. Alpha untouched. */
+        var bFaceZones = [
+          [0.500,0.455,0.175,0.165], [0.360,0.455,0.135,0.155],
+          [0.375,0.415,0.135,0.155], [0.390,0.280,0.135,0.155],
+          null,
+          [0.610,0.320,0.135,0.155], [0.625,0.365,0.135,0.155],
+          [0.640,0.515,0.135,0.155]];
+        var bFz = bFaceZones[idx] || null;
         var bRad = Math.max(2, Math.round(BW * 0.011));
         var bWin = (2 * bRad + 1) * (2 * bRad + 1);
         var bMinSkin = Math.round(bWin * 0.20);
@@ -5071,17 +5077,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             else if (bmx === bg) bHue = (bb - br) / (bmx - bmn) + 2;
             else bHue = (br - bg) / (bmx - bmn) + 4;
             bHue /= 6;
+            var bInFace = false;
+            if (bFz){
+              var bFx = (bx / BW - bFz[0]) / bFz[2];
+              var bFy = (by / BH - bFz[1]) / bFz[3];
+              bInFace = bFx * bFx + bFy * bFy <= 1;
+            }
+            if (bInFace){
+              var bHairPx = br > 110 && bb < 78 && bSat > 0.58 &&
+                bHue > 0.015 && bHue < 0.13 && bg > 45;
+              var bGlassPx = br > 28 && bg < br * 0.55 && bb < br * 0.68 &&
+                bSat > 0.42 && (bHue < 0.06 || bHue > 0.95);
+              if (!bHairPx && !bGlassPx) continue; /* face: untouched */
+            }
             var bSc = bSkinCount(bx, by);
             if (br >= 80 && bb >= 24 && br > bg && bSat <= 0.80 &&
                 bb > br * 0.16 && bHue <= 0.13 && bg >= bb * 0.72 &&
-                bSc >= bMinSkin){
+                !bInFace && bSc >= bMinSkin){
               bd[bi]   = Math.round(br + (243 - br) * 0.42);
               bd[bi+1] = Math.round(bg + (216 - bg) * 0.42);
               bd[bi+2] = Math.round(bb + (186 - bb) * 0.42);
               continue;
             }
             if (br >= 30 && br < 110 && br >= bg && bg >= bb * 0.7 &&
-                bSc >= bDarkMin){
+                !bInFace && bSc >= bDarkMin){
               bd[bi]   = Math.round(br + (216 - br) * 0.55);
               bd[bi+1] = Math.round(bg + (170 - bg) * 0.55);
               bd[bi+2] = Math.round(bb + (140 - bb) * 0.55);
@@ -5090,7 +5109,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             var bL = 0.299 * br + 0.587 * bg + 0.114 * bb;
             /* red/orange (hue<.13) + magenta/purple (hue>.72);
                yellow hazard (~.16) and cyan/green lights survive */
-            if (bSat > 0.24 && (bHue < 0.13 || bHue > 0.72)){
+            if (bInFace || (bSat > 0.24 && (bHue < 0.13 || bHue > 0.72))){
               var bt = Math.max(0, Math.min(1, bL / 200));
               var bv = 8 + 54 * bt;
               bd[bi] = bv; bd[bi+1] = bv * 0.98; bd[bi+2] = bv * 1.10;
