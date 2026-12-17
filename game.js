@@ -9426,46 +9426,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (d.legChance ? '（' + Math.round(d.legChance*100) + '% 傳說）' : '') + '</div>' +
           first + lock + '</button>';
       }).join('') + '</div>';
-    /* v0.2.132: 星級說明移到開始鈕下方的說明區, 不擋在難度與開始之間
-       v0.2.159 首通明講 (Black: 三個都要解決): percentages alone
-       hid the stakes — the note now states this stage+difficulty's
-       exact first-clear amounts at 1/2/3 stars, whether this
-       difficulty is still un-cleared, and that star pay is
-       first-clear-only with no back-pay for improving later. */
-    var det = $('stageDetail');
-    if (det){
-      var oldNote = det.querySelector('.starNote');
-      if (oldNote) oldNote.remove(); /* 重複呼叫不堆疊 */
-      var selDiff = diffById(sel), selStars = diffStars(st.id, sel);
-      var fcSel = firstClearBonus(st, selDiff);
-      var sb2 = firstClearStarBonus(st, selDiff, 2);
-      var sb3 = firstClearStarBonus(st, selDiff, 3);
-      var paidSel = paidStars(st.id, sel);
-      var bpNext = selStars < 3
-        ? starBackpay(st, selDiff, paidSel, selStars + 1) : null;
-      var bpTop = selStars < 3
-        ? starBackpay(st, selDiff, paidSel, 3) : null;
-      var firstLine = selStars >= 3
-        ? '<b>這一難度已首通 3 星</b>：首通與星級獎勵都已領滿，重打刷掉落與碎片。'
-        : selStars
-        ? '<b>這一難度已首通</b>（目前 ' + selStars + ' 星）：之後補星<b>補發差額</b>——' +
-          (bpNext ? '打到 ' + (selStars + 1) + ' 星補 +' + bpNext.parts +
-            ' P幣／+' + bpNext.shards + ' 碎片、聲望 +' +
-            Math.round(bpNext.xpRate * 100) + '%' : '') +
-          (bpTop && selStars < 2 ? '；打到 3 星共補 +' + bpTop.parts +
-            ' P幣／+' + bpTop.shards + ' 碎片、聲望 +30%' : '') +
-          (sel === 'normal' ? '，補到 3 星那局結算保底裝備升稀有（紫）' : '') + '。'
-        : '<b>這一難度還沒首通</b>：首通獎勵 P幣 +' + fcSel.parts +
-          ' · 核心碎片 +' + fcSel.shards + ' · ' + rarityTierLabel(fcSel.gear) +
-          '裝備 ×1。2 星再 +' + sb2.parts + ' P幣／+' + sb2.shards +
-          ' 碎片、街頭聲望 +15%；3 星再 +' + sb3.parts + ' P幣／+' + sb3.shards +
-          ' 碎片、聲望 +30%' +
-          (sel === 'normal' ? '，結算保底裝備由改裝（藍）升稀有（紫）' : '') +
-          '。<b>首通沒拿滿不用重來——之後補星補發差額</b>，領過的不重複發。';
-      det.innerHTML += '<div class="diffNote starNote"><b>星級</b>：通關 1 星（B）· 通關時血量 ≥40% 再 +1 星 · 擊殺達 ' +
-      Math.round(st.starKills * selDiff.spawn) + ' 名再 +1 星（2 星＝A、3 星＝S）。' +
-      firstLine + '</div>';
-    }
+    /* v0.3.28 silent Black: 主線三關中間星級敘述被收合切掉且與卡片/難度重複，整段刪除，stageDetail 保持空 */
   }
   /* effective numbers for an arbitrary stage+difficulty (preview) */
   function runStageFor(base, d){
