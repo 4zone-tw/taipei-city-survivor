@@ -14088,8 +14088,8 @@ return ok;
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
       '<div class="pfWall"><button type="button" class="pfWallBtn" ' +
-      'aria-label="牆上的字，點一下換一句">' +
-      '<span class="pfWallCap">牆上的字 · 點一下換一句</span>' +
+      'aria-label="牆上的字">' +
+      '<span class="pfWallCap">牆上的字</span>' +
       '<span class="pfWallText">醒醒，' + escHtml(pf.name) + '。<br>「' +
       escHtml(pfWallLine) + '」<span class="pfWallCursor" ' +
       'aria-hidden="true">|</span></span></button>' +
