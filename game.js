@@ -23702,8 +23702,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          berserk so the spray is not wasted; parts vacuumed by
          資料回收 fly home from anywhere. */
       var pkVac = !!pk.vacuum && G.t >= (pk.vacuumAt || 0) &&
-        (pk.kind === 'parts' || (pk.kind === 'heal' && p.berserk <= 0));
-      var magR = (pk.kind==='heal' && p.berserk > 0) ? 0 : mag;
+        (pk.kind === 'parts' || pk.kind === 'heal');
+      var magR = mag; /* v0.3.27 Black: berserk spray is magnetised/picked up like any pickup; applyPlayerHeal discounts it to 10-20% + 1.5%/s cap */
       if ((pd < magR || pkVac) && pk.t > (pk.kind==='bomb' ? 0.2 : 0.05)){
         /* v0.2.234 magnet gate 0.05s (bomb 0.2s), pull = XP-chip level */
         pk.magV = Math.min(2600, (pk.magV || 320) + 7200 * dt);
@@ -23717,7 +23717,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       pk.x += (pk.vx||0)*dt; pk.y += (pk.vy||0)*dt;
       var pd2 = Math.sqrt((p.x-pk.x)*(p.x-pk.x) + ((p.y-14)-pk.y)*((p.y-14)-pk.y)) || 1;
-      if (pd2 < p.r+28 && (pk.kind!=='bomb' || pk.t > 0.6) && !(pk.kind==='heal' && p.berserk > 0)){
+      if (pd2 < p.r+28 && (pk.kind!=='bomb' || pk.t > 0.6)){
         if (pk.kind==='heal'){
           var healed = Math.round(p.maxHp*0.24);
           var sprayApplied = applyPlayerHeal(healed, true, true);
@@ -33337,7 +33337,7 @@ Object.assign(I18N, {
 "遞迴塔與舊網數據區 — 後期挑戰":"Recursion Tower & Old Net Data Zone — late game",
 "通關關卡解鎖下一關；舊網數據區是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。":"Clearing a stage unlocks the next; Old Net Data Zone is endless. The Recursion Tower opens at street Lv.10, floor by floor.",
 "神經崩壞與暴走":"Neural Collapse & Berserk",
-"擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, and berserk healing is capped at 1.5% max HP per second so lifesteal can never out-heal the burn; passive regen is cut to a third again on top of that rate, repair spray is not picked up while berserk and keeps full value after, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
+"擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。":"Kills, damage and cyberware build psychosis; at full you berserk — huge basic attacks, but HP burns at 4.6% max HP/s and healing is cut to a tenth (never reverses; 10% kept with no inhibitor, bought back level by level, capped at 20% at max, and berserk healing is capped at 1.5% max HP per second so lifesteal can never out-heal the burn; passive regen is cut to a third again on top of that rate, repair spray is picked up while berserk but only heals at the kept rate, and the berserk bonus counts only 20% vs elites/Boss/sedative) and the sedation squad hunts you; 8.4s weak after with defence -55%, hits hurt more, and damage down hard. The inhibitor slows the burn level by level (1.7%/s at max), buys back a little healing, shortens and lightens the crash, and trims the berserk damage bonus.",
 "神經緩時 — 靠擊殺充能的小招":"Neural Slowtime — charged by kills",
 "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。":"Kills charge it; when full, press Space (tap the neon ring on mobile): enemies and bullets slow, you stay fast. The Auto switch fires it automatically.",
 "重看新手教學":"Replay Tutorial",
@@ -34825,7 +34825,7 @@ guide.innerHTML =
 '<details><summary>遞迴塔與舊網數據區 — 後期挑戰</summary>' +
 '<p>通關關卡解鎖下一關；舊網數據區是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
 '<details><summary>神經崩壞與暴走</summary>' +
-'<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中不會被撿起、留到結束後全額，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
+'<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
