@@ -8963,19 +8963,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      actually spent (meta.core.spent, migrated at old prices below). */
   var CORE_NODES = [
     { id:'atkCore', group:'核心屬性', kind:'攻擊核心', name:'火力核心', icon:'overclock', color:'#fcee0a',
-      max:10, baseMax:5, tier:'attr', unlock:1, per:'全傷害 +3%（深層 Lv.6–10 每級 +1.5%）',
+      max:15, baseMax:5, tier:'attr', unlock:1, per:'全傷害 +3%（深層 Lv.6–10 每級 +1.5%）',
       fx:function(lv){ return '全傷害 +' + (coreEffLv(this,lv)*3) + '%'; } },
     { id:'hpCore', group:'核心屬性', kind:'生命核心', name:'不死核心', icon:'heart', color:'#ff003c',
-      max:10, baseMax:5, tier:'attr', unlock:2, per:'生命上限 +18（深層每級 +9）',
+      max:15, baseMax:5, tier:'attr', unlock:2, per:'生命上限 +18（深層每級 +9）',
       fx:function(lv){ return '生命上限 +' + (coreEffLv(this,lv)*18); } },
     { id:'speedCore', group:'核心屬性', kind:'速度核心', name:'疾風核心', icon:'speed', color:'#00c8d8',
-      max:10, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（深層每級 +1%）',
-      fx:function(lv){ return '移速 +' + (coreEffLv(this,lv)*2) + '%'; } },
+      max:15, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（深層每級 +1%，Lv.11–15 每級再 +0.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走四分之一小加）',
+      fx:function(lv){ return '移速 +' + (coreEffLv(this,lv)*2) + '% · 拾取範圍 +' + (Math.max(0,lv-10)*25) + '%'; } },
     { id:'critCore', group:'核心屬性', kind:'暴擊核心', name:'弱點核心', icon:'smart', color:'#fcee0a',
-      max:10, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（深層每級 +0.75%）',
+      max:15, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（深層每級 +0.75%）',
       fx:function(lv){ return '暴擊率 +' + (coreEffLv(this,lv)*1.5) + '%'; } },
     { id:'psychCore', group:'核心屬性', kind:'精神核心', name:'充能核心', icon:'twinScythe', color:'#ff003c',
-      max:10, baseMax:5, tier:'attr', unlock:5, per:'暴走充能 +8%（深層每級 +4%，精神病值累積加快）',
+      max:15, baseMax:5, tier:'attr', unlock:5, per:'暴走充能 +8%（深層每級 +4%，精神病值累積加快）',
       note:'暴走是大招：充能越高，精神病值漲得越快、越早變身暴走。',
       fx:function(lv){ return '暴走充能 +' + (coreEffLv(this,lv)*8) + '%（累積加快）'; } },
     /* v0.2.68 class cores (Black: 刀攻速、駭客貫穿、重裝坦度):
@@ -8984,37 +8984,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Node ids/levels/costs unchanged; numbers stay conservative
        so the current balance does not move much. */
     { id:'katanaCore', group:'職業核心', kind:'街頭武士核心', name:'瞬獄核心', icon:'katana', color:'#fcee0a',
-      max:5, baseMax:3, tier:'spec', unlock:3, per:'攻速 +2.5%（普攻間隔與技能冷卻一起縮短；深層 Lv.4–5 減半，滿級 +10%；只對街頭武士）',
+      max:8, baseMax:3, tier:'spec', unlock:3, per:'攻速 +2.5%（普攻間隔與技能冷卻一起縮短；深層 Lv.4–5 減半，滿級 +10%；只對街頭武士）',
       note:'不綁流派：居合、雙刀、大太刀、電磁刀的普攻與技能冷卻都吃同一份攻速，出刀就是比別人快。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '攻速 +' + (e*2.5) + '%'; } },
     { id:'hackCore', group:'職業核心', kind:'網路行者核心', name:'黑牆核心', icon:'hack', color:'#00c8d8',
-      max:5, baseMax:3, tier:'spec', unlock:4, per:'普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%；只對網路行者）',
+      max:8, baseMax:3, tier:'spec', unlock:4, per:'普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%；只對網路行者）',
       note:'不綁流派：追蹤、電磁、病毒、駭入四流派的普攻子彈都多穿一名敵人（追蹤本來打兩名，變三名）。貫穿命中只造成傷害，不重複觸發電弧／病毒／標記，狀態照舊只在原命中觸發。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return lv > 0 ? '普攻貫穿 +1 · 貫穿命中保留 ' + Math.round((0.25+e*0.1)*100) + '% 傷害'
           : '普攻貫穿 +1（點了才生效）'; } },
     { id:'mercCore', group:'職業核心', kind:'重裝傭兵核心', name:'堡壘核心', icon:'shield', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:5, per:'護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
+      max:8, baseMax:3, tier:'spec', unlock:5, per:'護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
       note:'不綁流派：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '護盾 +' + (e*14) + ' · 減傷 +' + (e*0.9).toFixed(1) +
           '% · 回盾延遲 -' + (e*0.08).toFixed(2) + ' 秒 · 回盾 +' + (e*2) + '/秒'; } },
     { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
-      max:5, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
+      max:8, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
       note:'小招靠擊殺充能：核心讓它更常可用、停得更久。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '所需擊殺 ' + ((CLASSES[selectedClass].neuralSlowNeed||60)-e*4) + ' 名 · 緩時 ' +
           (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.15+e*0.15).toFixed(2) + ' 秒（依職業）'; } },
     { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
-      max:5, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命',
+      max:8, baseMax:3, tier:'spec', unlock:7, per:'賽博精神病暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
     { id:'xpCore', group:'養成核心', kind:'經驗核心', name:'拾光核心', icon:'xplearn', color:'#00ff41',
-      max:10, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（深層 Lv.6–10 每級 +1.5%）',
+      max:15, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（深層 Lv.6–10 每級 +1.5%）',
       note:'局內升級更快，技能與覺醒更早成形。',
       fx:function(lv){ return '經驗取得 +' + (coreEffLv(this,lv)*3) + '%'; } },
     { id:'coinCore', group:'養成核心', kind:'金幣核心', name:'鍍金核心', icon:'pcoin', color:'#fcee0a',
-      max:10, baseMax:5, tier:'attr', unlock:6, per:'P幣取得 +5%（深層每級 +2.5%）',
+      max:15, baseMax:5, tier:'attr', unlock:6, per:'P幣取得 +5%（深層每級 +2.5%，Lv.11–15 每級再 +1.25%）；Lv.11 起每級核心碎片取得 +2%（滿 +10%）',
       note:'菁英／Boss 掉落的P幣與每局結算P幣都加成（首通獎勵除外）。',
       fx:function(lv){ return 'P幣取得 +' + (coreEffLv(this,lv)*5) + '%'; } },
     { id:'refreshCore', group:'養成核心', kind:'技能刷新核心', name:'重抽核心', icon:'reroll', color:'#ff2e9e',
@@ -9023,7 +9023,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       note:'升級選卡畫面按「刷新技能」（或 R 鍵）重抽整組卡片，每局次數用完為止。街頭 Lv.4 起每局另多 1 次，與核心疊加（全滿共 4 次）。',
       fx:function(lv){ return '每局技能刷新 ' + lv + ' 次'; } },
     { id:'luckCore', group:'養成核心', kind:'幸運核心', name:'星骰核心', icon:'dice', color:'#b388ff',
-      max:10, baseMax:5, tier:'attr', unlock:7, per:'幸運 +2（深層 Lv.6–10 每級 +1，上限 15）',
+      max:15, baseMax:5, tier:'attr', unlock:7, per:'幸運 +2（深層 Lv.6–10 每級 +1，上限 15）',
       note:'幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。',
       fx:function(lv){ return '幸運 +' + (coreEffLv(this,lv)*2) + '（拉霸／骰子／掉落）'; } }
   ];
@@ -9038,15 +9038,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* cost to go lv -> lv+1, indexed by current lv. Shards are the real
      gate (parts also feed gear/black-market); deep levels climb hard. */
   var CORE_COST = {
-    attr:{ parts:[15,35,60,95,140,200,280,390,540,740],
-           shards:[0,3,6,10,16,24,35,50,70,96] },
-    spec:{ parts:[25,55,95,160,250],
-           shards:[0,4,9,16,26] },
+    attr:{ parts:[15,35,60,95,140,200,280,390,540,740,1000,1350,1800,2400,3200],
+           shards:[0,3,6,10,16,24,35,50,70,96,130,175,235,315,420] },
+    spec:{ parts:[25,55,95,160,250,380,560,820],
+           shards:[0,4,9,16,26,38,55,80] },
     /* skill reroll is build control, priced like it */
     refresh:{ parts:[80,220,500], shards:[6,18,40] }
   };
   /* street level required to BUY each deep level (nextLv past baseMax) */
-  var CORE_DEEP_GATE = { attr:[10,12,14,17,20], spec:[12,16] };
+  var CORE_DEEP_GATE = { attr:[10,12,14,17,20,24,27,30,34,38], spec:[12,16,20,24,28] };
   function coreNode(id){
     for (var i=0;i<CORE_NODES.length;i++) if (CORE_NODES[i].id===id) return CORE_NODES[i];
     return null;
@@ -9055,8 +9055,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* effective level for bonuses: base tier full, deep tier half */
   function coreEffLv(node, lv){
     lv = clamp(Math.floor(lv) || 0, 0, node.max);
-    return Math.min(lv, node.baseMax) + Math.max(0, lv - node.baseMax) * 0.5;
+    var deepMax = node.tier === 'attr' ? 10 : 5; /* v0.3.19 深層上限: past old max quarter effect */
+    return Math.min(lv, node.baseMax) +
+      Math.max(0, Math.min(lv, deepMax) - node.baseMax) * 0.5 +
+      Math.max(0, lv - deepMax) * 0.25;
   }
+  function coreDeepLv(id){ var n=coreNode(id); if(!n) return 0;
+    return Math.max(0, coreLv(id) - (n.tier==='attr'?10:5)); }
   function coreEff(id){ var n = coreNode(id); return n ? coreEffLv(n, coreLv(id)) : 0; }
   /* street level needed to buy nextLv of node (unlock for base tier) */
   function coreGateLv(node, nextLv){
@@ -17120,7 +17125,7 @@ return ok;
        speed max +400%, xplearn max +300%; base 190 -> ~950-1000px with
        gear, both maxed covers the whole screen. */
     return G.player.magnet * (1 + sp*0.55 + (sp>=5?1.25:0) + xl*0.40 + (xl>=5?1.0:0) +
-      (G.player.gearPickup||0)/100);
+      (G.player.gearPickup||0)/100 + coreDeepLv('speedCore')*0.25);
   }
 
 
@@ -24593,6 +24598,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        v0.2.157 late drops: +5 -> +7/min past 10:00, alongside the
        raised hard/nightmare and tower shard yields. */
     if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 7);
+    shards = Math.floor(shards * (1 + coreDeepLv('coinCore')*0.02)); /* 鍍金深層碎片 */
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && stage.id === 'tower'){
