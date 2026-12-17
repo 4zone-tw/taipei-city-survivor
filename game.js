@@ -84,14 +84,24 @@
     return load;
   }
   function partCapEff(){
+    /* v0.3.20 B: frame time slipping (>20ms) presses one more tier */
+    if (perf.frameMs > 20) return Math.min(perf.partCap, 48);
     var load = crowdLoad();
     return load >= 2 ? Math.min(perf.partCap, 70)
       : (load === 1 ? Math.min(perf.partCap, 100) : perf.partCap);
   }
   function fxCapEff(){
+    if (perf.frameMs > 20) return Math.min(perf.fxCap, 16);
     var load = crowdLoad();
     return load >= 2 ? Math.min(perf.fxCap, 24)
       : (load === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap);
+  }
+  function enemyLod(e){
+    /* v0.3.20 A: ordinary enemies shed decoration in a swarm /
+       slipping frame; elite/boss/sedative keep full detail */
+    return !e.elite && e.type !== 'boss' && e.type !== 'sedative' &&
+      !e.mirror && ((typeof G !== 'undefined' && G && G.enemies.length >= 36) ||
+      perf.frameMs > 20);
   }
   var suppressHud = false; /* substeps of a sped-up frame update HUD once */
   function applyQualityLevel(lv, announce){
@@ -277,7 +287,7 @@
        loop flapped 標準<->華麗 on 60Hz phones, and every flap
        resized the canvas. The level is re-evaluated at the next
        run start (startRun), never mid-fight. */
-    if (false && fps < 50 && perf.level > 0){
+    if (fps < 50 && perf.level > 0 && sinceQ > 2000){
       perf.upStreak = 0; perf.lastQChange = nowMs;
       /* severe dip (swarm + awakened fx): drop straight to 流暢 */
       applyQualityLevel(perf.level - (fps < 34 ? 2 : 1), true);
@@ -23231,7 +23241,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else {
           e.shootAt-=eDt;
           if (e.shootAt<=0 && d<430){
-            if (e.type==='hacker'){
+            if (e.type==='hacker' && !lod){
               e.shootAt=rand(2.2,3.0)*(e.elite?0.68:1);
               var hShots=(e.elite||scaleT(G.t)>210)?2:1;
               for (var hs=0;hs<hShots;hs++){
@@ -25393,6 +25403,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var eImg = useSheet ? null :
       hdImage('enemy', name, ePose, false, null, e.variant || 0);
     var crowd = G.enemies.length;
+    var lod = enemyLod(e); /* v0.3.20 A */
     /* 8-direction frame from the smoothed movement facing (same frame
        order as the hero sheets); walk life comes from bob/sway below */
     var eFaceAng = e.faceAng != null ? e.faceAng
@@ -25440,7 +25451,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : (e.elite || e.type === 'brute' ? 6 : 11)) * hitK;
     var bodyX = e.x + lean + Math.cos(e.hitAng || 0) * recMag;
     var bodyFeetY = feetY + Math.sin(e.hitAng || 0) * recMag * 0.62;
-    pxShadow(c, e.x, e.y + 8, Math.max(e.r * 2.1, bodyH * 0.52));
+    if (!lod) pxShadow(c, e.x, e.y + 8, Math.max(e.r * 2.1, bodyH * 0.52));
     /* hostile read lives at the feet now (the sheets carry their own red
        rim): thick red marker ring, thin faction ring inside it; elites
        and the boss get gold / pulsing double rings instead */
@@ -25485,7 +25496,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       pxEllipse(c, e.x, e.y + 7, impR, impR * 0.34, '#ffffff', 4, 0.85 * hitK, 10);
       if (crowd < 46 || e.elite || e.type === 'boss')
         pxEllipse(c, e.x, e.y + 7, impR * 0.72, impR * 0.25, '#ff1744', 4, 0.8 * hitK, 12);
-      for (var itk = (crowd >= 46 && !e.elite && e.type !== 'boss') ? 2 : -1; itk <= 1; itk++){
+      for (var itk = lod ? 2 : ((crowd >= 46 && !e.elite && e.type !== 'boss') ? 2 : -1); itk <= 1; itk++){
         var taI = (e.hitAng || 0) + itk * 0.5;
         pxRect(c, e.x + Math.cos(taI) * (e.r + 17) - 3,
           e.y - 12 + Math.sin(taI) * (e.r + 11) - 3, 7, 7,
@@ -25506,7 +25517,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var eGlitch = 0.55;
     if (e.elite || e.type === 'boss' || e.type === 'sedative') eGlitch = 0.85;
     if ((crowd > 24 || perf.level === 0) && !e.elite && e.type !== 'boss')
-      eGlitch = crowd >= 44 ? 0 : 0.22;
+      eGlitch = (crowd >= 36 || perf.frameMs > 20) ? 0 : 0.22;
     /* slow-time freeze glitch: full RGB split only when the street is
        thin enough to afford 3 stamps per enemy */
     if (p.neuralSlow > 0 && (crowd <= 36 || e.elite || e.type === 'boss'))
@@ -25561,9 +25572,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* swarm: ordinary enemies drop outline stamps (3-5 image draws
          each was the late-game frame cost); faction feet-ring + red
          hostile ring keep gang/hostile readable. Elites/boss keep it. */
-      var outOffs = (crowd >= 48 && !e.elite && e.type !== 'boss' &&
-          e.type !== 'sedative') ? OUT_OFFS_NONE
-        : (crowd > 30 && !e.elite && e.type !== 'boss'
+      var outOffs = (lod || (crowd >= 48 && !e.elite && e.type !== 'boss' &&
+          e.type !== 'sedative')) ? OUT_OFFS_NONE
+        : (crowd > 24 && !e.elite && e.type !== 'boss'
         ? (outW > 2 ? OUT_OFFS_2X : OUT_OFFS_2)
         : (outW > 2 ? OUT_OFFS_4X : OUT_OFFS_4));
       for (var oi2 = 0; oi2 < outOffs.length; oi2++)
@@ -25573,7 +25584,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.flash > 0.09) drawBody(bodyX, bodyFeetY, 1, '#ffffff', 1, true);
       else {
         drawBody(bodyX, bodyFeetY, 1, null, 1, true);
-        if (hitK > 0 && (crowd < 60 || e.elite || e.type === 'boss'))
+        if (hitK > 0 && !lod && (crowd < 60 || e.elite || e.type === 'boss'))
           drawBody(bodyX, bodyFeetY, 0.62 * hitK, '#ff1744');
         else if (ENEMY_WASH[e.type] && crowd <= 28 && perf.level >= 1)
           drawBody(bodyX, bodyFeetY, 0.16, ENEMY_WASH[e.type]);
@@ -25585,7 +25596,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       drawHD(c, eImg, bodyX - face * 2, bodyFeetY - 2, scale, face, 0.95,
         ENEMY_TYPES[e.type].color, eFx);
       c.restore();
-      var offs = crowd >= 60 && !e.elite ? OUT_OFFS_NONE
+      var offs = (lod || crowd >= 60) && !e.elite ? OUT_OFFS_NONE
         : (crowd > 38 ? OUT_OFFS_2 : OUT_OFFS_4);
       for (var i = 0; i < offs.length; i++)
         drawHD(c, eImg, bodyX + offs[i][0], bodyFeetY + offs[i][1], scale, face, 0.92, '#e02040', eFx);
@@ -25598,14 +25609,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 1, '#ffffff', eFx);
       else {
         drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 1, null, eFx);
-        if (hitK > 0)
+        if (hitK > 0 && !lod)
           drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 0.62 * hitK, '#ff1744', eFx);
       }
       /* same glitch language on the programmatic sprite: seeded
          slice bars, frozen while slow-time holds it */
       var dBucket = p.neuralSlow > 0 ? 0 : Math.floor(performance.now() / 110);
-      if (p.neuralSlow > 0 ||
-          hash2(e.seed * 13.73 + 4.1, dBucket * 0.917) < 0.16) {
+      if (!lod && (p.neuralSlow > 0 ||
+          hash2(e.seed * 13.73 + 4.1, dBucket * 0.917) < 0.16)) {
         var dr = hash2(e.seed * 7.31, dBucket);
         c.save(); c.globalAlpha = 0.55;
         c.fillStyle = dr > 0.5 ? '#ff2e9e' : '#00e5ee';
@@ -25832,7 +25843,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.fillStyle = hitK > 0.45 ? '#ffffff' : '#05070a';
       c.fillRect(bx - 2, by - 2, w + 4, bh + 4);
       c.fillStyle = '#3a0d16'; c.fillRect(bx, by, w, bh);
-      if (ghostFrac > hpFrac){
+      if (!lod && ghostFrac > hpFrac){
         c.fillStyle = '#ffd9de';
         c.fillRect(bx + Math.round(w * hpFrac), by,
           Math.max(2, Math.round(w * (ghostFrac - hpFrac))), bh);
@@ -28006,7 +28017,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : rainData ? 17 : rainTheme === 'corp' ? 9 : 11;
     var drops = G ? G.rain : null;
     if (drops) {
-      var rainN = Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
+      var rainN = perf.frameMs > 20 ? 0 : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
       for (var i = 0; i < rainN; i++)
         ctx.fillRect(pxSnap(drops[i].x), pxSnap(drops[i].y), rainW, rainH);
     } else {
@@ -28102,7 +28113,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (gemDetail)
           pxEllipse(ctx, g.x, g.y + 5, cw * 0.78 + Math.sin(t*4+(g.seed||0))*1.5,
             cw * 0.26, edge, 3, 0.8, 20);
-        if (G.gems.length <= 60){
+        if (G.gems.length <= (perf.frameMs > 20 ? 24 : 60)){
           ctx.save();
           for (var ds=0; ds<3; ds++){
             var dxo=(ds-1)*cw*0.34, ph=((t*0.9+(g.seed||0)*0.37+ds*0.33)%1);
