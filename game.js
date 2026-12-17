@@ -10265,6 +10265,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var slotNet = 0;
   var slotStreak = 0; /* consecutive profitable spins (v0.2.72) */
   var slotAutoSpin = false, slotAutoSpinTimer = null;
+  var slotEggStep = 0, slotEggTimer = null, slotEggArmed = false, slotEggPrev = null;
+  var SLOT_EGG_ORDER = [1, 0, 2];
   var slotWinTimer = null, slotBannerTimer = null;
   var slotShown = [0, 0, 0];
   /* Outcome table (v0.1.22): [kind, probability, symbol] — symbol is
@@ -10427,7 +10429,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     for (var i=0;i<3;i++){
       var cell = slotReelEls[i], reel = cell.reel;
-      var cls = 'slotReel' + (classes && classes[i] ? ' ' + classes[i] : '');
+      var cls = 'slotReel' + (classes && classes[i] ? ' ' + classes[i] : '') +
+        (!slotSpinning && (slotEggArmed || SLOT_EGG_ORDER.slice(0, slotEggStep).indexOf(i) >= 0) ? ' eggLock' : '');
       if (reel.className !== cls) reel.className = cls;
       if (!fast){
         var gn = SLOT_SYMBOLS.length;
@@ -10628,6 +10631,35 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (slotBulbEls[i].className !== cls) slotBulbEls[i].className = cls;
     }
   }
+  function slotEggReset(restore){
+    if (slotEggTimer){ clearTimeout(slotEggTimer); slotEggTimer = null; }
+    slotEggStep = 0; slotEggArmed = false;
+    if (restore && slotEggPrev && !slotSpinning){
+      slotShown = slotEggPrev.slice();
+      slotPaintReels(null);
+    }
+    slotEggPrev = null;
+  }
+  function slotEggTap(idx){
+    if (!meta || !meta.cheat || slotSpinning || slotEggArmed) return;
+    if (idx !== SLOT_EGG_ORDER[slotEggStep]){ slotEggReset(true); return; }
+    if (slotEggStep === 0) slotEggPrev = slotShown.slice();
+    slotShown[idx] = 0;
+    slotEggStep++;
+    if (slotEggTimer){ clearTimeout(slotEggTimer); slotEggTimer = null; }
+    sfx('slotCoin', 0.95 + slotEggStep * 0.22);
+    slotBuzz(18);
+    if (slotEggStep >= 3){
+      slotEggArmed = true;
+      slotEggPrev = null;
+      slotPaintReels(null);
+      slotPaintBulbs(0);
+      setTimeout(function(){ if (!slotSpinning) slotPaintBulbs(null); }, 520);
+      return;
+    }
+    slotPaintReels(null);
+    slotEggTimer = setTimeout(function(){ slotEggReset(true); }, 2600);
+  }
   function slotRemaining(){
     if (!slotRun) return 0;
     return slotRun.stopped.filter(function(v){ return !v; }).length;
@@ -10765,7 +10797,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     result.innerHTML = slotAuto
       ? '轉起來了——<span class="win">自動停</span>，三格由左到右自己落下，想提早停就按。'
       : '轉起來了——<span class="win">三格都由你停</span>，想停哪格就按哪格。';
-    var finalReels = slotDrawReels();
+    var eggJackpot = !!(slotEggArmed && meta.cheat);
+    if (slotEggArmed) slotEggReset(false);
+    var finalReels = eggJackpot ? [0, 0, 0] : slotDrawReels();
     slotRun = {
       bet: bet,
       finalReels: finalReels,
@@ -32009,6 +32043,7 @@ skipped:false, seen:{} };
     deferAfterPaint(updateStreetUI);
   });
   $('blackMarketCloseBtn').addEventListener('click',function(){
+    slotEggReset(true);
     slotSetAutoSpin(false);
     slotVoidRefund(); /* leaving mid-spin refunds the stake */
     showOverlay(bmReturnTo);
@@ -32040,7 +32075,7 @@ skipped:false, seen:{} };
     $('bmTabSlot').classList.toggle('on', tab === 'slot');
     $('bmTabStock').setAttribute('aria-selected', String(tab === 'stock'));
     $('bmTabSlot').setAttribute('aria-selected', String(tab === 'slot'));
-    if (tab !== 'slot') slotSetAutoSpin(false);
+    if (tab !== 'slot'){ slotEggReset(true); slotSetAutoSpin(false); }
     if (tab === 'slot'){ updateSlotUI(); slotPaintReels(null); }
     else deferAfterPaint(function(){
       /* stock prices/buttons catch up with slot wins + spin state */
@@ -32058,8 +32093,9 @@ skipped:false, seen:{} };
   });
   $('slotReels').addEventListener('click',function(ev){
     var reel = ev.target.closest ? ev.target.closest('[data-slot-reel]') : null;
-    if (!reel || !slotSpinning) return;
+    if (!reel) return;
     ensureAudio();
+    if (!slotSpinning){ slotEggTap(Number(reel.getAttribute('data-slot-reel'))); return; }
     slotStopReel(Number(reel.getAttribute('data-slot-reel')), true);
   });
   document.addEventListener('keydown',function(ev){
