@@ -6472,12 +6472,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','hp','armor','crit'] },
       nervous:{ name:'不退的牆・堡壘神經', fx:'wallNerve', fxText:'護盾上限 +15%，護盾再生不被打斷',
         affixes:['shield','hp','psychRes','armor'] },
-      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命（暴走中幾乎無法回血）',
+      armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命；暴走中改為每秒回復 0.5% 最大生命的護盾（不算回血）',
         affixes:['hp','armor','shield','killHeal'] },
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
-      set3:{ text:'護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
+      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，移動後 2 秒內衰減；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
       set5:{ text:'《牆還在》生命低於 25% 時進入堡壘形態 8 秒：減傷 +50%、攻速 ×2（每局 2 次）' } }
   };
   function legendaryById(id){
@@ -16937,7 +16937,7 @@ return ok;
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
       magnet: 190, trail:[], /* v0.2.210 pickup base 140->190 */
-      tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
+      tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, wallCharge:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
       overflowPsychDmg: ovConv.psychDmg, overflowDropParts: ovConv.dropParts,
@@ -17047,6 +17047,7 @@ return ok;
       (brLv * 0.09 + (brLv >= 5 ? 0.3 : 0));
     var foLv = skillLv('fortress');
     if (foLv) m *= 1 + fortressK() * (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0));
+    if (hasFx('set3_merc')) m *= 1 + 0.35 * clamp(G.player.wallCharge || 0, 0, 1); /* v0.3.13 站定蓄勢 */
     if (oc) m *= 1 + oc*0.14 + (oc>=5 ? 0.18 : 0);
     m *= powerMultFor(skillLv('power')); /* 火力增幅: every damage source */
     if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +400% (x5.00), Lv.5 +225% (x3.25); base damage untouched */
@@ -21482,7 +21483,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!t3){ p.basicCd=0.14; return; }
       var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
-      var pellets = style==='pump' ? 8 : (style==='auto' ? 5 : 6);
+      var pellets = (style==='pump' ? 8 : (style==='auto' ? 5 : 6)) +
+        ((hasFx('set3_merc') && (p.wallCharge || 0) >= 1) ? 2 : 0); /* v0.3.13 蓄滿多2顆 */
       /* tighter fan + faster cycle: pellets actually land at mid range,
          so the first level-up arrives on time instead of at 0:38+ */
       var spread = style==='pump' ? 0.30 : (style==='auto' ? 0.38 : 0.36);
@@ -22457,8 +22459,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         dmgText(p.x, p.y - 52, '修復噴霧 +' + Math.round(vendHeal), false, '#7dff6a');
       }
     }
-    if (hasFx('wallArmor') && (p.stillT || 0) > 0.3)
-      applyPlayerHeal(p.maxHp * 0.01 * dt, false, true, false, true); /* passive regen: almost none while berserk */
+    if (hasFx('wallArmor') && (p.stillT || 0) > 0.3){
+      if (p.berserk > 0) /* v0.3.13: berserk turns vest regen into shield, not healing — bypasses heal cap, burn still bites */
+        p.shield = Math.min(p.maxShield, p.shield + p.maxHp * 0.005 * dt);
+      else
+        applyPlayerHeal(p.maxHp * 0.01 * dt, false, true, false, true);
+    }
     if (p.sheepT > 0){
       p.sheepT -= dt; p.sheepAt -= dt;
       if (p.sheepAt <= 0){
@@ -22604,6 +22610,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0;
     if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 3);
     else p.stillT = Math.min(1.6, (p.stillT || 0) + dt);
+    if (hasFx('set3_merc')) /* v0.3.13 站定蓄勢: 1.2s to full, 2s decay while moving */
+      p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? -dt / 2 : dt / 1.2), 0, 1);
+    else p.wallCharge = 0;
     /* stride rate follows actual ground speed, easing in/out with it */
     if (p.moving)
       p.walkPhase += dt * (p.dashTime>0 ? 30 :
@@ -29552,6 +29561,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.globalAlpha = 0.5 + foK * 0.5; ctx.strokeStyle = foK >= 1 ? '#fcee0a' : '#d9a420';
           ctx.lineWidth = 3; ctx.stroke();
           ctx.restore();
+        }
+        if (hasFx('set3_merc') && (p.wallCharge || 0) > 0.02) {
+          /* 站定蓄勢: orange arc fills around feet, full = bright */
+          var wcK = clamp(p.wallCharge, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = 0.35 + wcK * 0.6;
+          ctx.strokeStyle = wcK >= 1 ? '#ffb02a' : '#ff8a2a';
+          ctx.lineWidth = wcK >= 1 ? 4 : 3;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 4, 40, 17, 0, -Math.PI / 2, -Math.PI / 2 + wcK * Math.PI * 2);
+          ctx.stroke(); ctx.restore();
         }
         if (skillLv('backup') > 0 && !p.backupUsed) {
           /* medical contract marker: red cross over your head */
