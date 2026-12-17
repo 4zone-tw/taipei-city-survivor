@@ -8099,6 +8099,27 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #slot777Overlay .s777Sub{color:#ffd7f2;font-weight:700}
   #slot777CloseBtn{min-width:180px;min-height:48px;font-size:17px;font-weight:900;cursor:pointer}
 
+
+  /* v0.3.3 選關簡化 + 裝備格文字不溢出 (Black) */
+  .deployPanel{margin-top:52px}
+  .deployHead{flex-direction:column;align-items:flex-start;gap:2px}
+  .deployHead small{display:block;width:100%}
+  .stageCard .stGoal,.stageCard .stFoot{overflow-wrap:anywhere}
+  .diffChip .dfReward,.diffChip .dfMod,.diffChip .dfLock{overflow-wrap:anywhere}
+  .stageDetail.foldableText{display:block;max-height:3.4em;overflow:hidden}
+  .stageDetail.foldableText.foldOpen{max-height:none;overflow:visible}
+  .slotTile .stMeta{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slotTile .stName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #equipOverlay .wornStrip .slotTile .stMeta{white-space:nowrap;overflow:hidden}
+  @media(max-width:760px){
+    .deployPanel{margin-top:48px}
+    .diffChip .dfReward{font-size:10.5px;line-height:1.5}
+  }
+  .stageGrid>.foldBtn{grid-column:1/-1;justify-self:start;margin-top:2px}
+  #equipOverlay .wornStrip .slotTile .stSlot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;letter-spacing:.04em}
+  #equipOverlay .wornStrip .slotTile .stIcon{width:34px;height:34px;margin:3px auto 2px}
+  #equipOverlay .wornStrip .slotTile .stMeta{margin-top:2px;line-height:1.4}
+  #equipOverlay .wornStrip .slotTile .enhLv{font-size:9.5px;letter-spacing:0;padding:1px 2px}
   /* collapsible long text (2026-12-17): in-place only, no layout moves */
   .foldableText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .foldableText.fold3{-webkit-line-clamp:3}

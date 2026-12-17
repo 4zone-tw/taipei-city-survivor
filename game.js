@@ -9192,13 +9192,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     grid.innerHTML = STAGES.map(function(st){
       var un = stageUnlocked(st.id), sel = selectedStage === st.id;
       var stars = st.time && st.id !== 'tower' ? diffStars(st.id, stageDiffSel(st.id)) : 0;
-      var badges = st.time && st.id !== 'tower' && un
-        ? '<div class="stDiffs">' + DIFFS.map(function(d){
-            var ds = diffStars(st.id, d.id), dun = diffUnlocked(st.id, d.id);
-            return '<span style="--dc:' + d.color + '"' + (ds ? ' class="done"' : '') + '>' +
-              d.name + (ds ? ' ★' + ds : (dun ? ' —' : ' · 鎖定')) + '</span>';
-          }).join('') + '</div>'
-        : '';
+      var badges = ''; /* v0.3.3: difficulty badges duplicated the diff row below */
       var tw = st.id === 'tower' ? towerState() : null;
       var foot = !un
         ? '<div class="stLock">✕ 未解鎖 — ' + (tw
@@ -9306,22 +9300,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     var sel = stageDiffSel(st.id);
-    row.innerHTML = '<div class="diffHead">選難度<small>普通 → 困難 → 噩夢，通關一級解鎖下一級，越難掉落越好</small></div>' +
+    row.innerHTML = '<div class="diffHead">選難度<small>越難掉落越好</small></div>' +
       '<div class="diffRow" role="radiogroup" aria-label="「' + st.name + '」難度">' +
       DIFFS.map(function(d){
         var un = diffUnlocked(st.id, d.id), stars = diffStars(st.id, d.id);
         var eff = runStageFor(st, d);
         var fc = firstClearBonus(st, d);
         var lock = !un
-          ? '<div class="dfLock">通關「' + st.name + ' · ' + DIFFS[diffIndex(d.id)-1].name + '」解鎖</div>' : '';
+          ? '<div class="dfLock">通關' + DIFFS[diffIndex(d.id)-1].name + '解鎖</div>' : '';
         var first = !stars && un
-          ? '<div class="dfReward">首通獎勵：P幣 +' + fc.parts + ' · 核心碎片 +' + fc.shards +
-            ' · ' + rarityTierLabel(fc.gear) + '裝備 ×1（2 星再 +50%、3 星 +100%，沒拿滿之後補星補差額）</div>'
+          ? '<div class="dfReward">首通：P幣 +' + fc.parts + ' · 碎片 +' + fc.shards +
+            ' · ' + rarityTierLabel(fc.gear) + '裝 ×1</div>'
           : (stars > 0 && stars < 3 && un
             ? (function(){
                 var bp = starBackpay(st, d, paidStars(st.id, d.id), 3);
-                return bp ? '<div class="dfReward">補星補差額：打到 3 星再補 P幣 +' +
-                  bp.parts + ' · 核心碎片 +' + bp.shards + '</div>' : '';
+                return bp ? '<div class="dfReward">補到 3 星：P幣 +' +
+                  bp.parts + ' · 碎片 +' + bp.shards + '</div>' : '';
               })()
             : '');
         return '<button type="button" class="diffChip' + (sel === d.id ? ' selected' : '') +
@@ -9451,7 +9445,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
           (st.diffId === 'hard' ? '，解鎖本關噩夢' : '')
         : '黑牆之外生存，5:00 後難度陡升，拚最佳存活與核心碎片') +
-      ' · 街頭 Lv.' + meta.streetLevel + ' · 核心碎片 ' + meta.core.shards;
+      '';
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
       ? '遞迴塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
@@ -14308,8 +14302,7 @@ return ok;
     var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" data-gear-enh="' + slotEnhLevel(slot.id) + '" width="160" height="160" aria-hidden="true"></canvas>' +
       '<div class="stName">' + escHtml(g.name) + '</div>' +
-      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span><span class="stScoreWrap"> · 評分 ' + gearScoreSplitHTML(g) + '</span>' +
-      weaponTagHTML(g, true) + armTagHTML(g, true) + '</div>';
+      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/12</span></div>';
     return inDoll
       ? '<div class="slotWrap"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
         slotUpBtnHTML(slot) + '</div>'
