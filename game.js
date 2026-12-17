@@ -31148,36 +31148,6 @@ if (G && G.state === 'playing')
 tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
 }, 2300);
   }
-  function pauseSkillsHtml(){
-    var owned = SKILLS.filter(function(sk){ return skillLv(sk.id) > 0; });
-    owned.sort(function(a,b){
-      var ka=(a.kind==='active'?0:2)-(skillEvo(a.id)?1:0);
-      var kb=(b.kind==='active'?0:2)-(skillEvo(b.id)?1:0);
-      return ka-kb || skillLv(b.id)-skillLv(a.id);
-    });
-    var nA=owned.filter(function(sk){return sk.kind==='active';}).length;
-    var nP=owned.length-nA;
-    function cell(sk){
-      var lv=skillLv(sk.id), evo=skillEvo(sk.id);
-      var col=evo?'#fcee0a':(sk.kind==='active'?'rgba(255,0,60,.85)':'rgba(0,200,216,.85)');
-      return '<span class="skillChip'+(evo?' evolved':'')+'" style="border-color:'+col+'">' +
-        '<span class="glyph">'+skillIcon(sk.id,evo)+'</span>' +
-        '<span class="skillName">'+(evo?sk.evoName:sk.name)+'</span>' +
-        '<span class="lv">Lv.'+lv+(evo?' <span class="evoTag">★'+(sk.kind==='active'?'覺醒':'滿階')+'</span>':'')+'</span>' +
-        '</span>';
-    }
-    function row(kind,label){
-      var list=owned.filter(function(sk){return sk.kind===kind;});
-      if (!list.length) return '';
-      var cells=list.map(cell).join('');
-      for (var i=list.length;i<5;i++) cells+='<span class="pauseSkillEmptySlot"></span>';
-      return '<div class="pauseSkillRow '+kind+'"><span class="pauseSkillRowLabel">'+label+'</span>'+cells+'</div>';
-    }
-    return '<div class="pauseSkills"><div class="pauseSkillsHead"><b>目前技能</b>' +
-      '<small>主動 '+nA+'/5 · 被動 '+nP+'/5</small></div>' +
-      (owned.length ? row('active','主動') + row('passive','被動')
-                    : '<div class="pauseSkillsEmpty">尚未選技能</div>') + '</div>';
-  }
   function pauseGame(){
     if (!G || G.state!=='playing') return;
     G.state='paused'; stopNeuralSlowHum(); suspendJoy();
@@ -31191,9 +31161,7 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
       '<span>生命 ' + Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp) + '</span>' +
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
       (ensureGuild().id ? '<span>' + GUILDS[meta.guild.id].name + ' Lv.' + guildProg(meta.guild.id).level + '</span>' : '') +
-      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>' +
-      pauseSkillsHtml();
-    paintSkillIcons($('pauseSummary'));
+      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>';
     showOverlay('pauseOverlay');
   }
   function resumeGame(){

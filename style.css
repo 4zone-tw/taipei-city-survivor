@@ -7680,25 +7680,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #equipDoll .slotTile{position:relative!important;overflow:visible!important}
   #equipDoll .slotWrap{overflow:visible!important}
 
-  /* pause current skills: two fixed rows (主動 red / 被動 cyan) of 5 equal
-     cells, mirroring the in-run skill bar; evolved gold. Compacted
-     2026-12-17 — wrapping chips made the pause panel too long. */
-  .pauseSummary .pauseSkills{flex-basis:100%;margin-top:8px;text-align:left}
-  .pauseSummary .pauseSkillsHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px}
-  .pauseSummary .pauseSkillsHead b{font-size:14px;letter-spacing:.18em;color:#fff}
-  .pauseSummary .pauseSkillsHead small{font-size:11px;color:#a8e6ee;letter-spacing:.08em}
-  .pauseSummary .pauseSkillRow{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));gap:5px;margin-top:5px;align-items:stretch}
-  .pauseSummary .pauseSkillRowLabel{display:grid;place-items:center;font-size:12px;font-weight:900;letter-spacing:.1em;writing-mode:vertical-rl}
-  .pauseSummary .pauseSkillRow.active .pauseSkillRowLabel{color:#ff5c7a}
-  .pauseSummary .pauseSkillRow.passive .pauseSkillRowLabel{color:#4fd8e8}
-  .pauseSummary .pauseSkillRow .skillChip{flex-direction:column;justify-content:flex-start;gap:1px;border:2px solid;padding:5px 2px 4px;font-size:11px;line-height:1.15;letter-spacing:.02em;color:#e2e2e0;text-align:center;min-height:58px;box-sizing:border-box}
-  .pauseSummary .pauseSkillRow .skillChip .skillName{display:block;word-break:break-all}
-  .pauseSummary .pauseSkillRow .skillChip .glyph{width:24px;height:24px;border:0;background:transparent}
-  .pauseSummary .pauseSkillRow .skillChip .glyph .pxIcon,.pauseSummary .pauseSkillRow .skillChip .glyph svg{width:24px;height:24px}
-  .pauseSummary .pauseSkillRow .skillChip .lv{color:#fcee0a;font-size:10px}
-  .pauseSummary .pauseSkillRow .evoTag{color:#fcee0a;font-weight:900;font-size:10px}
-  .pauseSummary .pauseSkillEmptySlot{border:1px dashed rgba(255,255,255,.18);min-height:58px;box-sizing:border-box;background:rgba(0,0,0,.25)}
-  .pauseSummary .pauseSkillsEmpty{font-size:12px;color:#9aa3ad}
   /* ===== v0.2.221 BOTTOM DOCK (A): skills left, slow right, one baseline =====
      Black picked preview A: the floating major/basic icons, the hint
      bar over the skill rows and the lifted slow module all fought each
