@@ -23747,7 +23747,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return '<div class="skillRowLine"><span class="skillRowCap ' + capCls +
         '">' + cap + '</span>' + cells.join('') + '</div>';
     }
-    $('skillsRow').innerHTML = majors +
+    /* v0.2.221 dock A: majors dropped (duplicate slow ring + top psych bar) */
+    $('skillsRow').innerHTML =
       '<span class="skillDockMain">' + basics + '</span>' +
       '<span class="skillDockMain">' + skillLine('active','主動','act') +
       skillLine('passive','被動','pas') + '</span>';

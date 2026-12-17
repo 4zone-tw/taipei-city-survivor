@@ -7699,3 +7699,91 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .pauseSummary .pauseSkillRow .evoTag{color:#fcee0a;font-weight:900;font-size:10px}
   .pauseSummary .pauseSkillEmptySlot{border:1px dashed rgba(255,255,255,.18);min-height:58px;box-sizing:border-box;background:rgba(0,0,0,.25)}
   .pauseSummary .pauseSkillsEmpty{font-size:12px;color:#9aa3ad}
+  /* ===== v0.2.221 BOTTOM DOCK (A): skills left, slow right, one baseline =====
+     Black picked preview A: the floating major/basic icons, the hint
+     bar over the skill rows and the lifted slow module all fought each
+     other. Now Aa + basic/arm + active/passive rows + auto switch +
+     slow ring share ONE dock panel on the same bottom line. The two
+     major tiles (neural slow / psych) are dropped from the dock --
+     they duplicated the slow ring and the top status bar. Hint moves
+     above the dock, centred, never over the skill rows. */
+  #bottomDock{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    z-index:8;display:flex;align-items:stretch;gap:8px;box-sizing:border-box;
+    width:min(920px,calc(100vw - 16px));padding:8px 10px;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,229,238,.04) 0 2px,transparent 2px 6px),
+      linear-gradient(180deg,rgba(6,20,28,.90),rgba(3,10,14,.86));
+    border:1.5px solid rgba(0,229,238,.50);
+    clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+    box-shadow:0 0 18px rgba(0,229,238,.22),0 6px 18px rgba(0,0,0,.55)}
+  #bottomDock #hudTextBtn{position:relative;left:auto;bottom:auto;flex:none;
+    width:40px;height:auto;min-height:76px;align-self:stretch}
+  #bottomDock #skillsRow{position:relative;left:auto;bottom:auto;flex:1 1 auto;
+    min-width:0;max-width:none;display:flex;align-items:center;gap:8px}
+  #bottomDock #skillsRow .skillDockMain{gap:5px;justify-content:center}
+  #bottomDock #skillsRow .skillChip{width:36px;height:36px;flex:none}
+  #bottomDock #skillsRow .skillChip .glyph{width:27px;height:27px}
+  #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:25px;height:25px}
+  #bottomDock #neuralSlowWrap{position:relative;right:auto;bottom:auto;flex:none;
+    width:104px;padding:0;gap:5px;background:none;border:0;clip-path:none;box-shadow:none}
+  #bottomDock #neuralSlowWrap::before,#bottomDock #neuralSlowWrap::after{display:none}
+  #bottomDock #neuralSlowAutoBtn{width:auto;min-height:32px}
+  #bottomDock #dashBtn{width:84px;height:84px;align-self:center}
+  #bottomDock #dashBtn .core{inset:12px}
+  #bottomDock #dashBtn .bolt{width:23px;height:23px}
+  #bottomDock #dashBtn .dLabel{font-size:14px}
+  #bottomDock #dashBtn .dCount{font-size:14px}
+  #hint{left:50%;right:auto;transform:translateX(-50%);text-align:center;
+    width:max-content;max-width:min(92vw,780px);box-sizing:border-box;
+    bottom:calc(152px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(2,12,10,.72);border:1px solid rgba(252,238,10,.35);
+    padding:4px 12px;font-size:11.5px;line-height:1.5;pointer-events:none}
+  #hud.textOn #bottomDock #skillsRow{max-width:none}
+  #hud.textOn #bottomDock #skillsRow .skillChip{width:auto;height:auto;min-height:32px}
+  @media(max-width:640px){
+    #bottomDock{width:calc(100vw - 10px);gap:5px;padding:6px;
+      bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #bottomDock #hudTextBtn{width:30px;min-height:64px;font-size:12px}
+    #bottomDock #skillsRow{gap:5px}
+    #bottomDock #skillsRow .skillRowLine{gap:3px}
+    #bottomDock #skillsRow .skillRowCap{width:20px;font-size:9.5px;letter-spacing:0}
+    #bottomDock #skillsRow .skillChip{width:29px;height:29px}
+    #bottomDock #skillsRow .skillChip .glyph{width:22px;height:22px}
+    #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:20px;height:20px}
+    #bottomDock #skillsRow .skillChip .lv{font-size:8.5px}
+    #bottomDock #neuralSlowWrap{width:78px;gap:4px}
+    #bottomDock #neuralSlowAutoBtn{min-height:30px;font-size:11.5px;padding:3px 5px;gap:3px}
+    #bottomDock #neuralSlowAutoBtn .saTrack{width:26px;height:17px}
+    #bottomDock #neuralSlowAutoBtn .saKnob{width:11px;height:11px}
+    #bottomDock #neuralSlowAutoBtn.on .saKnob{transform:translateX(9px)}
+    #bottomDock #neuralSlowAutoBtn .saState{font-size:10.5px;min-width:1.7em}
+    #bottomDock #dashBtn{width:72px;height:72px}
+    #bottomDock #dashBtn .core{inset:10px}
+    #bottomDock #dashBtn .bolt{width:19px;height:19px}
+    #bottomDock #dashBtn .dLabel{font-size:12px}
+    #bottomDock #dashBtn .dCount{font-size:12px}
+    #bottomDock #dashBtn .dPct{font-size:10px}
+    #hint{left:50%;right:auto;max-width:92vw;font-size:11px;
+      bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media(max-width:380px){
+    #bottomDock #hudTextBtn{width:26px}
+    #bottomDock #skillsRow .skillRowCap{width:18px}
+    #bottomDock #skillsRow .skillChip{width:26px;height:26px}
+    #bottomDock #skillsRow .skillChip .glyph{width:20px;height:20px}
+    #bottomDock #neuralSlowWrap{width:70px}
+    #bottomDock #dashBtn{width:64px;height:64px}
+    #hint{bottom:calc(122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
+  @media(max-height:560px) and (min-width:640px){
+    #bottomDock{padding:5px 8px}
+    #bottomDock #dashBtn{width:62px;height:62px}
+    #bottomDock #dashBtn .core{inset:9px}
+    #bottomDock #dashBtn .bolt{width:17px;height:17px}
+    #bottomDock #dashBtn .dLabel{font-size:11.5px}
+    #bottomDock #dashBtn .dCount{font-size:11.5px}
+    #bottomDock #neuralSlowWrap{width:84px}
+    #bottomDock #neuralSlowAutoBtn{min-height:28px}
+    #bottomDock #skillsRow .skillChip{width:30px;height:30px}
+    #hint{display:none}
+  }
