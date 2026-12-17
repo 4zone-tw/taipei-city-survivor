@@ -214,7 +214,7 @@
     saveMeta();
   }
   function cycleSpeed(){
-    perf.speed = perf.speed === 1 ? 1.5 : (perf.speed === 1.5 ? 2 : 1);
+    perf.speed = perf.speed === 1 ? 1.5 : (perf.speed === 1.5 ? 2 : (perf.speed === 2 ? 3 : 1));
     syncSpeedBtn();
     persistSettings();
     showToast('遊戲速度 ' + perf.speed + 'x' + (perf.speed > 1 ? ' — 計時與冷卻加速，背景音樂維持原速' : ''));
@@ -1398,7 +1398,7 @@
      element.volume keeps the music toggle, volume slider and the
      endless pause/level-up duck; only the 神經緩時 lowpass muffle no
      longer applies to these two tracks. playbackRate stays at 1x:
-     game speed-up (1.5x/2x) never speeds the BGM. If a file cannot load at all (404 / decode), the
+     game speed-up (1.5x/2x/3x) never speeds the BGM. If a file cannot load at all (404 / decode), the
      scene falls back to its synth track instead of silence.
      Announced in v0.1.13; still silent for Black after that, so
      v0.1.14 hardens the two holes that version left:
@@ -1913,7 +1913,7 @@
       document.documentElement.dataset.bgmScene = scene;
     }
     var inten = musicIntensity();
-    /* BGM tempo never follows game speed-up (1.5x/2x): the track stays
+    /* BGM tempo never follows game speed-up (1.5x/2x/3x): the track stays
        at its own tempo so it stays recognizable. Only combat intensity
        (berserk / boss) and pause / level-up change the arrangement. */
     var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34);
@@ -24682,7 +24682,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjoiMjAyNi0xMi0xNyIsImxhYmVsIjoiQ0JUIHYwLjIuMjI1IiwidmVyc2lvbiI6IjAuMi4yMjUifQ== and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMTciLCAibGFiZWwiOiAiQ0JUIHYwLjIuMjMxIiwgInZlcnNpb24iOiAiMC4yLjIzMSJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -34255,7 +34255,7 @@ guide.innerHTML =
 '<p>WASD／方向鍵 移動<br>' +
 '空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
 'G 切換自動緩時（開＝充滿立刻開啟）<br>' +
-'F 切換加速 1x／1.5x／2x<br>' +
+'F 切換加速 1x／1.5x／2x／3x<br>' +
 'P／Esc 暫停與繼續<br>' +
 'L 開關本局掉落（左邊狀態欄下方那顆）<br>' +
 'H 技能／屬性文字顯示（同畫面 Aa）<br>' +
