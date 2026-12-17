@@ -8710,7 +8710,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
-      desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓 <b>4:00</b> 擊敗守門的負片分身通關解鎖上一樓——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      desc:'企業把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
   /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
      nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
@@ -8728,6 +8728,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     t.floor = clamp(Math.floor(t.floor) || 1, 1, m.cheat ? 999 : t.unlocked);
     return t;
   }
+  /* v0.3.4 遞迴塔同步進度 (Black): the guardian no longer arrives on
+     a fixed 4:00 clock. Kills fill a sync-progress bar; at 100% the
+     mirror guardian spawns. Progress points mirror the XP a kill is
+     worth (enemy XP x floor XP multiplier x player XP multiplier),
+     so the bar fills exactly as the build comes online: the target
+     is the cumulative XP of ~Lv.33 on floor 1 rising to ~Lv.50
+     (5 actives + 5 passives full) by floor 20. Floor XP multiplier
+     1 + 0.08*(floor-1), capped x3 (floor 20 = x2.52) fixes the old wall where
+     enemy HP scaled x108 by floor 20 but XP never scaled, so the
+     boss arrived at ~Lv.30 with half a build. Elites give only a
+     token direct amount; their real progress drops as a fluorescent
+     data-core orb worth 2.5% of the bar, credited on pickup only. */
+  function towerXpMult(floor){ return Math.min(3, 1 + 0.08 * Math.max(0, (floor || 1) - 1)); }
+  function towerTargetLevel(floor){
+    return Math.min(50, 33 + Math.max(0, (floor || 1) - 1) * 0.9);
+  }
+  function towerProgressNeed(floor){
+    var lv = towerTargetLevel(floor), lo = Math.floor(lv), cum = 0, i;
+    for (i = 1; i < lo; i++) cum += xpNeed(i);
+    return cum + xpNeed(lo) * (lv - lo);
+  }
+  function towerOrbValue(floor){ return towerProgressNeed(floor) * 0.025; }
   /* street Lv.11: skip re-climbing low floors — jump straight to
      best-cleared minus 5 (floor 1 minimum). Rewards stay per-floor. */
   function towerSkipFloor(){
@@ -8882,6 +8904,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.bossName = '你的負片分身';
       out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份 · 技能與你相同';
       out.immortalChance = Math.min(0.15, 0.03 + 0.005 * (f - 1)); /* v0.2.157: F10 7.5%, F17 11% */
+      out.xpMultTower = towerXpMult(f); /* v0.3.4 floor XP scaling */
+      out.progressNeed = towerProgressNeed(f);
+      out.targetLv = towerTargetLevel(f);
       return out;
     }
     if (!base.time){ out.diffId = null; out.diffName = ''; out.spawnMult = 1;
@@ -9202,7 +9227,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ? '<div class="stStars">' + (tw.best
               ? '最高攻下 第' + tw.best + '樓 · 已解鎖至第' + tw.unlocked + '樓'
               : '尚未攻下一樓 · 從第 1 樓開始') +
-            ' · 每層 4:00 打倒分身通關</div>'
+            ' · 擊殺推進同步進度，滿 100% 分身登場，菁英掉進度球</div>'
           : (st.time
             ? '<div class="stStars">' + starHTML(stars) +
               (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關'
@@ -16801,6 +16826,7 @@ return ok;
   function waveClock(t){
     /* faction waves stretch to the stage length so the boss wave lands
        on the stage target time (5:00 / 6:00 / 7:00) */
+    if (G && G.stage && G.stage.id === 'tower') return Math.min(t, 269);
     var k = (G && G.stage && G.stage.time) ? G.stage.time/300 : 1;
     return t/k;
   }
@@ -16840,6 +16866,9 @@ return ok;
         ((G && G.boss && !G.boss.dead) ? ' · ' + G.stage.bossName : '');
     if (G && G.boss && !G.boss.dead) return G.stage.bossName + ' · ' + bossPhaseName(G.boss);
     var base = waveAt(t).label;
+    if (G && G.stage && G.stage.id === 'tower')
+      return '遞迴塔 第' + (G.stage.floor || 1) + '樓 · 同步進度 ' +
+        Math.floor(clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1) * 100) + '%';
     if (G && G.stage && G.stage.time)
       return base + (G.stage.diffId && G.stage.diffId !== 'normal'
         ? ' · ' + G.stage.diffName : '') + ' · 目標 ' + fmtTime(G.stage.time);
@@ -16949,7 +16978,12 @@ return ok;
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
       spawnAt:tutorial ? Infinity : 2.2,
       eliteAt:tutorial ? Infinity : (freshF > 0.55 ? 86 : 92),
-      bossAt:tutorial ? Infinity : (stage.time || 300),
+      bossAt:tutorial ? Infinity
+        : (stage.id === 'tower' ? Infinity : (stage.time || 300)),
+      /* v0.3.4 tower sync progress: kills fill it, 100% spawns the
+         guardian; 8:00 hard cap forces completion (anti-drag). */
+      towerProg:0, towerProgNeed:stage.progressNeed || 1,
+      towerBossReady:false, towerBossSpawned:false, towerWarned90:false,
       boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
       waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
@@ -18484,7 +18518,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     /* boss approach warning, 8s before every arrival */
-    if (!G.bossWarned && t >= G.bossAt - 8 && !(G.boss && !G.boss.dead)){
+    if (!G.bossWarned && G.stage.id !== 'tower' && t >= G.bossAt - 8 && !(G.boss && !G.boss.dead)){
       G.bossWarned = true;
       showBanner('⚠⚠ ' + G.stage.bossName + '接近中 ⚠⚠',
         G.stage.id === 'tower'
@@ -18616,7 +18650,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ringFx(spawnedElite.x, spawnedElite.y, 190, '#ff2e9e', 7);
       dmgText(spawnedElite.x, spawnedElite.y - 96, '⚠ 菁英', true, '#ff2e9e');
     }
-    if (t >= G.bossAt && !(G.boss && !G.boss.dead)){
+    /* v0.3.4 tower: progress full (or 8:00 anti-drag cap) summons the
+       guardian, but never mid level-up pick — the build finishes
+       choosing first, then the mirror arrives with that same build. */
+    if (G.stage.id === 'tower' && !G.towerBossSpawned && t >= 480 &&
+        !G.towerBossReady){
+      G.towerProg = G.towerProgNeed; G.towerBossReady = true;
+      showToast('同步強制完成 — 守門人登場');
+    }
+    if ((t >= G.bossAt ||
+         (G.stage.id === 'tower' && G.towerBossReady && !G.towerBossSpawned &&
+          G.levelQueue <= 0 && G.state === 'playing')) &&
+        !(G.boss && !G.boss.dead)){
+      if (G.stage.id === 'tower'){ G.towerBossSpawned = true; G.towerProg = G.towerProgNeed; }
       G.bossFinal = !!G.stage.time; /* stage boss = endpoint; endless repeats */
       G.bossAt = G.stage.time ? Infinity : t + 180;
       G.bossWarned = false;
@@ -18871,6 +18917,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (pk.kind==='magnet') return '#39c2d7';
     if (pk.kind==='bomb') return '#ff9100';
     if (pk.kind==='parts') return '#fcee0a';
+    if (pk.kind==='towerOrb') return '#39ff6a';
     if (pk.kind==='gear') return RARITIES[pk.drop.gear.rarity].color;
     return '#ffffff';
   }
@@ -18878,6 +18925,44 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      shock rings + a red flash, so the rarest drop in the game reads
      instantly even mid-swarm */
   /* pickup icons: 資料回收四箭頭輪迴、微型核彈 */
+  /* v0.3.4 progress orb (Black): a fluorescent-green data core —
+     glowing core, rotating data ring and orbiting shards. A sphere
+     with a ring, never a diamond, so it cannot be confused with XP
+     chips; the label says what it is. */
+  function drawTowerOrbPickup(c, cx, cy, R, t){
+    var pulse = REDUCED ? 0.5 : (Math.sin(t * 4.2) * 0.5 + 0.5);
+    c.save();
+    c.globalAlpha = 0.30 + pulse * 0.22; c.fillStyle = '#39ff6a';
+    c.beginPath(); c.arc(cx, cy, R * 1.45, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+    var grd = c.createRadialGradient(cx - R*0.35, cy - R*0.4, R*0.1, cx, cy, R);
+    grd.addColorStop(0, '#eaffea'); grd.addColorStop(0.35, '#7dff6a');
+    grd.addColorStop(0.75, '#12c94e'); grd.addColorStop(1, '#045c22');
+    c.fillStyle = grd;
+    c.beginPath(); c.arc(cx, cy, R * 0.82, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#052e12'; c.lineWidth = 2;
+    c.beginPath(); c.arc(cx, cy, R * 0.82, 0, Math.PI * 2); c.stroke();
+    /* data ring: tilted ellipse with node blocks, rotating */
+    c.strokeStyle = '#39ff6a'; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(cx, cy, R * 1.25, R * 0.42, -0.35, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#c6ffd6';
+    for (var ni = 0; ni < 4; ni++){
+      var na = t * 2.4 + ni * Math.PI / 2;
+      var nx = cx + Math.cos(na) * R * 1.25, ny = cy + Math.sin(na) * R * 0.42;
+      var rx = cx + (nx - cx) * Math.cos(-0.35) - (ny - cy) * Math.sin(-0.35);
+      var ry = cy + (nx - cx) * Math.sin(-0.35) + (ny - cy) * Math.cos(-0.35);
+      c.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+    }
+    /* core spark + orbiting data shards */
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(cx - R*0.28, cy - R*0.34, R * 0.16, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#39ff6a';
+    for (var si = 0; si < 3; si++){
+      var sa = -t * 3.1 + si * 2.09;
+      c.fillRect(cx + Math.cos(sa) * R * 1.05 - 2, cy + Math.sin(sa) * R * 0.95 - 2, 4, 4);
+    }
+    c.restore();
+  }
   function drawRecyclePickup(c, cx, cy, R, t){
     /* 資料回收 (Black 核准示意方向): cyan U-magnet centre, four thick
        arrows converging inward, thin circuit ring with nodes.
@@ -20129,6 +20214,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return false;
     });
   }
+  /* v0.3.4: credit sync progress; 90% warns, 100% arms the guardian
+     spawn (updateSpawning fires it once no level-up pick is open). */
+  function addTowerProgress(points){
+    if (!G || !G.stage || G.stage.id !== 'tower' || G.towerBossSpawned ||
+        !(points > 0)) return;
+    G.towerProg = Math.min(G.towerProgNeed, (G.towerProg || 0) + points);
+    var frac = G.towerProg / Math.max(1, G.towerProgNeed);
+    if (frac >= 0.9 && frac < 1 && !G.towerWarned90){
+      G.towerWarned90 = true;
+      showBanner('⚠ 同步進度 90%', '守門人即將登場 — 清出空間，留好神經緩時', 'boss');
+      sfx('mark');
+    }
+    if (frac >= 1) G.towerBossReady = true;
+    updateHud(true);
+  }
   function killEnemy(e, opts){
     if (e.dead) return;
     e.dead = true; G.kills++;
@@ -20255,6 +20355,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        resting chip (it grows a tier) instead of carpeting the street.
        Value is never lost, entity count stays low. */
     var gemVal = e.xp, chipMerged = false;
+    /* v0.3.4 tower sync progress + floor XP scaling. Normal kills
+       credit progress worth their XP; elites credit only a token
+       amount directly — their real progress is the data-core orb
+       they drop, credited on pickup (see towerOrb pickup). */
+    if (G.stage.id === 'tower' && !G.towerBossSpawned && e.type !== 'boss'){
+      var xlP = skillLv('xplearn');
+      var progBase = e.elite ? 2 : Math.min(e.xp, 6);
+      addTowerProgress(progBase * (G.stage.xpMultTower || 1) * p.xpMult *
+        (1 + xlP*0.12 + (xlP>=5?0.2:0)));
+      if (e.elite && !G.tutorial)
+        G.pickups.push({ kind:'towerOrb', x:e.x, y:e.y, t:0,
+          vx:rand(-60,60), vy:rand(-90,-30),
+          amount:towerOrbValue(G.stage.floor || 1) });
+    }
+    if (G.stage.id === 'tower') gemVal = e.xp * (G.stage.xpMultTower || 1);
     if (!e.elite && e.type !== 'boss' && e.type !== 'sedative'){
       for (var mi = 0; mi < G.gems.length; mi++){
         var mg = G.gems[mi];
@@ -23389,7 +23504,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        first. */
     for (var exi=G.pickups.length-1; exi>=0; exi--){
       var expk = G.pickups[exi];
-      if ((expk.t||0) >= 90 && expk.kind !== 'bomb'){
+      if ((expk.t||0) >= 90 && expk.kind !== 'bomb' && expk.kind !== 'towerOrb'){
         if (expk.kind === 'parts') G.runParts += expk.amount || 0;
         G.pickups[exi]=G.pickups[G.pickups.length-1]; G.pickups.pop();
       }
@@ -23397,10 +23512,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     while (G.pickups.length > 120){
       var evictIdx = 0;
       for (var evi=0; evi<G.pickups.length; evi++)
-        if (G.pickups[evi].kind !== 'bomb'){ evictIdx = evi; break; }
+        if (G.pickups[evi].kind !== 'bomb' && G.pickups[evi].kind !== 'towerOrb'){ evictIdx = evi; break; }
       var evicted = G.pickups[evictIdx];
       if (evicted.kind === 'parts') G.runParts += evicted.amount || 0;
       else if (evicted.kind === 'bomb') G.runParts += 50;
+      else if (evicted.kind === 'towerOrb') addTowerProgress(evicted.amount || 0);
       G.pickups.splice(evictIdx,1);
     }
     for (var pi=p.dead?-1:G.pickups.length-1;pi>=0;pi--){ /* dead: pickups wait */
@@ -23460,6 +23576,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ringFx(p.x,p.y-12,240,'#39c2d7',4);
           burst(p.x,p.y-18,'#00e5ee',14,300,0.5,4);
           sfx('zap');
+        } else if (pk.kind==='towerOrb'){
+          /* v0.3.4 data-core progress orb: +2.5% sync progress,
+             credited only when picked up. */
+          addTowerProgress(pk.amount || 0);
+          dmgText(p.x,p.y-46,'同步進度 +2.5%',true,'#39ff6a');
+          sfx('evo');
+          burst(p.x,p.y-18,'#39ff6a',16,260,0.5,5);
+          burst(p.x,p.y-18,'#ffffff',6,180,0.4,4);
+          ringFx(p.x,p.y,110,'#39ff6a',5);
         } else if (pk.kind==='gear'){
           G.runLoot.push(pk.drop);
           var gr = RARITIES[pk.drop.gear.rarity];
@@ -23726,6 +23851,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
       : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
+    /* v0.3.4 tower sync progress bar: shown until the guardian is
+       out (then the boss bar takes its place below the HUD). */
+    var towerWrap = hudEl('towerProgWrap');
+    var towerShow = G.stage.id === 'tower' && !G.towerBossSpawned &&
+      !(G.boss && !G.boss.dead);
+    hudClass(towerWrap, 'show', towerShow);
+    if (towerShow){
+      var tFrac = clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1);
+      hudBar('towerProgFill', tFrac);
+      hudText('towerProgPct', Math.floor(tFrac * 100) + '%');
+      var tNowMs = performance.now();
+      if (!G.hudTowerTopAt || tNowMs - G.hudTowerTopAt > 400){
+        G.hudTowerTopAt = tNowMs;
+        var hudTopEl2 = hudEl('hudTop');
+        if (hudTopEl2){
+          var towerTop = Math.round(hudTopEl2.getBoundingClientRect().bottom) + 8;
+          if (G.hudTowerTop !== towerTop){
+            G.hudTowerTop = towerTop;
+            towerWrap.style.top = towerTop + 'px';
+          }
+        }
+      }
+    }
     var bossWrap = hudEl('bossWrap');
     /* v0.2.117: boss bar hangs below the HUD columns, never over
        them. HUD height varies (arm row, Aa text mode, phone wrap),
@@ -24558,6 +24706,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ? '力量借給你的時候，沒說利息怎麼算。'
           : G.t >= 480
             ? '你看見了牆後面的東西。代價是這個。'
+            : stage.id === 'tower'
+            ? '同步進度停在 ' + Math.floor(clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1) * 100) +
+              '% — 你撐到 ' + fmtTime(G.t) +
+              '。現實無法按下退回鍵，但可以再打一次。'
             : '「' + stage.name + '」目標 ' + fmtTime(stage.time) +
               ' 擊敗 ' + stage.bossName + ' — 你撐到 ' + fmtTime(G.t) +
               '。現實無法按下退回鍵，但可以再打一次。');
@@ -26613,7 +26765,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.ellipse(tcx, twBot + 3, pw * 0.36, 6, 0, 0, Math.PI * 2);
     ctx.stroke(); ctx.setLineDash([]);
     /* floor progress rail: time until the gatekeeper (boss) */
-    var frac = G.stage.time ? clamp(G.t / G.stage.time, 0, 1) : 0;
+    var frac = clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1); /* v0.3.4 sync progress rail */
     var bossOn = G.boss && !G.boss.dead;
     ctx.fillStyle = 'rgba(0,0,0,.7)';
     ctx.fillRect(px + 10, py + ph - 22, pw - 20, 6);
@@ -26623,8 +26775,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.fillRect(px + 10, py + ph - 22, (pw - 20) * (bossOn ? 1 : frac), 2);
     ctx.font = '900 10.5px "DotGothic16","Noto Sans TC",sans-serif';
     ctx.fillStyle = bossOn ? '#ff5a7a' : 'rgba(255,179,194,.85)';
-    ctx.fillText(bossOn ? '守門人現身' : '守門人 ' +
-      fmtTime(Math.max(0, G.stage.time - G.t)), cx, py + ph - 26);
+    ctx.fillText(bossOn ? '守門人現身' : '同步進度 ' +
+      Math.floor(frac * 100) + '%', cx, py + ph - 26);
     ctx.restore();
   }
   var bgCrowdSmooth = 0;
@@ -28037,7 +28189,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.scale(Math.max(0.22, Math.abs(Math.cos(t * 4.2 + pk.x * 0.05))), 1);
           ctx.translate(-pk.x, -cyP);
         }
-        if (pk.kind === 'magnet') drawRecyclePickup(ctx, pk.x, cyP, 15 * platePop, t);
+        if (pk.kind === 'towerOrb') drawTowerOrbPickup(ctx, pk.x, cyP, 15 * platePop, t);
+        else if (pk.kind === 'magnet') drawRecyclePickup(ctx, pk.x, cyP, 15 * platePop, t);
         else if (pk.kind === 'bomb') drawNukePickup(ctx, pk.x, cyP, 15 * platePop, t);
         else drawSprite(ctx, iconName, pk.x, cyP + 16, 2.0, 1, 1, null);
         ctx.restore();
@@ -28052,7 +28205,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         /* short label: what it is, at a glance */
         var shortSlot = { weapon:'武器', arms:'手臂', nervous:'神經',
           armor:'護甲', os:'系統' };
-        var label = pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '資料回收'
+        var label = pk.kind === 'towerOrb' ? '進度球 +2.5%'
+          : pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '資料回收'
           : pk.kind === 'bomb' ? '微型核彈' : pk.kind === 'parts' ? 'P幣 +' + pk.amount
           : (rarity === 'immortal' ? '◎ ' : '') + RARITIES[rarity].name +
             (shortSlot[pk.drop.gear.slot] || '裝備');
@@ -31215,7 +31369,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var _hintEl = $('hint'); if (_hintEl) _hintEl.style.display = 'none'; /* the guide is the only instruction */
       tutGuideShow('move');
     } else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
-      (G.stage.time
+      (G.stage.id === 'tower'
+        ? '擊殺推進同步進度，滿 100% ' + G.stage.bossName + '登場，擊敗它通關；菁英掉進度球' +
+          ' · 掉落 ×' + G.stage.loot
+        : G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
         : '黑牆之外 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.5') +
@@ -31236,7 +31393,9 @@ tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳
     $('pauseSummary').innerHTML =
       '<span>' + p.cls.name + '</span><span>' + G.stage.name +
       (G.stage.diffName ? ' · ' + G.stage.diffName : '') +
-      (G.stage.time ? ' 目標 ' + fmtTime(G.stage.time) : '') + '</span><span>時間 ' + fmtTime(G.t) + '</span>' +
+      (G.stage.id === 'tower'
+        ? ' 同步進度 ' + Math.floor(clamp((G.towerProg || 0) / Math.max(1, G.towerProgNeed || 1), 0, 1) * 100) + '%'
+        : G.stage.time ? ' 目標 ' + fmtTime(G.stage.time) : '') + '</span><span>時間 ' + fmtTime(G.t) + '</span>' +
       '<span>等級 ' + p.level + '</span><span>擊殺 ' + G.kills + '</span>' +
       '<span>生命 ' + Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp) + '</span>' +
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
