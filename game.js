@@ -11928,6 +11928,8 @@ return ok;
       prog:function(){ return [towerBestFloor(), 10]; } },
     { id:'moonRunner', name:'白月行者', cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; } },
+    { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
+      prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } }
   ];
@@ -13553,7 +13555,7 @@ return ok;
       var cimg2 = skinDef('corpmerc') && skinDef('corpmerc')._img;
       if (cimg2){
         var cw2 = cimg2.naturalWidth, ch2 = cimg2.naturalHeight;
-        drawAvatarNorm(c, cimg2, cw2 * 0.16, ch2 * 0.015, cw2 * 0.68, cw2 * 0.68, m, m, iw, iw);
+        drawAvatarNorm(c, cimg2, cw2 * 0.146, ch2 * 0.118, cw2 * 0.708, cw2 * 0.708, m, m, iw, iw);
         drew = true;
       } else if (SHEETS['hero-merc'] && SHEETS['hero-merc'].frames){
         var csh = SHEETS['hero-merc'];
