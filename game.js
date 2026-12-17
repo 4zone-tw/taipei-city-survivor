@@ -12374,6 +12374,14 @@ return ok;
     var def = skinDef(wornSkinId(clsId));
     return def && def.fx ? def.fx : null;
   }
+  /* Blackstone-only fx palette: wearing 黑石傭兵 turns overload +
+     ghost-protocol effects black/grey; original skin keeps its colours. */
+  function blackstoneWorn(clsId){ return wornSkinId(clsId) === 'corpmerc'; }
+  function overloadFxColors(clsId){
+    return blackstoneWorn(clsId)
+      ? { main:'#8a929e', hot:'#c7ccd4', crack:'#6a707c', plate:'#101014', bar:'#8a929e', cd:'#4a505c' }
+      : { main:'#ff8a2a', hot:'#ffd23e', crack:'#ffb02a', plate:'#2a1608', bar:'#ff8a2a', cd:'#8a5a2a' };
+  }
   function setSkin(clsId, id){
     var def = skinDef(id);
     if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
@@ -21339,8 +21347,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!hasFx('set5_merc') || p.fortressT > 0 || (p.fortressCd || 0) > 0 || p.hp <= 0) return false;
     p.fortressT = 12; p.fortressCd = 18; p.wallCharge = 1;
     showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +30%、受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
-    ringFx(p.x, p.y, 190, '#ff8a2a', 8, { tier:3 });
-    burst(p.x, p.y - 18, '#ff8a2a', 16, 320, 0.5, 5);
+    var ovCol = overloadFxColors(p.cls.id).main;
+    ringFx(p.x, p.y, 190, ovCol, 8, { tier:3 });
+    burst(p.x, p.y - 18, ovCol, 16, 320, 0.5, 5);
     sfx('armHeavyFist'); addShake(5);
     return true;
   }
@@ -22273,8 +22282,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.timers.shadow = (shdDur + shadowGap(shdEvo)) / fr;
           var shdN = shadowCount(shdLv);
           var shdCls = p.cls.id;
-          var shdCol = shdCls === 'samurai' ? '#fcee0a'
-            : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee');
+          var shdCol = blackstoneWorn(shdCls) ? '#8a929e'
+            : (shdCls === 'samurai' ? '#fcee0a'
+            : (shdCls === 'merc' ? '#ff7a1a' : '#00e5ee'));
           sfx('zap');
           dmgText(p.x, p.y - 84, '幽靈協議', true, shdCol);
           for (var sci2 = 0; sci2 < shdN; sci2++){
@@ -22327,7 +22337,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (shc.cls === 'merc'){
             for (var mpi = -2; mpi <= 2; mpi++)
               sparkFx(shcCx + Math.cos(shcFa) * 26, shcCy - 26 + Math.sin(shcFa) * 26,
-                shcFa + mpi * 0.16, mpi ? '#ffb01a' : '#ffffff', 7, { tier:2 });
+                shcFa + mpi * 0.16, mpi ? (blackstoneWorn(shc.cls) ? '#6a707c' : '#ffb01a') : '#ffffff', 7, { tier:2 });
             ringFx(shcCx, shcCy - 10, 68, shc.col, 5, { tier:2 });
           } else {
             sparkFx(shcCx, shcCy - 26, shcFa, shc.col, 12, { tier:2 });
@@ -22684,7 +22694,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.rewriteFxT > 0) p.rewriteFxT -= dt;
     if (p.fortressT > 0){
       p.fortressT -= dt;
-      if (p.fortressT <= 0) burst(p.x, p.y - 18, '#ff8a2a', 14, 260, 0.5, 5); /* plates shed */
+      if (p.fortressT <= 0) burst(p.x, p.y - 18, overloadFxColors(p.cls.id).main, 14, 260, 0.5, 5); /* plates shed */
     }
     if (hasFx('set5_merc') && p.hp > 0 && (p.hp < p.maxHp * 0.35 || ((p.maxShield||0) > 0 && p.shield <= 0))) triggerFortress(); /* v0.3.17 continuous shield check: cooldown ready + shield 0 triggers */
     if (hasFx('vending')){
@@ -30092,6 +30102,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
         }
         if (hasFx('set5_merc') && p.fortressT > 0) {
+          var ovFx = overloadFxColors(p.cls.id);
           var fortK = clamp(p.fortressT / 12, 0, 1);
           var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
           ctx.save();
@@ -30100,8 +30111,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var fpX = p.x + Math.cos(fpAng) * 36;
             var fpY = p.y - 22 + Math.sin(fpAng) * 30;
             ctx.globalAlpha = 0.82;
-            ctx.fillStyle = (p.fortressFlashT || 0) > 0 ? '#ffffff' : '#2a1608';
-            ctx.strokeStyle = fortLow > 0.5 ? '#ffd23e' : '#ff8a2a';
+            ctx.fillStyle = (p.fortressFlashT || 0) > 0 ? '#ffffff' : ovFx.plate;
+            ctx.strokeStyle = fortLow > 0.5 ? ovFx.hot : ovFx.main;
             ctx.lineWidth = 2.4;
             ctx.beginPath();
             for (var fh2 = 0; fh2 < 6; fh2++){
@@ -30111,20 +30122,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             }
             ctx.closePath(); ctx.fill(); ctx.stroke();
             if (fortLow > 0.25){
-              ctx.globalAlpha = fortLow; ctx.strokeStyle = '#ffb02a'; ctx.lineWidth = 1.4;
+              ctx.globalAlpha = fortLow; ctx.strokeStyle = ovFx.crack; ctx.lineWidth = 1.4;
               ctx.beginPath(); ctx.moveTo(fpX - 7, fpY + 6); ctx.lineTo(fpX + 2, fpY - 2);
               ctx.lineTo(fpX + 8, fpY + 5); ctx.stroke();
             }
           }
           ctx.globalAlpha = 0.9; ctx.fillStyle = '#05070a';
           ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
-          ctx.fillStyle = '#ff8a2a'; ctx.fillRect(p.x - 26, p.y - 95, 52 * fortK, 4);
+          ctx.fillStyle = ovFx.bar; ctx.fillRect(p.x - 26, p.y - 95, 52 * fortK, 4);
           ctx.restore();
-          drawAuraRing(ctx, p.x, p.y + 3, 44, 18, '#ff8a2a', 0.75, t * 1.4, 6, 3.6);
+          drawAuraRing(ctx, p.x, p.y + 3, 44, 18, ovFx.main, 0.75, t * 1.4, 6, 3.6);
         } else if (hasFx('set5_merc') && (p.fortressCd || 0) > 0) {
           ctx.save(); ctx.globalAlpha = 0.75;
           ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
-          ctx.fillStyle = '#8a5a2a';
+          ctx.fillStyle = overloadFxColors(p.cls.id).cd;
           ctx.fillRect(p.x - 26, p.y - 95, 52 * clamp(1 - p.fortressCd / 18, 0, 1), 4);
           ctx.restore();
         }
