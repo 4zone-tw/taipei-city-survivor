@@ -32119,7 +32119,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 if (!isTutorial && tutActive() && !tutSeen('move'))
 setTimeout(function(){
 if (G && G.state === 'playing')
-tutHint('move', '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
+tutHint('move', tutTouch() ? '只要移動就好 — 按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。' : '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
 }, 2300);
   }
   function pauseGame(){
@@ -33634,23 +33634,23 @@ skipped:false, seen:{} };
     "五度暴走":"Berserk x5",
     "已達強化上限 Lv.12 MAX（里程碑加成全開）":"Upgrade cap Lv.12 MAX reached (all milestones on)"});
   Object.assign(I18N, {
-"試玩回饋 · 點此領補給":"Feedback · Tap to Claim Supply",
+"連接織雨 · 回報異常":"Connect to Zhiyu · Report Anomaly","RAINNET LINK · 點此領補給":"RAINNET LINK · Tap to Claim Supply","RAINNET LINK · 傳送異常 / 想法":"RAINNET LINK · Send Anomaly / Idea",
 "知道了":"Got It",
 "回饋補給":"Feedback Supply","已入帳":"Credited",
 "點下入口 50 P幣就直接入帳，不用兌換碼，每份人格備份限領一次。":"Tapping the entry credits 50 P-Coin right away, no code, once per persona backup.",
 "領取補給":"Claim Supply","稍後再領":"Later","✓ 已領取":"✓ Claimed",
-"補給還沒領 — 點「試玩回饋 · 點此領補給」再領一次":"Supply not claimed yet — tap Feedback · Tap to Claim Supply to try again",
+"補給還沒領 — 點「連接織雨 · 回報異常」再領一次":"Supply not claimed yet — tap Connect to Zhiyu · Report Anomaly to try again",
 "紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
-"點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）":"Tap to claim supply: 150 P-Coin + 10 Core Shards + epic crate (opens the feedback form too, once per persona backup)",
+"連接織雨傳送異常或想法；點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（每份人格備份限領一次）":"Connect to Zhiyu to send an anomaly or idea; tap to claim supply: 150 P-Coin + 10 Core Shards + epic crate (once per persona backup)",
 "保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
-Object.assign(I18N, {"加入 LINE 群組 · 點此領 50 P幣":"Join LINE Group · Tap to Claim 50 P-Coin",
-"100 P幣還沒領 — 點「加入 LINE 群組 · 點此領 50 P幣」再領一次":"100 P-Coin not claimed yet — tap Join LINE Group · Tap to Claim 50 P-Coin to try again",
-"加入 LINE 群組":"Join LINE Group","官方社群":"Official Community",
-"官方 LINE 群組已開：問題、想法與討論都可以丟進去。第一次點加入就直接領 50 P幣（同時開啟群組），每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 50 P-Coin right away (and opens the group), once per persona backup.",
+Object.assign(I18N, {"倖存者頻道 · LINE 群組":"Survivor Channel · LINE Group","SURVIVOR CHANNEL · 點此領 50 P幣":"SURVIVOR CHANNEL · Tap to Claim 50 P-Coin","SURVIVOR CHANNEL · 更新 / 討論":"SURVIVOR CHANNEL · Updates / Discussion",
+"50 P幣還沒領 — 點「倖存者頻道 · LINE 群組」再領一次":"50 P-Coin not claimed yet — tap Survivor Channel · LINE Group to try again",
+"官方社群":"Official Community",
+"倖存者頻道已開：更新、流派討論與 Bug 回報都在 LINE 群組。第一次點入就直接領 50 P幣，每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 50 P-Coin right away (and opens the group), once per persona backup.",
 "社群獎勵":"Community Reward",
 "稍後再領":"Later",
 "領取 50 P幣":"Claim 50 P-Coin",
-"點此領 50 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）":"Tap to claim 50 P-Coin (opens the official LINE group too, once per persona backup)",
+"倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open the LINE group (once per persona backup)",
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"▶ 開始第一場戰鬥":"▶ Start Your First Battle",
@@ -35900,15 +35900,17 @@ return meta.feedbackGiftClaimed ? 'claimed' : 'ready';
 }
 function syncFeedbackGiftUI(){
 var st = feedbackGiftState();
-var label = st === 'claimed' ? '試玩回饋' : '試玩回饋 · 點此領補給';
+var label = '連接織雨 · 回報異常';
+var subLabel = st === 'claimed' ? 'RAINNET LINK · 傳送異常 / 想法' : 'RAINNET LINK · 點此領補給';
 ['feedbackBtn', 'feedbackBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
-if (el.textContent !== label) el.textContent = label;
+var main = el.querySelector('.rainnetMain'); if (main && main.textContent !== label) main.textContent = label;
+var sub = el.querySelector('.rainnetSub'); if (sub && sub.textContent !== subLabel) sub.textContent = subLabel;
 el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（同時開啟回饋表單，每份人格備份限領一次）';
+var tip = '連接織雨傳送異常或想法；點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
@@ -36001,7 +36003,7 @@ showToast('✓ 回饋補給已入帳：P幣 +150 · 核心碎片 +10 · 紫裝�
 feedbackGiftCrateName + '」已進背包（目前 P幣 ' + partsLabel() +
 ' · 核心碎片 ' + meta.core.shards + '）');
 } else {
-showToast('補給還沒領 — 點「試玩回饋 · 點此領補給」再領一次');
+showToast('補給還沒領 — 點「連接織雨 · 回報異常」再領一次');
 }
 });
 /* retry path after a save failure (link already opened) */
@@ -36021,17 +36023,18 @@ return meta.socialGiftClaimed ? 'claimed' : 'ready';
 }
 function syncSocialGiftUI(){
 var st = socialGiftState();
-var label = st === 'claimed' ? '加入 LINE 群組'
-: '加入 LINE 群組 · 點此領 50 P幣';
-['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
+var label = '倖存者頻道 · LINE 群組';
+var subLabel = st === 'claimed' ? 'SURVIVOR CHANNEL · 更新 / 討論' : 'SURVIVOR CHANNEL · 點此領 50 P幣';
+['lineGroupBtn', 'lineGroupBtnSettings', 'lineGroupBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 var lab = el.querySelector('.socialLabel');
 if (lab && lab.textContent !== label) lab.textContent = label;
+var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== subLabel) sub.textContent = subLabel;
 el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
-var tip = '點此領 50 P幣（同時開啟官方 LINE 群組，每份人格備份限領一次）';
+var tip = '倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
@@ -36094,7 +36097,7 @@ $('socialGiftLaterBtn').focus();
 return true;
 }
 function initSocialGift(){
-['lineGroupBtn', 'lineGroupBtnSettings'].forEach(function(id){
+['lineGroupBtn', 'lineGroupBtnSettings', 'lineGroupBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 el.addEventListener('click', function(){
 ensureAudio();
@@ -36108,7 +36111,7 @@ $('socialGiftTitle').textContent = '社群獎勵';
 if (socialGiftState() === 'claimed'){
 showToast('✓ 社群獎勵已入帳：P幣 +50（目前 P幣 ' + partsLabel() + '）');
 } else {
-showToast('50 P幣還沒領 — 點「加入 LINE 群組 · 點此領 50 P幣」再領一次');
+showToast('50 P幣還沒領 — 點「倖存者頻道 · LINE 群組」再領一次');
 }
 });
 /* retry path after a save failure (link already opened) */
