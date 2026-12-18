@@ -12014,7 +12014,7 @@ return ok;
       ' · 完整度 ' + equippedCount() + ' / 5</span>';
   }
   function renderBodyOutputBars(){
-    ['bodyOutputBarHome','bodyOutputBarEquip'].forEach(function(id){
+    ['bodyOutputBarEquip'].forEach(function(id){
       var el = $(id); if (el) el.innerHTML = bodyOutputBarHTML();
     });
   }
