@@ -8418,3 +8418,33 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(max-width:760px){
     #startOverlay.open::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top,0px));z-index:55;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.97) 0,rgba(2,6,10,.92) 72%,rgba(2,6,10,0) 100%)}
   }
+
+  /* mobile skill pick: big separated tap zones + 0.5s anti-misclick lock.
+     Cards are full-width buttons with clear gaps; text stays readable,
+     4 cards scroll instead of shrinking. */
+  #levelOverlay.pickLocked #cards .card{pointer-events:none;opacity:.82}
+  #levelOverlay.pickLocked #cards .card{transition:opacity .18s}
+  @media(max-width:760px){
+    #levelOverlay .panel{padding:48px 10px calc(16px + env(safe-area-inset-bottom,0px))}
+    #levelOverlay .levelHead{margin-bottom:10px}
+    #cards{gap:12px}
+    #cards .card{min-height:104px;padding:14px 14px 12px;grid-template-columns:48px minmax(0,1fr);column-gap:12px;row-gap:4px;border-width:2px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    #cards .card:active{transform:scale(.99)}
+    #cards .card .glyphBig{width:48px;height:48px}
+    #cards .card h3{font-size:20px;line-height:1.25}
+    #cards .card .lvTag{font-size:13px}
+    #cards .card p,#cards.n4 .card p{font-size:14.5px;line-height:1.55}
+    #cards .card .deltaLine,#cards .card .awakenLine,#cards .card .fxPreview{font-size:13px;line-height:1.5;padding:6px 9px;margin-top:6px}
+    #levelOverlay .rerollBtn{min-height:52px;font-size:15px;margin-top:10px}
+  }
+  @media(max-width:380px){
+    #cards{gap:10px}
+    #cards .card{min-height:98px;padding:12px}
+    #cards .card h3{font-size:19px}
+    #cards .card p,#cards.n4 .card p{font-size:14px;line-height:1.5}
+  }
+
+  @media(max-width:760px){
+    #cards .card{contain:layout paint style}
+    #cards .card:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 240px}
+  }

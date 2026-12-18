@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.53 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.54 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,69 +56,125 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.53-2">
+<link rel="stylesheet" href="style.css?v=0.3.54-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.53-2';
+  var V = '0.3.54-1';
+  /* Asset chunks (a*.js/core/bgm) almost never change between versions,
+     so they use a STABLE query: bumping it only when chunk content
+     changes. Version-querying them made every deploy a full ~7MB
+     re-download on slow connections (friend stuck on cover, v0.3.53). */
+  var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
   var assetIdx = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
+  var slow = false;
   function el(id){ return document.getElementById(id); }
   function hint(text, retry){
     var box = el('bootLoad'); if (!box) return;
     box.hidden = false;
     var t = el('bootLoadText'); if (t && text) t.textContent = text;
     var b = el('bootRetry');
-    if (b) { b.hidden = !retry;
+    if (b) { b.hidden = !(retry || slow);
       b.onclick = function(){ window.location.reload(); }; }
+    if (slow) showClearBtn(box);
   }
-  function load(url){
+  function showClearBtn(box){
+    if (el('bootClear')) return;
+    var c = document.createElement('button');
+    c.id = 'bootClear'; c.type = 'button';
+    c.textContent = '清除快取重新載入（不刪存檔）';
+    c.onclick = function(){
+      c.disabled = true; c.textContent = '清除中…';
+      var doneClear = function(){ window.location.reload(); };
+      if (window.caches && caches.keys) {
+        caches.keys().then(function(keys){
+          return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+        }).then(doneClear, doneClear);
+      } else doneClear();
+      /* localStorage (人格備份/存檔) is never touched here. */
+    };
+    box.appendChild(c);
+  }
+  /* One attempt with a hard timeout: a stalled request must not hold a
+     pool slot forever (onerror never fires for a hung connection). */
+  function loadOnce(url, timeoutMs){
     return new Promise(function(res){
       var sc = document.createElement('script');
+      var settled = false;
+      var timer = setTimeout(function(){ finish(false); }, timeoutMs);
+      function finish(ok){
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        if (!ok && sc.parentNode) sc.parentNode.removeChild(sc);
+        res(ok);
+      }
       sc.src = url; sc.async = true;
-      sc.onload = function(){ res(true); };
-      sc.onerror = function(){ failed.push(url); res(false); };
+      sc.onload = function(){ finish(true); };
+      sc.onerror = function(){ finish(false); };
       document.head.appendChild(sc);
     });
   }
-  function pool(urls, conc, progress){
+  /* Retry up to 3 attempts; retries carry &r= so the SW bypasses a
+     possibly poisoned cache entry and goes to the network. */
+  function load(url){
+    var attempt = 0;
+    function go(){
+      attempt++;
+      var u = attempt === 1 ? url : url + '&r=' + attempt;
+      return loadOnce(u, 12000).then(function(ok){
+        if (ok) return true;
+        if (attempt < 3) return go();
+        failed.push(url);
+        return false;
+      });
+    }
+    return go();
+  }
+  function pool(urls, conc, progress, onEach){
     return new Promise(function(resolve){
       var i = 0, active = 0;
       function next(){
         if (i >= urls.length && active === 0) { resolve(); return; }
         while (active < conc && i < urls.length) {
-          active++;
-          load(urls[i++]).then(function(){
-            active--;
-            if (progress) { done++; hint('載入中 ' + done + ' / ' + total, false); }
-            next();
-          });
+          (function(url){
+            active++;
+            load(url).then(function(ok){
+              active--;
+              if (onEach) onEach(url, ok);
+              if (progress) { done++; hint('載入中 ' + done + ' / ' + total, false); }
+              next();
+            });
+          })(urls[i++]);
         }
       }
       next();
     });
   }
   var watchdog = setTimeout(function(){
-    if (!window.__tcsBootReady)
+    if (!window.__tcsBootReady) {
+      slow = true;
       hint('載入較久，網路可能不穩。可以繼續等，或重新載入。', true);
+    }
   }, 9000);
   function start(){
     hint('載入中…', false);
     var pick = window.__tcsCoverPick;
     var first = (pick && typeof pick.src === 'number') ? pick.src : coverIdx[0];
-    load('assets/a' + first + '.js?v=' + V).then(function(){
-      done++;
-      if (pick && window.__A && window.__A[first]) {
+    /* Cover goes first in the queue but no longer gates the rest:
+       a hung cover chunk used to freeze all loading with no progress. */
+    var queue = [first].concat(
+      coverIdx.filter(function(i){ return i !== first; }), assetIdx
+    ).map(function(i){ return 'assets/a' + i + '.js?v=' + AV; });
+    queue.push('assets/core.js?v=' + AV);
+    var coverUrl = 'assets/a' + first + '.js?v=' + AV;
+    pool(queue, 6, true, function(url, ok){
+      if (url === coverUrl && ok && pick && window.__A && window.__A[first]) {
         pick.src = window.__A[first];
         document.dispatchEvent(new Event('tcs-cover-ready'));
       }
-      var rest = coverIdx.filter(function(i){ return i !== first; })
-        .concat(assetIdx)
-        .map(function(i){ return 'assets/a' + i + '.js?v=' + V; });
-      rest.push('assets/core.js?v=' + V);
-      return pool(rest, 6, true);
     }).then(function(){
       if (pick && window.__A) {
         if (typeof pick.tall === 'number' && window.__A[pick.tall]) pick.tall = window.__A[pick.tall];
@@ -128,17 +184,19 @@ window.__tcsBootReady = false;
       hint('載入中…', false);
       return load('game.js?v=' + V);
     }).then(function(ok){
-      if (!ok) { hint('遊戲載入失敗，請重新載入。', true); return; }
+      if (!ok) { slow = true; hint('遊戲載入失敗，請重新載入。', true); return; }
       clearTimeout(watchdog);
+      slow = false;
       window.__tcsBootReady = true;
       window.__tcsBootFailed = failed;
+      var c = el('bootClear'); if (c && c.parentNode) c.parentNode.removeChild(c);
       hint('點一下進入', false);
       document.dispatchEvent(new Event('tcs-boot-ready'));
       var idle = window.requestIdleCallback ||
         function(fn){ setTimeout(fn, 1200); };
       idle(function(){
-        pool(['assets/bgm0_0.js?v=' + V, 'assets/bgm0_1.js?v=' + V,
-              'assets/bgm1_0.js?v=' + V, 'assets/bgm1_1.js?v=' + V], 2, false)
+        pool(['assets/bgm0_0.js?v=' + AV, 'assets/bgm0_1.js?v=' + AV,
+              'assets/bgm1_0.js?v=' + AV, 'assets/bgm1_1.js?v=' + AV], 2, false)
           .then(function(){
             document.dispatchEvent(new Event('tcs-bgm-ready'));
           });
@@ -445,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.53 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.54 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1216,8 +1274,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.53';
+  var GAME_VERSION = '0.3.54';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.54', date:'2026-12-18', title:'介面修復', items:['手機選技能畫面防誤觸：升級與刷新後短暫鎖定點擊，避免誤選技能。','技能卡改為大按鈕分區，間距與字級更清楚，四張卡可捲動查看。','降低升級選技能瞬間的卡頓。'] },
     { version:'公開測試 v0.3.53', date:'2026-12-18', title:'介面修復', items:['修正封面載入較慢時破圖黑屏，載入提示不再被裁切。'] },
     { version:'公開測試 v0.3.52', date:'2026-12-18', title:'介面修復', items:['移除戰鬥畫面 Aa 放大按鍵，技能 Dock 重新對齊。','封面載入完成後停留在封面，點一下才進入首頁。'] },
     { version:'公開測試 v0.3.51', date:'2026-12-18', title:'啟動修復', items:['修復頁面切換閃爍殘影與首頁頂部按鈕重疊。','啟動改為封面先顯示、素材背景載入，慢網路不再卡在圖標畫面；載入較久時會顯示提示與重試。'] },
@@ -2759,6 +2818,7 @@ if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if (!hadController) { hadController = true; return; }
+    if (window.__tcsBootReady === false) return; /* never restart a boot in progress */
     var b = window.__tcsRunBridge;
     if (b && b.state() === 'active') return; /* never yank a live run */
     window.location.reload();

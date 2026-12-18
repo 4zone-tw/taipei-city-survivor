@@ -24636,6 +24636,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return out;
   }
   /* ---------- level up ---------- */
+  /* anti-misclick: a tap aimed at the speed button must not land on a
+     skill card when level-up pops under the finger */
+  var levelPickLockUntil = 0, levelPickLockTimer = null;
+  function lockLevelPicks(ms){
+    levelPickLockUntil = Date.now() + ms;
+    var ov = $('levelOverlay');
+    ov.classList.add('pickLocked');
+    if (levelPickLockTimer) clearTimeout(levelPickLockTimer);
+    levelPickLockTimer = setTimeout(function(){
+      ov.classList.remove('pickLocked');
+    }, ms);
+  }
   function openLevelUp(){
     G.state = 'levelup';
     suspendJoy(); /* v0.2.1: thumb may still be down — keep tracking it through the pick, zeroed, so choosing a card never disconnects movement */
@@ -24658,7 +24670,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 : '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
     $('levelOverlay').classList.remove('collapsed');
-    if (renderLevelCards()) $('levelOverlay').classList.add('open');
+    if (renderLevelCards()){ $('levelOverlay').classList.add('open'); lockLevelPicks(500); }
   }
   /* roll + render one offer of skill cards; false when nothing left
      to offer (heal + parts instead, overlay stays closed) */
@@ -24778,7 +24790,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (fxPrev ? '<span class="fxPreview" style="display:block">' + fxPrev + '</span>' : '') +
         '<span class="keyHint">按 ' + (i+1) + ' 選擇 · 點卡片裝上</span></span></button>';
     }).join('');
-    paintSkillIcons($('cards'));
+    /* icon canvas painting is the heavy part of the pop-in frame;
+       cards are click-locked 0.5s anyway, paint icons next frame */
+    deferAfterPaint(function(){ paintSkillIcons($('cards')); });
     var cards = $('cards').querySelectorAll('.card');
     cards.forEach(function(card){
       card.addEventListener('click', function(){ chooseSkill(card.getAttribute('data-skill')); });
@@ -24807,6 +24821,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G && G.tutorial) return; /* one choice, no reroll confusion */
     if (!G || G.state !== 'levelup' || !(G.skillRerolls > 0)) return;
     if (!renderLevelCards()) return; /* pool empty: no charge spent */
+    lockLevelPicks(500);
     G.skillRerolls--;
     sfx('gem'); triggerGlitch(false);
     updateRerollBtn();
@@ -24832,6 +24847,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     glitchFx(p.x,p.y-26,aCol,{ tier:3, color2:aCol2 });
   }
   function chooseSkill(id){
+    if (Date.now() < levelPickLockUntil) return; /* 0.5s anti-misclick */
     /* v0.2.148: a card tap landing after clear/settlement must not
        resurrect the run (the tail below sets state back to playing) */
     if (!G || G.cleared || G.state === 'over'){
