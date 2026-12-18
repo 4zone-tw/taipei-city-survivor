@@ -29803,6 +29803,114 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       }
+
+      /* 駭客不朽五件: sharp glitch shards orbiting the body. Drawn in
+         two passes so the orbit reads in 3D — back half (sin<0, above
+         the waist) under the hero, front half over the hero in
+         drawHeroTop. Elongated data-blades aligned to the orbit
+         tangent, red/cyan split ghosts on glitch slices, broken
+         orbit arcs — electronic, never cute. */
+      function drawNetrunnerSetFx(front){
+        if (!hasFx('set5_netrunner')) return;
+        var cx = p.x, cy = p.y - 34, rx = 48, ry = 23;
+        var burst = clamp((p.rewriteFxT || 0) / 0.6, 0, 1); /* 1 at trigger */
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        /* broken orbit arc: back pass draws the top arc, front the bottom */
+        ctx.lineWidth = 2.4;
+        for (var seg = 0; seg < 6; seg++){
+          var a0 = (front ? 0 : Math.PI) + seg / 6 * Math.PI + t * 0.9;
+          var a1 = a0 + Math.PI / 6 * 0.55;
+          ctx.globalAlpha = front ? 0.85 : 0.45;
+          ctx.strokeStyle = seg % 2 ? '#00e5ee' : '#ff2e88';
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
+        }
+        /* counter-rotating inner orbit, opposite phase: the two rings
+           crossing front/back is what sells the wrap-around */
+        ctx.lineWidth = 1.6;
+        for (var seg2 = 0; seg2 < 4; seg2++){
+          var b0 = (front ? Math.PI : 0) + seg2 / 4 * Math.PI - t * 1.7;
+          ctx.globalAlpha = front ? 0.6 : 0.3;
+          ctx.strokeStyle = seg2 % 2 ? '#baffd2' : '#00c8d8';
+          ctx.beginPath(); ctx.ellipse(cx, cy - 6, rx * 0.72, ry * 1.25, 0, b0, b0 + Math.PI / 4 * 0.6); ctx.stroke();
+        }
+        /* rewrite trigger burst: expanding torn rings + radial data
+           spikes, split front/back so the blast wraps the body */
+        if (burst > 0){
+          var bp = 1 - burst;
+          for (var ring = 0; ring < 2; ring++){
+            var rr = 30 + bp * (150 + ring * 70);
+            ctx.lineWidth = 3 - ring;
+            for (var rseg = 0; rseg < 8; rseg++){
+              var ra0 = (front ? 0 : Math.PI) + rseg / 8 * Math.PI + bp * 1.2 * (ring ? -1 : 1);
+              ctx.globalAlpha = burst * (front ? 0.9 : 0.5);
+              ctx.strokeStyle = rseg % 2 ? '#00e5ee' : '#ff2e88';
+              ctx.beginPath(); ctx.ellipse(cx, cy + 10, rr, rr * 0.52, 0, ra0, ra0 + Math.PI / 8 * 0.62); ctx.stroke();
+            }
+          }
+          if (front){
+            for (var spike = 0; spike < 10; spike++){
+              var sa = spike / 10 * Math.PI * 2 + bp * 0.8;
+              var s0 = 26 + bp * 60, s1 = s0 + 34 * burst + 10;
+              ctx.globalAlpha = burst * 0.95;
+              ctx.strokeStyle = spike % 2 ? '#ffffff' : '#00e5ee';
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(sa) * s0, cy + 10 + Math.sin(sa) * s0 * 0.62);
+              ctx.lineTo(cx + Math.cos(sa) * s1, cy + 10 + Math.sin(sa) * s1 * 0.62);
+              ctx.stroke();
+            }
+          }
+        }
+        for (var rwc = 0; rwc < 3; rwc++){
+          var rwAng = t * 1.9 + rwc / 3 * Math.PI * 2;
+          var rwSin = Math.sin(rwAng);
+          if (front ? rwSin <= 0 : rwSin > 0) continue;
+          var rwX = cx + Math.cos(rwAng) * rx;
+          var rwY = cy + rwSin * ry + (REDUCED ? 0 : Math.sin(t * 3 + rwc * 2) * 2);
+          var depth = 0.8 + 0.35 * ((rwSin + 1) / 2); /* front shards bigger */
+          var rwOn = rwc < clamp(p.rewriteLeft || 0, 0, 3);
+          /* tangent direction for blade alignment */
+          var txv = -Math.sin(rwAng) * rx, tyv = Math.cos(rwAng) * ry;
+          var tl = Math.hypot(txv, tyv) || 1; txv /= tl; tyv /= tl;
+          var nxv = -tyv, nyv = txv;
+          var bl = 17 * depth, bw = 6.5 * depth;
+          /* glitch slice: occasional horizontal tear offset */
+          var tear = (!REDUCED && Math.sin(t * 23 + rwc * 7.3) > 0.86) ? 4 : 0;
+          function shard(ox, col, alpha){
+            ctx.globalAlpha = alpha; ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(rwX + ox + txv * bl, rwY + tyv * bl);
+            ctx.lineTo(rwX + ox + nxv * bw, rwY + nyv * bw);
+            ctx.lineTo(rwX + ox - txv * bl * 0.72, rwY - tyv * bl * 0.72);
+            ctx.lineTo(rwX + ox - nxv * bw, rwY - nyv * bw);
+            ctx.closePath(); ctx.fill();
+          }
+          if (rwOn && tear){ shard(-tear, '#ff2e88', 0.65); shard(tear, '#00e5ee', 0.65); }
+          shard(0, rwOn ? '#00c8d8' : '#12333a', rwOn ? 0.96 : 0.3);
+          ctx.globalAlpha = rwOn ? 0.95 : 0.35;
+          ctx.strokeStyle = rwOn ? '#baffd2' : '#1d4a52'; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(rwX + txv * bl, rwY + tyv * bl);
+          ctx.lineTo(rwX + nxv * bw, rwY + nyv * bw);
+          ctx.lineTo(rwX - txv * bl * 0.72, rwY - tyv * bl * 0.72);
+          ctx.lineTo(rwX - nxv * bw, rwY - nyv * bw);
+          ctx.closePath(); ctx.stroke();
+          if (rwOn){
+            ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff';
+            ctx.fillRect(rwX - 2 * depth, rwY - 2 * depth, 4 * depth, 4 * depth);
+            /* data tick trailing the shard */
+            ctx.globalAlpha = 0.7; ctx.fillStyle = '#00e5ee';
+            ctx.fillRect(rwX - txv * (bl + 7) - 1, rwY - tyv * (bl + 7) - 1, 2.5, 2.5);
+          }
+        }
+        ctx.restore();
+        if (!front && (p.rewriteFxT || 0) > 0)
+          drawAuraRing(ctx, p.x, p.y - 18, 46 + (0.6 - p.rewriteFxT) * 160,
+            34 + (0.6 - p.rewriteFxT) * 110, '#00c8d8',
+            clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
+      }
+
       function drawPlayer() {
         /* Neural Slowtime speed lines: pixel streaks rushing past the player */
         if (p.neuralSlow > 0 && G.state !== 'over') {
@@ -30280,28 +30388,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.restore();
           }
         }
-        if (hasFx('set5_netrunner')) {
-          for (var rwc = 0; rwc < 3; rwc++){
-            var rwAng = t * 1.7 + rwc / 3 * Math.PI * 2;
-            var rwX = p.x + Math.cos(rwAng) * 34;
-            var rwY = p.y - 34 + Math.sin(rwAng) * 13 + (REDUCED ? 0 : Math.sin(t * 3 + rwc * 2) * 3);
-            var rwOn = rwc < clamp(p.rewriteLeft || 0, 0, 3);
-            ctx.save();
-            ctx.globalAlpha = rwOn ? 0.95 : 0.28;
-            ctx.fillStyle = rwOn ? '#00c8d8' : '#12333a';
-            ctx.strokeStyle = rwOn ? '#baffd2' : '#1d4a52'; ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(rwX, rwY - 9); ctx.lineTo(rwX + 7, rwY);
-            ctx.lineTo(rwX, rwY + 9); ctx.lineTo(rwX - 7, rwY);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            if (rwOn){ ctx.fillStyle = '#ffffff'; ctx.fillRect(rwX - 2, rwY - 2, 4, 4); }
-            ctx.restore();
-          }
-          if ((p.rewriteFxT || 0) > 0)
-            drawAuraRing(ctx, p.x, p.y - 18, 46 + (0.6 - p.rewriteFxT) * 160,
-              34 + (0.6 - p.rewriteFxT) * 110, '#00c8d8',
-              clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
-        }
+        drawNetrunnerSetFx(false); /* back half under hero */
         if (hasFx('set5_merc') && p.fortressT > 0) {
           var ovFx = overloadFxColors(p.cls.id);
           var fortK = clamp(p.fortressT / 12, 0, 1);
@@ -30955,6 +31042,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            (as on the concept sheet); turning the bar off in settings
            brings the big triangle back so you can still find yourself.
            Hurt-source chevrons last, above everything. */
+        drawNetrunnerSetFx(true); /* front half over hero: orbit wraps the body */
         var mkCol = p.hurtT > 0.16 ? '#ff1744' : (RING_COL[p.cls.id] || p.cls.color);
         var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
@@ -31686,7 +31774,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (k==='g' && !ev.repeat && (G.state==='playing'||G.state==='paused'))
       setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
     if (k==='p'||k==='escape'){
-      if (G.state==='playing') pauseGame();
+      if (G.state==='playing' ||
+          (G.state==='levelup' && $('levelOverlay').classList.contains('collapsed'))) pauseGame();
       else if (G.state==='paused') resumeGame();
     }
     if (G.state==='levelup' && k==='c'){ toggleLevelCollapse(); return; }
@@ -32127,7 +32216,13 @@ tutHint('move', tutTouch() ? '只要移動就好 — 按住畫面拖曳。普攻
 }, 2300);
   }
   function pauseGame(){
-    if (!G || G.state!=='playing') return;
+    if (!G) return;
+    /* collapsed skill pick: game is already frozen, but pause/leave
+       must still work — remember to return to the pick, not combat */
+    var fromPick = G.state==='levelup' &&
+      $('levelOverlay').classList.contains('collapsed');
+    if (G.state!=='playing' && !fromPick) return;
+    G.pauseFromLevelup = fromPick;
     G.state='paused'; stopNeuralSlowHum(); suspendJoy();
     if (G.tutorial){ $('tutGuide').hidden = true; $('tutArrow').hidden = true; }
     var p = G.player;
@@ -32146,6 +32241,13 @@ tutHint('move', tutTouch() ? '只要移動就好 — 按住畫面拖曳。普攻
   }
   function resumeGame(){
     if (!G || G.state!=='paused') return;
+    if (G.pauseFromLevelup){
+      G.pauseFromLevelup = false;
+      G.state='levelup';
+      showOverlay('levelOverlay'); /* collapsed class kept: back to peek */
+      renderSkillsRow();
+      return;
+    }
     G.state='playing'; showOverlay(null); resumeJoy();
     if (G.tutorial) tutGuideCache = ''; /* director repaints the guide */
   }

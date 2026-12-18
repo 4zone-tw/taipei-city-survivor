@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.55 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.56 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.55-1">
+<link rel="stylesheet" href="style.css?v=0.3.56-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.55-1';
+  var V = '0.3.56-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.55 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.56 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1274,8 +1274,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.55';
+  var GAME_VERSION = '0.3.56';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.56', date:'2026-12-18', title:'介面修復', items:['駭客五件套三菱形改為環繞角色前後的數據刃特效。','技能卡收起時可以暫停與離開遊戲，繼續後回到選技能。','修正載入完成點封面後自動跳出並重新載入的問題。'] },
     { version:'公開測試 v0.3.55', date:'2026-12-18', title:'介面修復', items:['修正選技能後下方技能列沒有顯示的問題。'] },
     { version:'公開測試 v0.3.54', date:'2026-12-18', title:'介面修復', items:['手機選技能畫面防誤觸：升級與刷新後短暫鎖定點擊，避免誤選技能。','技能卡改為大按鈕分區，間距與字級更清楚，四張卡可捲動查看。','降低升級選技能瞬間的卡頓。'] },
     { version:'公開測試 v0.3.53', date:'2026-12-18', title:'介面修復', items:['修正封面載入較慢時破圖黑屏，載入提示不再被裁切。'] },
@@ -2562,6 +2563,15 @@ window.__tcsBootReady = false;
     if (reloadBtn) reloadBtn.classList.add('hasUpdate');
     if (reloadLabel) reloadLabel.textContent = '有新版 · 重整更新';
     if (bannerVer) bannerVer.textContent = updateLabel;
+    if (window.__tcsCoverGate && !window.__tcsCoverGate.dismissed) {
+      /* Still on the cover: hold the banner until the player enters,
+         so an update found during loading never covers the cover or
+         yanks them back into loading right after the tap. */
+      document.addEventListener('tcs-cover-dismissed', function(){
+        showBanner();
+      }, { once:true });
+      return;
+    }
     if (runState() === 'settled') {
       /* already on the settlement screen (or it is about to open):
          countdown there instead of a banner over it */
@@ -2582,24 +2592,15 @@ window.__tcsBootReady = false;
     fetch('assets/version.json?t=' + now, { cache:'no-store' })
       .then(function(res){ return res.ok ? res.json() : null; })
       .then(function(data){
-        if (!data || !data.version || data.version === GAME_VERSION) return;
-        /* version handshake: page build != deployed version means a
-           mixed/stale cache. Reload once per remote version (session
-           guard prevents loops during propagation); never interrupt
-           a live run — settlement countdown handles that case. */
-        if (runState() === 'active') {
-          if (isNewer(data.version, GAME_VERSION)) flagUpdate(data.version, data.label);
-          return;
-        }
-        var guardKey = 'tcs_ver_reload_' + data.version;
-        var already = false;
-        try { already = !!window.sessionStorage.getItem(guardKey); } catch (e) {}
-        if (already) {
-          if (isNewer(data.version, GAME_VERSION)) flagUpdate(data.version, data.label);
-          return;
-        }
-        try { window.sessionStorage.setItem(guardKey, '1'); } catch (e) {}
-        doReload();
+        if (!data || !data.version || !isNewer(data.version, GAME_VERSION)) return;
+        /* Version handshake never auto-reloads (reported 2026-12-18:
+           loading finished, player tapped, page jumped out and loaded
+           again). A remote version OLDER than this page is just
+           propagation lag right after a push — ignore it. A NEWER
+           remote version only flags the update: banner with manual
+           reload on home/cover-dismiss, settlement countdown after a
+           run. The player chooses when to reload. */
+        flagUpdate(data.version, data.label);
       })
       .catch(function(){ /* offline or local file: stay quiet */ });
   }
@@ -2827,10 +2828,13 @@ if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if (!hadController) { hadController = true; return; }
-    if (window.__tcsBootReady === false) return; /* never restart a boot in progress */
-    var b = window.__tcsRunBridge;
-    if (b && b.state() === 'active') return; /* never yank a live run */
-    window.location.reload();
+    /* Never auto-reload on SW claim: skipWaiting+clients.claim can land
+       just after boot finishes / the player taps the cover, and reloading
+       then reruns the whole cover loading (reported 2026-12-18). The new
+       SW already controls the next navigation; when the game version also
+       changed, the version banner offers a manual reload instead. */
+    window.__tcsSwUpdatePending = true;
+    document.dispatchEvent(new Event('tcs-sw-update-pending'));
   });
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(function(){});
