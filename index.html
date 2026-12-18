@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.54-1">
+<link rel="stylesheet" href="style.css?v=0.3.54-2">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.54-1';
+  var V = '0.3.54-2';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -2786,7 +2786,14 @@ window.__tcsBootReady = false;
   function scan(){
     RULES.forEach(function(r){
       document.querySelectorAll(r[0]).forEach(function(el){
-        if(el.dataset.foldDone) return;
+        if(el.dataset.foldDone){
+          /* menu build moves long-text elements into their pages after
+             this script first runs; keep the button glued to its text
+             instead of orphaning it on the home screen */
+          if(el._foldBtn && el.nextElementSibling!==el._foldBtn)
+            el.insertAdjacentElement('afterend',el._foldBtn);
+          return;
+        }
         if(el.querySelector('button,input,select,textarea')) return;
         var txt=(el.textContent||'').trim();
         if(txt.length<=r[1]) return;
@@ -2802,6 +2809,7 @@ window.__tcsBootReady = false;
           b.textContent=open?'收起 ▲':'展開全文 ▼';
           b.setAttribute('aria-expanded',open?'true':'false');
         });
+        el._foldBtn=b;
         el.insertAdjacentElement('afterend',b);
       });
     });
