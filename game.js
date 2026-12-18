@@ -6247,7 +6247,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'bloodrage', kind:'passive', name:'血怒迴路', evoName:'血怒引擎', magenta:false, max:5,
       desc:function(lv){ var cap=Math.round(65*lv/5); return lv>=5 ? '滿階：70% 生命傷害 +25%、50% +45%、30% +65% 封頂，攻速最高 +15%，生命低於 50% 受傷獨立 -10%。' : '生命越低傷害越高（30% 生命 +' + cap + '% 封頂），攻速同步提升，生命低於 50% 受傷獨立 -' + (2*lv) + '%。'; } },
     { id:'fortress', kind:'passive', name:'不動明王', evoName:'鋼鐵壁壘', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動消散。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動約 6 秒緩慢消散。'; } },
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
@@ -6707,7 +6707,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
-      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，蓄滿後移動不衰減（牆立起來就不退）；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
+      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
       set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
   };
   function legendaryById(id){
@@ -21993,8 +21993,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
       var pellets = (style==='pump' ? 8 : (style==='auto' ? 5 : 6)) +
-        ((hasFx('set3_merc') && (p.wallCharge || 0) >= 1) ? 2 : 0) +
-        (p.fortressT > 0 ? 2 : 0); /* 蓄滿多2顆；全系統超載再多2顆 */
+        (hasFx('set3_merc') ? ((p.wallCharge || 0) >= 2/3 ? 2 : ((p.wallCharge || 0) >= 1/3 ? 1 : 0)) : 0) +
+        (p.fortressT > 0 ? 2 : 0); /* 蓄勢分段多1至2顆，避免一移動就整段消失；全系統超載再多2顆 */
       /* tighter fan + faster cycle: pellets actually land at mid range,
          so the first level-up arrives on time instead of at 0:38+ */
       var spread = style==='pump' ? 0.30 : (style==='auto' ? 0.38 : 0.36);
@@ -23127,11 +23127,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var speedMag = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0;
-    if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 3);
-    else p.stillT = Math.min(1.6, (p.stillT || 0) + dt);
+    if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 0.2); /* 不動明王跟站定計量表同步: 移動約6秒衰減完 */
+    else p.stillT = Math.min(1.2, (p.stillT || 0) + dt);
     if (p.fortressT > 0) p.wallCharge = 1; /* v0.3.15 fortress locks stance charge */
-    else if (hasFx('set3_merc')) /* 站定蓄勢: 1.2s standing to full; once raised the wall does not decay while moving (Black: forced to run at tower 20+, stance decay collapsed shotgun clear and spiralled) — moving holds charge, only standing builds it */
-      p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? 0 : dt / 1.2), 0, 1);
+    else if (hasFx('set3_merc')) /* 站定蓄勢: 1.2s standing to full; moving drains over ~6s so repositioning does not collapse clear, but standing still matters */
+      p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? -dt / 6 : dt / 1.2), 0, 1);
     else p.wallCharge = 0;
     /* stride rate follows actual ground speed, easing in/out with it */
     if (p.moving)
@@ -30526,16 +30526,51 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.lineWidth = 3; ctx.stroke();
           ctx.restore();
         }
-        if (hasFx('set3_merc') && (p.wallCharge || 0) > 0.02) {
-          /* 站定蓄勢: orange arc fills around feet, full = bright */
-          var wcK = clamp(p.wallCharge, 0, 1);
+        if (hasFx('set3_merc')) {
+          /* 站定蓄勢計量: dark track ring always visible at feet so the
+             charge reads even from zero; orange arc fills it, ticks at
+             1/3 and 2/3 mark the +1 / +2 pellet thresholds. Full =
+             bright + pulse. Blackstone skin greys it with the set fx. */
+          var wcK = clamp(p.wallCharge || 0, 0, 1);
+          var wcFx = overloadFxColors(p.cls.id);
           ctx.save();
-          ctx.globalAlpha = 0.35 + wcK * 0.6;
-          ctx.strokeStyle = wcK >= 1 ? '#ffb02a' : '#ff8a2a';
-          ctx.lineWidth = wcK >= 1 ? 4 : 3;
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = '#05070a'; ctx.lineWidth = 6;
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y + 4, 40, 17, 0, -Math.PI / 2, -Math.PI / 2 + wcK * Math.PI * 2);
-          ctx.stroke(); ctx.restore();
+          ctx.ellipse(p.x, p.y + 4, 40, 17, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 0.28;
+          ctx.strokeStyle = wcFx.cd; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 4, 40, 17, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (wcK > 0.005) {
+            ctx.globalAlpha = 0.45 + wcK * 0.55;
+            ctx.strokeStyle = wcK >= 1 ? wcFx.hot : wcFx.main;
+            ctx.lineWidth = wcK >= 1 ? 4.5 : 3.5;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 4, 40, 17, 0, -Math.PI / 2,
+              -Math.PI / 2 + wcK * Math.PI * 2);
+            ctx.stroke();
+          }
+          for (var wct = 1; wct <= 2; wct++) {
+            var wcA = -Math.PI / 2 + (wct / 3) * Math.PI * 2;
+            ctx.globalAlpha = wcK >= wct / 3 ? 0.95 : 0.5;
+            ctx.strokeStyle = wcK >= wct / 3 ? '#ffffff' : '#05070a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(p.x + Math.cos(wcA) * 35, p.y + 4 + Math.sin(wcA) * 14.5);
+            ctx.lineTo(p.x + Math.cos(wcA) * 45, p.y + 4 + Math.sin(wcA) * 19.5);
+            ctx.stroke();
+          }
+          if (wcK >= 1 && !REDUCED) {
+            ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 9);
+            ctx.strokeStyle = wcFx.hot; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 4, 44, 19, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
         if (skillLv('backup') > 0 && !p.backupUsed) {
           /* medical contract marker: red cross over your head */
@@ -31357,6 +31392,44 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            Hurt-source chevrons last, above everything. */
         drawNetrunnerSetFx(true); /* front half over hero: orbit wraps the body */
         drawMercSetFx(true); /* front plates over hero: shield wraps the body */
+        if (hasFx('set3_merc') && G.state !== 'over') {
+          /* 站定蓄勢計量表: three-segment bar under the feet, one
+             segment per pellet tier (1/3 = +1, 2/3 = +2, full =
+             +35% locked bright). Drawn over the hero pass so crowds
+             and plates never hide how much stance is left. */
+          var wmK = clamp(p.wallCharge || 0, 0, 1);
+          var wmFx = overloadFxColors(p.cls.id);
+          var wmW = 66, wmH = 8, wmX = Math.round(p.x - wmW / 2),
+              wmY = Math.round(p.y + 25);
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,.78)';
+          ctx.fillRect(wmX + 2, wmY + 2, wmW, wmH);
+          ctx.fillStyle = '#020405';
+          ctx.fillRect(wmX, wmY, wmW, wmH);
+          var wmSegW = (wmW - 8) / 3;
+          for (var wms = 0; wms < 3; wms++) {
+            var wmSx = wmX + 2 + wms * (wmSegW + 2);
+            var wmFill = clamp(wmK * 3 - wms, 0, 1);
+            ctx.globalAlpha = 0.32;
+            ctx.fillStyle = wmFx.cd;
+            ctx.fillRect(wmSx, wmY + 2, wmSegW, wmH - 4);
+            if (wmFill > 0) {
+              ctx.globalAlpha = wmK >= 1 ? 1 : 0.92;
+              ctx.fillStyle = wmK >= 1 ? wmFx.hot
+                : (wms === 2 ? wmFx.crack : wmFx.main);
+              ctx.fillRect(wmSx, wmY + 2, wmSegW * wmFill, wmH - 4);
+              if (wmFill >= 1) {
+                ctx.globalAlpha = 0.85; ctx.fillStyle = '#ffffff';
+                ctx.fillRect(wmSx + wmSegW - 2, wmY + 2, 2, wmH - 4);
+              }
+            }
+          }
+          ctx.globalAlpha = wmK >= 1 ? 0.9 : 0.55;
+          ctx.strokeStyle = wmK >= 1 ? wmFx.hot : wmFx.cd;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(wmX + 0.75, wmY + 0.75, wmW - 1.5, wmH - 1.5);
+          ctx.restore();
+        }
         var mkCol = p.hurtT > 0.16 ? '#ff1744' : ringCol();
         var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
