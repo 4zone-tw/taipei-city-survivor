@@ -9839,7 +9839,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['introSeen','cleared','zhiyuSeen'].forEach(function(k){
       if (!m.story[k] || typeof m.story[k] !== 'object' || Array.isArray(m.story[k])) m.story[k] = {};
     });
-    /* 舊存檔：已通關主線視為已看過短句，不再彈；故事段落直接解鎖 */
+    /* 舊存檔：已通關主線直接解鎖故事段落；introSeen 只作紀錄，不再擋每次進關短句 */
     try {
       var st = (m.stage && typeof m.stage === 'object') ? m.stage : {};
       STORY_ORDER.forEach(function(id){
@@ -31991,7 +31991,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function startRun(){
     var stage = STAGES.find(function(x){ return x.id === selectedStage; });
     var story = ensureStory(meta);
-    if (!tutRunPending && stage && STORY[stage.id] && story && !story.introSeen[stage.id] && !(stage.id==='sanchong' && !(meta.tutorial && meta.tutorial.done))){
+    if (!tutRunPending && stage && STORY[stage.id] && story && stageUnlocked(stage.id)){
       story.introSeen[stage.id] = 1;
       var showSys = !story.zhiyuSeen[stage.id];
       if (showSys) story.zhiyuSeen[stage.id] = 1;
