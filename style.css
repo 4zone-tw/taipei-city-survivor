@@ -8216,6 +8216,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* story terminal owns the screen: only 進入同步/取消, never the
      fixed 返回上一頁 button (same z-index, appended later) */
   body.storyOpen #menuBack{display:none !important}
+  body.storyOpen #rootAccessFrame .rafTag{display:none}
   .storyOverlay:before { content:""; position:absolute; inset:-20% 0; pointer-events:none; opacity:.34; background:repeating-linear-gradient(105deg,transparent 0 34px,rgba(190,245,255,.13) 35px,transparent 37px 72px); animation:storyRain 1.15s linear infinite; }
   .storyOverlay:after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(190,255,220,.045) 0 1px,transparent 1px 7px); mix-blend-mode:screen; }
   @keyframes storyRain { from{transform:translateY(-72px)} to{transform:translateY(72px)} }
@@ -8252,7 +8253,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #rootAccessFrame .rafCorner{position:absolute;width:54px;height:54px;border-color:#fcee0a;border-style:solid}
   #rootAccessFrame .rafTL{top:-2px;left:-2px;border-width:5px 0 0 5px}#rootAccessFrame .rafTR{top:-2px;right:-2px;border-width:5px 5px 0 0}
   #rootAccessFrame .rafBL{bottom:-2px;left:-2px;border-width:0 0 5px 5px}#rootAccessFrame .rafBR{bottom:-2px;right:-2px;border-width:0 5px 5px 0}
-  #rootAccessFrame .rafTag{position:absolute;top:10px;left:14px;color:#dffaff;font:700 12px/1.35 ui-monospace,monospace;letter-spacing:.12em;text-shadow:0 0 8px rgba(0,229,238,.9),2px 0 rgba(255,45,85,.55)}
+  #rootAccessFrame .rafTag{position:absolute;top:calc(68px + env(safe-area-inset-top,0px));left:14px;color:#dffaff;font:700 12px/1.35 ui-monospace,monospace;letter-spacing:.12em;text-shadow:0 0 8px rgba(0,229,238,.9),2px 0 rgba(255,45,85,.55)}
   #rootAccessFrame .rafTag b{display:block;color:#fcee0a;font-size:13px}
   #rootAccessFrame .rafFoot{position:absolute;left:14px;bottom:10px;color:#fcee0a;font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.08em;text-shadow:0 0 8px rgba(252,238,10,.65)}
   #rootAccessFrame .rafRight{position:absolute;right:14px;bottom:10px;color:rgba(223,250,255,.82);font:600 11px/1.3 ui-monospace,monospace;letter-spacing:.08em}
@@ -8265,5 +8266,5 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #rootAccessCard .racLine{font-size:clamp(21px,5vw,34px);font-weight:900;line-height:1.55;margin-top:22px}
   #rootAccessCard .racLine span{color:#ff7aa8}
   #rootAccessCard .racBy{color:#bdefff;margin-top:12px;letter-spacing:.12em}
-  @media(max-width:560px){#rootAccessFrame{inset:5px}#rootAccessFrame .rafTag{font-size:9px;top:7px;left:9px}#rootAccessFrame .rafTag b{font-size:10px}#rootAccessFrame .rafFoot{font-size:9px;left:9px;bottom:7px}#rootAccessFrame .rafRight{display:none}#rootAccessFrame .rafCorner{width:34px;height:34px}}
+  @media(max-width:560px){#rootAccessFrame{inset:5px}#rootAccessFrame .rafTag{font-size:9px;top:calc(62px + env(safe-area-inset-top,0px));left:9px}#rootAccessFrame .rafTag b{font-size:10px}#rootAccessFrame .rafFoot{font-size:9px;left:9px;bottom:7px}#rootAccessFrame .rafRight{display:none}#rootAccessFrame .rafCorner{width:34px;height:34px}}
 
