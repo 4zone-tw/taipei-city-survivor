@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.76 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.77 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.76-1">
+<link rel="stylesheet" href="style.css?v=0.3.77-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.76-1';
+  var V = '0.3.77-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.76 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.77 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1276,8 +1276,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.76';
+  var GAME_VERSION = '0.3.77';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.77', date:'2026-12-19', title:'平衡調整', items:['彈簧腿蓄力新增技能移動：刀客居合、螳螂刀滑行與神經緩時衝刺移動也會累積蓄力，蓄滿在該移動結束後朝同方向自動跳；緩時衝刺不再吃掉蓄力。'] },
     { version:'公開測試 v0.3.76', date:'2026-12-19', title:'介面修復', items:['地圖名稱移到暫停按鈕旁邊，不再蓋到擊殺數。'] },
     { version:'公開測試 v0.3.75', date:'2026-12-19', title:'介面修復', items:['戰鬥畫面上方中間、全螢幕按鈕下方新增目前地圖名稱，換地圖自動換名，遞迴塔顯示樓層。'] },
     { version:'公開測試 v0.3.74', date:'2026-12-19', title:'平衡調整', items:['摸到巴玖改為崩壞值全清，移速 +30%（5 秒）保留；暴走中摸到不中斷暴走，只加速。'] },

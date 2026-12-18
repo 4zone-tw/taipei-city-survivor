@@ -23298,22 +23298,37 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var speedMag = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0 || p.springT > 0;
-    /* 彈簧腿蓄力: only real running charges it (input held + near full
-       speed), so standing in the swarm can never jump out for free.
-       At full charge it auto-leaps along the run direction — no release
-       timing to learn. Stopping before full drains the charge. */
+    /* 彈簧腿蓄力: running charges it (input held + near full speed),
+       and skill-triggered movement counts too (Black 2026-12-19):
+       samurai lunge (iaido / twinScythe slide) and the neural-slow
+       dash both charge the leg even with no direction held, along
+       their own direction. Standing in the swarm still never jumps
+       out for free. At full charge it auto-leaps — if the charge
+       fills mid-lunge/dash, the leap fires the frame that movement
+       ends, so the skill strike still lands first. */
     p.springCd = Math.max(0, (p.springCd || 0) - dt);
     p.springInvulnT = Math.max(0, (p.springInvulnT || 0) - dt);
+    var skillMoving = p.lungeT > 0 || p.dashTime > 0;
     if (G.tutorial || p.dead || (p.rescueDownT || 0) > 0 || p.legType !== 'spring') p.springCharge = 0;
     else if (p.springT > 0 || p.springCd > 0) p.springCharge = 0;
-    else if (inputMoving && speedMag > playerSpeed() * 0.55){
+    else if ((inputMoving && speedMag > playerSpeed() * 0.55) || skillMoving){
       p.springCharge = Math.min(1, (p.springCharge || 0) +
         dt / (p.cls.id === 'merc' ? 1.05 : 0.9));
+      /* remember the charge direction: live input wins, otherwise the
+         skill movement's own line (lunge / slow-time dash) */
+      if (inputMoving){ p.springChargeDx = mx; p.springChargeDy = my; }
+      else if (p.lungeT > 0){ p.springChargeDx = p.lungeDx; p.springChargeDy = p.lungeDy; }
+      else if (p.dashTime > 0){ p.springChargeDx = p.dashDx; p.springChargeDy = p.dashDy; }
       if (p.springCharge >= 1){
         /* auto-leap: retry every frame while full so a dash/lunge that
            blocks this frame does not eat the charge. */
-        trySpringJump(mx, my);
+        trySpringJump(p.springChargeDx != null ? p.springChargeDx : mx,
+                      p.springChargeDy != null ? p.springChargeDy : my);
       }
+    } else if ((p.springCharge || 0) >= 1){
+      /* filled by skill movement, now standing: leap along the stored
+         skill direction instead of draining the full charge away */
+      trySpringJump(p.springChargeDx || p.face, p.springChargeDy || 0);
     } else if (!inputMoving){
       p.springCharge = Math.max(0, (p.springCharge || 0) - dt * 1.4);
       if (p.springCharge < 1) p.springReadyPing = false;
@@ -32512,7 +32527,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sfx('dash', 1.35);
     if (!p.springToastJump){
       p.springToastJump = true;
-      showToast('彈簧腿自動二段步！持續跑動就會跳，落地震退周圍敵人');
+      showToast('彈簧腿自動二段步！跑動、技能移動與緩時衝刺都會蓄力跳，落地震退周圍敵人');
     }
     return true;
   }
@@ -32542,7 +32557,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.face=p.dashDx>=0?1:-1;
     var weakDash = p.weak > 0 && p.berserk <= 0;
     var weakPen = weakDash ? weakPenaltyScale() : 0;
-    p.springCharge = 0; p.springReadyPing = false; /* 緩時衝刺吃掉蓄力，不疊跳 */
+    /* 緩時衝刺移動也累積彈簧腿蓄力 (Black 2026-12-19)，不再吃掉 */
     p.dashTime = 0.24 - 0.12 * weakPen;    /* weak: dodge window shrinks (no inhibitor: half) */
     p.dashSpeed = 1020 - 340 * weakPen;    /* weak: dodge distance shrinks */
     /* Neural Slowtime small ult: spend the kill charge, ~2s near time-stop */
@@ -36061,7 +36076,7 @@ guide.innerHTML =
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
 '<p>裝備頁五格下方可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
-'<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群，跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
+'<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
 '<b>錨定腿</b> 站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。<br>' +
 '<b>滑行腿</b> 貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。<br>' +
 '站著不動蓄不了彈簧與滑行；神經緩時衝刺會吃掉彈簧蓄力。</p></details>' +
