@@ -430,8 +430,11 @@
     var run = function(){
       warmScheduled = false;
       if (G && G.state === 'playing'){ pumpWarmRetry(); return; }
-      var fn = warmQueue.shift();
-      if (fn) { try { fn(); } catch (e) {} }
+      var t0 = Date.now();
+      while (warmQueue.length && Date.now() - t0 < 24){
+        var fn = warmQueue.shift();
+        if (fn) { try { fn(); } catch (e) {} }
+      }
       pumpWarm();
     };
     if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
@@ -13034,7 +13037,8 @@ return ok;
        just unlocked and goes looking for; queued behind every other
        cutout at low priority, the profile page painted the opaque
        portrait fallback over the moon background in the meantime */
-    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'dragon' || k === 'bajiu') loadAssetImg(im, AVATAR_CUTOUTS[k]);
+    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'dragon' || k === 'bajiu' ||
+        (meta.profile && meta.profile.avatar === k)) loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'high');
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
   /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級,
@@ -13125,7 +13129,8 @@ return ok;
       });
     };
     im.decoding = 'async';
-    scheduleWarm(function(){ loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'low'); });
+    if (meta.profile && meta.profile.avatar === k) loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'high');
+    else scheduleWarm(function(){ loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'low'); });
   });
   var portraitImgs = {};
   Object.keys(HOLO_PORTRAITS).forEach(function(k){
@@ -13157,7 +13162,8 @@ return ok;
       });
     };
     im.decoding = 'async';
-    scheduleWarm(function(){ loadAssetImg(im, def.portrait, false, 'low'); });
+    if (def.avatar && meta.profile && meta.profile.avatar === def.avatar) loadAssetImg(im, def.portrait, false, 'high');
+    else scheduleWarm(function(){ loadAssetImg(im, def.portrait, false, 'low'); });
   });
   /* head crop per hero as [x, y, side] fractions of the square big art,
      measured on the current portraits so the face fills the avatar */
