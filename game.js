@@ -9113,9 +9113,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var base = stageById(stageId), out = {}, k;
     for (k in base) out[k] = base[k];
     if (base.id === 'tower'){
-      /* per-floor wall: enemy HP x1.35/floor, damage x1.12/floor
-         (damage soft-capped so deep floors stay a DPS wall, not a
-         one-shot), loot / shards / immortal odds climb with depth */
+      /* per-floor wall: enemy HP x1.35/floor, damage x1.12/floor to
+         floor 9 then x1.035/floor with no cap (v0.3.58 Black: deep
+         floors must keep hurting, but slow growth avoids one-shots),
+         loot / shards / immortal odds climb with depth */
       var f = towerState().floor;
       /* v0.2.142 tower wall fix: x1.35/floor forever meant floor 17
          needed ~122x floor-1 HP — a 2473-score build and a 3436-score
@@ -9129,7 +9130,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
-      out.dmgMult = Math.min(3.2, 1.3 * Math.pow(1.12, f - 1));
+      out.dmgMult = f <= 9 ? 1.3 * Math.pow(1.12, f - 1)
+        : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, f - 9); /* v0.3.58: no cap, +3.5%/floor after 9 */
       out.bossMult = 1.4 * hpM; /* mirror HP unchanged: 12250 x 1.4 = 17,150 f1 (v0.2.78 value), x1.35/floor */
       out.loot = Math.min(4.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.3.22 loot split: tower is gear, not money/core */
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
@@ -21556,9 +21558,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.fortressT = 12; p.fortressCd = 18; p.wallCharge = 1;
     showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +30%、受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
     var ovCol = overloadFxColors(p.cls.id).main;
-    ringFx(p.x, p.y, 190, ovCol, 8, { tier:3 });
-    burst(p.x, p.y - 18, ovCol, 16, 320, 0.5, 5);
-    sfx('armHeavyFist'); addShake(5);
+    p.fortressEndT = 0;
+    ringFx(p.x, p.y, 230, ovCol, 14, { tier:3 });
+    ringFx(p.x, p.y, 140, overloadFxColors(p.cls.id).hot, 8, { tier:3 });
+    burst(p.x, p.y - 18, ovCol, 26, 380, 0.65, 6);
+    burst(p.x, p.y + 2, overloadFxColors(p.cls.id).hot, 18, 300, 0.55, 5);
+    sfx('armHeavyFist'); addShake(11);
     return true;
   }
   function hurtPlayer(raw, srcX, srcY){
@@ -22897,11 +22902,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
     if (p.fortressCd > 0) p.fortressCd -= dt;
     if (p.fortressFlashT > 0) p.fortressFlashT -= dt;
+    if (p.fortressEndT > 0) p.fortressEndT -= dt;
     if (p.rainSlashT > 0) p.rainSlashT -= dt;
     if (p.rewriteFxT > 0) p.rewriteFxT -= dt;
     if (p.fortressT > 0){
       p.fortressT -= dt;
-      if (p.fortressT <= 0) burst(p.x, p.y - 18, overloadFxColors(p.cls.id).main, 14, 260, 0.5, 5); /* plates shed */
+      if (p.fortressT <= 0){ p.fortressEndT = 0.45; burst(p.x, p.y - 18, overloadFxColors(p.cls.id).main, 14, 260, 0.5, 5); } /* plates retract */
     }
     if (hasFx('set5_merc') && p.hp > 0 && (p.hp < p.maxHp * 0.35 || ((p.maxShield||0) > 0 && p.shield <= 0))) triggerFortress(); /* v0.3.17 continuous shield check: cooldown ready + shield 0 triggers */
     if (hasFx('vending')){
@@ -29833,7 +29839,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         /* counter-rotating inner orbit, opposite phase: the two rings
            crossing front/back is what sells the wrap-around */
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.6 + powK * 1.4;
         for (var seg2 = 0; seg2 < 4; seg2++){
           var b0 = (front ? Math.PI : 0) + seg2 / 4 * Math.PI - t * 1.7;
           ctx.globalAlpha = front ? 0.6 : 0.3;
@@ -29934,23 +29940,45 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            netrunner/samurai; overload grows/spins/arcs/bursts. */
         var age = active ? 12 - p.fortressT : 99;
         var burst = active ? clamp(1 - age / 0.7, 0, 1) : 0;
+        /* deploy: plates slam out from the body and lock (0.5s,
+           easeOutBack overshoot) — weight, not a flash. End:
+           plates retract back to resident size over 0.45s. */
+        var depK = active ? clamp(age / 0.5, 0, 1) : 1;
+        var depEase = 1 + 2.2 * Math.pow(depK - 1, 3) + 1.2 * Math.pow(depK - 1, 2);
+        var endK = (!active && (p.fortressEndT || 0) > 0) ? clamp(p.fortressEndT / 0.45, 0, 1) : 0;
+        var powK = active ? 1 : endK; /* 0 resident .. 1 full overload */
         var cx = p.x, cy = p.y - 34;
-        var spin = active ? 1.15 : 0.65;
-        var rx = active ? 42 : 38, ry = active ? 22 : 20;
+        var spin = 0.65 + powK * 0.95;
+        var rx = (36 + powK * 7) * (active ? (0.3 + 0.7 * depEase) : 1);
+        var ry = (18 + powK * 4) * (active ? (0.3 + 0.7 * depEase) : 1);
         var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
         var flash = (p.fortressFlashT || 0) > 0;
         ctx.save();
         /* opening burst: torn expanding rings + radial spikes,
            split front/back so the blast wraps the body */
+        if (burst > 0 && !front){
+          /* ground pressure: dark disc slams down under him */
+          var bp0 = 1 - burst;
+          ctx.globalAlpha = 0.42 * burst + 0.18;
+          ctx.fillStyle = '#0a0503';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 4, 24 + bp0 * 34, 9 + bp0 * 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 0.75 * burst;
+          ctx.strokeStyle = ovFx.main; ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 4, 24 + bp0 * 34, 9 + bp0 * 12, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         if (burst > 0){
           var bp = 1 - burst;
           ctx.globalCompositeOperation = 'lighter';
           for (var ring = 0; ring < 2; ring++){
-            var rr = 26 + bp * (110 + ring * 50);
-            ctx.lineWidth = 4 - ring * 1.4;
+            var rr = 20 + bp * (70 + ring * 32);
+            ctx.lineWidth = 6 - ring * 2;
             for (var rseg = 0; rseg < 8; rseg++){
               var ra0 = (front ? 0 : Math.PI) + rseg / 8 * Math.PI + bp * 1.4 * (ring ? -1 : 1);
-              ctx.globalAlpha = burst * (front ? 0.95 : 0.55);
+              ctx.globalAlpha = burst * (front ? 0.72 : 0.42);
               ctx.strokeStyle = rseg % 2 ? ovFx.hot : ovFx.main;
               ctx.beginPath();
               ctx.ellipse(cx, cy + 8, rr, rr * 0.52, 0, ra0, ra0 + Math.PI / 8 * 0.62);
@@ -29960,10 +29988,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (front){
             for (var spike = 0; spike < 12; spike++){
               var sa = spike / 12 * Math.PI * 2 + bp * 0.9;
-              var s0 = 24 + bp * 48, s1 = s0 + 30 * burst + 9;
+              var s0 = 18 + bp * 34, s1 = s0 + 20 * burst + 6;
               ctx.globalAlpha = burst;
               ctx.strokeStyle = spike % 2 ? '#ffffff' : ovFx.hot;
-              ctx.lineWidth = 3;
+              ctx.lineWidth = 3.5;
               ctx.beginPath();
               ctx.moveTo(cx + Math.cos(sa) * s0, cy + 8 + Math.sin(sa) * s0 * 0.62);
               ctx.lineTo(cx + Math.cos(sa) * s1, cy + 8 + Math.sin(sa) * s1 * 0.62);
@@ -29972,102 +30000,151 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.globalCompositeOperation = 'source-over';
         }
+        /* sustained pressure: filled ground disc + hazard ticks +
+           rising steam/embers so overload has mass the whole 12s */
+        if (powK > 0 && !front){
+          ctx.globalAlpha = 0.24 * powK;
+          ctx.fillStyle = '#0a0503';
+          ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 47, 17, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.28 * powK;
+          ctx.fillStyle = ovFx.main;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 35, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          for (var hz = 0; hz < 12; hz++){
+            var ha = hz / 12 * Math.PI * 2 + t * 0.9;
+            ctx.globalAlpha = 0.62 * powK;
+            ctx.strokeStyle = hz % 2 ? ovFx.hot : ovFx.main;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(p.x + Math.cos(ha) * 41, p.y + 4 + Math.sin(ha) * 15);
+            ctx.lineTo(p.x + Math.cos(ha) * 50, p.y + 4 + Math.sin(ha) * 18);
+            ctx.stroke();
+          }
+        }
+        if (powK > 0 && !REDUCED){
+          for (var st = 0; st < 8; st++){
+            if ((st % 2 === 0) !== front) continue;
+            var cyc = (t * (0.55 + hash2(st, 7) * 0.5) + hash2(st, 3)) % 1;
+            var sx = cx + (hash2(st, 11) - 0.5) * 56 + Math.sin(t * 2 + st) * 4;
+            var sy = p.y - 2 - cyc * 74;
+            var ss = 2.5 + cyc * 6;
+            ctx.globalAlpha = (1 - cyc) * 0.22 * powK;
+            ctx.fillStyle = st % 3 ? '#9aa0a8' : ovFx.hot;
+            ctx.fillRect(sx - ss / 2, sy - ss / 2, ss, ss * 0.8);
+          }
+        }
         /* broken hex ring: back pass top arcs, front pass bottom */
-        ctx.lineWidth = active ? 3 : 2;
+        ctx.lineWidth = 1.6 + powK * 1.6;
         for (var seg = 0; seg < 6; seg++){
           var a0 = (front ? 0 : Math.PI) + seg / 6 * Math.PI + t * spin * 0.55;
-          ctx.globalAlpha = active ? (front ? 0.9 : 0.5) : (cd ? 0.3 : 0.6);
+          ctx.globalAlpha = cd && !active ? 0.26 : (front ? 0.42 + powK * 0.28 : 0.34 + powK * 0.22);
           ctx.strokeStyle = seg % 2 ? ovFx.hot : ovFx.main;
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx + 6, ry + 5, 0, a0, a0 + Math.PI / 6 * 0.62);
+          ctx.ellipse(cx, cy, rx + 4, ry + 3, 0, a0, a0 + Math.PI / 6 * 0.62);
           ctx.stroke();
         }
         /* counter-rotating inner arc, opposite phase */
         ctx.lineWidth = 1.6;
         for (var seg2 = 0; seg2 < 4; seg2++){
           var b0 = (front ? Math.PI : 0) + seg2 / 4 * Math.PI - t * spin * 1.3;
-          ctx.globalAlpha = active ? (front ? 0.65 : 0.35) : 0.22;
+          ctx.globalAlpha = 0.16 + powK * (front ? 0.36 : 0.22);
           ctx.strokeStyle = seg2 % 2 ? '#ffffff' : ovFx.main;
           ctx.beginPath();
           ctx.ellipse(cx, cy - 4, rx * 0.74, ry * 1.18, 0, b0, b0 + Math.PI / 4 * 0.55);
           ctx.stroke();
         }
         /* electric arcs between neighbouring plates (overload only) */
-        if (active && front){
+        if (powK > 0){
           ctx.globalCompositeOperation = 'lighter';
-          ctx.lineWidth = 1.8;
           for (var arc = 0; arc < 6; arc++){
-            var aa1 = t * spin + arc / 6 * Math.PI * 2;
-            if (Math.sin(aa1) <= -0.2) continue;
+            var aa1 = t * spin + arc / 6 * Math.PI * 2 + Math.PI / 6;
+            if (front ? Math.sin(aa1) <= 0 : Math.sin(aa1) > 0) continue;
             var aa2 = aa1 + Math.PI / 3;
             var ax1 = cx + Math.cos(aa1) * rx, ay1 = cy + Math.sin(aa1) * ry;
             var ax2 = cx + Math.cos(aa2) * rx, ay2 = cy + Math.sin(aa2) * ry;
-            var amx = (ax1 + ax2) / 2 + (hash2(arc, Math.floor(t * 16)) - 0.5) * 18;
-            var amy = (ay1 + ay2) / 2 + (hash2(Math.floor(t * 16), arc) - 0.5) * 18;
-            ctx.globalAlpha = 0.85;
-            ctx.strokeStyle = arc % 2 ? ovFx.hot : '#ffffff';
-            ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(amx, amy); ctx.lineTo(ax2, ay2); ctx.stroke();
+            var amx = (ax1 + ax2) / 2 + (hash2(arc, Math.floor(t * 18)) - 0.5) * 22;
+            var amy = (ay1 + ay2) / 2 + (hash2(Math.floor(t * 18), arc) - 0.5) * 22;
+            for (var ap = 0; ap < 2; ap++){
+              ctx.lineWidth = ap ? 1.3 : 3.1;
+              ctx.globalAlpha = (ap ? 0.78 : 0.3) * powK;
+              ctx.strokeStyle = ap ? '#ffffff' : (arc % 2 ? ovFx.hot : ovFx.main);
+              ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(amx, amy); ctx.lineTo(ax2, ay2); ctx.stroke();
+            }
+            /* arc feeding back into the body: overload runs through him */
+            if (arc % 2 === 0){
+              var fmx = (ax1 + cx) / 2 + (hash2(arc + 9, Math.floor(t * 18)) - 0.5) * 16;
+              var fmy = (ay1 + cy) / 2 + (hash2(Math.floor(t * 18), arc + 9) - 0.5) * 16;
+              ctx.lineWidth = 1.8; ctx.globalAlpha = 0.52 * powK;
+              ctx.strokeStyle = ovFx.hot;
+              ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(fmx, fmy); ctx.lineTo(cx, cy + 6); ctx.stroke();
+            }
           }
           ctx.globalCompositeOperation = 'source-over';
         }
-        /* six shield plates on the orbit */
-        for (var fpl = 0; fpl < 6; fpl++){
-          var fpAng = t * spin + fpl / 6 * Math.PI * 2 + Math.PI / 6;
-          var fpSin = Math.sin(fpAng);
-          if (front ? fpSin <= 0 : fpSin > 0) continue;
-          var fpX = cx + Math.cos(fpAng) * rx;
-          var fpY = cy + fpSin * ry + (REDUCED ? 0 : Math.sin(t * 2.6 + fpl * 1.7) * 2);
-          var depth = 0.72 + 0.3 * ((fpSin + 1) / 2);
-          var pr = (active ? 12 : 10.5) * depth * (1 + burst * 0.35);
-          var tear = (active && !REDUCED && Math.sin(t * 21 + fpl * 6.1) > 0.88) ? 4 : 0;
-          function plate(ox, fill, alpha){
-            ctx.globalAlpha = alpha; ctx.fillStyle = fill;
-            ctx.beginPath();
-            /* pointed shield plate: top notch, wide shoulders, bottom spike */
-            ctx.moveTo(fpX + ox, fpY - pr);
-            ctx.lineTo(fpX + ox + pr * 0.82, fpY - pr * 0.55);
-            ctx.lineTo(fpX + ox + pr * 0.68, fpY + pr * 0.45);
-            ctx.lineTo(fpX + ox, fpY + pr * 1.05);
-            ctx.lineTo(fpX + ox - pr * 0.68, fpY + pr * 0.45);
-            ctx.lineTo(fpX + ox - pr * 0.82, fpY - pr * 0.55);
-            ctx.closePath(); ctx.fill();
-          }
-          if (tear){
-            var bsTear = blackstoneWorn(p.cls.id);
-            plate(-tear, bsTear ? '#3a3f47' : '#ff2e88', 0.55);
-            plate(tear, bsTear ? '#c7ccd4' : '#00e5ee', 0.55);
-          }
-          plate(0, flash ? '#ffffff' : ovFx.plate,
-            active ? 0.96 : (cd ? 0.55 : 0.88));
-          ctx.globalAlpha = active ? 1 : (cd ? 0.6 : 0.95);
-          ctx.strokeStyle = fortLow > 0.5 && active ? ovFx.hot : ovFx.main;
-          ctx.lineWidth = active ? 2.8 : 2.2;
+        /* honeycomb cells: Black liked the original hex-cell
+           feel — small hexagons, outline-led, front pass mostly
+           transparent so the hero stays the subject. Resident:
+           6 small cells. Overload: cells grow a little, a second
+           offset hex ring joins, cells light up in sequence. */
+        function hexPath(hx, hy, hr, rot){
           ctx.beginPath();
-          ctx.moveTo(fpX, fpY - pr);
-          ctx.lineTo(fpX + pr * 0.82, fpY - pr * 0.55);
-          ctx.lineTo(fpX + pr * 0.68, fpY + pr * 0.45);
-          ctx.lineTo(fpX, fpY + pr * 1.05);
-          ctx.lineTo(fpX - pr * 0.68, fpY + pr * 0.45);
-          ctx.lineTo(fpX - pr * 0.82, fpY - pr * 0.55);
-          ctx.closePath(); ctx.stroke();
-          /* glowing core stud + crack when hurt */
-          ctx.globalAlpha = active ? 1 : 0.75;
-          ctx.fillStyle = flash ? ovFx.main : ovFx.hot;
-          ctx.fillRect(fpX - 2.5 * depth, fpY - 2.5 * depth, 5 * depth, 5 * depth);
-          if (active && fortLow > 0.25){
-            ctx.globalAlpha = fortLow; ctx.strokeStyle = ovFx.crack; ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(fpX - pr * 0.5, fpY + pr * 0.4);
-            ctx.lineTo(fpX + pr * 0.1, fpY - pr * 0.15);
-            ctx.lineTo(fpX + pr * 0.55, fpY + pr * 0.35);
-            ctx.stroke();
+          for (var hi = 0; hi < 6; hi++){
+            var ha2 = rot + hi / 6 * Math.PI * 2;
+            var hxx = hx + Math.cos(ha2) * hr, hyy = hy + Math.sin(ha2) * hr;
+            if (hi === 0) ctx.moveTo(hxx, hyy); else ctx.lineTo(hxx, hyy);
+          }
+          ctx.closePath();
+        }
+        var cellRings = powK > 0.05 ? 2 : 1;
+        for (var ring2 = 0; ring2 < cellRings; ring2++){
+          var cells = ring2 ? 6 : 6;
+          var ringRx = rx * (ring2 ? 1.22 : 1), ringRy = ry * (ring2 ? 1.3 : 1);
+          var ringSpin = t * spin * (ring2 ? -0.7 : 1) + (ring2 ? Math.PI / 6 : 0);
+          for (var fpl = 0; fpl < cells; fpl++){
+            var fpAng = ringSpin + fpl / cells * Math.PI * 2 + Math.PI / 6;
+            var fpSin = Math.sin(fpAng);
+            if (front ? fpSin <= 0 : fpSin > 0) continue;
+            var fpX = cx + Math.cos(fpAng) * ringRx;
+            var fpY = cy + fpSin * ringRy + (REDUCED ? 0 : Math.sin(t * 2.6 + fpl * 1.7 + ring2 * 2) * 1.6);
+            var depth = 0.72 + 0.28 * ((fpSin + 1) / 2);
+            var hr = (ring2 ? 5.2 : 7.2 + powK * 1.6) * depth *
+              (active ? (0.55 + 0.45 * depEase) : 1);
+            /* sequential light-up wave around the comb */
+            var lit = active ? 0.5 + 0.5 * Math.sin(t * 7 - fpl * 1.05 - ring2 * 1.6) : 0.25;
+            var bs = blackstoneWorn(p.cls.id);
+            /* translucent fill: front nearly clear, back a bit denser */
+            ctx.globalAlpha = front ? 0.10 + powK * 0.10 : 0.22 + powK * 0.18;
+            ctx.fillStyle = flash ? ovFx.hot : (bs ? '#1a1d24' : '#2a1608');
+            hexPath(fpX, fpY, hr, Math.PI / 6); ctx.fill();
+            /* inner hex echo = honeycomb cell wall thickness */
+            ctx.globalAlpha = (front ? 0.35 : 0.5) + powK * 0.3;
+            ctx.strokeStyle = ovFx.main; ctx.lineWidth = 1;
+            hexPath(fpX, fpY, hr * 0.68, Math.PI / 6); ctx.stroke();
+            /* outer wall: dark under-stroke + hot edge */
+            ctx.globalAlpha = 0.85; ctx.strokeStyle = '#000000'; ctx.lineWidth = 3;
+            hexPath(fpX, fpY, hr, Math.PI / 6); ctx.stroke();
+            ctx.globalAlpha = cd && !active ? 0.5 : 0.75 + lit * 0.25;
+            ctx.strokeStyle = lit > 0.72 && active ? ovFx.hot : ovFx.main;
+            ctx.lineWidth = 1.6 + powK * 0.8;
+            hexPath(fpX, fpY, hr, Math.PI / 6); ctx.stroke();
+            /* cell nucleus dot */
+            ctx.globalAlpha = active ? 0.55 + lit * 0.45 : 0.6;
+            ctx.fillStyle = flash ? ovFx.main : ovFx.hot;
+            ctx.fillRect(fpX - 1.4, fpY - 1.4, 2.8, 2.8);
+            /* glitch tear occasionally, sharp not cute */
+            if (active && !REDUCED && Math.sin(t * 21 + fpl * 6.1 + ring2 * 3) > 0.96){
+              ctx.globalAlpha = 0.5;
+              ctx.strokeStyle = bs ? '#c7ccd4' : '#00e5ee'; ctx.lineWidth = 1.4;
+              hexPath(fpX + 4, fpY, hr, Math.PI / 6); ctx.stroke();
+            }
           }
         }
         ctx.restore();
         if (!front){
           /* ground ring + duration / cooldown bar */
-          drawAuraRing(ctx, p.x, p.y + 3, active ? 40 : 36, active ? 16 : 14,
-            ovFx.main, active ? 0.85 : 0.55, t * (active ? 1.6 : 1.0), 6, active ? 4 : 3.2);
+          drawAuraRing(ctx, p.x, p.y + 3, 32 + powK * 14, 12 + powK * 5,
+            ovFx.main, 0.48 + powK * 0.32, t * (1.0 + powK * 0.9), 6, 2.6 + powK * 1.6);
           if (active || cd){
             ctx.save(); ctx.globalAlpha = 0.92;
             ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
@@ -35404,17 +35481,8 @@ refreshTutorialUI();
 });
 panel.insertBefore(moreBtn, menu);
 }
-/* deploy page: the tutorial door sits above the stage grid, always
-   there for anyone who wants the 90 seconds again */
-var deployPanel = document.querySelector('.deployPanel');
-if (deployPanel && !$('tutDeployBtn')){
-var tutBtn = document.createElement('button');
-tutBtn.type = 'button'; tutBtn.id = 'tutDeployBtn';
-tutBtn.innerHTML = '<span>▶ 新手關卡</span><small>90 秒邊打邊學 · 隨時可跳過</small>';
-tutBtn.addEventListener('click', function(){ startTutorialRun(); });
-/* below 開始: the stage list is the first thing on this page */
-deployPanel.appendChild(tutBtn);
-}
+/* tutorial replay lives in settings only (Black: deploy-page
+   button was too easy to mis-tap next to stage select) */
 /* finish screen doors + in-run skip */
 $('tutGuideSkipBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); tutFinishRun(true);
