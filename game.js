@@ -6707,8 +6707,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
-      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，移動後 2 秒內衰減；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
-      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害、站定蓄勢鎖定蓄滿' } }
+      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，蓄滿後移動不衰減（牆立起來就不退）；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
+      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
   };
   function legendaryById(id){
     for (var i=0;i<LEGENDARIES.length;i++) if (LEGENDARIES[i].id===id) return LEGENDARIES[i];
@@ -21593,7 +21593,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var p = G.player;
     if (!hasFx('set5_merc') || p.fortressT > 0 || (p.fortressCd || 0) > 0 || p.hp <= 0) return false;
     p.fortressT = 12; p.fortressCd = 18; p.wallCharge = 1;
-    showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈、蓄勢鎖定');
+    showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈（低血反彈回血，暴走中不回）、蓄勢鎖定');
     var ovCol = overloadFxColors(p.cls.id).main;
     p.fortressEndT = 0;
     ringFx(p.x, p.y, 230, ovCol, 14, { tier:3 });
@@ -21711,6 +21711,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       explodeAt(p.x, p.y, 140, raw * 1.2, ovRefl.main, 2, ovRefl.hot);
       dmgText(p.x, p.y - 52, '超載反彈', false, ovRefl.hot);
       sfx('reflect', 0.8);
+      /* 低血超載反彈回血: below 35% HP each reflect restores 1.5% max
+         HP, so a merc forced to kite at tower 20+ can claw back to the
+         35% line instead of bleeding out with no way back. Hard gate:
+         NO heal while berserk (not even the discounted berserk rate) —
+         berserk burn/cost stays exactly as designed. Self-limiting:
+         healing stops once back at/above 35%, reflect ICD 0.4s caps it
+         at ~2.8%/s only while constantly taking hits. */
+      if (p.berserk <= 0 && p.hp < p.maxHp * 0.35)
+        queueHealText(p, applyPlayerHeal(p.maxHp * 0.015, false));
     }
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
@@ -23121,8 +23130,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 3);
     else p.stillT = Math.min(1.6, (p.stillT || 0) + dt);
     if (p.fortressT > 0) p.wallCharge = 1; /* v0.3.15 fortress locks stance charge */
-    else if (hasFx('set3_merc')) /* v0.3.13 站定蓄勢: 1.2s to full, 2s decay while moving */
-      p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? -dt / 2 : dt / 1.2), 0, 1);
+    else if (hasFx('set3_merc')) /* 站定蓄勢: 1.2s standing to full; once raised the wall does not decay while moving (Black: forced to run at tower 20+, stance decay collapsed shotgun clear and spiralled) — moving holds charge, only standing builds it */
+      p.wallCharge = clamp((p.wallCharge || 0) + (p.moving ? 0 : dt / 1.2), 0, 1);
     else p.wallCharge = 0;
     /* stride rate follows actual ground speed, easing in/out with it */
     if (p.moving)
