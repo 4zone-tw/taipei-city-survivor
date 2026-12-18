@@ -1,8 +1,11 @@
-/* 臺北城倖存者 service worker — versioned assets (assets/*.js, style.css,
-   game.js, icons carry ?v= query) are cache-first so re-entry does not
-   re-download ~10MB of base64 art; HTML and version.json stay
-   network-first so updates land on refresh. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.47-v431';
+/* 臺北城倖存者 service worker — cache policy (v0.3.48):
+   Only immutable art/music chunks (assets/a*.js, assets/bgm*.js with
+   ?v= query) are cache-first. Everything else — index.html, style.css,
+   game.js, assets/version.json, icons — is network-first with
+   cache:'no-cache' so a deploy can never poison the cache with a
+   stale file stored under a new version key (the v0.3.47 mixed-build
+   incident). Cache is offline fallback only. © 2026 4ZONE */
+var CACHE = 'taipei-survivor-obt-v0.3.48-v432';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(keys){
@@ -13,9 +16,9 @@ self.addEventListener('fetch', function(e){
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
-  var versioned = /[?&]v=/.test(url.search) &&
-    /\.(js|css|png|svg|ico|webmanifest)$/.test(url.pathname);
-  if (versioned){
+  var immutable = /[?&]v=/.test(url.search) &&
+    /(^|\/)assets\/(a\d+|bgm\d+_\d+)\.js$/.test(url.pathname);
+  if (immutable){
     e.respondWith(
       caches.match(e.request).then(function(hit){
         if (hit) return hit;
