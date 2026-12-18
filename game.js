@@ -13271,7 +13271,7 @@ return ok;
           Math.min((meta.stats && meta.stats.catMet) || 0, 9) >
             Math.min(d.catSeen || 0, 9)),
       skin:fresh.skin.length > 0,
-      settings:!meta.socialGiftClaimed
+      settings:!meta.socialGiftClaimed || !meta.discordGiftClaimed
     };
   }
   function setDot(el, on){
@@ -35536,6 +35536,9 @@ Object.assign(I18N, {"倖存者頻道 · LINE 群組":"Survivor Channel · LINE 
 "稍後再領":"Later",
 "領取 50 P幣":"Claim 50 P-Coin",
 "倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open the LINE group (once per persona backup)",
+"倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open Discord (once per persona backup)",
+"50 P幣還沒領 — 點「倖存者頻道 · Discord」再領一次":"50 P-Coin not claimed yet — tap Survivor Channel · Discord to try again",
+"倖存者頻道已開：LINE 群組日常討論，Discord 放公告、攻略與截圖。第一次點入 LINE 或 Discord 各直接領 50 P幣，每份人格備份各限領一次。":"The Survivor Channel is open: LINE for daily chat, Discord for news, builds and screenshots. Your first tap on LINE or Discord each credits 50 P-Coin right away (once per persona backup each).",
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"▶ 開始第一場戰鬥":"▶ Start Your First Battle",
@@ -36006,7 +36009,7 @@ Object.assign(I18N, {
   /* v0.3.101 allfix copy + announcement (EN) */
   Object.assign(I18N, {
     "公開測試": "Open Test",
-    "社群入口調整": "Community Links", "首頁與設定頁新增 Discord 社群入口，公告、攻略與截圖都在那邊。": "A Discord community link was added to the home and settings pages for announcements, builds, and screenshots.", "錨定腿計量表": "Anchor Legs Meter",
+    "Discord 社群獎勵": "Discord Community Reward", "Discord 入口首次點擊領 50 P幣，每份人格備份限領一次。": "Tap the Discord link for the first time to claim 50 P-Coins, once per Persona Backup.", "社群入口調整": "Community Links", "首頁與設定頁新增 Discord 社群入口，公告、攻略與截圖都在那邊。": "A Discord community link was added to the home and settings pages for announcements, builds, and screenshots.", "錨定腿計量表": "Anchor Legs Meter",
     "錨定腿改用獨立五格計量表顯示蓄力與展開狀態，不再與站定蓄勢共用圓環。": "Anchor Legs now show charging and deployed state on their own five-segment meter, no longer sharing the stance ring.",
     "裝備洗練調整": "Equipment Reroll Adjustments",
     "洗練可鎖定全部詞條，洗練至少留一條未鎖定，每鎖一條費用加倍。": "Rerolls can now lock every affix; at least one affix must stay unlocked to reroll, and each lock doubles the cost.",
@@ -37901,6 +37904,23 @@ var tip = '連接織雨傳送異常或想法；點此領補給：150 P幣＋10 �
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
+var dst = socialGiftState('discord');
+['discordBtn', 'discordBtnSettings'].forEach(function(id){
+var el = $(id); if (!el) return;
+var lab = el.querySelector('.socialLabel');
+var useLabel = id === 'discordBtn' ? 'Discord' : '倖存者頻道 · Discord';
+var useSub = id === 'discordBtn'
+  ? (dst === 'claimed' ? '公告與攻略' : '點此領 50 P幣')
+  : (dst === 'claimed' ? 'SURVIVOR CHANNEL · 公告與攻略' : 'SURVIVOR CHANNEL · 點此領 50 P幣');
+if (lab && lab.textContent !== useLabel) lab.textContent = useLabel;
+var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== useSub) sub.textContent = useSub;
+el.classList.toggle('giftDot', dst !== 'claimed');
+if (dst === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
+else {
+var dtip = '倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）';
+el.title = dtip; el.setAttribute('aria-label', dtip);
+}
+});
 }
 function hideFeedbackGift(){
 var ov = $('feedbackGiftOverlay');
@@ -38005,9 +38025,10 @@ Same direct-claim model: clicking a community entry (home compact
 row / Settings row) grants 50 P-Coin immediately and opens the
 group at the same time. Once per persona backup. */
 var SOCIAL_GIFT_PARTS = 50; /* v0.2.61: was 100, see FEEDBACK_GIFT */
-function socialGiftState(){
-return meta.socialGiftClaimed ? 'claimed' : 'ready';
+function socialGiftState(kind){
+return (kind === 'discord' ? meta.discordGiftClaimed : meta.socialGiftClaimed) ? 'claimed' : 'ready';
 }
+var socialGiftKind = 'line'; /* which entry the shared overlay is for */
 function syncSocialGiftUI(){
 var st = socialGiftState();
 var label = '倖存者頻道 · LINE 群組';
@@ -38034,16 +38055,19 @@ if (!ov) return;
 ov.classList.remove('open');
 ov.hidden = true;
 }
-function grantSocialGift(){
-if (socialGiftState() === 'claimed') return false;
+function grantSocialGift(kind){
+kind = kind || socialGiftKind;
+socialGiftKind = kind;
+if (socialGiftState(kind) === 'claimed') return false;
 ensureAudio();
 meta.parts += SOCIAL_GIFT_PARTS;
-meta.socialGiftClaimed = true;
-delete meta.socialGiftPending;
+if (kind === 'discord') meta.discordGiftClaimed = true;
+else { meta.socialGiftClaimed = true; delete meta.socialGiftPending; }
 var ov = $('socialGiftOverlay'), panel = $('socialGiftPanel');
 if (!saveMeta()){
 meta.parts -= SOCIAL_GIFT_PARTS;
-delete meta.socialGiftClaimed;
+if (kind === 'discord') delete meta.discordGiftClaimed;
+else delete meta.socialGiftClaimed;
 panel.classList.remove('claimed');
 $('socialGiftTitle').textContent = '社群獎勵';
 var rbtn = $('socialGiftClaimBtn');
@@ -38058,7 +38082,7 @@ ov.hidden = false; ov.classList.add('open');
 return false;
 }
 panel.querySelectorAll('.fgBurst').forEach(function(x){ x.remove(); });
-var colors = ['#06c755', '#fcee0a', '#9dff2e', '#ffffff'];
+var colors = kind === 'discord' ? ['#5865f2', '#99a5ff', '#fcee0a', '#ffffff'] : ['#06c755', '#fcee0a', '#9dff2e', '#ffffff'];
 for (var i = 0; i < 14; i++){
 var dot = document.createElement('i');
 dot.className = 'fgBurst';
@@ -38091,14 +38115,23 @@ var el = $(id); if (!el) return;
 el.addEventListener('click', function(){
 ensureAudio();
 /* grant immediately; no preventDefault, so the group opens too */
-if (socialGiftState() !== 'claimed') grantSocialGift();
+if (socialGiftState() !== 'claimed') grantSocialGift('line');
+});
+});
+['discordBtn', 'discordBtnSettings'].forEach(function(id){
+var el = $(id); if (!el) return;
+el.addEventListener('click', function(){
+ensureAudio();
+if (socialGiftState('discord') !== 'claimed') grantSocialGift('discord');
 });
 });
 $('socialGiftLaterBtn').addEventListener('click', function(){
 ensureAudio(); sfx('gem'); hideSocialGift();
 $('socialGiftTitle').textContent = '社群獎勵';
-if (socialGiftState() === 'claimed'){
+if (socialGiftState(socialGiftKind) === 'claimed'){
 showToast('✓ 社群獎勵已入帳：P幣 +50（目前 P幣 ' + partsLabel() + '）');
+} else if (socialGiftKind === 'discord') {
+showToast('50 P幣還沒領 — 點「倖存者頻道 · Discord」再領一次');
 } else {
 showToast('50 P幣還沒領 — 點「倖存者頻道 · LINE 群組」再領一次');
 }
