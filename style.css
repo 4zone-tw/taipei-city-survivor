@@ -8470,3 +8470,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #cards .card{contain:layout paint style}
     #cards .card:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 240px}
   }
+  /* 義體腿三型簡化版 (v0.3.70): one row under the five slots */
+  .legPick{margin-top:10px;border:1px solid rgba(0,200,216,.45);background:rgba(5,10,14,.72);padding:9px 10px}
+  .legPick h4{margin:0 0 7px;font-size:12px;letter-spacing:.18em;color:#a8ecf7}
+  .legPick h4 small{letter-spacing:.02em;color:#cfd6dd;font-weight:400;margin-left:6px}
+  .legRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .legBtn{appearance:none;border:1px solid rgba(255,255,255,.28);background:#10151c;color:#e8edf2;
+    padding:8px 6px;font:inherit;cursor:pointer;text-align:center;line-height:1.35}
+  .legBtn b{display:block;font-size:14px;letter-spacing:.08em}
+  .legBtn span{display:block;font-size:11px;color:#b9c4cf;margin-top:2px}
+  .legBtn.on{border-color:#fcee0a;background:rgba(252,238,10,.13);color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(252,238,10,.55)}
+  .legBtn.on span{color:#ffeeb0}

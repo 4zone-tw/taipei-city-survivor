@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.69 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.70 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.69-1">
+<link rel="stylesheet" href="style.css?v=0.3.70-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.69-1';
+  var V = '0.3.70-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.69 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.70 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -768,6 +768,7 @@ window.__tcsBootReady = false;
       <div class="equipSection wornSection">
         <h3>已裝備<small id="wornMeta"></small></h3>
         <div class="wornStrip" id="equipDoll" aria-label="已裝備欄位"></div>
+        <div class="legPick" id="legPick" aria-label="義體腿"></div>
       </div>
       <div class="equipSection" id="invSection">
         <h3 id="invHead">背包</h3>
@@ -1275,8 +1276,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.69';
+  var GAME_VERSION = '0.3.70';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.70', date:'2026-12-19', title:'義體腿三型', items:['義體腿三型簡化版：裝備頁五格下方免費切換，每具戰鬥軀體各記一型，全部自動觸發。彈簧腿持續跑動自動跳；錨定腿站定展開，護盾回復加快、拾取範圍變大；滑行腿貼著敵人跑動累積，自動加速並補神經緩時充能。'] },
     { version:'公開測試 v0.3.69', date:'2026-12-19', title:'彈簧腿簡化', items:['彈簧腿簡化：只留彈簧腿，持續跑動約 1 秒蓄滿就自動朝跑動方向跳，不用放開搖桿或方向鍵。跳躍中短暫無敵、落地震退周圍敵人，冷卻 4 秒（重裝跳距較短、冷卻較長）。'] },
     { version:'公開測試 v0.3.68', date:'2026-12-19', title:'彈簧腿原型', items:['彈簧腿「二段步」原型：持續跑動約 1 秒，腳下外圈蓄滿變白後放開搖桿（電腦放開方向鍵），朝跑動方向跳過怪群，跳躍中短暫無敵、落地震退周圍敵人，冷卻 4 秒（重裝跳距較短、冷卻較長）。先試手感，收藏與兌換之後再補。'] },
     { version:'公開測試 v0.3.67', date:'2026-12-19', title:'介面修復', items:['深網教團新圖同步修正，舊玩家也會看到網蛛。'] },

@@ -11421,7 +11421,8 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       guild:defaultGuildState(),
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
       core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } },
-      skins:{ samurai:'default', seen:{} }, story:{ introSeen:{}, cleared:{}, zhiyuSeen:{} } };
+      skins:{ samurai:'default', seen:{} }, story:{ introSeen:{}, cleared:{}, zhiyuSeen:{} },
+      leg:{ samurai:'spring', netrunner:'spring', merc:'spring' } };
   }
   var meta = defaultMeta(), bestTime = 0;
   /* 金手指 P幣無限: whenever cheat is on, P幣 is pinned to an
@@ -12623,6 +12624,44 @@ return ok;
     if (typeof meta === 'undefined' || !meta) return null;
     var id = ensureSkins()[clsId];
     return id && id !== 'default' ? id : null;
+  }
+  /* 義體腿三型簡化版: free switch, one type remembered per body,
+     no collection/economy/rarity. All three trigger automatically. */
+  var LEG_TYPES = [
+    { id:'spring', name:'彈簧腿', desc:'持續跑動自動跳過怪群' },
+    { id:'anchor', name:'錨定腿', desc:'站定展開：回盾＋拾取變大' },
+    { id:'glide',  name:'滑行腿', desc:'擦身累積：自動加速補緩時' }
+  ];
+  function ensureLeg(){
+    if (!meta.leg || typeof meta.leg !== 'object') meta.leg = {};
+    ['samurai','netrunner','merc'].forEach(function(clsId){
+      if (!LEG_TYPES.some(function(d){ return d.id === meta.leg[clsId]; }))
+        meta.leg[clsId] = 'spring';
+    });
+    return meta.leg;
+  }
+  function legFor(clsId){ return ensureLeg()[clsId] || 'spring'; }
+  function legName(id){
+    for (var i=0;i<LEG_TYPES.length;i++) if (LEG_TYPES[i].id===id) return LEG_TYPES[i].name;
+    return '彈簧腿';
+  }
+  function setLeg(clsId, id){
+    if (!LEG_TYPES.some(function(d){ return d.id === id; })) return;
+    ensureLeg()[clsId] = id; saveMeta(); renderLoadout();
+  }
+  function renderLegPick(){
+    var el = $('legPick'); if (!el) return;
+    var clsId = selectedClass, cur = legFor(clsId);
+    el.innerHTML = '<h4>義體腿<small>目前軀體：' + CLASSES[clsId].name +
+      ' · 免費切換，每具軀體各記一型，全部自動觸發</small></h4><div class="legRow">' +
+      LEG_TYPES.map(function(d){
+        return '<button type="button" class="legBtn' + (d.id===cur?' on':'') +
+          '" data-leg-pick="' + d.id + '" aria-pressed="' + (d.id===cur) + '"><b>' +
+          d.name + '</b><span>' + d.desc + '</span></button>';
+      }).join('') + '</div>';
+    el.querySelectorAll('[data-leg-pick]').forEach(function(b){
+      b.addEventListener('click', function(){ setLeg(selectedClass, b.getAttribute('data-leg-pick')); });
+    });
   }
   function skinEquipped(clsId){ return !!wornSkinId(clsId); }
   /* cosmetic fx palette of the worn skin, or null (原造型 = no fx) */
@@ -15049,6 +15088,7 @@ return ok;
         totalScoreSplitText() +
         ' · 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、最低 Lv.6）· 點欄位篩選背包';
     }
+    renderLegPick();
     var totals = $('charTotals');
     if (totals) totals.innerHTML = totalsHTML();
     renderUnlocks();
@@ -17321,12 +17361,15 @@ return ok;
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
       magnet: 190, trail:[], /* v0.2.210 pickup base 140->190 */
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, wallCharge:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
-      /* 彈簧腿「二段步」 (v0.3.69): keep running and it auto-leaps.
-         Only the spring leg ships — no anchor/glide types, no
-         collection/economy/save. */
+      /* 義體腿三型簡化版 (v0.3.70): spring auto-leaps while running,
+         anchor deploys while standing, glide charges by near misses.
+         Free switch per body in the loadout page; no economy. */
+      legType: legFor(classId),
       springCharge:0, springCd:0, springCdMax:4, springT:0, springDur:0.34,
       springDx:1, springDy:0, springDist:0, springTravel:0, springInvulnT:0,
       springZ:0, springReadyPing:false, springToastReady:false, springToastJump:false,
+      anchorCharge:0, anchorActive:false, anchorToast:false,
+      glideCharge:0, glideCd:0, glideCdMax:5, glideT:0, glideScanT:0, glideToast:false,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
       overflowPsychDmg: ovConv.psychDmg, overflowDropParts: ovConv.dropParts,
@@ -17488,6 +17531,7 @@ return ok;
     else if (G.player.weak > 0) m *= 1 - 0.22 * weakPenaltyScale();
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
     if ((G.player.catSpeedT || 0) > 0) m *= 1.30; /* 虎斑貓: 清醒衝刺 +30% (v0.2.91) */
+    if ((G.player.glideT || 0) > 0) m *= 1.25; /* 滑行腿: auto glide burst +25% */
     return G.player.speed * m;
   }
   function magnetRadius(){
@@ -17497,7 +17541,8 @@ return ok;
        speed max +400%, xplearn max +300%; base 190 -> ~950-1000px with
        gear, both maxed covers the whole screen. */
     return G.player.magnet * (1 + sp*0.55 + (sp>=5?1.25:0) + xl*0.40 + (xl>=5?1.0:0) +
-      (G.player.gearPickup||0)/100 + coreDeepLv('speedCore')*0.25);
+      (G.player.gearPickup||0)/100 + coreDeepLv('speedCore')*0.25) *
+      (G.player.anchorActive ? 1.25 : 1); /* 錨定腿展開: pickup +25% */
   }
 
 
@@ -23204,7 +23249,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        timing to learn. Stopping before full drains the charge. */
     p.springCd = Math.max(0, (p.springCd || 0) - dt);
     p.springInvulnT = Math.max(0, (p.springInvulnT || 0) - dt);
-    if (G.tutorial || p.dead || (p.rescueDownT || 0) > 0) p.springCharge = 0;
+    if (G.tutorial || p.dead || (p.rescueDownT || 0) > 0 || p.legType !== 'spring') p.springCharge = 0;
     else if (p.springT > 0 || p.springCd > 0) p.springCharge = 0;
     else if (inputMoving && speedMag > playerSpeed() * 0.55){
       p.springCharge = Math.min(1, (p.springCharge || 0) +
@@ -23217,6 +23262,66 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (!inputMoving){
       p.springCharge = Math.max(0, (p.springCharge || 0) - dt * 1.4);
       if (p.springCharge < 1) p.springReadyPing = false;
+    }
+    /* 錨定腿「釘住」: stand ~0.8s and the anchor plate auto-deploys;
+       moving folds it at once. Shield regen + pickup only — no damage
+       or defence, so it never stacks into an invincible turret. */
+    if (p.legType !== 'anchor' || G.tutorial || p.dead || (p.rescueDownT || 0) > 0){
+      p.anchorCharge = 0; p.anchorActive = false;
+    } else if (!inputMoving && p.dashTime <= 0 && p.lungeT <= 0){
+      p.anchorCharge = Math.min(1, (p.anchorCharge || 0) + dt / 0.8);
+      if (p.anchorCharge >= 1 && !p.anchorActive){
+        p.anchorActive = true;
+        ringFx(p.x, p.y + 4, 62, ghostFxColor(p.cls.id), 5, { tier:2 });
+        sfx('mark', 0.9);
+        if (!p.anchorToast){
+          p.anchorToast = true;
+          showToast('錨定腿展開 — 護盾回復加快、拾取範圍變大，移動就收起');
+        }
+      }
+    } else {
+      p.anchorCharge = 0; p.anchorActive = false;
+    }
+    /* 滑行腿「擦身」: running near enemies charges it; full auto-fires
+       a short speed burst and tops up neural-slow charge. Standing
+       still drains it. Scan throttled to 10Hz. */
+    p.glideCd = Math.max(0, (p.glideCd || 0) - dt);
+    p.glideT = Math.max(0, (p.glideT || 0) - dt);
+    if (p.legType !== 'glide' || G.tutorial || p.dead || (p.rescueDownT || 0) > 0){
+      p.glideCharge = 0;
+    } else if (p.glideCd > 0 || p.glideT > 0){
+      p.glideCharge = 0;
+    } else if (inputMoving && speedMag > playerSpeed() * 0.5){
+      p.glideScanT = (p.glideScanT || 0) - dt;
+      if (p.glideScanT <= 0){
+        p.glideScanT = 0.1;
+        var nearGlide = false;
+        for (var gi = 0; gi < G.enemies.length; gi++){
+          var ge = G.enemies[gi];
+          if (ge.dead) continue;
+          var gdx = ge.x - p.x, gdy = ge.y - p.y;
+          if (gdx * gdx + gdy * gdy < 12100){ nearGlide = true; break; }
+        }
+        p.glideNear = nearGlide;
+      }
+      if (p.glideNear){
+        p.glideCharge = Math.min(1, (p.glideCharge || 0) + dt / 1.2);
+        if (p.glideCharge >= 1){
+          p.glideCharge = 0; p.glideT = 1.2; p.glideCd = p.glideCdMax;
+          addNeuralSlowCharge(8);
+          ringFx(p.x, p.y + 4, 58, ghostFxColor(p.cls.id), 5, { tier:2 });
+          burst(p.x, p.y + 2, ghostFxColor(p.cls.id), 10, 300, 0.36, 4);
+          sfx('dash', 1.6);
+          if (!p.glideToast){
+            p.glideToast = true;
+            showToast('滑行腿擦身 — 自動加速，並補神經緩時充能');
+          }
+        }
+      } else {
+        p.glideCharge = Math.max(0, (p.glideCharge || 0) - dt * 0.35);
+      }
+    } else if (!inputMoving){
+      p.glideCharge = Math.max(0, (p.glideCharge || 0) - dt * 1.2);
     }
     if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 0.2); /* 不動明王跟站定計量表同步: 移動約6秒衰減完 */
     else p.stillT = Math.min(1.2, (p.stillT || 0) + dt);
@@ -23311,10 +23416,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.firewallFlash > 0) G.firewallFlash -= dt;
     var shLv = skillLv('shield');
     p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) + shLv*18 + (shLv>=5?18:0); /* guild/core/boost shield survives the per-frame recompute */
-    if (G.t > p.shieldRegenAt && p.shield < p.maxShield)
-      /* v0.2.67 堡壘核心: merc shield also refills faster */
+    if ((G.t > p.shieldRegenAt || p.anchorActive) && p.shield < p.maxShield)
+      /* v0.2.67 堡壘核心: merc shield also refills faster;
+         錨定腿展開 bypasses the regen delay and adds a flat rate */
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
-        (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0)), 0, p.maxShield);
+        (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0) +
+        (p.anchorActive ? 18 : 0)), 0, p.maxShield);
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
@@ -30667,11 +30774,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.restore();
         }
-        if (!G.tutorial && ((p.springCharge || 0) > 0.01 || (p.springCd || 0) > 0 || p.springT > 0)) {
-          /* 彈簧腿蓄力環: outer ellipse (wall-charge ring sits inside at
-             40), class colour arc fills while running, white pulse +
-             chevron flashes the instant it auto-leaps; grey arc = cooldown. */
-          var spK = clamp(p.springCharge || 0, 0, 1);
+        var legK = p.legType === 'anchor' ? (p.anchorCharge || 0)
+          : (p.legType === 'glide' ? (p.glideCharge || 0) : (p.springCharge || 0));
+        var legCd = p.legType === 'glide' ? (p.glideCd || 0) : (p.springCd || 0);
+        var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 5) : (p.springCdMax || 4);
+        if (!G.tutorial && (legK > 0.01 || legCd > 0 || p.springT > 0 || p.anchorActive || (p.glideT || 0) > 0)) {
+          /* 義體腿蓄力環: one outer ellipse for all three types (wall
+             ring sits inside at 40); arc = charge, grey arc = cooldown,
+             full white = the leg is doing its thing. */
+          var spK = clamp(p.anchorActive || (p.glideT || 0) > 0 ? 1 : legK, 0, 1);
           var spCol = ringCol();
           ctx.save();
           if (p.springT > 0) { /* grounded shadow shrinks as you rise */
@@ -30683,8 +30794,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.globalAlpha = 0.5; ctx.strokeStyle = '#05070a'; ctx.lineWidth = 6;
           ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 48, 20, 0, 0, Math.PI * 2); ctx.stroke();
-          if ((p.springCd || 0) > 0 && p.springT <= 0) {
-            var cdK = 1 - clamp(p.springCd / (p.springCdMax || 4), 0, 1);
+          if (legCd > 0 && p.springT <= 0 && (p.glideT || 0) <= 0) {
+            var cdK = 1 - clamp(legCd / legCdMax, 0, 1);
             ctx.globalAlpha = 0.55; ctx.strokeStyle = '#6a707c'; ctx.lineWidth = 3.5;
             ctx.beginPath();
             ctx.ellipse(p.x, p.y + 4, 48, 20, 0, -Math.PI / 2, -Math.PI / 2 + cdK * Math.PI * 2);
@@ -35891,10 +36002,14 @@ guide.innerHTML =
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
-'<details><summary>彈簧腿「二段步」— 持續跑動，自動跳</summary>' +
-'<p>持續跑動約 1 秒，腳下外圈蓄滿就會自動朝跑動方向跳過怪群，不用放開搖桿或方向鍵：跳躍中短暫無敵，落地會震退周圍敵人。冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。站著不動蓄不了力，被圍死時跳不出去——先跑起來。神經緩時衝刺會吃掉蓄力。</p></details>' +
+'<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
+'<p>裝備頁五格下方可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
+'<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群，跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
+'<b>錨定腿</b> 站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。<br>' +
+'<b>滑行腿</b> 貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。<br>' +
+'站著不動蓄不了彈簧與滑行；神經緩時衝刺會吃掉彈簧蓄力。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
-'<p>WASD／方向鍵 移動（持續跑動＝彈簧腿自動二段步）<br>' +
+'<p>WASD／方向鍵 移動（義體腿自動觸發：跑動跳／站定錨／擦身滑）<br>' +
 '空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
 'G 切換自動緩時（開＝充滿立刻開啟）<br>' +
 'F 切換加速 1x／1.5x／2x／3x<br>' +
