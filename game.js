@@ -31793,15 +31793,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.restore();
         }
-        var legK = p.legType === 'anchor' ? (p.anchorCharge || 0)
-          : (p.legType === 'glide' ? (p.glideCharge || 0) : (p.springCharge || 0));
+        var legK = p.legType === 'glide' ? (p.glideCharge || 0)
+          : (p.springCharge || 0);
         var legCd = p.legType === 'glide' ? (p.glideCd || 0) : (p.springCd || 0);
         var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 5) : (p.springCdMax || 4);
-        if (!G.tutorial && (legK > 0.01 || legCd > 0 || p.springT > 0 || p.anchorActive || (p.glideT || 0) > 0)) {
-          /* 義體腿蓄力環: one outer ellipse for all three types (wall
-             ring sits inside at 40); arc = charge, grey arc = cooldown,
+        /* 錨定腿不用外圈環 (Black 2026-12-19): its charge reads on
+           the independent five-segment meter under the feet instead,
+           so it never merges with the stance ring. Spring/glide keep
+           the outer ring. */
+        if (!G.tutorial && p.legType !== 'anchor' &&
+            (legK > 0.01 || legCd > 0 || p.springT > 0 || (p.glideT || 0) > 0)) {
+          /* 義體腿蓄力環: outer ellipse for spring/glide (wall ring
+             sits inside at 40); arc = charge, grey arc = cooldown,
              full white = the leg is doing its thing. */
-          var spK = clamp(p.anchorActive || (p.glideT || 0) > 0 ? 1 : legK, 0, 1);
+          var spK = clamp((p.glideT || 0) > 0 ? 1 : legK, 0, 1);
           var spCol = ringCol();
           ctx.save();
           if (p.springT > 0) { /* grounded shadow shrinks as you rise */
@@ -32697,17 +32702,25 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.strokeRect(wmX + 0.75, wmY + 0.75, wmW - 1.5, wmH - 1.5);
           ctx.restore();
         }
-        if (p.legType === 'spring' && !G.tutorial && G.state !== 'over') {
-          /* 彈簧腿計量表 (Black 2026-12-19): always-visible five-segment
+        if ((p.legType === 'spring' || p.legType === 'anchor') &&
+            !G.tutorial && G.state !== 'over') {
+          /* 義體腿計量表 (Black 2026-12-19): always-visible five-segment
              bar under the feet so charge/cooldown read at a glance, not
-             only from the outer ring. Charge fills in class colour, full
-             flashes white; cooldown refills grey. Sits below the merc
-             stance meter when that is on screen so they never overlap. */
-          var sgCd = p.springCd || 0, sgCdMax = p.springCdMax || 4;
-          var sgK = sgCd > 0 && p.springT <= 0
-            ? clamp(1 - sgCd / sgCdMax, 0, 1)
-            : clamp(p.springT > 0 ? 1 : (p.springCharge || 0), 0, 1);
-          var sgCol = ringCol();
+             only from the outer ring. Spring fills in class colour,
+             cooldown refills grey, full flashes white. Anchor uses the
+             same bar/position in anchor orange with an anchor tick —
+             only one leg type is equipped at a time, so they never
+             overlap; deployed = full white. Sits below the merc stance
+             meter when that is on screen so they never overlap. */
+          var sgAnchor = p.legType === 'anchor';
+          var sgCd = sgAnchor ? 0 : (p.springCd || 0),
+              sgCdMax = p.springCdMax || 4;
+          var sgK = sgAnchor
+            ? clamp(p.anchorActive ? 1 : (p.anchorCharge || 0), 0, 1)
+            : (sgCd > 0 && p.springT <= 0
+              ? clamp(1 - sgCd / sgCdMax, 0, 1)
+              : clamp(p.springT > 0 ? 1 : (p.springCharge || 0), 0, 1));
+          var sgCol = sgAnchor ? '#ff7a1a' : ringCol();
           var sgW = 66, sgH = 8, sgX = Math.round(p.x - sgW / 2),
               sgY = Math.round(p.y + (hasFx('set3_merc') ? 36 : 25));
           ctx.save();
@@ -32734,11 +32747,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               }
             }
           }
-          /* coil tick at the left end marks this as the spring meter */
+          /* left-end tick marks the leg type: coil = spring,
+             anchor glyph (shank + crossbar + flukes) = anchor */
           ctx.globalAlpha = 0.95; ctx.strokeStyle = sgCol; ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(sgX - 7, sgY + sgH); ctx.lineTo(sgX - 3, sgY + 5);
-          ctx.lineTo(sgX - 7, sgY + 3); ctx.lineTo(sgX - 3, sgY);
+          if (sgAnchor) {
+            ctx.moveTo(sgX - 5, sgY - 1); ctx.lineTo(sgX - 5, sgY + sgH + 1);
+            ctx.moveTo(sgX - 8, sgY + 2); ctx.lineTo(sgX - 2, sgY + 2);
+            ctx.moveTo(sgX - 8, sgY + sgH - 3); ctx.lineTo(sgX - 8, sgY + sgH + 1);
+            ctx.lineTo(sgX - 2, sgY + sgH + 1); ctx.lineTo(sgX - 2, sgY + sgH - 3);
+          } else {
+            ctx.moveTo(sgX - 7, sgY + sgH); ctx.lineTo(sgX - 3, sgY + 5);
+            ctx.lineTo(sgX - 7, sgY + 3); ctx.lineTo(sgX - 3, sgY);
+          }
           ctx.stroke();
           ctx.globalAlpha = sgK >= 1 && sgCd <= 0 ? 0.95 : 0.6;
           ctx.strokeStyle = sgK >= 1 && sgCd <= 0 ? '#ffffff' : sgCol;
@@ -35985,6 +36006,8 @@ Object.assign(I18N, {
   /* v0.3.101 allfix copy + announcement (EN) */
   Object.assign(I18N, {
     "公開測試": "Open Test",
+    "錨定腿計量表": "Anchor Legs Meter",
+    "錨定腿改用獨立五格計量表顯示蓄力與展開狀態，不再與站定蓄勢共用圓環。": "Anchor Legs now show charging and deployed state on their own five-segment meter, no longer sharing the stance ring.",
     "裝備洗練調整": "Equipment Reroll Adjustments",
     "洗練可鎖定全部詞條，洗練至少留一條未鎖定，每鎖一條費用加倍。": "Rerolls can now lock every affix; at least one affix must stay unlocked to reroll, and each lock doubles the cost.",
     "裝備詞條調整": "Equipment Affix Adjustments",
