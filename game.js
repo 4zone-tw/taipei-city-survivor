@@ -6752,7 +6752,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var invDetailMsg = '';        /* last action result shown inside the sheet */
   var invDetailFx = null;       /* {kind:'success'|'fail', level, high, token} burst */
   var invDetailFxToken = 0;
-  var rerollLockSel = { id:null, key:null }; /* v0.3.87 directed reroll: affix chosen to lock */
+  var rerollLockSel = { id:null, keys:[] }; /* v0.3.89 affix/value reroll locks */
   /* enhancement tier class (cap Lv.12). v0.2.58: frame colour
      belongs to rarity; enhancement reads from thickness + slot
      glow + Lv. tab. v0.2.59: Lv.5-11 glow electronic green,
@@ -8521,26 +8521,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      the signature for a random roll inside the same ceiling.
      Pieces already in the bag above the new ceiling are kept as-is
      (no confiscation); washing one brings it inside the ceiling. */
-  function randomAffixCount(rarity){
-    if (rarity === 'rare') return Math.random() < 0.1 ? 2 : 1;
-    if (rarity === 'epic') return 3;
-    if (rarity === 'legendary') return 3 + Math.floor(rand(0,2));
-    if (rarity === 'immortal') return 3 + Math.floor(rand(0,3));
-    return 0;
+  function fixedAffixCount(rarity){
+    return { common:0, rare:2, epic:3, legendary:4, immortal:5 }[rarity] || 0;
   }
+  function randomAffixCount(rarity){ return fixedAffixCount(rarity); }
   /* a full random affix set for the rarity: types, count and values
      all re-rolled, one family per piece, 2-3 prefixes + suffixes
      for 3-5 pieces (2 prefixes + 1 suffix at 3, widening above) */
   function rollRandomAffixes(rarity, tier, m, opts){
     opts = opts || {};
-    var wantN = randomAffixCount(rarity), affixes = [], used = {};
+    var wantN = opts.count != null ? opts.count : randomAffixCount(rarity), affixes = [], used = {};
     if (!wantN) return affixes;
-    var locked = opts.lockedAffix || null;
-    if (locked){
+    var lockedList = opts.lockedAffixes || (opts.lockedAffix ? [opts.lockedAffix] : []);
+    lockedList.forEach(function(locked){
+      if (affixes.length >= wantN || used[locked.k]) return;
       affixes.push(JSON.parse(JSON.stringify(locked)));
       used[locked.k] = 1;
-      if (affixes.length >= wantN) return affixes;
-    }
+    });
+    var locked = lockedList[0] || null;
+    if (affixes.length >= wantN) return affixes;
     var prePool = AFFIXES.filter(function(a){ return a.pre; });
     var sufPool = AFFIXES.filter(function(a){ return !a.pre; });
     function takeFrom(pool){
@@ -8551,11 +8550,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes.push(rollAffixValue(def, tier, m*0.62));
     }
     if (rarity === 'rare'){
-      if (!locked){
-        takeFrom(Math.random() < 0.5 ? prePool : sufPool);
-        if (wantN === 2) takeFrom(affixes[0] && affixes[0].pre ? sufPool : prePool);
-      } else if (wantN === 2){
-        takeFrom(locked.pre ? sufPool : prePool);
+      while (affixes.length < wantN){
+        var beforeRare = affixes.length;
+        takeFrom(affixes.length && affixes[affixes.length-1].pre ? sufPool : prePool);
+        if (affixes.length === beforeRare) takeFrom(prePool.concat(sufPool));
+        if (affixes.length === beforeRare) break;
       }
     } else {
       var nPre = Math.min(wantN - 1, 2 + Math.floor(rand(0,2)));
@@ -8637,6 +8636,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           affixes.push(a); qSum += a.pct; qN++;
           stats[k] = Math.round(((stats[k]||0) + a.v)*10)/10;
         });
+        if (affixes.length < fixedAffixCount(rarity)){
+          rollRandomAffixes(rarity, tier, m, { lockedAffixes:affixes })
+            .slice(affixes.length).forEach(function(a){
+              affixes.push(a); qSum += a.pct; qN++;
+              stats[a.k] = Math.round(((stats[a.k]||0) + a.v)*10)/10;
+            });
+        }
       } else {
         rollRandomAffixes(rarity, tier, m).forEach(function(a){
           affixes.push(a); qSum += a.pct; qN++;
@@ -11881,6 +11887,31 @@ return ok;
   }
   function gearScoreSplitHTML(g){ return scoreSplitHTML(scoreParts(g)); }
   function totalScoreSplitHTML(){ return scoreSplitHTML(totalScoreParts()); }
+  /* v0.3.89 軀體輸出: character-level readout = equipped gear score
+     + combat-weighted core/guild/title bonuses (same STAT_WEIGHT as
+     gear score, growth-only stats excluded). Transparent split so a
+     wash/swap delta reads immediately. */
+  function bodyOutputParts(){
+    var gear = totalGearScore(), extra = 0;
+    [coreBonuses(selectedClass), guildBonuses(), titleBonuses()].forEach(function(b){
+      ['atk','crit','atkSpd','hp','shield','armor','speed','psychRes'].forEach(function(k){
+        extra += (b[k] || 0) * (STAT_WEIGHT[k] || 1);
+      });
+    });
+    extra = Math.round(extra);
+    return { gear:gear, extra:extra, total:gear + extra };
+  }
+  function bodyOutput(){ return bodyOutputParts().total; }
+  function bodyOutputSplitHTML(){
+    var p = bodyOutputParts();
+    return '<span class="scoreSplit">裝備 <span class="ssBase">' + p.gear +
+      '</span> + 核心／幫派／稱號 <span class="ssEnh">' + p.extra +
+      '</span> = <span class="ssTotal">' + p.total + '</span></span>';
+  }
+  function bodyOutputSplitText(){
+    var p = bodyOutputParts();
+    return '裝備 ' + p.gear + ' + 核心／幫派／稱號 ' + p.extra + ' = ' + p.total;
+  }
   /* 金手指模式 (origami unicorn easter egg, replaces the old one-click
      god-gear test mode): tap the unicorn under the title 10 times to
      toggle. 5 taps = dense trainer success blips, 10 = full jingle.
@@ -15031,7 +15062,7 @@ return ok;
     var shieldTotal = cls.shield + gb.shield + cb.shield + (b.shield || 0) +
       (fxT.wallOs ? 20 : 0);
     if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.15);
-    return '<h4>總能力 · ' + cls.name + ' · 裝備總評分 ' + totalScoreSplitHTML() +
+    return '<h4>總能力 · ' + cls.name + ' · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitHTML() + '）' +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
       '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
       row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk) + '% <small>倍率 ×' + ((1 + (b.atk+gb.atk+cb.atk+tb.atk) / 100) * (fxT.wallOs ? 1.08 : 1)).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + (fxT.wallOs ? ' · 套裝乘算 +8%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) + /* v0.2.143: wallOs x1.08 was in the run but not the panel */
@@ -15145,9 +15176,9 @@ return ok;
         ' · 點欄位開背包</span></div>' +
         '<div class="homeTiles"><div class="charTile">' + dollCenterHTML(true) + '</div>' +
         SLOTS.map(function(slot){ return slotTileHTML(slot, false); }).join('') +
-        '<div class="scoreTile homeScore"><div class="scCap">裝備總評分</div>' +
-        '<div class="scNum">' + totalGearScore() + '</div>' +
-        '<div class="scMeta">' + totalScoreSplitHTML() + '<br>完整度 ' +
+        '<div class="scoreTile homeScore"><div class="scCap">軀體輸出</div>' +
+        '<div class="scNum">' + bodyOutput() + '</div>' +
+        '<div class="scMeta">' + bodyOutputSplitHTML() + '<br>完整度 ' +
         equippedCount() + ' / 5</div></div></div>';
       paintGearIcons(home);
     }
@@ -15158,8 +15189,7 @@ return ok;
         legTileHTML();
       paintGearIcons(doll); bindLegTile(doll);
       var wm = $('wornMeta');
-      if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 總評分 ' +
-        totalScoreSplitText() +
+      if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitText() + '）' +
         ' · 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、最低 Lv.6）· 點欄位篩選背包';
     }
     renderLegPick();
@@ -15320,8 +15350,15 @@ return ok;
      8 prefixes) and can wash it back out; the v0.2.129 sticky
      conversion is retired, so keeping lifesteal means locking. */
   var REROLL_COST = { common:300, rare:500, epic:800, legendary:1400, immortal:2400 };
-  function rerollCost(g){ return cheatFree(REROLL_COST[g.rarity] || 300); }
-  function rerollLockCost(g){ return cheatFree((REROLL_COST[g.rarity] || 300) * 2); }
+  function rerollCost(g, mode, lockCount){
+    var base = REROLL_COST[g.rarity] || 300;
+    if (mode === 'value') base = Math.round(base / 2);
+    return cheatFree(base * Math.pow(2, lockCount || 0));
+  }
+  function rerollLockCost(g){ return rerollCost(g, 'affix', 1); }
+  function rerollMaxLocks(g){
+    return Math.max(0, Math.min(3, (g.affixes || []).length - 1));
+  }
   function rerollPendingFor(g){
     var pd = (typeof meta !== 'undefined' && meta) ? meta.rerollPending : null;
     return (pd && g && pd.id === g.id && pd.candidate) ? pd : null;
@@ -15349,27 +15386,38 @@ return ok;
   }
   function rerollGearStats(g, opts){
     opts = opts || {};
+    var mode = opts.mode === 'value' ? 'value' : 'affix';
     var m = RARITIES[g.rarity].mult, tier = clamp(g.tier || 1, 1, 5);
+    var lockKeys = opts.lockKeys || (opts.lockKey ? [opts.lockKey] : []);
+    var oldAffixes = g.affixes || [];
+    /* base stats are fixed at drop: subtract old affixes, never re-roll rolls */
     var stats = {}, qSum = 0, qN = 0;
-    Object.keys(g.rolls).forEach(function(k){
-      var r = g.rolls[k], v = rand(r.lo, r.hi);
-      r.pct = r.hi > r.lo ? Math.round(clamp((v-r.lo)/(r.hi-r.lo),0,1)*100)/100 : 0.5;
-      stats[k] = Math.max(1, Math.round(v));
-      qSum += r.pct; qN++;
+    Object.keys(g.stats || {}).forEach(function(k){ stats[k] = g.stats[k]; });
+    oldAffixes.forEach(function(a){
+      stats[a.k] = Math.round(((stats[a.k] || 0) - a.v) * 10) / 10;
+      if (Math.abs(stats[a.k]) < 0.05) delete stats[a.k];
     });
-    /* v0.2.145: types + count + values re-roll for every rarity,
-       named pieces included — signature lines do not survive a wash */
-    var lockedAffix = opts.lockKey
-      ? (g.affixes || []).filter(function(a){ return a.k === opts.lockKey; })[0]
-      : null;
-    var affixes = rollRandomAffixes(g.rarity, tier, m,
-      lockedAffix ? { lockedAffix:lockedAffix } : null);
+    Object.keys(g.rolls || {}).forEach(function(k){
+      qSum += (g.rolls[k].pct != null ? g.rolls[k].pct : 0.5); qN++;
+    });
+    var affixes;
+    if (mode === 'value'){
+      affixes = oldAffixes.map(function(a){
+        if (lockKeys.indexOf(a.k) >= 0) return JSON.parse(JSON.stringify(a));
+        var def = affixByKey(a.k);
+        return def ? rollAffixValue(def, tier, m * 0.62)
+                   : JSON.parse(JSON.stringify(a));
+      });
+    } else {
+      var locked = oldAffixes.filter(function(a){ return lockKeys.indexOf(a.k) >= 0; });
+      affixes = rollRandomAffixes(g.rarity, tier, m, { lockedAffixes:locked });
+    }
     affixes.forEach(function(a){
       qSum += a.pct; qN++;
-      stats[a.k] = Math.round(((stats[a.k]||0) + a.v)*10)/10;
+      stats[a.k] = Math.round(((stats[a.k] || 0) + a.v) * 10) / 10;
     });
     g.stats = stats; g.affixes = affixes;
-    g.q = qN ? Math.round(qSum/qN*100)/100 : 0.5;
+    g.q = qN ? Math.round(qSum / qN * 100) / 100 : 0.5;
     if (!(g.legId || g.setId)){
       g.baseName = gearBaseName(g);
       var preA = affixes.filter(function(a){ return a.pre; })[0];
@@ -15378,7 +15426,7 @@ return ok;
         (sufA ? '・' + sufA.name : '');
     }
     g.rerolls = (g.rerolls || 0) + 1;
-    if (g.q >= 0.85) g.lock = true; /* top rolls lock, same as drops */
+    if (g.q >= 0.85) g.lock = true;
     if (!opts.deferCodex) registerCodex(g);
   }
   /* is this named piece still wearing its drop signature lines?
@@ -16245,71 +16293,96 @@ return ok;
     sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '');
     if (section) section.classList.add('sheetOpen');
     var slotLv = slotEnhLevel(g.slot);
-    var rrCost = rerollCost(g), rrOk = canRerollGear(g);
+    var rrOk = canRerollGear(g) && fixedAffixCount(g.rarity) > 0;
     var rrPending = rerollPendingFor(g);
-    if (rerollLockSel.id !== g.id) rerollLockSel = { id:g.id, key:null };
-    if (rerollLockSel.key && !(g.affixes || []).some(function(a){
-      return a.k === rerollLockSel.key; })) rerollLockSel.key = null;
-    var rrLockAffix = rerollLockSel.key
-      ? (g.affixes || []).filter(function(a){ return a.k === rerollLockSel.key; })[0]
-      : null;
-    var rrLockCost = rerollLockCost(g);
-    var rrBtnHTML = '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollGear" data-id="' + g.id + '"' +
-      (!rrOk || g.lock || rrPending || meta.parts < rrCost ? ' disabled' : '') + '>洗練詞條 · ' + rrCost + ' P幣' +
-      (!rrOk ? '（舊版裝備不可洗）' : g.lock ? '（已鎖定，先解鎖）'
-        : rrPending ? '（先選保留哪一組）'
-        : meta.parts < rrCost ? '（P幣不足）' : '') + '</button>';
-    /* v0.2.145: washing re-rolls affix types + count for every
-       rarity; a named piece still on its signature lines gets the
-       one-time warning that the signature does not survive */
+    if (rerollLockSel.id !== g.id || !Array.isArray(rerollLockSel.keys))
+      rerollLockSel = { id:g.id, keys:[] };
+    rerollLockSel.keys = rerollLockSel.keys.filter(function(k){
+      return (g.affixes || []).some(function(a){ return a.k === k; });
+    }).slice(0, rerollMaxLocks(g));
+    var rrLockN = rerollLockSel.keys.length;
+    var rrAffixCost = rerollCost(g, 'affix', rrLockN);
+    var rrValueCost = rerollCost(g, 'value', rrLockN);
+    var rrDisabled = !rrOk || g.lock || rrPending;
+    function rrBtn(act, label, cost){
+      return '<button type="button" class="gearBtn rerollGearBtn" data-act="' + act +
+        '" data-id="' + g.id + '"' +
+        (rrDisabled || meta.parts < cost ? ' disabled' : '') + '>' + label +
+        ' · ' + cost + ' P幣' +
+        (!rrOk ? '（無詞條不可洗）' : g.lock ? '（已鎖定，先解鎖）'
+          : rrPending ? '（先選保留哪一組）'
+          : meta.parts < cost ? '（P幣不足）' : '') + '</button>';
+    }
+    var rrBtnHTML = rrBtn('rerollAffix', '洗詞條', rrAffixCost);
     var sigKeys = gearHasSignatureAffixes(g)
       ? g.affixes.map(function(a){ return a.k; }) : null;
-    var rrNoteHTML = '<div class="rerollNote"><b>洗練</b>：花 <b>' + rrCost +
-      ' P幣</b>整件重 roll——底材品質＋詞條' +
-      (g.rarity === 'common' ? '（素體無詞條）'
-        : g.rarity === 'rare' ? '種類、數量（1–2 條）與數值'
-        : g.rarity === 'epic' ? '種類與數值（固定 3 條）'
-        : g.rarity === 'legendary' ? '種類、數量（3–4 條）與數值'
-        : '種類、數量（3–5 條）與數值') +
-      '全部隨機；洗完顯示<b>舊／新兩組二選一保留</b>，不會越洗越爛。稀有度、部位、裝備等級' +
-      (g.tier ? ' T' + g.tier : '') + '、' +
-      (g.setId ? '特殊效果與套裝效果' : g.legId ? '特殊效果' : '武器／義臂種類') +
-      '與部位強化不變。費用依稀有度：素體 300／改裝 500／稀有 800／傳說 1,400／不朽 2,400 P幣。' +
-      (sigKeys ? '這件目前是掉落時的<b>招牌詞條</b>（<b>' +
+    var rrLockHTML = (g.affixes || []).length
+      ? '<div class="rerollLocks">' + (g.affixes || []).map(function(a){
+          var on = rerollLockSel.keys.indexOf(a.k) >= 0;
+          return '<button type="button" class="gearBtn ghost' + (on ? ' lockOn' : '') +
+            '" data-act="rerollLockToggle" data-id="' + g.id + '" data-key="' + a.k + '"' +
+            (rrPending ? ' disabled' : '') + '>' + (on ? '🔒 ' : '○ ') +
+            (STAT_LABEL[a.k] || a.k) + ' +' + a.v + '</button>';
+        }).join('') + '</div>'
+      : '';
+    var rrNoteHTML = '<div class="rerollNote"><b>洗練分兩種</b>（詞條固定 ' +
+      fixedAffixCount(g.rarity) + ' 條，底材掉落定型、不再洗）：<br>' +
+      '<b>洗詞條</b>只換未鎖定詞條的種類；<b>洗數值</b>種類不變、只重抽未鎖定數值，費用為洗詞條一半。' +
+      '點下方詞條可鎖定（最多 ' + rerollMaxLocks(g) + ' 條，至少留 1 條可洗），每鎖 1 條費用 ×2，目前鎖 ' +
+      rrLockN + ' 條。洗完顯示<b>逐條新舊比對</b>並二選一保留，不保底。' +
+      (sigKeys ? '這件目前是招牌詞條（<b>' +
         sigKeys.map(function(k){ return STAT_LABEL[k] || k; }).join('／') +
-        '</b>）——<b>洗練後招牌詞條不保留</b>，之後 ' +
-        (g.setId ? '3–5' : '3–4') + ' 條全隨機，' +
-        (g.setId ? '靠更強的特殊效果＋套裝效果與更高底材倍率拉開差距'
-                 : '靠特殊效果與更高底材倍率拉開差距') +
-        '；不洗就原樣用，想恢復招牌詞條要用另一件同名裝備。' : '') +
+        '</b>）：洗詞條會換掉未鎖定的招牌詞條，洗數值只換高低、種類保留。' : '') +
       (g.lock ? '目前已鎖定，解鎖後才能洗。' : '') +
-      (!rrOk ? '這件是舊版裝備、沒有浮動紀錄，不能洗練。' : '') +
-      '<br><b>定向洗練</b>：可鎖定一條詞條只重抽其他，費用 ×2（這件 ' + rrLockCost +
-      ' P幣）。' +
-      ((g.affixes || []).length
-        ? '<span class="rerollCtl">' +
-          '<button type="button" class="gearBtn ghost" data-act="rerollLockCycle" data-id="' + g.id + '"' +
-            (rrPending ? ' disabled' : '') + '>鎖定詞條：' +
-            (rrLockAffix ? (STAT_LABEL[rrLockAffix.k] || rrLockAffix.k) + ' +' + rrLockAffix.v : '無（點選）') + '</button>' +
-          '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollGearLocked" data-id="' + g.id + '"' +
-            (!rrOk || g.lock || rrPending || !rrLockAffix || meta.parts < rrLockCost ? ' disabled' : '') +
-            '>鎖定洗練 · ' + rrLockCost + ' P幣' +
-            (!rrLockAffix ? '（先選詞條）' : meta.parts < rrLockCost ? '（P幣不足）' : '') + '</button></span>'
-        : '') +
-      '</div>';
+      (!rrOk ? '這件沒有詞條，不能洗練。' : '') +
+      rrLockHTML +
+      '<span class="rerollCtl">' + rrBtnHTML +
+      rrBtn('rerollValue', '洗數值', rrValueCost) + '</span></div>';
     var rrCompareHTML = '';
     if (rrPending){
       var cand = rrPending.candidate;
-      rrCompareHTML = '<div class="rerollCompare"><b>洗練結果二選一</b>（已付 ' +
-        (rrPending.fee || 0) + ' P幣' +
-        (rrPending.lockKey ? ' · 鎖定「' + (STAT_LABEL[rrPending.lockKey] || rrPending.lockKey) + '」' : '') +
+      var candGear = JSON.parse(JSON.stringify(g));
+      candGear.name = cand.name; candGear.stats = cand.stats;
+      candGear.rolls = cand.rolls; candGear.affixes = cand.affixes; candGear.q = cand.q;
+      candGear.rerolls = (g.rerolls || 0) + 1; /* bust score memo */
+      var oldScore = gearScore(g), newScore = gearScore(candGear);
+      var scoreDelta = newScore - oldScore;
+      var verdict = scoreDelta > 0
+        ? '<span class="up">▲ 新組較強（裝備評分 +' + scoreDelta + '）</span>'
+        : scoreDelta < 0
+        ? '<span class="down">▼ 新組較弱（裝備評分 ' + scoreDelta + '）</span>'
+        : '<span class="same">＝ 兩組評分相同</span>';
+      var maxRows = Math.max((g.affixes || []).length, (cand.affixes || []).length);
+      var rowsHTML = '';
+      for (var ri = 0; ri < maxRows; ri++){
+        var oa = (g.affixes || [])[ri], na = (cand.affixes || [])[ri];
+        var deltaHTML = '';
+        if (oa && na && oa.k === na.k){
+          var dv = Math.round((na.v - oa.v) * 10) / 10;
+          deltaHTML = dv > 0 ? '<span class="up">▲ +' + dv + '</span>'
+            : dv < 0 ? '<span class="down">▼ ' + dv + '</span>'
+            : '<span class="same">＝ 相同</span>';
+        } else if (na && !oa) deltaHTML = '<span class="up">▲ 新增</span>';
+        else if (oa && !na) deltaHTML = '<span class="down">▼ 消失</span>';
+        else deltaHTML = '<span class="same">種類變更</span>';
+        rowsHTML += '<div class="rcRow"><span>' +
+          (oa ? (STAT_LABEL[oa.k] || oa.k) + ' +' + oa.v : '—') + ' → ' +
+          (na ? '<b>' + (STAT_LABEL[na.k] || na.k) + ' +' + na.v + '</b>' : '—') +
+          '</span>' + deltaHTML + '</div>';
+      }
+      var lockNames = (rrPending.lockKeys || (rrPending.lockKey ? [rrPending.lockKey] : []))
+        .map(function(k){ return STAT_LABEL[k] || k; }).join('／');
+      rrCompareHTML = '<div class="rerollCompare"><b>' +
+        (rrPending.mode === 'value' ? '洗數值' : '洗詞條') + '結果二選一</b>（已付 ' +
+        (rrPending.fee || 0) + ' P幣' + (lockNames ? ' · 鎖定「' + lockNames + '」' : '') +
         '）——選一組保留，另一組消失。' +
-        '<div class="rcCols">' +
-        '<div class="rcCol"><b>目前這組</b><br>完整度 <b>' + gearQualityPct(g) + '%</b>（' +
-          qualityLabel(gearQualityPct(g)) + '）<br>' + escHtml(affixListText(g.affixes)) + '</div>' +
-        '<div class="rcCol"><b>洗練新組</b><br>完整度 <b>' + gearQualityPct(cand) + '%</b>（' +
-          qualityLabel(gearQualityPct(cand)) + '）<br>' + escHtml(affixListText(cand.affixes)) + '</div>' +
-        '</div><span class="rerollCtl">' +
+        '<div class="rcVerdict">' + verdict + '</div>' +
+        '<div>裝備評分 <b>' + oldScore + ' → ' + newScore + '</b>' +
+        (equipped ? ' · 軀體輸出 <b>' + bodyOutput() + ' → ' +
+          (bodyOutput() + scoreDelta) + '</b>' : '') +
+        ' · 完整度 <b>' + gearQualityPct(g) + '% → ' + gearQualityPct(cand) + '%</b></div>' +
+        rowsHTML +
+        '<span class="rerollCtl">' +
         '<button type="button" class="gearBtn ghost" data-act="rerollKeepOld" data-id="' + g.id + '">保留目前這組</button>' +
         '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollUseNew" data-id="' + g.id + '">換成洗練新組</button>' +
         '</span></div>';
@@ -16321,7 +16394,6 @@ return ok;
         '<button type="button" class="gearBtn detailCloseBtn" data-inv-close aria-label="關閉裝備詳細，返回背包">✕ 關閉</button>' +
         (!equipped ? '<button type="button" class="gearBtn equipBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
                     : '<button type="button" class="gearBtn ghost equipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
-        rrBtnHTML +
         '<button type="button" class="gearBtn ghost" data-act="lock" data-id="' + g.id + '">' +
           (g.lock ? '解除鎖定' : '鎖定保護') + '</button>' +
         '<button type="button" class="gearBtn ghost" data-act="pin" data-id="' + g.id + '">' +
@@ -17177,50 +17249,61 @@ return ok;
     } else if (act === 'unequip'){
       if (wasEquipped) meta.equipped[g.slot] = null;
       msg = '已卸下「' + g.name + '」，「' + equipSlotName(g.slot) + '」欄位變空。';
-    } else if (act === 'rerollLockCycle'){
+    } else if (act === 'rerollLockToggle'){
       if (rerollPendingFor(g)){ renderEquip('先選保留哪一組，再洗下一輪。'); return; }
-      var affs = g.affixes || [];
-      if (!affs.length){ renderEquip('這件沒有詞條可以鎖定。'); return; }
-      if (rerollLockSel.id !== g.id) rerollLockSel = { id:g.id, key:null };
-      var curIdx = -1;
-      affs.forEach(function(a,i){ if (a.k === rerollLockSel.key) curIdx = i; });
-      var nextIdx = curIdx + 1;
-      rerollLockSel.key = nextIdx < affs.length ? affs[nextIdx].k : null;
-      msg = rerollLockSel.key
-        ? '已選鎖定詞條「' + (STAT_LABEL[rerollLockSel.key] || rerollLockSel.key) +
-          '」——按「鎖定洗練」只重抽其他詞條與品質，費用 ×2。'
-        : '已取消鎖定詞條，普通洗練整件重抽。';
-    } else if (act === 'rerollGear' || act === 'rerollGearLocked'){
-      if (g.lock){ renderEquip('「' + g.name + '」已鎖定，先解除鎖定才能洗練。'); return; }
-      if (!canRerollGear(g)){ renderEquip('「' + g.name + '」是舊版裝備、沒有浮動紀錄，不能洗練。'); return; }
-      if (rerollPendingFor(g)){ renderEquip('上一組洗練還沒選，先保留目前這組或換成新組。'); return; }
-      var lockKey = act === 'rerollGearLocked'
-        ? (rerollLockSel.id === g.id ? rerollLockSel.key : null) : null;
-      if (act === 'rerollGearLocked' && !(g.affixes || []).some(function(a){
-        return a.k === lockKey; })){
-        renderEquip('先點「鎖定詞條」選一條要保留的詞條。'); return;
+      var affs = g.affixes || [], lockK = btn.getAttribute('data-key');
+      if (!affs.some(function(a){ return a.k === lockK; })){
+        renderEquip('這條詞條不存在。'); return;
       }
-      var rrFee = lockKey ? rerollLockCost(g) : rerollCost(g);
+      if (rerollLockSel.id !== g.id || !Array.isArray(rerollLockSel.keys))
+        rerollLockSel = { id:g.id, keys:[] };
+      var li = rerollLockSel.keys.indexOf(lockK);
+      if (li >= 0) rerollLockSel.keys.splice(li, 1);
+      else if (rerollLockSel.keys.length >= rerollMaxLocks(g)){
+        renderEquip('最多鎖 ' + rerollMaxLocks(g) + ' 條，至少留 1 條可洗。'); return;
+      } else rerollLockSel.keys.push(lockK);
+      msg = rerollLockSel.keys.length
+        ? '已鎖定 ' + rerollLockSel.keys.map(function(k){
+            return '「' + (STAT_LABEL[k] || k) + '」'; }).join('／') +
+          '——洗詞條不換種類、洗數值不換高低；費用 ×' +
+          Math.pow(2, rerollLockSel.keys.length) + '。'
+        : '已取消全部鎖定。';
+    } else if (act === 'rerollAffix' || act === 'rerollValue'){
+      if (g.lock){ renderEquip('「' + g.name + '」已鎖定，先解除鎖定才能洗練。'); return; }
+      if (!canRerollGear(g) || !fixedAffixCount(g.rarity)){
+        renderEquip('「' + g.name + '」沒有詞條，不能洗練。'); return;
+      }
+      if (rerollPendingFor(g)){ renderEquip('上一組洗練還沒選，先保留目前這組或換成新組。'); return; }
+      var rrMode = act === 'rerollValue' ? 'value' : 'affix';
+      var lockKeys = (rerollLockSel.id === g.id && Array.isArray(rerollLockSel.keys))
+        ? rerollLockSel.keys.filter(function(k){
+            return (g.affixes || []).some(function(a){ return a.k === k; });
+          }).slice(0, rerollMaxLocks(g)) : [];
+      var rrFee = rerollCost(g, rrMode, lockKeys.length);
       if (meta.parts < rrFee){ renderEquip('P幣不足，洗練要 ' + rrFee + ' P幣。'); return; }
-      var qBefore = gearQualityPct(g);
+      var qBefore = gearQualityPct(g), scoreOld = gearScore(g);
       meta.parts -= rrFee;
-      delete g.rerollPity; /* v0.3.88: reroll pity removed, clear legacy counter */
+      delete g.rerollPity;
       g.rerolls = (g.rerolls || 0) + 1;
       var cand = JSON.parse(JSON.stringify(g));
-      rerollGearStats(cand, { lockKey:lockKey, deferCodex:true });
+      rerollGearStats(cand, { mode:rrMode, lockKeys:lockKeys, deferCodex:true });
       cand.rerolls = g.rerolls;
       delete cand.rerollPity;
-      meta.rerollPending = { id:g.id, fee:rrFee, lockKey:lockKey,
+      meta.rerollPending = { id:g.id, fee:rrFee, mode:rrMode, lockKeys:lockKeys,
         candidate:{
           name:cand.name, baseName:cand.baseName, stats:cand.stats,
           rolls:cand.rolls, affixes:cand.affixes, q:cand.q,
           lock:!!cand.lock } };
-      var qAfter = gearQualityPct(cand);
-      msg = '洗練完成，請二選一：「' + g.name + '」目前完整度 ' + qBefore +
-        '%，新組完整度 ' + qAfter + '%（' + qualityLabel(qAfter) + '）· 花費 ' +
+      var qAfter = gearQualityPct(cand), scoreNew = gearScore(cand);
+      msg = (rrMode === 'value' ? '洗數值' : '洗詞條') + '完成，請二選一：裝備評分 ' +
+        scoreOld + ' → ' + scoreNew + '（' +
+        (scoreNew > scoreOld ? '▲ +' + (scoreNew - scoreOld)
+          : scoreNew < scoreOld ? '▼ ' + (scoreNew - scoreOld) : '＝ 相同') +
+        '）· 完整度 ' + qBefore + '% → ' + qAfter + '% · 花費 ' +
         rrFee + ' P幣（剩 ' + partsLabel() + '）' +
-        (lockKey ? ' · 已鎖定「' + (STAT_LABEL[lockKey] || lockKey) + '」' : '') +
-        '。在下方選保留目前這組，或換成洗練新組。';
+        (lockKeys.length ? ' · 已鎖定 ' + lockKeys.map(function(k){
+          return '「' + (STAT_LABEL[k] || k) + '」'; }).join('／') : '') +
+        '。逐條比對在下方，選保留目前這組或換成新組。';
     } else if (act === 'rerollKeepOld' || act === 'rerollUseNew'){
       var pd = rerollPendingFor(g);
       if (!pd){ renderEquip('沒有待選的洗練結果。'); return; }
@@ -17285,7 +17368,7 @@ return ok;
         (shardGain ? ' · 不朽碎片 +' + shardGain + '（共 ' + meta.immortalShards + '）' : '') +
         (wasEquipped ? '；原本穿戴中，「' + equipSlotName(g.slot) + '」欄位變空，部位強化 Lv.' + slotEnhLevel(g.slot) + ' 保留。' : '；部位強化不受影響。');
     } else return;
-    if (act === 'rerollGear' || act === 'rerollGearLocked' || act === 'rerollUseNew'){
+    if (act === 'rerollAffix' || act === 'rerollValue' || act === 'rerollUseNew'){
       invDetailFx = { kind:'reroll', level: slotEnhLevel(g.slot),
         high: ((rerollPendingFor(g) ? gearQualityPct(rerollPendingFor(g).candidate)
           : gearQualityPct(g)) || 0) >= 85, token: ++invDetailFxToken,
