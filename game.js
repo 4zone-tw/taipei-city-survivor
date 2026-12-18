@@ -9462,9 +9462,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               ' 碎片+' + st.shards + '</div>'
             : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
               ' · 20:00 結算倍率封頂 ×7.5</div>');
-      var mark101 = tw
-        ? '<svg class="st101" viewBox="0 0 60 96" aria-hidden="true"><rect x="28.6" y="2" width="2.8" height="18"/><polygon points="24,26 36,26 33.5,19 26.5,19"/><polygon points="23.5,26.0 36.5,26.0 38.8,35.5 21.2,35.5"/><polygon points="22.2,37.1 37.8,37.1 40.0,46.6 19.9,46.6"/><polygon points="20.9,48.2 39.1,48.2 41.4,57.7 18.6,57.7"/><polygon points="19.6,59.3 40.4,59.3 42.6,68.8 17.4,68.8"/><polygon points="18.3,70.4 41.7,70.4 44.0,79.9 16.1,79.9"/><polygon points="17.0,81.5 43.0,81.5 45.2,91.0 14.8,91.0"/><rect x="14" y="93" width="32" height="3"/></svg>'
-        : '';
       var group = st.id === 'sanchong'
         ? '<div class="stageGroup">主線關卡<small>打倒 Boss 通關，解鎖下一關</small></div>'
         : st.id === 'endless'
@@ -9474,13 +9471,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return group + '<button type="button" class="stageCard' + (tw?' towerCard':'') +
         (special?' special':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
         (un ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
-        '<span class="stNum" aria-hidden="true">' + STAGE_NUM[st.id] + '</span>' +
         '<span class="stMain"><span class="stNameRow"><span class="stName">' + st.name +
         '</span><span class="stTag">' + STAGE_TAG[st.id] + '</span></span>' +
         '<span class="stGoal">' + STAGE_SHORT[st.id] + '</span>' +
         '<span class="stFoot">' + foot + '</span>' + badges + '</span>' +
-        mark101 +
-        '<span class="stPick">' + (!un ? '未解鎖' : sel ? (st.id === 'endless' || st.id === 'tower' ? '進入同步 ›' : '選難度 ↓') : (st.id === 'endless' ? '進入同步 ›' : '點選 ›')) + '</span></button>';
+        '<span class="stPick">' + (!un ? '未解鎖' : sel ? (st.id === 'endless' ? '進入同步 ›' : st.id === 'tower' ? '選樓層 ↓' : '選難度 ↓') : (st.id === 'endless' ? '進入同步 ›' : '點選 ›')) + '</span></button>';
     }).join('');
     var detail = $('stageDetail'), cur = stageById(selectedStage);
     if (detail) detail.innerHTML = ''; /* v0.3.26 Black: 刪中間重複又被收合切掉的關卡介紹敘述，卡片與目標列已寫 */
@@ -9519,16 +9514,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             '<input id="twCheatFloor" type="number" inputmode="numeric" min="1" max="999" step="1" value="' + tw.floor + '" aria-label="遞迴塔樓層">' +
             '<span>樓</span><button type="button" class="twCheatGo" data-tower-go="1">前往</button></div>'
           : '') +
-        '<div class="twSkipRow" style="margin-top:9px">' +
-        (streetAtLeast(11)
-          ? '<button type="button" class="twSkipBtn" data-tower-skip="1"' +
-            (tw.best > 1 && tw.floor !== towerSkipFloor() ? '' : ' disabled') + '>' +
-            (tw.best > 1
-              ? '▲▲ 跳至第' + towerSkipFloor() + '樓（最高已通第' + tw.best + '樓 -5）'
-              : '▲▲ 樓層跳過（先攻下一樓）') + '</button>'
-          : '<button type="button" class="twSkipBtn" disabled>' +
-            '▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.' + meta.streetLevel + '）</button>') +
-        '</div>' +
+        '<button type="button" class="twEnterBtn" data-tower-enter="1">進入同步紀錄（第' + tw.floor + '樓）</button>' +
         '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
         '已解鎖至<b>第' + tw.unlocked + '樓</b>（預設停在最高可打樓層）· ' +
         (tw.best ? '最高攻下<b>第' + tw.best + '樓</b>' : '尚未攻下一樓') + '<br>' +
@@ -9643,7 +9629,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function syncDeploy(){
     var st = runStage(selectedStage), hint = $('deployFlowHint'), sub = $('deploySub');
     if (hint) hint.textContent = st.id === 'tower'
-      ? '選好樓層後，點遞迴塔卡片進入同步紀錄'
+      ? '選好樓層後，按「進入同步紀錄」'
       : st.time ? '選擇難度後進入同步紀錄'
       : '點舊網數據區卡片進入同步紀錄';
     var armT = armTypeOf(gearById(meta.equipped.arms));
@@ -14997,7 +14983,7 @@ return ok;
     [10,'核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
     [10,'檔案背景「黎明街道」解鎖'],
     [10,'傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）'],
-    [11,'遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）'],
+    [11,'遞迴塔選樓：預設停在最高可打樓層，用 ‹ › 調整後按「進入同步紀錄」'],
     [11,'「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）'],
     [11,'黑市拉霸押注 1,000 P幣解鎖'],
     [12,'職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
@@ -32814,9 +32800,9 @@ skipped:false, seen:{} };
     var id = card.getAttribute('data-stage');
     ensureAudio(); sfx('gem');
     if (id === selectedStage){
-      /* 舊網無難度、遞迴塔已選樓層：再點卡片就是確認，進終端。
-         主線已選卡片只等下方難度，不誤觸開局。 */
-      if (id === 'endless' || id === 'tower') startRun();
+      /* 舊網無難度再點卡片進終端；遞迴塔只用下方「進入同步紀錄」
+         按鈕進場，點卡片不誤觸。主線已選卡片只等下方難度。 */
+      if (id === 'endless') startRun();
       return;
     }
     selectedStage = id;
@@ -32826,12 +32812,10 @@ skipped:false, seen:{} };
     if (id === 'endless') startRun(); /* 無難度，點選即進終端 */
   });
   $('diffRow').addEventListener('click',function(ev){
-    var twSkip = ev.target.closest ? ev.target.closest('[data-tower-skip]') : null;
-    if (twSkip && !twSkip.disabled){
+    var twEnter = ev.target.closest ? ev.target.closest('[data-tower-enter]') : null;
+    if (twEnter){
       ensureAudio(); sfx('gem');
-      towerState().floor = towerSkipFloor();
-      saveMeta();
-      renderStageGrid();
+      startRun(); /* 選好樓層後按「進入同步紀錄」才進終端 */
       return;
     }
     var twGo = ev.target.closest ? ev.target.closest('[data-tower-go]') : null;

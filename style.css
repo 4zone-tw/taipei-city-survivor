@@ -3960,6 +3960,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     box-shadow:3px 3px 0 rgba(0,0,0,.65)}
   .twSkipBtn:hover:not(:disabled){background:#ff4060}
   .twSkipBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .twEnterBtn{pointer-events:auto;cursor:pointer;width:100%;min-height:52px;margin-top:10px;font:inherit;font-size:17px;font-weight:900;letter-spacing:.12em;color:#111;background:#fcee0a;border:2px solid #fff;box-shadow:0 0 18px rgba(252,238,10,.35)}
+  .twEnterBtn:hover{background:#fff36b}
+  .twEnterBtn:active{transform:translateY(1px)}
   .coreRefundBar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;
     border:2px solid rgba(252,238,10,.55);background:rgba(0,0,0,.6);padding:11px 13px}
   .coreRefundBar .crText{flex:1;min-width:min(260px,100%);font-size:13px;line-height:1.75;color:#d8dbe0}
