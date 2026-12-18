@@ -11932,10 +11932,11 @@ return ok;
     }
     el.innerHTML = off
       ? '<div class="racBox"><div class="racKicker">RAINNET // ROOT ACCESS</div><div class="racTitle">權限已收回</div><div class="racSub">模擬程序結束</div><div class="racBy">— 織雨</div></div>'
-      : '<div class="racBox"><div class="racKicker">RAINNET // ROOT ACCESS</div><div class="racTitle">雨網最高權限</div><div class="racSub">模擬程序運行中 · 織雨授權</div><div class="racLine">權限已借給你。<br><span>別以為這是自由。</span></div><div class="racBy">— 織雨</div></div>';
+      : '<div class="racBox"><div class="racKicker">RAINNET // ROOT ACCESS</div><div class="racTitle">雨網最高權限</div><div class="racSub">模擬程序運行中 · 織雨授權</div><div class="racLine">權限已借給你。<br><span>別以為這是自由。</span></div><div class="racBy">— 織雨</div><div class="racBy">點一下關閉</div></div>';
+    el.onclick=function(){clearTimeout(rootAccessCardTimer);el.classList.remove('show');};
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(rootAccessCardTimer);
-    rootAccessCardTimer = setTimeout(function(){ el.classList.remove('show'); }, off ? 1300 : 2000);
+    rootAccessCardTimer = setTimeout(function(){ el.classList.remove('show'); }, off ? 3000 : 6500);
   }
   function syncUnicornBtn(){
     var btn = $('unicornBtn'); if (!btn) return;
