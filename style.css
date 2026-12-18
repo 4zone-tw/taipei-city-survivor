@@ -8213,6 +8213,14 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #changeClassBtn1,#changeClassBtn2{
       top:calc(244px + env(safe-area-inset-top,0px))}}
 
+  /* pause leave sits in the button row beside resume (2026-12-18) */
+  #pauseOverlay #changeClassBtn1{position:static;min-height:48px;padding:8px 16px 8px 9px;filter:none}
+  #pauseOverlay #changeClassBtn1 .navArrow{width:30px;height:30px;font-size:17px}
+  #pauseOverlay .btnRow{align-items:stretch}
+  #pauseOverlay #resumeBtn{order:-2;flex:1 1 300px;min-height:64px;font-size:21px}
+  #pauseOverlay #restartBtn1{order:-1;flex:0 1 190px;min-height:64px;font-size:18px}
+  #pauseOverlay #changeClassBtn1{order:0;flex:0 1 190px;justify-content:center}
+  #pauseOverlay .btnRow .ghostBtn:not(#restartBtn1){order:2;flex:1 1 150px;min-height:44px;font-size:14px;opacity:.88}
   /* 第一篇：龍 — 關卡前短句卡（打字機終端）+ 檔案故事 */
   .storyOverlay { --story-accent:#00e5ee; position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px; overflow:hidden; background:radial-gradient(circle at 50% 38%,rgba(0,80,70,.2),rgba(1,5,8,.9) 62%),rgba(2,6,10,.86); backdrop-filter:blur(3px); }
   .storyOverlay.show { display:flex; }
