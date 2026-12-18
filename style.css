@@ -3103,10 +3103,6 @@
     font-size:10.5px;font-weight:700;letter-spacing:.34em;color:#8ef4ff}
   .menuNode.primary{border-color:var(--yel);box-shadow:0 0 22px rgba(252,238,10,.4)}
   .menuNode.primary .nodeLabel{color:var(--yel)}
-  #portalFx{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;
-    background:radial-gradient(circle at var(--px,50%) var(--py,50%),
-      rgba(255,255,255,.95) 0,rgba(252,238,10,.85) 12%,rgba(0,229,255,.55) 30%,rgba(3,2,15,.96) 62%)}
-  #portalFx.go{animation:portalGo .52s ease-in both}
   @keyframes portalGo{0%{opacity:0;clip-path:circle(0 at var(--px,50%) var(--py,50%))}
     45%{opacity:1}100%{opacity:0;clip-path:circle(130vmax at var(--px,50%) var(--py,50%))}}
   .langRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
@@ -3122,7 +3118,7 @@
     clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
   @media (prefers-reduced-motion: reduce){
     .nodeMenu::before,.nodeMenu::after,.nodePortal::before,.nodePortal::after{animation:none}
-    .menuPage.on,#portalFx.go,.menuNode.rippling .nodeRipple{animation:none}
+    .menuPage.on,.menuNode.rippling .nodeRipple{animation:none}
   }
   html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,58px);letter-spacing:.03em}
   html[lang="en"] h1.title .taiGlyph{display:none}
@@ -3473,7 +3469,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .nodeLabel{font-size:19px;letter-spacing:.14em;text-shadow:none;white-space:nowrap}
   .nodeSub{font-size:9px;letter-spacing:.28em;color:#7f93a6;margin-top:2px}
   .nodeRipple{display:none}
-  #portalFx{display:none!important}
   .menuPage.on{animation:pageIn .18s ease-out both}
   #langQuick,#volBtnMenu{padding:7px 11px;font-size:12px;border-width:1px;
     box-shadow:none;background:rgba(5,7,10,.82)}
@@ -4390,7 +4385,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .equipPanel,.centerPanel{clip-path:none}
   .overlay.open>.equipPanel,.overlay.open>.centerPanel{animation-fill-mode:backwards}
   #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
-  #clinicCloseBtn,#changeClassBtn1,#changeClassBtn2{
+  #clinicCloseBtn,#changeClassBtn1{
     position:fixed;left:calc(12px + env(safe-area-inset-left,0px));
     top:calc(10px + env(safe-area-inset-top,0px));z-index:90;
     display:inline-flex;align-items:center;gap:10px;
@@ -4408,12 +4403,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(hover:hover){
     #menuBack:hover,#equipCloseBtn:hover,#guildCloseBtn:hover,#coreCloseBtn:hover,
     #blackMarketCloseBtn:hover,#clinicCloseBtn:hover,
-    #changeClassBtn1:hover,#changeClassBtn2:hover{
+    #changeClassBtn1:hover:hover{
       transform:translate(-1px,-1px);filter:brightness(1.07)
       drop-shadow(5px 5px 0 rgba(0,0,0,.72)) drop-shadow(0 0 20px rgba(252,238,10,.65))}}
   #menuBack:active,#equipCloseBtn:active,#guildCloseBtn:active,#coreCloseBtn:active,
   #blackMarketCloseBtn:active,#clinicCloseBtn:active,
-  #changeClassBtn1:active,#changeClassBtn2:active{
+  #changeClassBtn1:active:active{
     transform:translate(2px,2px);
     filter:drop-shadow(2px 2px 0 rgba(0,0,0,.72)) drop-shadow(0 0 10px rgba(252,238,10,.4))}
   /* panel titles never slide under the fixed button */
@@ -4425,7 +4420,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #pauseOverlay .centerPanel,#overOverlay .centerPanel{padding-top:76px}}
   @media(max-width:640px){
     #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
-    #clinicCloseBtn,#changeClassBtn1,#changeClassBtn2{min-height:52px;font-size:16px;
+    #clinicCloseBtn,#changeClassBtn1{min-height:52px;font-size:16px;
       padding:8px 16px 8px 10px;gap:8px}
     .navArrow{width:32px;height:32px;font-size:19px}}
   /* close buttons say what they do, not just an x */
@@ -4439,7 +4434,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border-radius:6px;background:rgba(0,0,0,.35)}
   @media(prefers-reduced-motion:reduce){
     #menuBack,#equipCloseBtn,#guildCloseBtn,#coreCloseBtn,#blackMarketCloseBtn,
-    #changeClassBtn1,#changeClassBtn2{transition:none}}
+    #changeClassBtn1{transition:none}}
 
   /* ===== v0.1.23 SANDE BUTTON: much bigger, auto switch right above it =====
      The auto/manual choice used to live only in settings (start page +
@@ -8215,7 +8210,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      the run-loot button so it never covers HP text or the HP bar;
      narrow screens keep the top-left spot the panel padding reserves */
   @media(min-width:900px){
-    #changeClassBtn1,#changeClassBtn2{
+    #changeClassBtn1{
       top:calc(244px + env(safe-area-inset-top,0px))}}
 
   /* pause leave sits in the button row beside resume (2026-12-18) */
@@ -8306,6 +8301,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .coreGrid{grid-template-columns:minmax(0,1fr)}
     .coreCard{padding:11px}
     #equipOverlay.open:before,#guildOverlay.open:before,#coreOverlay.open:before,#blackMarketOverlay.open:before{content:'';position:fixed;top:0;left:0;right:0;height:78px;z-index:55;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 68%,rgba(2,6,10,0) 100%)}
+    /* back button must escape the panel stacking context (.equipPanel z-index:1) or the top mask above (z55) darkens the yellow button */
+    #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,#blackMarketOverlay .equipPanel{z-index:auto}
     /* #startOverlay::before is the full-screen home veil; keep it and
        layer the mobile top mask into the same background instead of
        replacing it (v0.3.45 regression: city bg turned transparent) */
@@ -8402,8 +8399,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #cards .card{padding:6px 8px}
     #cards .card p{font-size:11.5px;line-height:1.35}
   }
-  @media(max-width:760px){#cards{zoom:.78}}
-  @media(max-width:380px){#cards{zoom:.68}}
+  
+  
 
 
   /* v0.3.45 home overflow guard: util entries must not create implicit grid columns */
@@ -8428,6 +8425,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #neuralSlowAutoBtn{top:-36px;min-height:28px}
     #levelOverlay{align-items:flex-start;overflow-y:auto}
     #levelOverlay .panel{margin:0 auto;max-height:none;overflow:visible;padding-top:48px}
-    #cards{zoom:.66}
   }
-  @media(max-width:380px){#cards{zoom:.58}#banner{top:224px}}
+  @media(max-width:380px){#banner{top:224px}}
+  /* skill cards readable: no whole-card zoom; compress spacing, scroll for 4 cards */
+  @media(max-width:760px){
+    #cards{gap:7px}
+    #cards .card{padding:8px 10px;row-gap:3px}
+    #cards .card h3{font-size:19px;line-height:1.25}
+    #cards .card .lvTag{font-size:13px}
+    #cards .card p,#cards.n4 .card p{font-size:14px;line-height:1.5;display:block;overflow:visible}
+    #cards .card .deltaLine,#cards .card .awakenLine,#cards .card .fxPreview{font-size:12.5px;line-height:1.45;padding:5px 8px;margin-top:4px}
+    #levelOverlay{-webkit-overflow-scrolling:touch}
+  }
+  @media(max-width:380px){
+    #cards .card p,#cards.n4 .card p{font-size:13.5px;line-height:1.45}
+  }
+  /* settlement: confirm-home in the middle, row centred, no corner duplicate */
+  #overOverlay .btnRow{justify-content:center;align-items:center}
+  #overOverlay #restartBtn2{order:1}
+  #overOverlay #settleConfirmBtn{order:2}
+  #overOverlay #nextStageBtn{order:3}
+  #overOverlay #feedbackBtnOver{order:4}

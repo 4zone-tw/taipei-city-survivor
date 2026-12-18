@@ -33411,7 +33411,6 @@ skipped:false, seen:{} };
   document.addEventListener('keydown',function(ev){
     if (ev.key === 'Escape' && !$('leaveConfirm').hidden) closeLeaveConfirm();
   });
-  $('changeClassBtn2').addEventListener('click',backToStart);
   /* settlement confirm: same road home as the corner 回首頁 button;
      v0.2.145 runs 1-3 it goes straight to the one next step */
   var settleNextAction = null;
