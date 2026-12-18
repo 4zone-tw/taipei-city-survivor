@@ -5,7 +5,7 @@
    cache:'no-cache' so a deploy can never poison the cache with a
    stale file stored under a new version key (the v0.3.47 mixed-build
    incident). Cache is offline fallback only. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.53-v437';
+var CACHE = 'taipei-survivor-obt-v0.3.53-v438';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(keys){

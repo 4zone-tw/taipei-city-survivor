@@ -8397,7 +8397,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #overOverlay #nextStageBtn{order:3}
   #overOverlay #feedbackBtnOver{order:4}
 
-  #bootLoad{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:12px;align-items:center;padding:10px 16px;background:rgba(2,6,10,.82);border:1px solid rgba(0,229,255,.55);color:#dffbff;font-size:14px;letter-spacing:.08em;max-width:calc(100vw - 24px);box-sizing:border-box} #bootLoadText{min-width:0}
+  /* loading strip sits in the empty band above the tagline, never over
+     現實無法按下退回鍵 / 屠龍者終成惡龍 / 4ZONE (portrait prompt centre
+     formula minus a fixed clearance; wide screens above the 9dvh prompt) */
+  #bootLoad{position:absolute;left:50%;transform:translate(-50%,-100%);z-index:3;display:flex;gap:12px;align-items:center;padding:7px 14px;background:rgba(2,6,10,.82);border:1px solid rgba(0,229,255,.55);color:#dffbff;font-size:13px;letter-spacing:.08em;max-width:calc(100vw - 24px);box-sizing:border-box;top:calc(.8056*max(100dvh,216.667vw) - (max(100dvh,216.667vw) - 100dvh)*.28 - 70px)} #bootLoadText{min-width:0}
+  @media(min-width:760px),(min-width:560px) and (orientation:landscape){
+    #bootLoad{top:auto;transform:translateX(-50%);bottom:calc(9dvh + 142px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  }
   #bootLoad[hidden]{display:none}
   #bootRetry{background:#fcee0a;color:#111;border:0;padding:8px 14px;font-weight:900;cursor:pointer}
   #bootRetry[hidden]{display:none}
