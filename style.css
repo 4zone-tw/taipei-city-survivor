@@ -531,7 +531,7 @@
      there is no frame around it. Wide screens use the original
      art below. */
   #coverGate{position:fixed;inset:0;z-index:120;
-    background:#000000;cursor:pointer;transition:opacity .45s ease}
+    background:radial-gradient(120% 70% at 50% 18%,rgba(0,229,255,.20),transparent 55%),radial-gradient(90% 60% at 82% 88%,rgba(255,45,85,.16),transparent 60%),linear-gradient(180deg,#07121e 0%,#04070d 55%,#0a0d16 100%);cursor:pointer;transition:opacity .45s ease}
   #coverGate.gone{opacity:0;pointer-events:none}
   #coverGate:focus-visible{outline:2px solid #fcee0a;outline-offset:-2px}
   .coverArt{position:absolute;inset:0}
@@ -8397,7 +8397,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #overOverlay #nextStageBtn{order:3}
   #overOverlay #feedbackBtnOver{order:4}
 
-  #bootLoad{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:12px;align-items:center;padding:10px 16px;background:rgba(2,6,10,.82);border:1px solid rgba(0,229,255,.55);color:#dffbff;font-size:14px;letter-spacing:.08em;white-space:nowrap}
+  #bootLoad{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:12px;align-items:center;padding:10px 16px;background:rgba(2,6,10,.82);border:1px solid rgba(0,229,255,.55);color:#dffbff;font-size:14px;letter-spacing:.08em;max-width:calc(100vw - 24px);box-sizing:border-box} #bootLoadText{min-width:0}
   #bootLoad[hidden]{display:none}
   #bootRetry{background:#fcee0a;color:#111;border:0;padding:8px 14px;font-weight:900;cursor:pointer}
   #bootRetry[hidden]{display:none}
