@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.86 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.87 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.86-1">
+<link rel="stylesheet" href="style.css?v=0.3.87-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.86-1';
+  var V = '0.3.87-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.86 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.87 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1284,8 +1284,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.86';
+  var GAME_VERSION = '0.3.87';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.87', date:'2026-12-19', title:'裝備定向洗練', items:['洗練改為定向洗練：洗完顯示舊／新兩組，選擇一組保留，不會越洗越爛；待選結果會保存，關掉頁面回來仍可選擇。','新增鎖定詞條洗練：可鎖定一條詞條，只重抽其他詞條與品質，費用為普通洗練的 2 倍（不朽 4,800 P幣）。','新增洗練保底：同一件裝備每洗一次保底 +1，滿 5 後下一次洗練完整度下限 75%，之後重新累積。普通洗練費用不變。'] },
     { version:'公開測試 v0.3.86', date:'2026-12-19', title:'地圖視覺統一', items:['五張地圖統一為同一個雨夜世界：濕地面霓虹倒影與細雨光澤共通，數據侵蝕隨關卡加深——三重街區保留人煙、雨網園區秩序光線、數據牆邊界故障裂縫、舊網數據區積水伺服器墳、遞迴塔同步圈與樓層刻度。玩法與數值不變。'] },
     { version:'公開測試 v0.3.85', date:'2026-12-19', title:'公告標題調整', items:['更新公告標題統一改為正式名稱。'] },
     { version:'公開測試 v0.3.84', date:'2026-12-19', title:'戰鬥回饋強化', items:['菁英血量下降時身上出現破甲裂紋，血越低裂紋越多，一眼看得出快打穿了。','神經緩時期間主角腳下出現青色數據流圈，三職業各有標記：刀客紅綠回流弧、駭客三菱形數據刃、重裝蜂巢格逐格亮起。','傷害數字分級加強：大傷害與暴擊數字更大，暴擊加底線標記，普通數字維持小字不吵畫面。'] },
