@@ -7109,7 +7109,10 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     place-items:center;font-family:"DotGothic16",monospace;font-size:20px;font-weight:900;
     color:#dffaff;background:rgba(2,18,24,.92);border:1.5px solid rgba(0,229,238,.75);
     box-shadow:inset 0 0 12px rgba(0,229,238,.18),0 0 10px rgba(0,229,238,.18)}
-  .stageCard[data-stage="tower"] .stNum{font-size:17px;color:#fcee0a;border-color:rgba(252,238,10,.8)}
+  .stageCard[data-stage="tower"] .stNum{color:#fcee0a;border-color:rgba(252,238,10,.8)}
+  .stageCard .stNum svg{width:31px;height:31px;display:block;overflow:visible}
+  .stageCard .syncRingInner{stroke:#dffaff}
+  .stageCard.selected .syncRingInner{stroke:#0a0a0a;opacity:.58}
   .stageCard.selected .stNum{color:#0a0a0a;background:#fcee0a;border-color:#fff}
   .stageCard:disabled .stNum{opacity:.45}
   .diffHead{margin-top:12px;font-size:15px;font-weight:900;
@@ -7156,7 +7159,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       grid-column:1/-1;min-height:62px;padding:9px 11px}
     .stageCard .stName{font-size:19px}
     .stageCard .stNum{width:38px;height:38px;font-size:19px}
-    .stageCard[data-stage="tower"] .stNum{font-size:16px}
+    .stageCard .stNum svg{width:29px;height:29px}
     .stageCard .stGoal{font-size:12.5px}
     .diffRow{grid-template-columns:repeat(3,1fr);gap:6px}
     .diffChip{padding:8px 7px;text-align:center}

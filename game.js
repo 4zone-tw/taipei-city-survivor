@@ -9430,7 +9430,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAGE_TAG = { sanchong:'第 1 關', corp:'第 2 關', blackwall:'第 3 關',
     endless:'無盡模式', tower:'攻塔模式' };
   var STAGE_NUM = { sanchong:'1', corp:'2', blackwall:'3',
-    endless:'∞', tower:'塔' };
+    endless:'∞', tower:'<svg viewBox="0 0 40 40" role="img" aria-label="遞迴同步圓環"><g fill="none" stroke="currentColor" stroke-linecap="square"><path d="M29 9.2 A14 14 0 1 1 11 9.2" stroke-width="2.6"/><path d="M10.8 7.2 L15 5.8 L13.2 10.8" stroke-width="2.3"/><path class="syncRingInner" d="M13.8 26.8 A8.6 8.6 0 1 0 26.2 26.8" stroke-width="2"/><path class="syncRingInner" d="M25.8 24.3 L30 23.5 L28.2 28.8" stroke-width="2.1"/><path d="M16 22.6 L20 18.6 L24 22.6" stroke-width="2.2"/><circle cx="20" cy="26.3" r="1.45" fill="currentColor" stroke="none"/><path d="M20 34.8 L20 37.2 M3.2 20 L5.6 20 M34.4 20 L36.8 20" stroke-width="1.6" opacity=".72"/></g></svg>' };
   function renderStageGrid(){
     var grid = $('stageGrid'); if (!grid) return;
     /* v0.2.132: 難度/開始/摘要/說明是 grid 內的常駐節點 (帶事件),
