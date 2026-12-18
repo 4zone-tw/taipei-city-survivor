@@ -2943,10 +2943,6 @@
   .vitalRow .barLabel .val{font-size:10.5px}
   .bar.hpBar{height:12px;border-width:2px}
   .bar.shieldBar,.bar.psych,.bar.neuralSlow,.bar.armBar{height:6px;border-width:1px;margin-top:1px}
-  #attrLine{margin-top:3px;padding:2px 7px;background:rgba(0,0,0,.52);
-    border:1px solid rgba(255,255,255,.22);font-size:10px;letter-spacing:.04em;
-    color:#e8f6ff;line-height:1.55;word-break:keep-all;text-shadow:0 1px 3px #000}
-  #attrLine b{color:var(--yel);font-family:"Share Tech Mono",monospace;font-weight:700}
   .hudCol.right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;width:auto}
   .timerRow{border:0;padding:0;display:flex;align-items:baseline;gap:8px}
   #timer{font-size:21px;padding:1px 9px 2px;border-width:1px;background:rgba(0,0,0,.55);
@@ -3003,7 +2999,6 @@
     .vitalRow .barLabel{font-size:9.5px;letter-spacing:.02em}
     #bossWrap{top:calc(48px + env(safe-area-inset-top,0px));width:82vw}
     #skillsRow{max-width:calc(100vw - 104px)}
-    #attrLine{font-size:9.5px;padding:2px 5px}
     .hudCol.right .mainStats .chip{font-size:10px;padding:2px 5px}
     #dashBtn{width:70px;height:70px}
   }
@@ -3308,23 +3303,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #skillsRow .skillChip.major.ready{animation:majorReady .7s ease-in-out infinite alternate}
   @keyframes majorReady{from{filter:brightness(1)}to{filter:brightness(1.45)}}
   #skillsRow .skillChip.more{font-family:"Share Tech Mono",monospace;font-size:12px;font-weight:900;color:#cfd6dd}
-  /* expanded text mode (toggle): names + attr line return */
-  #hud.textOn #skillsRow{max-width:min(72vw,640px)}
-  #hud.textOn #skillsRow .skillChip{width:auto;height:auto;min-height:36px;display:flex;gap:5px;
-    padding:2px 7px 2px 2px;font-size:10.5px;color:#eef3f6;white-space:nowrap;background:rgba(3,12,10,.78)}
-  #hud.textOn #skillsRow .skillChip .skillName{display:inline}
-  #hud.textOn #skillsRow .skillChip .pairProg{display:inline;font-size:10px;color:#ffd9a8}
-  #hud.textOn #skillsRow .skillChip .lv{position:static;background:none;padding:0;font-size:10px;color:#fcee0a}
-  #hud.textOn #skillsRow .skillChip.major{min-height:46px}
-  #attrLine{display:none}
-  #hud.textOn #attrLine{display:block}
-  #hudTextBtn{position:absolute;left:10px;pointer-events:auto;cursor:pointer;z-index:6;
-    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    width:36px;height:46px;display:grid;place-items:center;padding:0;
-    background:rgba(4,8,12,.58);border:1px solid rgba(255,255,255,.38);color:#cfd6dd;
-    font-family:"Share Tech Mono",monospace;font-size:13px;font-weight:900;letter-spacing:.05em;
-    box-shadow:2px 2px 0 rgba(0,0,0,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-  #hudTextBtn[aria-pressed="true"]{color:#0a0a0a;background:#fcee0a;border-color:#000}
   /* v0.2.200 本局掉落: collapsed to one small button (right edge, below
      the top HUD) so it never blocks combat; tap expands the list. */
   #runLootWrap{position:absolute;left:14px;top:calc(196px + env(safe-area-inset-top,0px));z-index:6;
@@ -3353,7 +3331,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #skillsRow .skillRowCap.act{color:#ff5c7a} #skillsRow .skillRowCap.pas{color:#5ce8f2}
   #skillsRow .skillChip.empty{opacity:.45;border-style:dashed;background:rgba(4,8,12,.35);color:rgba(255,255,255,.5);font-weight:900}
   #skillsRow .skillChip.evolved{box-shadow:0 0 14px rgba(252,238,10,.85),0 0 28px rgba(252,238,10,.45),2px 2px 0 rgba(0,0,0,.5)!important;border-color:#fcee0a!important}
-  #hud.textOn #skillsRow .skillRowLine{flex-wrap:wrap}
   /* volume: one compact button on the main menu (beside the language
      button) and one in the combat HUD row; both open the same small
      panel — music / SFX toggles + sliders + one-tap mute. Choices
@@ -3381,12 +3358,10 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #volPanel .volCtl{width:100%;box-sizing:border-box;margin-bottom:8px;justify-content:space-between}
   #volPanel .volCtl input[type="range"]{flex:1;width:auto;min-width:70px}
   #muteAllBtn{width:100%;padding:8px 4px;font-size:13px}
-  #hudTextBtn:active{transform:translateY(1px)}
   @media(max-width:640px){
     #skillsRow{max-width:calc(100vw - 164px)}
     #skillsRow .skillChip{width:33px;height:33px}
     #skillsRow .skillChip.major{width:42px;height:42px}
-    #hudTextBtn{height:42px}
   }
   @media(prefers-reduced-motion:reduce){#skillsRow .skillChip.major.ready{animation:none}}
   /* ===== CLEAN HOME + PERF PASS =====
@@ -3396,7 +3371,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      Combat compositing trims: no fullscreen blend / backdrop blur /
      filter-brightness loops repainting over the canvas every frame. */
   #scanFx{mix-blend-mode:normal;opacity:.08}
-  #skillsRow .skillChip,#hudTextBtn{backdrop-filter:none;-webkit-backdrop-filter:none}
+  #skillsRow .skillChip{backdrop-filter:none;-webkit-backdrop-filter:none}
   #skillsRow .skillChip.major.ready{animation:none}
   #startOverlay{background:linear-gradient(180deg,rgba(4,6,14,.52),rgba(2,3,10,.88) 78%)}
   #skyline{height:min(54vh,460px);opacity:.32;filter:saturate(.72) brightness(.78)}
@@ -3619,7 +3594,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #vignette{background:radial-gradient(ellipse 96% 90% at 50% 46%,transparent 80%,rgba(0,0,0,.16) 100%)}
   #hurtFx{background:radial-gradient(ellipse at center,transparent 62%,rgba(255,0,40,.30) 100%)}
   @media(max-width:640px){
-    #attrLine{display:none}
     .hudCol.right .mainStats .chip.streetChip{display:none}
     .hudCol.left{width:40vw}
     #waveLabel{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
@@ -4826,7 +4800,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      in-combat surface opts out of browser gestures so a second
      finger on the slow-time cluster cannot make the browser cancel
      the joystick pointer (pinch / double-tap zoom takeover). */
-  #hud,#banner,#toast,#joyBase,#joyKnob,#neuralSlowAutoBtn,#hudTextBtn{
+  #hud,#banner,#toast,#joyBase,#joyKnob,#neuralSlowAutoBtn{
     touch-action:none}
   #banner,#toast,#bossWrap,#skillsRow,#hudTop{pointer-events:none}
   /* lowest quality tier also drops the fullscreen scan/glitch layers:
@@ -7753,7 +7727,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* ===== v0.2.221 BOTTOM DOCK (A): skills left, slow right, one baseline =====
      Black picked preview A: the floating major/basic icons, the hint
      bar over the skill rows and the lifted slow module all fought each
-     other. Now Aa + basic/arm + active/passive rows + auto switch +
+     other. Now basic/arm + active/passive rows + auto switch +
      slow ring share ONE dock panel on the same bottom line. The two
      major tiles (neural slow / psych) are dropped from the dock --
      they duplicated the slow ring and the top status bar. Hint moves
@@ -7767,8 +7741,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1.5px solid rgba(0,229,238,.50);
     clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
     box-shadow:0 0 18px rgba(0,229,238,.22),0 6px 18px rgba(0,0,0,.55)}
-  #bottomDock #hudTextBtn{position:relative;left:auto;bottom:auto;flex:none;
-    width:40px;height:auto;min-height:76px;align-self:stretch}
   #bottomDock #skillsRow{position:relative;left:auto;bottom:auto;flex:1 1 auto;
     min-width:0;max-width:none;display:flex;align-items:center;gap:8px}
   #bottomDock #skillsRow .skillDockMain{gap:5px;justify-content:center}
@@ -7789,12 +7761,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     bottom:calc(152px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:rgba(2,12,10,.72);border:1px solid rgba(252,238,10,.35);
     padding:4px 12px;font-size:11.5px;line-height:1.5;pointer-events:none}
-  #hud.textOn #bottomDock #skillsRow{max-width:none}
-  #hud.textOn #bottomDock #skillsRow .skillChip{width:auto;height:auto;min-height:32px}
   @media(max-width:640px){
     #bottomDock{width:calc(100vw - 10px);gap:5px;padding:6px;
       bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    #bottomDock #hudTextBtn{width:30px;min-height:64px;font-size:12px}
     #bottomDock #skillsRow{gap:5px}
     #bottomDock #skillsRow .skillRowLine{gap:3px}
     #bottomDock #skillsRow .skillRowCap{width:20px;font-size:9.5px;letter-spacing:0}
@@ -7818,7 +7787,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   }
   @media(max-width:380px){
-    #bottomDock #hudTextBtn{width:26px}
     #bottomDock #skillsRow .skillRowCap{width:18px}
     #bottomDock #skillsRow .skillChip{width:26px;height:26px}
     #bottomDock #skillsRow .skillChip .glyph{width:20px;height:20px}
@@ -7851,10 +7819,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock{width:fit-content;max-width:calc(100vw - 16px);
     align-items:center;gap:10px;padding:9px 12px;
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #bottomDock #hudTextBtn{width:38px;min-height:0;height:93px;align-self:center;
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.55),0 4px 0 rgba(0,0,0,.65)}
-  #bottomDock #hudTextBtn:active{transform:translateY(3px);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -4px 8px rgba(0,0,0,.6),0 1px 0 rgba(0,0,0,.65)}
   #bottomDock #skillsRow{flex:none;gap:8px;align-items:center}
   #bottomDock #skillsRow .skillDockMain{gap:5px;justify-content:center}
   #bottomDock #skillsRow .skillRowLine{gap:5px}
@@ -7919,12 +7883,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     box-shadow:inset 0 2px 5px rgba(255,255,255,.25),inset 0 -6px 12px rgba(0,0,0,.85),
       inset 0 8px 16px rgba(0,0,0,.45),0 0 0 2px rgba(0,0,0,.55),0 0 14px rgba(0,229,238,.3)}
   #hint{bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #hud.textOn #bottomDock{width:min(920px,calc(100vw - 16px))}
-  #hud.textOn #bottomDock #skillsRow{flex:1 1 auto;min-width:0}
   @media(max-width:640px){
     #bottomDock{max-width:calc(100vw - 8px);gap:7px;padding:8px;
       bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    #bottomDock #hudTextBtn{width:30px;height:69px;font-size:12px}
     #bottomDock #skillsRow{gap:6px}
     #bottomDock #skillsRow .skillDockMain{gap:5px}
     #bottomDock #skillsRow .skillRowLine{gap:4px}
@@ -7948,7 +7909,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
   @media(max-width:400px){
     #bottomDock{gap:5px;padding:7px 6px}
-    #bottomDock #hudTextBtn{width:27px;height:63px}
     #bottomDock #skillsRow{gap:5px}
     #bottomDock #skillsRow .skillRowLine{gap:3px}
     #bottomDock #skillsRow .skillRowCap{width:18px}
@@ -7961,7 +7921,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
   @media(max-height:560px) and (min-width:640px){
     #bottomDock{padding:6px 10px}
-    #bottomDock #hudTextBtn{height:65px}
     #bottomDock #skillsRow .skillChip{width:30px;height:30px}
     #bottomDock #skillsRow .skillChip .glyph{width:23px;height:23px}
     #bottomDock #dashBtn{width:66px;height:66px}
@@ -8003,16 +7962,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock #skillsRow .skillRowCap{white-space:nowrap}
   #bottomDock #neuralSlowWrap{flex:none}
   #bottomDock #neuralSlowAutoBtn{right:2px}
-  #hud.textOn #bottomDock{width:auto}
-  #hud.textOn #bottomDock #skillsRow .skillRowLine{flex-wrap:wrap}
   @media(min-width:641px){
     #bottomDock{left:50%;right:auto;transform:translateX(-50%);
       width:min(980px,calc(100vw - 16px))}
-    #hud.textOn #bottomDock{width:min(980px,calc(100vw - 16px))}
   }
   @media(max-width:640px){
     #bottomDock{gap:5px;padding:7px 6px;--dockChip:clamp(22px,calc((100vw - 180px)/6),38px)}
-    #bottomDock #hudTextBtn{width:28px;height:calc(var(--dockChip)*2 + 5px);font-size:12px}
     #bottomDock #skillsRow{gap:5px}
     #bottomDock #skillsRow .skillDockMain{gap:5px}
     #bottomDock #skillsRow .skillRowLine{gap:3px}
@@ -8036,9 +7991,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      (top:-22px) lost its top half to the dock's own clip. Remove
      the dock clip-path entirely; border + shadow keep the panel.
      PC weirdness: v0.2.224 stretched the desktop dock to 980px
-     with skills centred in free space, so Aa sat far left, skills
+     with skills centred in free space, so skills sat far left, skills
      floated mid-dock and slow pinned far right with big empty
-     gaps. Desktop goes back to content-width centred: Aa, skills
+     gaps. Desktop goes back to content-width centred: skills
      and slow adjacent on one baseline. Phone keeps edge-to-edge. */
   #bottomDock{clip-path:none;overflow:visible}
   #bottomDock #neuralSlowWrap{overflow:visible}
@@ -8049,8 +8004,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       width:fit-content;max-width:calc(100vw - 16px);
       justify-content:center;gap:12px;padding:10px 14px}
     #bottomDock #skillsRow{flex:none;min-width:0;justify-content:center}
-    #hud.textOn #bottomDock{width:fit-content;max-width:min(980px,calc(100vw - 16px))}
-    #hud.textOn #bottomDock #skillsRow{flex:none}
   }
 
   /* ===== v0.2.227 AUTO SWITCH ON = BRIGHT YELLOW =====
@@ -8081,7 +8034,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      Black's phone screenshot: the dock's bottom block was not aligned.
      Three causes, all phone-only:
      1. Skill rows were taller than the slow button (chips 38px ->
-        rows 81px vs dashBtn 72px), so Aa / basics / skill rows shared
+        rows 81px vs dashBtn 72px), so basics / skill rows shared
         one top+bottom line while the slow ring floated inset.
      2. The auto pill rode half-in/half-out of the dock's top edge.
      3. #toast still used the old bottom:108px; after v0.2.223 lifted
@@ -8090,7 +8043,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      Fix: one shared --dockChip drives everything. Chip size now
      solves the full dock width including a dashBtn grown to the
      two-row height (minus 3px, centred, same proportion as PC
-     93px rows / 90px ring), so Aa, basics, both skill rows and the
+     93px rows / 90px ring), so basics, both skill rows and the
      slow ring share the same top and bottom lines at every phone
      width. The auto pill's bottom edge sits flush on the dock's
      top edge, right edge flush with the dock's right edge. The
@@ -8100,7 +8053,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #app{--dockChip:clamp(22px,calc((100vw - 114px)/8),38px)}
     #bottomDock{--dockChip:clamp(22px,calc((100vw - 114px)/8),38px);
       align-items:center}
-    #bottomDock #hudTextBtn{height:calc(var(--dockChip)*2 + 5px);align-self:center}
     #bottomDock #skillsRow{align-items:center}
     #bottomDock #skillsRow .skillDockMain{gap:5px}
     #bottomDock #skillsRow .skillRowLine{align-items:center}
@@ -8316,7 +8268,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .partsChip,.immShardChip,button[data-exchange]{min-height:40px}
     .partsChip{display:inline-flex;align-items:center}
     #bottomDock #neuralSlowAutoBtn{min-height:40px;top:-44px}
-    #bottomDock #hudTextBtn{width:40px;min-width:40px}
     .homePage .homeUtilRow #lineGroupBtn{grid-column:1/-1;min-width:0}
     .homePage .homeUtilRow #lineGroupBtn .socialLabel{white-space:nowrap;word-break:keep-all}
     .homePage .menuNode .nodeSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em;word-break:keep-all}
@@ -8416,11 +8367,10 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #banner{top:232px;padding:0 12px}
     #banner h2{font-size:30px}
     #banner p{font-size:12px;line-height:1.55;letter-spacing:.04em;background:rgba(2,8,14,.72);padding:6px 10px}
-    #app{--dockChip:clamp(22px,calc((100vw - 148px)/8),32px)}
-    #bottomDock{--dockChip:clamp(22px,calc((100vw - 148px)/8),32px);align-items:center;padding:6px;gap:5px}
+    #app{--dockChip:clamp(22px,calc((100vw - 111px)/8),32px)}
+    #bottomDock{--dockChip:clamp(22px,calc((100vw - 111px)/8),32px);align-items:center;padding:6px;gap:5px}
     #bottomDock #skillsRow{flex-wrap:nowrap;align-items:center;min-width:0}
     #bottomDock #skillsRow .skillChip{width:var(--dockChip);height:var(--dockChip);flex:none}
-    #bottomDock #hudTextBtn{width:32px;min-width:32px;height:calc(var(--dockChip)*2 + 5px);min-height:0}
     #bottomDock #dashBtn{width:calc(var(--dockChip)*2 + 2px);height:calc(var(--dockChip)*2 + 2px)}
     #bottomDock #neuralSlowAutoBtn{top:-36px;min-height:28px}
     #levelOverlay{align-items:flex-start;overflow-y:auto}

@@ -24285,11 +24285,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('armLabel',G.arm.def.name+' · '+G.arm.def.skill+(G.arm.rec?' ★':''));
       hudText('armText',G.arm.charge>0?'蓄力中':(G.arm.cd<=0.05?'就緒':G.arm.cd.toFixed(1)+'s'));
     } else armRow.hidden=true;
-    if (hudTextOn()) hudText('attrLine', '攻擊 ×' + globalDmg().toFixed(2) +
-      ' · 減傷 ' + Math.round(effArmor()*100) + '%' + (p.weak>0 && p.berserk<=0 ? '↓虛弱' : '') +
-      ' · 暴擊 ' + Math.min(85, Math.round(p.crit*100)) + '%' +
-      ' · 移速 ' + Math.round(playerSpeed()) +
-      ' · 經驗 ×' + p.xpMult.toFixed(2));
     hudText('timer', fmtTime(G.t));
     hudText('waveLabel', phaseLabel(G.t));
     hudText('lvText', String(p.level));
@@ -24368,7 +24363,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var bossWrap = hudEl('bossWrap');
     /* v0.2.117: boss bar hangs below the HUD columns, never over
-       them. HUD height varies (arm row, Aa text mode, phone wrap),
+       them. HUD height varies (arm row, phone wrap),
        so measure it — throttled, only while the bar is up. */
     if ((G.boss && !G.boss.dead) ||
         (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead)){
@@ -24410,18 +24405,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
     } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false); }
   }
-  /* compact skill dock (bottom-left): icon + level badge + cooldown
-     ring only. Neural slow-time and cyberpsychosis get larger major
-     tiles up front; the rest collapse past 7 tiles (+N). The Aa
-     toggle expands names / pair notes / the attribute line, and the
-     choice persists in meta.hudText (default: collapsed). */
+  /* compact skill dock: icon + level badge + cooldown ring only. */
   var skillTiles = [];
-  function hudTextOn(){ return !!(meta && meta.hudText); }
-  function applyHudText(){
-    var hud = $('hud'), btn = $('hudTextBtn');
-    if (hud) hud.classList.toggle('textOn', hudTextOn());
-    if (btn) btn.setAttribute('aria-pressed', hudTextOn() ? 'true' : 'false');
-  }
   var SKILL_CD_PERIOD = { katana:0.22, hack:1.3, twinScythe:1.7, smart:1.25, pulse:3.4, iaido:2.6, shadow:8.0, cyclone:4.2, virus:2.4, puppet:7, swarm:0.9, rift:5.5, turret:6, quake:3.2 };
   function skillCdFrac(id){
     if (!G) return 1;
@@ -24440,8 +24425,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         '" style="--cdCol:' + o.col + ';border-color:' + o.col +
         '" title="' + o.name + '"><span class="cdRing"></span>' +
         '<span class="glyph">' + skillIcon(o.icon, o.evo) + '</span>' +
-        '<span class="skillName">' + o.name + '</span>' +
-        '<span class="lv">' + o.lv + '</span>' + (o.pair || '') + '</span>';
+        '<span class="lv">' + o.lv + '</span></span>';
     }
     var majors =
       tile({ major:'neuralSlow', cd:'neuralSlow', icon:'speed', col:'#00e5ee',
@@ -24455,10 +24439,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       (G.arm.rec ? ' ★推薦' : ''), lv:'自動' });
     var owned = SKILLS.filter(function(sk){ return skillLv(sk.id) > 0; });
     function skillTile(sk){
-      var lv = skillLv(sk.id), evo = skillEvo(sk.id), pair = '';
-      if (!evo && sk.kind === 'active' && lv >= 3)
-        pair = '<span class="pairProg">覺醒搭檔「' + skillById(sk.pair).name +
-          '」Lv.' + skillLv(sk.pair) + '/3</span>';
+      var lv = skillLv(sk.id), evo = skillEvo(sk.id);
       return tile({ cd:sk.id, icon:sk.id, kind:sk.kind, evo:evo,
         tier2:lv >= 3, col:evo ? '#fcee0a'
           : (sk.kind === 'active' ? 'rgba(255,0,60,.85)' : 'rgba(0,200,216,.85)'),
@@ -24520,16 +24501,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
   }
-  (function(){
-    var btn = $('hudTextBtn');
-    if (btn) btn.addEventListener('click', function(){
-      meta.hudText = !hudTextOn();
-      saveMeta();
-      applyHudText();
-      if (G) renderSkillsRow();
-    });
-    applyHudText();
-  })();
   /* v0.2.200: gear drops go straight into the bag (addGearDrop /
      grantGear already bank them in inventory) and into this run's
      loot list at drop time — no walking over a pickup, any distance.
@@ -31695,10 +31666,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var lootBtn=$('runLootBtn'); if (lootBtn) lootBtn.click();
     }
     if (k==='m' && !ev.repeat) toggleMuteAll();
-    if (k==='h' && !ev.repeat){
-      meta.hudText = !hudTextOn(); saveMeta(); applyHudText();
-      if (G) renderSkillsRow();
-    }
     if (k==='f' && !ev.repeat && (G.state==='playing'||G.state==='paused')) cycleSpeed();
     if (k==='g' && !ev.repeat && (G.state==='playing'||G.state==='paused'))
       setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
@@ -34584,7 +34551,7 @@ function tutSpawn(type, dist, hpK, dmgK, ang){
 var tutGuideCache = '';
 var tutGuidePlacedAt = 0;
 /* v0.2.118: the guide is a slim strip hung under the HUD, never a
-   card over the fight. HUD height varies (phone wrap, Aa text
+   card over the fight. HUD height varies (phone wrap, text
    mode), so measure it — throttled, same pattern as the boss bar.
    Also publishes the strip's bottom edge so the centre banner
    starts below it. */
@@ -35261,7 +35228,6 @@ guide.innerHTML =
 'F 切換加速 1x／1.5x／2x／3x<br>' +
 'P／Esc 暫停與繼續<br>' +
 'L 開關本局掉落（左邊狀態欄下方那顆）<br>' +
-'H 技能／屬性文字顯示（同畫面 Aa）<br>' +
 'M 全部靜音／取消靜音<br>' +
 '升級選技能時：1–4 直接選卡，R 重抽</p></details>' +
 '<button class="ghostBtn" id="tutReplayBtn" type="button">▶ 玩新手關卡（90 秒）</button>';
