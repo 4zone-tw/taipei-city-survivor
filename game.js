@@ -6548,8 +6548,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     xp:'經驗值', pickup:'拾取範圍', neuralSlow:'緩時充能', partsGain:'P幣掉落', dropRate:'掉裝率' };
   var STAT_ORDER = ['atk','crit','critDmg','atkSpd','eliteDmg','hp','shield','armor',
     'dodge','speed','lifesteal','killHeal','xp','pickup','neuralSlow','psychRes','partsGain','dropRate'];
-  var STAT_CAP = { atk:80, crit:35, critDmg:120, atkSpd:40, eliteDmg:80, lifesteal:4,
-    killHeal:3, speed:30, psychRes:60, hp:180, shield:160, armor:30, dodge:15,
+  /* allfix 2026-12-19 (Black 全修): lifesteal soft cap 4 -> 8 and
+     killHeal 3 -> 6. One immortal lifesteal line at +12 is ~13.4%,
+     so the old 4% cap ate three quarters of a single line and
+     washing lifesteal felt dead. Berserk healing is still bound by
+     the separate 1.5% max-HP/s hard cap, which is untouched. */
+  var STAT_CAP = { atk:80, crit:35, critDmg:120, atkSpd:40, eliteDmg:80, lifesteal:8,
+    killHeal:6, speed:30, psychRes:60, hp:180, shield:160, armor:30, dodge:15,
     xp:80, pickup:80, neuralSlow:80, partsGain:80, dropRate:40 };
   var OVERFLOW_RATE = 0.25; /* v0.2.71: stat points past the soft cap count at 25% */
   var STAT_WEIGHT = { atk:3, crit:4, critDmg:1.1, atkSpd:2.2, eliteDmg:1.6, lifesteal:26,
@@ -9062,14 +9067,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:570,
       bossName:'雨網屠夫・艾登', bossSub:'雨網園區 · 重裝甲鎮壓型',
       desc:'玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到 <b>5:30</b> 擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
-    { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.78, dmgMult:1.28, bossMult:1.96,
+    { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.55, dmgMult:1.28, bossMult:1.96, /* allfix: 1.78 -> 1.55, stage diff no longer fully stacks on the 5:00+ time wall */
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:790,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
       desc:'紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化雨網殺手',
-      desc:'無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 輕量急速強化</b>（血量 +22%、傷害 +15%，之後每分鐘血量 ×1.15、傷害 ×1.09）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
+      desc:'無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -9258,14 +9263,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          eases to x1.22/floor: floor 17 is ~half the old HP, gear
          score converts into floors again, and the wall still arrives
          a few floors later instead of never moving. */
+      /* allfix 2026-12-19 (Black: 塔的難度沒有比平衡重要): the
+         per-floor HP growth eases earlier and deeper — x1.22 ->
+         x1.18 from floor 10, x1.12 past floor 20 — and the
+         guardian's HP follows the same eased curve. Overall tower
+         difficulty dropping is accepted; the goal is the three
+         bodies' late-game gap closing so floors gate on play and
+         build, not clear-speed drag. Guardian moves and the
+         boss-fight time freeze are untouched. */
       var hpM = Math.pow(1.35, Math.min(f - 1, 9)) *
-        Math.pow(1.22, Math.max(0, f - 10));
+        Math.pow(1.18, Math.max(0, Math.min(f, 20) - 10)) *
+        Math.pow(1.12, Math.max(0, f - 20));
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
       out.dmgMult = f <= 9 ? 1.3 * Math.pow(1.12, f - 1)
         : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, f - 9); /* v0.3.58: no cap, +3.5%/floor after 9 */
-      out.bossMult = 1.4 * hpM; /* mirror HP unchanged: 12250 x 1.4 = 17,150 f1 (v0.2.78 value), x1.35/floor */
+      out.bossMult = 1.4 * hpM; /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
       out.loot = Math.min(4.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.3.22 loot split: tower is gear, not money/core */
       out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
       out.shards = Math.round(12 * Math.pow(1.08, f - 1)); /* v0.3.22 loot split: core growth eased */
@@ -9802,7 +9816,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (st.diffId === 'normal' && stageIndex(st.id) < 2
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
           (st.diffId === 'hard' ? '，解鎖本關噩夢' : '')
-        : '舊網數據區生存，刷 P幣與核心碎片，9:00 輕量急速強化') +
+        : '舊網數據區生存，刷 P幣與核心碎片，9:00 起急速強化漸進爬升') +
       '';
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
@@ -11959,22 +11973,88 @@ return ok;
     if (g.setId) s += 35; /* set piece value */
     return Math.round(s);
   }
+  /* allfix 2026-12-19: gear score / body output now read the
+     soft-cap-folded value, not the raw roll. gearBonuses() folds
+     each aggregate stat past STAT_CAP at OVERFLOW_RATE; the score
+     used to weight the raw numbers, so a wash could show +45 while
+     real strength rose by a quarter of that. scoreFactors() turns
+     the aggregate fold into a per-stat factor (effective / raw)
+     and every piece score is weighted by it, so the five worn
+     pieces sum to the folded total and a bag piece reads as its
+     marginal value inside the current build. An override gear can
+     be passed to preview a wash candidate in the worn slot. */
+  function rawGearTotals(overrideSlot, overrideGear){
+    var b = {};
+    STAT_ORDER.forEach(function(k){ b[k] = 0; });
+    SLOTS.forEach(function(slot){
+      var g = (overrideSlot === slot.id && overrideGear)
+        ? overrideGear : gearById(meta.equipped[slot.id]);
+      if (!g) return;
+      var st = effectiveStats(g);
+      Object.keys(st).forEach(function(k){ b[k] = (b[k]||0) + st[k]; });
+    });
+    var wornW = (overrideSlot === 'weapon' && overrideGear)
+      ? overrideGear : gearById(meta.equipped.weapon);
+    if (wornW && isClassWeapon(wornW)){
+      b.atk += 8;
+      if (gearStyle(wornW).id === chosenStyle().id) b.atk += 6;
+    }
+    var counts = setCounts();
+    Object.keys(counts).forEach(function(setId){
+      var def = IMMORTAL_SETS[setId]; if (!def) return;
+      [2,3].forEach(function(n){
+        if (counts[setId] >= n && def['set'+n] && def['set'+n].stats)
+          Object.keys(def['set'+n].stats).forEach(function(k){
+            b[k] = (b[k]||0) + def['set'+n].stats[k];
+          });
+      });
+    });
+    return b;
+  }
+  function scoreFactors(overrideSlot, overrideGear){
+    var raw = rawGearTotals(overrideSlot, overrideGear), f = {};
+    Object.keys(STAT_CAP).forEach(function(k){
+      var v = raw[k] || 0;
+      f[k] = v > STAT_CAP[k]
+        ? (STAT_CAP[k] + (v - STAT_CAP[k]) * OVERFLOW_RATE) / v : 1;
+    });
+    return f;
+  }
+  function scoreFactorSig(f){
+    return STAT_ORDER.map(function(k){
+      return Math.round((f[k] == null ? 1 : f[k]) * 200);
+    }).join(',');
+  }
   function gearScore(g){
     if (!g) return 0;
+    var factors = scoreFactors();
     var memoKey = g.id + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
       '|' + chosenStyle().id + /* v0.2.143: same-style +12 in the score, so a style switch must not read a stale memo */
-      '|' + (g.rerolls || 0); /* v0.2.142: reroll changes stats under the same id */
+      '|' + (g.rerolls || 0) + /* v0.2.142: reroll changes stats under the same id */
+      '|' + scoreFactorSig(factors); /* allfix: folded score depends on the worn aggregate */
     if (Object.keys(scoreMemo).length > 900) scoreMemo = {}; /* long sessions: rerolls mint keys forever */
     if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
-    return scoreMemo[memoKey] = gearScoreOf(g, effectiveStats(g));
+    return scoreMemo[memoKey] = gearScoreOf(g, effectiveStats(g), factors);
   }
   function baseGearScore(g){
     if (!g) return 0;
-    return gearScoreOf(g, baseStats(g));
+    return gearScoreOf(g, baseStats(g), scoreFactors());
   }
   function totalGearScore(){
     var s = 0;
     SLOTS.forEach(function(slot){ s += gearScore(gearById(meta.equipped[slot.id])); });
+    return s;
+  }
+  /* folded total if overrideGear were worn in overrideSlot — the
+     wash comparison uses this so its delta is the real folded
+     delta, not a raw-score difference */
+  function totalGearScoreWith(overrideSlot, overrideGear){
+    var factors = scoreFactors(overrideSlot, overrideGear), s = 0;
+    SLOTS.forEach(function(slot){
+      var g = (overrideSlot === slot.id && overrideGear)
+        ? overrideGear : gearById(meta.equipped[slot.id]);
+      if (g) s += gearScoreOf(g, effectiveStats(g), factors);
+    });
     return s;
   }
   /* v0.2.51 score split: every score display reads 基礎 + 強化 = 總評分.
@@ -12300,13 +12380,18 @@ return ok;
       return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
     });
   }
+  /* allfix 2026-12-19: score gates recalibrated for the folded
+     gear score (overflow now counts at 25% in the score too), so
+     nobody loses a rank they already held to a display change.
+     Early gates barely move — folding only bites once an aggregate
+     stat passes its soft cap. */
   var RANKS = [
     { name:'初入臺北城', lv:1,  legend:0, score:0 },
     { name:'街頭新星', lv:4,  legend:0, score:0 },
-    { name:'臺北城傭兵', lv:7,  legend:0, score:120 },
-    { name:'菁英獵手', lv:10, legend:1, score:250 },
-    { name:'數據牆行者', lv:13, legend:2, score:420 },
-    { name:'傳奇傭兵', lv:16, legend:4, score:650 }
+    { name:'臺北城傭兵', lv:7,  legend:0, score:110 },
+    { name:'菁英獵手', lv:10, legend:1, score:225 },
+    { name:'數據牆行者', lv:13, legend:2, score:370 },
+    { name:'傳奇傭兵', lv:16, legend:4, score:560 }
   ];
   function legendaryOwned(){
     return meta.inventory.filter(function(g){ return g.rarity === 'legendary'; }).length;
@@ -16508,7 +16593,12 @@ return ok;
       candGear.rolls = cand.rolls; candGear.affixes = cand.affixes; candGear.q = cand.q;
       candGear.rerolls = (g.rerolls || 0) + 1; /* bust score memo */
       var oldScore = gearScore(g), newScore = gearScore(candGear);
-      var scoreDelta = newScore - oldScore;
+      /* allfix: for a worn piece the verdict delta is the folded
+         total change with the candidate in the slot, so overflow
+         eaten by the soft cap no longer inflates the wash result */
+      var scoreDelta = equipped
+        ? totalGearScoreWith(g.slot, candGear) - totalGearScore()
+        : newScore - oldScore;
       var verdict = scoreDelta > 0
         ? '<span class="up">▲ 新組較強（裝備評分 +' + scoreDelta + '）</span>'
         : scoreDelta < 0
@@ -17633,14 +17723,36 @@ return ok;
   function overdriveOn(t){ t = scaleT(t); return t >= OVERDRIVE_AT && !(G && G.stage && G.stage.time); }
   function overdriveMin(t){ return overdriveOn(t) ? (t - OVERDRIVE_AT) / 60 : 0; }
   function overdriveLv(t){ return overdriveOn(t) ? 1 + Math.floor(overdriveMin(t)) : 0; }
+  /* allfix 2026-12-19: the 9:00 cliff is now a two-minute ramp.
+     The old curve landed HP +22% / damage +15% / spawn interval
+     x0.58 in a single frame; odRamp() blends the whole overdrive
+     package in over 9:00-11:00 and rejoins the old curve at
+     11:00, so mid-run pressure is unchanged and only the step is
+     gone. Past the 20:00 payout cap (overdrive minute 11) an
+     extra compound takes over — HP x1.28/min and damage
+     x1.12/min on top — so a full build ends around 20:00-22:00
+     instead of grinding to 25:00 for no further reward. */
+  function odRamp(t){
+    if (!overdriveOn(t)) return 0;
+    return clamp((scaleT(t) - OVERDRIVE_AT) / 120, 0, 1);
+  }
+  function odPostCapMin(t){ return Math.max(0, overdriveMin(t) - 11); }
   function overdriveHpMult(t){
-    return overdriveOn(t) ? 1.22 * Math.pow(1.15, overdriveMin(t)) : 1;
+    if (!overdriveOn(t)) return 1;
+    var full = 1.22 * Math.pow(1.15, overdriveMin(t)) *
+      Math.pow(1.28, odPostCapMin(t));
+    return 1 + (full - 1) * odRamp(t);
   }
   function overdriveDmgMult(t){
-    return overdriveOn(t) ? 1.15 * Math.pow(1.09, overdriveMin(t)) : 1;
+    if (!overdriveOn(t)) return 1;
+    var full = 1.15 * Math.pow(1.09, overdriveMin(t)) *
+      Math.pow(1.12, odPostCapMin(t));
+    return 1 + (full - 1) * odRamp(t);
   }
   function overdriveSpdMult(t){
-    return overdriveOn(t) ? Math.min(1.38, 1.08 + overdriveMin(t) * 0.04) : 1;
+    if (!overdriveOn(t)) return 1;
+    var full = Math.min(1.38, 1.08 + overdriveMin(t) * 0.04);
+    return 1 + (full - 1) * odRamp(t);
   }
   /* 8:00+ damage wall: enemy damage climbs hard past eight minutes
      (x1.28 at 10:00, x1.55 at 12:00) on top of overdrive */
@@ -17665,7 +17777,14 @@ return ok;
        multiplies the whole curve. Past 10:00 the overdrive
        multiplier compounds on top. */
     var m = t/60, late = Math.max(0, m-5);
-    var base = 1 + m*0.38 + Math.max(0, m-2.5)*0.48 + late*0.72 + late*late*0.13;
+    /* allfix 2026-12-19: mainline stages already multiply this
+       curve by stage diff x difficulty hp, so the 5:00+ late wall
+       runs gentler there (0.72/0.13 -> 0.62/0.10) instead of
+       stacking at full strength; endless and tower keep the
+       original wall. */
+    var mainline = G && G.stage && G.stage.time && G.stage.id !== 'tower';
+    var base = 1 + m*0.38 + Math.max(0, m-2.5)*0.48 +
+      late*(mainline ? 0.62 : 0.72) + late*late*(mainline ? 0.10 : 0.13);
     if (m > 10 && !(G && G.stage && G.stage.time)){
       /* endless past 10:00: linear continuation from the 10:00 base
          (15.25) instead of the quadratic — see overdrive note */
@@ -17820,12 +17939,14 @@ return ok;
       else p.xpMult *= 1.2;
       p.diceRoll = diceRoll;
     }
-    /* 白手起家壓力 (v0.2.66 白手牆下修): a fresh account still faces
-       a denser, harder street, but the wall is half as tall and
-       fades faster (gear score 200 or ~11 runs) — pressure stays,
-       the inverted-difficulty cliff goes. */
-    var freshF = tutorial ? 0
-      : clamp(1 - totalGearScore()/200 - (meta.runs||0)*0.09, 0, 1);
+    /* allfix 2026-12-19 (Black 全修): 白手起家加壓取消. A fresh
+       account used to face +8% enemy HP / +6% damage / denser
+       spawns / an earlier first elite — the weakest player got
+       the densest street, on top of not understanding the systems
+       yet. freshF is pinned to 0; the G.fresh field stays so run
+       saves and spawn formulas keep their shape. 裝備壓力 (the
+       mirror system for geared players on normal) is untouched. */
+    var freshF = 0;
     /* 裝備壓力 (v0.2.112): the mirror of 白手起家. Player growth is
        permanent (gear + core) but enemy growth is run-time, so a
        full-gear player idled through the first 5 minutes of a normal
@@ -18043,6 +18164,7 @@ return ok;
     G.texts = []; G.parts = []; G.shadowFx = []; G.dropFx = [];
     G.codeFx = []; G.hearts = []; G.catPrints = [];
     G.tutorial = null; G.settled = false; G.cleared = false;
+    G.fresh = 0; /* allfix: resumed runs drop the retired fresh-account pressure too */
     G.pauseFromLevelup = false; G.shake = 0; G.hitstop = 0;
     G.state = 'playing';
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
@@ -19639,52 +19761,68 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!G.overdriveWarned && t >= OVERDRIVE_AT - 30 && !G.cleared && !(G.stage && G.stage.time)){
       G.overdriveWarned = true;
       showBanner('▲ 全場急速強化接近',
-        '30 秒後全場敵人血量／傷害／速度／數量急速加強 — 清出空間，留好神經緩時', 'boss');
+        '30 秒後全場敵人血量／傷害／速度／數量開始漸進爬升，兩分鐘內全開 — 清出空間，留好神經緩時', 'boss');
       triggerGlitch(true); sfx('berserk');
     }
     var odLv = overdriveLv(t);
     if (odLv > (G.overdriveLv || 0)){
       var firstOd = (G.overdriveLv || 0) === 0;
       G.overdriveLv = odLv;
-      /* the escalation hits the enemies already on screen too, not
-         just new spawns — the whole street gets meaner at once */
-      for (var oi = 0; oi < G.enemies.length; oi++){
-        var oe = G.enemies[oi];
-        if (oe.dead || oe.type === 'boss') continue;
-        var hpK = firstOd ? 1.22 : 1.10;
-        oe.hp *= hpK; oe.maxHp *= hpK;
-        oe.dmg *= firstOd ? 1.15 : 1.06;
-        oe.speed = Math.min(oe.speed * (firstOd ? 1.08 : 1.03),
-          oe.type === 'sedative' ? 288 : 300);
-      }
+      /* allfix 2026-12-19: enemies already on screen are no longer
+         multiplied in place (the old firstOd frame jumped every
+         live enemy +22% HP / +15% damage at once). Escalation now
+         arrives through new spawns on the odRamp() curve; the
+         banner is a warning, not a step change. */
       showBanner(firstOd ? '▲ 全場急速強化' : '▲ 強化 Lv' + odLv,
         firstOd
-          ? '超過十分鐘 — 全場敵人血量／傷害／速度／數量急速加強，活下去'
+          ? '舊網訊號開始爬升 — 全場敵人血量／傷害／速度／數量兩分鐘內全開，活下去'
           : '敵人再次急速強化，壓力繼續上升', 'boss');
       triggerGlitch(true); sfx('berserk'); addShake(9);
       G.flash = Math.max(G.flash, 0.26);
       updateHud(true);
+    }
+    /* allfix 2026-12-19: 20:00 payout-cap evacuation prompt. The
+       reward multiplier caps here and the post-cap compound starts
+       — say so in-world, once, without blocking the screen. */
+    if (!G.evacWarned && t >= 1200 && !G.cleared && !(G.stage && G.stage.time)){
+      G.evacWarned = true;
+      showBanner('◆ 舊網訊號封頂',
+        '獎勵已兌現到上限 — 撤離帶走，或留下來證明自己。牆那邊還在變硬', 'boss');
+      triggerGlitch(true); sfx('mark');
     }
     /* No timed taskforce squads: the sedative taskforce only
        deploys when the player goes berserk (spawnBerserkHunt).
        The 10:00 strength surge above stays. */
     var spawnMult = (G.stage && G.stage.spawnMult) || 1;
     var st = scaleT(t); /* v0.3.14: density frozen during tower boss fight */
-    var cap = Math.min(perf.level===0 ? 64 : (perf.level===1 ? 82 : 100),
-      (7 + st*0.145 + Math.max(0,st-90)*0.04 + Math.max(0,st-300)*0.065 + (overdriveOn(st) ? 16 : 0)) * spawnMult);
-    if (crowdLoad() >= 2) cap = Math.min(cap, 72); /* stop feeding a swarm */
+    /* allfix 2026-12-19: difficulty quantity guarantee. The perf
+       caps used to swallow the hard/nightmare spawn multiplier
+       whole (time cap ~101 at 6:30 already exceeds every perf
+       cap), so higher difficulties were only a HP wall. Perf,
+       crowd and frame caps now scale by q — 65% of the difficulty
+       quantity bonus is guaranteed, the rest is still perf-bound
+       so a weak phone cannot spiral into a freeze. Absolute
+       ceiling 118. Normal difficulty (spawnMult 1) is unchanged. */
+    var qCap = 1 + Math.max(0, spawnMult - 1) * 0.65;
+    var cap = Math.min((perf.level===0 ? 64 : (perf.level===1 ? 82 : 100)) * qCap,
+      (7 + st*0.145 + Math.max(0,st-90)*0.04 + Math.max(0,st-300)*0.065 + Math.round(16 * odRamp(st))) * spawnMult);
+    if (crowdLoad() >= 2) cap = Math.min(cap, 72 * qCap); /* stop feeding a swarm */
     /* v0.2.1: frame time already slipping = hard-stop new spawns
        lower, so a boss + ring + elite stack thins out instead of
        spiralling. Existing enemies (and difficulty) are untouched. */
-    if (perf.frameMs > 24) cap = Math.min(cap, 56);
-    else if (perf.frameMs > 20.5) cap = Math.min(cap, 66);
+    if (perf.frameMs > 24) cap = Math.min(cap, 56 * qCap);
+    else if (perf.frameMs > 20.5) cap = Math.min(cap, 66 * qCap);
+    cap = Math.min(cap, 118);
     G.spawnAt -= dt;
     if (G.spawnAt <= 0 && G.enemies.length < cap){
       var interval = clamp(1.0 - st*0.0026 - Math.max(0,st-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (st < 90 ? 1.14 - 0.14*st/90 : 1); /* opening pressure, denser while 白手起家 */
-      if (overdriveOn(st)) interval *= Math.max(0.34, 0.58 - overdriveMin(st) * 0.04);
+      if (overdriveOn(st)){
+        var odIntervalK = Math.max(0.34, 0.58 - overdriveMin(st) * 0.04);
+        interval *= 1 + (odIntervalK - 1) * odRamp(st); /* allfix: ramped, no x0.58 step at 9:00 */
+      }
       G.spawnAt = interval;
       var batch = st < 40 ? 1 : (st < 110 ? 2 : (st < 200 ? 3 : (st < 320 ? 4 : 5)));
-      if (overdriveOn(st)) batch += 2;
+      batch += odRamp(st) >= 1 ? 2 : (odRamp(st) >= 0.5 ? 1 : 0);
       var baseAng = rand(0, Math.PI*2);
       for (var b=0;b<batch && G.enemies.length < cap;b++){
         /* after 2:00 squads arrive from opposite sides: encirclement, not a queue.
@@ -19717,7 +19855,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (t >= G.ringAt){
       var ringN = st < 200 ? 14 : (st < 330 ? 18 : 23);
       /* ring must fit under the cap whole — it used to overshoot by 23 */
-      if (G.enemies.length + ringN > (perf.level===0 ? 72 : 96)){
+      if (G.enemies.length + ringN > (perf.level===0 ? 72 : 96) * qCap){ /* allfix: ring room follows the quantity guarantee */
         G.ringAt = t + 6; /* street too packed: retry shortly */
       } else {
       G.ringAt = t + (overdriveOn(st) ? rand(20,30) : (st > 300 ? rand(30,44) : rand(44,62)));
@@ -19740,7 +19878,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     if (t >= G.eliteAt){
-      G.eliteAt = t + (overdriveOn(st) ? 19 : (st > 360 ? 29 : (st > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often */
+      G.eliteAt = t + (overdriveOn(st) ? 29 + (19 - 29) * odRamp(st) : (st > 360 ? 29 : (st > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often; allfix: elite cadence ramps with overdrive instead of stepping 29s -> 19s */
       var kinds = st < 90 ? ['sakura','punk'] : (st < 180 ? ['brute','hacker','sakura'] : ['corp','brute','drone','sakura']);
       var ek = kinds[Math.floor(rand(0,kinds.length))];
       var spawnedElite = spawnEnemy(ek, true);
@@ -35781,6 +35919,33 @@ Object.assign(I18N, {
     "軀體類型就在角色正下方":"body types sit right under the classes",
     "點已選的角色直接跳過去":"tap your current class to jump there",
     "選好按左上「返回上一頁」回首頁開始戰鬥——戰鬥只要移動：WASD／方向鍵，或按住畫面拖曳。":"When you have picked, tap Back at the top-left to return home and start — in battle you only move: WASD / arrow keys, or press and drag."
+  });
+  /* v0.3.101 allfix copy + announcement (EN) */
+  Object.assign(I18N, {
+    "公開測試": "Open Test",
+    "新帳號不會被額外加壓": "New accounts face no extra pressure",
+    " 起全場敵人急速強化漸進爬升（9:00–11:00 分段啟動，之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 獎勵封頂後再陡一截；關卡模式不觸發）": " onward, every enemy ramps into overdrive (phasing in from 9:00–11:00, then HP ×1.15 and damage ×1.09 per minute, steepening again past the 20:00 payout cap; stage mode never triggers it)",
+    "無終點生存，定位是刷 ": "Endless survival, built for farming ",
+    "，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；": ", with sparse gear drops (farm gear in the Recursive Tower). A Boss arrives at 5:00, then one every 3 minutes; ",
+    "9:00 起急速強化漸進爬升": "from 9:00 the overdrive ramps in gradually",
+    "（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 ": " (phasing in from 9:00–11:00, no instant spike; then HP ×1.15 and damage ×1.09 per minute, steepening again past 20:00). The settlement P-Coin multiplier caps at 20:00 at ",
+    "，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 ": "; past the payout, staying is proving yourself. After 10:00, core shards gain ",
+    "，血紅不朽全程每 3 分鐘判定 3%。": " per minute, with a 3% blood-red Immortal roll every 3 minutes throughout.",
+    "舊網數據區生存，刷 P幣與核心碎片，9:00 起急速強化漸進爬升": "Old Net Data Zone survival — farm P-Coins and core shards; from 9:00 the overdrive ramps in gradually",
+    "▲ 全場急速強化接近": "▲ Field-wide overdrive incoming",
+    "30 秒後全場敵人血量／傷害／速度／數量開始漸進爬升，兩分鐘內全開 — 清出空間，留好神經緩時": "In 30 seconds, enemy HP / damage / speed / numbers start ramping up, full overdrive within two minutes — clear some space and keep your Neural Slowtime ready",
+    "▲ 全場急速強化": "▲ Field-wide overdrive",
+    "舊網訊號開始爬升 — 全場敵人血量／傷害／速度／數量兩分鐘內全開，活下去": "The old-net signal is climbing — enemy HP / damage / speed / numbers hit full overdrive within two minutes. Stay alive",
+    "敵人再次急速強化，壓力繼續上升": "Enemies surge again — the pressure keeps rising",
+    "◆ 舊網訊號封頂": "◆ Old-net signal capped",
+    "獎勵已兌現到上限 — 撤離帶走，或留下來證明自己。牆那邊還在變硬": "Rewards have paid out to the cap — extract and take it, or stay and prove yourself. The far side of the wall is still getting harder",
+    "平衡與曲線調整": "Balance and Curve Adjustments",
+    "舊網數據區急速強化改為 9:00–11:00 漸進爬升，20:00 獎勵封頂後壓力再陡，並加入撤離兌現提示。": "Old Net Data Zone overdrive now ramps in gradually from 9:00–11:00, steepens again after the 20:00 reward cap, and shows an extraction payout prompt.",
+    "數據牆邊界難度下修，主線後段血量成長放緩；困難／噩夢的敵人數量加成保證生效。": "Data Wall Boundary difficulty lowered and late mainline HP growth eased; Hard / Nightmare enemy quantity bonuses are now guaranteed to take effect.",
+    "遞迴塔 10 樓後敵人與守門人血量成長放緩。": "Recursive Tower enemy and guardian HP growth eased past floor 10.",
+    "裝備評分與軀體輸出改顯示軟上限折算後的實際數值，洗練比對同步；傭兵階級門檻同步校準。": "Gear score and Body Output now show soft-cap-folded values, with reroll comparisons in sync; mercenary rank thresholds recalibrated to match.",
+    "吸血與擊殺回血軟上限提高。": "Lifesteal and kill-heal soft caps raised.",
+    "新帳號不再被額外加壓。": "New accounts no longer face extra pressure."
   });
   var I18N_KEYS = Object.keys(I18N).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
