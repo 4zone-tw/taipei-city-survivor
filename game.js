@@ -29560,13 +29560,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          ring in the approved art: samurai yellow / netrunner cyan /
          merc orange (the merc class colour stays red elsewhere) */
       var RING_COL = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff7a1a' };
+      /* 黑石傭兵造型: foot halo + chevron tip follow the skin to
+         black/grey instead of staying merc orange (Black) */
+      function ringCol(){
+        return blackstoneWorn(p.cls.id) ? '#9aa3ae'
+          : (RING_COL[p.cls.id] || p.cls.color);
+      }
       function drawHeroMarker(alpha, scaleM){
         /* transparent tech halo: glass disc, segmented rotating arcs,
            scan sweep and corner brackets in class colour + white.
            This is the visual anchor of the whole screen — enemies use
            faction rims + red rings, only you get the glass tech ring. */
         var col = (p.hurtT > 0.16 && Math.sin(t * 40) > -0.2)
-          ? '#ff1744' : (RING_COL[p.cls.id] || p.cls.color);
+          ? '#ff1744' : ringCol();
         var dirM = (p.atkAnim > 0 && p.atkKind) ? (p.atkDir || 0)
           : (p.dirAng != null ? p.dirAng : p.moveAng);
         var pulseM = 1 + Math.sin(t * 5) * 0.04;
@@ -29909,6 +29915,169 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           drawAuraRing(ctx, p.x, p.y - 18, 46 + (0.6 - p.rewriteFxT) * 160,
             34 + (0.6 - p.rewriteFxT) * 110, '#00c8d8',
             clamp(p.rewriteFxT / 0.6, 0, 1) * 0.9, t * 2, 7.7, 4);
+      }
+
+
+      /* 重裝不朽五件《全系統超載》: six armor plates orbiting the
+         body in two passes (back under hero, front over hero in
+         drawHeroTop) so the shield wraps him. Ready state keeps a
+         faint slow orbit so the set reads even before overload;
+         overload spins up, plates grow, electric arcs jump between
+         plates, broken hex ring + ground ring flare. Sharp
+         electronic glitch tears, never cute. */
+      function drawMercSetFx(front){
+        if (!hasFx('set5_merc')) return;
+        var ovFx = overloadFxColors(p.cls.id);
+        var active = p.fortressT > 0;
+        var cd = !active && (p.fortressCd || 0) > 0;
+        /* Black: 常駐明顯、開啟更強 — resident orbit like
+           netrunner/samurai; overload grows/spins/arcs/bursts. */
+        var age = active ? 12 - p.fortressT : 99;
+        var burst = active ? clamp(1 - age / 0.7, 0, 1) : 0;
+        var cx = p.x, cy = p.y - 34;
+        var spin = active ? 1.15 : 0.65;
+        var rx = active ? 42 : 38, ry = active ? 22 : 20;
+        var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
+        var flash = (p.fortressFlashT || 0) > 0;
+        ctx.save();
+        /* opening burst: torn expanding rings + radial spikes,
+           split front/back so the blast wraps the body */
+        if (burst > 0){
+          var bp = 1 - burst;
+          ctx.globalCompositeOperation = 'lighter';
+          for (var ring = 0; ring < 2; ring++){
+            var rr = 26 + bp * (110 + ring * 50);
+            ctx.lineWidth = 4 - ring * 1.4;
+            for (var rseg = 0; rseg < 8; rseg++){
+              var ra0 = (front ? 0 : Math.PI) + rseg / 8 * Math.PI + bp * 1.4 * (ring ? -1 : 1);
+              ctx.globalAlpha = burst * (front ? 0.95 : 0.55);
+              ctx.strokeStyle = rseg % 2 ? ovFx.hot : ovFx.main;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + 8, rr, rr * 0.52, 0, ra0, ra0 + Math.PI / 8 * 0.62);
+              ctx.stroke();
+            }
+          }
+          if (front){
+            for (var spike = 0; spike < 12; spike++){
+              var sa = spike / 12 * Math.PI * 2 + bp * 0.9;
+              var s0 = 24 + bp * 48, s1 = s0 + 30 * burst + 9;
+              ctx.globalAlpha = burst;
+              ctx.strokeStyle = spike % 2 ? '#ffffff' : ovFx.hot;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(sa) * s0, cy + 8 + Math.sin(sa) * s0 * 0.62);
+              ctx.lineTo(cx + Math.cos(sa) * s1, cy + 8 + Math.sin(sa) * s1 * 0.62);
+              ctx.stroke();
+            }
+          }
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        /* broken hex ring: back pass top arcs, front pass bottom */
+        ctx.lineWidth = active ? 3 : 2;
+        for (var seg = 0; seg < 6; seg++){
+          var a0 = (front ? 0 : Math.PI) + seg / 6 * Math.PI + t * spin * 0.55;
+          ctx.globalAlpha = active ? (front ? 0.9 : 0.5) : (cd ? 0.3 : 0.6);
+          ctx.strokeStyle = seg % 2 ? ovFx.hot : ovFx.main;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx + 6, ry + 5, 0, a0, a0 + Math.PI / 6 * 0.62);
+          ctx.stroke();
+        }
+        /* counter-rotating inner arc, opposite phase */
+        ctx.lineWidth = 1.6;
+        for (var seg2 = 0; seg2 < 4; seg2++){
+          var b0 = (front ? Math.PI : 0) + seg2 / 4 * Math.PI - t * spin * 1.3;
+          ctx.globalAlpha = active ? (front ? 0.65 : 0.35) : 0.22;
+          ctx.strokeStyle = seg2 % 2 ? '#ffffff' : ovFx.main;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 4, rx * 0.74, ry * 1.18, 0, b0, b0 + Math.PI / 4 * 0.55);
+          ctx.stroke();
+        }
+        /* electric arcs between neighbouring plates (overload only) */
+        if (active && front){
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.lineWidth = 1.8;
+          for (var arc = 0; arc < 6; arc++){
+            var aa1 = t * spin + arc / 6 * Math.PI * 2;
+            if (Math.sin(aa1) <= -0.2) continue;
+            var aa2 = aa1 + Math.PI / 3;
+            var ax1 = cx + Math.cos(aa1) * rx, ay1 = cy + Math.sin(aa1) * ry;
+            var ax2 = cx + Math.cos(aa2) * rx, ay2 = cy + Math.sin(aa2) * ry;
+            var amx = (ax1 + ax2) / 2 + (hash2(arc, Math.floor(t * 16)) - 0.5) * 18;
+            var amy = (ay1 + ay2) / 2 + (hash2(Math.floor(t * 16), arc) - 0.5) * 18;
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = arc % 2 ? ovFx.hot : '#ffffff';
+            ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(amx, amy); ctx.lineTo(ax2, ay2); ctx.stroke();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        /* six shield plates on the orbit */
+        for (var fpl = 0; fpl < 6; fpl++){
+          var fpAng = t * spin + fpl / 6 * Math.PI * 2 + Math.PI / 6;
+          var fpSin = Math.sin(fpAng);
+          if (front ? fpSin <= 0 : fpSin > 0) continue;
+          var fpX = cx + Math.cos(fpAng) * rx;
+          var fpY = cy + fpSin * ry + (REDUCED ? 0 : Math.sin(t * 2.6 + fpl * 1.7) * 2);
+          var depth = 0.72 + 0.3 * ((fpSin + 1) / 2);
+          var pr = (active ? 12 : 10.5) * depth * (1 + burst * 0.35);
+          var tear = (active && !REDUCED && Math.sin(t * 21 + fpl * 6.1) > 0.88) ? 4 : 0;
+          function plate(ox, fill, alpha){
+            ctx.globalAlpha = alpha; ctx.fillStyle = fill;
+            ctx.beginPath();
+            /* pointed shield plate: top notch, wide shoulders, bottom spike */
+            ctx.moveTo(fpX + ox, fpY - pr);
+            ctx.lineTo(fpX + ox + pr * 0.82, fpY - pr * 0.55);
+            ctx.lineTo(fpX + ox + pr * 0.68, fpY + pr * 0.45);
+            ctx.lineTo(fpX + ox, fpY + pr * 1.05);
+            ctx.lineTo(fpX + ox - pr * 0.68, fpY + pr * 0.45);
+            ctx.lineTo(fpX + ox - pr * 0.82, fpY - pr * 0.55);
+            ctx.closePath(); ctx.fill();
+          }
+          if (tear){
+            var bsTear = blackstoneWorn(p.cls.id);
+            plate(-tear, bsTear ? '#3a3f47' : '#ff2e88', 0.55);
+            plate(tear, bsTear ? '#c7ccd4' : '#00e5ee', 0.55);
+          }
+          plate(0, flash ? '#ffffff' : ovFx.plate,
+            active ? 0.96 : (cd ? 0.55 : 0.88));
+          ctx.globalAlpha = active ? 1 : (cd ? 0.6 : 0.95);
+          ctx.strokeStyle = fortLow > 0.5 && active ? ovFx.hot : ovFx.main;
+          ctx.lineWidth = active ? 2.8 : 2.2;
+          ctx.beginPath();
+          ctx.moveTo(fpX, fpY - pr);
+          ctx.lineTo(fpX + pr * 0.82, fpY - pr * 0.55);
+          ctx.lineTo(fpX + pr * 0.68, fpY + pr * 0.45);
+          ctx.lineTo(fpX, fpY + pr * 1.05);
+          ctx.lineTo(fpX - pr * 0.68, fpY + pr * 0.45);
+          ctx.lineTo(fpX - pr * 0.82, fpY - pr * 0.55);
+          ctx.closePath(); ctx.stroke();
+          /* glowing core stud + crack when hurt */
+          ctx.globalAlpha = active ? 1 : 0.75;
+          ctx.fillStyle = flash ? ovFx.main : ovFx.hot;
+          ctx.fillRect(fpX - 2.5 * depth, fpY - 2.5 * depth, 5 * depth, 5 * depth);
+          if (active && fortLow > 0.25){
+            ctx.globalAlpha = fortLow; ctx.strokeStyle = ovFx.crack; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(fpX - pr * 0.5, fpY + pr * 0.4);
+            ctx.lineTo(fpX + pr * 0.1, fpY - pr * 0.15);
+            ctx.lineTo(fpX + pr * 0.55, fpY + pr * 0.35);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        if (!front){
+          /* ground ring + duration / cooldown bar */
+          drawAuraRing(ctx, p.x, p.y + 3, active ? 40 : 36, active ? 16 : 14,
+            ovFx.main, active ? 0.85 : 0.55, t * (active ? 1.6 : 1.0), 6, active ? 4 : 3.2);
+          if (active || cd){
+            ctx.save(); ctx.globalAlpha = 0.92;
+            ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
+            ctx.fillStyle = active ? ovFx.bar : ovFx.cd;
+            ctx.fillRect(p.x - 26, p.y - 95,
+              52 * (active ? clamp(p.fortressT / 12, 0, 1)
+                           : clamp(1 - p.fortressCd / 18, 0, 1)), 4);
+            ctx.restore();
+          }
+        }
       }
 
       function drawPlayer() {
@@ -30389,44 +30558,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
         }
         drawNetrunnerSetFx(false); /* back half under hero */
-        if (hasFx('set5_merc') && p.fortressT > 0) {
-          var ovFx = overloadFxColors(p.cls.id);
-          var fortK = clamp(p.fortressT / 12, 0, 1);
-          var fortLow = 1 - clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
-          ctx.save();
-          for (var fpl = 0; fpl < 6; fpl++){
-            var fpAng = fpl / 6 * Math.PI * 2 + Math.PI / 6;
-            var fpX = p.x + Math.cos(fpAng) * 36;
-            var fpY = p.y - 22 + Math.sin(fpAng) * 30;
-            ctx.globalAlpha = 0.82;
-            ctx.fillStyle = (p.fortressFlashT || 0) > 0 ? '#ffffff' : ovFx.plate;
-            ctx.strokeStyle = fortLow > 0.5 ? ovFx.hot : ovFx.main;
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            for (var fh2 = 0; fh2 < 6; fh2++){
-              var fhAng = fh2 / 6 * Math.PI * 2;
-              var fhX2 = fpX + Math.cos(fhAng) * 13, fhY2 = fpY + Math.sin(fhAng) * 13;
-              if (fh2 === 0) ctx.moveTo(fhX2, fhY2); else ctx.lineTo(fhX2, fhY2);
-            }
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            if (fortLow > 0.25){
-              ctx.globalAlpha = fortLow; ctx.strokeStyle = ovFx.crack; ctx.lineWidth = 1.4;
-              ctx.beginPath(); ctx.moveTo(fpX - 7, fpY + 6); ctx.lineTo(fpX + 2, fpY - 2);
-              ctx.lineTo(fpX + 8, fpY + 5); ctx.stroke();
-            }
-          }
-          ctx.globalAlpha = 0.9; ctx.fillStyle = '#05070a';
-          ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
-          ctx.fillStyle = ovFx.bar; ctx.fillRect(p.x - 26, p.y - 95, 52 * fortK, 4);
-          ctx.restore();
-          drawAuraRing(ctx, p.x, p.y + 3, 44, 18, ovFx.main, 0.75, t * 1.4, 6, 3.6);
-        } else if (hasFx('set5_merc') && (p.fortressCd || 0) > 0) {
-          ctx.save(); ctx.globalAlpha = 0.75;
-          ctx.fillStyle = '#05070a'; ctx.fillRect(p.x - 27, p.y - 96, 54, 6);
-          ctx.fillStyle = overloadFxColors(p.cls.id).cd;
-          ctx.fillRect(p.x - 26, p.y - 95, 52 * clamp(1 - p.fortressCd / 18, 0, 1), 4);
-          ctx.restore();
-        }
+        drawMercSetFx(false); /* back half under hero */
         if (heroArtReady()){
           var hh = heroPose(p.x, p.y + 4, 56).hh;
           /* hair / coat-tail drag: two fading silhouettes trailing the
@@ -31043,7 +31175,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            brings the big triangle back so you can still find yourself.
            Hurt-source chevrons last, above everything. */
         drawNetrunnerSetFx(true); /* front half over hero: orbit wraps the body */
-        var mkCol = p.hurtT > 0.16 ? '#ff1744' : (RING_COL[p.cls.id] || p.cls.color);
+        drawMercSetFx(true); /* front plates over hero: shield wraps the body */
+        var mkCol = p.hurtT > 0.16 ? '#ff1744' : ringCol();
         var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
         if (!overheadHp){
@@ -31071,7 +31204,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var ohLow = p.hp <= Math.max(1, p.maxHp) * 0.3;
           var ohW = 66, ohH = 10, ohCut = 5;
           var ohX = Math.round(p.x - ohW / 2), ohY = Math.round(mkY - 12);
-          var ohCap = RING_COL[p.cls.id] || p.cls.color;
+          var ohCap = ringCol();
           ctx.save();
           /* hard offset shadow, then the black cut-corner frame */
           ctx.fillStyle = 'rgba(0,0,0,.75)';

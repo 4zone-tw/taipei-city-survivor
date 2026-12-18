@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.56 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.57 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.56-1">
+<link rel="stylesheet" href="style.css?v=0.3.57-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.56-1';
+  var V = '0.3.57-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.56 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.57 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1274,8 +1274,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.56';
+  var GAME_VERSION = '0.3.57';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.57', date:'2026-12-18', title:'介面修復', items:['重裝五件套特效改為常駐環繞，超載開啟時更明顯。','黑石傭兵造型的腳底光環、方向箭頭與套裝特效跟著換色。'] },
     { version:'公開測試 v0.3.56', date:'2026-12-18', title:'介面修復', items:['駭客五件套三菱形改為環繞角色前後的數據刃特效。','技能卡收起時可以暫停與離開遊戲，繼續後回到選技能。','修正載入完成點封面後自動跳出並重新載入的問題。'] },
     { version:'公開測試 v0.3.55', date:'2026-12-18', title:'介面修復', items:['修正選技能後下方技能列沒有顯示的問題。'] },
     { version:'公開測試 v0.3.54', date:'2026-12-18', title:'介面修復', items:['手機選技能畫面防誤觸：升級與刷新後短暫鎖定點擊，避免誤選技能。','技能卡改為大按鈕分區，間距與字級更清楚，四張卡可捲動查看。','降低升級選技能瞬間的卡頓。'] },
