@@ -31750,6 +31750,55 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.strokeRect(wmX + 0.75, wmY + 0.75, wmW - 1.5, wmH - 1.5);
           ctx.restore();
         }
+        if (p.legType === 'spring' && !G.tutorial && G.state !== 'over') {
+          /* 彈簧腿計量表 (Black 2026-12-19): always-visible five-segment
+             bar under the feet so charge/cooldown read at a glance, not
+             only from the outer ring. Charge fills in class colour, full
+             flashes white; cooldown refills grey. Sits below the merc
+             stance meter when that is on screen so they never overlap. */
+          var sgCd = p.springCd || 0, sgCdMax = p.springCdMax || 4;
+          var sgK = sgCd > 0 && p.springT <= 0
+            ? clamp(1 - sgCd / sgCdMax, 0, 1)
+            : clamp(p.springT > 0 ? 1 : (p.springCharge || 0), 0, 1);
+          var sgCol = ringCol();
+          var sgW = 66, sgH = 8, sgX = Math.round(p.x - sgW / 2),
+              sgY = Math.round(p.y + (hasFx('set3_merc') ? 36 : 25));
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,.78)';
+          ctx.fillRect(sgX + 2, sgY + 2, sgW, sgH);
+          ctx.fillStyle = '#020405';
+          ctx.fillRect(sgX, sgY, sgW, sgH);
+          var sgSegW = (sgW - 12) / 5;
+          for (var sgs = 0; sgs < 5; sgs++) {
+            var sgSx = sgX + 2 + sgs * (sgSegW + 2);
+            var sgFill = clamp(sgK * 5 - sgs, 0, 1);
+            ctx.globalAlpha = 0.30;
+            ctx.fillStyle = sgCd > 0 && p.springT <= 0 ? '#3a3f47' : sgCol;
+            ctx.fillRect(sgSx, sgY + 2, sgSegW, sgH - 4);
+            if (sgFill > 0) {
+              ctx.globalAlpha = sgK >= 1 && sgCd <= 0
+                ? (REDUCED ? 1 : 0.82 + 0.18 * Math.sin(t * 12)) : 0.95;
+              ctx.fillStyle = sgCd > 0 && p.springT <= 0 ? '#8b929e'
+                : (sgK >= 1 ? '#ffffff' : sgCol);
+              ctx.fillRect(sgSx, sgY + 2, sgSegW * sgFill, sgH - 4);
+              if (sgFill >= 1) {
+                ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff';
+                ctx.fillRect(sgSx + sgSegW - 2, sgY + 2, 2, sgH - 4);
+              }
+            }
+          }
+          /* coil tick at the left end marks this as the spring meter */
+          ctx.globalAlpha = 0.95; ctx.strokeStyle = sgCol; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(sgX - 7, sgY + sgH); ctx.lineTo(sgX - 3, sgY + 5);
+          ctx.lineTo(sgX - 7, sgY + 3); ctx.lineTo(sgX - 3, sgY);
+          ctx.stroke();
+          ctx.globalAlpha = sgK >= 1 && sgCd <= 0 ? 0.95 : 0.6;
+          ctx.strokeStyle = sgK >= 1 && sgCd <= 0 ? '#ffffff' : sgCol;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sgX + 0.75, sgY + 0.75, sgW - 1.5, sgH - 1.5);
+          ctx.restore();
+        }
         var mkCol = p.hurtT > 0.16 ? '#ff1744' : ringCol();
         var mkY = p.y + 4 - (heroArtReady() ? (p._poseK ? p._poseK.hh : 56) : 62 * sHero)
           - 14 + Math.round(Math.sin(t * 5) * 3);
@@ -36075,11 +36124,11 @@ guide.innerHTML =
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
 '<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
-'<p>裝備頁五格下方可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
+'<p>裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
 '<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
 '<b>錨定腿</b> 站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。<br>' +
 '<b>滑行腿</b> 貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。<br>' +
-'站著不動蓄不了彈簧與滑行；神經緩時衝刺會吃掉彈簧蓄力。</p></details>' +
+'站著不動蓄不了彈簧與滑行。彈簧腿腳下有五格計量表：亮起是蓄力、灰色回填是冷卻、蓄滿變白。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
 '<p>WASD／方向鍵 移動（義體腿自動觸發：跑動跳／站定錨／擦身滑）<br>' +
 '空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
