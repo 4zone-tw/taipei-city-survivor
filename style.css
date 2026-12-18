@@ -5990,7 +5990,17 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .rerollLocks .gearBtn.lockOn{background:#ff2e9e;color:#fff;border-color:#000}
   .rcRow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed rgba(255,255,255,.16)}
   .rcRow .up{color:#39ff6a;font-weight:900}.rcRow .down{color:#ff5c7a;font-weight:900}.rcRow .same{color:#9beaff;font-weight:900}
-  .rcVerdict{font-size:14px;font-weight:900;margin:6px 0}
+  .rcVerdict{font-size:16px;font-weight:900;margin:6px 0}
+  /* reroll UX 2026-12-19: stable panel, clear change rows */
+  #invDetail .detailMsg{min-height:24px;display:flex;align-items:center}
+  .rerollCtl .gearBtn{min-height:48px;font-size:14px}
+  .rerollCtl .gearBtn.lastMode{outline:2px solid #00e5ee;outline-offset:1px}
+  .rerollLocks .gearBtn{min-height:44px}
+  .rcRow{align-items:center;padding:5px 6px}
+  .rcRow.rcUp{background:rgba(57,255,106,.10)} .rcRow.rcDown{background:rgba(255,92,122,.10)}
+  .rcRow.rcNew{background:rgba(0,229,238,.14)} .rcRow.rcGone{opacity:.65}
+  .rcRow.rcLock{border-left:4px solid #ff2e9e}
+  .rcTag{font-size:11px;font-weight:900;padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
   .upgradeFx.reroll .fxRing{border-color:#ff2e9e;outline:2px solid rgba(0,229,238,.8);
     outline-offset:5px;box-shadow:0 0 34px rgba(255,46,158,.9),0 0 60px rgba(0,229,238,.4)}
   .upgradeFx.reroll .fxLabel{color:#ffd7ef;border-color:#ff2e9e;background:#1c0414;

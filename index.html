@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.102 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.103 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.102-1">
+<link rel="stylesheet" href="style.css?v=0.3.103-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.102-1';
+  var V = '0.3.103-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -521,7 +521,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.102 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.103 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1302,8 +1302,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.102';
+  var GAME_VERSION = '0.3.103';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.103', date:'2026-12-19', title:'裝備詞條調整', items:['裝備掉落與洗詞條改為全詞條池隨機抽取，不再限制進攻詞條數量，鎖定詞條後其餘詞條皆有機會出現。','洗練操作優化：畫面不再跳動，鎖定與模式連續保留，待選結果可直接再洗，詞條變化標示更清楚。'] },
     { version:'公開測試 v0.3.102', date:'2026-12-19', title:'英文版與搜尋能見度改善', items:['英文版技能、裝備、選關、結算與教學文案補齊，術語統一，修正中英混雜顯示。','搜尋能見度改善，中文與英文名稱皆可找到遊戲。'] },
     { version:'公開測試 v0.3.101', date:'2026-12-19', title:'平衡與曲線調整', items:['舊網數據區急速強化改為 9:00–11:00 漸進爬升，20:00 獎勵封頂後壓力再陡，並加入撤離兌現提示。','數據牆邊界難度下修，主線後段血量成長放緩；困難／噩夢的敵人數量加成保證生效。','遞迴塔 10 樓後敵人與守門人血量成長放緩。','裝備評分與軀體輸出改顯示軟上限折算後的實際數值，洗練比對同步；傭兵階級門檻同步校準。','吸血與擊殺回血軟上限提高。','新帳號不再被額外加壓。'] },
     { version:'公開測試 v0.3.100', date:'2026-12-19', title:'戰鬥介面修復', items:['戰鬥畫面右上資訊區移除整塊深色底，改為透明，只保留計時、擊殺、等級等標籤與按鈕本身的底色，右上地圖畫面不再被遮住。'] },
