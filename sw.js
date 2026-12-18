@@ -8,7 +8,7 @@
    cache is offline fallback only. Only ok responses are ever cached
    (a propagation-window 404 must not poison the cache). A request with
    &r= (boot-loader retry) bypasses the cache match. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.82-v469';
+var CACHE = 'taipei-survivor-obt-v0.3.83-v470';
 var ASSET_CACHE = 'taipei-survivor-assets-1';
 var ASSET_RE = /(^|\/)assets\/(a\d+|core|bgm\d+_\d+)\.js$/;
 function assetKey(url){

@@ -26438,6 +26438,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var ep = 1 + Math.sin(t * 6 + e.seed) * 0.06;
       pxEllipse(c, e.x, e.y + 7, (e.r + 12) * ep, (e.r + 12) * 0.34 * ep, '#fcee0a', 6, 0.95, 10);
       pxEllipse(c, e.x, e.y + 7, e.r + 4, (e.r + 4) * 0.34, '#e02040', 4, 0.9, 12);
+      /* readability: red corner frame, elite only */
+      var ew=e.r+18, etop=feetY-bodyH-8, ebot=feetY+8, el=14;
+      c.save(); c.strokeStyle='#ff2138'; c.lineWidth=3; c.globalAlpha=.92; c.beginPath();
+      c.moveTo(e.x-ew,etop+el);c.lineTo(e.x-ew,etop);c.lineTo(e.x-ew+el,etop);
+      c.moveTo(e.x+ew-el,etop);c.lineTo(e.x+ew,etop);c.lineTo(e.x+ew,etop+el);
+      c.moveTo(e.x+ew,ebot-el);c.lineTo(e.x+ew,ebot);c.lineTo(e.x+ew-el,ebot);
+      c.moveTo(e.x-ew+el,ebot);c.lineTo(e.x-ew,ebot);c.lineTo(e.x-ew,ebot-el);
+      c.stroke(); c.restore();
     } else if (crowd > 40) {
       /* crowded street: faction ring + red hostile core, coarser step */
       pxEllipse(c, e.x, e.y + 7, e.r + 10, (e.r + 10) * 0.34,
@@ -29028,6 +29036,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.translate(W / 2, H / 2); ctx.scale(zoomK, zoomK); ctx.translate(-W / 2, -H / 2);
     }
     drawBackground(camX, camY, t);
+    if (G && G.state !== 'over') { ctx.save(); ctx.fillStyle='rgba(2,6,12,.16)'; ctx.fillRect(-40,-40,W+80,H+80); ctx.restore(); }
 
     if (G) {
       var p = G.player;
@@ -29289,6 +29298,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         else if (pk.kind === 'bomb') drawNukePickup(ctx, pk.x, cyP, 15 * platePop, t);
         else drawSprite(ctx, iconName, pk.x, cyP + 16, 2.0, 1, 1, null);
         ctx.restore();
+        if (pk.kind === 'heal'){
+          ctx.save(); ctx.fillStyle='#37ff6a'; ctx.strokeStyle='#03140a'; ctx.lineWidth=2;
+          var hx=pk.x+15*platePop, hy=cyP-15*platePop;
+          ctx.beginPath(); ctx.arc(hx,hy,9*platePop,0,Math.PI*2); ctx.fillStyle='#052b12'; ctx.fill(); ctx.strokeStyle='#37ff6a'; ctx.stroke();
+          ctx.fillStyle='#37ff6a';
+          ctx.fillRect(hx-2.2*platePop,hy-6*platePop,4.4*platePop,12*platePop);
+          ctx.fillRect(hx-6*platePop,hy-2.2*platePop,12*platePop,4.4*platePop);
+          ctx.restore();
+        }
         /* orbiting sparkles */
         ctx.fillStyle = pcol;
         for (var sp2 = 0; sp2 < 3; sp2++) {
