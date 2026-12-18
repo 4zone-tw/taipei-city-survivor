@@ -9937,18 +9937,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
 
   /* ================= black market: 妮彩 =================
-     Daily stock at deliberately high prices. v0.1.8 published odds,
-     rolled independently per piece: common 68% / rare 25% /
-     epic 6.76% / legendary 0.24% — any rarity can appear, the higher
-     the rarer and the pricier, so the market stays a surprise rather
-     than a farm-money shortcut to top gear.
+     Daily stock at deliberately high prices. v0.3.99 published odds,
+     rolled independently per piece: common 35% / rare 35% /
+     epic 22% / legendary 7% / immortal 1% — good gear is visible
+     often enough to matter late-game, priced high enough that the
+     tower stays the main gear source and the market is a P幣 sink.
      Each piece can be gambled once: five neon dice, poker hand ranks,
      win = discount by hand strength, lose = +10%, tie = reroll.
      Stock + results persist in meta.blackMarket; a new local date
      restocks for free, manual refresh costs escalating P幣. */
   var BM_HANDS = ['散牌','一對','兩對','三條','順子','葫蘆','鐵支','五同'];
-  var BM_DISCOUNT = [0.95, 0.90, 0.85, 0.75, 0.65, 0.55, 0.40, 0.20];
-  var BM_DISCOUNT_LABEL = ['九五折','九折','八五折','七五折','六五折','五五折','四折','二折'];
+  var BM_DISCOUNT = [0.90, 0.80, 0.70, 0.60, 0.50, 0.40, 0.25, 0.10];
+  var BM_DISCOUNT_LABEL = ['九折','八折','七折','六折','五折','四折','二五折','一折'];
   /* ===== 深意短句 (v0.2.8): not decoration — the laws of this city.
      Stage-entry banners, settlement, Nicai and the profile wall all
      draw from here; several lines quietly point at easter eggs /
@@ -10121,25 +10121,47 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var bmReturnTo = 'startOverlay';
   var bmRolling = false;
   function bmPriceFor(gear){
-    /* high prices at every rarity; epic/legendary jump hard so seeing
-       one on the shelf is a surprise, not a shortcut around farming */
+    /* v0.3.99: epic+ priced by completeness inside fixed ranges
+       (epic 4,000-7,000 / legendary 18,000-30,000 / immortal
+       60,000-90,000) — the better the roll, the more it costs.
+       Common/rare keep the early-game score pricing. */
     var score = baseGearScore(gear), raw, lo, hi; /* price the piece, not the slot */
-    if (gear.rarity === 'immortal'){ raw = 24000 + score*60; lo = 30000; hi = 48000; }
-    else if (gear.rarity === 'legendary'){ raw = 4200 + score*25; lo = 5200; hi = 8500; } /* v0.2.149 傳說降價 ~30% */
-    else if (gear.rarity === 'epic'){ raw = 1600 + score*10; lo = 1800; hi = 3200; }
+    var q = clamp(typeof gear.q === 'number' ? gear.q : 0.5, 0, 1);
+    if (gear.rarity === 'immortal'){ lo = 60000; hi = 90000; raw = lo + clamp((q-0.75)/0.25,0,1)*(hi-lo); }
+    else if (gear.rarity === 'legendary'){ lo = 18000; hi = 30000; raw = lo + clamp((q-0.65)/0.35,0,1)*(hi-lo); }
+    else if (gear.rarity === 'epic'){ lo = 4000; hi = 7000; raw = lo + clamp((q-0.55)/0.45,0,1)*(hi-lo); }
     else if (gear.rarity === 'rare'){ raw = 520 + score*4; lo = 550; hi = 1150; }
     else { raw = 140 + score*2; lo = 150; hi = 340; }
     return clamp(Math.round(raw/10)*10, lo, hi);
   }
-  /* v0.1.8 published odds, per piece: 普通 68% · 稀有 25% ·
-     史詩 6.76% · 傳說 0.24% (shown on the black market page) */
+  /* v0.3.99 published odds, per piece: 素體 35% · 改裝 35% ·
+     稀有 22% · 傳說 7% · 不朽 1% (shown on the black market page) */
   function bmRollRarity(){
     var r = Math.random();
-    if (r < 0.0008) return 'immortal';  /* 0.08% blood-red, astronomical price */
-    if (r < 0.0032) return 'legendary'; /* + 0.24% */
-    if (r < 0.07) return 'epic';        /* + 6.68% purple */
-    if (r < 0.32) return 'rare';        /* + 25% blue */
-    return 'common';                    /* remaining 68% white */
+    if (r < 0.01) return 'immortal';   /* 1% blood-red, astronomical price */
+    if (r < 0.08) return 'legendary';  /* + 7% gold */
+    if (r < 0.30) return 'epic';       /* + 22% purple */
+    if (r < 0.65) return 'rare';       /* + 35% blue */
+    return 'common';                   /* remaining 35% white */
+  }
+  /* v0.3.99 quality floors: shelf epic+ never rolls below the floor
+     completeness (epic 55% / legendary 65% / immortal 75%), so a
+     high price always buys a genuinely good roll. Rejection-roll
+     with a generous cap, keeping the best attempt as fallback. */
+  var BM_Q_FLOOR = { epic:0.55, legendary:0.65, immortal:0.75 };
+  function bmMakeStockGear(slotId, rarity){
+    var floor = BM_Q_FLOOR[rarity] || 0;
+    var cap = rarity === 'immortal' ? 800 : rarity === 'legendary' ? 400 : 120;
+    var best = null;
+    for (var i=0;i<cap;i++){
+      var gear = rarity === 'immortal'
+        ? makeGear(slotId, rarity, null, { setId:['samurai','netrunner','merc'][Math.floor(rand(0,3))], tier:5 })
+        : makeGear(slotId, rarity);
+      if (!best || gear.q > best.q) best = gear;
+      if (floor ? gear.q >= floor : (gear.q >= 0.3 || i >= 1)) return gear;
+      /* common/rare keep the old rule: re-roll once below 30% */
+    }
+    return best;
   }
   function bmRollStock(){
     var slots = SLOTS.map(function(x){ return x.id; });
@@ -10151,10 +10173,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return slots.map(function(slotId){
       /* no guarantees: every piece rolls the published odds on its own */
       var rarity = bmRollRarity();
-      var gear = rarity === 'immortal'
-        ? makeGear(slotId, rarity, null, { setId:['samurai','netrunner','merc'][Math.floor(rand(0,3))], tier:5 })
-        : makeGear(slotId, rarity);
-      if (gear.q < 0.3) gear = makeGear(slotId, rarity);
+      var gear = bmMakeStockGear(slotId, rarity);
       return { gear:gear, price:bmPriceFor(gear), sold:false,
         gambled:false, mult:1, deal:'', reserved:false };
     });
@@ -10170,42 +10189,32 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return it && it.gear && it.gear.id && it.gear.slot &&
           RARITIES[it.gear.rarity] && it.gear.stats && it.price > 0;
       });
-    /* oddsV 2 = v0.1.8 published odds; shelves rolled under the old
-       common/rare-only rules restock once for free on update */
+    /* oddsV 4 = v0.3.99 published odds; shelves rolled under older
+       odds restock once for free on update (reserved piece kept) */
     if (valid) bm.items.forEach(function(it){ it.reserved = !!it.reserved && !it.sold; });
-    /* v0.2.149: shelves rolled before the legendary price cut (incl.
-       a reserved piece) reprice down once — never up */
-    if (valid && bm.priceV !== 2){
-      bm.items.forEach(function(it){
-        if (it.gear.rarity === 'legendary')
-          it.price = Math.min(it.price, bmPriceFor(it.gear));
-      });
-      bm.priceV = 2;
-    }
-    if (bm.date !== today || !valid || bm.oddsV !== 3){
+    if (bm.date !== today || !valid || bm.oddsV !== 4){
       var kept = valid ? bm.items.filter(function(it){ return it.reserved; })[0] : null;
       var keptIdx = kept ? bm.items.indexOf(kept) : -1;
       bm.date = today;
       bm.items = bmRollStock();
       if (kept) bm.items[keptIdx] = kept; /* 預留貨品跨日保留 */
       bm.refreshCount = 0;
-      bm.oddsV = 3;
-      bm.priceV = 2;
+      bm.oddsV = 4;
+      bm.priceV = 3;
       saveMeta();
     }
     return bm;
   }
-  var BM_REFRESH_CAP = 200; /* street Lv.14: refresh fee stops climbing */
+  var BM_REFRESH_CAP = 8000; /* v0.3.99: 500 doubling per refresh today */
   function bmRefreshRawCost(){
-    return 40 + ensureBlackMarket().refreshCount*30;
+    return Math.min(BM_REFRESH_CAP,
+      500 * Math.pow(2, ensureBlackMarket().refreshCount));
   }
   function bmRefreshCapped(){
-    return streetAtLeast(14) && bmRefreshRawCost() > BM_REFRESH_CAP;
+    return bmRefreshRawCost() >= BM_REFRESH_CAP;
   }
   function bmRefreshCost(){
-    var raw = bmRefreshRawCost();
-    if (streetAtLeast(14)) raw = Math.min(raw, BM_REFRESH_CAP);
-    return cheatFree(raw);
+    return cheatFree(bmRefreshRawCost());
   }
   function bmToggleReserve(idx){
     var bm = ensureBlackMarket(), item = bm.items[idx];
@@ -10343,7 +10352,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var cost = bmRefreshCost();
     var refreshBtn = $('bmRefreshBtn');
     refreshBtn.textContent = '刷新貨架 · P幣 ' + cost +
-      (bmRefreshCapped() ? '（Lv.14 封頂）' : '');
+      (bmRefreshCapped() ? '（當日封頂）' : '');
     refreshBtn.disabled = bmRolling || slotSpinning || meta.parts < cost;
     var soldCount = bm.items.filter(function(it){ return it.sold; }).length;
     var reservedItem = bm.items.filter(function(it){ return it.reserved; })[0];
@@ -10351,7 +10360,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       (bm.refreshCount ? ' · 已手動刷新 ' + bm.refreshCount + ' 次' : '') +
       (soldCount ? ' · 已售出 ' + soldCount + ' 件' : '') +
       (reservedItem ? ' · 已預留「' + reservedItem.gear.name + '」（刷新保留）' : '') +
-      (streetAtLeast(14) ? ' · 刷新費封頂 200 P幣' : '') +
+      ' · 刷新費當日遞增、封頂 8,000 P幣' +
       (bmNewcomerMult() < 1 ? ' · 新客五折中（街頭 Lv.6 後恢復原價，預留貨品同時開放）' : '');
     var seed = bm.date.split('-').join('') * 1 + bm.refreshCount + soldCount;
     $('bmLine').textContent = BM_LINES[Math.abs(seed) % BM_LINES.length];
@@ -15277,7 +15286,6 @@ return ok;
     [11,'黑市拉霸押注 1,000 P幣解鎖'],
     [12,'職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
     [14,'屬性核心可升 Lv.8'],
-    [14,'黑市刷新費用封頂 200 P幣，之後不再漲價'],
     [13,'「封鎖」可升滿 Lv.2：每局封鎖 2 個技能'],
     [15,'「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）'],
 
@@ -16381,7 +16389,7 @@ return ok;
     var html = '<div class="dropRates">圖鑑已點亮：金傳說 <b>' + legLit + ' / ' +
       LEGENDARIES.length + '</b> · 血紅不朽 <b>' + immLit + ' / ' + immTotal +
       '</b>——收集到就點亮，未收集灰暗，完美（100%）再亮一層。不朽碎片 <b>' + shards +
-      '</b> / 60 · 取得：遞迴塔 Boss 3% 起、每樓 +0.5%（上限 15%）掉不朽件，數據牆邊界噩夢 Boss 8%、舊網數據區每存活 3 分鐘 3% 判定、黑市 0.08% 上架；' +
+      '</b> / 60 · 取得：遞迴塔 Boss 3% 起、每樓 +0.5%（上限 15%）掉不朽件，數據牆邊界噩夢 Boss 8%、舊網數據區每存活 3 分鐘 3% 判定、黑市 1% 上架；' +
       '分解金傳說 +3、不朽 +25。</div>';
     html += '<div class="codexGrid">' + LEGENDARIES.map(function(L){
       var best = meta.codex[L.id], lit = best != null;
@@ -35563,9 +35571,9 @@ Object.assign(I18N, {
   /* v0.2.28: whole-sentence entries (unlock table, reserve, cap,
      tower skip, legend road, profile headings, settlement) —
      substring stitching left Chinese residue and broken sentences */
-  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「數據牆」解鎖": "Cores “Weakpoint” and “Data Wall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限": "“Recursion Tower” opens: consciousness uploaded, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "Recursion Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「數據牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Data Wall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "黑市刷新費用封頂 200 P幣，之後不再漲價": "Black-market restock fee capped at 200 P-Coin, no further increases", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（Lv.14 封頂）": "(Lv.14 cap)", "刷新費封頂 200 P幣": "restock fee capped at 200 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "▲▲ 跳至第": "▲▲ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "▲▲ 樓層跳過（先攻下一樓）": "▲▲ Floor Skip (clear a floor first)", "▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "▲▲ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
+  Object.assign(I18N, {"起始P幣 +10，結算聲望 +10%": "Starting P-Coin +10, settlement Street Cred +10%", "紫稀有裝備開始掉落": "Epic (purple) gear starts dropping", "核心「不死核心」解鎖": "Core “Undying Core” unlocked", "核心「疾風」「刀氣」解鎖": "Cores “Gale” and “Blade Aura” unlocked", "開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）": "+1 skill reroll per run: one extra level-up card reroll (stacks with the Reroll core)", "金傳說裝備開始掉落": "Legendary (gold) gear starts dropping", "核心「弱點」「數據牆」解鎖": "Cores “Weakpoint” and “Data Wall” unlocked", "傭兵階級門檻「街頭新星」": "Merc rank gate “Street Rising Star”", "核心「充能」「堡壘」解鎖": "Cores “Charge” and “Fortress” unlocked", "養成核心「拾光」解鎖：經驗取得加成": "Growth core “XP Core” unlocked: bonus XP gain", "檔案背景「雨夜街道」解鎖": "Profile background “Rainy-Night Street” unlocked", "核心「緩時」解鎖：緩時充能更快、延長": "Core “Slowtime” unlocked: faster slowtime charge, longer duration", "養成核心「鍍金」解鎖：P幣取得加成": "Growth core “Coin Core” unlocked: bonus P-Coin gain", "黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉": "Black-market reserve: lock one item so restocking keeps it", "核心「狂化」解鎖：暴走延長": "Core “Frenzy” unlocked: longer Berserk", "養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落": "Growth core “Luck Core” unlocked: luck affects slots, dice and drops", "傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）": "Merc rank gate “Taipei City Merc” (also needs total gear score 120)", "菁英更頻繁，掉落更好": "Elites appear more often, drops improve", "養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）": "Growth core “Reroll” unlocked: +1 core reroll (2 per run with Street Lv.4)", "「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限": "“Recursion Tower” opens: consciousness uploaded, climb floor by floor from Floor 1, no cap", "核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）": "Core deep upgrades open: attribute cores can reach Lv.6 (half effect, steep cost)", "檔案背景「黎明街道」解鎖": "Profile background “Dawn Street” unlocked", "傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）": "Merc rank gate “Elite Hunter” (also needs 1 Legendary piece · total score 250)", "遞迴塔樓層跳過：可從「最高已通樓層 -5」起跳（下限第1樓）": "Recursion Tower floor skip: start from “highest cleared floor −5” (minimum Floor 1)", "「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）": "“Reroll” can reach Lv.2: 2 core rerolls (3 per run with Street Lv.4)", "職業／神經核心可升 Lv.4，屬性核心 Lv.7": "Class / neural cores can reach Lv.4, attribute cores Lv.7", "傭兵階級門檻「數據牆行者」（另需傳說裝備 2 件 · 總評分 420）": "Merc rank gate “Data Wall Walker” (also needs 2 Legendary pieces · total score 420)", "屬性核心可升 Lv.8": "Attribute cores can reach Lv.8", "「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）": "“Reroll” can max at Lv.3: 3 core rerolls (4 per run with Street Lv.4)", "職業／神經核心可升滿 Lv.5": "Class / neural cores can max at Lv.5", "傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）": "Merc rank gate “Legendary Merc” (also needs 4 Legendary pieces · total score 650)", "屬性核心可升 Lv.9": "Attribute cores can reach Lv.9", "屬性核心可升滿 Lv.10，核心全滿的最後門檻": "Attribute cores can max at Lv.10 — the final gate to a full core", "傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）": "Legend Road: exclusive frame “Legend Road Frame” (equip on Profile, honour only)", "傳奇之路：專屬背景「傳說天際」（檔案頁選用，純榮譽）": "Legend Road: exclusive background “Legendary Skyline” (equip on Profile, honour only)", "傳奇之路：專屬頭像「銜尾蛇」＋稱號「臺北城傳說」（純榮譽，無戰力加成）": "Legend Road: exclusive avatar “Ouroboros” + title “Taipei City Legend” (honour only, no combat bonus)", "街頭解鎖已全部完成（Lv.30 傳奇之路）": "All street unlocks complete (Lv.30 Legend Road)", "下一個解鎖：": "Next unlock: ", "街頭 Lv.": "Street Lv.", "預留貨品要街頭 Lv.6 才開放（目前 Lv.": "Reserving items opens at Street Lv.6 (currently Lv.", "）——黑市照常買賣，只是還不能叫妮彩留貨。": ") — the market still trades as usual; Nicai just can't hold items yet.", "妮彩把「": "Nicai slides “", "」壓到櫃檯下：「留著。刷新貨架也不會洗掉，買掉或取消預留才解除。」": "” under the counter: “Held. Restocking won't wash it away — buy it or cancel the reserve to release it.”", "預留取消——「": "Reserve cancelled — “", "」回到一般貨架，刷新時會被洗掉。": "” is back on the regular shelf and will be washed away on restock.", "已預留 · 刷新保留": "Reserved · Kept on Restock", "已預留「": "Reserved “", "」（刷新保留）": "” (kept on restock)", "預留這件（刷新保留）": "Reserve This (Kept on Restock)", "取消預留": "Cancel Reserve", "預留貨品 · 街頭 Lv.6 解鎖（目前 Lv.": "Reserve · Unlocks at Street Lv.6 (currently Lv.", "預留的「": "The reserved “", "」還在原位。": "” is still in place.", "（當日封頂）": "(daily cap)", "刷新費當日遞增、封頂 8,000 P幣": "restock fee doubles today, capped at 8,000 P-Coin", "（已封頂）": "(capped)", "轉動中止，押注已退回": "Spin voided, bet refunded", "▲▲ 跳至第": "▲▲ Skip to Floor ", "樓（最高已通第": " (highest cleared Floor ", "樓 -5）": " −5)", "▲▲ 樓層跳過（先攻下一樓）": "▲▲ Floor Skip (clear a floor first)", "▲▲ 樓層跳過 · 街頭 Lv.11 解鎖（目前 Lv.": "▲▲ Floor Skip · Unlocks at Street Lv.11 (currently Lv.", "樓層跳過": "Floor Skip", "最高攻下 第": "Highest cleared: Floor ", "樓 · 已解鎖至第": " · unlocked up to Floor ", "尚未攻下一樓 · 從第1樓開始": "No floor cleared yet · start from Floor 1", "尚未攻下一樓": "No floor cleared yet", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "第1樓": "Floor 1", "開始逐樓攻、無上限": " climb floor by floor, no cap", "已解鎖至": "unlocked up to ", "最高攻下": "highest cleared ", "傳奇之路": "Legend Road", "傳奇之路框": "Legend Road Frame", "傳說天際": "Legendary Skyline", "街頭等級 Lv.30（傳奇之路）": "Street Lv.30 (Legend Road)", "街頭等級 Lv.21（傳奇之路）": "Street Lv.21 (Legend Road)", "街頭等級 Lv.25（傳奇之路）": "Street Lv.25 (Legend Road)", "傳奇之路 · 框": "Legend Road · Frame", "傳奇之路 · 天際": "Legend Road · Skyline", "邊框「傳奇之路框」": "Frame “Legend Road Frame”", "背景「傳說天際」": "Background “Legendary Skyline”", "PROFILE · 換頭貼 · 邊框 · 背景 · 改名 · 稱號": "PROFILE · Avatar · Frame · Background · Rename · Titles", "換頭貼（部分由稱號解鎖，點選後確認更換）": "Change Avatar (some unlocked by titles; tap, then confirm)", "頭貼邊框 · ": "Avatar Frames · ", "頭貼背景 · ": "Avatar Backgrounds · ", " 款（成就解鎖，點選後確認更換）": " styles (unlocked by achievements; tap, then confirm)", "改名（玩家名稱）": "Rename (Player Name)", "牆上的字": "Words on the Wall", "成就（已達成 ": "Achievements (", "，已達成的排在前面）": " completed, completed first)", "目前頭貼：": "Current avatar: ", " 解鎖：": " unlocked: ", "街頭等級升到 Lv.": "Street Level up to Lv."});
   Object.assign(I18N, {"無明雨": "Mumei Rain", "牆外回聲": "Echo Beyond the Wall", "不退的牆": "The Wall That Won't Retreat", "樓": "", "第": "Floor ", "套裝《": "Set “", "》": "”", "《": "“", "街頭 Lv.10 開放 · 從": "Opens at Street Lv.10 · from ", "作者": "by"});
-  Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折": "Five of a Kind 80% off · Four of a Kind 60% off · Full House 45% off · Straight 35% off · Three of a Kind 25% off · Two Pair 15% off · One Pair 10% off · High Card 5% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "○ 血紅不朽": "○ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被雨網集團買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand", "新客五折": "Newcomer 50% off", "新客五折中（街頭 Lv.6 後恢復原價，預留貨品同時開放）": "Newcomer 50% off (full price from Street Lv.6, when reserving unlocks)", "大額押注隨街頭等級解鎖：100 要 Lv.5、500 要 Lv.8、1,000 要 Lv.11。": "Big bets unlock with Street level: 100 at Lv.5, 500 at Lv.8, 1,000 at Lv.11.", "Lv.5解鎖": "Lv.5 unlock", "Lv.8解鎖": "Lv.8 unlock", "Lv.11解鎖": "Lv.11 unlock", "黑市拉霸押注 100 P幣解鎖": "Black-market slot bet 100 P-Coin unlocked", "黑市拉霸押注 500 P幣解鎖": "Black-market slot bet 500 P-Coin unlocked", "黑市拉霸押注 1,000 P幣解鎖": "Black-market slot bet 1,000 P-Coin unlocked"});
+  Object.assign(I18N, {"任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Any rarity can appear — the higher, the rarer, and gold Legendary and Blood-Red Immortal are priced like it. ", "價格肯定高": "Prices are steep, guaranteed", "——但每件可跟妮彩賭一次": " — but every piece can be gambled on once with Nicai: ", "五顆霓虹數位骰": "five neon digital dice", "，用德州牌型比大小：": ", poker hands decide: ", "五同 一折 · 鐵支 二五折 · 葫蘆 四折 · 順子 五折 · 三條 六折 · 兩對 七折 · 一對 八折 · 散牌 九折": "Five of a Kind 90% off · Four of a Kind 75% off · Full House 60% off · Straight 50% off · Three of a Kind 40% off · Two Pair 30% off · One Pair 20% off · High Card 10% off", "。贏了照牌型打折，輸了": ". Win and the hand sets your discount; lose and it's ", "，平手可重擲。每件限賭一次，買定離手。": ". Ties reroll. One gamble per piece, sold no refunds.", "白素體": "White Base", "藍改裝": "Blue Modified", "紫稀有": "Purple Rare", "金傳說": "Gold Legendary", "○ 血紅不朽": "○ Blood-Red Immortal", "「沒有命運，只有你擲出的結果。」": "“No fate. Only what you roll.”", "「價格肯定高。便宜的東西，早就被雨網集團買走了。」": "“Prices are steep. The cheap stuff was bought up by the corps long ago.”", "「輸了別怪骰子，怪你那隻手。」": "“Lose, and don't blame the dice. Blame that hand.”", "「上帝已死，骰子還活著。擲吧。」": "“God is dead. The dice live. Roll.”", "「我不賣希望，只賣裝備。希望不打折。」": "“I don't sell hope, only gear. Hope doesn't discount.”", "「自由不可交換。裝備可以，決定權不行。」": "“Freedom isn't for trade. Gear is. The right to decide isn't.”", "「價格是寫給別人看的。你要付多少，自己擲。」": "“The price tag is for other people. What you pay — roll for it.”", "「P幣多到花不完的人，通常活不久。」": "“People with more P-Coin than they can spend usually don't live long.”", "「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」": "“Broke? Go pick through the tower. It has everything, including the dead.”", "「是獨角獸，還是毒教授？」": "“A unicorn, or a poison professor?”", "「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」": "“The dragon-slayer becomes the dragon. Every piece you buy walks that way.”", "「純賭P幣。777四百二十倍——敢不敢拉？」": "“Pure P-Coin wager. 777 pays ×420 — dare to pull?”", "停輪方式二選一，轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。": "Two stop modes, switchable mid-spin: Manual — after SPIN no reel stops on its own; tap the reel, press STOP, use keys 1/2/3, or press the main button to stop left to right, three presses, every timing yours. Auto — reels lock left to right on their own; press early to stop one by hand. Multipliers include your stake: three of a kind pays by symbol (Unicorn ×60, Ouroboros ×50, Katana ×40, Chip ×35, Dice ×30, P-Coin ×25); pairs count in any two positions — 77 ×20, BAR ×10, ordinary symbols ×3. A single 7 (one 7, no pair) also pays ×2 — a win is a real win, not just your stake back. Bet what you like, win what you win, sold no refunds.", "777 大獎 ": "777 Jackpot ", "BAR三同 二獎 ": "BAR Three BARs Second Prize ", "獨角獸三同 ": "Unicorn Three of a Kind ", "銜尾蛇三同 ": "Ouroboros Three of a Kind ", "武士刀三同 ": "Katana Three of a Kind ", "晶片三同 ": "Chip Three of a Kind ", "骰子三同 ": "Dice Three of a Kind ", "P幣三同 ": "P-Coin Three of a Kind ", "77兩同 ": "77 Pair ", "BAR兩同 ": "BAR Pair of BARs ", "一般兩同 ": "Ordinary Pair ", "單7 ": "Single 7 ", "三格都不會自己停，按三次、每格時機你決定。": "No reel stops on its own — three presses, every timing is yours.", "三格由左到右自己轉到停，想提早停一樣可以按。": "Reels lock left to right on their own — press early to stop one by hand.", "SPIN · 押 ": "SPIN · Bet ", "左格": "Left", "中格": "Middle", "右格": "Right", "已停": "Stopped", "還差 ": "short by ", "嗜血的": "Bloodthirsty ", "銳眼的": "Keen-Eyed ", "處刑的": "Executioner's ", "狂怒的": "Frenzied ", "獵手的": "Hunter's ", "噬血的": "Blood-Draining ", "饕餮的": "Gluttonous ", "暴走的": "Berserk ", "・疾風": "・Gale", "・不動": "・Immovable", "・鐵壁": "・Ironwall", "・幽靈": "・Ghost", "・磁吸": "・Magnetic", "・緩時": "・Slowtime", "・學者": "・Scholar", "・黑市": "・Black-Market", "・幸運": "・Lucky", "・殘影": "・Afterimage", "五顆骰 · 德州牌型比大小": "Five dice · poker hands decide", "牌型大小 ": "Hand ranking ", "五同 ＞ 鐵支 ＞ 葫蘆 ＞ 順子 ＞ 三條 ＞ 兩對 ＞ 一對 ＞ 散牌": "Five of a Kind > Four of a Kind > Full House > Straight > Three of a Kind > Two Pair > One Pair > High Card", " · 黃框是成牌的骰子": " · gold frames are the dice that make the hand", "新客五折": "Newcomer 50% off", "新客五折中（街頭 Lv.6 後恢復原價，預留貨品同時開放）": "Newcomer 50% off (full price from Street Lv.6, when reserving unlocks)", "大額押注隨街頭等級解鎖：100 要 Lv.5、500 要 Lv.8、1,000 要 Lv.11。": "Big bets unlock with Street level: 100 at Lv.5, 500 at Lv.8, 1,000 at Lv.11.", "Lv.5解鎖": "Lv.5 unlock", "Lv.8解鎖": "Lv.8 unlock", "Lv.11解鎖": "Lv.11 unlock", "黑市拉霸押注 100 P幣解鎖": "Black-market slot bet 100 P-Coin unlocked", "黑市拉霸押注 500 P幣解鎖": "Black-market slot bet 500 P-Coin unlocked", "黑市拉霸押注 1,000 P幣解鎖": "Black-market slot bet 1,000 P-Coin unlocked"});
   Object.assign(I18N, {
     "急救小隊空降":"MEDICAL SQUAD INBOUND",
     "急救小隊檢查中":"MEDICAL SQUAD CHECKING",

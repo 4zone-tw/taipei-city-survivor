@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.98 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.99 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.98-1">
+<link rel="stylesheet" href="style.css?v=0.3.99-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.98-1';
+  var V = '0.3.99-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.98 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.99 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -884,14 +884,14 @@ window.__tcsBootReady = false;
         <div class="bmHeroMain">
           <div class="bmName">妮彩<span>NICAI · 黑市商人</span></div>
           <div class="bmLine" id="bmLine">「沒有命運，只有你擲出的結果。」</div>
-          <div class="bmRules">貨源多半是雨網集團管制裝備流出黑市的，妮彩只認價格、不認來源。任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 二折 · 鐵支 四折 · 葫蘆 五五折 · 順子 六五折 · 三條 七五折 · 兩對 八五折 · 一對 九折 · 散牌 九五折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
+          <div class="bmRules">貨源多半是雨網集團管制裝備流出黑市的，妮彩只認價格、不認來源。任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。<b>價格肯定高</b>——但每件可跟妮彩賭一次<b>五顆霓虹數位骰</b>，用德州牌型比大小：<span class="bmTable">五同 一折 · 鐵支 二五折 · 葫蘆 四折 · 順子 五折 · 三條 六折 · 兩對 七折 · 一對 八折 · 散牌 九折</span>。贏了照牌型打折，輸了<b>加價一成</b>，平手可重擲。每件限賭一次，買定離手。</div>
           <div class="bmOdds" aria-label="黑市公開機率表">
             <div class="bmOddsCap">公開機率 · 每件上架獨立判定</div>
-            <span class="bmOdd" style="--rc:#e8e8e8">1階 白·素體<b>68%</b></span>
-            <span class="bmOdd" style="--rc:#3d8bff">2階 藍·改裝<b>25%</b></span>
-            <span class="bmOdd" style="--rc:#b26bff">3階 紫·稀有<b>6.68%</b></span>
-            <span class="bmOdd legendary" style="--rc:#fcee0a">4階 金·傳說<b>0.24%</b></span>
-            <span class="bmOdd immortal" style="--rc:#ff2138">○ 5階 血紅·不朽<b>0.08%</b></span>
+            <span class="bmOdd" style="--rc:#e8e8e8">1階 白·素體<b>35%</b></span>
+            <span class="bmOdd" style="--rc:#3d8bff">2階 藍·改裝<b>35%</b></span>
+            <span class="bmOdd" style="--rc:#b26bff">3階 紫·稀有<b>22%</b></span>
+            <span class="bmOdd legendary" style="--rc:#fcee0a">4階 金·傳說<b>7%</b></span>
+            <span class="bmOdd immortal" style="--rc:#ff2138">○ 5階 血紅·不朽<b>1%</b></span>
           </div>
           <div class="bmBar">
             <span class="partsChip"><span id="bmParts">P幣 0</span></span>
@@ -1285,8 +1285,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.98';
+  var GAME_VERSION = '0.3.99';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.99', date:'2026-12-19', title:'黑市貨架調整', items:['黑市上架機率調整：每件獨立判定，素體 35%、改裝 35%、稀有 22%、傳說 7%、不朽 1%，機率表同步顯示在黑市頁面。一架 6 件至少出現一件傳說以上的機率約 39%。','黑市好裝品質與價格調整：稀有完整度至少 55%、傳說至少 65%、不朽至少 75%；價格依完整度浮動，稀有 4,000–7,000 P幣、傳說 18,000–30,000 P幣、不朽 60,000–90,000 P幣，完整度越高越貴。素體、改裝價格與街頭 Lv.6 前新客五折不變。','黑市刷新費用改為當日遞增：第 1 次 500 P幣，之後每次加倍，封頂 8,000 P幣，每日凌晨 4:20 隨貨架重置；預留貨品跨刷新與跨日保留不變。更新後貨架免費重刷一次套用新機率，預留貨品保留。','黑市賭骰折扣加深：贏骰依牌型散牌九折、一對八折、兩對七折、三條六折、順子五折、葫蘆四折、鐵支二五折、五同一折；輸了加價一成、平手可重擲不變。'] },
     { version:'公開測試 v0.3.98', date:'2026-12-19', title:'裝備詞條調整', items:['移除「緩時充能」裝備詞條，裝備詞條由 13 種精簡為 12 種；新掉落與洗練不再出現該詞條。','既有裝備上的緩時充能詞條自動轉換為該裝備尚未擁有的生存／進攻詞條，詞條數量與品質位置保留，不沒收。傳說與不朽招牌詞條同步調整。神經緩時本身、核心、套裝與特殊效果提供的緩時充能不受影響。'] },
     { version:'公開測試 v0.3.97', date:'2026-12-19', title:'街頭等級素質加成', items:['街頭等級新增永久素質：Lv.2 起每升 1 級，傷害 +0.5%、生命上限 +4、暴擊率 +0.1%。例如街頭 Lv.61 為傷害 +30%、生命 +240、暴擊 +6%。','街頭素質已計入進場能力、總能力與軀體輸出，核心頁與街頭解鎖清單同步顯示。'] },
     { version:'公開測試 v0.3.96', date:'2026-12-19', title:'首頁資訊調整', items:['首頁頭貼旁的資訊列加入街頭等級，與軀體輸出、P幣、核心碎片並列顯示。'] },
