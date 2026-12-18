@@ -6556,7 +6556,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     killHeal:30, speed:2.5, psychRes:1, hp:0.6, shield:0.7, armor:4, dodge:5,
     xp:1.5, pickup:0.7, neuralSlow:1.2, partsGain:0.8, dropRate:2 };
   var STAT_DECIMAL = { lifesteal:1, killHeal:1 };
-  /* affix pool: prefixes = offence, suffixes = survival / utility.
+  /* v0.3.91 affix pool simplified 18 -> 13 (Black): functional affixes
+     (pickup/xp/partsGain/dropRate) and speed removed; prefixes = offence,
+     suffixes = survival. Base stats, cores, sets and skills that grant
+     those stats are untouched — only the gear affix pool shrinks.
      One family per piece. Tier (drop source) scales the range. */
   var AFFIXES = [
     { k:'atk',       pre:1, name:'嗜血的', lo:2,   hi:5 },
@@ -6567,15 +6570,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { k:'lifesteal', pre:1, name:'噬血的', lo:0.4, hi:1.2 },
     { k:'killHeal',  pre:1, name:'饕餮的', lo:0.2, hi:0.6 },
     { k:'psychRes',  pre:1, name:'暴走的', lo:3,   hi:8 },
-    { k:'speed',     pre:0, name:'疾風',   lo:1,   hi:3 },
     { k:'hp',        pre:0, name:'不動',   lo:6,   hi:14 },
     { k:'armor',     pre:0, name:'鐵壁',   lo:1,   hi:3 },
     { k:'shield',    pre:0, name:'幽靈',   lo:6,   hi:14 },
-    { k:'pickup',    pre:0, name:'磁吸',   lo:4,   hi:10 },
     { k:'neuralSlow',     pre:0, name:'緩時',   lo:3,   hi:8 },
-    { k:'xp',        pre:0, name:'學者',   lo:3,   hi:8 },
-    { k:'partsGain', pre:0, name:'黑市',   lo:3,   hi:8 },
-    { k:'dropRate',  pre:0, name:'幸運',   lo:2,   hi:5 },
     { k:'dodge',     pre:0, name:'殘影',   lo:1,   hi:3 }
   ];
   var AFFIX_TIER_MULT = [0.6, 0.8, 1, 1.25, 1.5];
@@ -6611,7 +6609,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['atk','critDmg','crit','atkSpd'] },
     { id:'glitchbride', name:'故障新娘', slot:'weapon', cls:'netrunner', fx:'glitch',
       fxText:'暴擊有 30% 機率返還神經緩時充能 +4（故障不消耗，只回饋）',
-      affixes:['atk','crit','neuralSlow','xp'] },
+      affixes:['atk','crit','neuralSlow','atkSpd'] },
     { id:'lasttrain', name:'最後一班車', slot:'weapon', cls:'merc', fx:'lasttrain',
       fxText:'距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉',
       affixes:['atk','eliteDmg','critDmg','armor'] },
@@ -6626,31 +6624,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 3 次），並返還一半緩時充能',
-      affixes:['psychRes','neuralSlow','speed','crit'] },
+      affixes:['psychRes','neuralSlow','dodge','crit'] },
     { id:'eyetear', name:'義眼淚痕', slot:'nervous', fx:'eyetear',
       fxText:'暴擊標記目標：受傷 +15%，可疊 3 層，持續 4 秒',
-      affixes:['crit','critDmg','eliteDmg','speed'] },
+      affixes:['crit','critDmg','eliteDmg','atkSpd'] },
     { id:'platform420', name:'420 號月台', slot:'nervous', fx:'platform',
       fxText:'每擊殺 30 隻，下一擊必定暴擊且傷害 ×2',
-      affixes:['crit','critDmg','atkSpd','xp'] },
+      affixes:['crit','critDmg','atkSpd','eliteDmg'] },
     { id:'esheep', name:'電子牧場', slot:'armor', fx:'esheep',
       fxText:'護盾破裂時召喚 3 隻電子羊無人機環繞射擊 6 秒',
-      affixes:['shield','hp','armor','pickup'] },
+      affixes:['shield','hp','armor','dodge'] },
     { id:'room0', name:'零號房間', slot:'armor', fx:'room0',
       fxText:'站定 1.2 秒進入「房間」：減傷 +30%，移動解除',
       affixes:['armor','hp','shield','dodge'] },
     { id:'vending', name:'雨夜自動販賣機', slot:'armor', fx:'vending',
       fxText:'每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中幾乎無法回血）',
-      affixes:['hp','armor','killHeal','partsGain'] },
+      affixes:['hp','armor','killHeal','shield'] },
     { id:'midnight', name:'午夜頻率', slot:'os', fx:'midnight',
       fxText:'神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退',
-      affixes:['atk','neuralSlow','crit','xp'] },
+      affixes:['atk','neuralSlow','crit','critDmg'] },
     { id:'silent', name:'靜默頻道', slot:'os', fx:'silent',
       fxText:'受擊反彈傷害給周圍敵人，神經緩時充能 +30%',
       affixes:['armor','neuralSlow','shield','dodge'] },
     { id:'bmdice', name:'黑市骰子', slot:'os', fx:'dice',
       fxText:'每局開始隨機一項屬性 +20%（傷害／移速／暴擊／經驗）',
-      affixes:['partsGain','dropRate','xp','atk'] }
+      affixes:['atk','crit','dodge','neuralSlow'] }
   ];
   /* blood-red immortal sets: one per class, five pieces over five
      slots, small effect per piece + 2/3/5 set bonuses. The weapon
@@ -6671,27 +6669,27 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       weapon:{ name:'無明雨・核心', fx:'rainCore', fxText:'暴擊留下雨痕：對周圍敵人追加 40% 範圍傷害',
         affixes:['atk','critDmg','crit','atkSpd'] },
       arms:{ name:'無明雨・雙鐮義臂', fx:'rainArm', fxText:'擊殺菁英／Boss 返還義體技能冷卻',
-        affixes:['atk','crit','speed','eliteDmg'] },
+        affixes:['atk','crit','atkSpd','eliteDmg'] },
       nervous:{ name:'無明雨・神經束', fx:'rainNerve', fxText:'緩時期間移速 +20%，緩時結束第一擊必暴擊',
-        affixes:['speed','neuralSlow','crit','psychRes'] },
+        affixes:['critDmg','neuralSlow','crit','psychRes'] },
       armor:{ name:'無明雨・雨衣夾克', fx:'rainCoat', fxText:'移動中減傷 +12%（停下消失）——武士不站樁',
-        affixes:['armor','hp','speed','dodge'] },
+        affixes:['armor','hp','killHeal','dodge'] },
       os:{ name:'無明雨・作業系統', fx:'rainOs', fxText:'擊殺菁英／Boss 時全場經驗晶片自動吸附',
-        affixes:['atk','xp','pickup','crit'] } },
+        affixes:['atk','neuralSlow','eliteDmg','crit'] } },
       set2:{ text:'傷害 +12% · 移速 +6%', stats:{ atk:12, speed:6 } },
       set3:{ text:'暴擊率 +8% · 暴走後虛弱時間減半', stats:{ crit:8 } },
       set5:{ text:'《雨停之前》累積 42 次擊殺後，下一次攻擊化為全屏斬線（觸發擊傷害 ×3 全場），敵人被標記「已看見」受傷 +25% 持續 6 秒；攻擊菁英／Boss 也累積斬線，斬線擊殺不計數' } },
     netrunner: { id:'netrunner', name:'牆外回聲', color:'#00c8d8', pieces:{
       weapon:{ name:'牆外回聲・核心', fx:'echoCore', fxText:'暴擊時黑紅電弧跳向最近的敵人（60% 傷害）',
-        affixes:['atk','crit','critDmg','xp'] },
+        affixes:['atk','crit','critDmg','atkSpd'] },
       arms:{ name:'牆外回聲・鎌線義臂', fx:'echoArm', fxText:'擊殺有 12% 機率放出數據牆電弧打擊周圍敵人',
         affixes:['atk','eliteDmg','neuralSlow','crit'] },
       nervous:{ name:'牆外回聲・神經網', fx:'echoNerve', fxText:'經驗 +25% · 升級三選一變四選一',
-        affixes:['xp','neuralSlow','psychRes','speed'] },
+        affixes:['crit','neuralSlow','psychRes','eliteDmg'] },
       armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵',
         affixes:['shield','armor','dodge','hp'] },
       os:{ name:'牆外回聲・作業系統', fx:'echoOs', fxText:'緩時充能 +40% · 暴擊傷害 +25%',
-        affixes:['neuralSlow','critDmg','atk','dropRate'] } },
+        affixes:['neuralSlow','critDmg','atk','atkSpd'] } },
       set2:{ text:'傷害 +10% · 經驗 +20%', stats:{ atk:10, xp:20 } },
       set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.3 秒', stats:{ neuralSlow:50 } },
       set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命；每剩 1 次改寫，全傷害 +7%、緩時充能 +15%（滿 3 次 +21%／+45%），消耗即失去對應加成——系統預測你會死，你決定不' } },
@@ -6705,7 +6703,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       armor:{ name:'不退的牆・裝甲背心', fx:'wallArmor', fxText:'站定時每秒回復 1% 生命；暴走中改為每秒回復 0.5% 最大生命的護盾（不算回血）',
         affixes:['hp','armor','shield','killHeal'] },
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
-        affixes:['atk','shield','partsGain','armor'] } },
+        affixes:['atk','shield','hp','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
       set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害（遠程攻擊追蹤彈回射手）、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
@@ -8534,6 +8532,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!wantN) return affixes;
     var lockedList = opts.lockedAffixes || (opts.lockedAffix ? [opts.lockedAffix] : []);
     lockedList.forEach(function(locked){
+      if (RETIRED_AFFIX_KEYS[locked.k]) return;
       if (affixes.length >= wantN || used[locked.k]) return;
       affixes.push(JSON.parse(JSON.stringify(locked)));
       used[locked.k] = 1;
@@ -8579,6 +8578,52 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      immortal piece whose stat chips also include base stats. Fill
      missing affixes once, preserving every existing affix/value and
      the fixed base stats; never remove extras. */
+  /* v0.3.91: retired affixes (functional + speed) on existing gear are
+     converted once to a remaining combat/survival affix the piece does
+     not already carry, keeping the same quality position (pct), so no
+     piece loses a line or its roll quality. Stats follow the swap. */
+  var RETIRED_AFFIX_KEYS = { pickup:1, xp:1, partsGain:1, dropRate:1, speed:1 };
+  function migrateRetiredAffixes(g, target){
+    if (!g || !RARITIES[g.rarity]) return false;
+    target = target || g;
+    if (!Array.isArray(target.affixes) || !target.affixes.length) return false;
+    if (!target.affixes.some(function(a){ return RETIRED_AFFIX_KEYS[a.k]; }))
+      return false;
+    var tier = clamp(g.tier || 1, 1, 5), m = RARITIES[g.rarity].mult;
+    var used = {};
+    target.affixes.forEach(function(a){
+      if (!RETIRED_AFFIX_KEYS[a.k]) used[a.k] = 1;
+    });
+    target.stats = target.stats || {};
+    target.affixes = target.affixes.map(function(a){
+      if (!RETIRED_AFFIX_KEYS[a.k]) return a;
+      var pool = AFFIXES.filter(function(d){ return !d.pre && !used[d.k]; });
+      if (!pool.length) pool = AFFIXES.filter(function(d){ return !used[d.k]; });
+      if (!pool.length) return a;
+      var def = pool[Math.floor(rand(0, pool.length))];
+      used[def.k] = 1;
+      var na = rollAffixValue(def, tier, m * 0.62);
+      if (a.pct != null){
+        na.pct = a.pct;
+        var v = na.lo + a.pct * (na.hi - na.lo);
+        na.v = STAT_DECIMAL[def.k] ? Math.round(v * 10) / 10
+                                   : Math.max(1, Math.round(v));
+      }
+      target.stats[a.k] = Math.round(((target.stats[a.k] || 0) - a.v) * 10) / 10;
+      if (Math.abs(target.stats[a.k]) < 0.05) delete target.stats[a.k];
+      target.stats[na.k] = Math.round(((target.stats[na.k] || 0) + na.v) * 10) / 10;
+      return na;
+    });
+    if (!(g.legId || g.setId) && target === g && typeof gearBaseName === 'function'){
+      var base = gearBaseName(g);
+      var preA = target.affixes.filter(function(a){ return a.pre; })[0];
+      var sufA = target.affixes.filter(function(a){ return !a.pre; })[0];
+      g.baseName = base;
+      g.name = (preA ? preA.name + '・' : '') + base +
+        (sufA ? '・' + sufA.name : '');
+    }
+    return true;
+  }
   function normalizeGearAffixCount(g, target){
     if (!g || !RARITIES[g.rarity]) return false;
     target = target || g;
@@ -8749,6 +8794,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!meta.codex || typeof meta.codex !== 'object') meta.codex = {};
     var affixFilled = false;
     (meta.inventory || []).forEach(function(g){
+      if (migrateRetiredAffixes(g)) affixFilled = true;
       if (normalizeGearAffixCount(g)) affixFilled = true;
       registerCodex(g);
     });
@@ -8756,6 +8802,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (pending && pending.candidate){
       var pendingGear = (meta.inventory || []).filter(function(g){
         return g.id === pending.id; })[0];
+      if (pendingGear && migrateRetiredAffixes(pendingGear, pending.candidate))
+        affixFilled = true;
       if (pendingGear && normalizeGearAffixCount(pendingGear, pending.candidate))
         affixFilled = true;
     }
@@ -15426,7 +15474,8 @@ return ok;
     var preNames = AFFIXES.filter(function(a){ return a.pre; })
       .map(function(a){ return a.name; });
     var sufNames = AFFIXES.filter(function(a){ return !a.pre; })
-      .map(function(a){ return a.name; });
+      .map(function(a){ return a.name; })
+      .concat(['疾風','磁吸','學者','黑市','幸運']); /* v0.3.91 retired */
     if (parts.length > 1 && preNames.indexOf(parts[0]) >= 0) parts.shift();
     if (parts.length > 1 && sufNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
     return parts.join('・') || g.name;
@@ -15450,11 +15499,13 @@ return ok;
     var affixes;
     if (mode === 'value'){
       affixes = oldAffixes.map(function(a){
+        if (RETIRED_AFFIX_KEYS[a.k]) return null;
         if (lockKeys.indexOf(a.k) >= 0) return JSON.parse(JSON.stringify(a));
         var def = affixByKey(a.k);
         return def ? rollAffixValue(def, tier, m * 0.62)
                    : JSON.parse(JSON.stringify(a));
       });
+      affixes = affixes.filter(Boolean);
       if (affixes.length < fixedAffixCount(g.rarity))
         affixes = rollRandomAffixes(g.rarity, tier, m,
           { lockedAffixes: affixes });

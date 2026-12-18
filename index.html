@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.90 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.91 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.90-1">
+<link rel="stylesheet" href="style.css?v=0.3.91-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.90-1';
+  var V = '0.3.91-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.90 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.91 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1284,8 +1284,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.90';
+  var GAME_VERSION = '0.3.91';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.91', date:'2026-12-19', title:'裝備詞條精簡', items:['裝備詞條由 18 種精簡為 13 種：移除拾取範圍、經驗值、P幣掉落、掉裝率與移速詞條，詞條池只保留進攻與生存詞條。','既有裝備上的上述詞條自動轉換為該裝備尚未擁有的進攻／生存詞條，詞條數量與品質位置保留，不沒收。傳說與不朽招牌詞條同步調整。底材、核心、套裝與技能提供的同名加成不受影響。'] },
     { version:'公開測試 v0.3.90', date:'2026-12-19', title:'裝備詞條數量修復', items:['舊裝備詞條不足固定數量時自動補滿（改裝 2／稀有 3／傳說 4／不朽 5 條），既有詞條與數值保留；洗練鎖定區會顯示全部詞條，不朽裝備可從 5 條中選擇鎖定。'] },
     { version:'公開測試 v0.3.89', date:'2026-12-19', title:'裝備洗練系統調整', items:['洗練分為洗詞條與洗數值：洗詞條只換未鎖定詞條種類，洗數值種類不變、只重抽未鎖定數值，費用為洗詞條一半。詞條數量固定（改裝 2／稀有 3／傳說 4／不朽 5 條），底材掉落定型不再洗；可鎖定最多 3 條（至少留 1 條可洗），每鎖 1 條費用 ×2。','洗完逐條顯示新舊比對（升綠、降紅）與裝備評分、完整度變化，穿戴中另顯示軀體輸出變化，再二選一保留，不保底。','新增「軀體輸出」：裝備評分加核心／幫派／稱號的戰鬥加成，首頁、裝備頁與總能力同步顯示拆分。'] },
     { version:'公開測試 v0.3.88', date:'2026-12-19', title:'裝備洗練調整', items:['取消洗練保底：洗練不再累積保底進度，也不再提供完整度下限。','定向洗練的舊／新二選一與鎖定詞條保留，洗練費用不變。'] },
