@@ -12007,6 +12007,17 @@ return ok;
     var p = bodyOutputParts();
     return '裝備 ' + p.gear + ' + 核心／幫派／稱號 ' + p.extra + ' = ' + p.total;
   }
+  function bodyOutputBarHTML(){
+    return '<span class="boCap">軀體輸出</span>' +
+      '<span class="boNum">' + bodyOutput() + '</span>' +
+      '<span class="boMeta">' + bodyOutputSplitHTML() +
+      ' · 完整度 ' + equippedCount() + ' / 5</span>';
+  }
+  function renderBodyOutputBars(){
+    ['bodyOutputBarHome','bodyOutputBarEquip'].forEach(function(id){
+      var el = $(id); if (el) el.innerHTML = bodyOutputBarHTML();
+    });
+  }
   /* 金手指模式 (origami unicorn easter egg, replaces the old one-click
      god-gear test mode): tap the unicorn under the title 10 times to
      toggle. 5 taps = dense trainer success blips, 10 = full jingle.
@@ -14461,6 +14472,7 @@ return ok;
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       '</div></div></div>' +
+      '<div class="bodyOutputBar">' + bodyOutputBarHTML() + '</div>' +
       '<div class="pfWall"><button type="button" class="pfWallBtn" ' +
       'aria-label="牆上的字">' +
       '<span class="pfWallCap">牆上的字</span>' +
@@ -15259,6 +15271,7 @@ return ok;
       : '下一個解鎖：Lv.' + nextLv + ' — ' + streetUnlocksAt(nextLv).join('；');
   }
   function renderLoadout(){
+    renderBodyOutputBars();
     var home = $('homeLoadout');
     if (home){
       var miss = missingSlots();

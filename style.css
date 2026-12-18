@@ -1016,6 +1016,10 @@
   .scoreTile .scNum { font-family:"DotGothic16",monospace; font-size:40px; line-height:1.1; color:var(--yel);
     text-shadow:3px 3px 0 rgba(122,92,0,.9); }
   .scoreTile .scMeta { font-size:12px; color:#fff6cf; line-height:1.75; }
+  .bodyOutputBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0;padding:10px 14px;border:2px solid rgba(252,238,10,.75);background:rgba(8,8,18,.92);box-shadow:0 0 0 2px rgba(0,0,0,.8)}
+  .bodyOutputBar .boCap{font-size:13px;font-weight:900;letter-spacing:.26em;color:#ffeeb0}
+  .bodyOutputBar .boNum{font-size:34px;line-height:1;font-weight:900;color:var(--yel,#fcee0a)}
+  .bodyOutputBar .boMeta{font-size:12.5px;color:#fff6cf;line-height:1.6}
 
   .totalsPanel { border:2px solid rgba(200,204,210,.55); background:rgba(2,12,9,.88);
     padding:13px 15px; box-shadow:5px 5px 0 rgba(0,0,0,.6); }
