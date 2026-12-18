@@ -28562,6 +28562,68 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
+    drawWorldGene(camX, camY, t, themeId, th, crowdBg);
+  }
+
+  /* v0.3.86 地圖同一個世界: five maps share one visual gene —
+     deep-black rain night, wet ground, neon reflection streaks —
+     while data erosion deepens stage by stage. Pure background. */
+  function drawWorldGene(camX, camY, t, themeId, th, crowdBg) {
+    if (perf.level < 1 || crowdBg >= 60) return;
+    var cell = 256;
+    var erosion = themeId === 'sanchong' ? 0 : themeId === 'corp' ? 1
+      : themeId === 'blackwall' ? 2 : themeId === 'endless' ? 3 : 4;
+    var cx0 = Math.floor(camX / cell), cx1 = Math.floor((camX + W) / cell);
+    var cy0 = Math.floor(camY / cell), cy1 = Math.floor((camY + H) / cell);
+    ctx.save();
+    for (var gy = cy0; gy <= cy1; gy++) for (var gx = cx0; gx <= cx1; gx++) {
+      var h = hash2(gx * 3 + 11, gy * 5 + 7);
+      var px = gx * cell + 30 + h * 180 - camX;
+      var py = gy * cell + 60 + hash2(gx, gy * 3) * 160 - camY;
+      if (px < -160 || px > W + 160 || py < -160 || py > H + 160) continue;
+      var col = th.puddle[Math.floor(h * th.puddle.length) % th.puddle.length];
+      ctx.globalAlpha = 0.10 + h * 0.08; ctx.fillStyle = col;
+      for (var seg = 0; seg < 5; seg++) {
+        var wob = REDUCED ? 0 : Math.sin(t * 1.6 + h * 20 + seg) * 3;
+        ctx.fillRect(px + wob - 14 + seg * 2, py + seg * 13, 30 - seg * 4, 4);
+      }
+      ctx.globalAlpha = 0.05; ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var rl = 0; rl < 4; rl++) {
+        var rx = px - 70 + rl * 42 + h * 20, ry = py - 40 + rl * 18;
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 22);
+      }
+      ctx.stroke();
+      if (erosion === 1) {
+        ctx.globalAlpha = 0.16; ctx.strokeStyle = '#7fd8ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px - 90, py + 74); ctx.lineTo(px + 90, py + 74); ctx.stroke();
+        ctx.globalAlpha = 0.5; ctx.fillStyle = '#cfeeff'; ctx.fillRect(px - 2, py + 70, 4, 4);
+      } else if (erosion === 2) {
+        ctx.globalAlpha = 0.34; ctx.lineWidth = 2;
+        var kx = px - 70, ky = py + 60;
+        for (var ks = 0; ks < 5; ks++) {
+          ctx.strokeStyle = ks % 2 ? '#00e5ee' : '#ff1744';
+          ctx.beginPath(); ctx.moveTo(kx, ky);
+          kx += 26 + hash2(gx + ks, gy) * 18; ky += (hash2(gx, gy + ks) - 0.5) * 34;
+          ctx.lineTo(kx, ky); ctx.stroke();
+        }
+      } else if (erosion === 3) {
+        ctx.globalAlpha = 0.20; ctx.fillStyle = '#00e5ee';
+        ctx.beginPath(); ctx.ellipse(px, py + 66, 74, 15, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.88; ctx.fillStyle = '#140a10'; ctx.fillRect(px - 26, py + 6, 52, 58);
+        ctx.strokeStyle = 'rgba(255,23,68,.4)'; ctx.lineWidth = 2; ctx.strokeRect(px - 26, py + 6, 52, 58);
+        ctx.globalAlpha = 0.35 + (REDUCED ? 0 : 0.2 * Math.sin(t * 2 + h * 9)); ctx.fillStyle = '#ff4060';
+        for (var bl = 0; bl < 3; bl++) ctx.fillRect(px - 18, py + 16 + bl * 15, 22 + h * 12, 3);
+      } else if (erosion === 4) {
+        ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ff4060'; ctx.lineWidth = 2;
+        for (var ring = 1; ring <= 3; ring++) {
+          ctx.beginPath(); ctx.ellipse(px, py + 40, ring * 34, ring * 11, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffb3c2';
+        for (var tick = 0; tick < 6; tick++) ctx.fillRect(px - 50 + tick * 20, py + 84, 3, tick % 2 ? 7 : 12);
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 
   /* hanging work-lamp: chain, shade, warm cone, lit pool on wet ground */
