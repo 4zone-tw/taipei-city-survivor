@@ -6347,10 +6347,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      charges (burst cap + slow refill) so even the maxed aura leaks
      under sustained ranged fire instead of deleting ranged enemies. */
   function firewallRad(lv){ return 70 + lv * 13; } /* Lv1 83 ... Lv5 135 */
-  function firewallDmg(lv){ return 5 + lv * 4; }   /* + 25% of the enemy shot */
-  function firewallTick(lv){ return Math.round(2 + lv * 1.6); }
-  function firewallCharges(lv){ return 2 + lv; }        /* Lv1 3 ... Lv5 7 */
-  function firewallRefill(lv){ return 1.25 - lv * 0.13; } /* s per charge */
+  function firewallDmg(lv){ return 14 + lv * 10; }   /* + 80% of the enemy shot (buffed: reflect felt useless late) */
+  function firewallTick(lv){ return Math.round(4 + lv * 3); }
+  function firewallCharges(lv){ return 3 + lv; }        /* Lv1 4 ... Lv5 8 */
+  function firewallRefill(lv){ return 1.05 - lv * 0.11; } /* s per charge */
   /* range passive expands the aura at half strength: full +70% on a
      reflect dome would swallow every ranged enemy's firing position */
   function firewallRange(lv){
@@ -6708,7 +6708,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害 +35%、散彈多 2 顆彈丸，移動後 2 秒內衰減；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
-      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +30%、受傷獨立 ×0.65、攻速 ×1.7、站定蓄勢鎖定蓄滿' } }
+      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害、站定蓄勢鎖定蓄滿' } }
   };
   function legendaryById(id){
     for (var i=0;i<LEGENDARIES.length;i++) if (LEGENDARIES[i].id===id) return LEGENDARIES[i];
@@ -9732,10 +9732,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var canPay = !gated && meta.parts >= cost.parts && meta.core.shards >= cost.shards;
         var pips = '';
         for (var i=1;i<=n.max;i++) pips += '<span class="' + (i<=lv?'':'off') + '">◆</span>';
+        var classCoreOwner = n.id === 'katanaCore' ? 'samurai'
+          : n.id === 'hackCore' ? 'netrunner'
+          : n.id === 'mercCore' ? 'merc' : null;
+        var classCoreState = classCoreOwner
+          ? '<span class="coreNote">' + (selectedClass === classCoreOwner
+              ? '目前職業生效中。'
+              : '目前職業不生效；一樣可以升級，切換到該職業才生效。') + '</span>'
+          : '';
         var fxLine = (!unlocked
           ? '每級：' + n.per
           : (lv ? '目前：<b>' + n.fx(lv) + '</b>' : '尚未升級 · 每級：' + n.per) +
             (maxed ? '' : '<br>下一級：<span class="next">' + n.fx(lv+1) + '</span>')) +
+          classCoreState +
           (deepNext && unlocked
             ? '<span class="coreNote">深層強化 Lv.' + (lv+1) + '：效果為基礎級的一半，費用陡升' +
               (gated ? '，街頭 Lv.' + gate + ' 才開放' : '') + '。</span>' : '') +
@@ -17422,7 +17431,7 @@ return ok;
       m *= 1 + G.player.overflowPsychDmg / 100; /* v0.2.142 psych overflow */
     if (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3) m *= 1.4;
     if (hasFx('set5_netrunner')) m *= 1 + 0.07 * clamp(G.player.rewriteLeft || 0, 0, 3); /* v0.3.15 改寫預支 */
-    if (hasFx('set5_merc') && G.player.fortressT > 0) m *= 1.30; /* v0.3.16 全系統超載全傷害 +30% */
+    if (hasFx('set5_merc') && G.player.fortressT > 0) m *= 1.55; /* 全系統超載全傷害 +55% (was +30%: late-game merc felt neither damage nor tank) */
     return m;
   }
   function fortressK(){ return clamp((G.player.stillT || 0) / 1.2, 0, 1); }
@@ -21556,7 +21565,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var p = G.player;
     if (!hasFx('set5_merc') || p.fortressT > 0 || (p.fortressCd || 0) > 0 || p.hp <= 0) return false;
     p.fortressT = 12; p.fortressCd = 18; p.wallCharge = 1;
-    showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +30%、受傷 ×0.65、攻速 ×1.7、蓄勢鎖定');
+    showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈、蓄勢鎖定');
     var ovCol = overloadFxColors(p.cls.id).main;
     p.fortressEndT = 0;
     ringFx(p.x, p.y, 230, ovCol, 14, { tier:3 });
@@ -21580,7 +21589,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
     }
-    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.65 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* v0.3.15 fortress independent x0.65, bypasses armor cap */
+    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
     if (p.fortressT > 0) p.fortressFlashT = 0.18;
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
@@ -21647,20 +21656,33 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       explodeAt(p.x, p.y, 120, raw * 0.8, '#00e65c', 1);
     if (p.hp > 0 && p.hp < p.maxHp * 0.35) triggerFortress(); /* v0.3.15 */
     var thLv = skillLv('thorns');
-    if (thLv && dmg > 0 && G.t >= (p.thornAt || 0)){
-      p.thornAt = G.t + 0.5;
+    if (thLv && (dmg > 0 || absorbed > 0) && G.t >= (p.thornAt || 0)){
+      p.thornAt = G.t + 0.4;
       burst(p.x, p.y - 16, '#8a94a2', 12, 320, 0.4, 4);
       burst(p.x, p.y - 16, '#39ff6a', 6, 260, 0.4, 3);
-      ringFx(p.x, p.y, 96, '#8a94a2', 5, { tier:2, color2:'#39ff6a' });
-      queryEnemies(p.x, p.y, 150, function(e){
+      ringFx(p.x, p.y, 124, '#8a94a2', 5, { tier:2, color2:'#39ff6a' });
+      queryEnemies(p.x, p.y, 180, function(e){
         if (e.dead || (e.puppetT || 0) > 0) return false;
-        if (dist2(p.x, p.y, e.x, e.y) < 104 * 104){
+        if (dist2(p.x, p.y, e.x, e.y) < 124 * 124){
           var d8 = Math.sqrt(dist2(p.x, p.y, e.x, e.y)) || 1;
-          damageEnemy(e, raw * (0.3 + thLv * 0.14), (e.x - p.x) / d8 * 460, (e.y - p.y) / d8 * 460,
+          damageEnemy(e, raw * (0.5 + thLv * 0.22), (e.x - p.x) / d8 * 460, (e.y - p.y) / d8 * 460,
             { color:'#c9cbce' });
         }
         return false;
       });
+    }
+    /* 全系統超載反彈: Black's proposal — while overloaded, landed hits
+       (shield-absorbed counts) have a 75% chance to blast 120% of the
+       raw hit back around the merc. 0.4s internal cooldown so bullet
+       streams cannot machine-gun it; damageEnemy/globalDmg scaling
+       applies on top, same as thorns. */
+    if (p.fortressT > 0 && p.hp > 0 && (dmg > 0 || absorbed > 0) &&
+        G.t >= (p.fortressReflectAt || 0) && Math.random() < 0.75){
+      p.fortressReflectAt = G.t + 0.4;
+      var ovRefl = overloadFxColors(p.cls.id);
+      explodeAt(p.x, p.y, 140, raw * 1.2, ovRefl.main, 2, ovRefl.hot);
+      dmgText(p.x, p.y - 52, '超載反彈', false, ovRefl.hot);
+      sfx('reflect', 0.8);
     }
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
@@ -21934,7 +21956,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
       var pellets = (style==='pump' ? 8 : (style==='auto' ? 5 : 6)) +
-        ((hasFx('set3_merc') && (p.wallCharge || 0) >= 1) ? 2 : 0); /* v0.3.13 蓄滿多2顆 */
+        ((hasFx('set3_merc') && (p.wallCharge || 0) >= 1) ? 2 : 0) +
+        (p.fortressT > 0 ? 2 : 0); /* 蓄滿多2顆；全系統超載再多2顆 */
       /* tighter fan + faster cycle: pellets actually land at mid range,
          so the first level-up arrives on time instead of at 0:38+ */
       var spread = style==='pump' ? 0.30 : (style==='auto' ? 0.38 : 0.36);
@@ -22349,7 +22372,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var d = Math.sqrt(d2) || 1;
             /* v0.2.88: tick also bites % of target max HP so the aura
                stays relevant late; capped per tick vs Boss/elite */
-            damageEnemy(e, firewallTick(fwLv) + e.maxHp * 0.0012 * fwLv,
+            damageEnemy(e, firewallTick(fwLv) + e.maxHp * 0.002 * fwLv,
               (e.x - p.x) / d * 120, (e.y - p.y) / d * 120,
               { quiet:true, dotCapFrac: e.type === 'boss' ? 0.0035 :
                 ((e.elite || e.type === 'sedative') ? 0.005 : 0) });
@@ -23878,7 +23901,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var rt=nearestEnemy(eb.x,eb.y,520);
           var ra=rt?Math.atan2(rt.y-eb.y,rt.x-eb.x):Math.atan2(-eb.vy,-eb.vx);
           var rb=allocBullet(eb.x,eb.y,Math.cos(ra)*820,Math.sin(ra)*820,
-            p.berserk>0 ? eb.dmg*2.2+20 : firewallDmg(fwLvR) + eb.dmg*0.25,1.1);
+            p.berserk>0 ? eb.dmg*2.2+20 : firewallDmg(fwLvR) + eb.dmg*0.8,1.1);
           if (p.berserk<=0 && fwLvR) G.firewallCharges--;
           rb.homing=8; rb.reflect=true; rb.kind='tracer';
           rb.color=p.berserk>0 ? p.cls.color : '#00ff41'; rb.tier=2;
