@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.105 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.106 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.105-1">
+<link rel="stylesheet" href="style.css?v=0.3.106-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.105-1';
+  var V = '0.3.106-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -521,7 +521,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.105 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.106 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -532,7 +532,8 @@ window.__tcsBootReady = false;
           <!-- official community entry: LINE only for now; add one
                .socialBtn anchor per platform (Discord / Threads /
                YouTube / TikTok) when its real link exists -->
-          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer" aria-label="官方社群"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">倖存者頻道 · LINE 群組</span><span class="channelSub">SURVIVOR CHANNEL · 點此領 50 P幣</span></span></span></a>
+          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer" aria-label="官方社群"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">LINE 群組</span><span class="channelSub">SURVIVOR CHANNEL · 領 50 P幣</span></span></span></a>
+          <a class="utilBtn socialBtn discordBtn" id="discordBtn" href="https://discord.gg/KwjfBhTKTG" target="_blank" rel="noopener noreferrer" aria-label="Discord 社群"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">Discord</span><span class="channelSub">公告與攻略</span></span></span></a>
         </div>
         <div id="installHint" role="status" aria-live="polite" hidden></div>
         <div class="titleRule" aria-hidden="true"></div>
@@ -593,12 +594,13 @@ window.__tcsBootReady = false;
       <div class="socialPanel" aria-label="官方社群">
         <div class="scHead"><span class="scTitle">官方社群</span>
           <span class="scSub">OFFICIAL COMMUNITY</span></div>
-        <p class="scNote">倖存者頻道已開：更新、流派討論與 Bug 回報都在 LINE 群組。第一次點入就直接領 50 P幣，每份人格備份限領一次。</p>
+        <p class="scNote">倖存者頻道已開：LINE 群組日常討論，Discord 放公告、攻略與截圖。第一次點入 LINE 就直接領 50 P幣，每份人格備份限領一次。</p>
         <!-- one .socialBtn anchor per platform; add Discord / Threads /
              YouTube / TikTok here (and the home compact row) only when
              its real link exists -->
         <div class="socialRow">
           <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtnSettings" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">倖存者頻道 · LINE 群組</span><span class="channelSub">SURVIVOR CHANNEL · 點此領 50 P幣</span></span></span></a>
+          <a class="utilBtn socialBtn discordBtn" id="discordBtnSettings" href="https://discord.gg/KwjfBhTKTG" target="_blank" rel="noopener noreferrer"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">倖存者頻道 · Discord</span><span class="channelSub">SURVIVOR CHANNEL · 公告與攻略</span></span></span></a>
         </div>
       </div>
 
@@ -1302,8 +1304,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.105';
+  var GAME_VERSION = '0.3.106';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.106', date:'2026-12-19', title:'社群入口調整', items:['首頁與設定頁新增 Discord 社群入口，公告、攻略與截圖都在那邊。'] },
     { version:'公開測試 v0.3.105', date:'2026-12-19', title:'錨定腿計量表', items:['錨定腿改用獨立五格計量表顯示蓄力與展開狀態，不再與站定蓄勢共用圓環。'] },
     { version:'公開測試 v0.3.104', date:'2026-12-19', title:'裝備洗練調整', items:['洗練可鎖定全部詞條，洗練至少留一條未鎖定，每鎖一條費用加倍。'] },
     { version:'公開測試 v0.3.103', date:'2026-12-19', title:'裝備詞條調整', items:['裝備掉落與洗詞條改為全詞條池隨機抽取，不再限制進攻詞條數量，鎖定詞條後其餘詞條皆有機會出現。','洗練操作優化：畫面不再跳動，鎖定與模式連續保留，待選結果可直接再洗，詞條變化標示更清楚。'] },

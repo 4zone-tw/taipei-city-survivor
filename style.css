@@ -8369,6 +8369,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .channelText{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left}
   .channelMain{font-weight:900;letter-spacing:.05em;white-space:nowrap;word-break:keep-all}
   .channelSub{font:700 10px/1.25 "Share Tech Mono",monospace;letter-spacing:.12em;color:#a9ffc4;white-space:nowrap}
+  /* Discord community entry (2026-12-19): blurple twin of LINE channel */
+  .discordBtn{position:relative;overflow:hidden;color:#eef0ff;background:linear-gradient(180deg,rgba(38,42,110,.97),rgba(16,18,54,.98));border:2px solid #5865f2;box-shadow:0 0 14px rgba(88,101,242,.32),inset 0 0 18px rgba(88,101,242,.14),3px 3px 0 rgba(0,0,0,.65)}
+  .discordBtn:hover{color:#fff;background:linear-gradient(180deg,rgba(52,58,140,.98),rgba(22,24,70,.98));border-color:#99a5ff;box-shadow:0 0 22px rgba(88,101,242,.5),inset 0 0 22px rgba(88,101,242,.18),3px 3px 0 rgba(0,0,0,.65)}
+  .discordBtn .channelSignal{border-color:#5865f2;box-shadow:0 0 10px rgba(88,101,242,.5)}
+  .discordBtn .channelSignal i{background:#b6bdff;box-shadow:0 0 6px rgba(88,101,242,.85)}
+  .discordBtn .channelSub{color:#c3c9ff}
+  .homePage .homeUtilRow #lineGroupBtn{grid-column:span 3;order:2}
+  .homePage .homeUtilRow #discordBtn{grid-column:span 3;order:2;flex:none;max-width:none;min-height:44px;font-size:12px;letter-spacing:.01em;padding:6px}
+  @media(max-width:640px){
+    .homePage .homeUtilRow #lineGroupBtn{grid-column:span 3;order:2}
+    .homePage .homeUtilRow #discordBtn{grid-column:span 3;order:6;min-height:44px}
+    .homePage .homeUtilRow #installBtn{grid-column:span 3;order:7}
+  }
   @media(max-width:760px){
     .homePage .menuNode .nodeSub{width:100%;max-width:100%}
     .homePage .homeUtilRow .lineGroupBtn{min-height:48px}

@@ -35528,7 +35528,7 @@ skipped:false, seen:{} };
 "紫裝":"Epic","補給箱 ×1":"Supply Crate ×1",
 "連接織雨傳送異常或想法；點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（每份人格備份限領一次）":"Connect to Zhiyu to send an anomaly or idea; tap to claim supply: 150 P-Coin + 10 Core Shards + epic crate (once per persona backup)",
 "保存失敗，補給還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, supply not credited yet — export a save code in Settings, free up space, then claim again."});
-Object.assign(I18N, {"倖存者頻道 · LINE 群組":"Survivor Channel · LINE Group","SURVIVOR CHANNEL · 點此領 50 P幣":"SURVIVOR CHANNEL · Tap to Claim 50 P-Coin","SURVIVOR CHANNEL · 更新 / 討論":"SURVIVOR CHANNEL · Updates / Discussion",
+Object.assign(I18N, {"倖存者頻道 · LINE 群組":"Survivor Channel · LINE Group", "倖存者頻道 · Discord": "Survivor Channel · Discord", "LINE 群組": "LINE Group", "點此領 50 P幣": "Claim 50 P-Coins", "更新 / 討論": "News & Chat", "公告與攻略": "News & Builds", "SURVIVOR CHANNEL · 更新討論": "SURVIVOR CHANNEL · News & Chat", "SURVIVOR CHANNEL · 領 50 P幣": "SURVIVOR CHANNEL · 50 P-Coins", "SURVIVOR CHANNEL · 公告攻略": "SURVIVOR CHANNEL · News & Builds", "SURVIVOR CHANNEL · 公告與攻略": "SURVIVOR CHANNEL · News & Builds", "倖存者頻道已開：LINE 群組日常討論，Discord 放公告、攻略與截圖。第一次點入 LINE 就直接領 50 P幣，每份人格備份限領一次。": "The Survivor Channel is open: daily chat on LINE, announcements, builds and screenshots on Discord. First LINE visit grants 50 P-Coins, once per Persona Backup.","SURVIVOR CHANNEL · 點此領 50 P幣":"SURVIVOR CHANNEL · Tap to Claim 50 P-Coin","SURVIVOR CHANNEL · 更新 / 討論":"SURVIVOR CHANNEL · Updates / Discussion",
 "50 P幣還沒領 — 點「倖存者頻道 · LINE 群組」再領一次":"50 P-Coin not claimed yet — tap Survivor Channel · LINE Group to try again",
 "官方社群":"Official Community",
 "倖存者頻道已開：更新、流派討論與 Bug 回報都在 LINE 群組。第一次點入就直接領 50 P幣，每份人格備份限領一次。":"The official LINE group is open: questions, ideas and discussion all go there. Your first tap credits 50 P-Coin right away (and opens the group), once per persona backup.",
@@ -36006,7 +36006,7 @@ Object.assign(I18N, {
   /* v0.3.101 allfix copy + announcement (EN) */
   Object.assign(I18N, {
     "公開測試": "Open Test",
-    "錨定腿計量表": "Anchor Legs Meter",
+    "社群入口調整": "Community Links", "首頁與設定頁新增 Discord 社群入口，公告、攻略與截圖都在那邊。": "A Discord community link was added to the home and settings pages for announcements, builds, and screenshots.", "錨定腿計量表": "Anchor Legs Meter",
     "錨定腿改用獨立五格計量表顯示蓄力與展開狀態，不再與站定蓄勢共用圓環。": "Anchor Legs now show charging and deployed state on their own five-segment meter, no longer sharing the stance ring.",
     "裝備洗練調整": "Equipment Reroll Adjustments",
     "洗練可鎖定全部詞條，洗練至少留一條未鎖定，每鎖一條費用加倍。": "Rerolls can now lock every affix; at least one affix must stay unlocked to reroll, and each lock doubles the cost.",
@@ -38015,8 +38015,10 @@ var subLabel = st === 'claimed' ? 'SURVIVOR CHANNEL · 更新 / 討論' : 'SURVI
 ['lineGroupBtn', 'lineGroupBtnSettings', 'lineGroupBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 var lab = el.querySelector('.socialLabel');
-if (lab && lab.textContent !== label) lab.textContent = label;
-var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== subLabel) sub.textContent = subLabel;
+var useLabel = id === 'lineGroupBtn' ? 'LINE 群組' : label; /* home compact: short label beside Discord */
+var useSub = id === 'lineGroupBtn' ? (st === 'claimed' ? '更新 / 討論' : '點此領 50 P幣') : subLabel;
+if (lab && lab.textContent !== useLabel) lab.textContent = useLabel;
+var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== useSub) sub.textContent = useSub;
 el.classList.toggle('giftReady', false);
 el.classList.toggle('giftDot', st !== 'claimed');
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
