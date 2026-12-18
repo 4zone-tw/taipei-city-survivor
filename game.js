@@ -17321,8 +17321,9 @@ return ok;
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
       magnet: 190, trail:[], /* v0.2.210 pickup base 140->190 */
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, wallCharge:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
-      /* 彈簧腿「二段步」原型 (v0.3.68): run to charge, release to leap.
-         Prototype only — no collection/economy/save yet (Black A案). */
+      /* 彈簧腿「二段步」 (v0.3.69): keep running and it auto-leaps.
+         Only the spring leg ships — no anchor/glide types, no
+         collection/economy/save. */
       springCharge:0, springCd:0, springCdMax:4, springT:0, springDur:0.34,
       springDx:1, springDy:0, springDist:0, springTravel:0, springInvulnT:0,
       springZ:0, springReadyPing:false, springToastReady:false, springToastJump:false,
@@ -23199,7 +23200,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0 || p.springT > 0;
     /* 彈簧腿蓄力: only real running charges it (input held + near full
        speed), so standing in the swarm can never jump out for free.
-       Full charge holds while running; stopping without jumping drains. */
+       At full charge it auto-leaps along the run direction — no release
+       timing to learn. Stopping before full drains the charge. */
     p.springCd = Math.max(0, (p.springCd || 0) - dt);
     p.springInvulnT = Math.max(0, (p.springInvulnT || 0) - dt);
     if (G.tutorial || p.dead || (p.rescueDownT || 0) > 0) p.springCharge = 0;
@@ -23207,14 +23209,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (inputMoving && speedMag > playerSpeed() * 0.55){
       p.springCharge = Math.min(1, (p.springCharge || 0) +
         dt / (p.cls.id === 'merc' ? 1.05 : 0.9));
-      if (p.springCharge >= 1 && !p.springReadyPing){
-        p.springReadyPing = true;
-        sfx('mark', 1.5);
-        ringFx(p.x, p.y + 4, 58, ghostFxColor(p.cls.id), 4);
-        if (!p.springToastReady){
-          p.springToastReady = true;
-          showToast('彈簧腿蓄滿 — 放開搖桿／方向鍵，二段步跳出去');
-        }
+      if (p.springCharge >= 1){
+        /* auto-leap: retry every frame while full so a dash/lunge that
+           blocks this frame does not eat the charge. */
+        trySpringJump(mx, my);
       }
     } else if (!inputMoving){
       p.springCharge = Math.max(0, (p.springCharge || 0) - dt * 1.4);
@@ -30672,7 +30670,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (!G.tutorial && ((p.springCharge || 0) > 0.01 || (p.springCd || 0) > 0 || p.springT > 0)) {
           /* 彈簧腿蓄力環: outer ellipse (wall-charge ring sits inside at
              40), class colour arc fills while running, white pulse +
-             chevron at full = release to leap; grey arc = cooldown. */
+             chevron flashes the instant it auto-leaps; grey arc = cooldown. */
           var spK = clamp(p.springCharge || 0, 0, 1);
           var spCol = ringCol();
           ctx.save();
@@ -32314,17 +32312,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   });
   window.addEventListener('keyup',function(ev){
-    var k = ev.key.toLowerCase();
-    keys[k] = false;
-    /* 彈簧腿: releasing the last movement key at full charge leaps
-       along the run direction (desktop twin of lifting the stick) */
-    if (['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].indexOf(k) >= 0 &&
-        !keys['arrowleft'] && !keys['arrowright'] && !keys['arrowup'] && !keys['arrowdown'] &&
-        !keys['a'] && !keys['d'] && !keys['w'] && !keys['s'] && !joy.active && G)
-      trySpringJump(Math.cos(G.player.moveAng), Math.sin(G.player.moveAng));
+    keys[ev.key.toLowerCase()] = false;
   });
 
-  /* 彈簧腿「二段步」原型: full charge + release = leap over the swarm.
+  /* 彈簧腿「二段步」: full run charge auto-leaps over the swarm.
      ~0.35s invulnerable, landing knockback, 4s cooldown (merc: shorter
      leap, longer cooldown — the tank never becomes the most mobile). */
   function trySpringJump(dx, dy){
@@ -32353,7 +32344,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sfx('dash', 1.35);
     if (!p.springToastJump){
       p.springToastJump = true;
-      showToast('二段步！跳躍中短暫無敵，落地會震退周圍敵人');
+      showToast('彈簧腿自動二段步！持續跑動就會跳，落地震退周圍敵人');
     }
     return true;
   }
@@ -32569,11 +32560,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   },{passive:false});
   function endJoy(ev){
     if (!joy.active || ev.pointerId!==joy.id) return;
-    /* 彈簧腿: lifting the stick at full charge leaps along its direction.
-       Only a genuine lift counts — cancelJoy (browser took the pointer)
-       never jumps. State guard inside trySpringJump covers overlays. */
-    if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08)
-      trySpringJump(joy.dx, joy.dy);
     /* genuine lift: no recovery — the next touch starts clean */
     joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
     resetJoy(true);
@@ -35905,10 +35891,10 @@ guide.innerHTML =
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
-'<details><summary>彈簧腿「二段步」— 跑動蓄力，放開就跳（原型）</summary>' +
-'<p>持續跑動約 1 秒，腳下外圈蓄滿變白後放開搖桿（電腦放開方向鍵），就會朝跑動方向跳過怪群：跳躍中短暫無敵，落地會震退周圍敵人。冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。站著不動蓄不了力，被圍死時跳不出去——先跑起來。神經緩時衝刺會吃掉蓄力。</p></details>' +
+'<details><summary>彈簧腿「二段步」— 持續跑動，自動跳</summary>' +
+'<p>持續跑動約 1 秒，腳下外圈蓄滿就會自動朝跑動方向跳過怪群，不用放開搖桿或方向鍵：跳躍中短暫無敵，落地會震退周圍敵人。冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。站著不動蓄不了力，被圍死時跳不出去——先跑起來。神經緩時衝刺會吃掉蓄力。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
-'<p>WASD／方向鍵 移動（跑動蓄滿腳下環後放開＝彈簧腿二段步）<br>' +
+'<p>WASD／方向鍵 移動（持續跑動＝彈簧腿自動二段步）<br>' +
 '空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
 'G 切換自動緩時（開＝充滿立刻開啟）<br>' +
 'F 切換加速 1x／1.5x／2x／3x<br>' +
