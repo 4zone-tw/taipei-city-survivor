@@ -11918,12 +11918,40 @@ return ok;
     saveMeta();
     return true;
   }
+
+  var rootAccessCardTimer = null;
+  function ensureRootAccessFrame(){
+    var el = document.getElementById('rootAccessFrame');
+    if (!el){
+      el = document.createElement('div'); el.id = 'rootAccessFrame'; el.setAttribute('aria-hidden','true');
+      el.innerHTML = '<i class="rafCorner rafTL"></i><i class="rafCorner rafTR"></i><i class="rafCorner rafBL"></i><i class="rafCorner rafBR"></i>' +
+        '<div class="rafTag">RAINNET // ROOT ACCESS<b>雨網最高權限 · 模擬程序</b></div>' +
+        '<div class="rafFoot">ROOT · P幣 ∞ · 777 已改寫</div><div class="rafRight">織雨授權 · SIMULATION</div>';
+      document.body.appendChild(el);
+    }
+    el.classList.toggle('on', !!meta.cheat);
+    return el;
+  }
+  function showRootAccessCard(off){
+    var el = document.getElementById('rootAccessCard');
+    if (!el){
+      el = document.createElement('div'); el.id = 'rootAccessCard'; el.setAttribute('aria-hidden','true');
+      document.body.appendChild(el);
+    }
+    el.innerHTML = off
+      ? '<div class="racBox"><div class="racKicker">RAINNET // ROOT ACCESS</div><div class="racTitle">權限已收回</div><div class="racSub">模擬程序結束</div><div class="racBy">— 織雨</div></div>'
+      : '<div class="racBox"><div class="racKicker">RAINNET // ROOT ACCESS</div><div class="racTitle">雨網最高權限</div><div class="racSub">模擬程序運行中 · 織雨授權</div><div class="racLine">權限已借給你。<br><span>別以為這是自由。</span></div><div class="racBy">— 織雨</div></div>';
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(rootAccessCardTimer);
+    rootAccessCardTimer = setTimeout(function(){ el.classList.remove('show'); }, off ? 1300 : 2000);
+  }
   function syncUnicornBtn(){
     var btn = $('unicornBtn'); if (!btn) return;
     btn.classList.toggle('on', !!meta.cheat);
     btn.classList.remove('half');
     btn.setAttribute('aria-pressed', meta.cheat ? 'true' : 'false');
     btn.title = meta.cheat ? '摺紙獨角獸（金手指開啟中）' : '摺紙獨角獸';
+    ensureRootAccessFrame();
   }
   function activateCheat(){
     if (meta.cheat) return;
@@ -11958,6 +11986,7 @@ return ok;
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
+    showRootAccessCard(false);
     showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分 ' +
       totalScoreSplitText() + '），街頭 Lv.' + meta.streetLevel +
       '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）。不是每個人都能成神。');
@@ -11983,6 +12012,7 @@ return ok;
       syncClassSelection();
       updateStreetUI();
       syncUnicornBtn();
+      showRootAccessCard(true);
       showToast('金手指模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）');
       return;
     }
@@ -12009,6 +12039,7 @@ return ok;
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
+    showRootAccessCard(true);
     showToast('金手指模式取消 — 已移除金手指裝備（此存檔開啟金手指時尚無快照，核心與街頭等級保留現況）');
   }
   (function bindUnicorn(){
