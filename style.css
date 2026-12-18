@@ -1016,10 +1016,16 @@
   .scoreTile .scNum { font-family:"DotGothic16",monospace; font-size:40px; line-height:1.1; color:var(--yel);
     text-shadow:3px 3px 0 rgba(122,92,0,.9); }
   .scoreTile .scMeta { font-size:12px; color:#fff6cf; line-height:1.75; }
-  .bodyOutputBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0;padding:10px 14px;border:2px solid rgba(252,238,10,.75);background:rgba(8,8,18,.92);box-shadow:0 0 0 2px rgba(0,0,0,.8)}
-  .bodyOutputBar .boCap{font-size:13px;font-weight:900;letter-spacing:.26em;color:#ffeeb0}
-  .bodyOutputBar .boNum{font-size:34px;line-height:1;font-weight:900;color:var(--yel,#fcee0a)}
-  .bodyOutputBar .boMeta{font-size:12.5px;color:#fff6cf;line-height:1.6}
+  .bodyOutputBar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0;padding:12px 16px 12px 20px;border:1px solid rgba(0,200,216,.55);background:repeating-linear-gradient(0deg,rgba(0,200,216,.045) 0 1px,transparent 1px 4px),linear-gradient(105deg,rgba(4,18,28,.96),rgba(6,8,18,.94) 55%,rgba(20,16,2,.94));box-shadow:inset 4px 0 0 var(--yel,#fcee0a),inset 0 0 24px rgba(0,200,216,.08),0 0 0 2px rgba(0,0,0,.8),5px 5px 0 rgba(0,0,0,.55)}
+  .bodyOutputBar::before,.bodyOutputBar::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+  .bodyOutputBar::before{top:-1px;right:-1px;border-top:2px solid #00e5ee;border-right:2px solid #00e5ee}
+  .bodyOutputBar::after{bottom:-1px;left:-1px;border-bottom:2px solid #00e5ee;border-left:2px solid #00e5ee}
+  .bodyOutputBar .boCap{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:900;letter-spacing:.3em;color:#eafcff;text-shadow:0 0 10px rgba(0,200,216,.65)}
+  .bodyOutputBar .boCap small{font-family:"Share Tech Mono",monospace;font-size:9.5px;font-weight:400;letter-spacing:.32em;color:rgba(0,229,238,.75)}
+  .bodyOutputBar .boNum{font-family:"Orbitron",monospace;font-size:36px;line-height:1;font-weight:900;font-style:italic;color:var(--yel,#fcee0a);text-shadow:2px 2px 0 rgba(122,92,0,.9),0 0 18px rgba(252,238,10,.35)}
+  .bodyOutputBar .boMeta{font-size:12.5px;color:#cfe6ee;line-height:1.6}
+  .profileBar .pfRank .pfLab{color:#8fd8e2;letter-spacing:.14em}
+  .profileBar .pfRank b{font-family:"Share Tech Mono",monospace;font-size:14px}
 
   .totalsPanel { border:2px solid rgba(200,204,210,.55); background:rgba(2,12,9,.88);
     padding:13px 15px; box-shadow:5px 5px 0 rgba(0,0,0,.6); }

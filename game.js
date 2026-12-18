@@ -12008,7 +12008,7 @@ return ok;
     return '裝備 ' + p.gear + ' + 核心／幫派／稱號 ' + p.extra + ' = ' + p.total;
   }
   function bodyOutputBarHTML(){
-    return '<span class="boCap">軀體輸出</span>' +
+    return '<span class="boCap">軀體輸出<small>BODY OUTPUT // SYNC</small></span>' +
       '<span class="boNum">' + bodyOutput() + '</span>' +
       '<span class="boMeta">' + bodyOutputSplitHTML() +
       ' · 完整度 ' + equippedCount() + ' / 5</span>';
@@ -14128,7 +14128,7 @@ return ok;
   }
   function renderProfile(){
     var bar = $('profileBar'); if (!bar) return;
-    var pf = ensureProfile(), rank = currentRank(), next = nextRank(), t = equippedTitle();
+    var pf = ensureProfile(), t = equippedTitle();
     var backupSt = (typeof backupStatusOf === 'function')
       ? backupStatusOf(meta) : { state:'new' };
     var backupWarn = (backupSt.state === 'missing' ||
@@ -14141,13 +14141,9 @@ return ok;
     bar.innerHTML = avatarCanvas(pf.avatar, 96) +
       '<div class="pfMain"><div class="pfName">' + escHtml(pf.name) +
       (t ? '<span class="pfTitle">「' + t.name + '」</span>' : '') + '</div>' +
-      '<div class="pfRank">傭兵階級 <b>' + rank.name + '</b>' +
-      ' · 傳說裝備 ' + legendaryOwned() + ' 件 · 裝備總評分 ' + totalScoreSplitHTML() + '<br>' +
-      (next
-        ? '<span class="next">下一階「' + next.name + '」：' + rankProgressText(next) +
-          ' — 收集頂級裝備，成為傳奇傭兵</span>'
-        : '<span class="next">已達最高階級 — 你就是這座城的傳說</span>') +
-      '</div></div>' +
+      '<div class="pfRank"><span class="pfLab">軀體輸出</span> <b>' + bodyOutput() + '</b>' +
+      ' · <span class="pfLab">P幣</span> <b>' + partsLabel() + '</b>' +
+      ' · <span class="pfLab">核心碎片</span> <b>' + meta.core.shards + '</b></div></div>' +
       '<div class="pfBtnRow">' +
       '<button class="homeSaveBtn" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
@@ -14740,14 +14736,12 @@ return ok;
     });
   }
   function settleProfileHTML(){
-    var pf = ensureProfile(), rank = currentRank(), t = equippedTitle();
+    var pf = ensureProfile(), t = equippedTitle();
     return '<div class="settleProfile">' + avatarCanvas(pf.avatar, 64) +
       '<div><div class="spName">' + escHtml(pf.name) +
       (t ? ' <span style="color:var(--yel,#fcee0a);font-size:13px">「' + t.name + '」</span>' : '') +
-      '</div><div class="spSub">傭兵階級 <b>' + rank.name + '</b> · 傳說裝備 ' +
-      legendaryOwned() + ' 件 · 裝備總評分 ' + totalScoreSplitHTML() +
-      (nextRank() ? ' · 下一階「' + nextRank().name + '」：' + rankProgressText(nextRank()) : '') +
-      '</div></div></div>';
+      '</div><div class="spSub">軀體輸出 <b>' + bodyOutput() + '</b> · P幣 <b>' +
+      partsLabel() + '</b> · 核心碎片 <b>' + meta.core.shards + '</b></div></div></div>';
   }
   function equippedCount(){
     return SLOTS.filter(function(slot){ return !!gearById(meta.equipped[slot.id]); }).length;
@@ -15211,7 +15205,6 @@ return ok;
     [4,'開局技能刷新 +1 次：升級選卡每局多一次重抽（與重抽核心疊加）'],
     [4,'金傳說裝備開始掉落'],
     [4,'核心「弱點」「數據牆」解鎖'],
-    [4,'傭兵階級門檻「街頭新星」'],
     [5,'核心「充能」「堡壘」解鎖'],
     [5,'養成核心「拾光」解鎖：經驗取得加成'],
     [5,'檔案背景「雨夜街道」解鎖'],
@@ -15221,7 +15214,6 @@ return ok;
     [6,'黑市預留貨品：鎖定一件，刷新貨架時保留不被洗掉'],
     [7,'核心「狂化」解鎖：暴走延長'],
     [7,'養成核心「星骰」解鎖：幸運影響拉霸、骰子與掉落'],
-    [7,'傭兵階級門檻「臺北城傭兵」（另需裝備總評分 120）'],
     [8,'菁英更頻繁，掉落更好'],
     [8,'養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）'],
     [8,'黑市拉霸押注 500 P幣解鎖'],
@@ -15229,19 +15221,16 @@ return ok;
     [10,'「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限'],
     [10,'核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
     [10,'檔案背景「黎明街道」解鎖'],
-    [10,'傭兵階級門檻「菁英獵手」（另需傳說裝備 1 件 · 總評分 250）'],
     [11,'遞迴塔選樓：預設停在最高可打樓層，用 ‹ › 調整後按「進入同步紀錄」'],
     [11,'「重抽」可升 Lv.2：核心刷新 2 次（加街頭 Lv.4 共 3 次）'],
     [11,'黑市拉霸押注 1,000 P幣解鎖'],
     [12,'職業／神經核心可升 Lv.4，屬性核心 Lv.7'],
-    [13,'傭兵階級門檻「數據牆行者」（另需傳說裝備 2 件 · 總評分 420）'],
     [14,'屬性核心可升 Lv.8'],
     [14,'黑市刷新費用封頂 200 P幣，之後不再漲價'],
     [13,'「封鎖」可升滿 Lv.2：每局封鎖 2 個技能'],
     [15,'「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）'],
 
     [16,'職業／神經核心可升滿 Lv.5'],
-    [16,'傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）'],
     [17,'屬性核心可升 Lv.9'],
     [20,'屬性核心可升滿 Lv.10，核心全滿的最後門檻'],
     [21,'傳奇之路：專屬邊框「傳奇之路框」（檔案頁選用，純榮譽）'],
