@@ -8474,6 +8474,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function streetXpNext(lv){
     return lv >= 20 ? 1620 + (lv - 20) * 420 : 100 + (lv - 1) * 80;
   }
+  /* v0.3.97 street-level stats: every level past Lv.1 permanently
+     adds damage / HP / crit. Lv.61 = +30% / +240 / +6%, meaningful
+     beside core bonuses without replacing gear or core growth. */
+  function streetBonuses(){
+    var lv = Math.max(0, ((meta && meta.streetLevel) || 1) - 1);
+    return { atk:lv * 0.5, hp:lv * 4, crit:Math.round(lv * 0.1 * 10) / 10 };
+  }
+  function streetBonusText(){
+    var b = streetBonuses();
+    if (!b.atk && !b.hp && !b.crit)
+      return '街頭素質：Lv.2 起每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%';
+    return '街頭素質：傷害 +' + b.atk + '% · 生命 +' + b.hp +
+      ' · 暴擊 +' + b.crit + '%（每升 1 級 +0.5%／+4／+0.1%）';
+  }
   /* drop-source tier 1-5: deeper stage / harder difficulty rolls
      stronger affixes, so where you farm matters */
   function lootTier(){
@@ -9824,7 +9838,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         Math.ceil(coreLeft.shards / 40) + '–' + Math.ceil(coreLeft.shards / 25) + ' 局）'
       : '核心已全滿';
     $('coreRes').innerHTML =
-      '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b></span>' +
+      '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b> · ' + streetBonusText() + '</span>' +
       '<span>' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b></span>' +
       '<span>◆ 核心碎片（升核心用） <b>' + meta.core.shards + '</b></span>' +
       '<span>核心總等級 <b>' + coreLvTotal + ' / ' + coreLvMax + '</b></span>' +
@@ -11883,7 +11897,7 @@ return ok;
       (cb.armor || 0);
     var armorOver = Math.max(0, armorRaw - 60);
     var critEntry = 8 + (b.crit || 0) + (gb.crit || 0) + (cb.crit || 0) +
-      (tb.crit || 0);
+      (tb.crit || 0) + streetBonuses().crit;
     var psychRaw = (b.psychRes || 0) + (gb.psychRes || 0) +
       (cb.psychRes || 0) + (tb.psychRes || 0);
     var dropRaw = (b.dropRate || 0) + cb.luck * 0.4;
@@ -11983,12 +11997,12 @@ return ok;
   function gearScoreSplitHTML(g){ return scoreSplitHTML(scoreParts(g)); }
   function totalScoreSplitHTML(){ return scoreSplitHTML(totalScoreParts()); }
   /* v0.3.89 軀體輸出: character-level readout = equipped gear score
-     + combat-weighted core/guild/title bonuses (same STAT_WEIGHT as
+     + combat-weighted core/street/guild/title bonuses (same STAT_WEIGHT as
      gear score, growth-only stats excluded). Transparent split so a
      wash/swap delta reads immediately. */
   function bodyOutputParts(){
     var gear = totalGearScore(), extra = 0;
-    [coreBonuses(selectedClass), guildBonuses(), titleBonuses()].forEach(function(b){
+    [coreBonuses(selectedClass), guildBonuses(), titleBonuses(), streetBonuses()].forEach(function(b){
       ['atk','crit','atkSpd','hp','shield','armor','speed','psychRes'].forEach(function(k){
         extra += (b[k] || 0) * (STAT_WEIGHT[k] || 1);
       });
@@ -12000,12 +12014,12 @@ return ok;
   function bodyOutputSplitHTML(){
     var p = bodyOutputParts();
     return '<span class="scoreSplit">裝備 <span class="ssBase">' + p.gear +
-      '</span> + 核心／幫派／稱號 <span class="ssEnh">' + p.extra +
+      '</span> + 核心／街頭／幫派／稱號 <span class="ssEnh">' + p.extra +
       '</span> = <span class="ssTotal">' + p.total + '</span></span>';
   }
   function bodyOutputSplitText(){
     var p = bodyOutputParts();
-    return '裝備 ' + p.gear + ' + 核心／幫派／稱號 ' + p.extra + ' = ' + p.total;
+    return '裝備 ' + p.gear + ' + 核心／街頭／幫派／稱號 ' + p.extra + ' = ' + p.total;
   }
   function bodyOutputBarHTML(){
     return '<span class="boCap">軀體輸出<small>BODY OUTPUT // SYNC</small></span>' +
@@ -15143,7 +15157,7 @@ return ok;
     });
   }
   function totalsHTML(){
-    var cls = CLASSES[selectedClass], b = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(selectedClass);
+    var cls = CLASSES[selectedClass], b = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(selectedClass), sb = streetBonuses();
     var coreLine = '核心：傷害 +' + cb.atk + '% · 生命 +' + cb.hp + ' · 護盾 +' + cb.shield +
       ' · 減傷 +' + cb.armor.toFixed(1) + '% · 暴擊 +' + cb.crit + '% · 移速 +' + cb.speed +
       '% · 暴走充能 +' + cb.psychRes + '% · 經驗 +' + cb.xp + '% · P幣取得 +' + cb.coin +
@@ -15157,6 +15171,7 @@ return ok;
     coreLine += '　軀體類型「' + chosenStyle().name + '」';
     if (wornArmT2) coreLine += '　手臂技能「' + wornArmT2.skill + '」冷卻 ' + wornArmT2.cd + 's' +
       (wornArmT2.rec === selectedClass ? '（推薦：冷卻-20%、傷害+25%）' : '');
+    coreLine += '　' + streetBonusText();
     if (cb.atkSpd) coreLine += '　瞬獄核心攻速 +' + cb.atkSpd + '% 已計入';
     if (cb.pierceKeepPct) coreLine += '　數據牆核心：普攻貫穿 +1 名（貫穿命中保留 ' +
       cb.pierceKeepPct + '% 傷害）';
@@ -15199,13 +15214,13 @@ return ok;
     return '<h4>總能力 · ' + cls.name + ' · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitHTML() + '）' +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
       '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
-      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk) + '% <small>倍率 ×' + ((1 + (b.atk+gb.atk+cb.atk+tb.atk) / 100) * (fxT.wallOs ? 1.08 : 1)).toFixed(2) + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + (fxT.wallOs ? ' · 套裝乘算 +8%' : '') + '</small>', b.atk+gb.atk, fromGear('atk')) + /* v0.2.143: wallOs x1.08 was in the run but not the panel */
-      row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp, fromGear('hp')) +
+      row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk+sb.atk) + '% <small>倍率 ×' + ((1 + (b.atk+gb.atk+cb.atk+tb.atk+sb.atk) / 100) * (fxT.wallOs ? 1.08 : 1)).toFixed(2) + (sb.atk ? ' · 街頭 +' + sb.atk + '%' : '') + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + (fxT.wallOs ? ' · 套裝乘算 +8%' : '') + '</small>', b.atk+gb.atk+sb.atk, fromGear('atk')) + /* v0.2.143: wallOs x1.08 was in the run but not the panel */
+      row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp + sb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (sb.hp ? ' + 街頭 ' + sb.hp : '') + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp+sb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
         '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (fxT.wallOs ? ' + 套裝 20' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.15' : '') + '</small></span></div>' +
         '<div class="srContrib">' + fromGear('shield') + ' · 局內「奈米壁壘」另加</div></div>' +
-      row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit, fromGear('crit')) +
+      row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit + sb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (sb.crit ? ' + 街頭 ' + sb.crit + '%' : '') + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit+sb.crit, fromGear('crit')) +
       row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed+tb.speed) / 100))) +
         ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + (tb.speed ? ' · 稱號 +' + tb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
       row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp+tb.xp) + '% <small>職業倍率 ×' + (cls.xpMult * (fxT.echoNerve ? 1.25 : 1)).toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + (tb.xp ? ' · 稱號 +' + tb.xp + '%' : '') + (fxT.echoNerve ? ' · 迴聲神經 ×1.25' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
@@ -15231,6 +15246,7 @@ return ok;
      (honour only, zero combat power). */
   function streetAtLeast(lv){ return !!(meta && meta.cheat) || (meta.streetLevel || 1) >= lv; }
   var STREET_UNLOCKS = [
+    [2,'街頭素質啟動：每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%（永久生效）'],
     [2,'起始P幣 +10，結算聲望 +10%'],
     [2,'紫稀有裝備開始掉落'],
     [2,'核心「不死核心」解鎖'],
@@ -17722,7 +17738,7 @@ return ok;
   }
 
   function newGame(classId, tutorial){
-    var cls = CLASSES[classId], gear = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(classId), tb = titleBonuses();
+    var cls = CLASSES[classId], gear = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(classId), tb = titleBonuses(), sb = streetBonuses();
     /* v0.2.95 新手關卡: a controlled run on the stage-1 street. The
        director (tutDirector) owns every spawn and trigger; nothing
        here may consume a guild boost or settle into progress. */
@@ -17734,7 +17750,7 @@ return ok;
       : runStage(selectedStage);
     var boost = tutorial ? null : ensureGuild().pendingBoost;
     if (boost){ meta.guild.pendingBoost = null; saveMeta(); } /* one-run shop boost, consumed now */
-    var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + (boost === 'hp' ? 40 : 0);
+    var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + sb.hp + (boost === 'hp' ? 40 : 0);
     var gearFx = wornFx();
     var ovConv = overflowConversions(gear, gb, cb, tb, gearFx, cls);
     var shield = cls.shield + gb.shield + cb.shield + (boost === 'hp' ? 30 : 0) +
@@ -17751,8 +17767,8 @@ return ok;
       neuralSlow:0, neuralSlowCharge:0, neuralSlowCd:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, trailAt:0,
       weaponStyle: chosenStyle(classId).id,
       level:1, xp:0, xpNext: xpNeed(1),
-      dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk)/100) * (boost === 'atk' ? 1.15 : 1),
-      crit: 0.08 + (gear.crit + gb.crit + cb.crit + tb.crit)/100, /* raw: past-85% excess converts to crit dmg in damageEnemy */
+      dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk + sb.atk)/100) * (boost === 'atk' ? 1.15 : 1),
+      crit: 0.08 + (gear.crit + gb.crit + cb.crit + tb.crit + sb.crit)/100, /* raw: past-85% excess converts to crit dmg in damageEnemy */
       xpMult: cls.xpMult * (1 + (gear.xp + gb.xp + cb.xp + tb.xp)/100) * (boost === 'xp' ? 1.25 : 1),
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
