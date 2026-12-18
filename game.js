@@ -9839,6 +9839,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['introSeen','cleared','zhiyuSeen'].forEach(function(k){
       if (!m.story[k] || typeof m.story[k] !== 'object' || Array.isArray(m.story[k])) m.story[k] = {};
     });
+    m.story.endlessIntroCount = Math.max(0, Math.floor(Number(m.story.endlessIntroCount) || 0));
     /* 舊存檔：已通關主線直接解鎖故事段落；introSeen 只作紀錄，不再擋每次進關短句 */
     try {
       var st = (m.stage && typeof m.stage === 'object') ? m.stage : {};
@@ -9850,6 +9851,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       });
     } catch(e){}
     return m.story;
+  }
+  var STORY_ENDLESS_INTROS = [
+    '這裡是舊網。織雨不想要的世界，還在自己運轉。我進來拿錢、拿核心，順便看看那些被刪掉的人，還剩下什麼。',
+    '雨網集團說這裡是廢棄數據區。可是廢棄的地方，不會自己記得這麼多人的聲音。',
+    '織雨想刪掉舊網，不是因為它沒用，是因為它不聽話。跟我一樣。'
+  ];
+  function storyIntroFor(stage, story){
+    if (!stage || !story) return null;
+    if (STORY[stage.id]) return { name:stage.name, line:STORY[stage.id].intro, sys:STORY[stage.id].sys };
+    if (stage.id === 'endless'){
+      var idx = story.endlessIntroCount % STORY_ENDLESS_INTROS.length;
+      story.endlessIntroCount += 1;
+      return { name:stage.name, line:STORY_ENDLESS_INTROS[idx], sys:'' };
+    }
+    if (stage.id === 'tower'){
+      var floor = Math.max(1, Math.floor((towerState() || {}).floor) || 1);
+      var line = floor >= 20 ? '走到這裡，織雨應該也看著我。沒關係，這次守門的人是我。'
+        : floor >= 15 ? '織雨算得出我會走到哪一層，算不出我為什麼還不走。'
+        : floor >= 10 ? '雨網集團把軀體做得很強，把人切得很碎。這座塔，就是他們留下來的證據。'
+        : floor >= 5 ? '越往上，記憶越吵。艾登說合回來才完整，可我還沒決定要不要相信他。'
+        : '意識同步中。塔裡守門的不是別人，是我沒被刪乾淨的那一半。';
+      return { name:stage.name + ' · 第 ' + floor + ' 樓', line:line, sys:'' };
+    }
+    return null;
   }
   function mainlineClearedCount(){
     var ds = (meta.stage && meta.stage.diffStars) || {};
@@ -31991,16 +32016,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function startRun(){
     var stage = STAGES.find(function(x){ return x.id === selectedStage; });
     var story = ensureStory(meta);
-    if (!tutRunPending && stage && STORY[stage.id] && story && stageUnlocked(stage.id)){
+    var intro = (!tutRunPending && stage && story && stageUnlocked(stage.id)) ? storyIntroFor(stage, story) : null;
+    if (intro){
       story.introSeen[stage.id] = 1;
-      var showSys = !story.zhiyuSeen[stage.id];
+      var showSys = !!(intro.sys && !story.zhiyuSeen[stage.id]);
       if (showSys) story.zhiyuSeen[stage.id] = 1;
       saveMeta();
       var ov = document.getElementById('storyOverlay');
-      document.getElementById('storyStageName').textContent = stage.name;
-      document.getElementById('storyLineText').textContent = STORY[stage.id].intro;
+      document.getElementById('storyStageName').textContent = intro.name;
+      document.getElementById('storyLineText').textContent = intro.line;
       var sysEl = document.getElementById('storySysText');
-      sysEl.textContent = showSys ? STORY[stage.id].sys : '';
+      sysEl.textContent = showSys ? intro.sys : '';
       sysEl.hidden = !showSys;
       ov.classList.add('show');
       var go = function(){ ov.classList.remove('show'); beginRun(); };
