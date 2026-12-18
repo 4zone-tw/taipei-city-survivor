@@ -12628,9 +12628,9 @@ return ok;
   /* 義體腿三型簡化版: free switch, one type remembered per body,
      no collection/economy/rarity. All three trigger automatically. */
   var LEG_TYPES = [
-    { id:'spring', name:'彈簧腿', desc:'持續跑動自動跳過怪群' },
-    { id:'anchor', name:'錨定腿', desc:'站定展開：回盾＋拾取變大' },
-    { id:'glide',  name:'滑行腿', desc:'擦身累積：自動加速補緩時' }
+    { id:'spring', name:'彈簧腿', short:'彈簧', desc:'持續跑動自動跳過怪群' },
+    { id:'anchor', name:'錨定腿', short:'錨定', desc:'站定展開：回盾＋拾取變大' },
+    { id:'glide',  name:'滑行腿', short:'滑行', desc:'擦身累積：自動加速補緩時' }
   ];
   function ensureLeg(){
     if (!meta.leg || typeof meta.leg !== 'object') meta.leg = {};
@@ -12649,20 +12649,77 @@ return ok;
     if (!LEG_TYPES.some(function(d){ return d.id === id; })) return;
     ensureLeg()[clsId] = id; saveMeta(); renderLoadout();
   }
-  function renderLegPick(){
-    var el = $('legPick'); if (!el) return;
-    var clsId = selectedClass, cur = legFor(clsId);
-    el.innerHTML = '<h4>義體腿<small>目前軀體：' + CLASSES[clsId].name +
-      ' · 免費切換，每具軀體各記一型，全部自動觸發</small></h4><div class="legRow">' +
+  /* three distinct leg icons, drawn sharp on dark plate:
+     spring=coil+boot, anchor=anchor+plate, glide=wing streaks */
+  function paintLegIcon(cv, id, on){
+    if (!cv) return;
+    var c=cv.getContext('2d'), W=cv.width, k=W/96;
+    c.clearRect(0,0,W,W); c.save(); c.scale(k,k);
+    c.fillStyle='#071018'; c.fillRect(4,4,88,88);
+    c.strokeStyle=on?'#fcee0a':'rgba(0,229,238,.65)'; c.lineWidth=3;
+    c.strokeRect(6,6,84,84);
+    c.lineCap='round'; c.lineJoin='round';
+    var col=id==='spring'?'#fcee0a':(id==='anchor'?'#39ff6a':'#00e5ee');
+    c.strokeStyle=col; c.fillStyle=col;
+    if (id==='spring'){
+      /* coil */
+      c.lineWidth=6; c.beginPath();
+      c.moveTo(34,14); c.lineTo(62,24); c.lineTo(34,34); c.lineTo(62,44);
+      c.lineTo(34,54); c.lineTo(62,64); c.stroke();
+      /* boot sole */
+      c.lineWidth=7; c.beginPath(); c.moveTo(28,78); c.lineTo(72,78);
+      c.lineTo(72,68); c.stroke();
+      c.fillRect(24,82,52,5);
+    } else if (id==='anchor'){
+      c.lineWidth=7; c.beginPath();
+      c.arc(48,22,9,0,6.2832); c.stroke();
+      c.beginPath(); c.moveTo(48,31); c.lineTo(48,74); c.stroke();
+      c.beginPath(); c.moveTo(28,42); c.lineTo(68,42); c.stroke();
+      c.beginPath(); c.moveTo(20,58); c.quadraticCurveTo(24,80,48,80);
+      c.quadraticCurveTo(72,80,76,58); c.stroke();
+      c.beginPath(); c.moveTo(20,58); c.lineTo(14,46); c.lineTo(30,50); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(76,58); c.lineTo(82,46); c.lineTo(66,50); c.closePath(); c.fill();
+    } else {
+      /* glide wing: three swept blades + speed streaks */
+      c.lineWidth=7;
+      [[18,66,78,26],[22,78,72,44],[30,88,64,62]].forEach(function(l){
+        c.beginPath(); c.moveTo(l[0],l[1]);
+        c.quadraticCurveTo(48,l[1]-4,l[2],l[3]); c.stroke();
+      });
+      c.fillStyle='#fff';
+      c.beginPath(); c.moveTo(78,18); c.lineTo(86,30); c.lineTo(70,32); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+  function legTileHTML(){
+    var clsId=selectedClass, cur=legFor(clsId);
+    var def=LEG_TYPES.filter(function(d){return d.id===cur;})[0]||LEG_TYPES[0];
+    return '<div class="slotWrap legWrap"><div class="slotTile legTile" role="group" aria-label="義體腿，目前'+def.name+'">' +
+      '<div class="stSlot">義體腿 · '+def.name+'</div>' +
+      '<canvas class="stIcon" data-leg-icon="'+cur+'" width="160" height="160" aria-hidden="true"></canvas>' +
+      '<div class="stMeta">'+def.desc+'</div></div>' +
+      '<div class="legSwitch" role="radiogroup" aria-label="切換義體腿">' +
       LEG_TYPES.map(function(d){
-        return '<button type="button" class="legBtn' + (d.id===cur?' on':'') +
-          '" data-leg-pick="' + d.id + '" aria-pressed="' + (d.id===cur) + '"><b>' +
-          d.name + '</b><span>' + d.desc + '</span></button>';
-      }).join('') + '</div>';
-    el.querySelectorAll('[data-leg-pick]').forEach(function(b){
-      b.addEventListener('click', function(){ setLeg(selectedClass, b.getAttribute('data-leg-pick')); });
+        return '<button type="button" class="legBtn'+(d.id===cur?' on':'')+
+          '" data-leg-pick="'+d.id+'" role="radio" aria-checked="'+(d.id===cur)+
+          '" title="'+d.name+'：'+d.desc+'"><canvas data-leg-icon="'+d.id+
+          '" width="96" height="96" aria-hidden="true"></canvas><b>'+d.short+'</b></button>';
+      }).join('') + '</div></div>';
+  }
+  function bindLegTile(scope){
+    if (!scope) return;
+    scope.querySelectorAll('[data-leg-icon]').forEach(function(cv){
+      var btn=cv.closest ? cv.closest('[data-leg-pick]') : null;
+      paintLegIcon(cv, cv.getAttribute('data-leg-icon'),
+        btn ? btn.classList.contains('on') : true);
+    });
+    scope.querySelectorAll('[data-leg-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        setLeg(selectedClass, b.getAttribute('data-leg-pick'));
+      });
     });
   }
+  function renderLegPick(){ /* tile is rendered inside equipDoll */ }
   function skinEquipped(clsId){ return !!wornSkinId(clsId); }
   /* cosmetic fx palette of the worn skin, or null (原造型 = no fx) */
   function skinFx(clsId){
@@ -15081,8 +15138,9 @@ return ok;
     var doll = $('equipDoll');
     if (doll){
       doll.innerHTML = '<div class="charTile">' + dollCenterHTML(true) + '</div>' +
-        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('');
-      paintGearIcons(doll);
+        SLOTS.map(function(slot){ return slotTileHTML(slot, true); }).join('') +
+        legTileHTML();
+      paintGearIcons(doll); bindLegTile(doll);
       var wm = $('wornMeta');
       if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 總評分 ' +
         totalScoreSplitText() +
