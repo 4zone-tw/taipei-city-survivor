@@ -13,13 +13,29 @@
      and scope use ../ to point back at the game root. Icon is the yellow-black glitch samurai. -->
 <link rel="manifest" href="manifest.webmanifest?v=0.3.4-1">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="像素雨夜的臺北街頭，選一個身分進場，把整條街清掉。4ZONE 出品。">
+<meta name="description" content="《臺北城倖存者》（台北城倖存者 / Taipei City Survivor）是 4ZONE 製作的台灣獨立遊戲：賽博龐克倖存者玩法，在像素雨夜的臺北街頭切換三具戰鬥軀體，活下去、清掉整條街。免安裝，瀏覽器直接玩。">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
-<title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.101 -->
+<title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.102 -->
+<meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
+<meta name="author" content="4ZONE">
+<link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="臺北城倖存者 Taipei City Survivor">
+<meta property="og:title" content="臺北城倖存者（台北城倖存者）Taipei City Survivor">
+<meta property="og:description" content="4ZONE 製作的台灣獨立遊戲：賽博龐克倖存者玩法，像素雨夜的臺北街頭，三具戰鬥軀體，活下去。免安裝，瀏覽器直接玩。">
+<meta property="og:url" content="https://4zone-tw.github.io/taipei-city-survivor/">
+<meta property="og:image" content="https://4zone-tw.github.io/taipei-city-survivor/icon-512.png">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="臺北城倖存者（台北城倖存者）Taipei City Survivor">
+<meta name="twitter:description" content="4ZONE 製作的台灣獨立遊戲：賽博龐克倖存者玩法，像素雨夜的臺北街頭，三具戰鬥軀體，活下去。">
+<meta name="twitter:image" content="https://4zone-tw.github.io/taipei-city-survivor/icon-512.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "臺北城倖存者", "alternateName": ["台北城倖存者", "Taipei City Survivor"], "url": "https://4zone-tw.github.io/taipei-city-survivor/", "description": "《臺北城倖存者》（台北城倖存者 / Taipei City Survivor）是 4ZONE 製作的台灣獨立遊戲，賽博龐克倖存者玩法，在像素雨夜的臺北街頭切換三具戰鬥軀體生存戰鬥。", "genre": ["Cyberpunk", "Survivor", "Action Roguelike"], "gamePlatform": "Web Browser", "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": ["zh-Hant", "en"], "author": {"@type": "Organization", "name": "4ZONE"}, "publisher": {"@type": "Organization", "name": "4ZONE"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD", "availability": "https://schema.org/InStock"}}</script>
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +72,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.101-1">
+<link rel="stylesheet" href="style.css?v=0.3.102-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.101-1';
+  var V = '0.3.102-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +520,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.101 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.102 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1285,8 +1301,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.101';
+  var GAME_VERSION = '0.3.102';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.102', date:'2026-12-19', title:'英文版與搜尋能見度改善', items:['英文版技能、裝備、選關、結算與教學文案補齊，術語統一，修正中英混雜顯示。','搜尋能見度改善，中文與英文名稱皆可找到遊戲。'] },
     { version:'公開測試 v0.3.101', date:'2026-12-19', title:'平衡與曲線調整', items:['舊網數據區急速強化改為 9:00–11:00 漸進爬升，20:00 獎勵封頂後壓力再陡，並加入撤離兌現提示。','數據牆邊界難度下修，主線後段血量成長放緩；困難／噩夢的敵人數量加成保證生效。','遞迴塔 10 樓後敵人與守門人血量成長放緩。','裝備評分與軀體輸出改顯示軟上限折算後的實際數值，洗練比對同步；傭兵階級門檻同步校準。','吸血與擊殺回血軟上限提高。','新帳號不再被額外加壓。'] },
     { version:'公開測試 v0.3.100', date:'2026-12-19', title:'戰鬥介面修復', items:['戰鬥畫面右上資訊區移除整塊深色底，改為透明，只保留計時、擊殺、等級等標籤與按鈕本身的底色，右上地圖畫面不再被遮住。'] },
     { version:'公開測試 v0.3.99', date:'2026-12-19', title:'黑市貨架調整', items:['黑市上架機率調整：每件獨立判定，素體 35%、改裝 35%、稀有 22%、傳說 7%、不朽 1%，機率表同步顯示在黑市頁面。一架 6 件至少出現一件傳說以上的機率約 39%。','黑市好裝品質與價格調整：稀有完整度至少 55%、傳說至少 65%、不朽至少 75%；價格依完整度浮動，稀有 4,000–7,000 P幣、傳說 18,000–30,000 P幣、不朽 60,000–90,000 P幣，完整度越高越貴。素體、改裝價格與街頭 Lv.6 前新客五折不變。','黑市刷新費用改為當日遞增：第 1 次 500 P幣，之後每次加倍，封頂 8,000 P幣，每日凌晨 4:20 隨貨架重置；預留貨品跨刷新與跨日保留不變。更新後貨架免費重刷一次套用新機率，預留貨品保留。','黑市賭骰折扣加深：贏骰依牌型散牌九折、一對八折、兩對七折、三條六折、順子五折、葫蘆四折、鐵支二五折、五同一折；輸了加價一成、平手可重擲不變。'] },

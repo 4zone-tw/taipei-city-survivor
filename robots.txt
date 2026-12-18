@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://4zone-tw.github.io/taipei-city-survivor/sitemap.xml
