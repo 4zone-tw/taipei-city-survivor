@@ -1472,8 +1472,8 @@
      synth track instead of silence, and switches back to the file
      track if it later becomes playable. */
   var FILE_BGM = {
-    menu:    { src:window.__BGM[0]+window.__BGM[1],    comp:1.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    endless: { src:window.__BGM[2]+window.__BGM[3], comp:1.7,  el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:1.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:1.7,  el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
@@ -1509,8 +1509,23 @@
       }
     });
     f.el.addEventListener('playing', function(){ f.wantSince = 0; });
-    f.el.src = f.cands[0];
+    if (f.src) f.el.src = f.cands[0];
     if (document.body) document.body.appendChild(f.el);
+  });
+  /* split build loads BGM chunks in idle time after boot; adopt them
+     when they arrive (single-file build already has src inline) */
+  document.addEventListener('tcs-bgm-ready', function(){
+    var parts = { menu:[0,1], endless:[2,3] };
+    Object.keys(FILE_BGM).forEach(function(k){
+      var f = FILE_BGM[k], p = parts[k];
+      if (f.src || !window.__BGM || !window.__BGM[p[0]] || !window.__BGM[p[1]]) return;
+      f.src = (window.__BGM[p[0]] + window.__BGM[p[1]])
+        .replace(/^data:application\/octet-stream;/i, 'data:audio/mpeg;');
+      f.cands = assetCandidates(f.src); f.candIdx = 0;
+      f.failed = false; f.watchdogFailed = false;
+      f.el.src = f.cands[0];
+      if (audio.gestureSeen) kickFileBgm();
+    });
   });
   function syncFileBgm(scene, inten){
     var cur = FILE_BGM[scene] || null;
@@ -9742,7 +9757,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (unlocked && !maxed && canPay && !meta.cheat ? ' redDot' : '') +
           '" style="--cc:' + n.color + '">' +
           '<div class="coreTop"><div class="coreIcon"><img class="coreImg" src="' +
-          (window.__CORE[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
+          ((window.__CORE||{})[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
           '" loading="lazy" decoding="async"></div><div>' +
           '<div class="coreKind">' + n.kind + ' · 街頭 Lv.' + n.unlock + ' 解鎖</div>' +
           '<h3>' + n.name + ' <span style="color:' + n.color + '">Lv.' + lv + '/' + n.max + '</span></h3>' +

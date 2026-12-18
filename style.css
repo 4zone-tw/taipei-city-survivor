@@ -8446,3 +8446,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #overOverlay #settleConfirmBtn{order:2}
   #overOverlay #nextStageBtn{order:3}
   #overOverlay #feedbackBtnOver{order:4}
+
+  #bootLoad{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:12px;align-items:center;padding:10px 16px;background:rgba(2,6,10,.82);border:1px solid rgba(0,229,255,.55);color:#dffbff;font-size:14px;letter-spacing:.08em;white-space:nowrap}
+  #bootLoad[hidden]{display:none}
+  #bootRetry{background:#fcee0a;color:#111;border:0;padding:8px 14px;font-weight:900;cursor:pointer}
+  #bootRetry[hidden]{display:none}
+  /* overlay switch fix: no fade ghosting, home content clears fixed top buttons */
+  .overlay.open{animation:none}
+  .overlay.open>.panel,.overlay.open>.equipPanel,.overlay.open>.centerPanel{animation:none}
+  @media(max-width:760px){
+    #startOverlay .panel.wide.homePage{padding-top:calc(64px + env(safe-area-inset-top,0px))}
+    #startOverlay{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+  }
+
+  @media(max-width:760px){
+    #startOverlay.open::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top,0px));z-index:55;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.97) 0,rgba(2,6,10,.92) 72%,rgba(2,6,10,0) 100%)}
+  }
