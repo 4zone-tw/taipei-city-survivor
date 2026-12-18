@@ -9572,7 +9572,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAGE_TAG = { sanchong:'第 1 關', corp:'第 2 關', blackwall:'第 3 關',
     endless:'無盡模式', tower:'攻塔模式' };
   var STAGE_NUM = { sanchong:'1', corp:'2', blackwall:'3',
-    endless:'∞', tower:'<svg viewBox="0 0 40 40" role="img" aria-label="遞迴同步圓環"><g fill="none" stroke="currentColor" stroke-linecap="square"><path d="M29 9.2 A14 14 0 1 1 11 9.2" stroke-width="2.6"/><path d="M10.8 7.2 L15 5.8 L13.2 10.8" stroke-width="2.3"/><path class="syncRingInner" d="M13.8 26.8 A8.6 8.6 0 1 0 26.2 26.8" stroke-width="2"/><path class="syncRingInner" d="M25.8 24.3 L30 23.5 L28.2 28.8" stroke-width="2.1"/><path d="M16 22.6 L20 18.6 L24 22.6" stroke-width="2.2"/><circle cx="20" cy="26.3" r="1.45" fill="currentColor" stroke="none"/><path d="M20 34.8 L20 37.2 M3.2 20 L5.6 20 M34.4 20 L36.8 20" stroke-width="1.6" opacity=".72"/></g></svg>' };
+    endless:'∞', tower:'<svg viewBox="0 0 40 40" role="img" aria-label="遞迴塔同步塔"><g stroke-linecap="square" stroke-linejoin="miter"><path d="M26.5 6.9 A15.5 15.5 0 1 1 13.5 6.9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M28.6 33.4 L35.2 27.2 L34.6 34.2 Z" fill="currentColor"/><path d="M20 2.6 L24.4 9.6 L21.3 9.6 L21.3 15.4 L18.7 15.4 L18.7 9.6 L15.6 9.6 Z" fill="currentColor"/><path d="M16.4 16.2 L23.6 16.2 L24.5 19.2 L15.5 19.2 Z M14.9 20.8 L25.1 20.8 L26 23.8 L14 23.8 Z M13.4 25.4 L26.6 25.4 L27.5 28.4 L12.5 28.4 Z M11.9 30 L28.1 30 L29 33.2 L11 33.2 Z" fill="currentColor"/><path class="syncRingInner" d="M20 17.2 L20 32.2" fill="none" stroke-width="2"/><path class="syncCoreFill" d="M20 22.8 L21.8 24.6 L20 26.4 L18.2 24.6 Z"/></g></svg>' };
   function renderStageGrid(){
     var grid = $('stageGrid'); if (!grid) return;
     /* v0.2.132: 難度/開始/摘要/說明是 grid 內的常駐節點 (帶事件),
@@ -12802,8 +12802,9 @@ return ok;
     if (!LEG_TYPES.some(function(d){ return d.id === id; })) return;
     ensureLeg()[clsId] = id; saveMeta(); renderLoadout();
   }
-  /* three distinct leg icons, drawn sharp on dark plate:
-     spring=coil+boot, anchor=anchor+plate, glide=wing streaks */
+  /* three distinct leg icons, bold filled shapes + black outline so
+     they stay readable at the 30px switch-button size; colours match
+     the bodies: spring=yellow, anchor=heavy orange, glide=cyan */
   function paintLegIcon(cv, id, on){
     if (!cv) return;
     var c=cv.getContext('2d'), W=cv.width, k=W/96;
@@ -12812,35 +12813,57 @@ return ok;
     c.strokeStyle=on?'#fcee0a':'rgba(0,229,238,.65)'; c.lineWidth=3;
     c.strokeRect(6,6,84,84);
     c.lineCap='round'; c.lineJoin='round';
-    var col=id==='spring'?'#fcee0a':(id==='anchor'?'#39ff6a':'#00e5ee');
-    c.strokeStyle=col; c.fillStyle=col;
-    if (id==='spring'){
-      /* coil */
-      c.lineWidth=6; c.beginPath();
-      c.moveTo(34,14); c.lineTo(62,24); c.lineTo(34,34); c.lineTo(62,44);
-      c.lineTo(34,54); c.lineTo(62,64); c.stroke();
-      /* boot sole */
-      c.lineWidth=7; c.beginPath(); c.moveTo(28,78); c.lineTo(72,78);
-      c.lineTo(72,68); c.stroke();
-      c.fillRect(24,82,52,5);
-    } else if (id==='anchor'){
-      c.lineWidth=7; c.beginPath();
-      c.arc(48,22,9,0,6.2832); c.stroke();
-      c.beginPath(); c.moveTo(48,31); c.lineTo(48,74); c.stroke();
-      c.beginPath(); c.moveTo(28,42); c.lineTo(68,42); c.stroke();
-      c.beginPath(); c.moveTo(20,58); c.quadraticCurveTo(24,80,48,80);
-      c.quadraticCurveTo(72,80,76,58); c.stroke();
-      c.beginPath(); c.moveTo(20,58); c.lineTo(14,46); c.lineTo(30,50); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(76,58); c.lineTo(82,46); c.lineTo(66,50); c.closePath(); c.fill();
-    } else {
-      /* glide wing: three swept blades + speed streaks */
-      c.lineWidth=7;
-      [[18,66,78,26],[22,78,72,44],[30,88,64,62]].forEach(function(l){
-        c.beginPath(); c.moveTo(l[0],l[1]);
-        c.quadraticCurveTo(48,l[1]-4,l[2],l[3]); c.stroke();
+    var K='#05070a';
+    function poly(pts, fill){
+      c.beginPath(); c.moveTo(pts[0][0],pts[0][1]);
+      for (var i=1;i<pts.length;i++) c.lineTo(pts[i][0],pts[i][1]);
+      c.closePath(); c.fillStyle=fill; c.fill();
+    }
+    function stroke2(pts, col, w){
+      [ [K,w+4], [col,w] ].forEach(function(pass){
+        c.strokeStyle=pass[0]; c.lineWidth=pass[1]; c.beginPath();
+        c.moveTo(pts[0][0],pts[0][1]);
+        for (var i=1;i<pts.length;i++) c.lineTo(pts[i][0],pts[i][1]);
+        c.stroke();
       });
-      c.fillStyle='#fff';
-      c.beginPath(); c.moveTo(78,18); c.lineTo(86,30); c.lineTo(70,32); c.closePath(); c.fill();
+    }
+    if (id==='spring'){
+      var Y='#fcee0a';
+      c.fillStyle=Y; c.fillRect(30,13,36,6); /* mount plate */
+      var coil=[[33,25],[63,35],[33,45],[63,55],[42,64]];
+      stroke2(coil, Y, 8);
+      c.strokeStyle='#fff3a0'; c.lineWidth=2; c.beginPath();
+      coil.forEach(function(p,i){ i?c.lineTo(p[0],p[1]-2.2):c.moveTo(p[0],p[1]-2.2); });
+      c.stroke();
+      poly([[27,84],[75,84],[75,72],[56,72],[48,64],[36,64],[30,74]], Y); /* boot */
+      c.fillStyle=K; c.fillRect(27,81.5,48,2.5); /* sole */
+    } else if (id==='anchor'){
+      var O='#ff7a1a'; /* heavy orange, matches the merc body */
+      c.beginPath(); c.ellipse(48,56,30,26,0,Math.PI,0,true); /* arms: lower arc */
+      c.strokeStyle=K; c.lineWidth=13; c.stroke();
+      c.beginPath(); c.ellipse(48,56,30,26,0,Math.PI,0,true);
+      c.strokeStyle=O; c.lineWidth=9; c.stroke();
+      stroke2([[48,29],[48,76]], O, 9);          /* shaft */
+      stroke2([[26,41],[70,41]], O, 8);          /* crossbar */
+      [26,70].forEach(function(cx){
+        c.beginPath(); c.arc(cx,41,5.5,0,6.2832);
+        c.fillStyle=O; c.fill(); c.strokeStyle=K; c.lineWidth=3; c.stroke();
+      });
+      c.beginPath(); c.arc(48,20,9,0,6.2832);    /* ring */
+      c.strokeStyle=K; c.lineWidth=11; c.stroke();
+      c.beginPath(); c.arc(48,20,9,0,6.2832);
+      c.strokeStyle=O; c.lineWidth=7; c.stroke();
+      poly([[18,58],[9,39],[31,46]], O);         /* flukes */
+      poly([[78,58],[87,39],[65,46]], O);
+      poly([[48,49],[55,58],[48,67],[41,58]], '#ffb01a'); /* hub diamond */
+    } else {
+      poly([[13,58],[68,18],[83,17],[40,55],[21,68]], '#7df9ff');
+      poly([[68,18],[86,16],[84,30],[70,29]], '#ffffff'); /* white tip */
+      poly([[19,75],[64,42],[76,42],[41,71],[27,81]], '#00e5ee');
+      poly([[30,88],[58,62],[68,64],[46,86]], '#00a0be');
+      c.strokeStyle='#00e5ee'; c.lineWidth=4;    /* speed streaks */
+      c.beginPath(); c.moveTo(8,32); c.lineTo(26,32);
+      c.moveTo(8,44); c.lineTo(20,44); c.stroke();
     }
     c.restore();
   }

@@ -7127,7 +7127,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     box-shadow:inset 0 0 12px rgba(0,229,238,.18),0 0 10px rgba(0,229,238,.18)}
   .stageCard[data-stage="tower"] .stNum{color:#fcee0a;border-color:rgba(252,238,10,.8)}
   .stageCard .stNum svg{width:31px;height:31px;display:block;overflow:visible}
-  .stageCard .syncRingInner{stroke:#dffaff}
+  .stageCard .syncRingInner{stroke:#00e5ee}
+  .stageCard .syncCoreFill{fill:#00e5ee}
+  .stageCard.selected .syncCoreFill{fill:#0a0a0a;opacity:.58}
   .stageCard.selected .syncRingInner{stroke:#0a0a0a;opacity:.58}
   .stageCard.selected .stNum{color:#0a0a0a;background:#fcee0a;border-color:#fff}
   .stageCard:disabled .stNum{opacity:.45}
