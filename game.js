@@ -13686,34 +13686,6 @@ return ok;
       drawAvatarNorm(c, cutoutImgs.ouroboros, 0, 0,
         cutoutImgs.ouroboros.naturalWidth, cutoutImgs.ouroboros.naturalHeight, m, m, iw, iw);
       drew = true;
-    } else if (id === 'ouroboros'){
-      /* 銜尾蛇 fallback while the cutout loads: gold ring biting its
-         tail over a black-red core */
-      var ocx = m + iw/2, ocy = m + iw/2;
-      var og = c.createRadialGradient(ocx, ocy, 0, ocx, ocy, iw*0.5);
-      og.addColorStop(0, 'rgba(255,0,60,.5)'); og.addColorStop(1, 'rgba(255,0,60,0)');
-      c.fillStyle = og; c.fillRect(m, m, iw, iw);
-      c.strokeStyle = '#fcee0a'; c.lineWidth = iw*0.09; c.lineCap = 'round';
-      c.beginPath(); c.arc(ocx, ocy, iw*0.33, 0.55, 5.85); c.stroke();
-      c.strokeStyle = '#8a6a00'; c.lineWidth = iw*0.028;
-      c.beginPath(); c.arc(ocx, ocy, iw*0.33, 0.55, 5.85); c.stroke();
-      /* head at the bite point */
-      var hx = ocx + Math.cos(0.55)*iw*0.33, hy = ocy + Math.sin(0.55)*iw*0.33;
-      c.fillStyle = '#fcee0a';
-      c.beginPath(); c.ellipse(hx, hy, iw*0.085, iw*0.06, 0.55, 0, 6.2832); c.fill();
-      c.fillStyle = '#ff003c';
-      c.beginPath(); c.arc(hx + iw*0.02, hy - iw*0.015, iw*0.02, 0, 6.2832); c.fill();
-      /* tail tip entering the mouth */
-      var tx = ocx + Math.cos(5.85)*iw*0.33, ty = ocy + Math.sin(5.85)*iw*0.33;
-      c.fillStyle = '#fcee0a';
-      c.beginPath();
-      c.moveTo(tx - iw*0.05, ty - iw*0.045); c.lineTo(tx + iw*0.09, ty + iw*0.01);
-      c.lineTo(tx - iw*0.04, ty + iw*0.055); c.closePath(); c.fill();
-      /* 101 spire through the ring */
-      c.fillStyle = 'rgba(255,255,255,.92)';
-      c.fillRect(ocx - iw*0.012, ocy - iw*0.30, iw*0.024, iw*0.30);
-      c.fillRect(ocx - iw*0.05, ocy - iw*0.02, iw*0.10, iw*0.30);
-      drew = true;
     } else if (GANG_AVATAR_GUILD[id]){
       var gimg = gangEmblemImgs[id];
       if (gimg){
@@ -13724,7 +13696,7 @@ return ok;
         drew = true;
       }
     } else if (id === 'dragon'){
-      var dimg = cutoutImgs.dragon || DRAGON_IMG.img;
+      var dimg = cutoutImgs.dragon;
       if (dimg){
         drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
         drew = true;
@@ -13737,61 +13709,52 @@ return ok;
          full portrait / class portrait are opaque RGB, and using
          either as a loading fallback painted a black square over
          the moon background — exactly the reported bug. Until the
-         cutout lands, the transparent sheet sprite below stands
-         in and the background stays visible. */
+         cutout lands, only background + frame show. */
       var eimg = cutoutImgs.edgeSamurai;
       if (eimg){
         var ew = eimg.naturalWidth;
         drawAvatarNorm(c, eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
         drew = true;
-      } else if (SHEETS['hero-samurai'] && SHEETS['hero-samurai'].frames){
-        var esh = SHEETS['hero-samurai'];
-        var efr = sheetSkinFrame(esh, 0, 'edge'), eside = efr.height * 0.64;
-        var esx = clamp(efr.width / 2 - eside / 2, 0, efr.width - eside);
-        drawAvatarNorm(c, efr, esx, 0, eside, eside, m, m, iw, iw);
-        drew = true;
       }
     } else if (id === 'moonRunner'){
       /* 白月行者: head+chest crop of the cutout re-dressed portrait,
          same cutout-only rule as 月球武士 (no opaque fallback);
-         until it lands, the baked short-bob sheet frame stands in */
+         until it lands, only background + frame show */
       var mimg = cutoutImgs.moonRunner;
       if (mimg){
         var mw = mimg.naturalWidth;
         drawAvatarNorm(c, mimg, mw * 0.19, mw * 0.10, mw * 0.62, mw * 0.62, m, m, iw, iw);
         drew = true;
-      } else if (SHEETS['hero-netrunner'] && SHEETS['hero-netrunner'].frames){
-        var msh = SHEETS['hero-netrunner'];
-        var mfr = sheetSkinFrame(msh, 0, 'moonrunner'), mside = mfr.height * 0.64;
-        var msx = clamp(mfr.width / 2 - mside / 2, 0, mfr.width - mside);
-        drawAvatarNorm(c, mfr, msx, 0, mside, mside, m, m, iw, iw);
-        drew = true;
       }
     } else if (id === 'corpMerc'){
-      /* 黑石傭兵大頭貼: the approved transparent cutout drawn whole
-         (去背, so the chosen background shows around it); until it
-         lands, the baked black sheet frame stands in — never an
-         opaque fallback over the background */
+      /* 黑石傭兵大頭貼: unified big-head crop, same measured
+         framing as the merc cutout. No sheet fallback: until the
+         cutout lands only background + frame show, so the subject
+         never jumps from a big face to a small full body. */
       var cimg2 = skinDef('corpmerc') && skinDef('corpmerc')._img;
       if (cimg2){
-        drawAvatarNorm(c, cimg2, 0, 0, cimg2.naturalWidth,
-          cimg2.naturalHeight, m, m, iw, iw);
-        drew = true;
-      } else if (SHEETS['hero-merc'] && SHEETS['hero-merc'].frames){
-        var csh = SHEETS['hero-merc'];
-        var cfr = sheetSkinFrame(csh, 0, 'corpmerc'), cside = cfr.height * 0.64;
-        var csx = clamp(cfr.width / 2 - cside / 2, 0, cfr.width - cside);
-        drawAvatarNorm(c, cfr, csx, 0, cside, cside, m, m, iw, iw);
+        var cw2 = cimg2.naturalWidth;
+        drawAvatarNorm(c, cimg2, cw2 * 0.146, cw2 * 0.118,
+          cw2 * 0.708, cw2 * 0.708, m, m, iw, iw);
         drew = true;
       }
     } else if (id === 'medic' || id === 'bajiu' || id === 'promi' || id === 'nicai'){
-      /* whole cutout, subject normalised to the uniform box —
-         full-body art (普蘿米/妮彩/醫療員/巴玖) now stands the
-         same height as the head-crop avatars instead of floating
-         small in its file margins */
-      var wimg = cutoutImgs[id] || (id === 'nicai' ? NICAI_IMG.img : null);
+      /* Unified big-head crop for every avatar except 巴玖, who
+         keeps the whole-cat framing. Crops measured on the 448px
+         cutouts so face/helmet fills the same subject box as the
+         class head crops. Final cutout only — no alternate-source
+         or glyph fallback, so loading never changes composition. */
+      var wimg = cutoutImgs[id];
       if (wimg){
-        drawAvatarNorm(c, wimg, 0, 0, wimg.naturalWidth, wimg.naturalHeight, m, m, iw, iw);
+        if (id === 'bajiu'){
+          drawAvatarNorm(c, wimg, 0, 0, wimg.naturalWidth, wimg.naturalHeight, m, m, iw, iw);
+        } else {
+          var wcrop = { medic:[0.143, 0, 0.714], promi:[0.165, 0, 0.670],
+                        nicai:[0.190, 0.078, 0.625] }[id];
+          var ww = wimg.naturalWidth;
+          drawAvatarNorm(c, wimg, wcrop[0] * ww, wcrop[1] * ww,
+            wcrop[2] * ww, wcrop[2] * ww, m, m, iw, iw);
+        }
         drew = true;
       }
     } else if (id === 'boss' && cutoutImgs.boss){
@@ -13802,9 +13765,9 @@ return ok;
       var bside = bw * 0.56;
       drawAvatarNorm(c, bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw);
       drew = true;
-    } else if (AVATAR_ENEMY[id]){
-      /* enemy 大頭貼: tight head crop of the new holo8 sheet front frame
-         (boss falls back here only until the portrait cutout lands) */
+    } else if (id !== 'boss' && AVATAR_ENEMY[id]){
+      /* enemy 大頭貼: tight head crop of the holo8 sheet front frame.
+         Boss never falls back here; its final cutout crop differs. */
       var spec = AVATAR_ENEMY[id], sh = SHEETS[spec[0]];
       if (sh && sh.frames){
         var fr = sh.frames[0], side = fr.height * 0.64;
@@ -13814,7 +13777,7 @@ return ok;
       }
     } else {
       var clsId = id === 'heart' ? 'samurai' : id;
-      var pimg = cutoutImgs[clsId] || portraitImgs[clsId];
+      var pimg = cutoutImgs[clsId];
       var crop = AVATAR_HEAD_CROP[clsId];
       if (pimg && crop){
         /* 大頭貼 straight from the approved big art, face filling frame;
@@ -13850,28 +13813,11 @@ return ok;
             c.beginPath(); c.arc(gx, gy, iw * 0.02, 0, 6.2832); c.fill();
           });
         }
-      } else {
-        /* big art still loading: head crop of the combat sheet front
-           frame (same character), repainted when the portrait lands */
-        var sh2 = SHEETS['hero-' + clsId];
-        if (sh2 && sh2.frames){
-          var fr2 = sh2.frames[AVATAR_FRAME[clsId] || 0];
-          var side2 = fr2.height * 0.64;
-          var sx2 = clamp(fr2.width / 2 - side2 / 2, 0, fr2.width - side2);
-          drawAvatarNorm(c, fr2, sx2, 0, side2, side2, m, m, iw, iw);
-          drew = true;
-        }
       }
     }
-    if (!drew){
-      /* art still loading: accent initial plate, repainted on load */
-      c.fillStyle = accent;
-      c.font = '900 ' + Math.round(W * 0.44) + 'px "Noto Sans TC",sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      var avDef = AVATARS.filter(function(a){ return a.id === id; })[0];
-      c.fillText(avDef ? avDef.name.charAt(0) : '夜', W / 2, W / 2 + 2);
-      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    }
+    /* Loading state for every avatar: background + frame only.
+       No fallback subject, glyph or alternate crop, so the final
+       big-head composition appears once and never jumps. */
     paintAvatarFrame(c, W, accent, frameId);
   }
   function avatarCanvas(id, size){
@@ -32051,6 +31997,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sysEl.textContent = showSys ? intro.sys : '';
       sysEl.hidden = true;
       ov.classList.add('show');
+      document.body.classList.add('storyOpen');
       var fullLine = String(intro.line || '');
       var chars = Array.from(fullLine);
       var shown = 0, typeTimer = null, typingDone = false;
@@ -32094,11 +32041,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (showSys) story.zhiyuSeen[stage.id] = 1;
         if (stage.id === 'endless') story.endlessIntroCount += 1;
         saveMeta();
-        ov.classList.remove('show'); beginRun();
+        ov.classList.remove('show');
+        document.body.classList.remove('storyOpen');
+        beginRun();
       };
       var cancel = function(){
         if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
         ov.classList.remove('show');
+        document.body.classList.remove('storyOpen');
         if ($('startOverlay').classList.contains('open')) return;
         if ($('pauseOverlay').classList.contains('open') && G && G.state === 'paused' && !G.settled) return;
         stopNeuralSlowHum();
@@ -36193,6 +36143,7 @@ initSocialGift();
     for (var i = 0; i < pairs.length; i++){
       if ($(pairs[i][0]).classList.contains('open')){ $(pairs[i][1]).click(); return; }
     }
+    if (document.body.classList.contains('storyOpen')) return;
     if (menuPage !== 'home' && $('startOverlay').classList.contains('open')){
       var mb = $('menuBack');
       if (mb) mb.click(); else showMenuPage('home');
