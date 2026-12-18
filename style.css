@@ -6525,7 +6525,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .redDot::after,.menuNode.redDot::before,#changelogBtn.redDot::before,
   .socialBtn.giftDot::after,#feedbackBtn.giftDot::after,
   #feedbackBtnOver.giftDot::after,.dotMark{border-radius:0}
-  .dotMark{width:14px;height:14px}
+  .dotMark{width:10px;height:10px}
+  /* v0.3.46: hint dots one size smaller (~70%), still visible */
+  .redDot::after,.menuNode.redDot::before,#changelogBtn.redDot::before,
+  .socialBtn.giftDot::after,#feedbackBtn.giftDot::after,
+  #feedbackBtnOver.giftDot::after,.dotMark{width:10px;height:10px;
+    border-width:1.5px;box-shadow:0 0 7px rgba(255,0,60,.8)}
   .redDot::after{top:8px;right:13px}
   #changelogBtn.redDot::before{top:7px;left:9px}
   /* tutorial first-clear reward strip */
@@ -8300,7 +8305,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(max-width:760px){
     .coreGrid{grid-template-columns:minmax(0,1fr)}
     .coreCard{padding:11px}
-    #equipOverlay.open:before,#guildOverlay.open:before,#coreOverlay.open:before,#blackMarketOverlay.open:before,#startOverlay.open:before{content:'';position:fixed;top:0;left:0;right:0;height:78px;z-index:55;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 68%,rgba(2,6,10,0) 100%)}
+    #equipOverlay.open:before,#guildOverlay.open:before,#coreOverlay.open:before,#blackMarketOverlay.open:before{content:'';position:fixed;top:0;left:0;right:0;height:78px;z-index:55;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 68%,rgba(2,6,10,0) 100%)}
+    /* #startOverlay::before is the full-screen home veil; keep it and
+       layer the mobile top mask into the same background instead of
+       replacing it (v0.3.45 regression: city bg turned transparent) */
+    #startOverlay.open:before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 52px,rgba(2,6,10,0) 78px),linear-gradient(90deg,rgba(2,4,10,.74) 0%,rgba(2,4,10,.46) 54%,rgba(2,4,10,.14) 100%),linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(2,3,10,.52) 62%,rgba(1,2,7,.90) 100%)}
     .overlay,.equipPanel,.centerPanel,#startOverlay .panel{scroll-padding-top:88px}
     #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,#blackMarketOverlay .equipPanel,#clinicOverlay .equipPanel{padding-top:88px}
     .foldBtn{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px}
@@ -8311,7 +8320,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .partsChip{display:inline-flex;align-items:center}
     #bottomDock #neuralSlowAutoBtn{min-height:40px;top:-44px}
     #bottomDock #hudTextBtn{width:40px;min-width:40px}
-    .homePage .homeUtilRow #lineGroupBtn{grid-column:span 6}
+    .homePage .homeUtilRow #lineGroupBtn{grid-column:1/-1;min-width:0}
     .homePage .homeUtilRow #lineGroupBtn .socialLabel{white-space:nowrap;word-break:keep-all}
     .homePage .menuNode .nodeSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em;word-break:keep-all}
     #pauseOverlay #resumeBtn,#pauseOverlay #restartBtn1,#pauseOverlay #changeClassBtn1{flex:1 1 100%;width:100%;min-height:56px;justify-content:center}
@@ -8341,7 +8350,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .rainnetMain{font-weight:900;letter-spacing:.05em;white-space:nowrap;word-break:keep-all}
   .rainnetSub{font:700 10px/1.25 "Share Tech Mono",monospace;letter-spacing:.12em;color:#8ff4ff;white-space:nowrap}
   @media(max-width:760px){
-    .homePage .homeUtilRow #feedbackBtn{grid-column:span 6;min-height:48px}
+    .homePage .homeUtilRow #feedbackBtn{grid-column:1/-1;min-width:0;min-height:48px}
     #feedbackBtnOver{min-height:48px}
     .rainnetMain{font-size:14px}
   }
@@ -8396,3 +8405,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media(max-width:760px){#cards{zoom:.78}}
   @media(max-width:380px){#cards{zoom:.68}}
 
+
+  /* v0.3.45 home overflow guard: util entries must not create implicit grid columns */
+  @media(max-width:760px){.homePage,.homePage .homeUtilRow,.homePage .nodeMenu{max-width:100%;min-width:0}.homePage .homeUtilRow>*{min-width:0}.homePage .menuNode{min-width:0}.homePage .menuNode .nodeText{min-width:0}.homePage .nodeMenu{grid-template-columns:repeat(2,minmax(0,1fr))}.homePage .menuNode{overflow:hidden}.homePage .channelSub,.homePage .rainnetSub{max-width:100%;overflow:hidden;text-overflow:ellipsis}}
