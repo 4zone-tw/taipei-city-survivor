@@ -24445,7 +24445,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (sk.kind === 'active' ? 'rgba(255,0,60,.85)' : 'rgba(0,200,216,.85)'),
         name:(evo ? sk.evoName : sk.name) +
           (sk.kind === 'active' ? '（主動）' : '（被動）'),
-        lv:evo ? '★' : 'Lv.' + lv, pair:pair });
+        lv:evo ? '★' : 'Lv.' + lv });
     }
     function skillLine(kind, cap, capCls){
       var list = owned.filter(function(sk){ return sk.kind === kind; });
