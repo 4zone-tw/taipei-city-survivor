@@ -17321,6 +17321,11 @@ return ok;
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
       magnet: 190, trail:[], /* v0.2.210 pickup base 140->190 */
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, wallCharge:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
+      /* 彈簧腿「二段步」原型 (v0.3.68): run to charge, release to leap.
+         Prototype only — no collection/economy/save yet (Black A案). */
+      springCharge:0, springCd:0, springCdMax:4, springT:0, springDur:0.34,
+      springDx:1, springDy:0, springDist:0, springTravel:0, springInvulnT:0,
+      springZ:0, springReadyPing:false, springToastReady:false, springToastJump:false,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
       overflowPsychDmg: ovConv.psychDmg, overflowDropParts: ovConv.dropParts,
@@ -21622,7 +21627,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function hurtPlayer(raw, srcX, srcY, attacker){
     var p = G.player;
-    if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0) return;
+    if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0 || (p.springInvulnT || 0) > 0) return;
     if (p.gearDodge && Math.random() * 100 < p.gearDodge){
       dmgText(p.x, p.y - 40, '殘影閃避', false, '#7fe8f2');
       ringFx(p.x, p.y - 10, 40, '#00c8d8', 4);
@@ -23085,7 +23090,46 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* velocity-smoothed movement: accelerate/decelerate toward the
        input velocity instead of snapping between 0 and full speed,
        so starts, stops and turns glide. Dash and lunge override. */
-    if (p.dashTime > 0){
+    if (p.springT > 0){
+      /* 二段步 leap: committed arc over the swarm, slight steering only.
+         Distance-keyed speed profile like lunge so arrival timing holds. */
+      p.springT += dt;
+      var sk = clamp(p.springT / p.springDur, 0, 1);
+      var sSpd = p.springDist / p.springDur *
+        (0.72 + 0.56 * Math.sin(Math.PI * sk)) / 1.077;
+      var spS = playerSpeed();
+      p.vx = p.springDx * sSpd + (inputMoving ? mx * spS * 0.18 : 0);
+      p.vy = p.springDy * sSpd + (inputMoving ? my * spS * 0.18 : 0);
+      var sStepX = p.vx * dt, sStepY = p.vy * dt;
+      p.x += sStepX; p.y += sStepY;
+      p.springTravel += sStepX * p.springDx + sStepY * p.springDy;
+      p.springZ = Math.sin(Math.PI * sk) * (p.cls.id === 'merc' ? 38 : 46);
+      if (p.springTravel >= p.springDist || p.springT >= p.springDur * 1.6){
+        p.springT = 0; p.springZ = 0;
+        /* landing shockwave: knockback only, no damage — the leg buys
+           position, not power. Boss/sedative barely move. */
+        var landCol = ghostFxColor(p.cls.id);
+        ringFx(p.x, p.y + 4, 128, landCol, 6, { tier:2 });
+        ringFx(p.x, p.y + 4, 76, '#ffffff', 4);
+        burst(p.x, p.y + 2, landCol, 14, 330, 0.42, 4);
+        burst(p.x, p.y + 2, '#ffffff', 6, 220, 0.34, 3);
+        addShake(5.2); sfx('boom', 1.7);
+        queryEnemies(p.x, p.y, 170, function(e){
+          if (e.dead || (e.puppetT || 0) > 0) return false;
+          var ldx = e.x - p.x, ldy = e.y - p.y;
+          var ld = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
+          if (ld > 128 + e.r) return false;
+          var lkb = e.type === 'boss' ? 0.05 : (e.type === 'sedative' ? 0.15
+            : (e.elite || e.type === 'brute' ? 0.45 : (e.type === 'corp' ? 0.8 : 1.4)));
+          e.kx += ldx / ld * 540 * lkb; e.ky += ldy / ld * 540 * lkb;
+          var lkNow = Math.sqrt(e.kx * e.kx + e.ky * e.ky);
+          if (lkNow > 920){ e.kx *= 920 / lkNow; e.ky *= 920 / lkNow; }
+          return false;
+        });
+        if (inputMoving){ p.vx = mx * spS * 0.85; p.vy = my * spS * 0.85; }
+        else { p.vx = p.springDx * spS * 0.5; p.vy = p.springDy * spS * 0.5; }
+      }
+    } else if (p.dashTime > 0){
       p.dashTime -= dt;
       var dashSpd = p.dashSpeed || 1020;
       p.vx = p.dashDx * dashSpd; p.vy = p.dashDy * dashSpd;
@@ -23152,7 +23196,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.x += p.vx * dt; p.y += p.vy * dt;
     }
     var speedMag = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
-    p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0;
+    p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0 || p.springT > 0;
+    /* 彈簧腿蓄力: only real running charges it (input held + near full
+       speed), so standing in the swarm can never jump out for free.
+       Full charge holds while running; stopping without jumping drains. */
+    p.springCd = Math.max(0, (p.springCd || 0) - dt);
+    p.springInvulnT = Math.max(0, (p.springInvulnT || 0) - dt);
+    if (G.tutorial || p.dead || (p.rescueDownT || 0) > 0) p.springCharge = 0;
+    else if (p.springT > 0 || p.springCd > 0) p.springCharge = 0;
+    else if (inputMoving && speedMag > playerSpeed() * 0.55){
+      p.springCharge = Math.min(1, (p.springCharge || 0) +
+        dt / (p.cls.id === 'merc' ? 1.05 : 0.9));
+      if (p.springCharge >= 1 && !p.springReadyPing){
+        p.springReadyPing = true;
+        sfx('mark', 1.5);
+        ringFx(p.x, p.y + 4, 58, ghostFxColor(p.cls.id), 4);
+        if (!p.springToastReady){
+          p.springToastReady = true;
+          showToast('彈簧腿蓄滿 — 放開搖桿／方向鍵，二段步跳出去');
+        }
+      }
+    } else if (!inputMoving){
+      p.springCharge = Math.max(0, (p.springCharge || 0) - dt * 1.4);
+      if (p.springCharge < 1) p.springReadyPing = false;
+    }
     if (p.moving) p.stillT = Math.max(0, (p.stillT || 0) - dt * 0.2); /* 不動明王跟站定計量表同步: 移動約6秒衰減完 */
     else p.stillT = Math.min(1.2, (p.stillT || 0) + dt);
     if (p.fortressT > 0) p.wallCharge = 1; /* v0.3.15 fortress locks stance charge */
@@ -23174,7 +23241,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        (David-style, original drawing); berserk leaves red glitch ghosts */
     p.trailAt -= dt;
     var edgeFx = skinFx(p.cls.id);
-    var wantTrail = p.lungeT > 0 ||
+    var wantTrail = p.lungeT > 0 || p.springT > 0 ||
                     (p.neuralSlow > 0 && (p.dashTime > 0 || p.moving)) ||
                     (p.berserk > 0 && (p.dashTime > 0 || p.moving)) ||
                     (skillLv('speed')>=5 && p.dashTime > 0) ||
@@ -23183,7 +23250,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        the chain is continuous at any speed instead of time-spaced gaps;
        ambient neuralSlow/berserk ghosts stay time-spaced */
     var trailDue = false;
-    if (wantTrail && (p.lungeT > 0 || p.dashTime > 0)){
+    if (wantTrail && (p.lungeT > 0 || p.dashTime > 0 || p.springT > 0)){
       var tdx = p.x - (p.trailX || 0), tdy = p.y - (p.trailY || 0);
       if (tdx * tdx + tdy * tdy >= 13 * 13) trailDue = true;
     } else if (wantTrail && p.trailAt <= 0) trailDue = true;
@@ -23194,12 +23261,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.trailX = p.x; p.trailY = p.y;
       var tKind = p.neuralSlow > 0 ? 'neuralSlow' : (p.berserk > 0 ? 'berserk'
                   : (edgeFx ? 'edge' : 'speed'));
-      var tLife = p.dashTime > 0 ? 0.6 : (p.lungeT > 0 ? 0.4
+      var tLife = p.dashTime > 0 ? 0.6 : ((p.lungeT > 0 || p.springT > 0) ? 0.4
                   : (edgeAmbient ? 0.36 : 0.52));
-      p.trail.push({ x:p.x, y:p.y + 4, face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
+      p.trail.push({ x:p.x, y:p.y + 4 - (p.springZ || 0), face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
         walk:p.walkPhase, kind:tKind,
         ang:p.dashTime > 0 ? Math.atan2(p.dashDy, p.dashDx) :
-          (p.lungeT > 0 ? Math.atan2(p.lungeDy, p.lungeDx) : p.moveAng),
+              (p.lungeT > 0 ? Math.atan2(p.lungeDy, p.lungeDx) :
+              (p.springT > 0 ? Math.atan2(p.springDy, p.springDx) : p.moveAng)),
         s:p.berserk > 0 ? 1.38 : 1.2 });
       var trailCap = crowdLoad() >= 2 ? 10 : 18;
       while (p.trail.length > trailCap) p.trail.shift();
@@ -29436,7 +29504,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           var spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
           K.move = kToward(K.move,
-            (p.moving || p.dashTime > 0 || p.lungeT > 0)
+            (p.moving || p.dashTime > 0 || p.lungeT > 0 || p.springT > 0)
               ? clamp(spd / 175, 0.3, 1) : 0, 9, 6.5);
           K.dash = kToward(K.dash, p.dashTime > 0 ? 1 : 0, 16, 7);
           K.lunge = kToward(K.lunge, p.lungeT > 0 ? 1 : 0, 14, 7);
@@ -29464,7 +29532,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             (5 + Math.sin(wp) * 2.2) * mk;
           rot = (Math.sin(t*1.3) * 0.011) * (1 - mk) +
             (Math.sin(wp) * 0.032) * mk;
-          var dx = sway * p.face, dy = -bob;
+          var dx = sway * p.face, dy = -bob - (p.springZ || 0); /* 二段步騰空: body+weapon+eyes ride heroPose, marker/shadow stay grounded */
           var kind = p.atkKind || '';
           var isSlash = kind==='slash' || kind==='slashHeavy' ||
             kind==='iaido' || kind==='twinScythe';
@@ -29522,6 +29590,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (atkP > 0 && kind) p.dirAng = p.atkDir;
           else if (p.dashTime > 0) p.dirAng = Math.atan2(p.dashDy, p.dashDx);
           else if (p.lungeT > 0) p.dirAng = Math.atan2(p.lungeDy, p.lungeDx);
+          else if (p.springT > 0) p.dirAng = Math.atan2(p.springDy, p.springDx);
           else if (p.moving) p.dirAng = p.moveAng;
           if (p.dirAng == null) p.dirAng = Math.PI/2;
           var frame = dirIndex(p.dirAng);
@@ -30426,19 +30495,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id)});
             }
             if (tr.kind === 'berserk') {
-              ghost(tr.x+perpX*split,tr.y+perpY*split+4,trAlpha*0.5,'#ff1744');
-              ghost(tr.x-perpX*split,tr.y-perpY*split+4,trAlpha*(edgeFxD?0.58:0.5),
+              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.5,'#ff1744');
+              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*(edgeFxD?0.58:0.5),
                 edgeFxD ? edgeFxD.trail : '#fcee0a');
               if (edgeFxD && crowdLoad() < 2)
-                ghost(tr.x,tr.y+4,trAlpha*0.24,edgeFxD.ghost);
+                ghost(tr.x,tr.y,trAlpha*0.24,edgeFxD.ghost);
             } else if (edgeFxD) {
-              ghost(tr.x+perpX*split,tr.y+perpY*split+4,trAlpha*0.56,edgeFxD.ghost);
-              ghost(tr.x-perpX*split,tr.y-perpY*split+4,trAlpha*0.44,edgeFxD.ghostCore);
-              if (crowdLoad() < 2) ghost(tr.x,tr.y+4,trAlpha*0.26,edgeFxD.ghostPale);
+              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.56,edgeFxD.ghost);
+              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.44,edgeFxD.ghostCore);
+              if (crowdLoad() < 2) ghost(tr.x,tr.y,trAlpha*0.26,edgeFxD.ghostPale);
             } else {
-              ghost(tr.x+perpX*split,tr.y+perpY*split+4,trAlpha*0.56,'#00c8d8');
-              ghost(tr.x-perpX*split,tr.y-perpY*split+4,trAlpha*0.42,'#ff2e88');
-              if (crowdLoad() < 2) ghost(tr.x,tr.y+4,trAlpha*0.26,'#ececea');
+              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.56,'#00c8d8');
+              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.42,'#ff2e88');
+              if (crowdLoad() < 2) ghost(tr.x,tr.y,trAlpha*0.26,'#ececea');
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
               drawSkinMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
@@ -30597,6 +30666,48 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.beginPath();
             ctx.ellipse(p.x, p.y + 4, 44, 19, 0, 0, Math.PI * 2);
             ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (!G.tutorial && ((p.springCharge || 0) > 0.01 || (p.springCd || 0) > 0 || p.springT > 0)) {
+          /* 彈簧腿蓄力環: outer ellipse (wall-charge ring sits inside at
+             40), class colour arc fills while running, white pulse +
+             chevron at full = release to leap; grey arc = cooldown. */
+          var spK = clamp(p.springCharge || 0, 0, 1);
+          var spCol = ringCol();
+          ctx.save();
+          if (p.springT > 0) { /* grounded shadow shrinks as you rise */
+            var shK = clamp((p.springZ || 0) / 46, 0, 1);
+            ctx.globalAlpha = 0.34 - shK * 0.16; ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 6, 30 - shK * 9, 12 - shK * 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 0.5; ctx.strokeStyle = '#05070a'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 48, 20, 0, 0, Math.PI * 2); ctx.stroke();
+          if ((p.springCd || 0) > 0 && p.springT <= 0) {
+            var cdK = 1 - clamp(p.springCd / (p.springCdMax || 4), 0, 1);
+            ctx.globalAlpha = 0.55; ctx.strokeStyle = '#6a707c'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 4, 48, 20, 0, -Math.PI / 2, -Math.PI / 2 + cdK * Math.PI * 2);
+            ctx.stroke();
+          } else if (spK > 0.005) {
+            ctx.globalAlpha = 0.45 + spK * 0.55;
+            ctx.strokeStyle = spK >= 1 ? '#ffffff' : spCol;
+            ctx.lineWidth = spK >= 1 ? 5 : 4;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 4, 48, 20, 0, -Math.PI / 2, -Math.PI / 2 + spK * Math.PI * 2);
+            ctx.stroke();
+            if (spK >= 1 && !REDUCED) {
+              ctx.globalAlpha = 0.4 + 0.35 * Math.sin(t * 10);
+              ctx.strokeStyle = spCol; ctx.lineWidth = 2.5;
+              ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 53, 22.5, 0, 0, Math.PI * 2); ctx.stroke();
+              var chX = p.x + Math.cos(p.moveAng) * 62, chY = p.y + 4 + Math.sin(p.moveAng) * 27;
+              ctx.globalAlpha = 0.95; ctx.fillStyle = '#ffffff';
+              ctx.save(); ctx.translate(chX, chY); ctx.rotate(p.moveAng);
+              ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-5, -6); ctx.lineTo(-1, 0); ctx.lineTo(-5, 6);
+              ctx.closePath(); ctx.fill(); ctx.restore();
+            }
           }
           ctx.restore();
         }
@@ -30825,7 +30936,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             drawHeroImage(p.x, p.y + 4, hh, bpulse, '#ff1744');
           }
         } else {
-          drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4, hero:true,
+          drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4 - (p.springZ || 0), hero:true,
             s:p.berserk > 0 ? 1.28 : (p.weak > 0 ? 1.07 : 1.14),
             face:p.face, walk:p.walkPhase,
             moving:p.moving, atk:p.atkAnim > 0 ? clamp(p.atkAnim / (p.atkDur || 0.26), 0, 1) : 0,
@@ -31399,7 +31510,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             atkKind:p.atkKind, atkSide:p.atkSide, atkDir:p.atkDir, recoil:p.recoil, t:t,
             berserk:p.berserk > 0, weak:p.weak > 0 && p.berserk <= 0, neuralSlow:p.neuralSlow > 0, hurt:p.hurtT || 0, turn:p.turnT || 0 });
           if (p.hurtT > 0.03)
-            drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4, hero:true, topOnly:true,
+            drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4 - (p.springZ || 0), hero:true, topOnly:true,
               s:sHero, face:p.face, walk:p.walkPhase, moving:p.moving, atk:0, t:t,
               alpha:clamp(p.hurtT / 0.4, 0, 1) * 0.72,
               ghost:p.hurtT > 0.3 ? '#ffffff' : '#ff1744', hurt:p.hurtT || 0 });
@@ -32202,7 +32313,50 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (card) chooseSkill(card.getAttribute('data-skill'));
     }
   });
-  window.addEventListener('keyup',function(ev){ keys[ev.key.toLowerCase()]=false; });
+  window.addEventListener('keyup',function(ev){
+    var k = ev.key.toLowerCase();
+    keys[k] = false;
+    /* 彈簧腿: releasing the last movement key at full charge leaps
+       along the run direction (desktop twin of lifting the stick) */
+    if (['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].indexOf(k) >= 0 &&
+        !keys['arrowleft'] && !keys['arrowright'] && !keys['arrowup'] && !keys['arrowdown'] &&
+        !keys['a'] && !keys['d'] && !keys['w'] && !keys['s'] && !joy.active && G)
+      trySpringJump(Math.cos(G.player.moveAng), Math.sin(G.player.moveAng));
+  });
+
+  /* 彈簧腿「二段步」原型: full charge + release = leap over the swarm.
+     ~0.35s invulnerable, landing knockback, 4s cooldown (merc: shorter
+     leap, longer cooldown — the tank never becomes the most mobile). */
+  function trySpringJump(dx, dy){
+    if (!G || G.state !== 'playing' || G.tutorial) return false;
+    var p = G.player;
+    if ((p.springCharge || 0) < 1 || (p.springCd || 0) > 0 || p.springT > 0 ||
+        p.dashTime > 0 || p.lungeT > 0 || p.dead || (p.rescueDownT || 0) > 0)
+      return false;
+    var l = Math.sqrt(dx * dx + dy * dy);
+    if (l < 0.05) return false;
+    p.springDx = dx / l; p.springDy = dy / l;
+    p.face = p.springDx >= 0 ? 1 : -1;
+    p.moveAng = Math.atan2(p.springDy, p.springDx);
+    var merc = p.cls.id === 'merc';
+    p.springDist = merc ? 215 : 255;
+    p.springDur = merc ? 0.36 : 0.34;
+    p.springCdMax = merc ? 4.6 : 4.0;
+    p.springCd = p.springCdMax;
+    p.springInvulnT = 0.35;
+    p.springTravel = 0; p.springT = 0.001; p.springZ = 0;
+    p.springCharge = 0; p.springReadyPing = false;
+    var col = ghostFxColor(p.cls.id);
+    ringFx(p.x, p.y + 4, 56, col, 5, { tier:2 });
+    burst(p.x, p.y + 2, col, 10, 280, 0.36, 4);
+    burst(p.x, p.y + 2, '#ffffff', 5, 190, 0.3, 3);
+    sfx('dash', 1.35);
+    if (!p.springToastJump){
+      p.springToastJump = true;
+      showToast('二段步！跳躍中短暫無敵，落地會震退周圍敵人');
+    }
+    return true;
+  }
 
   function tryDash(){
     var p=G.player;
@@ -32229,6 +32383,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.face=p.dashDx>=0?1:-1;
     var weakDash = p.weak > 0 && p.berserk <= 0;
     var weakPen = weakDash ? weakPenaltyScale() : 0;
+    p.springCharge = 0; p.springReadyPing = false; /* 緩時衝刺吃掉蓄力，不疊跳 */
     p.dashTime = 0.24 - 0.12 * weakPen;    /* weak: dodge window shrinks (no inhibitor: half) */
     p.dashSpeed = 1020 - 340 * weakPen;    /* weak: dodge distance shrinks */
     /* Neural Slowtime small ult: spend the kill charge, ~2s near time-stop */
@@ -32414,6 +32569,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   },{passive:false});
   function endJoy(ev){
     if (!joy.active || ev.pointerId!==joy.id) return;
+    /* 彈簧腿: lifting the stick at full charge leaps along its direction.
+       Only a genuine lift counts — cancelJoy (browser took the pointer)
+       never jumps. State guard inside trySpringJump covers overlays. */
+    if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08)
+      trySpringJump(joy.dx, joy.dy);
     /* genuine lift: no recovery — the next touch starts clean */
     joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
     resetJoy(true);
@@ -35745,8 +35905,10 @@ guide.innerHTML =
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
+'<details><summary>彈簧腿「二段步」— 跑動蓄力，放開就跳（原型）</summary>' +
+'<p>持續跑動約 1 秒，腳下外圈蓄滿變白後放開搖桿（電腦放開方向鍵），就會朝跑動方向跳過怪群：跳躍中短暫無敵，落地會震退周圍敵人。冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。站著不動蓄不了力，被圍死時跳不出去——先跑起來。神經緩時衝刺會吃掉蓄力。</p></details>' +
 '<details><summary>電腦版快捷鍵 — 全部按鍵一覽</summary>' +
-'<p>WASD／方向鍵 移動<br>' +
+'<p>WASD／方向鍵 移動（跑動蓄滿腳下環後放開＝彈簧腿二段步）<br>' +
 '空白鍵／Shift／E 神經緩時（充滿才能開）<br>' +
 'G 切換自動緩時（開＝充滿立刻開啟）<br>' +
 'F 切換加速 1x／1.5x／2x／3x<br>' +
