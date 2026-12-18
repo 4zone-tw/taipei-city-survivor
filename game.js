@@ -26599,6 +26599,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         c.restore();
       }
     }
+    if (e.elite && e.hp < e.maxHp * 0.72){
+      /* impact pass: elite armor cracks as HP drops — seeded jagged
+         lines over the body, more of them below 40% HP. Visual only. */
+      var crackN = e.hp < e.maxHp * 0.4 ? 5 : 3;
+      c.save();
+      for (var cri = 0; cri < crackN; cri++){
+        var crSeed = e.seed * 17.31 + cri * 7.77;
+        var crX = bodyX + (hash2(crSeed, 1.3) - 0.5) * bodyH * 0.52;
+        var crY = bodyFeetY - bodyH * (0.28 + hash2(crSeed, 2.9) * 0.55);
+        var crL = bodyH * (0.16 + hash2(crSeed, 4.1) * 0.14);
+        var crA = hash2(crSeed, 5.7) * Math.PI * 2;
+        c.globalAlpha = 0.85; c.strokeStyle = '#05070a'; c.lineWidth = 3.4;
+        c.beginPath(); c.moveTo(crX, crY);
+        c.lineTo(crX + Math.cos(crA) * crL * 0.55, crY + Math.sin(crA) * crL * 0.55);
+        c.lineTo(crX + Math.cos(crA + 0.7) * crL, crY + Math.sin(crA + 0.7) * crL);
+        c.stroke();
+        c.globalAlpha = 0.95; c.strokeStyle = '#ffb01a'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(crX, crY);
+        c.lineTo(crX + Math.cos(crA) * crL * 0.55, crY + Math.sin(crA) * crL * 0.55);
+        c.lineTo(crX + Math.cos(crA + 0.7) * crL, crY + Math.sin(crA + 0.7) * crL);
+        c.stroke();
+      }
+      c.restore();
+    }
     if ((e.markT || 0) > 0) {
       /* hack mark: green corner brackets + shrinking diamond */
       var mw = e.r + 12, mh = bodyH, mTop = feetY - mh, pulse = Math.sin(t * 26) > 0 ? 3 : 0;
@@ -30792,6 +30816,78 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.restore();
           }
         }
+        if (p.neuralSlow > 0 && G.state !== 'over') {
+          /* impact pass: cyan data-stream ring under the hero while
+             slow-time holds, plus one class marker so the v0.3.79
+             slow effect reads at a glance. Visual only. */
+          var slFade = clamp(p.neuralSlow / neuralSlowTime(), 0, 1);
+          var slSpin = REDUCED ? 0 : t * 3.4;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (var sgi = 0; sgi < 8; sgi++){
+            var sgA = slSpin + sgi / 8 * Math.PI * 2;
+            ctx.globalAlpha = (0.35 + 0.4 * ((sgi % 2) ? 1 : 0.4)) * (0.4 + slFade * 0.6);
+            ctx.strokeStyle = sgi % 3 === 0 ? '#ffffff' : '#00e5ee';
+            ctx.lineWidth = sgi % 3 === 0 ? 2 : 3.4;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 4, 44, 15, 0, sgA, sgA + Math.PI / 8);
+            ctx.stroke();
+          }
+          if (p.cls.id === 'samurai'){
+            /* lifesteal return: red out, green back */
+            for (var sri = 0; sri < 2; sri++){
+              var srA = (REDUCED ? 0 : -t * 4.2) + sri * Math.PI;
+              ctx.globalAlpha = 0.85 * (0.4 + slFade * 0.6);
+              ctx.strokeStyle = sri ? '#7dff6a' : '#ff2e4d';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.ellipse(p.x, p.y - 18, 34, 30, 0, srA, srA + Math.PI * 0.62);
+              ctx.stroke();
+            }
+          } else if (p.cls.id === 'netrunner'){
+            /* three data diamonds orbiting */
+            for (var sdi = 0; sdi < 3; sdi++){
+              var sdA = (REDUCED ? sdi / 3 * Math.PI * 2 : t * 3.1 + sdi / 3 * Math.PI * 2);
+              var sdX = p.x + Math.cos(sdA) * 42;
+              var sdY = p.y - 26 + Math.sin(sdA) * 20;
+              ctx.globalAlpha = 0.95;
+              ctx.fillStyle = '#05070a';
+              ctx.beginPath();
+              ctx.moveTo(sdX, sdY - 9); ctx.lineTo(sdX + 6.5, sdY);
+              ctx.lineTo(sdX, sdY + 9); ctx.lineTo(sdX - 6.5, sdY);
+              ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#00e5ee';
+              ctx.beginPath();
+              ctx.moveTo(sdX, sdY - 6.5); ctx.lineTo(sdX + 4.5, sdY);
+              ctx.lineTo(sdX, sdY + 6.5); ctx.lineTo(sdX - 4.5, sdY);
+              ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(sdX - 1.5, sdY - 1.5, 3, 3);
+            }
+          } else if (p.cls.id === 'merc'){
+            /* honeycomb cells lighting in sequence = shield refilling */
+            for (var shi = 0; shi < 6; shi++){
+              var shA = shi / 6 * Math.PI * 2 + Math.PI / 6;
+              var shX = p.x + Math.cos(shA) * 46;
+              var shY = p.y - 20 + Math.sin(shA) * 30;
+              var shLit = REDUCED ? 0.7
+                : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 7 - shi * 1.05));
+              ctx.globalAlpha = shLit;
+              ctx.strokeStyle = '#ffb01a'; ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              for (var shj = 0; shj < 6; shj++){
+                var shB = shj / 6 * Math.PI * 2 + Math.PI / 6;
+                var shPx = shX + Math.cos(shB) * 7.5;
+                var shPy = shY + Math.sin(shB) * 7.5;
+                if (shj === 0) ctx.moveTo(shPx, shPy); else ctx.lineTo(shPx, shPy);
+              }
+              ctx.closePath(); ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(shX - 1.4, shY - 1.4, 2.8, 2.8);
+            }
+          }
+          ctx.restore();
+        }
         /* afterimage chain: each ghost is RGB-split (cyan / magenta / core),
            older ghosts smaller and more transparent — David-style, original.
            Skin ghosts split in the skin's colours and carry the skin's
@@ -32656,12 +32752,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (tx.crit) txPop *= 1.18;
         /* v0.3.6: long string labels (arm skill names) at crit size
            spanned half the phone screen over the minimap */
-        var txBase = typeof tx.val === 'string' ? 14.5 : (tx.crit ? 21 : 14);
+        var txBase = typeof tx.val === 'string' ? 14.5 : (tx.crit ? 24 : (tx.val >= 5000 ? 17.5 : 14));
         ctx.font = '900 ' + Math.round(txBase * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
         ctx.fillStyle = tx.color;
         ctx.fillText(String(tx.val), tx.x, tx.y);
+        if (tx.crit && typeof tx.val === 'number'){
+          var txW = ctx.measureText(String(tx.val)).width;
+          ctx.globalAlpha *= 0.9; ctx.fillStyle = '#fcee0a';
+          ctx.fillRect(tx.x - txW / 2, tx.y + 3, txW, 3);
+        }
       }
       ctx.restore(); ctx.textAlign = 'left';
       drawSedativeCraft(ctx, t);
