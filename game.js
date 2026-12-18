@@ -9254,6 +9254,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       per:'升級選卡刷新 +1 次／局（核心上限 3 次）',
       note:'升級選卡畫面按「刷新技能」（或 R 鍵）重抽整組卡片，每局次數用完為止。街頭 Lv.4 起每局另多 1 次，與核心疊加（全滿共 4 次）。',
       fx:function(lv){ return '每局技能刷新 ' + lv + ' 次'; } },
+    { id:'banCore', group:'養成核心', kind:'技能封鎖核心', name:'封鎖核心', icon:'reroll', color:'#ff003c',
+      max:2, baseMax:2, tier:'refresh', unlock:9, gates:[9,13],
+      per:'升級選卡封鎖 +1 次／局（核心上限 2 次）',
+      note:'升級選卡畫面點卡片右上「✕ 封鎖」，該技能本局不再出現（已學的等級保留，只是不再出現在選卡裡），同時換一組新卡。每局次數用完為止。',
+      fx:function(lv){ return '每局技能封鎖 ' + lv + ' 次'; } },
     { id:'luckCore', group:'養成核心', kind:'幸運核心', name:'星骰核心', icon:'dice', color:'#b388ff',
       max:15, baseMax:5, tier:'attr', unlock:7, per:'幸運 +2（深層 Lv.6–10 每級 +1，上限 15）',
       note:'幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。',
@@ -9266,7 +9271,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     katanaCore:'core-katana', hackCore:'core-hack', mercCore:'core-merc',
     neuralSlowCore:'core-slow', berserkCore:'core-berserk',
     xpCore:'core-xp', coinCore:'core-coin', refreshCore:'core-refresh',
-    luckCore:'core-luck' };
+    banCore:'core-refresh', luckCore:'core-luck' };
   /* cost to go lv -> lv+1, indexed by current lv. Shards are the real
      gate (parts also feed gear/black-market); deep levels climb hard. */
   var CORE_COST = {
@@ -9735,11 +9740,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var classCoreOwner = n.id === 'katanaCore' ? 'samurai'
           : n.id === 'hackCore' ? 'netrunner'
           : n.id === 'mercCore' ? 'merc' : null;
-        var classCoreState = classCoreOwner
-          ? '<span class="coreNote">' + (selectedClass === classCoreOwner
-              ? '目前職業生效中。'
-              : '目前職業不生效；一樣可以升級，切換到該職業才生效。') + '</span>'
+        var classCoreActive = classCoreOwner && selectedClass === classCoreOwner;
+        var classCoreBadge = classCoreOwner
+          ? '<div class="coreStateBadge ' + (classCoreActive ? 'active' : 'inactive') + '">' +
+              (classCoreActive ? '● 生效中' : '○ 未生效') + '</div>'
           : '';
+        var classCoreState = classCoreOwner && !classCoreActive
+          ? '<span class="coreNote">一樣可以升級，切換到該職業才生效。</span>' : '';
         var fxLine = (!unlocked
           ? '每級：' + n.per
           : (lv ? '目前：<b>' + n.fx(lv) + '</b>' : '尚未升級 · 每級：' + n.per) +
@@ -9765,14 +9772,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           '<button type="button" class="gearBtn coreBtn" data-core-up="' + n.id + '"' +
             (canPay ? '' : ' disabled') + '>升級 Lv.' + (lv+1) + '</button>';
         return '<div class="coreCard' + (unlocked?' unlocked':' locked') + (maxed?' maxed':'') +
+          (classCoreOwner ? (classCoreActive ? ' classCoreActive' : ' classCoreInactive') : '') +
           (unlocked && !maxed && canPay && !meta.cheat ? ' redDot' : '') +
           '" style="--cc:' + n.color + '">' +
           '<div class="coreTop"><div class="coreIcon"><img class="coreImg" src="' +
           ((window.__CORE||{})[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
-          '" loading="lazy" decoding="async"></div><div>' +
+          '" loading="lazy" decoding="async"' +
+          (n.id === 'banCore' ? ' style="filter:hue-rotate(85deg) saturate(1.6)"' : '') +
+          '></div><div>' +
           '<div class="coreKind">' + n.kind + ' · 街頭 Lv.' + n.unlock + ' 解鎖</div>' +
           '<h3>' + n.name + ' <span style="color:' + n.color + '">Lv.' + lv + '/' + n.max + '</span></h3>' +
-          '<div class="corePips">' + pips + '</div></div></div>' +
+          '<div class="corePips">' + pips + '</div></div>' + classCoreBadge + '</div>' +
           '<div class="coreFx">' + fxLine + '</div>' +
           '<div class="coreFoot">' + foot + '</div></div>';
       }).join('');
@@ -14854,7 +14864,7 @@ return ok;
     var coreLine = '核心：傷害 +' + cb.atk + '% · 生命 +' + cb.hp + ' · 護盾 +' + cb.shield +
       ' · 減傷 +' + cb.armor.toFixed(1) + '% · 暴擊 +' + cb.crit + '% · 移速 +' + cb.speed +
       '% · 暴走充能 +' + cb.psychRes + '% · 經驗 +' + cb.xp + '% · P幣取得 +' + cb.coin +
-      '% · 技能刷新 ' + (coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0)) + ' 次/局 · 幸運 +' + cb.luck;
+      '% · 技能刷新 ' + (coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0)) + ' 次/局 · 技能封鎖 ' + coreLv('banCore') + ' 次/局 · 幸運 +' + cb.luck;
     var guildName = ensureGuild().id ? GUILDS[meta.guild.id].name : null;
     var wornWeapon = gearById(meta.equipped.weapon);
     if (wornWeapon) coreLine += isClassWeapon(wornWeapon)
@@ -14959,6 +14969,7 @@ return ok;
     [8,'菁英更頻繁，掉落更好'],
     [8,'養成核心「重抽」解鎖：核心刷新 +1 次（加街頭 Lv.4 共 2 次）'],
     [8,'黑市拉霸押注 500 P幣解鎖'],
+    [9,'養成核心「封鎖」解鎖：選卡可封鎖技能本局不再出現'],
     [10,'「遞迴塔」開放：意識上傳、從第1樓逐樓攻、無上限'],
     [10,'核心深層強化開放：屬性核心可升 Lv.6（效果減半、費用陡升）'],
     [10,'檔案背景「黎明街道」解鎖'],
@@ -14970,7 +14981,9 @@ return ok;
     [13,'傭兵階級門檻「數據牆行者」（另需傳說裝備 2 件 · 總評分 420）'],
     [14,'屬性核心可升 Lv.8'],
     [14,'黑市刷新費用封頂 200 P幣，之後不再漲價'],
+    [13,'「封鎖」可升滿 Lv.2：每局封鎖 2 個技能'],
     [15,'「重抽」可升滿 Lv.3：核心刷新 3 次（加街頭 Lv.4 共 4 次）'],
+
     [16,'職業／神經核心可升滿 Lv.5'],
     [16,'傭兵階級門檻「傳奇傭兵」（另需傳說裝備 4 件 · 總評分 650）'],
     [17,'屬性核心可升 Lv.9'],
@@ -17367,6 +17380,8 @@ return ok;
       runParts:0, runLoot:[], settled:false, levelQueue:0, codeFx:[],
       skillRerolls: tutorial ? 0
         : coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
+      skillBans: tutorial ? 0 : coreLv('banCore'), /* 封鎖核心 (max 2) */
+      bannedSkills: {},
       arm: (function(){
         var ag = gearById(meta.equipped.arms), at = armTypeOf(ag);
         if (!at) return null;
@@ -18133,6 +18148,21 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     var before = p.hp;
     p.hp = clamp(p.hp + amount, 0, p.maxHp);
     return p.hp - before;
+  }
+  /* 裝備吸血回血數字: merged green +N, at most ~1.6/s so it
+     proves lifesteal is working without flooding the screen. */
+  function queueHealText(p, applied){
+    if (!(applied > 0)) return;
+    p.healTextAcc = (p.healTextAcc || 0) + applied;
+    flushHealText(p, false);
+  }
+  function flushHealText(p, force){
+    if (!p || !(p.healTextAcc >= 1)) return;
+    var nowT = (G && typeof G.t === 'number') ? G.t : 0;
+    if (!force && nowT - (p.healTextLastT == null ? -9 : p.healTextLastT) < 0.6) return;
+    var show = Math.round(p.healTextAcc);
+    p.healTextAcc = 0; p.healTextLastT = nowT;
+    if (show > 0) dmgText(p.x, p.y - 34, '+' + show, false, '#7dff6a');
   }
   /* v0.2.54 slow-time rebalance (Black: too easy to chain seamlessly;
      keep the class ranking — samurai cycles fastest, merc second,
@@ -20546,7 +20576,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (gp.gearLifeAcc >= 4){
         var gHeal = Math.floor(gp.gearLifeAcc);
         gp.gearLifeAcc -= gHeal;
-        applyPlayerHeal(gHeal, false);
+        queueHealText(gp, applyPlayerHeal(gHeal, false));
       }
     }
     var lsLv = skillLv('lifesteal');
@@ -20557,9 +20587,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (pl.lifeAcc >= 4){
         var healAmt = Math.floor(pl.lifeAcc);
         pl.lifeAcc -= healAmt;
-        var applied = applyPlayerHeal(healAmt, false);
-        if (applied > 0)
-          dmgText(pl.x, pl.y - 34, '+' + Math.round(applied), false, '#7dff6a');
+        queueHealText(pl, applyPlayerHeal(healAmt, false));
       }
     }
     if (e.mirror && dmg > 0){
@@ -23190,6 +23218,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
       applyPlayerHeal(dt*regenRate, false, false, false, true); /* passive regen: heal-eff x BERSERK_REGEN_KEEP while berserk — almost none (v0.2.116) */
+    flushHealText(p, false); /* merged lifesteal +N, flushed even if hits stop */
     /* ambient passive particles, hard-capped for perf / eye strain */
     var ocLv = skillLv('overclock');
     if (ocLv>=3 && G.parts.length < partCapEff()*0.7 && Math.random() < (ocLv>=5?0.5:0.28))
@@ -24706,6 +24735,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function renderLevelCards(){
     var cls = G.player.cls;
     var pool = SKILLS.filter(function(s){
+      if (G.bannedSkills && G.bannedSkills[s.id]) return false; /* 封鎖核心: banned this run */
       if (skillLv(s.id) >= s.max || !skillInPool(s.id, cls.id)) return false;
       /* 配裝 5+5: a full kind only offers upgrades to owned skills */
       if (skillLv(s.id) === 0 && ownedCount(s.kind) >= LOADOUT_MAX[s.kind]) return false;
@@ -24803,7 +24833,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ' — 本被動 Lv.3（' + Math.min(next,3) + '/3）＋搭檔 Lv.5 即覺醒</span>';
         }
       }
-      return '<button type="button" class="card kind-' + s.kind + ' ' + tier +
+      var banBtn = (!G.tutorial && (G.skillBans || 0) > 0)
+        ? '<button type="button" class="banBtn" data-ban="' + s.id +
+          '" aria-label="封鎖「' + s.name + '」，本局不再出現">✕ 封鎖</button>' : '';
+      return '<div class="cardWrap"><button type="button" class="card kind-' + s.kind + ' ' + tier +
         (s.magenta?' magenta':'') + (willEvo?' evo':'') +
         (s.id === tutRecId ? ' tutRec' : '') +
         '" data-skill="' + s.id + '">' +
@@ -24817,7 +24850,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         '<span class="deltaLine">' + delta + '</span>' +
         awakenLine +
         (fxPrev ? '<span class="fxPreview" style="display:block">' + fxPrev + '</span>' : '') +
-        '<span class="keyHint">按 ' + (i+1) + ' 選擇 · 點卡片裝上</span></span></button>';
+        '<span class="keyHint">按 ' + (i+1) + ' 選擇 · 點卡片裝上</span></span></button>' +
+        banBtn + '</div>';
     }).join('');
     /* icon canvas painting is the heavy part of the pop-in frame;
        cards are click-locked 0.5s anyway, paint icons next frame */
@@ -24825,6 +24859,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var cards = $('cards').querySelectorAll('.card');
     cards.forEach(function(card){
       card.addEventListener('click', function(){ chooseSkill(card.getAttribute('data-skill')); });
+    });
+    $('cards').querySelectorAll('.banBtn').forEach(function(b){
+      b.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        banSkill(b.getAttribute('data-ban'));
+      });
     });
     updateRerollBtn();
     return true;
@@ -24845,6 +24885,38 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       btn.disabled = true;
       btn.textContent = '刷新技能 · 街頭 Lv.4 或核心強化「重抽核心」解鎖';
     }
+    updateBanNote();
+  }
+  function updateBanNote(){
+    var el = $('banNote'); if (!el || !G) return;
+    if (G.tutorial){ el.textContent = ''; return; }
+    var left = G.skillBans || 0;
+    var banned = Object.keys(G.bannedSkills || {}).length;
+    el.textContent = left > 0
+      ? '✕ 封鎖技能 · 本局剩 ' + left + ' 次（點卡片右上封鎖，該技能本局不再出現）' +
+        (banned ? ' · 已封鎖 ' + banned + ' 個' : '')
+      : (coreLv('banCore') > 0
+        ? '✕ 封鎖技能 · 本局次數用完' + (banned ? ' · 已封鎖 ' + banned + ' 個' : '')
+        : '✕ 封鎖技能 · 核心強化「封鎖核心」（街頭 Lv.9）解鎖');
+  }
+  /* 封鎖核心 (banCore): ban one offered skill for the rest of the run,
+     charges per run (core Lv.1/2 = 1/2 bans). Re-rolls the offer. */
+  function banSkill(id){
+    if (!G || G.tutorial || G.state !== 'levelup' || !(G.skillBans > 0)) return;
+    if (Date.now() < levelPickLockUntil) return; /* same anti-misclick lock */
+    if (!id || (G.bannedSkills && G.bannedSkills[id])) return;
+    var s = skillById(id); if (!s) return;
+    if (!G.bannedSkills) G.bannedSkills = {};
+    G.bannedSkills[id] = true;
+    G.skillBans--;
+    sfx('gem'); triggerGlitch(false);
+    showToast('已封鎖「' + s.name + '」— 本局不再出現（剩 ' + G.skillBans + ' 次）');
+    if (!renderLevelCards()){
+      $('levelOverlay').classList.remove('open','collapsed');
+      return;
+    }
+    lockLevelPicks(300);
+    updateRerollBtn();
   }
   function rerollSkills(){
     if (G && G.tutorial) return; /* one choice, no reroll confusion */

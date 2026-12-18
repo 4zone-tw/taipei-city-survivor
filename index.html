@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.60 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.61 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.60-1">
+<link rel="stylesheet" href="style.css?v=0.3.61-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.60-1';
+  var V = '0.3.61-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.60 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.61 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -848,7 +848,7 @@ window.__tcsBootReady = false;
         </div>
         <button class="navBackBtn" id="coreCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
-      <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心是<b>長期養成</b>：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8（Lv.11／6 起為深層上限，效果四分之一、費用陡升，疾風深層拾取範圍每級 +25%、鍍金深層碎片每級 +2%），另有<b>養成核心</b>——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，<b>深層等級效果減半、費用陡升</b>，還要街頭等級夠高才開放（屬性 Lv.6 起街頭 Lv.10、Lv.10 要街頭 Lv.20、Lv.15 要街頭 Lv.38；職業／神經 Lv.4 要街頭 Lv.12、Lv.5 要街頭 Lv.16、Lv.8 要街頭 Lv.28）。核心加成<b>永久生效</b>，進場自動套用：屬性／神經／養成核心<b>三職業共用</b>；<b>職業核心只對該職業生效、四種軀體類型與所有技能共用</b>——不綁單一軀體類型或技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。想換軀體類型可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。</p>
+      <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心是<b>長期養成</b>：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8（Lv.11／6 起為深層上限，效果四分之一、費用陡升，疾風深層拾取範圍每級 +25%、鍍金深層碎片每級 +2%），另有<b>養成核心</b>——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、技能封鎖（封鎖，上限 Lv.2、每局最多封鎖 2 個技能不再出現）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，<b>深層等級效果減半、費用陡升</b>，還要街頭等級夠高才開放（屬性 Lv.6 起街頭 Lv.10、Lv.10 要街頭 Lv.20、Lv.15 要街頭 Lv.38；職業／神經 Lv.4 要街頭 Lv.12、Lv.5 要街頭 Lv.16、Lv.8 要街頭 Lv.28）。核心加成<b>永久生效</b>，進場自動套用：屬性／神經／養成核心<b>三職業共用</b>；<b>職業核心只對該職業生效、四種軀體類型與所有技能共用</b>——不綁單一軀體類型或技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。想換軀體類型可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。</p>
       <div class="coreRes" id="coreRes"></div>
       <div class="equipMsg" id="coreMsg" role="status"></div>
       <div id="coreBody"></div>
@@ -977,6 +977,7 @@ window.__tcsBootReady = false;
         <h2 id="levelTitle">等級 2</h2>
         <p id="levelSub">選擇一項裝上身體 — 每次升級，全屬性都會變強</p>
         <button type="button" class="rerollBtn" id="rerollBtn">刷新技能</button>
+        <div id="banNote" role="status"></div>
       </div>
       <div class="cards" id="cards"></div>
     </div>
@@ -1274,8 +1275,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.60';
+  var GAME_VERSION = '0.3.61';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.61', date:'2026-12-18', title:'介面修復', items:['新增封鎖核心：每局可封鎖技能，最多 2 次。','裝備吸血回血時顯示回血數字。','職業核心卡面以大標籤顯示生效中或未生效。'] },
     { version:'公開測試 v0.3.60', date:'2026-12-18', title:'平衡調整', items:['重裝超載期間傷害與坦度提升，新增高機率反彈傷害；反彈技能加強。職業核心卡面標示目前職業是否生效。'] },
     { version:'公開測試 v0.3.59', date:'2026-12-18', title:'介面修復', items:['修正駭客進場後角色消失並突然結算的問題。'] },
     { version:'公開測試 v0.3.58', date:'2026-12-18', title:'介面修復', items:['重裝五件套特效改為蜂巢環繞，超載開啟時展開雙圈。','遞迴塔怪物傷害 9 樓後改為緩漲，不再封頂。'] },

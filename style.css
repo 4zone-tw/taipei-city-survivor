@@ -2452,6 +2452,17 @@
   .coreCard.unlocked{border-color:var(--cc)}
   .coreCard.locked{opacity:.62}
   .coreCard.maxed{border-color:var(--yel,#fcee0a);box-shadow:0 0 18px rgba(252,238,10,.3),5px 5px 0 rgba(0,0,0,.65)}
+  .coreCard.classCoreActive{border-color:var(--cc);box-shadow:0 0 22px var(--cc),5px 5px 0 rgba(0,0,0,.65)}
+  .coreCard.classCoreInactive{border-color:rgba(255,255,255,.22);box-shadow:5px 5px 0 rgba(0,0,0,.65)}
+  .coreCard.classCoreInactive .coreIcon{border-color:rgba(255,255,255,.3)}
+  .coreCard.classCoreInactive .coreImg{filter:grayscale(.85) brightness(.65)}
+  .coreCard.classCoreInactive h3,.coreCard.classCoreInactive .coreKind{color:#9aa0a3}
+  .coreStateBadge{margin-left:auto;flex:0 0 auto;font-size:16px;font-weight:900;letter-spacing:.12em;
+    padding:8px 12px;line-height:1.2;text-align:center;white-space:nowrap;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+  .coreStateBadge.active{background:var(--cc);color:#050607;box-shadow:0 0 16px var(--cc)}
+  .coreStateBadge.inactive{background:rgba(255,255,255,.1);color:#9aa0a3;border:2px solid rgba(255,255,255,.28)}
+  @media (max-width:640px){.coreStateBadge{font-size:14px;padding:7px 9px;letter-spacing:.06em}}
   .coreTop{display:flex;gap:11px;align-items:flex-start}
   .coreIcon{flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;background:#0a0f14;
     border:2px solid var(--cc);box-shadow:3px 3px 0 rgba(0,0,0,.6)}
@@ -8424,6 +8435,17 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      4 cards scroll instead of shrinking. */
   #levelOverlay.pickLocked #cards .card{pointer-events:none;opacity:.82}
   #levelOverlay.pickLocked #cards .card{transition:opacity .18s}
+  /* ban core: per-card ban button, sibling of the card (no nested button) */
+  #cards .cardWrap{position:relative;display:flex;min-width:0}
+  #cards .cardWrap .card{flex:1 1 auto;width:100%}
+  #cards .banBtn{position:absolute;top:8px;right:8px;z-index:3;min-height:40px;
+    padding:7px 11px;font:inherit;font-size:13px;font-weight:900;letter-spacing:.04em;
+    color:#ffd7de;background:rgba(28,2,8,.92);border:2px solid #ff003c;cursor:pointer;
+    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  #cards .banBtn:active{transform:scale(.96)}
+  #levelOverlay.pickLocked #cards .banBtn{pointer-events:none;opacity:.55}
+  #banNote{margin-top:8px;font-size:13px;font-weight:800;color:#ff8fa3;letter-spacing:.04em}
+  #levelOverlay.tutLevel #banNote{display:none!important}
   @media(max-width:760px){
     #levelOverlay .panel{padding:48px 10px calc(16px + env(safe-area-inset-bottom,0px))}
     #levelOverlay .levelHead{margin-bottom:10px}
