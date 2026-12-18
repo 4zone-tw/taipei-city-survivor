@@ -17491,7 +17491,7 @@ return ok;
       demoAt:tutorial ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
-      runParts:0, runLoot:[], settled:false, levelQueue:0, codeFx:[],
+      runParts:0, runLoot:[], settled:false, levelQueue:0, levelOffer:null, codeFx:[],
       skillRerolls: tutorial ? 0
         : coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
       skillBans: tutorial ? 0 : coreLv('banCore'), /* 封鎖核心 (max 2) */
@@ -17701,7 +17701,7 @@ return ok;
       ' · 時間 ' + fmtTime(G.t) + ' · 等級 ' + G.player.level +
       ' — 接著打');
     saveRunSnapshot();
-    if (G.levelQueue > 0 && !G.player.dead) openLevelUp();
+    if (G.levelQueue > 0 && !G.player.dead) openLevelUp(true);
   }
   setInterval(function(){ if (runSaveable()) saveRunSnapshot(); }, 3000);
   window.addEventListener('pagehide', function(){ saveRunSnapshot(); });
@@ -25174,7 +25174,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ov.classList.remove('pickLocked');
     }, ms);
   }
-  function openLevelUp(){
+  function openLevelUp(reuseOffer){
     G.state = 'levelup';
     suspendJoy(); /* v0.2.1: thumb may still be down — keep tracking it through the pick, zeroed, so choosing a card never disconnects movement */
     stopNeuralSlowHum();
@@ -25196,11 +25196,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 : '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
     $('levelOverlay').classList.remove('collapsed');
-    if (renderLevelCards()){ $('levelOverlay').classList.add('open'); lockLevelPicks(500); }
+    if (renderLevelCards(reuseOffer)){ $('levelOverlay').classList.add('open'); lockLevelPicks(500); }
   }
   /* roll + render one offer of skill cards; false when nothing left
-     to offer (heal + parts instead, overlay stays closed) */
-  function renderLevelCards(){
+     to offer (heal + parts instead, overlay stays closed).
+     v0.3.82: the offer ids live on G.levelOffer so the autosave
+     snapshot carries the exact cards on the table — closing the page
+     mid-pick and resuming reopens the same cards instead of
+     re-rolling (Black). Reroll / ban call without reuseOffer and
+     roll a fresh offer, which replaces the saved one. */
+  function renderLevelCards(reuseOffer){
     var cls = G.player.cls;
     var pool = SKILLS.filter(function(s){
       if (G.bannedSkills && G.bannedSkills[s.id]) return false; /* 封鎖核心: banned this run */
@@ -25226,7 +25231,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     });
     var pickN = hasFx('echoNerve') ? 4 : 3; /* 牆外回聲・神經網: 升級四選一 */
     var picks = [];
-    while (picks.length < pickN && weighted.length){
+    if (reuseOffer && Array.isArray(G.levelOffer) && G.levelOffer.length){
+      var savedPicks = G.levelOffer.map(function(id){
+        return pool.filter(function(x){ return x.id === id; })[0];
+      });
+      /* only reuse when every saved card is still offerable; a stale
+         offer (skill maxed / banned since) falls through to a re-roll */
+      if (savedPicks.every(function(x){ return !!x; }) &&
+          new Set(G.levelOffer).size === G.levelOffer.length)
+        picks = savedPicks;
+    }
+    var reusedOffer = picks.length > 0;
+    while (!reusedOffer && picks.length < pickN && weighted.length){
       var idx = Math.floor(rand(0,weighted.length));
       var s = weighted[idx];
       if (picks.indexOf(s)<0) picks.push(s);
@@ -25234,7 +25250,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* build choice every level: guarantee one active-kind and one
        passive-kind offer when both exist in the pool */
-    ['active','passive'].forEach(function(kind){
+    if (!reusedOffer) ['active','passive'].forEach(function(kind){
       if (picks.some(function(x){ return x.kind === kind; })) return;
       var cand = pool.filter(function(x){ return x.kind === kind && picks.indexOf(x) < 0; });
       if (cand.length && picks.length >= pickN)
@@ -25243,7 +25259,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* 新手關卡: the recommended card must actually be on the table —
        a class-favoured active skill, ringed with a ★推薦 badge */
     var tutRecId = null;
-    if (G.tutorial){
+    if (G.tutorial && !reusedOffer){
       var favActive = pool.filter(function(x){
         return x.kind === 'active' && cls.favored.indexOf(x.id) >= 0; });
       if (favActive.length && !picks.some(function(x){
@@ -25257,6 +25273,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       tutRecId = rec ? rec.id : null;
     }
     if (!picks.length){
+      G.levelOffer = null;
       /* everything maxed: heal + parts instead of a dead choice */
       applyPlayerHeal(G.player.maxHp - G.player.hp, true, true); /* berserk: almost no healing, same gate */
       G.runParts += 15;
@@ -25264,6 +25281,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.levelQueue = 0; G.state = 'playing';
       return false;
     }
+    G.levelOffer = picks.map(function(x){ return x.id; });
     $('cards').className = 'cards n' + picks.length;
     $('cards').innerHTML = picks.map(function(s, i){
       var cur = skillLv(s.id), next = cur+1;
@@ -25482,6 +25500,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       showToast((s.kind === 'active' ? '主動 · ' : '被動 · ') + s.name + ' Lv.' + lv + ' — 變強了');
     }
     G.levelQueue--;
+    G.levelOffer = null;
     $('levelOverlay').classList.remove('open','collapsed');
     if (G.levelQueue > 0){ openLevelUp(); }
     else { G.state = 'playing'; resumeJoy(); }
