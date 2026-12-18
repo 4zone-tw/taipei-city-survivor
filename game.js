@@ -22122,7 +22122,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         })(sh, t2);
       }
     } else { /* merc: shotgun styles */
-      var t3=nearestEnemy(p.x,p.y,style==='pump'?300:320); /* merc: mid-close trigger */
+      var t3=nearestEnemy(p.x,p.y,style==='pump'?330:350); /* merc: mid-close trigger */
       if (!t3){ p.basicCd=0.14; return; }
       var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
@@ -22143,8 +22143,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('gun'); addShake(style==='pump'?8:6);
       for (var pi2=0;pi2<pellets;pi2++){
         var pa=baseAng+(pellets===1?0:(pi2/(pellets-1)-0.5)*spread)+rand(-0.03,0.03);
-        fireBullet(pa, rand(800,920), pelletDmg, style==='pump'?0.44:0.52, {
-          status: style==='fire' ? 'fire' : null, pierce: 2,
+        fireBullet(pa, rand(800,920), pelletDmg, style==='pump'?0.50:0.58, {
+          status: style==='fire' ? 'fire' : null, pierce: 3,
           knock: style==='shock' ? 520 : (style==='pump' ? 130 : 80),
           color: weaponFxColor('merc', style), kind:'tracer' });
       }
@@ -22155,13 +22155,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (bz){ /* berserk: second blast */
         G.pending.push({ t:0.16, fn:function(){
           if (!G || G.state==='over') return;
-          var pp=G.player, tt=nearestEnemy(pp.x,pp.y,style==='pump'?300:320);
+          var pp=G.player, tt=nearestEnemy(pp.x,pp.y,style==='pump'?330:350);
           if (!tt) return;
           var a2=Math.atan2(tt.y-pp.y,tt.x-pp.x);
           sfx('gun'); addShake(7);
           for (var q=0;q<pellets;q++)
-            fireBullet(a2+(q/(pellets-1)-0.5)*spread, 860, pelletDmg*0.8, 0.4,
-              { status: style==='fire'?'fire':null, knock:300, color:weaponFxColor('merc', style), kind:'tracer' });
+            fireBullet(a2+(q/(pellets-1)-0.5)*spread, 860, pelletDmg*0.8, 0.46,
+              { status: style==='fire'?'fire':null, pierce:3, knock:300, color:weaponFxColor('merc', style), kind:'tracer' });
         }});
       }
     }
