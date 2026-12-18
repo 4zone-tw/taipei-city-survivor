@@ -17611,8 +17611,8 @@ return ok;
        a 90s cooldown runs before the next minute roll
      - it pads in from the battlefield edge, wanders, sometimes sits
        and grooms, stays ~15s, then bolts. Meow + edge marker on entry
-     - touch: psychosis halved (later touches in the same run only
-       cut a quarter — diminishing, no刷), move speed +30% for 5s
+     - touch: psychosis fully cleared to 0 (every touch, no
+       diminishing), move speed +30% for 5s
        (refreshes to 5s, never stacks), pink hearts over both heads.
        Berserk is never interrupted: the bar is the transform timer.
      v0.2.92: after a pet it LINGERS like the rescue squad — happy
@@ -17650,9 +17650,7 @@ return ok;
     G.catTouches = (G.catTouches || 0) + 1;
     ensureProfile(); meta.stats.catMet++; saveMeta();
     var catMet = meta.stats.catMet;
-    var first = G.catTouches === 1;
-    var cut = first ? 0.5 : 0.25; /* diminishing: no psychosis farming */
-    if (p.berserk <= 0) p.psych = clamp(p.psych * (1 - cut), 0, 100);
+    if (p.berserk <= 0) p.psych = 0; /* Bajiu fully clears psychosis */
     p.catSpeedT = 5; /* refresh to 5s, never stacks */
     sfx('catHappy');
     catHeartBurst(cat.x, cat.y - 44, 9);
@@ -17670,7 +17668,7 @@ return ok;
     } else {
       showToast((p.berserk > 0
         ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
-        : '摸到巴玖 — 崩壞值' + (first ? '減半' : '降低四分之一') + '，移速 +30%（5 秒）') +
+        : '摸到巴玖 — 崩壞值全清，移速 +30%（5 秒）') +
         (catMet < 9 ? '（與巴玖相遇 ' + catMet + '/9）' : ''));
     }
     updateHud(true);
