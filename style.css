@@ -5969,8 +5969,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .rerollNote b{color:#fff}
   .rerollCtl{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
   .rerollCtl .gearBtn{flex:1 1 150px;min-height:42px}
-  .rerollPity{height:8px;margin-top:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,46,158,.55)}
-  .rerollPity i{display:block;height:100%;background:linear-gradient(90deg,#ff2e9e,#00e5ee)}
   .rerollCompare{margin:0 0 12px;padding:10px 12px;background:rgba(4,18,24,.92);
     border:1px solid rgba(0,229,238,.65);border-left:5px solid #00e5ee;color:#dff9ff;font-size:12.5px;line-height:1.65}
   .rerollCompare b{color:#fff}
