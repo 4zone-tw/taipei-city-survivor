@@ -24609,6 +24609,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('armText',G.arm.charge>0?'蓄力中':(G.arm.cd<=0.05?'就緒':G.arm.cd.toFixed(1)+'s'));
     } else armRow.hidden=true;
     hudText('timer', fmtTime(G.t));
+    hudText('mapNamePlate', G.stage ? (G.stage.id === 'tower'
+      ? G.stage.name + ' · ' + (G.stage.floor || 1) + '樓' : G.stage.name) : '');
     hudText('waveLabel', phaseLabel(G.t));
     hudText('lvText', String(p.level));
     hudText('killText', String(G.kills));
