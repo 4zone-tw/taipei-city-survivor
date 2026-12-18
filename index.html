@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.99 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.100 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.99-1">
+<link rel="stylesheet" href="style.css?v=0.3.100-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.99-1';
+  var V = '0.3.100-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.99 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.100 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1285,8 +1285,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.99';
+  var GAME_VERSION = '0.3.100';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.100', date:'2026-12-19', title:'戰鬥介面修復', items:['戰鬥畫面右上資訊區移除整塊深色底，改為透明，只保留計時、擊殺、等級等標籤與按鈕本身的底色，右上地圖畫面不再被遮住。'] },
     { version:'公開測試 v0.3.99', date:'2026-12-19', title:'黑市貨架調整', items:['黑市上架機率調整：每件獨立判定，素體 35%、改裝 35%、稀有 22%、傳說 7%、不朽 1%，機率表同步顯示在黑市頁面。一架 6 件至少出現一件傳說以上的機率約 39%。','黑市好裝品質與價格調整：稀有完整度至少 55%、傳說至少 65%、不朽至少 75%；價格依完整度浮動，稀有 4,000–7,000 P幣、傳說 18,000–30,000 P幣、不朽 60,000–90,000 P幣，完整度越高越貴。素體、改裝價格與街頭 Lv.6 前新客五折不變。','黑市刷新費用改為當日遞增：第 1 次 500 P幣，之後每次加倍，封頂 8,000 P幣，每日凌晨 4:20 隨貨架重置；預留貨品跨刷新與跨日保留不變。更新後貨架免費重刷一次套用新機率，預留貨品保留。','黑市賭骰折扣加深：贏骰依牌型散牌九折、一對八折、兩對七折、三條六折、順子五折、葫蘆四折、鐵支二五折、五同一折；輸了加價一成、平手可重擲不變。'] },
     { version:'公開測試 v0.3.98', date:'2026-12-19', title:'裝備詞條調整', items:['移除「緩時充能」裝備詞條，裝備詞條由 13 種精簡為 12 種；新掉落與洗練不再出現該詞條。','既有裝備上的緩時充能詞條自動轉換為該裝備尚未擁有的生存／進攻詞條，詞條數量與品質位置保留，不沒收。傳說與不朽招牌詞條同步調整。神經緩時本身、核心、套裝與特殊效果提供的緩時充能不受影響。'] },
     { version:'公開測試 v0.3.97', date:'2026-12-19', title:'街頭等級素質加成', items:['街頭等級新增永久素質：Lv.2 起每升 1 級，傷害 +0.5%、生命上限 +4、暴擊率 +0.1%。例如街頭 Lv.61 為傷害 +30%、生命 +240、暴擊 +6%。','街頭素質已計入進場能力、總能力與軀體輸出，核心頁與街頭解鎖清單同步顯示。'] },
