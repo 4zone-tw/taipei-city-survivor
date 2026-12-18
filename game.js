@@ -8573,6 +8573,41 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     return affixes;
   }
+  /* v0.3.90: older pieces can carry fewer affixes than the fixed
+     rarity count (immortal rolled 3-5 before v0.3.89), so the lock
+     row showed only the affixes that existed — e.g. 3 choices on an
+     immortal piece whose stat chips also include base stats. Fill
+     missing affixes once, preserving every existing affix/value and
+     the fixed base stats; never remove extras. */
+  function normalizeGearAffixCount(g, target){
+    if (!g || !RARITIES[g.rarity]) return false;
+    target = target || g;
+    var want = fixedAffixCount(g.rarity);
+    if (!want) return false;
+    if (!Array.isArray(target.affixes)) target.affixes = [];
+    if (target.affixes.length >= want) return false;
+    var tier = clamp(g.tier || 1, 1, 5), m = RARITIES[g.rarity].mult;
+    var filled = rollRandomAffixes(g.rarity, tier, m,
+      { lockedAffixes: target.affixes });
+    if (filled.length <= target.affixes.length) return false;
+    var added = filled.slice(target.affixes.length);
+    target.stats = target.stats || {};
+    var qSum = 0, qN = 0;
+    Object.keys(target.rolls || g.rolls || {}).forEach(function(k){
+      var roll = (target.rolls || g.rolls || {})[k];
+      qSum += (roll && roll.pct != null ? roll.pct : 0.5); qN++;
+    });
+    target.affixes.forEach(function(a){
+      qSum += (a.pct != null ? a.pct : 0.5); qN++;
+    });
+    added.forEach(function(a){
+      qSum += (a.pct != null ? a.pct : 0.5); qN++;
+      target.stats[a.k] = Math.round(((target.stats[a.k] || 0) + a.v) * 10) / 10;
+    });
+    target.affixes = filled;
+    target.q = qN ? Math.round(qSum / qN * 100) / 100 : target.q;
+    return true;
+  }
   function makeGear(slotId, rarity, fixed, opts){
     opts = opts || {};
     var slot = SLOTS.filter(function(x){ return x.id===slotId; })[0] || SLOTS[0];
@@ -8712,7 +8747,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.immortalShards = 0;
     meta.immortalShards = Math.max(0, Math.floor(meta.immortalShards));
     if (!meta.codex || typeof meta.codex !== 'object') meta.codex = {};
-    (meta.inventory || []).forEach(function(g){ registerCodex(g); });
+    var affixFilled = false;
+    (meta.inventory || []).forEach(function(g){
+      if (normalizeGearAffixCount(g)) affixFilled = true;
+      registerCodex(g);
+    });
+    var pending = meta.rerollPending;
+    if (pending && pending.candidate){
+      var pendingGear = (meta.inventory || []).filter(function(g){
+        return g.id === pending.id; })[0];
+      if (pendingGear && normalizeGearAffixCount(pendingGear, pending.candidate))
+        affixFilled = true;
+    }
+    if (affixFilled && typeof saveMetaSoon === 'function') saveMetaSoon();
   }
   function registerCodex(g){
     if (!g || typeof meta === 'undefined' || !meta) return;
@@ -15408,6 +15455,9 @@ return ok;
         return def ? rollAffixValue(def, tier, m * 0.62)
                    : JSON.parse(JSON.stringify(a));
       });
+      if (affixes.length < fixedAffixCount(g.rarity))
+        affixes = rollRandomAffixes(g.rarity, tier, m,
+          { lockedAffixes: affixes });
     } else {
       var locked = oldAffixes.filter(function(a){ return lockKeys.indexOf(a.k) >= 0; });
       affixes = rollRandomAffixes(g.rarity, tier, m, { lockedAffixes:locked });
