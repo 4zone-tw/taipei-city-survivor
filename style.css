@@ -7080,10 +7080,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* v0.2.132 (Black: 開始太下面、難度離關卡太遠): 難度列、開始鈕、
      出戰摘要、關卡說明直接展開在選中關卡的正下方 (手風琴),
      點哪關就在哪關下面選難度按開始, 不用捲到頁尾找 */
-  .stageGrid>#diffRow,.stageGrid>#startBtn,.stageGrid>#deploySub,
+  .stageGrid>#diffRow,.stageGrid>#deployFlowHint,.stageGrid>#deploySub,
   .stageGrid>#stageDetail{grid-column:1/-1}
   .stageGrid>#diffRow .diffHead{margin-top:2px}
   .stageGrid>#deploySub{margin-top:8px}
+  .deployFlowHint{margin-top:10px;padding:11px 12px;text-align:center;
+    font-size:13px;font-weight:900;letter-spacing:.1em;color:#9fffd0;
+    background:rgba(0,24,18,.72);border:1px solid rgba(125,255,176,.5)}
   .stageGrid>#stageDetail{margin-top:8px}
   .stageGrid{grid-template-columns:repeat(6,1fr);gap:8px}
   .stageGroup{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;

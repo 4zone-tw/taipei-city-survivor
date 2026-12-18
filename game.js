@@ -9436,7 +9436,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* v0.2.132: 難度/開始/摘要/說明是 grid 內的常駐節點 (帶事件),
        重建卡片前先救回 deployPanel, 建完再塞回選中卡正下方 */
     var deployPanelEl = grid.parentElement;
-    ['diffRow','startBtn','deploySub','stageDetail'].forEach(function(id){
+    ['diffRow','deployFlowHint','deploySub','stageDetail'].forEach(function(id){
       var el = $(id);
       if (el && el.parentElement === grid) deployPanelEl.appendChild(el);
     });
@@ -9480,7 +9480,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<span class="stGoal">' + STAGE_SHORT[st.id] + '</span>' +
         '<span class="stFoot">' + foot + '</span>' + badges + '</span>' +
         mark101 +
-        '<span class="stPick">' + (!un ? '未解鎖' : sel ? '✓ 已選' : '點選 ›') + '</span></button>';
+        '<span class="stPick">' + (!un ? '未解鎖' : sel ? (st.id === 'endless' || st.id === 'tower' ? '進入同步 ›' : '選難度 ↓') : (st.id === 'endless' ? '進入同步 ›' : '點選 ›')) + '</span></button>';
     }).join('');
     var detail = $('stageDetail'), cur = stageById(selectedStage);
     if (detail) detail.innerHTML = ''; /* v0.3.26 Black: 刪中間重複又被收合切掉的關卡介紹敘述，卡片與目標列已寫 */
@@ -9489,7 +9489,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var selCard = grid.querySelector('.stageCard.selected');
     if (selCard){
       var anchor = selCard;
-      ['diffRow','startBtn','deploySub','stageDetail'].forEach(function(id){
+      ['diffRow','deployFlowHint','deploySub','stageDetail'].forEach(function(id){
         var el = $(id); if (!el) return;
         anchor.after(el); anchor = el;
       });
@@ -9545,7 +9545,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     if (!st.time){
-      row.innerHTML = '<div class="diffNote">沒有難度分級 · 最佳存活 <b>' +
+      row.innerHTML = '<div class="diffNote">沒有難度分級 · 點舊網數據區卡片進入同步紀錄 · 最佳存活 <b>' +
         fmtTime(bestTime) + '</b></div>';
       return;
     }
@@ -9641,9 +9641,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
   }
   function syncDeploy(){
-    var st = runStage(selectedStage), btn = $('startBtn'), sub = $('deploySub');
-    if (!btn) return;
-    btn.textContent = '▶ 開始 · ' + st.name + (st.diffName ? ' · ' + st.diffName : '');
+    var st = runStage(selectedStage), hint = $('deployFlowHint'), sub = $('deploySub');
+    if (hint) hint.textContent = st.id === 'tower'
+      ? '選好樓層後，點遞迴塔卡片進入同步紀錄'
+      : st.time ? '選擇難度後進入同步紀錄'
+      : '點舊網數據區卡片進入同步紀錄';
     var armT = armTypeOf(gearById(meta.equipped.arms));
     if (sub) sub.innerHTML = '<b>' + CLASSES[selectedClass].name + '</b> · ' + chosenStyle().name +
       (armT ? ' · ' + armT.name + '「' + armT.skill + '」' : '') + ' 出戰「' + st.name + '」— ' +
@@ -9866,7 +9868,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (STORY[stage.id]) return { name:stage.name, line:STORY[stage.id].intro, sys:STORY[stage.id].sys };
     if (stage.id === 'endless'){
       var idx = story.endlessIntroCount % STORY_ENDLESS_INTROS.length;
-      story.endlessIntroCount += 1;
       return { name:stage.name, line:STORY_ENDLESS_INTROS[idx], sys:'' };
     }
     if (stage.id === 'tower'){
@@ -32053,10 +32054,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var story = ensureStory(meta);
     var intro = (!tutRunPending && stage && story && stageUnlocked(stage.id)) ? storyIntroFor(stage, story) : null;
     if (intro){
-      story.introSeen[stage.id] = 1;
       var showSys = !!(intro.sys && !story.zhiyuSeen[stage.id]);
-      if (showSys) story.zhiyuSeen[stage.id] = 1;
-      saveMeta();
       var ov = document.getElementById('storyOverlay');
       ov.dataset.stage = stage.id;
       document.getElementById('storyStageName').textContent = '第一篇：龍 // ' + intro.name;
@@ -32105,10 +32103,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       };
       var go = function(){
         if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+        story.introSeen[stage.id] = 1;
+        if (showSys) story.zhiyuSeen[stage.id] = 1;
+        if (stage.id === 'endless') story.endlessIntroCount += 1;
+        saveMeta();
         ov.classList.remove('show'); beginRun();
       };
+      var cancel = function(){
+        if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+        ov.classList.remove('show');
+        if ($('startOverlay').classList.contains('open')) return;
+        if ($('pauseOverlay').classList.contains('open') && G && G.state === 'paused' && !G.settled) return;
+        stopNeuralSlowHum();
+        G = null;
+        $('hud').classList.add('hidden');
+        $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
+        showOverlay('startOverlay');
+        showMenuPage('game');
+        renderStageGrid();
+        deferAfterPaint(updateStreetUI);
+      };
       document.getElementById('storyGoBtn').onclick = go;
-      document.getElementById('storySkipBtn').onclick = go;
+      document.getElementById('storyCancelBtn').onclick = cancel;
       return;
     }
     beginRun();
@@ -32792,19 +32808,22 @@ skipped:false, seen:{} };
     renderWeaponPick(); syncDeploy();
     deferAfterPaint(renderLoadout);
   });
-  $('startBtn').addEventListener('click',startRun);
   $('stageGrid').addEventListener('click',function(ev){
     var card = ev.target.closest ? ev.target.closest('[data-stage]') : null;
     if (!card || card.disabled) return;
     var id = card.getAttribute('data-stage');
-    if (id === selectedStage) return;
-    /* direct select (v0.2.130): one tap picks the stage, the sticky
-       開始 button below is the only confirm that matters */
     ensureAudio(); sfx('gem');
+    if (id === selectedStage){
+      /* 舊網無難度、遞迴塔已選樓層：再點卡片就是確認，進終端。
+         主線已選卡片只等下方難度，不誤觸開局。 */
+      if (id === 'endless' || id === 'tower') startRun();
+      return;
+    }
     selectedStage = id;
     if (id === 'tower') towerDefaultFloor(); /* 預設最高可打樓層 */
     meta.stage.selected = selectedStage; saveMeta();
     renderStageGrid();
+    if (id === 'endless') startRun(); /* 無難度，點選即進終端 */
   });
   $('diffRow').addEventListener('click',function(ev){
     var twSkip = ev.target.closest ? ev.target.closest('[data-tower-skip]') : null;
@@ -32839,13 +32858,12 @@ skipped:false, seen:{} };
     var chip = ev.target.closest ? ev.target.closest('[data-diff]') : null;
     if (!chip || chip.disabled) return;
     var id = chip.getAttribute('data-diff');
-    var cur = (meta.stage.diffSel && meta.stage.diffSel[selectedStage]) || 'normal';
-    if (id === cur) return;
     ensureAudio(); sfx('gem');
     if (!meta.stage.diffSel) meta.stage.diffSel = {};
     meta.stage.diffSel[selectedStage] = id;
     saveMeta();
     renderStageGrid();
+    startRun(); /* 選好難度（含原本已選）直接進同步紀錄終端 */
   });
   $('diffRow').addEventListener('keydown',function(ev){
     if (ev.key !== 'Enter' || !ev.target || ev.target.id !== 'twCheatFloor') return;
