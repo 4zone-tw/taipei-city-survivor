@@ -2441,6 +2441,13 @@
   .deployBtn{width:100%;margin-top:13px;font-size:clamp(25px,5.4vw,38px);letter-spacing:.34em;
     padding:19px 20px 19px 30px;min-height:72px;
     clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+  .resumeRunPanel{margin:0 0 12px;border:2px solid #00c8d8;background:linear-gradient(170deg,rgba(4,34,40,.95),rgba(5,6,8,.95));padding:12px;box-shadow:5px 5px 0 rgba(0,0,0,.65)}
+  .resumeRunPanel .rrTitle{font-size:15px;font-weight:900;letter-spacing:.14em;color:#00c8d8}
+  .resumeRunPanel .rrMeta{margin-top:5px;font-size:13px;line-height:1.7;color:#e8f6f8}
+  .resumeRunPanel .rrMeta b{color:#fcee0a}
+  .resumeRunPanel .rrBtns{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .resumeRunPanel .rrGo{flex:1 1 200px;min-height:52px;font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.18em;color:#0a0a0a;background:#fcee0a;border:2px solid #fff;cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.65)}
+  .resumeRunPanel .rrDrop{min-height:52px;padding:0 16px;font-family:inherit;font-size:14px;font-weight:900;letter-spacing:.1em;color:#ff8fa8;background:rgba(20,4,10,.9);border:2px solid rgba(255,143,168,.65);cursor:pointer}
   .deploySub{margin-top:10px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.1em;color:#ffeeb0;line-height:1.7}
   .deploySub b{color:#fff}
   .shardChip{background:#00c8d8!important}

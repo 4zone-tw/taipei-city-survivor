@@ -15460,6 +15460,7 @@ return ok;
     if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
     if (typeof syncSocialGiftUI === 'function') syncSocialGiftUI();
     renderStageGrid();
+    if (typeof syncResumePanel === 'function') syncResumePanel();
     renderGuildHome();
     renderLoadout();
     paintSkillIcons($('startOverlay'));
@@ -17530,6 +17531,183 @@ return ok;
     buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
     return G;
   }
+
+  /* ===== v0.3.81 自動續局 (Black): the live run autosaves every 3s
+     and on pagehide / tab-hide, so pressing back, closing the page
+     or switching apps no longer loses the run. Reopening shows
+     「繼續上一局」above stage select. Settlement or a fresh run
+     clears the record; tutorial runs never save. Per save slot. */
+  function runSaveKey(n){ return slotKey(n || activeSlot) + '-run'; }
+  var RUN_SAVE_SKIP = { rain:1, splashes:1, fx:1, texts:1, parts:1,
+    bullets:1, ebullets:1, pending:1, shadowFx:1, dropFx:1, codeFx:1,
+    hearts:1, catPrints:1, boss:1, tutorial:1, overWallAt:1,
+    deathWallAt:1, zeroHpWallAt:1, pauseFromLevelup:1,
+    cls:1, def:1, lungeFn:1, owner:1, lockTarget:1, hitSet:1 };
+  function runClone(v, depth){
+    if (v === null || v === undefined) return v;
+    var tv = typeof v;
+    if (tv === 'number'){
+      if (v === Infinity) return { $inf:1 };
+      if (v === -Infinity) return { $ninf:1 };
+      return isFinite(v) ? v : null;
+    }
+    if (tv === 'string' || tv === 'boolean') return v;
+    if (tv !== 'object' || depth > 8) return undefined;
+    if (Array.isArray(v)){
+      var arr = [];
+      for (var i = 0; i < v.length; i++){
+        var cv = runClone(v[i], depth + 1);
+        arr.push(cv === undefined ? null : cv);
+      }
+      return arr;
+    }
+    var out = {};
+    Object.keys(v).forEach(function(k){
+      if (RUN_SAVE_SKIP[k]) return;
+      var cv = runClone(v[k], depth + 1);
+      if (cv !== undefined) out[k] = cv;
+    });
+    return out;
+  }
+  function runUnclone(v, depth){
+    if (!v || typeof v !== 'object' || depth > 8) return v;
+    if (v.$inf === 1 && Object.keys(v).length === 1) return Infinity;
+    if (v.$ninf === 1 && Object.keys(v).length === 1) return -Infinity;
+    if (Array.isArray(v)){
+      for (var i = 0; i < v.length; i++) v[i] = runUnclone(v[i], depth + 1);
+      return v;
+    }
+    Object.keys(v).forEach(function(k){ v[k] = runUnclone(v[k], depth + 1); });
+    return v;
+  }
+  function runSaveable(){
+    return !!(G && !G.tutorial && !G.settled && !G.cleared &&
+      G.t > 3 && G.player && !G.player.dead && G.player.hp > 0 &&
+      (G.state === 'playing' || G.state === 'paused' ||
+       G.state === 'levelup'));
+  }
+  var runSaveRawCache = null, runSaveCache = undefined;
+  function saveRunSnapshot(){
+    if (!runSaveable()) return false;
+    try {
+      var snap = { v:1, savedAt:Date.now(), slot:activeSlot,
+        classId:G.player.cls.id, stageId:G.stage.id, g:runClone(G, 0) };
+      var str = JSON.stringify(snap);
+      window.localStorage.setItem(runSaveKey(), str);
+      runSaveRawCache = str; runSaveCache = snap;
+      return true;
+    } catch(e){ return false; }
+  }
+  function clearRunSnapshot(n){
+    try { window.localStorage.removeItem(runSaveKey(n)); } catch(e){}
+    if (!n || n === activeSlot){ runSaveRawCache = null; runSaveCache = null; }
+  }
+  function readRunSnapshot(){
+    var raw = null;
+    try { raw = window.localStorage.getItem(runSaveKey()); } catch(e){}
+    if (raw === runSaveRawCache) return runSaveCache;
+    runSaveRawCache = raw; runSaveCache = null;
+    if (!raw) return null;
+    try {
+      var snap = JSON.parse(raw);
+      var ok = snap && snap.v === 1 && snap.slot === activeSlot &&
+        CLASSES[snap.classId] && stageById(snap.stageId) &&
+        snap.g && snap.g.player && snap.g.stage &&
+        snap.g.stage.id === snap.stageId &&
+        snap.g.t > 3 && snap.g.player.hp > 0 && !snap.g.settled &&
+        Date.now() - (snap.savedAt || 0) < 7 * 24 * 3600 * 1000;
+      if (ok) runSaveCache = snap;
+      else clearRunSnapshot();
+    } catch(e){ clearRunSnapshot(); }
+    return runSaveCache;
+  }
+  var resumeDropArmed = false;
+  function syncResumePanel(){
+    var panel = $('resumeRunPanel'); if (!panel) return;
+    var snap = (G && runSaveable()) ? null : readRunSnapshot();
+    if (!snap){ panel.hidden = true; resumeDropArmed = false; return; }
+    var g = snap.g, st = g.stage;
+    panel.hidden = false;
+    $('resumeRunMeta').innerHTML =
+      '<b>' + escHtml(st.name + (st.diffName ? ' · ' + st.diffName : '')) +
+      '</b> · ' + escHtml(CLASSES[snap.classId].name) +
+      ' · 時間 <b>' + fmtTime(g.t) + '</b> · 等級 ' + g.player.level +
+      ' · 擊殺 ' + g.kills + ' · 生命 ' + Math.ceil(g.player.hp) +
+      ' / ' + Math.round(g.player.maxHp) +
+      '<br>自動存檔於 ' + new Date(snap.savedAt).toLocaleString('zh-TW') +
+      '，接著打不會重算這一局的收益。';
+    $('resumeDropBtn').textContent = resumeDropArmed
+      ? '確定放棄？再點一次' : '放棄上一局';
+  }
+  function resumeSavedRun(){
+    var snap = readRunSnapshot();
+    if (!snap){ syncResumePanel(); return; }
+    var savedG = runUnclone(JSON.parse(JSON.stringify(snap.g)), 0);
+    var classId = snap.classId;
+    selectedClass = classId; selectedStage = snap.stageId;
+    meta.selectedClass = classId;
+    if (meta.stage) meta.stage.selected = snap.stageId;
+    /* newGame rebuilds defaults (rain, arm def, gear fx) and would
+       consume a pending guild boost — a resumed run already paid
+       that cost at its original start, so hand the boost back. */
+    var boostBefore = ensureGuild().pendingBoost;
+    newGame(classId, false);
+    if (ensureGuild().pendingBoost !== boostBefore){
+      meta.guild.pendingBoost = boostBefore; saveMeta();
+    }
+    var freshP = G.player, freshArm = G.arm;
+    Object.keys(savedG).forEach(function(k){ G[k] = savedG[k]; });
+    G.player = Object.assign(freshP, savedG.player || {});
+    G.player.cls = CLASSES[classId];
+    G.player.lungeFn = null; G.player.lungeT = 0;
+    G.player.moving = false; G.player.vx = 0; G.player.vy = 0;
+    if (savedG.arm && ARM_TYPES[savedG.arm.type]){
+      G.arm = savedG.arm; G.arm.def = ARM_TYPES[savedG.arm.type];
+    } else G.arm = savedG.arm ? null : freshArm;
+    ['enemies','gems','pickups','turrets','saws','rifts','hazards',
+     'runLoot'].forEach(function(k){
+      if (!Array.isArray(G[k])) G[k] = [];
+    });
+    G.enemies = G.enemies.filter(function(e){
+      return e && ENEMY_TYPES[e.type] && !e.dead && e.hp > 0;
+    });
+    G.boss = null;
+    for (var i = 0; i < G.enemies.length; i++)
+      if (G.enemies[i].type === 'boss'){ G.boss = G.enemies[i]; break; }
+    G.bullets = []; G.ebullets = []; G.pending = []; G.fx = [];
+    G.texts = []; G.parts = []; G.shadowFx = []; G.dropFx = [];
+    G.codeFx = []; G.hearts = []; G.catPrints = [];
+    G.tutorial = null; G.settled = false; G.cleared = false;
+    G.pauseFromLevelup = false; G.shake = 0; G.hitstop = 0;
+    G.state = 'playing';
+    if (window.__tcsOnRunStart) window.__tcsOnRunStart();
+    ensureAudio(); stopNeuralSlowHum(); resetJoy(true);
+    perf.speed = 1; neuralSlowAuto = false;
+    syncSpeedBtn(); syncNeuralSlowModeBtns();
+    syncClassSelection(true);
+    showOverlay(null);
+    $('hud').classList.remove('hidden');
+    $('classChip').textContent = CLASSES[classId].name + ' · ' +
+      chosenStyle(classId).name;
+    $('classChip').style.borderColor = CLASSES[classId].color;
+    $('berserkFx').classList.remove('on');
+    $('neuralSlowFx').classList.remove('on');
+    $('bossNeuralSlowFx').classList.remove('on');
+    renderSkillsRow(); updateHud(true);
+    $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
+    buildEnemyGrid();
+    showBanner('已回到上一局',
+      G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') +
+      ' · 時間 ' + fmtTime(G.t) + ' · 等級 ' + G.player.level +
+      ' — 接著打');
+    saveRunSnapshot();
+    if (G.levelQueue > 0 && !G.player.dead) openLevelUp();
+  }
+  setInterval(function(){ if (runSaveable()) saveRunSnapshot(); }, 3000);
+  window.addEventListener('pagehide', function(){ saveRunSnapshot(); });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) saveRunSnapshot();
+  });
   function skillLv(id){ return (G && G.skills[id]) || 0; }
   /* v0.3.18 血怒平衡版: max lv 70%hp +25% / 50% +45% / 30% +65% cap; per-level scale lv/5 */
   function bloodrageBonus(lv, hpRatio){
@@ -25524,6 +25702,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function endRun(cleared, retreated, reason){
     var updateSettle = reason === 'update';
     if (G.state==='over') return;
+    clearRunSnapshot(); /* settled runs never resume */
     G.state = 'over';
     G.overWallAt = performance.now(); /* watchdog anchor (frame loop) */
     stopNeuralSlowHum(); resetJoy(true);
@@ -32988,6 +33167,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     syncSpeedBtn(); syncNeuralSlowModeBtns();
     if (tutActive() && tutState().replay && !tutSeen('replayRun'))
       tutMark('replayRun'); /* replayed run started: advance the card */
+    clearRunSnapshot(); /* fresh run replaces any saved run */
     newGame(selectedClass, isTutorial);
     showOverlay(null);
     $('hud').classList.remove('hidden');
@@ -33019,6 +33199,16 @@ if (G && G.state === 'playing')
 tutHint('move', tutTouch() ? '只要移動就好 — 按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。' : '只要移動就好 — WASD／方向鍵，或按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。', 5200);
 }, 2300);
   }
+  $('resumeRunBtn').addEventListener('click', function(){
+    ensureAudio(); resumeSavedRun();
+  });
+  $('resumeDropBtn').addEventListener('click', function(){
+    ensureAudio();
+    if (!resumeDropArmed){ resumeDropArmed = true; syncResumePanel(); return; }
+    resumeDropArmed = false;
+    clearRunSnapshot(); syncResumePanel();
+    showToast('上一局已放棄 — 選關卡開始新的一局');
+  });
   function pauseGame(){
     if (!G) return;
     /* collapsed skill pick: game is already frozen, but pause/leave
@@ -36598,6 +36788,7 @@ try {
 window.localStorage.removeItem(slotKey(n));
 window.localStorage.removeItem(slotBackupKey(n));
 window.localStorage.removeItem(slotKey(n) + '-corrupt');
+window.localStorage.removeItem(slotKey(n) + '-run');
 } catch(e) {}
 closeDeleteFlow();
 syncSlotPanel();
