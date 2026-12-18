@@ -23317,7 +23317,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (p.springT > 0 || p.springCd > 0) p.springCharge = 0;
     else if ((inputMoving && speedMag > playerSpeed() * 0.55) || skillMoving){
       p.springCharge = Math.min(1, (p.springCharge || 0) +
-        dt / (p.cls.id === 'merc' ? 1.05 : 0.9));
+        dt / 0.6); /* v0.3.80 Black: spring charge 0.6s, all classes */
       /* remember the charge direction: live input wins, otherwise the
          skill movement's own line (lunge / slow-time dash) */
       if (inputMoving){ p.springChargeDx = mx; p.springChargeDy = my; }
@@ -36136,7 +36136,7 @@ guide.innerHTML =
 '<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。</p></details>' +
 '<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
 '<p>裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
-'<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
+'<b>彈簧腿</b> 持續跑動 0.6 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
 '<b>錨定腿</b> 站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。<br>' +
 '<b>滑行腿</b> 貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。<br>' +
 '站著不動蓄不了彈簧與滑行。彈簧腿腳下有五格計量表：亮起是蓄力、灰色回填是冷卻、蓄滿變白。</p></details>' +
