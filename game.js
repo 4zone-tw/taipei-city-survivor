@@ -12034,15 +12034,19 @@ return ok;
      by cheat progress; anything earned while cheat was on is discarded
      with it. Audio/settings preferences are kept across the restore. */
   /* cheat gear = the real blood-red immortal sets at their strongest:
-     generated through makeGear (same names / affix families / piece
-     effects as dropped pieces), then every base roll and affix pinned
-     to its maximum (完整度 100% 完美) and upgraded to Lv.12. The old
-     hand-written stat table only wore an immortal label over the
-     previous god-gear names and two-stat lines, so it still read as
-     the old set. */
+     generated through makeGear for the same names and piece effects as
+     dropped pieces, then every base roll pinned to its maximum and the
+     affixes replaced with one fixed strongest five on every piece:
+     傷害 / 暴擊率 / 吸血 / 攻速 / 減傷, all at maximum value
+     (完整度 100% 完美), with slot enhancement Lv.12. Signature affixes
+     plus a random fifth line are for normal drops, not cheat gear. */
+  var CHEAT_AFFIX_KEYS = ['atk','crit','lifesteal','atkSpd','armor'];
   function cheatGearSet(clsId){
     return SLOTS.map(function(slot){
       var g = makeGear(slot.id, 'immortal', null, { setId:clsId, tier:5 });
+      g.affixes = CHEAT_AFFIX_KEYS.map(function(k){
+        return rollAffixValue(affixByKey(k), 5, RARITIES.immortal.mult * 0.62);
+      });
       var stats = {};
       Object.keys(g.rolls).forEach(function(k){
         g.rolls[k].pct = 1;
@@ -12064,9 +12068,15 @@ return ok;
   }
   function isCurrentCheatPiece(g, clsId, slotId){
     var pc = IMMORTAL_SETS[clsId] && IMMORTAL_SETS[clsId].pieces[slotId];
-    return !!(g && pc && g.rarity === 'immortal' && g.setId === clsId &&
-      g.name === pc.name && g.q === 1 &&
-      Array.isArray(g.affixes) && g.affixes.length === pc.affixes.length);
+    if (!(g && pc && g.rarity === 'immortal' && g.setId === clsId &&
+        g.name === pc.name && g.q === 1 && Array.isArray(g.affixes) &&
+        g.affixes.length === CHEAT_AFFIX_KEYS.length)) return false;
+    return CHEAT_AFFIX_KEYS.every(function(k, i){
+      var a = g.affixes[i];
+      if (!a || a.k !== k || a.pct !== 1) return false;
+      var maxV = STAT_DECIMAL[a.k] ? a.hi : Math.max(1, Math.round(a.hi));
+      return a.v === maxV;
+    });
   }
   /* A save that already had cheat ON before the immortal sets existed
      keeps its old cheat pieces forever: activateCheat() returns early
