@@ -17551,6 +17551,8 @@ return ok;
     if (G.player.berserk > 0) m *= berserkDmgMult(); /* bonus only — no inhibitor +400% (x5.00), Lv.5 +225% (x3.25); base damage untouched */
     else if (G.player.weak > 0) m *= 1 - 0.30 * weakPenaltyScale(); /* crash: -30% dmg, inhibitor lightens it */
     if (hasFx('midnight') && G.player.neuralSlow > 0) m *= 1.25;
+    /* v0.3.79 slow-time class fx (Black): netrunner slow = +25% all damage */
+    if (G.player.neuralSlow > 0 && G.player.cls.id === 'netrunner') m *= 1.25;
     if (G.player.neuralSlow > 0 && G.player.overflowSlowDmg)
       m *= 1 + G.player.overflowSlowDmg / 100; /* slow-charge overflow */
     if (G.player.shield > 0 && G.player.overflowShieldDmg)
@@ -20681,7 +20683,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* v0.2.145 redalert sustain: +1.2% lifesteal while under 30% hp */
     var gearLs = (G.player.gearLifesteal || 0) +
-      (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3 ? 1.2 : 0);
+      (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3 ? 1.2 : 0) +
+      /* v0.3.79 slow-time class fx (Black): samurai slow = 2% hit lifesteal */
+      (G.player.neuralSlow > 0 && G.player.cls.id === 'samurai' ? 2 : 0);
     if (gearLs && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal){
       var gp = G.player;
       gp.gearLifeAcc = (gp.gearLifeAcc || 0) + dmg * gearLs/100;
@@ -23486,12 +23490,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.firewallFlash > 0) G.firewallFlash -= dt;
     var shLv = skillLv('shield');
     p.maxShield = (p.shieldBase != null ? p.shieldBase : p.cls.shield) + shLv*18 + (shLv>=5?18:0); /* guild/core/boost shield survives the per-frame recompute */
-    if ((G.t > p.shieldRegenAt || p.anchorActive) && p.shield < p.maxShield)
+    /* v0.3.79 slow-time class fx (Black): merc slow = shield regen
+       bypasses the delay and gains +25/s for the whole window */
+    var mercSlowShield = p.neuralSlow > 0 && p.cls.id === 'merc';
+    if ((G.t > p.shieldRegenAt || p.anchorActive || mercSlowShield) && p.shield < p.maxShield)
       /* v0.2.67 堡壘核心: merc shield also refills faster;
          錨定腿展開 bypasses the regen delay and adds a flat rate */
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
         (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0) +
-        (p.anchorActive ? 18 : 0)), 0, p.maxShield);
+        (p.anchorActive ? 18 : 0) +
+        (mercSlowShield ? 25 : 0)), 0, p.maxShield);
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
@@ -32629,7 +32637,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     burst(p.x,p.y-18,'#ff2e88',10,280,0.45,3);
     if (!p.neuralSlowSeen){
       p.neuralSlowSeen=true;
-      showToast('神經緩時 — 時間幾乎暫停');
+      showToast('神經緩時 — 時間幾乎暫停' +
+        (p.cls.id==='netrunner' ? '；駭客緩時全傷害 +25%'
+        : p.cls.id==='samurai' ? '；刀客緩時命中吸血 2%'
+        : '；重裝緩時護盾加速回復'));
     }
     addPsych(0.3); /* neural load: slow-time dash also feeds cyberpsychosis */
   }
@@ -36122,7 +36133,7 @@ guide.innerHTML =
 '<details><summary>神經崩壞與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
-'<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。</p></details>' +
+'<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。</p></details>' +
 '<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
 '<p>裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
 '<b>彈簧腿</b> 持續跑動約 1 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +

@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.78 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.79 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.78-1">
+<link rel="stylesheet" href="style.css?v=0.3.79-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.78-1';
+  var V = '0.3.79-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -504,7 +504,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.78 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.79 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -667,7 +667,7 @@ window.__tcsBootReady = false;
           <div class="clsEn">STREET SAMURAI</div>
           <h3>街頭武士</h3>
           <span class="weapon">刀客 · 專屬武器：武士刀（四種軀體類型）</span>
-          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短）。職業核心「瞬獄」加攻速，四種軀體類型共用。</span></p>
+          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速，四種軀體類型共用。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:86%"></i></div><div>速度<i style="--v:84%"></i></div><div>生存<i style="--v:58%"></i></div>
           </div>
@@ -677,7 +677,7 @@ window.__tcsBootReady = false;
           <div class="clsEn">NETRUNNER</div>
           <h3>網路行者</h3>
           <span class="weapon">駭客 · 專屬武器：智能衝鋒槍（四種軀體類型）</span>
-          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命 120（仍是三職最低，靠遠程與升級速度補）；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快）。職業核心「數據牆」加普攻貫穿，四種軀體類型共用。</span></p>
+          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命 120（仍是三職最低，靠遠程與升級速度補）；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快），緩時期間全傷害 +25%。職業核心「數據牆」加普攻貫穿，四種軀體類型共用。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:74%"></i></div><div>速度<i style="--v:68%"></i></div><div>生存<i style="--v:48%"></i></div>
           </div>
@@ -687,7 +687,7 @@ window.__tcsBootReady = false;
           <div class="clsEn">HEAVY MERC</div>
           <h3>重裝傭兵</h3>
           <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：散彈槍（四種軀體類型）</span>
-          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長）。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。</span></p>
+          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:78%"></i></div><div>速度<i style="--v:52%"></i></div><div>生存<i style="--v:88%"></i></div>
           </div>
@@ -1276,8 +1276,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.78';
+  var GAME_VERSION = '0.3.79';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.79', date:'2026-12-19', title:'平衡調整', items:['神經緩時新增三職專屬效果：駭客緩時期間全傷害 +25%；刀客緩時期間命中吸血 2%；重裝緩時期間護盾立刻回復、每秒額外 +25。'] },
     { version:'公開測試 v0.3.78', date:'2026-12-19', title:'介面修復', items:['彈簧腿新增腳下五格計量表：亮起顯示蓄力、灰色回填顯示冷卻、蓄滿變白；重裝站定計量表同時存在時自動下移不重疊。'] },
     { version:'公開測試 v0.3.77', date:'2026-12-19', title:'平衡調整', items:['彈簧腿蓄力新增技能移動：刀客居合、螳螂刀滑行與神經緩時衝刺移動也會累積蓄力，蓄滿在該移動結束後朝同方向自動跳；緩時衝刺不再吃掉蓄力。'] },
     { version:'公開測試 v0.3.76', date:'2026-12-19', title:'介面修復', items:['地圖名稱移到暫停按鈕旁邊，不再蓋到擊殺數。'] },
