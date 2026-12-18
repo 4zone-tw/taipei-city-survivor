@@ -23491,7 +23491,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         } else {
           e.shootAt-=eDt;
           if (e.shootAt<=0 && d<430){
-            if (e.type==='hacker' && !lod){
+            if (e.type==='hacker'){ /* v0.3.29 silent fix: v0.3.20 perf pass referenced draw-only `lod` here; undefined in update, first hacker shot froze the run into forced settlement */
               e.shootAt=rand(2.2,3.0)*(e.elite?0.68:1);
               var hShots=(e.elite||scaleT(G.t)>210)?2:1;
               for (var hs=0;hs<hShots;hs++){
