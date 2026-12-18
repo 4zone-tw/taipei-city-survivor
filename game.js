@@ -6253,7 +6253,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
       desc:function(lv){ return '每局一次致命傷救援：以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命站起、短暫無敵、清敵彈，醫療員掩護 10 秒（升級回更多、火力更強）。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊荊棘爆射反傷。' : '減傷提升，受擊反傷周圍敵人。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊荊棘爆射反傷，遠程攻擊彈回射手。' : '減傷提升，受擊反傷周圍敵人，遠程攻擊彈回射手。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊倍率 +1.0，對菁英/Boss/鎮靜組 +45%。' : '暴擊倍率提升，對菁英/Boss/鎮靜組更痛。'; } },
     /* v0.2.107 抑制裝置 (Black): each level steadier — slower life
@@ -6708,7 +6708,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','shield','partsGain','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
       set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
-      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
+      set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害（遠程攻擊追蹤彈回射手）、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
   };
   function legendaryById(id){
     for (var i=0;i<LEGENDARIES.length;i++) if (LEGENDARIES[i].id===id) return LEGENDARIES[i];
@@ -18631,7 +18631,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var n = 2 + Math.ceil(lv / 2);
       for (var mi = 0; mi < n; mi++){
         var ma = ang + (mi - (n-1)/2) * 0.34;
-        G.ebullets.push({ x:e.x, y:e.y-34, vx:Math.cos(ma)*330, vy:Math.sin(ma)*330,
+        G.ebullets.push({ owner:e, x:e.x, y:e.y-34, vx:Math.cos(ma)*330, vy:Math.sin(ma)*330,
           dmg:mirrorDmg(e, 0.34, lv), life:3.6, kind:'boss', color:neg, homing:2.1 });
       }
       sfx('shoot');
@@ -18712,7 +18712,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (e.mCls === 'netrunner'){
       for (var bi = 0; bi < 3; bi++){
         var ba = ang + (bi-1) * 0.09;
-        G.ebullets.push({ x:e.x + ux*18, y:e.y-32, vx:Math.cos(ba)*452,
+        G.ebullets.push({ owner:e, x:e.x + ux*18, y:e.y-32, vx:Math.cos(ba)*452,
           vy:Math.sin(ba)*452, dmg:mirrorDmg(e, 0.3, 2), life:3,
           kind:'hack', color:neg });
       }
@@ -18720,7 +18720,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else {
       for (var pi = 0; pi < 6; pi++){
         var pa = ang + (pi-2.5) * 0.11 + rand(-0.03,0.03);
-        G.ebullets.push({ x:e.x + ux*20, y:e.y-30, vx:Math.cos(pa)*468,
+        G.ebullets.push({ owner:e, x:e.x + ux*20, y:e.y-30, vx:Math.cos(pa)*468,
           vy:Math.sin(pa)*468, dmg:mirrorDmg(e, 0.24, 2), life:1.15,
           kind:'corp', color:neg });
       }
@@ -18799,7 +18799,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.mSwarmAt <= 0 && d < 560){
         e.mSwarmAt = 0.95;
         var sAng = Math.atan2(dy, dx) + rand(-0.06, 0.06);
-        G.ebullets.push({ x:e.x, y:e.y-58, vx:Math.cos(sAng)*430,
+        G.ebullets.push({ owner:e, x:e.x, y:e.y-58, vx:Math.cos(sAng)*430,
           vy:Math.sin(sAng)*430, dmg:mirrorDmg(e, 0.26, e.mSwarmLv || 1),
           life:3, kind:'drone', color:neg });
         sfx('shoot');
@@ -18812,7 +18812,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tdx = p.x - tu.x, tdy = p.y - tu.y, td = Math.sqrt(tdx*tdx+tdy*tdy) || 1;
       if (tu.shootAt <= 0 && td < 520){
         tu.shootAt = 0.85;
-        G.ebullets.push({ x:tu.x, y:tu.y-26, vx:tdx/td*448, vy:tdy/td*448,
+        G.ebullets.push({ owner:e, x:tu.x, y:tu.y-26, vx:tdx/td*448, vy:tdy/td*448,
           dmg:mirrorDmg(e, 0.28, tu.lv), life:3, kind:'corp', color:neg });
         sfx('shoot');
       }
@@ -19197,7 +19197,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var b = bulletPool.pop() || { hitSet:[], trail:[] };
     b.x=x; b.y=y; b.vx=vx; b.vy=vy; b.dmg=dmg; b.life=life;
     b.aoe=0; b.pierce=0; b.kind=null; b.tier=1; b.color=null; b.color2=null;
-    b.homing=0; b.status=null; b.knock=0; b.reflect=false; b.split=0; b.shard=0;
+    b.homing=0; b.lockTarget=null; b.status=null; b.knock=0; b.reflect=false; b.split=0; b.shard=0;
     b.baseHits=1; b.maxHits=1; b.hitCount=0; b.pierceKeep=1;
     b.hitSet.length=0; b.trail.length=0; b.trailTick=0;
     return b;
@@ -21603,7 +21603,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sfx('armHeavyFist'); addShake(11);
     return true;
   }
-  function hurtPlayer(raw, srcX, srcY){
+  function reflectShotAt(attacker, dmg, color){
+    var p = G.player;
+    if (!attacker || attacker.dead || (attacker.puppetT || 0) > 0) return false;
+    var ra = Math.atan2(attacker.y - 18 - (p.y - 20), attacker.x - p.x);
+    var rb = allocBullet(p.x, p.y - 20, Math.cos(ra) * 820, Math.sin(ra) * 820, dmg, 1.8);
+    rb.homing = 9; rb.lockTarget = attacker; rb.reflect = true;
+    rb.kind = 'tracer'; rb.color = color; rb.tier = 2;
+    G.bullets.push(rb);
+    sparkFx(p.x, p.y - 20, ra, color, 8, { tier:2 });
+    return true;
+  }
+  function hurtPlayer(raw, srcX, srcY, attacker){
     var p = G.player;
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0) return;
     if (p.gearDodge && Math.random() * 100 < p.gearDodge){
@@ -21683,13 +21694,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hasFx('silent') && dmg > 0)
       explodeAt(p.x, p.y, 120, raw * 0.8, '#00e65c', 1);
     if (p.hp > 0 && p.hp < p.maxHp * 0.35) triggerFortress(); /* v0.3.15 */
+    /* ranged attacker beyond the melee blast ring: thorns/overload
+       reflect as a homing shot locked on the shooter instead of
+       blasting empty air around the player (Black: 都彈) */
+    var rangedAttacker = (attacker && !attacker.dead &&
+      dist2(p.x, p.y, attacker.x, attacker.y) > 160 * 160) ? attacker : null;
     var thLv = skillLv('thorns');
     if (thLv && (dmg > 0 || absorbed > 0) && G.t >= (p.thornAt || 0)){
       p.thornAt = G.t + 0.4;
       burst(p.x, p.y - 16, '#8a94a2', 12, 320, 0.4, 4);
       burst(p.x, p.y - 16, '#39ff6a', 6, 260, 0.4, 3);
       ringFx(p.x, p.y, 124, '#8a94a2', 5, { tier:2, color2:'#39ff6a' });
-      queryEnemies(p.x, p.y, 180, function(e){
+      if (rangedAttacker)
+        reflectShotAt(rangedAttacker, raw * (0.5 + thLv * 0.22), '#39ff6a');
+      else queryEnemies(p.x, p.y, 180, function(e){
         if (e.dead || (e.puppetT || 0) > 0) return false;
         if (dist2(p.x, p.y, e.x, e.y) < 124 * 124){
           var d8 = Math.sqrt(dist2(p.x, p.y, e.x, e.y)) || 1;
@@ -21708,7 +21726,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.t >= (p.fortressReflectAt || 0) && Math.random() < 0.75){
       p.fortressReflectAt = G.t + 0.4;
       var ovRefl = overloadFxColors(p.cls.id);
-      explodeAt(p.x, p.y, 140, raw * 1.2, ovRefl.main, 2, ovRefl.hot);
+      if (rangedAttacker)
+        reflectShotAt(rangedAttacker, raw * 1.2, ovRefl.main);
+      else explodeAt(p.x, p.y, 140, raw * 1.2, ovRefl.main, 2, ovRefl.hot);
       dmgText(p.x, p.y - 52, '超載反彈', false, ovRefl.hot);
       sfx('reflect', 0.8);
       /* 低血超載反彈回血: below 35% HP each reflect restores 1.5% max
@@ -23512,7 +23532,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           for (var fl=0;fl<fanLayers;fl++) for (var bs=0;bs<fan;bs++){
             var ba=Math.atan2(dy,dx)+(bs-(fan-1)/2)*(e.bossForm==='mk2'?0.17:0.14)+fl*0.07;
             var bSpd=368-fl*72;
-            G.ebullets.push({x:e.x,y:e.y-30,vx:Math.cos(ba)*bSpd,vy:Math.sin(ba)*bSpd,
+            G.ebullets.push({ owner:e,x:e.x,y:e.y-30,vx:Math.cos(ba)*bSpd,vy:Math.sin(ba)*bSpd,
               dmg:e.dmg*0.36,life:3.4,kind:'boss',color:fl?'#00e5ee':'#ff1744'});
           }
           sfx('shoot');
@@ -23584,7 +23604,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var mtBase = Math.atan2(e.lockDy, e.lockDx);
             for (var mts = 0; mts < 9; mts++){
               var mta = mtBase + (mts - 4) * 0.12;
-              G.ebullets.push({ x:e.x + Math.cos(mta) * 18, y:e.y - 26 + Math.sin(mta) * 18,
+              G.ebullets.push({ owner:e, x:e.x + Math.cos(mta) * 18, y:e.y - 26 + Math.sin(mta) * 18,
                 vx:Math.cos(mta) * 428, vy:Math.sin(mta) * 428,
                 dmg:e.dmg * 0.68, life:3.0, kind:'corp', color:'#ff1744' });
             }
@@ -23602,7 +23622,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (e.burstLeft > 0 && e.burstT <= 0){
             e.burstLeft--; e.burstT = 0.11;
             var mtBa = Math.atan2(dy, dx) + rand(-0.04, 0.04);
-            G.ebullets.push({ x:e.x + ux * 16, y:e.y - 26,
+            G.ebullets.push({ owner:e, x:e.x + ux * 16, y:e.y - 26,
               vx:Math.cos(mtBa) * 452, vy:Math.sin(mtBa) * 452,
               dmg:e.dmg * 0.62, life:3.0, kind:'corp', color:'#ff1744' });
             sfx('shoot');
@@ -23648,7 +23668,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var scN=e.type==='drone'?7:9, scBase=Math.atan2(e.lockDy,e.lockDx);
               for (var sci=0;sci<scN;sci++){
                 var sca=scBase+(sci-(scN-1)/2)*0.13;
-                G.ebullets.push({x:e.x+Math.cos(sca)*18,y:e.y-22+Math.sin(sca)*18,
+                G.ebullets.push({ owner:e,x:e.x+Math.cos(sca)*18,y:e.y-22+Math.sin(sca)*18,
                   vx:Math.cos(sca)*372,vy:Math.sin(sca)*372,
                   dmg:e.dmg*0.85,life:3.2,
                   kind:e.type==='hacker'?'hack':(e.type==='corp'?'corp':'drone'),
@@ -23675,7 +23695,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (e.burstLeft>0 && e.burstT<=0){
             e.burstLeft--; e.burstT=0.13;
             var ca=Math.atan2(dy,dx)+rand(-0.045,0.045);
-            G.ebullets.push({x:e.x+ux*16,y:e.y-22,vx:Math.cos(ca)*398,vy:Math.sin(ca)*398,
+            G.ebullets.push({ owner:e,x:e.x+ux*16,y:e.y-22,vx:Math.cos(ca)*398,vy:Math.sin(ca)*398,
               dmg:e.dmg*0.72,life:3,kind:'corp',color:'#ff1744'});
             sfx('shoot');
           }
@@ -23692,7 +23712,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var hShots=(e.elite||scaleT(G.t)>210)?2:1;
               for (var hs=0;hs<hShots;hs++){
                 var ha=Math.atan2(dy,dx)+(hs-(hShots-1)/2)*0.16;
-                G.ebullets.push({x:e.x,y:e.y-26,vx:Math.cos(ha)*352,vy:Math.sin(ha)*352,
+                G.ebullets.push({ owner:e,x:e.x,y:e.y-26,vx:Math.cos(ha)*352,vy:Math.sin(ha)*352,
                   dmg:e.dmg,life:3.2,kind:'hack',color:'#ff2e63'});
               }
               sfx('zap');
@@ -23701,7 +23721,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var dShots=e.elite?3:(scaleT(G.t)>300?2:1);
               for (var ds=0;ds<dShots;ds++){
                 var da=Math.atan2(dy,dx)+(ds-(dShots-1)/2)*0.17;
-                G.ebullets.push({x:e.x,y:e.y+4,vx:Math.cos(da)*302,vy:Math.sin(da)*302,
+                G.ebullets.push({ owner:e,x:e.x,y:e.y+4,vx:Math.cos(da)*302,vy:Math.sin(da)*302,
                   dmg:e.dmg+2,life:3.2,kind:'drone',color:'#ff5252'});
               }
               sfx('shoot');
@@ -23809,7 +23829,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     for (var bi=G.bullets.length-1;bi>=0;bi--){
       var b = G.bullets[bi];
       b.life -= dt;
-      var tgt = b.homing ? nearestEnemy(b.x,b.y,360,b.hitSet) : null;
+      var tgt = (b.lockTarget && !b.lockTarget.dead && !(b.lockTarget.puppetT > 0))
+        ? b.lockTarget : (b.homing ? nearestEnemy(b.x,b.y,360,b.hitSet) : null);
       if (tgt){
         var want2 = Math.atan2(tgt.y-b.y, tgt.x-b.x);
         var cur = Math.atan2(b.vy,b.vx);
@@ -23994,7 +24015,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         showToast('反入侵光環充能耗盡 — 敵彈穿過，等充能回復或先閃');
       }
       if (dist2(eb.x,eb.y,p.x,p.y) < (p.r+6)*(p.r+6)){
-        hurtPlayer(eb.dmg, p.x - eb.vx, p.y - eb.vy);
+        hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
+          eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null);
         if (eb.kind==='hack'){
           addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
           if (!G.hackToastAt || G.t-G.hackToastAt>7){

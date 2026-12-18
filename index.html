@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.63 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.64 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,11 +56,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.63-1">
+<link rel="stylesheet" href="style.css?v=0.3.64-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.63-1';
+  var V = '0.3.64-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.63 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.64 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1275,8 +1275,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.63';
+  var GAME_VERSION = '0.3.64';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.64', date:'2026-12-18', title:'平衡調整', items:['超載反彈與荊棘義皮的遠程攻擊改為彈回射手，近戰維持炸一圈。'] },
     { version:'公開測試 v0.3.63', date:'2026-12-18', title:'平衡調整', items:['重裝站定蓄勢改為移動約 6 秒緩慢衰減，站跟跑要做選擇。','重裝站定蓄勢新增腳下三格計量表。','不動明王跟站定計量表同步衰減，移動約 6 秒消散。'] },
     { version:'公開測試 v0.3.62', date:'2026-12-18', title:'平衡調整', items:['重裝站定蓄勢蓄滿後移動不衰減，跑位清怪不崩盤。','重裝低血超載反彈同時回血，暴走中不回。'] },
     { version:'公開測試 v0.3.61', date:'2026-12-18', title:'介面修復', items:['新增封鎖核心：每局可封鎖技能，最多 2 次。','裝備吸血回血時顯示回血數字。','職業核心卡面以大標籤顯示生效中或未生效。'] },
