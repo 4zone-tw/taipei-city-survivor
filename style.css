@@ -8208,18 +8208,33 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #changeClassBtn1,#changeClassBtn2{
       top:calc(244px + env(safe-area-inset-top,0px))}}
 
-  /* 第一篇：龍 — 關卡前短句卡 + 檔案故事 */
-  .storyOverlay { position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(2,6,10,.82); backdrop-filter:blur(3px); }
+  /* 第一篇：龍 — 關卡前短句卡（打字機終端）+ 檔案故事 */
+  .storyOverlay { --story-accent:#00e5ee; position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px; overflow:hidden; background:radial-gradient(circle at 50% 38%,rgba(0,80,70,.2),rgba(1,5,8,.9) 62%),rgba(2,6,10,.86); backdrop-filter:blur(3px); }
   .storyOverlay.show { display:flex; }
-  .storyCard { width:min(520px,100%); max-height:92%; overflow:auto; background:linear-gradient(160deg,#0a1118,#05080d); border:1px solid rgba(0,229,255,.45); box-shadow:0 0 0 1px rgba(0,0,0,.6),0 18px 50px rgba(0,0,0,.65),0 0 34px rgba(0,229,255,.12); padding:22px 22px 18px; color:#e8f6f8; }
-  .storyKicker { font-size:11px; letter-spacing:.28em; color:#39c2d7; margin-bottom:8px; }
-  .storyStage { font-size:22px; font-weight:800; letter-spacing:.06em; margin-bottom:14px; }
-  .storyLine { font-size:16.5px; line-height:1.95; color:#f2fbfc; }
-  .storySys { margin-top:16px; padding:9px 11px; border-left:3px solid #ff1744; background:rgba(255,23,68,.08); color:#ffd7de; font-size:13px; line-height:1.7; }
-  .storyBtns { display:flex; gap:10px; margin-top:20px; }
-  .storyBtns button { flex:1; min-height:46px; font-size:15px; font-weight:700; cursor:pointer; }
-  .storyGo { background:#fcee0a; color:#111; border:0; }
-  .storySkip { background:transparent; color:#9fd8e2; border:1px solid rgba(0,229,255,.4); }
+  .storyOverlay:before { content:""; position:absolute; inset:-20% 0; pointer-events:none; opacity:.34; background:repeating-linear-gradient(105deg,transparent 0 34px,rgba(190,245,255,.13) 35px,transparent 37px 72px); animation:storyRain 1.15s linear infinite; }
+  .storyOverlay:after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(190,255,220,.045) 0 1px,transparent 1px 7px); mix-blend-mode:screen; }
+  @keyframes storyRain { from{transform:translateY(-72px)} to{transform:translateY(72px)} }
+  .storyOverlay[data-stage="sanchong"]{--story-accent:#fcee0a}.storyOverlay[data-stage="corp"]{--story-accent:#dffaff}.storyOverlay[data-stage="blackwall"]{--story-accent:#ff2d55}.storyOverlay[data-stage="endless"]{--story-accent:#00e5ee}.storyOverlay[data-stage="tower"]{--story-accent:#7dff6a}
+  .storyCard { position:relative; z-index:1; width:min(560px,100%); max-height:94%; overflow:auto; background:linear-gradient(165deg,rgba(3,18,15,.97),rgba(2,8,12,.98) 58%,rgba(5,10,16,.98)); border:1px solid var(--story-accent); box-shadow:0 0 0 1px rgba(0,0,0,.72),0 18px 54px rgba(0,0,0,.72),0 0 34px color-mix(in srgb,var(--story-accent) 28%,transparent),inset 0 0 42px rgba(0,255,170,.055); padding:0 22px 18px; color:#eafff2; cursor:pointer; }
+  .storyCard:before { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(190,255,220,.05) 0 1px,transparent 1px 8px); }
+  .storyCard:after { content:""; position:absolute; left:0; right:0; top:-18%; height:18%; pointer-events:none; background:linear-gradient(180deg,transparent,rgba(160,255,215,.09),transparent); animation:storyScan 3.8s linear infinite; }
+  @keyframes storyScan { to{transform:translateY(660%)} }
+  .storyTermBar { position:relative; display:flex; justify-content:space-between; gap:12px; margin:0 -22px 18px; padding:10px 14px; border-bottom:1px solid color-mix(in srgb,var(--story-accent) 58%,transparent); background:rgba(0,0,0,.42); color:#9fffd0; font:700 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.14em; }
+  .storyTermBar b{color:var(--story-accent);font-weight:800}.storyTermBar span:last-child{color:#dffaff;text-align:right}
+  .storyKicker { position:relative; font:700 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.22em; color:#7dffb0; margin-bottom:7px; }
+  .storyStage { position:relative; font-size:clamp(20px,5.4vw,27px); font-weight:900; letter-spacing:.05em; line-height:1.35; margin-bottom:16px; color:#f4fff8; text-shadow:2px 0 rgba(255,45,85,.42),-2px 0 rgba(0,229,238,.42); }
+  .storyLine { position:relative; min-height:7.8em; font-size:16.5px; line-height:1.95; color:#f2fff6; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .storyCursor { display:inline-block; width:.62em; height:1.05em; margin-left:3px; vertical-align:-.16em; background:#7dffb0; box-shadow:0 0 10px rgba(125,255,176,.85); animation:storyBlink .82s steps(1) infinite; }
+  @keyframes storyBlink { 0%,55%{opacity:1} 56%,100%{opacity:0} }
+  .storyHint { position:relative; margin-top:10px; color:rgba(190,255,220,.62); font:600 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.12em; }
+  .storySys { position:relative; margin-top:16px; padding:10px 12px; border:1px solid rgba(255,45,85,.58); border-left:4px solid #ff2d55; background:rgba(45,4,18,.62); color:#ffd7de; font:700 13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; box-shadow:inset 0 0 24px rgba(255,45,85,.08); }
+  .storySys:before{content:"SYS // ";color:#ff7aa8}
+  .storyBtns { position:relative; display:flex; gap:10px; margin-top:20px; }
+  .storyBtns button { flex:1; min-height:48px; font-size:15px; font-weight:800; letter-spacing:.12em; cursor:pointer; }
+  .storyGo { background:#fcee0a; color:#111; border:0; box-shadow:0 0 18px rgba(252,238,10,.24); }
+  .storySkip { background:rgba(0,20,16,.72); color:#b9ffe0; border:1px solid rgba(125,255,176,.58); }
+  @media(max-width:560px){.storyOverlay{padding:12px}.storyCard{padding:0 16px 16px}.storyTermBar{margin:0 -16px 15px;padding:9px 11px;font-size:9.5px}.storyLine{font-size:15.5px;line-height:1.88;min-height:8.4em}.storyBtns button{min-height:50px}}
+  @media(prefers-reduced-motion:reduce){.storyOverlay:before,.storyCard:after,.storyCursor{animation:none}}
   .storyPart { padding:12px 2px; border-top:1px solid rgba(255,255,255,.08); }
   .storyPart h4 { margin:0 0 8px; font-size:15px; color:#fcee0a; }
   .storyPart p { margin:0 0 9px; font-size:13.5px; line-height:1.85; color:#d7e6ea; }
