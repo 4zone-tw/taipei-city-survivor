@@ -14174,7 +14174,8 @@ return ok;
     bar.innerHTML = avatarCanvas(pf.avatar, 96) +
       '<div class="pfMain"><div class="pfName">' + escHtml(pf.name) +
       (t ? '<span class="pfTitle">「' + t.name + '」</span>' : '') + '</div>' +
-      '<div class="pfRank"><span class="pfLab">軀體輸出</span> <b>' + bodyOutput() + '</b>' +
+      '<div class="pfRank"><span class="pfLab">街頭等級</span> <b>Lv.' + meta.streetLevel + '</b>' +
+      ' · <span class="pfLab">軀體輸出</span> <b>' + bodyOutput() + '</b>' +
       ' · <span class="pfLab">P幣</span> <b>' + partsLabel() + '</b>' +
       ' · <span class="pfLab">核心碎片</span> <b>' + meta.core.shards + '</b></div></div>' +
       '<div class="pfBtnRow">' +
@@ -14183,8 +14184,7 @@ return ok;
       '，街頭等級 ' + meta.streetLevel + '">' +
       '<span class="hsCap">人格備份</span>' +
       '<span class="hsName">' + escHtml(pf.name) + '</span>' +
-      '<span class="hsMeta">' + saveSlotName(activeSlot) +
-      ' · 街頭 Lv.' + meta.streetLevel + '</span>' + backupWarn +
+      '<span class="hsMeta">' + saveSlotName(activeSlot) + '</span>' + backupWarn +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
       '<button class="ghostBtn" id="profileEditBtn" type="button" ' +
       'aria-label="檔案 · 頭貼 / 稱號">' +
