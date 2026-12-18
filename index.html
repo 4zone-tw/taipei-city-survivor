@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.66 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.67 -->
 <!-- v0.2.64: three-episode cover rotation — each entry randomly
      picks one of the three class covers (刀客 / 駭客 / 重裝) and
      preloads only that one file at high priority, so the other two
@@ -56,18 +56,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.66-1">
+<link rel="stylesheet" href="style.css?v=0.3.67-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.66-1';
+  var V = '0.3.67-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75];
+  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 76, 18, 73, 36, 68, 74, 19, 20, 21, 22, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -503,7 +503,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.66 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.67 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -1275,8 +1275,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.66';
+  var GAME_VERSION = '0.3.67';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.67', date:'2026-12-19', title:'介面修復', items:['深網教團新圖同步修正，舊玩家也會看到網蛛。'] },
     { version:'公開測試 v0.3.66', date:'2026-12-19', title:'介面修復', items:['深網教團圖案更新為網蛛，幫派頁與「深網教團」大頭貼同步換新圖。'] },
     { version:'公開測試 v0.3.65', date:'2026-12-19', title:'介面修復', items:['新增「雨網集團」大頭貼，並設為預設頭貼。'] },
     { version:'公開測試 v0.3.64', date:'2026-12-18', title:'平衡調整', items:['超載反彈與荊棘義皮的遠程攻擊改為彈回射手，近戰維持炸一圈。'] },

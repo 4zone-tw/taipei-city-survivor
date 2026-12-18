@@ -8794,7 +8794,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ]
     },
     deepnet: {
-      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:window.__A[17],
+      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:window.__A[76],
       motto:'肉身是終端，靈魂是訊號。',
       creed:'藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、數據牆之後的東西。他們在舊網裡找路，不信雨網集團的版本。',
       bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + (8 + (lv-1)*2) + '%</b>（崩壞值累積加快）（幫派 Lv.' + lv + '）'; },
