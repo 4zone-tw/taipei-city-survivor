@@ -9471,6 +9471,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return group + '<button type="button" class="stageCard' + (tw?' towerCard':'') +
         (special?' special':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
         (un ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
+        '<span class="stNum" aria-hidden="true">' + STAGE_NUM[st.id] + '</span>' +
         '<span class="stMain"><span class="stNameRow"><span class="stName">' + st.name +
         '</span><span class="stTag">' + STAGE_TAG[st.id] + '</span></span>' +
         '<span class="stGoal">' + STAGE_SHORT[st.id] + '</span>' +

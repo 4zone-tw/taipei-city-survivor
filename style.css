@@ -2474,7 +2474,7 @@
   .starLine{font-size:30px;letter-spacing:.34em;color:var(--yel,#fcee0a);text-shadow:0 0 20px rgba(252,238,10,.55);line-height:1.3}
   .starLine .off{color:rgba(255,255,255,.25);text-shadow:none}
   /* 遞迴塔: tower mark on the card + floor picker */
-  .stageCard .st101{float:right;width:32px;height:54px;margin:0 0 6px 8px;fill:#ff1744;
+  .stageCard .st101{float:right;width:32px;height:54px;margin:0 0 6px 8px;fill:#00e5ee;
     filter:drop-shadow(0 0 7px rgba(255,23,68,.75))}
   .stageCard.selected .st101{fill:var(--yel,#fcee0a);filter:drop-shadow(0 0 7px rgba(252,238,10,.8))}
   .towerPick{margin-top:9px;border:2px solid rgba(255,0,60,.65);background:rgba(24,2,8,.88);
@@ -7105,17 +7105,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .stageCard.selected::before,.stageCard.selected::after{content:none}
   .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled){
     opacity:1;filter:none}
-  .stageCard .stNum{flex:none;width:46px;height:46px;display:grid;
-    place-items:center;font-size:24px;font-weight:900;color:#0a0a0a;
-    background:#00c8d8;border:2.5px solid #000;
-    box-shadow:3px 3px 0 rgba(0,0,0,.65)}
-  .stageCard[data-stage="corp"] .stNum{background:#fcee0a}
-  .stageCard[data-stage="blackwall"] .stNum{background:#ff5c3a;color:#fff}
-  .stageCard[data-stage="endless"] .stNum{background:#ff2e9e;color:#fff}
-  .stageCard[data-stage="tower"] .stNum{background:#ff1744;color:#fff;
-    font-size:19px}
-  .stageCard.selected .stNum{background:var(--yel,#fcee0a);color:#0a0a0a}
-  .stageCard:disabled .stNum{filter:grayscale(.55)}
+  .stageCard .stNum{flex:none;width:40px;height:40px;display:grid;
+    place-items:center;font-family:"DotGothic16",monospace;font-size:20px;font-weight:900;
+    color:#dffaff;background:rgba(2,18,24,.92);border:1.5px solid rgba(0,229,238,.75);
+    box-shadow:inset 0 0 12px rgba(0,229,238,.18),0 0 10px rgba(0,229,238,.18)}
+  .stageCard[data-stage="tower"] .stNum{font-size:17px;color:#fcee0a;border-color:rgba(252,238,10,.8)}
+  .stageCard.selected .stNum{color:#0a0a0a;background:#fcee0a;border-color:#fff}
+  .stageCard:disabled .stNum{opacity:.45}
   .diffHead{margin-top:12px;font-size:15px;font-weight:900;
     letter-spacing:.14em;color:#fff}
   .diffHead small{font-size:11.5px;font-weight:800;letter-spacing:.04em;
@@ -7126,8 +7122,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     color:#fff;line-height:1.2}
   .stageCard .stTag{font-size:11px;font-weight:900;letter-spacing:.1em;
     padding:2px 7px;color:#062830;background:#00c8d8;border:1.5px solid #000}
-  .stageCard[data-stage="endless"] .stTag{background:#ff2e9e;color:#fff}
-  .stageCard[data-stage="tower"] .stTag{background:#ff1744;color:#fff}
+  .stageCard[data-stage="endless"] .stTag{background:#00c8d8;color:#062830}
+  .stageCard[data-stage="tower"] .stTag{background:#fcee0a;color:#111}
   .stageCard .stGoal{display:block;margin-top:2px;font-size:13px;
     line-height:1.5;color:#d8d9da}
   .stageCard .stGoal b{color:var(--yel,#fcee0a)}
@@ -7159,8 +7155,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .stageCard,.stageCard.special,.stageCard.towerCard{
       grid-column:1/-1;min-height:62px;padding:9px 11px}
     .stageCard .stName{font-size:19px}
-    .stageCard .stNum{width:42px;height:42px;font-size:22px}
-    .stageCard[data-stage="tower"] .stNum{font-size:17px}
+    .stageCard .stNum{width:38px;height:38px;font-size:19px}
+    .stageCard[data-stage="tower"] .stNum{font-size:16px}
     .stageCard .stGoal{font-size:12.5px}
     .diffRow{grid-template-columns:repeat(3,1fr);gap:6px}
     .diffChip{padding:8px 7px;text-align:center}
