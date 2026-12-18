@@ -6558,7 +6558,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAT_DECIMAL = { lifesteal:1, killHeal:1 };
   /* v0.3.91 affix pool simplified 18 -> 13 (Black): functional affixes
      (pickup/xp/partsGain/dropRate) and speed removed; prefixes = offence,
-     suffixes = survival. Base stats, cores, sets and skills that grant
+     suffixes = survival. v0.3.98: neuralSlow (緩時充能) affix also
+     removed (13 -> 12) — one line already overflows the charge cap.
+     Base stats, cores, sets, skills and special effects that grant
      those stats are untouched — only the gear affix pool shrinks.
      One family per piece. Tier (drop source) scales the range. */
   var AFFIXES = [
@@ -6573,7 +6575,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { k:'hp',        pre:0, name:'不動',   lo:6,   hi:14 },
     { k:'armor',     pre:0, name:'鐵壁',   lo:1,   hi:3 },
     { k:'shield',    pre:0, name:'幽靈',   lo:6,   hi:14 },
-    { k:'neuralSlow',     pre:0, name:'緩時',   lo:3,   hi:8 },
     { k:'dodge',     pre:0, name:'殘影',   lo:1,   hi:3 }
   ];
   var AFFIX_TIER_MULT = [0.6, 0.8, 1, 1.25, 1.5];
@@ -6609,7 +6610,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['atk','critDmg','crit','atkSpd'] },
     { id:'glitchbride', name:'故障新娘', slot:'weapon', cls:'netrunner', fx:'glitch',
       fxText:'暴擊有 30% 機率返還神經緩時充能 +4（故障不消耗，只回饋）',
-      affixes:['atk','crit','neuralSlow','atkSpd'] },
+      affixes:['atk','crit','critDmg','atkSpd'] },
     { id:'lasttrain', name:'最後一班車', slot:'weapon', cls:'merc', fx:'lasttrain',
       fxText:'距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉',
       affixes:['atk','eliteDmg','critDmg','armor'] },
@@ -6624,7 +6625,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['hp','armor','psychRes','lifesteal'] },
     { id:'wallmail', name:'牆外來信', slot:'nervous', fx:'wallmail',
       fxText:'暴走觸發時自動釋放一次神經緩時（不耗充能，每局 3 次），並返還一半緩時充能',
-      affixes:['psychRes','neuralSlow','dodge','crit'] },
+      affixes:['psychRes','armor','dodge','crit'] },
     { id:'eyetear', name:'義眼淚痕', slot:'nervous', fx:'eyetear',
       fxText:'暴擊標記目標：受傷 +15%，可疊 3 層，持續 4 秒',
       affixes:['crit','critDmg','eliteDmg','atkSpd'] },
@@ -6642,13 +6643,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixes:['hp','armor','killHeal','shield'] },
     { id:'midnight', name:'午夜頻率', slot:'os', fx:'midnight',
       fxText:'神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退',
-      affixes:['atk','neuralSlow','crit','critDmg'] },
+      affixes:['atk','atkSpd','crit','critDmg'] },
     { id:'silent', name:'靜默頻道', slot:'os', fx:'silent',
       fxText:'受擊反彈傷害給周圍敵人，神經緩時充能 +30%',
-      affixes:['armor','neuralSlow','shield','dodge'] },
+      affixes:['armor','hp','shield','dodge'] },
     { id:'bmdice', name:'黑市骰子', slot:'os', fx:'dice',
       fxText:'每局開始隨機一項屬性 +20%（傷害／移速／暴擊／經驗）',
-      affixes:['atk','crit','dodge','neuralSlow'] }
+      affixes:['atk','crit','dodge','atkSpd'] }
   ];
   /* blood-red immortal sets: one per class, five pieces over five
      slots, small effect per piece + 2/3/5 set bonuses. The weapon
@@ -6671,11 +6672,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       arms:{ name:'無明雨・雙鐮義臂', fx:'rainArm', fxText:'擊殺菁英／Boss 返還義體技能冷卻',
         affixes:['atk','crit','atkSpd','eliteDmg'] },
       nervous:{ name:'無明雨・神經束', fx:'rainNerve', fxText:'緩時期間移速 +20%，緩時結束第一擊必暴擊',
-        affixes:['critDmg','neuralSlow','crit','psychRes'] },
+        affixes:['critDmg','atkSpd','crit','psychRes'] },
       armor:{ name:'無明雨・雨衣夾克', fx:'rainCoat', fxText:'移動中減傷 +12%（停下消失）——武士不站樁',
         affixes:['armor','hp','killHeal','dodge'] },
       os:{ name:'無明雨・作業系統', fx:'rainOs', fxText:'擊殺菁英／Boss 時全場經驗晶片自動吸附',
-        affixes:['atk','neuralSlow','eliteDmg','crit'] } },
+        affixes:['atk','critDmg','eliteDmg','crit'] } },
       set2:{ text:'傷害 +12% · 移速 +6%', stats:{ atk:12, speed:6 } },
       set3:{ text:'暴擊率 +8% · 暴走後虛弱時間減半', stats:{ crit:8 } },
       set5:{ text:'《雨停之前》累積 42 次擊殺後，下一次攻擊化為全屏斬線（觸發擊傷害 ×3 全場），敵人被標記「已看見」受傷 +25% 持續 6 秒；攻擊菁英／Boss 也累積斬線，斬線擊殺不計數' } },
@@ -6683,13 +6684,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       weapon:{ name:'牆外回聲・核心', fx:'echoCore', fxText:'暴擊時黑紅電弧跳向最近的敵人（60% 傷害）',
         affixes:['atk','crit','critDmg','atkSpd'] },
       arms:{ name:'牆外回聲・鎌線義臂', fx:'echoArm', fxText:'擊殺有 12% 機率放出數據牆電弧打擊周圍敵人',
-        affixes:['atk','eliteDmg','neuralSlow','crit'] },
+        affixes:['atk','eliteDmg','critDmg','crit'] },
       nervous:{ name:'牆外回聲・神經網', fx:'echoNerve', fxText:'經驗 +25% · 升級三選一變四選一',
-        affixes:['crit','neuralSlow','psychRes','eliteDmg'] },
+        affixes:['crit','atk','psychRes','eliteDmg'] },
       armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵',
         affixes:['shield','armor','dodge','hp'] },
       os:{ name:'牆外回聲・作業系統', fx:'echoOs', fxText:'緩時充能 +40% · 暴擊傷害 +25%',
-        affixes:['neuralSlow','critDmg','atk','atkSpd'] } },
+        affixes:['crit','critDmg','atk','atkSpd'] } },
       set2:{ text:'傷害 +10% · 經驗 +20%', stats:{ atk:10, xp:20 } },
       set3:{ text:'緩時充能 +50% · 神經緩時持續 +0.3 秒', stats:{ neuralSlow:50 } },
       set5:{ text:'《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命；每剩 1 次改寫，全傷害 +7%、緩時充能 +15%（滿 3 次 +21%／+45%），消耗即失去對應加成——系統預測你會死，你決定不' } },
@@ -8592,11 +8593,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      immortal piece whose stat chips also include base stats. Fill
      missing affixes once, preserving every existing affix/value and
      the fixed base stats; never remove extras. */
-  /* v0.3.91: retired affixes (functional + speed) on existing gear are
+  /* v0.3.91/v0.3.98: retired affixes (functional + speed + neuralSlow)
+     on existing gear are
      converted once to a remaining combat/survival affix the piece does
      not already carry, keeping the same quality position (pct), so no
      piece loses a line or its roll quality. Stats follow the swap. */
-  var RETIRED_AFFIX_KEYS = { pickup:1, xp:1, partsGain:1, dropRate:1, speed:1 };
+  var RETIRED_AFFIX_KEYS = { pickup:1, xp:1, partsGain:1, dropRate:1, speed:1, neuralSlow:1 };
   function migrateRetiredAffixes(g, target){
     if (!g || !RARITIES[g.rarity]) return false;
     target = target || g;
@@ -15526,7 +15528,7 @@ return ok;
       .map(function(a){ return a.name; });
     var sufNames = AFFIXES.filter(function(a){ return !a.pre; })
       .map(function(a){ return a.name; })
-      .concat(['疾風','磁吸','學者','黑市','幸運']); /* v0.3.91 retired */
+      .concat(['疾風','磁吸','學者','黑市','幸運','緩時']); /* v0.3.91/v0.3.98 retired */
     if (parts.length > 1 && preNames.indexOf(parts[0]) >= 0) parts.shift();
     if (parts.length > 1 && sufNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
     return parts.join('・') || g.name;
