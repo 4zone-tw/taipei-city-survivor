@@ -8277,5 +8277,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #rootAccessCard .racLine{font-size:clamp(21px,5vw,34px);font-weight:900;line-height:1.55;margin-top:22px}
   #rootAccessCard .racLine span{color:#ff7aa8}
   #rootAccessCard .racBy{color:#bdefff;margin-top:12px;letter-spacing:.12em}
+  #rootAccessCard .racBox{position:relative;overflow:hidden}
+  #rootAccessCard .racBox:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(190,245,255,.07) 0 1px,transparent 1px 5px);pointer-events:none}
+  #rootAccessCard .racTitle{animation:racGlitch .18s steps(2) infinite;text-shadow:4px 0 rgba(255,45,85,.8),-4px 0 rgba(0,229,238,.8)}
+  #rootAccessCard .racLine span{text-shadow:2px 0 #00e5ee,-2px 0 #ff2d55}
+  @keyframes racGlitch{0%{transform:translate(0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-3px,1px)}75%{transform:translate(1px,0)}}
+  @media(prefers-reduced-motion:reduce){#rootAccessCard .racTitle{animation:none}}
+  #rootAccessCard .racClose{display:block;margin:18px auto 0;min-width:150px;min-height:48px;padding:10px 22px;background:#fcee0a;color:#111;border:2px solid #000;font:900 16px 'Noto Sans TC',sans-serif;letter-spacing:.16em;cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.65)}
   @media(max-width:560px){#rootAccessFrame{inset:5px}#rootAccessFrame .rafTag{font-size:9px;top:calc(62px + env(safe-area-inset-top,0px));left:9px}#rootAccessFrame .rafTag b{font-size:10px}#rootAccessFrame .rafFoot{font-size:9px;left:9px;bottom:7px}#rootAccessFrame .rafRight{display:none}#rootAccessFrame .rafCorner{width:34px;height:34px}}
 
