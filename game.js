@@ -12013,6 +12013,8 @@ return ok;
     meta.cheatPartsBackup = snap.parts; /* second restore path for P幣 */
     meta.parts = CHEAT_PARTS; /* P幣無限 while cheat is on */
     meta.cheat = true;
+    if (!meta.profile || typeof meta.profile !== 'object') meta.profile = {};
+    meta.profile.avatar = 'rainnet'; meta.profile.rainnetDefault = 1;
     invSelectedId = null; bulkArm = null;
     saveMeta();
     syncClassSelection();
@@ -12140,6 +12142,7 @@ return ok;
     return parts.join(' · ');
   }
   var AVATARS = [
+    { id:'rainnet',   name:'雨網集團' },
     { id:'samurai',   name:'街頭武士' },
     { id:'netrunner', name:'網路行者' },
     { id:'merc',      name:'重裝傭兵' },
@@ -12518,13 +12521,15 @@ return ok;
     if (!meta.profile || typeof meta.profile !== 'object') meta.profile = {};
     var pf = meta.profile;
     pf.name = String(pf.name || '無名傭兵').slice(0, 16) || '無名傭兵';
-    if (!AVATARS.some(function(a){ return a.id === pf.avatar; })) pf.avatar = 'samurai';
+    if (!AVATARS.some(function(a){ return a.id === pf.avatar; })) pf.avatar = 'rainnet';
+    /* v0.3.65: 雨網集團 is the default avatar; existing saves switch once, then any pick sticks */
+    if (!pf.rainnetDefault){ pf.rainnetDefault = 1; pf.avatar = 'rainnet'; }
     if (pf.title && !TITLES.some(function(t){ return t.id === pf.title; })) pf.title = null;
     /* a locked title/avatar (e.g. after import) falls back cleanly */
     if (pf.title && !titleUnlocked(titleById(pf.title))) pf.title = null;
     var av = AVATARS.filter(function(a){ return a.id === pf.avatar; })[0];
     if (av && ((av.title && !titleUnlocked(titleById(av.title))) ||
-        (av.prog && !cosmeticUnlocked(av)))) pf.avatar = 'samurai';
+        (av.prog && !cosmeticUnlocked(av)))) pf.avatar = 'rainnet';
     if (!cosmeticUnlocked(frameById(pf.frame))) pf.frame = 'neon';
     if (!cosmeticUnlocked(bgById(pf.bg))) pf.bg = 'void';
     pf.frame = frameById(pf.frame).id;
@@ -13028,6 +13033,7 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
+    rainnet:window.__A[75],
     samurai:window.__A[23],
     netrunner:window.__A[24],
     merc:window.__A[25],
@@ -13212,7 +13218,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -13738,8 +13744,8 @@ return ok;
         drawAvatarNorm(c, gimg, 0, 0, gimg.naturalWidth, gimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'dragon'){
-      var dimg = cutoutImgs.dragon;
+    } else if (id === 'dragon' || id === 'rainnet'){
+      var dimg = cutoutImgs[id];
       if (dimg){
         drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
         drew = true;
