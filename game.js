@@ -29839,7 +29839,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         /* counter-rotating inner orbit, opposite phase: the two rings
            crossing front/back is what sells the wrap-around */
-        ctx.lineWidth = 1.6 + powK * 1.4;
+        ctx.lineWidth = 1.6 + burst * 1.4;
         for (var seg2 = 0; seg2 < 4; seg2++){
           var b0 = (front ? Math.PI : 0) + seg2 / 4 * Math.PI - t * 1.7;
           ctx.globalAlpha = front ? 0.6 : 0.3;
