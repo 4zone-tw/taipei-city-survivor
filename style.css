@@ -6516,9 +6516,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .nodePortal{background:rgba(0,229,238,.09);
     border:2px solid rgba(0,229,238,.6)}
   .menuNode.primary .nodePortal{background:#0a0a0a}
-  /* square pixel red dots, clear of the stepped corners */
+  /* square pixel red dots, clear of the stepped corners: every home
+     indicator (menu, changelog, feedback, LINE, inline marks) shares
+     the same 14px square so claimable entries read consistently */
   .redDot::after,.menuNode.redDot::before,#changelogBtn.redDot::before,
-  .dotMark{border-radius:0}
+  .socialBtn.giftDot::after,#feedbackBtn.giftDot::after,
+  #feedbackBtnOver.giftDot::after,.dotMark{border-radius:0}
+  .dotMark{width:14px;height:14px}
   .redDot::after{top:8px;right:13px}
   #changelogBtn.redDot::before{top:7px;left:9px}
   /* tutorial first-clear reward strip */
@@ -8099,7 +8103,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #neuralSlowWrap{align-items:center}
     #bottomDock #dashBtn{width:calc(var(--dockChip)*2 + 2px);
       height:calc(var(--dockChip)*2 + 2px);align-self:center}
-    #bottomDock #neuralSlowAutoBtn{top:-34px;right:-6px}
+    #bottomDock #neuralSlowAutoBtn{top:-42px;right:-6px}
     #toast{bottom:calc(max(58px,calc(12px + env(safe-area-inset-bottom,0px)))
       + var(--dockChip)*2 + 58px)}
   }
@@ -8195,3 +8199,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #dashBtn .dPct{top:auto;bottom:2px;left:2px;right:auto;z-index:4;background:rgba(0,10,14,.72);padding:1px 4px;border-radius:3px}
   #updateBanner{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translate(-50%,calc(100% + 40px))}
   #updateBanner.on{transform:translate(-50%,0)}
+
+  /* pause / settlement leave button vs left HUD (2026-12-18):
+     wide screens park the fixed button below the status column and
+     the run-loot button so it never covers HP text or the HP bar;
+     narrow screens keep the top-left spot the panel padding reserves */
+  @media(min-width:900px){
+    #changeClassBtn1,#changeClassBtn2{
+      top:calc(244px + env(safe-area-inset-top,0px))}}
