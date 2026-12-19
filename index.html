@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.109 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.110 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.109-1">
+<link rel="stylesheet" href="style.css?v=0.3.110-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.109-1';
+  var V = '0.3.110-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -523,7 +523,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.109 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.110 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -548,11 +548,6 @@ window.__tcsBootReady = false;
           <button class="utilBtn" id="fullscreenBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="fullscreenLabel">全螢幕</span></button>
           <button class="utilBtn" id="reloadBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg><span id="reloadLabel">重整更新</span></button>
           <button class="utilBtn" id="changelogBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg><span>更新公告</span></button>
-          <!-- official community entry: LINE only for now; add one
-               .socialBtn anchor per platform (Discord / Threads /
-               YouTube / TikTok) when its real link exists -->
-          <a class="utilBtn socialBtn lineGroupBtn" id="lineGroupBtn" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer" aria-label="官方社群"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">LINE 群組</span><span class="channelSub">SURVIVOR CHANNEL · 領 50 P幣</span></span></span></a>
-          <a class="utilBtn socialBtn discordBtn" id="discordBtn" href="https://discord.gg/KwjfBhTKTG" target="_blank" rel="noopener noreferrer" aria-label="Discord 社群"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">Discord</span><span class="channelSub">公告與攻略</span></span></span></a>
         </div>
         <div id="installHint" role="status" aria-live="polite" hidden></div>
         <div class="titleRule" aria-hidden="true"></div>
@@ -1323,8 +1318,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.109';
+  var GAME_VERSION = '0.3.110';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.110', date:'2026-12-19', title:'介面修復', items:['LINE 群組與 Discord 入口移至設定頁「官方社群」，首頁不再顯示；首次點擊各領 50 P幣不變。'] },
     { version:'公開測試 v0.3.109', date:'2026-12-19', title:'介面修復', items:['移除首頁下方與幫派入口重複的幫派進度面板，幫派資訊統一在幫派頁查看。'] },
     { version:'公開測試 v0.3.108', date:'2026-12-19', title:'電台與幫派支援', items:['首頁新增 4ZONE FM 104.20 電台：迷你收起條可展開切歌、暫停與調音量，歌單含雨夜等待、舊網脈衝、霓虹清街與牆外回聲。','幫派成員擴增至 15 人並換上定版頭像；選關地盤、結算成員一句、Boss 支援台詞與首頁任務進度同步加入。','三幫支援技能自動觸發：夜櫻會櫻落突襲、深網教團舊網回聲、鋼獸幫鋼獸掩護，成員會露臉支援。','幫派商店全面換新：支援技能升級、限定外觀、下一局增益可同時裝兩個、指定部位軍火箱；舊幫派代幣保留。','平衡調整：刀客清群範圍與連鎖加強；重裝遞迴塔同步進度與站定蓄勢容錯提高；駭客不變。','刀客套裝斬殺特效加強：菁英、Boss 或多殺門檻觸發全屏黑閃斬痕，冷卻防視覺疲乏，低畫質只保留斬痕。','文本改動'] },
     { version:'公開測試 v0.3.107', date:'2026-12-19', title:'Discord 社群獎勵', items:['Discord 入口首次點擊領 50 P幣，每份人格備份限領一次。'] },
