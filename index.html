@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.115 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.116 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.115-1">
+<link rel="stylesheet" href="style.css?v=0.3.116-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.115-1';
+  var V = '0.3.116-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -213,7 +213,11 @@ window.__tcsBootReady = false;
         function(fn){ setTimeout(fn, 1200); };
       idle(function(){
         pool(['assets/bgm0_0.js?v=' + AV, 'assets/bgm0_1.js?v=' + AV,
-              'assets/bgm1_0.js?v=' + AV, 'assets/bgm1_1.js?v=' + AV], 2, false)
+              'assets/bgm1_0.js?v=' + AV, 'assets/bgm1_1.js?v=' + AV,
+              'assets/bgm2_0.js?v=' + AV, 'assets/bgm2_1.js?v=' + AV,
+              'assets/bgm3_0.js?v=' + AV, 'assets/bgm3_1.js?v=' + AV,
+              'assets/bgm4_0.js?v=' + AV, 'assets/bgm4_1.js?v=' + AV,
+              'assets/bgm5_0.js?v=' + AV, 'assets/bgm5_1.js?v=' + AV], 2, false)
           .then(function(){
             document.dispatchEvent(new Event('tcs-bgm-ready'));
           });
@@ -514,7 +518,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.115 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.116 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1306,8 +1310,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.115';
+  var GAME_VERSION = '0.3.116';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.116', date:'2026-12-19', title:'音樂更新', items:['四個關卡換上定版新曲：三重街區「霓虹清街」、數據牆邊界「牆外回聲」、雨網園區「儀表板之夜」、遞迴塔「遞迴心跳」，戰鬥與電台同步播放。','4ZONE FM 歌單共七首，舊三重街區合成曲保留並改名「雨巷霓虹」。','「雨巷霓虹」為個人檔案與裝備頁音樂，進入頁面自動播放。','七首音樂音量統一，採交叉淡化無縫循環，暫停與升級時自動降低音量，電台標示作者 4ZONE。'] },
     { version:'公開測試 v0.3.115', date:'2026-12-19', title:'介面修復', items:['遞迴塔同步進度條靠左收貼樓層圖示，縮窄並半透明，不再擋戰場','結算畫面新增 Discord 社群入口，與 LINE 並排，首次點入領 50 P幣'] },
     { version:'公開測試 v0.3.114', date:'2026-12-19', title:'介面修復', items:['修復部分手機畫面上緣被狀態列遮擋、戰鬥資訊切邊的問題','遞迴塔樓層圖示與同步進度條間距調整，不再重疊'] },
     { version:'公開測試 v0.3.113', date:'2026-12-19', title:'手動瞄準與王戰回饋', items:['文本改動','新增手動攻擊方向：設定頁可切換，電腦滑鼠瞄準、手機右搖桿瞄準','音樂與音效音量整合至播放器','裝備頁顯示 P 幣','居合間隔調整，擊殺可重置','王戰第三階段不再鎖血，擊殺與勝負回饋強化','遞迴塔效能與戰鬥介面顯示優化','選關簡介與結算獨白'] },

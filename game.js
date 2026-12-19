@@ -1523,6 +1523,11 @@
     sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
+    /* 雨巷霓虹: the former sanchong synth track, kept on 4ZONE FM
+       only — combat sanchong plays the new file track below. */
+    'sanchong-synth': { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0, gain:1.25,
+      bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
+      kick:[0,7,10], snare:[4,12] },
     corp:      { bpm:128, tr:3,  swing:0.03, layer:'metal', heat:1,
       bass:[0,0,-1,0,0,-1,0,0,-1,0,0,-1,3,-1,5,7],
       kick:[0,4,8,12], snare:[4,12] },
@@ -1539,9 +1544,14 @@
   function musicScene(){
     /* main screen always gets the waiting track, even if a finished
        or paused run object is still around */
+    var eq = document.getElementById('equipOverlay');
+    if (eq && eq.classList.contains('open')) return 'sanchong-synth';
     var so = document.getElementById('startOverlay');
-    if (so && so.classList.contains('open'))
+    if (so && so.classList.contains('open')) {
+      if (typeof menuPage !== 'undefined' && menuPage === 'profile')
+        return 'sanchong-synth'; /* 雨巷霓虹: profile / equip page track */
       return (typeof radioScene === 'function' ? radioScene() : 'menu');
+    }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
   }
@@ -1573,17 +1583,22 @@
      synth track instead of silence, and switches back to the file
      track if it later becomes playable. */
   var FILE_BGM = {
-    menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:1.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:1.7,  el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:0.96, buffer:true, loopDur:48, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:0.84, buffer:true, loopDur:134.45, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    sanchong: { src:(window.__BGM&&window.__BGM[4]&&window.__BGM[5]?window.__BGM[4]+window.__BGM[5]:''), comp:0.98, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.63, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
     f.src = f.src.replace(/^data:application\/octet-stream;/i,
       'data:audio/mpeg;');
     f.cands = assetCandidates(f.src); f.candIdx = 0;
+    if (f.buffer) { f.el = null; return; } /* WebAudio loop, see syncBufferBgm */
     f.el = new Audio();
     f.el.loop = true; f.el.preload = 'none'; /* v0.2.62: both tracks used to preload 1.3MB at parse, against the cover */
-    f.el.id = k === 'menu' ? 'bgmMenu' : 'bgmEndless';
+    f.el.id = 'bgm-' + k;
     f.el.setAttribute('aria-hidden', 'true');
     f.el.style.display = 'none';
     if ('preservesPitch' in f.el) f.el.preservesPitch = true;
@@ -1616,7 +1631,7 @@
   /* split build loads BGM chunks in idle time after boot; adopt them
      when they arrive (single-file build already has src inline) */
   document.addEventListener('tcs-bgm-ready', function(){
-    var parts = { menu:[0,1], endless:[2,3] };
+    var parts = { menu:[0,1], endless:[2,3], sanchong:[4,5], corp:[6,7], blackwall:[8,9], tower:[10,11] };
     Object.keys(FILE_BGM).forEach(function(k){
       var f = FILE_BGM[k], p = parts[k];
       if (f.src || !window.__BGM || !window.__BGM[p[0]] || !window.__BGM[p[1]]) return;
@@ -1624,7 +1639,7 @@
         .replace(/^data:application\/octet-stream;/i, 'data:audio/mpeg;');
       f.cands = assetCandidates(f.src); f.candIdx = 0;
       f.failed = false; f.watchdogFailed = false;
-      f.el.src = f.cands[0];
+      if (!f.buffer) f.el.src = f.cands[0];
       if (audio.gestureSeen) kickFileBgm();
     });
   });
@@ -1637,6 +1652,7 @@
     { id:'rain-wait', scene:'menu', title:'雨夜等待', sub:'主畫面' },
     { id:'oldnet-pulse', scene:'endless', title:'舊網脈衝', sub:'舊網數據區' },
     { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'三重街區' },
+    { id:'rain-alley-neon', scene:'sanchong-synth', title:'雨巷霓虹', sub:'三重街區・舊曲' },
     { id:'wall-echo', scene:'blackwall', title:'牆外回聲', sub:'數據牆邊界' },
     { id:'dashboard-night', scene:'corp', title:'儀表板之夜', sub:'雨網園區' },
     { id:'recursive-heartbeat', scene:'tower', title:'遞迴心跳', sub:'遞迴塔' }
@@ -1659,7 +1675,7 @@
     var cur = RADIO_TRACKS.filter(function(t){ return t.scene === st.track; })[0] || RADIO_TRACKS[0];
     root.classList.toggle('paused', st.paused);
     var now = document.getElementById('fmNowText');
-    if (now) now.textContent = cur.title + ' · 4ZONE FM 104.20 · ' + cur.title + ' · 4ZONE FM 104.20 · ';
+    if (now) now.textContent = cur.title + ' · 作者 4ZONE · 4ZONE FM 104.20 · ' + cur.title + ' · 作者 4ZONE · 4ZONE FM 104.20 · ';
     var play = document.getElementById('fmPlay');
     if (play) play.textContent = st.paused ? '▶' : '❚❚';
     var list = document.getElementById('fmList');
@@ -1707,11 +1723,90 @@
   document.addEventListener('DOMContentLoaded', renderRadio);
   setTimeout(renderRadio, 0);
 
+  /* Buffer BGM (v0.3.116): the four stage tracks play as decoded
+     AudioBuffers with loop=true, trimmed to the exact musical loop
+     length, so the loop point has no MP3 encoder-padding gap.
+     Decoding is async: until a buffer is ready (or if it fails) the
+     scene's synth track plays instead of silence. Pause / music-off
+     keeps the playhead offset; switching scene restarts the track. */
+  function stopBufferBgm(f, keepOffset){
+    if (f.srcNode) {
+      if (keepOffset && audio.ctx && f.buf)
+        f.offset = ((audio.ctx.currentTime - f.startedAt) % f.buf.duration + f.buf.duration) % f.buf.duration;
+      try { f.srcNode.stop(); } catch (e) {}
+      try { f.srcNode.disconnect(); } catch (e) {}
+      f.srcNode = null;
+    }
+    if (!keepOffset) {
+      f.offset = 0;
+      if (f.buf && f.buf.duration > 60) f.buf = null;
+    }
+  }
+  function decodeBufferBgm(f){
+    if (f.buf || f.decoding || f.failed || !f.src || !audio.ctx) return;
+    f.decoding = true;
+    try {
+      var b64 = f.src.split(',')[1] || '';
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      audio.ctx.decodeAudioData(bytes.buffer, function(decoded){
+        f.decoding = false;
+        /* trim encoder padding / fade tail to the exact loop length */
+        var want = Math.min(decoded.length,
+          Math.round((f.loopDur || decoded.duration) * decoded.sampleRate));
+        /* Crossfade loop: rotate the start by X and overlap the tail
+           with the head (equal-power), so the wrap point blends
+           instead of clicking or dropping to silence. Result length
+           is want-X; continuity holds at both joins. */
+        var X = Math.min(Math.round(0.35 * decoded.sampleRate),
+          Math.floor(want * 0.05));
+        var outLen = want - X;
+        var looped = audio.ctx.createBuffer(decoded.numberOfChannels, outLen, decoded.sampleRate);
+        for (var ch = 0; ch < decoded.numberOfChannels; ch++) {
+          var src = decoded.getChannelData(ch), dst = looped.getChannelData(ch);
+          dst.set(src.subarray(X, want - X), 0);
+          for (var i = 0; i < X; i++) {
+            var w = i / X;
+            dst[outLen - X + i] = src[want - X + i] * Math.cos(w * Math.PI / 2) +
+              src[i] * Math.sin(w * Math.PI / 2);
+          }
+        }
+        f.buf = looped;
+        if (audio.gestureSeen) kickFileBgm();
+      }, function(){ f.decoding = false; f.failed = true;
+        document.documentElement.dataset.bgmFile = 'synth-fallback'; });
+    } catch (e) { f.decoding = false; f.failed = true; }
+  }
+  function syncBufferBgm(scene, cur, inten){
+    if (!audio.ctx || !audio.musicFilter) return false;
+    decodeBufferBgm(cur);
+    if (!cur.buf) return false; /* synth covers until decoded */
+    var radioHome = !!(document.getElementById('startOverlay') &&
+      document.getElementById('startOverlay').classList.contains('open'));
+    var want = audio.musicVol * (radioHome ? 0.58 : 0.34) * cur.comp *
+      (inten === 0 && !radioHome ? 0.586 : 1);
+    if (!cur.gainNode) {
+      cur.gainNode = audio.ctx.createGain();
+      cur.gainNode.connect(audio.musicFilter);
+    }
+    cur.gainNode.gain.setTargetAtTime(clamp(want, 0, 1), audio.ctx.currentTime, 0.08);
+    if (!cur.srcNode && audio.gestureSeen) {
+      var node = audio.ctx.createBufferSource();
+      node.buffer = cur.buf; node.loop = true;
+      node.connect(cur.gainNode);
+      var off = (cur.offset || 0) % cur.buf.duration;
+      cur.startedAt = audio.ctx.currentTime - off;
+      node.start(0, off);
+      cur.srcNode = node;
+    }
+    document.documentElement.dataset.bgmFile = scene;
+    return true;
+  }
   function syncFileBgm(scene, inten){
     var cur = FILE_BGM[scene] || null;
     /* load the wanted track only once the player has gestured (or the
        idle warm-up below already fetched the menu track) */
-    if (cur && audio.gestureSeen && cur.el.preload !== 'auto'){
+    if (cur && !cur.buffer && audio.gestureSeen && cur.el.preload !== 'auto'){
       cur.el.preload = 'auto';
       if (cur.el.readyState === 0) cur.el.load();
     }
@@ -1719,21 +1814,25 @@
       var f = FILE_BGM[k];
       if (f !== cur) {
         f.wantSince = 0;
-        if (!f.el.paused) { f.el.pause(); f.el.currentTime = 0; }
+        if (f.buffer) stopBufferBgm(f, false);
+        else if (!f.el.paused) { f.el.pause(); f.el.currentTime = 0; }
       }
     });
     if (radioPaused()){
-      if (cur && !cur.el.paused) cur.el.pause();
+      if (cur && cur.buffer) stopBufferBgm(cur, true);
+      else if (cur && !cur.el.paused) cur.el.pause();
       return true;
     }
     if (!cur) return false;
     if (cur.failed) return false; /* synth track takes over, never silence */
     if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
       cur.wantSince = 0;
-      if (!cur.el.paused) cur.el.pause();
+      if (cur.buffer) stopBufferBgm(cur, true);
+      else if (!cur.el.paused) cur.el.pause();
       document.documentElement.dataset.bgmFile = scene;
       return true;
     }
+    if (cur.buffer) return syncBufferBgm(scene, cur, inten);
     /* match the old music-bus levels: menu sat at musicVol*0.58,
        combat at musicVol*0.34, each times the track compensation;
        endless pause / level-up (inten 0) ducks under the choice UI */
@@ -1794,6 +1893,7 @@
      scene is actually wanted (syncFileBgm above) */
   scheduleWarm(function(){
     var f = FILE_BGM.menu;
+    if (f.buffer) return; /* decoded on first gesture instead */
     if (f.el.preload !== 'auto'){
       f.el.preload = 'auto';
       if (f.el.readyState === 0) f.el.load();
@@ -2175,7 +2275,8 @@
     /* BGM tempo never follows game speed-up (1.5x/2x/3x): the track stays
        at its own tempo so it stays recognizable. Only combat intensity
        (berserk / boss) and pause / level-up change the arrangement. */
-    var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34);
+    var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34) *
+      ((MUSIC_TRACKS[scene] && MUSIC_TRACKS[scene].gain) || 1);
     if (Math.abs(wantGain - audio.appliedMusicGain) > 0.004) {
       audio.appliedMusicGain = wantGain;
       audio.musicGain.gain.setTargetAtTime(wantGain, nowT, 0.08);
