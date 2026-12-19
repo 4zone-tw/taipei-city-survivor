@@ -8721,3 +8721,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #towerProgWrap{width:34px}
     #towerProgPct{transform:translateX(3px)}
   }
+  /* ===== v0.3.115 tower rail + settlement Discord =====
+     Black: green sync rail sat too far into the fight. Rail now
+     hugs the minimap panel (JS gap 10px -> 3px), slimmer and
+     translucent; percent label stays clear of the floor panel.
+     Settlement community becomes LINE + Discord side by side. */
+  #towerProgWrap{width:26px;opacity:.86}
+  #towerProgBar{width:8px}
+  #towerProgPct{font-size:11px;padding:1px 3px}
+  .settleCommunity{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .settleCommunityBtn{min-width:0;padding:10px 8px}
+  .settleCommunityBtn .socialLabel{white-space:normal;font-size:14px;line-height:1.3}
+  .settleCommunityBtn .channelSub{white-space:normal;line-height:1.35}
+  .settleCommunitySub{white-space:normal;line-height:1.35}
+  .settleCommunityBtn.discordBtn{border-color:#5865f2}
+  @media(max-width:640px){
+    #towerProgWrap{width:24px}
+    #towerProgBar{width:7px}
+    #towerProgPct{transform:none;font-size:10.5px}
+    .settleCommunity{gap:8px}
+    .settleCommunityBtn .socialLabel{font-size:13px}
+  }

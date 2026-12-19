@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.114 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.115 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.114-1">
+<link rel="stylesheet" href="style.css?v=0.3.115-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.114-1';
+  var V = '0.3.115-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -514,7 +514,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.114 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.115 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1074,6 +1074,7 @@ window.__tcsBootReady = false;
       </div>
       <div class="settleCommunity">
         <a class="lineGroupBtn settleCommunityBtn" id="lineGroupBtnOver" data-source="settlement" href="https://line.me/R/ti/g/zDEVgnvvf6" target="_blank" rel="noopener noreferrer"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">倖存者頻道 · LINE 群組</span><span class="channelSub">SURVIVOR CHANNEL · 點此領 50 P幣</span><span class="settleCommunitySub">更新搶先看、流派討論、Bug 回報</span></span></span></a>
+        <a class="discordBtn settleCommunityBtn" id="discordBtnOver" data-source="settlement" href="https://discord.gg/KwjfBhTKTG" target="_blank" rel="noopener noreferrer"><span class="channelInner"><span class="channelSignal" aria-hidden="true"><i></i><i></i><i></i></span><span class="channelText"><span class="socialLabel channelMain">倖存者頻道 · Discord</span><span class="channelSub">SURVIVOR CHANNEL · 點此領 50 P幣</span><span class="settleCommunitySub">公告、攻略與截圖</span></span></span></a>
       </div>
       <div class="controls" id="bestLine"></div>
     </div>
@@ -1305,8 +1306,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.114';
+  var GAME_VERSION = '0.3.115';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.115', date:'2026-12-19', title:'介面修復', items:['遞迴塔同步進度條靠左收貼樓層圖示，縮窄並半透明，不再擋戰場','結算畫面新增 Discord 社群入口，與 LINE 並排，首次點入領 50 P幣'] },
     { version:'公開測試 v0.3.114', date:'2026-12-19', title:'介面修復', items:['修復部分手機畫面上緣被狀態列遮擋、戰鬥資訊切邊的問題','遞迴塔樓層圖示與同步進度條間距調整，不再重疊'] },
     { version:'公開測試 v0.3.113', date:'2026-12-19', title:'手動瞄準與王戰回饋', items:['文本改動','新增手動攻擊方向：設定頁可切換，電腦滑鼠瞄準、手機右搖桿瞄準','音樂與音效音量整合至播放器','裝備頁顯示 P 幣','居合間隔調整，擊殺可重置','王戰第三階段不再鎖血，擊殺與勝負回饋強化','遞迴塔效能與戰鬥介面顯示優化','選關簡介與結算獨白'] },
     { version:'公開測試 v0.3.111', date:'2026-12-19', title:'電台歌單', items:['4ZONE FM 歌單新增雨網園區「儀表板之夜」與遞迴塔「遞迴心跳」，共六首。','電台改舊網播放器質感，展開按鈕加大並標示展開／收起，跑馬燈對比提高。'] },

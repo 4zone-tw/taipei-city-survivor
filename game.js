@@ -25942,10 +25942,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var mmPh = Math.max(190, Math.min(H * 0.40, 300));
         var mmPy = Math.max(150 + (window.__topOcclusion || 0), Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148)); /* v0.3.114 與 drawTowerMinimap 同步 */
         if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
-        var tGeo = (10 + mmPw + 10) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
+        var tGeo = (10 + mmPw + 3) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
         if (G.hudTowerGeo !== tGeo){
           G.hudTowerGeo = tGeo;
-          towerWrap.style.left = (10 + mmPw + 10) + 'px'; /* v0.3.114 gap so % label clears panel */
+          towerWrap.style.left = (10 + mmPw + 3) + 'px'; /* v0.3.115 hug panel, out of the fight */
           towerWrap.style.top = Math.round(mmPy) + 'px';
           towerWrap.style.height = Math.round(mmPh) + 'px';
         }
@@ -38631,7 +38631,7 @@ el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
 var dst = socialGiftState('discord');
-['discordBtn', 'discordBtnSettings'].forEach(function(id){
+['discordBtn', 'discordBtnSettings', 'discordBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 var lab = el.querySelector('.socialLabel');
 var useLabel = id === 'discordBtn' ? 'Discord' : '倖存者頻道 · Discord';
@@ -38844,7 +38844,7 @@ ensureAudio();
 if (socialGiftState() !== 'claimed') grantSocialGift('line');
 });
 });
-['discordBtn', 'discordBtnSettings'].forEach(function(id){
+['discordBtn', 'discordBtnSettings', 'discordBtnOver'].forEach(function(id){
 var el = $(id); if (!el) return;
 el.addEventListener('click', function(){
 ensureAudio();
