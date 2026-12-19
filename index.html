@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.119r3-1">
+<link rel="stylesheet" href="style.css?v=0.3.119r5-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.119r3-1';
+  var V = '0.3.119r5-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -219,9 +219,9 @@ window.__tcsBootReady = false;
         pool(['assets/bgmv30_0.js?v=' + AV, 'assets/bgmv30_1.js?v=' + AV,
               'assets/bgmv31_0.js?v=' + AV, 'assets/bgmv31_1.js?v=' + AV,
               'assets/bgmv32_0.js?v=' + AV, 'assets/bgmv32_1.js?v=' + AV,
-              'assets/bgmv33_0.js?v=' + AV, 'assets/bgmv33_1.js?v=' + AV,
+              'assets/bgmv43_0.js?v=' + AV, 'assets/bgmv43_1.js?v=' + AV,
               'assets/bgmv34_0.js?v=' + AV, 'assets/bgmv34_1.js?v=' + AV,
-              'assets/bgmv35_0.js?v=' + AV, 'assets/bgmv35_1.js?v=' + AV], 2, false)
+              'assets/bgmv45_0.js?v=' + AV, 'assets/bgmv45_1.js?v=' + AV], 2, false)
           .then(function(){
             document.dispatchEvent(new Event('tcs-bgm-ready'));
           });
@@ -1319,11 +1319,11 @@ window.__tcsBootReady = false;
     { version:'公開測試 v0.3.119', date:'2026-12-19', title:'音樂修復', items:['修正切換音樂時會先播出別首、之後才換成選取曲目的問題，切換後直接播放選取的曲目。'] },
     { version:'公開測試 v0.3.118', date:'2026-12-19', title:'音樂修復', items:['修正進入關卡時可能播放到先前版本曲目的問題，各關卡與電台曲目正確對應。','裝備與個人檔案頁面不再切換音樂，保持目前播放的曲目。'] },
     { version:'公開測試 v0.3.117', date:'2026-12-19', title:'介面與音效修復', items:['新手教學指示改為精簡條，減少遮擋戰場，連擊數字不再被畫面右緣裁切。','選技能卡說明完整顯示，不再截斷。','紅點只在獎勵完成未領取時顯示，新公告與新解鎖不再亮紅點。','音效同時播放數與重複觸發節流強化，常用音效預先載入，減少卡頓。'] },
-    { version:'公開測試 v0.3.116', date:'2026-12-19', title:'音樂更新', items:['四個關卡換上定版新曲：三重街區「霓虹清街」、數據牆邊界「牆外回聲」、雨網園區「儀表板之夜」、遞迴塔「遞迴心跳」，戰鬥與電台同步播放。','4ZONE FM 歌單共七首，舊三重街區合成曲保留並改名「雨巷霓虹」。','「雨巷霓虹」為個人檔案與裝備頁音樂，進入頁面自動播放。','七首音樂音量統一，採交叉淡化無縫循環，暫停與升級時自動降低音量，電台標示作者 4ZONE。'] },
+    { version:'公開測試 v0.3.116', date:'2026-12-19', title:'音樂更新', items:['四個關卡換上定版新曲：三重街區「霓虹清街」、數據牆邊界「牆外回聲」、雨網園區「數據之夜」、遞迴塔「遞迴深處」，戰鬥與電台同步播放。','4ZONE FM 歌單共七首，舊三重街區合成曲保留並改名「雨巷霓虹」。','「雨巷霓虹」為個人檔案與裝備頁音樂，進入頁面自動播放。','七首音樂音量統一，採交叉淡化無縫循環，暫停與升級時自動降低音量，電台標示作者 4ZONE。'] },
     { version:'公開測試 v0.3.115', date:'2026-12-19', title:'介面修復', items:['遞迴塔同步進度條靠左收貼樓層圖示，縮窄並半透明，不再擋戰場','結算畫面新增 Discord 社群入口，與 LINE 並排，首次點入領 50 P幣'] },
     { version:'公開測試 v0.3.114', date:'2026-12-19', title:'介面修復', items:['修復部分手機畫面上緣被狀態列遮擋、戰鬥資訊切邊的問題','遞迴塔樓層圖示與同步進度條間距調整，不再重疊'] },
     { version:'公開測試 v0.3.113', date:'2026-12-19', title:'手動瞄準與王戰回饋', items:['文本改動','新增手動攻擊方向：設定頁可切換，電腦滑鼠瞄準、手機右搖桿瞄準','音樂與音效音量整合至播放器','裝備頁顯示 P 幣','居合間隔調整，擊殺可重置','王戰第三階段不再鎖血，擊殺與勝負回饋強化','遞迴塔效能與戰鬥介面顯示優化','選關簡介與結算獨白'] },
-    { version:'公開測試 v0.3.111', date:'2026-12-19', title:'電台歌單', items:['4ZONE FM 歌單新增雨網園區「儀表板之夜」與遞迴塔「遞迴心跳」，共六首。','電台改舊網播放器質感，展開按鈕加大並標示展開／收起，跑馬燈對比提高。'] },
+    { version:'公開測試 v0.3.111', date:'2026-12-19', title:'電台歌單', items:['4ZONE FM 歌單新增雨網園區「數據之夜」與遞迴塔「遞迴深處」，共六首。','電台改舊網播放器質感，展開按鈕加大並標示展開／收起，跑馬燈對比提高。'] },
     { version:'公開測試 v0.3.110', date:'2026-12-19', title:'介面修復', items:['LINE 群組與 Discord 入口移至設定頁「官方社群」，首頁不再顯示；首次點擊各領 50 P幣不變。'] },
     { version:'公開測試 v0.3.109', date:'2026-12-19', title:'介面修復', items:['移除首頁下方與幫派入口重複的幫派進度面板，幫派資訊統一在幫派頁查看。'] },
     { version:'公開測試 v0.3.108', date:'2026-12-19', title:'電台與幫派支援', items:['首頁新增 4ZONE FM 104.20 電台：迷你收起條可展開切歌、暫停與調音量，歌單含雨夜等待、舊網脈衝、霓虹清街與牆外回聲。','幫派成員擴增至 15 人並換上定版頭像；選關地盤、結算成員一句、Boss 支援台詞與首頁任務進度同步加入。','三幫支援技能自動觸發：夜櫻會櫻落突襲、深網教團舊網回聲、鋼獸幫鋼獸掩護，成員會露臉支援。','幫派商店全面換新：支援技能升級、限定外觀、下一局增益可同時裝兩個、指定部位軍火箱；舊幫派代幣保留。','平衡調整：刀客清群範圍與連鎖加強；重裝遞迴塔同步進度與站定蓄勢容錯提高；駭客不變。','刀客套裝斬殺特效加強：菁英、Boss 或多殺門檻觸發全屏黑閃斬痕，冷卻防視覺疲乏，低畫質只保留斬痕。','文本改動'] },
