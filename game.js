@@ -1586,9 +1586,9 @@
     menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:0.96, buffer:true, loopDur:48, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:0.84, buffer:true, loopDur:134.45, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     sanchong: { src:(window.__BGM&&window.__BGM[4]&&window.__BGM[5]?window.__BGM[4]+window.__BGM[5]:''), comp:0.98, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.63, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
@@ -1652,7 +1652,7 @@
     { id:'rain-wait', scene:'menu', title:'雨夜等待', sub:'主畫面' },
     { id:'oldnet-pulse', scene:'endless', title:'舊網脈衝', sub:'舊網數據區' },
     { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'三重街區' },
-    { id:'rain-alley-neon', scene:'sanchong-synth', title:'雨巷霓虹', sub:'三重街區・舊曲' },
+    { id:'rain-alley-neon', scene:'sanchong-synth', title:'雨巷霓虹', sub:'三重街區' },
     { id:'wall-echo', scene:'blackwall', title:'牆外回聲', sub:'數據牆邊界' },
     { id:'dashboard-night', scene:'corp', title:'儀表板之夜', sub:'雨網園區' },
     { id:'recursive-heartbeat', scene:'tower', title:'遞迴心跳', sub:'遞迴塔' }
@@ -1682,7 +1682,7 @@
     if (list) list.innerHTML = RADIO_TRACKS.map(function(t){
       return '<button type="button" class="fmTrack' + (t.scene === st.track ? ' on' : '') +
         '" data-fm-track="' + t.scene + '" role="option" aria-selected="' +
-        (t.scene === st.track) + '"><span>' + t.title + '</span><small>' + t.sub + '</small></button>';
+        (t.scene === st.track) + '"><span>' + t.title + '</span><small>作者 4ZONE</small></button>';
     }).join('');
   }
   function setRadioTrack(scene){
