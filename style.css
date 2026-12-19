@@ -8576,3 +8576,63 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .homePage .menuNode[data-node="clinic"]{box-shadow:inset 4px 0 0 #37e0b0}
   .homePage .menuNode[data-node="settings"]{box-shadow:inset 4px 0 0 rgba(125,240,207,.8)}
   .homePage .nodeSub{color:#a9bfd2}
+
+/* v0.3.108 4ZONE FM + guild presence/support + black-flash execute */
+#fmRadio{margin:2px 0 4px auto;width:min(320px,94%);text-align:left;position:relative;z-index:5}
+#fmRadio .fmBar{display:flex;align-items:center;gap:7px;margin-left:auto;width:100%;max-width:100%;
+ padding:5px 9px;border:1px solid rgba(0,229,238,.55);background:rgba(3,10,16,.82);color:#dffcff;
+ box-shadow:0 0 14px rgba(0,229,238,.16),inset 0 0 18px rgba(0,229,238,.05);cursor:pointer;font:inherit}
+#fmRadio .fmName{font-weight:900;letter-spacing:.12em;color:#fff;white-space:nowrap}
+#fmRadio .fmFreq{color:#fcee0a;font-family:"DotGothic16",monospace;white-space:nowrap}
+#fmRadio .fmEq{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+#fmRadio .fmEq i{display:block;width:3px;background:#00e5ee;animation:fmEq .7s ease-in-out infinite alternate}
+#fmRadio .fmEq i:nth-child(1){height:6px}#fmRadio .fmEq i:nth-child(2){height:12px;animation-delay:.18s}
+#fmRadio .fmEq i:nth-child(3){height:8px;animation-delay:.36s}
+#fmRadio.paused .fmEq i{animation-play-state:paused;opacity:.35}
+@keyframes fmEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+#fmRadio .fmNow{overflow:hidden;flex:1;min-width:0;white-space:nowrap;color:#9beaff;font-size:12px;text-align:left}
+#fmRadio .fmNow span{display:inline-block;white-space:nowrap;animation:fmMarquee 9s linear infinite}
+#fmRadio.paused .fmNow span{animation-play-state:paused}
+@keyframes fmMarquee{to{transform:translateX(-50%)}}
+#fmRadio .fmChevron{color:#fcee0a;transition:transform .18s}
+#fmRadio.open .fmChevron{transform:rotate(180deg)}
+#fmRadio .fmPanel{display:none;margin-top:6px;padding:10px;border:1px solid rgba(0,229,238,.5);
+ background:rgba(3,8,14,.94);box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#fmRadio.open .fmPanel{display:block}
+#fmRadio .fmControls{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:9px}
+#fmRadio .fmBtn{min-width:42px;height:34px;border:1px solid rgba(155,234,255,.55);background:#07141d;color:#fff;
+ font:inherit;font-weight:900;cursor:pointer}
+#fmRadio .fmBtn:hover,#fmRadio .fmTrack:hover{border-color:#fcee0a;color:#fcee0a}
+#fmRadio .fmVol{display:flex;align-items:center;gap:8px;color:#dffcff;font-size:12px;margin-bottom:9px}
+#fmRadio .fmVol input{flex:1;min-width:0;accent-color:#00e5ee}
+#fmRadio .fmList{display:grid;gap:5px}
+#fmRadio .fmTrack{display:flex;justify-content:space-between;gap:10px;width:100%;padding:7px 9px;
+ border:1px solid rgba(155,234,255,.25);background:rgba(255,255,255,.035);color:#dffcff;font:inherit;cursor:pointer;text-align:left}
+#fmRadio .fmTrack.on{border-color:#fcee0a;background:rgba(252,238,10,.1);color:#fff}
+#fmRadio .fmTrack small{color:#7fb8c9;white-space:nowrap}
+.panel.wide.beginnerFocus.homePage:not(.showAllSystems) #fmRadio{display:none}
+.panel.wide:not(.homePage) #guildHome{display:none}
+.panel.wide.beginnerFocus.homePage:not(.showAllSystems) #guildHome{display:none}
+@media(max-width:640px){#fmRadio{width:min(320px,96%)}#fmRadio .fmBar{width:min(264px,88%);padding:5px 7px;font-size:12px}}
+.memberAvatarImg{width:74px;height:74px;object-fit:contain;flex:0 0 auto;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--gc) 28%,transparent),rgba(0,0,0,.18) 68%);border:1px solid color-mix(in srgb,var(--gc) 65%,transparent)}
+.memberAvatarImg.guildFrame{outline:2px solid var(--gc);outline-offset:2px;box-shadow:0 0 16px color-mix(in srgb,var(--gc) 55%,transparent)}
+.stTerritory{display:block;margin-top:3px;color:#9beaff;font-size:11.5px;letter-spacing:.06em}
+.guildSettleLine{display:flex;align-items:center;gap:9px;margin-top:6px;padding:7px 9px;border-left:3px solid var(--gc,#fcee0a);background:rgba(255,255,255,.045);text-align:left}
+.guildSettleLine img{width:42px;height:42px;object-fit:contain;flex:0 0 auto}
+#guildSupportFx{position:fixed;left:14px;bottom:96px;z-index:74;display:flex;align-items:center;gap:9px;max-width:min(360px,calc(100vw - 28px));
+ padding:8px 11px 8px 8px;border:1px solid var(--gc,#fcee0a);background:rgba(3,7,12,.9);color:#fff;
+ opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#guildSupportFx.show{opacity:1;transform:none}
+#guildSupportFx img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}
+#guildSupportFx b{display:block;color:var(--gc,#fcee0a);letter-spacing:.08em}
+#guildSupportFx span{font-size:12.5px;line-height:1.45}
+#blackFlashFx{position:fixed;inset:0;z-index:73;pointer-events:none;opacity:0;overflow:hidden;background:#000}
+#blackFlashFx i{position:absolute;left:-12%;top:52%;width:124%;height:5px;background:#fff;
+ box-shadow:0 0 18px #fff,0 0 42px #fcee0a,0 0 72px #00e5ee;transform:rotate(-13deg) scaleX(0);transform-origin:left center}
+#blackFlashFx.on{animation:blackFlashDark .34s ease-out}
+#blackFlashFx.on i{animation:blackFlashSlash .34s ease-out}
+#blackFlashFx.slashOnly{background:transparent}
+@keyframes blackFlashDark{0%{opacity:0}18%{opacity:.88}42%{opacity:.55}100%{opacity:0}}
+@keyframes blackFlashSlash{0%{transform:rotate(-13deg) scaleX(0);opacity:0}24%{opacity:1}55%{transform:rotate(-13deg) scaleX(1);opacity:1}100%{transform:rotate(-13deg) scaleX(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#fmRadio .fmEq i,#fmRadio .fmNow span{animation:none}#blackFlashFx.on{animation-duration:.18s}#blackFlashFx.on i{animation-duration:.18s}}
+

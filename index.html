@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.107 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.108 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,18 +73,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.107-1">
+<link rel="stylesheet" href="style.css?v=0.3.108-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.107-1';
+  var V = '0.3.108-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 76, 18, 73, 36, 68, 74, 19, 20, 21, 22, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33];
+  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 73, 36, 68, 74, 19, 20, 21, 22, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -328,6 +328,8 @@ window.__tcsBootReady = false;
   <div id="evoFx"></div>
   <div id="hurtFx"></div>
   <div id="flashFx"></div>
+  <div id="blackFlashFx" aria-hidden="true"><i></i></div>
+  <div id="guildSupportFx" aria-live="polite"><img id="guildSupportImg" alt=""><div><b id="guildSupportTitle"></b><span id="guildSupportLine"></span></div></div>
   <div id="scanFx" aria-hidden="true"></div>
   <div id="glitchFx" aria-hidden="true"></div>
 
@@ -521,7 +523,24 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.107 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.108 · 作者 <b>4ZONE</b></span>
+        </div>
+        <div id="fmRadio" aria-label="4ZONE FM 電台">
+          <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
+            <span class="fmName">4ZONE FM</span><span class="fmFreq">104.20</span>
+            <span class="fmEq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="fmNow"><span id="fmNowText">雨夜等待</span></span>
+            <span class="fmChevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="fmPanel" id="fmPanel" hidden>
+            <div class="fmControls">
+              <button class="fmBtn" id="fmPrev" type="button" aria-label="上一首">|◀</button>
+              <button class="fmBtn" id="fmPlay" type="button" aria-label="暫停或播放">❚❚</button>
+              <button class="fmBtn" id="fmNext" type="button" aria-label="下一首">▶|</button>
+            </div>
+            <label class="fmVol">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="電台音樂音量"><span class="volVal musicVolVal">60%</span></label>
+            <div class="fmList" id="fmList" role="listbox" aria-label="4ZONE FM 歌單"></div>
+          </div>
         </div>
         <div class="homeUtilRow">
           <button class="utilBtn" id="installBtn" type="button"><img src="icon-192.svg?v=0.3.4-1" alt="">安裝到桌面</button>
@@ -540,6 +559,7 @@ window.__tcsBootReady = false;
       </div>
       <div class="profileBar" id="profileBar" aria-label="玩家檔案"></div>
       <div class="profilePanel" id="profilePanel" hidden aria-label="編輯玩家檔案與稱號"></div>
+      <div class="guildHome" id="guildHome" aria-label="幫派進度"></div>
       <div class="deployPanel" aria-label="選關卡">
         <div class="deployHead"><span class="dhTitle">▶ <b>開始遊戲</b> · 選關卡</span>
           <small id="deployGoal">通關解鎖下一關 · 收集傳說裝備，成為傳奇傭兵</small></div>
@@ -1304,8 +1324,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.107';
+  var GAME_VERSION = '0.3.108';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.108', date:'2026-12-19', title:'電台與幫派支援', items:['首頁新增 4ZONE FM 104.20 電台：迷你收起條可展開切歌、暫停與調音量，歌單含雨夜等待、舊網脈衝、霓虹清街與牆外回聲。','幫派成員擴增至 15 人並換上定版頭像；選關地盤、結算成員一句、Boss 支援台詞與首頁任務進度同步加入。','三幫支援技能自動觸發：夜櫻會櫻落突襲、深網教團舊網回聲、鋼獸幫鋼獸掩護，成員會露臉支援。','幫派商店全面換新：支援技能升級、限定外觀、下一局增益可同時裝兩個、指定部位軍火箱；舊幫派代幣保留。','平衡調整：刀客清群範圍與連鎖加強；重裝遞迴塔同步進度與站定蓄勢容錯提高；駭客不變。','刀客套裝斬殺特效加強：菁英、Boss 或多殺門檻觸發全屏黑閃斬痕，冷卻防視覺疲乏，低畫質只保留斬痕。','文本改動'] },
     { version:'公開測試 v0.3.107', date:'2026-12-19', title:'Discord 社群獎勵', items:['Discord 入口首次點擊領 50 P幣，每份人格備份限領一次。'] },
     { version:'公開測試 v0.3.106', date:'2026-12-19', title:'社群入口調整', items:['首頁與設定頁新增 Discord 社群入口，公告、攻略與截圖都在那邊。'] },
     { version:'公開測試 v0.3.105', date:'2026-12-19', title:'錨定腿計量表', items:['錨定腿改用獨立五格計量表顯示蓄力與展開狀態，不再與站定蓄勢共用圓環。'] },
