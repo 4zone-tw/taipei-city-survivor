@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.121 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.122 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.121-1">
+<link rel="stylesheet" href="style.css?v=0.3.122-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.121-1';
+  var V = '0.3.122-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -522,7 +522,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.121 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.122 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1192,6 +1192,17 @@ window.__tcsBootReady = false;
       </div>
     </div>
   </div>
+  <!-- consent moments: Zhiyu recommend / Aiden takeover / final consent -->
+  <div id="consentConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <div class="pcPanel">
+      <div class="pcTitle" id="consentTitle">同意？</div>
+      <div class="pcBody" id="consentBody"></div>
+      <div class="pcBtns">
+        <button id="consentNo" type="button">不同意</button>
+        <button id="consentYes" type="button">同意</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- game.js loads via boot loader after assets --><script>
@@ -1316,8 +1327,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.121';
+  var GAME_VERSION = '0.3.122';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.122', date:'2026-12-19', title:'同意時刻', items:['三重街區第一次升級新增「織雨推薦」技能卡：選推薦卡回復生命並補滿護盾，選其他卡結算多一塊核心碎片。','雨網園區第一次暴走，艾登會提出接手三十秒：接受後暴走燃燒減半、緩時充能加快、升級自動選卡；拒絕則本局傷害提高。','數據牆邊界 Boss 最終階段新增同意選擇：同意後 Boss 變弱，結尾台詞會依你的選擇改變。','舊網數據區與遞迴塔第一次進入也會遇到上述選擇。'] },
     { version:'公開測試 v0.3.121', date:'2026-12-19', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.120', date:'2026-12-19', title:'劇情漫畫', items:['第一篇〈龍〉劇情漫畫上線：進關前顯示漫畫格與一句旁白，通關解鎖下一格，未解鎖的格子先不露出。','個人檔案「第一篇：龍」新增主視覺封面與六格漫畫牆，點圖可放大左右切換。','主畫面、個人檔案、軀體與造型分頁的音樂音量統一，切換頁面不再忽大忽小。'] },
     { version:'公開測試 v0.3.119', date:'2026-12-19', title:'音樂修復', items:['修正切換音樂時會先播出別首、之後才換成選取曲目的問題，切換後直接播放選取的曲目。'] },
