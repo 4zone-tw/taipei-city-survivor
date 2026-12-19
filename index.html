@@ -73,13 +73,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.119r1-1">
+<link rel="stylesheet" href="style.css?v=0.3.119r3-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.119r1-1';
+  var V = '0.3.119r3-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
-     BGM chunks moved to bgmv2* names in v0.3.118: v0.3.116 replaced
+     BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
      cache strips queries, so returning players kept the old tracks.
      New names bypass that cache; never reuse retired chunk names.
@@ -216,12 +216,12 @@ window.__tcsBootReady = false;
       var idle = window.requestIdleCallback ||
         function(fn){ setTimeout(fn, 1200); };
       idle(function(){
-        pool(['assets/bgmv20_0.js?v=' + AV, 'assets/bgmv20_1.js?v=' + AV,
-              'assets/bgmv21_0.js?v=' + AV, 'assets/bgmv21_1.js?v=' + AV,
-              'assets/bgmv22_0.js?v=' + AV, 'assets/bgmv22_1.js?v=' + AV,
-              'assets/bgmv23_0.js?v=' + AV, 'assets/bgmv23_1.js?v=' + AV,
-              'assets/bgmv24_0.js?v=' + AV, 'assets/bgmv24_1.js?v=' + AV,
-              'assets/bgmv25_0.js?v=' + AV, 'assets/bgmv25_1.js?v=' + AV], 2, false)
+        pool(['assets/bgmv30_0.js?v=' + AV, 'assets/bgmv30_1.js?v=' + AV,
+              'assets/bgmv31_0.js?v=' + AV, 'assets/bgmv31_1.js?v=' + AV,
+              'assets/bgmv32_0.js?v=' + AV, 'assets/bgmv32_1.js?v=' + AV,
+              'assets/bgmv33_0.js?v=' + AV, 'assets/bgmv33_1.js?v=' + AV,
+              'assets/bgmv34_0.js?v=' + AV, 'assets/bgmv34_1.js?v=' + AV,
+              'assets/bgmv35_0.js?v=' + AV, 'assets/bgmv35_1.js?v=' + AV], 2, false)
           .then(function(){
             document.dispatchEvent(new Event('tcs-bgm-ready'));
           });

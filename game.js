@@ -1561,9 +1561,12 @@
     /* 裝備 / 個人檔案不切歌 (Black 2026-12-19): keep whatever track
        is current — radio selection on home, stage track in combat.
        雨巷霓虹 stays a 4ZONE FM playlist track only. */
-    var so = document.getElementById('startOverlay');
-    if (so && so.classList.contains('open')) {
-      return (typeof radioScene === 'function' ? radioScene() : 'menu');
+    var menuIds = ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay'];
+    for (var mi = 0; mi < menuIds.length; mi++) {
+      var mo = document.getElementById(menuIds[mi]);
+      if (mo && mo.classList.contains('open')) {
+        return (typeof radioScene === 'function' ? radioScene() : 'menu');
+      }
     }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
@@ -1599,9 +1602,9 @@
     menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:0.96, buffer:true, loopDur:48, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:0.84, buffer:true, loopDur:134.45, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     sanchong: { src:(window.__BGM&&window.__BGM[4]&&window.__BGM[5]?window.__BGM[4]+window.__BGM[5]:''), comp:0.98, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.63, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k]; f.sceneKey = k;
@@ -1679,8 +1682,12 @@
   }
   function radioScene(){ return radioState().track; }
   function radioPaused(){
-    var so = document.getElementById('startOverlay');
-    return !!(so && so.classList.contains('open') && radioState().paused);
+    var menuIds = ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay'];
+    for (var mi = 0; mi < menuIds.length; mi++) {
+      var mo = document.getElementById(menuIds[mi]);
+      if (mo && mo.classList.contains('open')) return !!radioState().paused;
+    }
+    return false;
   }
   function renderRadio(){
     var root = document.getElementById('fmRadio'); if (!root) return;
