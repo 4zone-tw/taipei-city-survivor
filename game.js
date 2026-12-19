@@ -707,7 +707,7 @@
      Music bus is exempt (scheduled ahead, gain-compensated, pooled). */
   function sfxVoiceGate(bus, vol) {
     if (!bus || bus !== audio.sfxGain) return vol;
-    var cap = audio.curPrio >= 3 ? 14 : (audio.curPrio === 2 ? 10 : 7);
+    var cap = audio.curPrio >= 3 ? 10 : (audio.curPrio === 2 ? 7 : 5); /* v0.3.117 anti-stutter caps */
     if (audio.voices >= cap) return 0;
     audio.voices++;
     return vol / Math.sqrt(1 + audio.voices * 0.16);
@@ -778,9 +778,9 @@
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
     crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
-  var SFX_THROTTLE = { slotTick:55, slotCoin:65, hit:70, kill:90, crit:110, boom:150, hurt:180, shoot:90,
-    gun:80, slash:90, twinScythe:100, zap:110, gem:95, dash:160, mark:140, hackBoom:140, reflect:90,
-    bladeWind:200, nuke:300, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
+  var SFX_THROTTLE = { slotTick:70, slotCoin:80, hit:85, kill:110, crit:130, boom:180, hurt:220, shoot:110,
+    gun:95, slash:110, twinScythe:120, zap:130, gem:120, dash:180, mark:160, hackBoom:170, reflect:110,
+    bladeWind:240, nuke:350, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -1262,7 +1262,9 @@
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
-    var names = Object.keys(SFX_DUR), i = 0;
+    var PRIORITY = ['shoot','hit','kill','crit','gem','slash','gun','zap','boom','hurt','dash','level','mark','bladeWind','twinScythe','slashHeavy','hackBoom'];
+    var names = PRIORITY.filter(function(n){ return SFX_DUR[n]; })
+      .concat(Object.keys(SFX_DUR).filter(function(n){ return PRIORITY.indexOf(n) < 0; })), i = 0;
     function idle(fn){
       if (window.requestIdleCallback) requestIdleCallback(fn, { timeout:900 });
       else setTimeout(fn, 70);
@@ -1280,7 +1282,7 @@
       });
     }
     function step(){
-      var jobs = [], end = Math.min(names.length, i + 2);
+      var jobs = [], end = Math.min(names.length, i + ((typeof G !== 'undefined' && G && G.state === 'playing') ? 1 : 3));
       for (; i < end; i++) jobs.push(renderOne(names[i]));
       Promise.all(jobs).then(function(){
         if (i < names.length) idle(step);
@@ -1312,6 +1314,15 @@
     }
     audio.lastSfx[name] = now;
     audio.curPrio = SFX_PRIO[name] || 1;
+    /* v0.3.117 global start budget: dense frames coalesce instead of
+       stacking dozens of voices in one tick (audio-thread stutter).
+       Priority-3 story/level sounds always pass. */
+    if (audio.curPrio < 3) {
+      if (!audio.budgetWin || now - audio.budgetWin > 50) {
+        audio.budgetWin = now; audio.budgetN = 0;
+      }
+      if (++audio.budgetN > 6) return;
+    }
     var buf = audio.buffers[name];
     if (buf) {
       /* normal path: one buffer source + one pooled gain = one voice */
@@ -1329,7 +1340,10 @@
       src.start();
       return;
     }
-    /* fallback until the buffer is rendered (first seconds after unlock) */
+    /* fallback until the buffer is rendered: live recipes spawn many
+       nodes per layer, so low-priority sounds wait for pre-render
+       instead of spiking the main thread during combat */
+    if ((SFX_PRIO[name] || 1) < 2 && audio.voices >= 4) return;
     sfxRecipe(name, pitch, audio.ctx, audio.sfxGain, audio.ctx.currentTime,
       audio.noiseBuf, true);
   }
@@ -1586,9 +1600,9 @@
     menu:    { src:(window.__BGM&&window.__BGM[0]&&window.__BGM[1]?window.__BGM[0]+window.__BGM[1]:''),    comp:0.96, buffer:true, loopDur:48, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     endless: { src:(window.__BGM&&window.__BGM[2]&&window.__BGM[3]?window.__BGM[2]+window.__BGM[3]:''), comp:0.84, buffer:true, loopDur:134.45, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     sanchong: { src:(window.__BGM&&window.__BGM[4]&&window.__BGM[5]?window.__BGM[4]+window.__BGM[5]:''), comp:0.98, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.63, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:1.4, buffer:true, loopDur:30.9677, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k];
@@ -10360,7 +10374,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             (canPay ? '' : ' disabled') + '>升級 Lv.' + (lv+1) + '</button>';
         return '<div class="coreCard' + (unlocked?' unlocked':' locked') + (maxed?' maxed':'') +
           (classCoreOwner ? (classCoreActive ? ' classCoreActive' : ' classCoreInactive') : '') +
-          (unlocked && !maxed && canPay && !meta.cheat ? ' redDot' : '') +
+          '' /* v0.3.117 affordable != completed-unclaimed */ +
           '" style="--cc:' + n.color + '">' +
           '<div class="coreTop"><div class="coreIcon"><img class="coreImg" src="' +
           ((window.__CORE||{})[CORE_ICON_IMG[n.id] || 'core-atk'] || '') + '" alt="' + n.name +
@@ -13724,18 +13738,18 @@ return ok;
       /* red dot means one thing everywhere: a reward is waiting.
          Tasks light it only when finished-but-unclaimed; talk is
          one-tap completable, so untalked members light it too. */
+      /* v0.3.117 strict semantics: red dot = completed reward waiting
+         to be claimed ONLY. New unlocks, new announcements, daily
+         refresh, affordable upgrades and direct-claim gifts never
+         light it (they keep their own labels). Guild talk stays:
+         dialogue is one-tap completable, claimable on the spot. */
       guild:gi.joined && (gi.claimable.length > 0 || gi.untalked.length > 0),
-      gear:betterNewGear().length > 0 ||
-        (!meta.cheat && enhAffordSig() > d.enhSig),
-      core:!meta.cheat && coreAffordSig() > d.coreSig,
-      blackmarket:(typeof nodeUnlocked !== 'function' ||
-        nodeUnlocked('blackmarket')) && d.bmSeen !== guildToday(),
-      profile:fresh.profile.length > 0 || achUnclaimed().length > 0 ||
-        (!meta.cheat &&
-          Math.min((meta.stats && meta.stats.catMet) || 0, 9) >
-            Math.min(d.catSeen || 0, 9)),
-      skin:fresh.skin.length > 0,
-      settings:!meta.socialGiftClaimed || !meta.discordGiftClaimed
+      gear:false,
+      core:false,
+      blackmarket:false,
+      profile:achUnclaimed().length > 0,
+      skin:false,
+      settings:false
     };
   }
   function setDot(el, on){
@@ -13759,7 +13773,7 @@ return ok;
     setDot(gh, st.guild &&
       (typeof nodeUnlocked !== 'function' || nodeUnlocked('guild')));
     var cl = $('changelogBtn');
-    if (cl) setDot(cl, cl.classList.contains('hasNew'));
+    if (cl) setDot(cl, false); /* announcement keeps NEW pill, no red dot */
     /* v0.2.145: node locks/guide follow runs + cheat state */
     if (typeof refreshNodeLocks === 'function') refreshNodeLocks();
   }
@@ -38724,7 +38738,7 @@ var el = $(id); if (!el) return;
 var main = el.querySelector('.rainnetMain'); if (main && main.textContent !== label) main.textContent = label;
 var sub = el.querySelector('.rainnetSub'); if (sub && sub.textContent !== subLabel) sub.textContent = subLabel;
 el.classList.toggle('giftReady', false);
-el.classList.toggle('giftDot', st !== 'claimed');
+el.classList.toggle('giftDot', false); /* v0.3.117 red-dot semantics */
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
 var tip = '連接織雨傳送異常或想法；點此領補給：150 P幣＋10 核心碎片＋紫裝補給箱（每份人格備份限領一次）';
@@ -38741,7 +38755,7 @@ var useSub = id === 'discordBtn'
   : (dst === 'claimed' ? 'SURVIVOR CHANNEL · 公告與攻略' : 'SURVIVOR CHANNEL · 點此領 50 P幣');
 if (lab && lab.textContent !== useLabel) lab.textContent = useLabel;
 var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== useSub) sub.textContent = useSub;
-el.classList.toggle('giftDot', dst !== 'claimed');
+el.classList.toggle('giftDot', false); /* v0.3.117 red-dot semantics */
 if (dst === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
 var dtip = '倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）';
@@ -38868,7 +38882,7 @@ var useSub = id === 'lineGroupBtn' ? (st === 'claimed' ? '更新 / 討論' : '�
 if (lab && lab.textContent !== useLabel) lab.textContent = useLabel;
 var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== useSub) sub.textContent = useSub;
 el.classList.toggle('giftReady', false);
-el.classList.toggle('giftDot', st !== 'claimed');
+el.classList.toggle('giftDot', false); /* v0.3.117 red-dot semantics */
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
 var tip = '倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）';

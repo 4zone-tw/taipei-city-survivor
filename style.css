@@ -8742,3 +8742,28 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .settleCommunity{gap:8px}
     .settleCommunityBtn .socialLabel{font-size:13px}
   }
+  /* ===== v0.3.117 新手遮擋 / 選卡截斷 / 紅點語意 =====
+     Tutorial guide becomes a slim strip under the HUD (was a wide
+     central card), KILL chip keeps clear of the right edge, skill
+     card descriptions show in full (no line-clamp ellipsis). */
+  #tutGuide{top:calc(132px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+    width:fit-content;max-width:min(440px,94vw);padding:6px 9px 7px 11px;
+    background:rgba(4,8,10,.72)}
+  #tutGuide .tgIcon{width:34px;height:34px}
+  #tutGuide .tgIcon svg{width:20px;height:20px}
+  #tutGuide .tgMain{font-size:clamp(18px,4.8vw,22px);white-space:normal}
+  #tutGuide .tgSub{font-size:13px;white-space:normal}
+  #tutGuide .tgFoot{margin-top:4px}
+  #tutGuideSkipBtn{min-height:34px;padding:4px 10px;font-size:12.5px}
+  #streakChip{right:calc(14px + env(safe-area-inset-right,0px));
+    max-width:calc(100vw - 28px);box-sizing:border-box}
+  #streakChip .killTag{margin-right:0;letter-spacing:.22em}
+  #cards .card p,#levelOverlay.tutLevel .card p{display:block;
+    -webkit-line-clamp:none;overflow:visible}
+  @media(max-width:760px){
+    #tutGuide{top:calc(158px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}
+    #cards .card p{font-size:12.5px;line-height:1.5}
+    #streakText{font-size:30px}
+  }
+  #streakChip{transform:translateX(0) rotate(-3deg)}
+  #streakChip.show{transform:translateX(0) rotate(-3deg)}
