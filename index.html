@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.112 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.113 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.112-1">
+<link rel="stylesheet" href="style.css?v=0.3.113-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.112-1';
+  var V = '0.3.113-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      so they use a STABLE query: bumping it only when chunk content
      changes. Version-querying them made every deploy a full ~7MB
@@ -387,7 +387,6 @@ window.__tcsBootReady = false;
         </div>
         <div class="statChips hudBtns">
           <span class="chip" id="classChip">街頭武士</span>
-          <button class="iconBtn" id="volBtnHud" type="button" aria-expanded="false" aria-label="音量設定">音量</button>
           <div id="mapNamePlate" aria-label="目前地圖"></div>
           <button class="iconBtn" id="pauseBtn" type="button"><span class="pauseBars" aria-hidden="true"><i></i><i></i></span>暫停</button>
           <button class="iconBtn" id="speedBtn" type="button" aria-label="遊戲速度切換（1 倍、1.5 倍、2 倍、3 倍）">▶▶ 1x</button>
@@ -436,17 +435,9 @@ window.__tcsBootReady = false;
   <div id="toast" role="status"></div>
   <div id="joyBase"></div>
   <div id="joyKnob"></div>
+  <div id="aimJoyBase"></div>
+  <div id="aimJoyKnob"></div>
 
-  <button id="volBtnMenu" type="button" aria-expanded="false" aria-label="音量設定">音量</button>
-  <div id="volPanel" role="group" aria-label="音量設定">
-    <div class="volBtnRow">
-      <button class="ghostBtn" id="musicBtnVol" type="button">音樂 開</button>
-      <button class="ghostBtn" id="soundBtnVol" type="button">音效 開</button>
-    </div>
-    <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
-    <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
-    <button class="ghostBtn" id="muteAllBtn" type="button">全部靜音</button>
-  </div>
 
   <!-- new-version alert: shown when assets/version.json is newer than
        the running build; tapping reloads into the fresh version -->
@@ -523,7 +514,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.112 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.113 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -538,7 +529,13 @@ window.__tcsBootReady = false;
               <button class="fmBtn" id="fmPlay" type="button" aria-label="暫停或播放">❚❚</button>
               <button class="fmBtn" id="fmNext" type="button" aria-label="下一首">▶|</button>
             </div>
+            <div class="fmAudioBtns">
+              <button class="fmBtn fmAudioBtn" id="musicBtnFm" type="button">音樂 開</button>
+              <button class="fmBtn fmAudioBtn" id="soundBtnFm" type="button">音效 開</button>
+              <button class="fmBtn fmAudioBtn" id="muteAllBtnFm" type="button">全部靜音</button>
+            </div>
             <label class="fmVol">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="電台音樂音量"><span class="volVal musicVolVal">60%</span></label>
+            <label class="fmVol">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="電台音效音量"><span class="volVal sfxVolVal">60%</span></label>
             <div class="fmList" id="fmList" role="listbox" aria-label="4ZONE FM 歌單"></div>
           </div>
         </div>
@@ -748,16 +745,11 @@ window.__tcsBootReady = false;
 
       <div class="startGrid">
         <div>
-          <div class="secHead"><span>03</span>音效與操作<small>出戰按鈕在主畫面最上方 · 音樂 / 音效分開開關與音量</small></div>
-          <button class="ghostBtn" id="musicBtnStart" type="button">音樂 開</button>
-          <button class="ghostBtn" id="soundBtnStart" type="button" style="margin-left:8px">音效 開</button>
+          <div class="secHead"><span>03</span>操作<small>出戰按鈕在主畫面最上方 · 音樂 / 音效音量在首頁 4ZONE FM 播放器調整</small></div>
           <button class="ghostBtn overheadHpBtn" type="button" style="margin-left:8px" aria-pressed="true" title="主角頭頂血條（預設開，可在此關閉）">頭上血條 開</button>
           <button class="ghostBtn dmgNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="打中敵人的傷害數字（預設開，關掉怪多更順）">傷害數字 開</button>
           <button class="ghostBtn hurtNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="自己被打的紅字傷害（預設開，可在此關閉）">受傷數字 開</button>
-          <div class="volRow">
-            <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
-            <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
-          </div>
+          <div class="manualAimRow"><span class="maCap">攻擊方向</span><button class="ghostBtn manualAimBtn" type="button" aria-pressed="false" title="自動：普攻自動瞄最近敵人；手動：電腦滑鼠瞄準、手機右搖桿瞄準開火（下一局生效）">自動</button><span class="maNote">手動：電腦 WASD＋滑鼠瞄準自動開火；手機左搖桿移動、右搖桿瞄準開火，放開停火。下一局生效，選擇會記住。</span></div>
           <div class="qualityRow">
             <span class="qualityCap">畫質</span>
             <span class="qualityBtns" role="group" aria-label="畫質模式">
@@ -802,6 +794,7 @@ window.__tcsBootReady = false;
           <h2>裝備</h2>
         </div>
         <div class="equipHeadActions">
+          <span class="partsChip"><canvas class="pxIcon coinIcon" data-icon="pcoin" width="16" height="16" aria-hidden="true"></canvas><span id="equipParts">P幣 0</span></span>
           <button type="button" class="partsChip immShardChip" id="equipImmShards" title="不朽碎片：60 個換一件指定不朽套裝，點我去兌換區">○ 不朽碎片 0/60</button>
           <button class="navBackBtn" id="equipCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span id="equipCloseLabel">返回上一頁</span></button>
         </div>
@@ -1037,15 +1030,9 @@ window.__tcsBootReady = false;
         <button class="bigBtn" id="resumeBtn" type="button">▶ 繼續戰鬥</button>
         <button class="ghostBtn" id="restartBtn1" type="button">重新開始</button>
         <button class="navBackBtn" id="changeClassBtn1" type="button" title="離開遊戲"><span class="navArrow" aria-hidden="true">✕</span><span>離開遊戲</span></button>
-        <button class="ghostBtn" id="musicBtnPause" type="button">音樂 開</button>
-        <button class="ghostBtn" id="soundBtnPause" type="button">音效 開</button>
         <button class="ghostBtn overheadHpBtn" type="button" aria-pressed="true" title="主角頭頂血條（預設開，可在此關閉）">頭上血條 開</button>
         <button class="ghostBtn dmgNumBtn" type="button" aria-pressed="true" title="打中敵人的傷害數字（預設開，關掉怪多更順）">傷害數字 開</button>
         <button class="ghostBtn hurtNumBtn" type="button" aria-pressed="true" title="自己被打的紅字傷害（預設開，可在此關閉）">受傷數字 開</button>
-      </div>
-      <div class="volRow center">
-        <label class="volCtl">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
-        <label class="volCtl">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
       </div>
       <div class="qualityRow center">
         <span class="qualityCap">畫質</span>
@@ -1318,9 +1305,10 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.112';
+  var GAME_VERSION = '0.3.113';
   var CHANGELOG = [
-    { version:'公開測試 v0.3.112', date:'2026-12-19', title:'文本改動', items:['文本改動'] },
+    { version:'公開測試 v0.3.113', date:'2026-12-19', title:'手動瞄準與王戰回饋', items:['文本改動','新增手動攻擊方向：設定頁可切換，電腦滑鼠瞄準、手機右搖桿瞄準','音樂與音效音量整合至播放器','裝備頁顯示 P 幣','居合間隔調整，擊殺可重置','王戰第三階段不再鎖血，擊殺與勝負回饋強化','遞迴塔效能與戰鬥介面顯示優化'] },
+    { version:'公開測試 v0.3.113', date:'2026-12-19', title:'手動瞄準與王戰回饋', items:['文本改動','新增手動攻擊方向：設定頁可切換，電腦滑鼠瞄準、手機右搖桿瞄準','音樂與音效音量整合至播放器','裝備頁顯示 P 幣','居合間隔調整，擊殺可重置','王戰第三階段不再鎖血，擊殺與勝負回饋強化','遞迴塔效能與戰鬥介面顯示優化'] },
     { version:'公開測試 v0.3.111', date:'2026-12-19', title:'電台歌單', items:['4ZONE FM 歌單新增雨網園區「儀表板之夜」與遞迴塔「遞迴心跳」，共六首。','電台改舊網播放器質感，展開按鈕加大並標示展開／收起，跑馬燈對比提高。'] },
     { version:'公開測試 v0.3.110', date:'2026-12-19', title:'介面修復', items:['LINE 群組與 Discord 入口移至設定頁「官方社群」，首頁不再顯示；首次點擊各領 50 P幣不變。'] },
     { version:'公開測試 v0.3.109', date:'2026-12-19', title:'介面修復', items:['移除首頁下方與幫派入口重複的幫派進度面板，幫派資訊統一在幫派頁查看。'] },

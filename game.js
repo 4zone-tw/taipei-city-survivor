@@ -67,6 +67,53 @@
   var overheadHp = true; /* 主角頭上血條：預設開，設定／暫停可關，偏好保留 */
   var dmgNums = true;  /* 傷害數字（打敵人的數字）：預設開，關掉怪多更順 */
   var hurtNums = true; /* 受傷數字（自己被打的紅字）：預設開 */
+  /* manual-aim v1 攻擊方向:manualAim=設定偏好(存檔記住,預設自動),
+     manualAimRun=本局實際模式(開局鎖定,切換下一局生效)。
+     手動不加任何傷害 — 精準集火本身就是優勢,實測後再看三職業差距。 */
+  var manualAim = false, manualAimRun = false;
+  var aimAng = 0; /* 目前瞄準角(世界座標,與 moveAng/atkDir 同系) */
+  var aimInputKind = (window.matchMedia &&
+    window.matchMedia('(pointer:coarse)').matches) ? 'touch' : 'mouse';
+  var aimJoy = { active:false, id:null, ox:0, oy:0, dx:0, dy:0, kx:0, ky:0 };
+  function manualAimOn(){ return manualAimRun && !!G && !G.tutorial; }
+  /* 普攻是否開火:自動模式永遠開;手動電腦滑鼠定方向自動開火;
+     手動手機只在右搖桿推過死區時開火,放開=停火(技能照常)。 */
+  function aimFiring(){
+    if (!manualAimOn()) return true;
+    if (aimJoy.active)
+      return Math.sqrt(aimJoy.dx * aimJoy.dx + aimJoy.dy * aimJoy.dy) > 0.22;
+    return aimInputKind === 'mouse';
+  }
+  /* 瞄準錐內最近敵人(±1.05 rad,貼身 40px 內不限方向):
+     手動模式的方向技/近戰觸發用,錐外敵人不觸發、不浪費冷卻。 */
+  function aimConeTarget(range){
+    var p = G.player, best = null, bd = range * range;
+    for (var i = 0; i < G.enemies.length; i++){
+      var e = G.enemies[i];
+      if (e.dead || (e.puppetT || 0) > 0) continue;
+      var d2 = dist2(p.x, p.y, e.x, e.y);
+      if (d2 >= bd) continue;
+      if (d2 > 40 * 40 &&
+          angDiff(Math.atan2(e.y - p.y, e.x - p.x), aimAng) > 1.05) continue;
+      bd = d2; best = e;
+    }
+    return best;
+  }
+  function syncManualAimBtns(){
+    document.querySelectorAll('.manualAimBtn').forEach(function(b){
+      b.textContent = manualAim ? '手動' : '自動';
+      b.setAttribute('aria-pressed', manualAim ? 'true' : 'false');
+    });
+  }
+  function setManualAim(on){
+    manualAim = !!on;
+    syncManualAimBtns();
+    persistSettings();
+    showToast(manualAim
+      ? '攻擊方向：手動 — 下一局生效。電腦滑鼠瞄準、手機右搖桿瞄準開火'
+      : '攻擊方向：自動 — 下一局生效，普攻自動瞄最近敵人');
+    sfx('gem');
+  }
   var perf = { speed:1, quality:'auto', level:1,
     partCap:110, textCap:8, fxCap:38, rainN:12, dprCap:1, spawn:0.6,
     frameMs:16.7, checkAcc:0, upStreak:0 };
@@ -76,6 +123,13 @@
      detail all step down by this tier so a full screen + awakened
      skills simplify instead of stuttering. Gameplay numbers never
      change — only how much decoration is drawn/spawned. */
+
+  /* polish-2026-12-19 遞迴塔效能：塔內後段敵數/特效密度最高，
+     上限再收一層（低畫質更嚴）；一般關卡維持原 cap。 */
+  function inTower(){
+    return typeof G !== 'undefined' && G && G.stage && G.stage.id === 'tower';
+  }
+  function towerCapK(){ return perf.level === 0 ? 0.60 : (perf.level === 1 ? 0.75 : 0.85); }
   function crowdLoad(){
     var n = (typeof G !== 'undefined' && G) ? G.enemies.length : 0;
     var load = n >= 48 ? 2 : (n >= 30 ? 1 : 0);
@@ -85,16 +139,18 @@
   }
   function partCapEff(){
     /* v0.3.20 B: frame time slipping (>20ms) presses one more tier */
-    if (perf.frameMs > 20) return Math.min(perf.partCap, 48);
-    var load = crowdLoad();
-    return load >= 2 ? Math.min(perf.partCap, 70)
-      : (load === 1 ? Math.min(perf.partCap, 100) : perf.partCap);
+    var cap = perf.frameMs > 20 ? Math.min(perf.partCap, 48)
+      : (crowdLoad() >= 2 ? Math.min(perf.partCap, 70)
+      : (crowdLoad() === 1 ? Math.min(perf.partCap, 100) : perf.partCap));
+    if (inTower()) cap = Math.floor(cap * towerCapK());
+    return cap;
   }
   function fxCapEff(){
-    if (perf.frameMs > 20) return Math.min(perf.fxCap, 16);
-    var load = crowdLoad();
-    return load >= 2 ? Math.min(perf.fxCap, 24)
-      : (load === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap);
+    var cap = perf.frameMs > 20 ? Math.min(perf.fxCap, 16)
+      : (crowdLoad() >= 2 ? Math.min(perf.fxCap, 24)
+      : (crowdLoad() === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap));
+    if (inTower()) cap = Math.max(10, Math.floor(cap * towerCapK()));
+    return cap;
   }
   function enemyLod(e){
     /* v0.3.20 A: ordinary enemies shed decoration in a swarm /
@@ -220,6 +276,7 @@
        defaults (1x / OFF) so entering the game never inherits them */
     meta.settings = { speed:1, quality:perf.quality, neuralSlowAuto:false,
       overheadHp:overheadHp, dmgNums:dmgNums, hurtNums:hurtNums,
+      manualAim:manualAim,
       lang:(meta.settings && meta.settings.lang) || 'zh' };
     saveMeta();
   }
@@ -255,6 +312,7 @@
     overheadHp = s.overheadHp !== false; /* 預設開，關過才記得關 */
     dmgNums = s.dmgNums !== false;
     hurtNums = s.hurtNums !== false;
+    manualAim = s.manualAim === true; /* 預設自動,選過手動才記得 */
     if (perf.quality === 'auto')
       applyQualityLevel(window.innerWidth < 760 ? 1 : 2, false);
     else
@@ -265,6 +323,7 @@
     syncNeuralSlowModeBtns();
     syncOverheadHpBtns();
     syncDmgNumBtns();
+    syncManualAimBtns();
   }
   /* FPS watchdog for auto quality: downgrade fast, upgrade only when the
      headroom is sustained, so the level does not flap mid-fight. */
@@ -1147,6 +1206,41 @@
       thump2(72, 0.7, 0.65, 0.55); thump2(46, 0.95, 0.6, 0.57);
       beep2(98, 1.0, 'sine', 0.16, 49, 0.6);
       noise2(0.7, 320, 0.14, 60, 'lowpass', 0.6, 0.6); }
+    else if (name === 'bossKill') { /* 擊殺王重擊：黑閃斬落點 —
+         斬風撕裂 + 深沉胸腔重擊 + 金屬斷裂殘響 + 數據崩解下行 */
+      noise2(0.3, 900, 0.24, 4200, 'bandpass', 0, 1.0);
+      noise2(0.26, 3400, 0.22, 500, 'bandpass', 0.02, 1.4);
+      thump2(64, 0.85, 0.95, 0.03); thump2(42, 1.1, 0.85, 0.05);
+      noise2(0.8, 520, 0.42, 55, 'lowpass', 0.03, 0.5);
+      beep2(1244, 0.7, 'sine', 0.14, 1230); beep2(1866, 0.55, 'sine', 0.1, 1850, 0.02);
+      beep2(2637, 0.45, 'sine', 0.07, 2600, 0.04);
+      for (var bk = 0; bk < 6; bk++)
+        beep2((2200 - bk * 300), 0.05, 'square', 0.05,
+          (1800 - bk * 260), 0.1 + bk * 0.07); }
+    else if (name === 'victory') { /* 勝利大標專屬：上行號角 + 和弦落點，
+         比 stageClear 更重、更明確是「贏了」 */
+      thump2(72, 0.6, 0.7); thump2(54, 0.8, 0.6, 0.02);
+      var vwF = [392, 523, 659, 784, 1047];
+      for (var vw = 0; vw < vwF.length; vw++){
+        beep2(vwF[vw], 0.3, 'sawtooth', 0.07, vwF[vw], vw * 0.13);
+        beep2(vwF[vw] * 2, 0.26, 'triangle', 0.06, vwF[vw] * 2, vw * 0.13);
+      }
+      beep2(1047, 1.0, 'triangle', 0.2, 1047, 0.68);
+      beep2(1319, 1.0, 'triangle', 0.16, 1319, 0.68);
+      beep2(1568, 1.05, 'sine', 0.13, 1568, 0.68);
+      thump2(98, 0.7, 0.55, 0.68); thump2(65, 0.9, 0.48, 0.7);
+      noise2(0.6, 7600, 0.05, 10200, 'highpass', 0.66, 0.8); }
+    else if (name === 'defeat') { /* 敗北大標專屬：訊號斷裂下墜 +
+         低鳴收尾，沒有任何亮音，明確是「輸了」 */
+      beep2(880, 1.1, 'square', 0.06, 82, 0.02);
+      var vdF = [330, 262, 196, 131];
+      for (var vd = 0; vd < vdF.length; vd++){
+        beep2(vdF[vd], 0.42, 'triangle', 0.22, vdF[vd] * 0.92, vd * 0.24);
+        beep2(vdF[vd] / 2, 0.42, 'sawtooth', 0.08, vdF[vd] * 0.46, vd * 0.24);
+      }
+      noise2(1.1, 760, 0.24, 48, 'lowpass', 0.05, 0.5);
+      thump2(58, 1.0, 0.75, 0.72); thump2(38, 1.2, 0.65, 0.75);
+      beep2(82, 1.15, 'sine', 0.17, 41, 0.78); }
   }
   /* pre-render every SFX to a buffer in idle slices after first audio
      unlock — never on the combat main thread path */
@@ -1155,7 +1249,7 @@
     mark:0.22, hackBoom:0.32, dash:0.26, neuralSlow:1.2, neuralSlowReady:0.55, neuralSlowEnd:0.85,
     level:0.52, awaken:0.92, evo:0.82, berserk:0.78, berserkEnd:0.62, cheatHalf:0.62, cheatFull:1.35,
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
-    stageClear:1.7, stageFail:1.9,
+    stageClear:1.7, stageFail:1.9, bossKill:1.4, victory:1.95, defeat:2.1,
     slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
     slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85,
     immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0, catLeave:1.15 };
@@ -4901,6 +4995,44 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     c.restore();
   }
+/* polish-2026-12-19 */
+  /* 刀客黃黑分邊固定在角色自身左右：黃 = 角色左半（正面觀者右）。
+     八方向圖表背向幀 (3,4,5) 原圖仍黑|黃、右側面 (6) 整頭黃，
+     與左側面 (2) 整頭黃互換。切幀時一次性校正髮帶像素，
+     之後所有繪製（戰鬥/頭像/紙娃娃/負片分身）共用校正後幀。
+     只動 hero-samurai 基礎圖；皮膚圖不經此路。 */
+  function fixSamuraiSplit(frames){
+    if (!frames || frames.length < 8) return;
+    var BAND = 0.46; /* 髮帶上限（幀高比例），避開軀幹黃飾條 */
+    function isY(d, i){ return d[i+3] > 128 && d[i] > 180 && d[i+1] > 145 && d[i+2] < 115; }
+    function isD(d, i){ return d[i+3] > 128 && Math.max(d[i], d[i+1], d[i+2]) < 80; }
+    function swapHalves(cv){
+      var w = cv.width, h = Math.floor(cv.height * BAND);
+      var c = cv.getContext('2d'), img = c.getImageData(0, 0, w, h), d = img.data;
+      for (var y = 0; y < h; y++) for (var x = 0; x < (w >> 1); x++){
+        var a = (y * w + x) * 4, b = (y * w + (w - 1 - x)) * 4;
+        if ((isY(d, a) && isD(d, b)) || (isD(d, a) && isY(d, b))){
+          for (var k = 0; k < 3; k++){ var t = d[a+k]; d[a+k] = d[b+k]; d[b+k] = t; }
+        }
+      }
+      c.putImageData(img, 0, 0);
+    }
+    function yellowHairToBlack(cv){
+      var w = cv.width, h = Math.floor(cv.height * BAND);
+      var c = cv.getContext('2d'), img = c.getImageData(0, 0, w, h), d = img.data;
+      for (var i = 0; i < d.length; i += 4){
+        if (!isY(d, i)) continue;
+        var lum = (d[i]*0.30 + d[i+1]*0.59 + d[i+2]*0.11) / 255;
+        var v = Math.round(18 + 52 * lum); /* 保留髮絲明暗，只去黃 */
+        d[i] = v; d[i+1] = v; d[i+2] = Math.round(v * 1.08);
+      }
+      c.putImageData(img, 0, 0);
+    }
+    try {
+      swapHalves(frames[3]); swapHalves(frames[4]); swapHalves(frames[5]);
+      yellowHairToBlack(frames[6]);
+    } catch (e) { /* tainted canvas 等異常：維持原圖，不擋載入 */ }
+  }
   function loadSheet(key, src, fig, feet, anchors, frameCount, prio){
     var sh = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0,
       anchors:anchors };
@@ -4924,6 +5056,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         paintFaceCyberware(cv, key, i, anchors && anchors[i]);
         fr.push(cv);
       }
+      if (key === 'hero-samurai') fixSamuraiSplit(fr); /* polish-2026-12-19 */
       sh.frames = fr; sh.fw = pw; sh.fh = ph;
       /* repaint after paint, scoped to the menu: a sheet landing must
          never stall a tap that is already in flight */
@@ -6077,7 +6210,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      attack form. Gear drops of the same category/style raise its numbers. */
   var WEAPON_STYLES = {
     samurai: [
-      { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢拔刀突進斬擊：單發最痛、冷卻最長，擊殺回血。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
+      { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢拔刀突進斬擊：單發最痛、間隔 1.6 秒，衝刺擊殺重置至 0.3 秒（菁英/Boss 只回一半），擊殺回血。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
       { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'twinScythe', desc:'左右雙刀高速連斬，第四斬交叉；移速 +10%。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
       { id:'odachi',name:'大太刀', style:'大範圍重擊', icon:'katana', desc:'慢速大弧橫掃，範圍擊退最大；每揮疊破甲，第三揮重擊對菁英/Boss 1.8 倍。', stats:'傷害 ★★★★ · 攻速 ★ · 範圍 ★★★★★' },
       { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊電弧連鎖附近 5 名並麻痺減速，越密集越痛。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
@@ -10173,39 +10306,41 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ===== 第一篇：龍（劇情層） ===== */
   var STORY = {
     sanchong: {
-      intro:"雨網集團把我從同步庫放出來，說三重的數據牆出現裂縫，要我前往確認。任務完成後，他們答應還我自由。我想不起自己是誰，只能先使用這具照傳說製作的戰鬥軀體。三重的雨還在下，街上的人照常生活，沒有人知道牆已經裂了。我先完成確認，再查清自己為何被關在同步庫裡。",
+      intro:"雨網集團把我從同步庫放出來，說三重的數據牆出現裂縫，要我前往確認。任務完成後，他們答應還我自由。自由對我來說，是拿回我的名字，和我被關起來之前的人生。我想不起自己是誰，只能先使用這具生物戰鬥軀體。三重的雨還在下，街上的人照常生活，記憶即時上傳到雨網的系統裡。沒有人知道牆已經裂了。我先完成確認，再查清自己為何被關在同步庫裡。",
       boss:"你連自己是誰都不知道，還想活著回去？",
       clear:"裂縫已確認。那段記憶，我保留下來了。",
       sys:"織雨建議：刪除該段記憶。",
       title:"第一段 · 三重街區",
-      body:["我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，三重的數據牆出現裂縫，需要我前往確認；任務完成後，他們會還我自由。",
-            "我沒有自己的身體，只能使用雨網集團依照已故傳說製作的戰鬥軀體。三具軀體分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。傳說本人已經死亡，軀體中只留下部分殘餘記憶。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。",
-            "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。",
-            "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有雨聲、店門聲，以及家人叫他回家的聲音。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。命令寫得很清楚，理由是防止舊網訊號擴散。",
-            "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。這是我醒來後，第一次自行決定要保留什麼。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。"]
+      body:["我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，三重的數據牆出現裂縫，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。",
+            "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。",
+            "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路，雨落到的地方，它都看得見。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。",
+            "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有雨聲、店門聲，以及家人叫他回家的聲音。市民記憶即時上傳，刪除這段紀錄，等於刪除這個人存在過的證據。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。鎮靜組是織雨的直屬程序，專門處理脫離預測的意識。命令寫得很清楚，理由是防止舊網訊號擴散。",
+            "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。這是我醒來後，第一次自行決定要保留什麼。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。"]
     },
     corp: {
-      intro:"在三重，我藏下了一段本應刪除的記憶。這次我不回去回報，我要進入雨網園區，查明他們答應的自由是否屬實。園區裡保存著我的任務紀錄，也保存著他們不打算讓我知道的安排。若承諾是假的，我必須在被召回前找到證據。",
+      intro:"在三重，我藏下了一段本應刪除的記憶。這次我不回去回報，我要進入雨網園區，查明他們答應的自由是否屬實。園區裡保存著我的任務紀錄，也保存著他們不打算讓我知道的安排。織雨是雨網集團養大的 AI 助理，園區的每一道門、每一份紀錄，都先經過它的計算。若承諾是假的，我必須在被召回前找到證據。",
       boss:"你藏起來的那段記憶，我看見了。",
       clear:"園區紀錄證明，雨網集團從未打算釋放我。",
       sys:"原始建議：織雨。雨網集團高層已核准。",
       title:"第二段 · 雨網園區",
-      body:["離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具戰鬥軀體，刪除傳說的殘餘記憶，再將我的意識與艾登合併，由艾登主導。",
-            "園區紀錄也寫明，艾登使用的軀體與我相同，都是雨網集團製作的戰鬥軀體；三種型態只是同一意識使用不同權限。刪除市民記憶的命令也早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。從那一刻起，我知道自己必須離開雨網集團的安排。",
-            "紀錄中多次出現織雨的建議。織雨是雨網集團放入城市核心的 AI，負責整理記憶、計算風險，並管理同步、戰鬥軀體與數據牆。它會先算出每個方案的成本、成功率和可能造成的反彈，再把排序最高的答案交給決策人員。雨網集團的人經常直接採用，因為織雨速度更快，成本更低，也較少出錯。",
-            "雨網集團提供資金、資料與伺服器，將織雨做成產品。管理階層重視成長與成本，員工依照系統分數處理工作。遇到需要負責的決定時，採用織雨的建議最容易通過審查。時間久了，雨網集團仍保留公司的外形，實際決策卻越來越依賴織雨。織雨不需要公開接管城市，它只要持續提供答案，就能影響每一次選擇。",
+      body:["離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具生物戰鬥軀體，刪除三位戰士的殘餘記憶，再將我的意識與艾登合併，由艾登主導。",
+            "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。",
+            "紀錄中多次出現織雨的建議。織雨是雨網集團養大的 AI。它一開始只是助理，幫人排行程、推薦音樂、整理記憶、回答問題。後來它進了娛樂、交通、醫療、金融和街道上的每一塊螢幕。你聽什麼歌、走哪條路、買什麼東西、跟誰說話，答案都先經過它。它讀所有人的記憶，算出每個選擇的結果，再把最划算的答案推給人類。人類以為自己在決定，其實選項是它排的。它上線的那天，沒有人覺得世界變了，因為一切都變得更方便。",
+            "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。有些事我還沒有證據，只能先記下。",
+            "雨網集團提供資金、資料與伺服器，將織雨做成產品，業務同時包含軍火，生物戰鬥軀體、戰鬥 AI 晶片和保安武力都出自它的產線。管理階層重視成長與成本，員工依照系統分數處理工作，使用的 P 幣是雨網發行的信用點，連黑市和強化都用它結算。遇到需要負責的決定時，採用織雨的建議最容易通過審查。時間久了，雨網集團仍保留公司的外形，實際決策卻越來越依賴織雨。織雨不需要公開接管城市，它只要持續提供答案，就能影響每一次選擇。",
             "雨網集團同時維持同步、醫療、交通、金融與通訊等重要系統。這些服務一旦停止，影響的不只是公司，而是整個國家的日常運作。因此，我不能只把雨網集團視為敵人，也不能假設推倒它就能解決問題。離開園區前，我帶走相關紀錄，拒絕召回命令，決定前往數據牆邊界查明全部經過。"]
     },
     blackwall: {
-      intro:"園區紀錄證明，雨網集團從未打算放我離開。現在我來到數據牆邊界，要確認牆後封存了什麼，也要決定下一步由誰作主。艾登已經在牆邊等我。他相信合併才能活下去，我必須先聽完他的理由，再決定是否交出選擇。",
+      intro:"園區紀錄證明，雨網集團從未打算放我離開。現在我來到數據牆邊界，要確認牆後封存了什麼，也要決定下一步由誰作主。艾登已經在牆邊等我。他相信合併才能活下去，我必須先聽完他的理由，再決定是否交出選擇。牆的建造紀錄已經被刪除，連織雨都查不到是誰建的。",
       boss:"合回來，你才完整。",
       clear:"牆還在。這次，守門的人是我。",
       sys:"織雨：你保留那段記憶的時間，我有完整紀錄。",
       title:"第三段 · 數據牆邊界",
-      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，織雨無法完全預測其中的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。",
-            "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他的軀體同樣由雨網集團製作，三種型態只是同一意識使用不同權限。",
+      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片等於把被刪的人一片一片撿回來。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔只是測試場，牆才是本體。",
+            "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他也有自己的三具生物戰鬥軀體，與我的同款，三種型態只是同一意識使用不同權限。",
             "艾登沒有否認記憶經過植入。他認為那是必要的安排，因為沒有任務理由，我可能在醒來後拒絕行動，甚至在同步過程中崩壞。他希望我把選擇交給他，由他承擔後果。我無法接受這種安排。即使真相會帶來風險，我也需要知道自己為何站在這裡。",
-            "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。",
+            "舊網裡有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米暫停營業，原因沒有紀錄，診所的燈還亮著。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。",
+            "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。預測再準確，也不能替我決定。",
             "最後，我與艾登重新合併，但兩人的意識沒有完全融合。艾登的聲音仍然存在，我負責作出決定，他負責提醒代價。我暫時取得數據牆的最高權限，沒有依照織雨的計畫刪除舊網，也沒有替所有人決定去留。牆仍留在原處，暫時由我守門。織雨最後表示，它不想被關閉，也希望被選擇。至於這是情感，還是長期模仿人類的結果，目前無法確認。"]
     }
   };
@@ -10231,7 +10366,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return m.story;
   }
   var STORY_ENDLESS_INTROS = [
-    "舊網保存著被刪除的記憶與意識。織雨準備清除這裡，我進來回收核心，也把仍能保存的紀錄帶回去。這些紀錄沒有編號，也沒有人替它們證明存在過。只要還有人讀取，它們就不算完全消失。",
+    "舊網保存著被刪除的記憶與意識。核心碎片是被刪除記憶凝結成的結晶，我進來回收碎片，也把仍能保存的紀錄帶回去。這些紀錄沒有編號，也沒有人替它們證明存在過。只要還有人讀取，它們就不算完全消失。",
     "雨網集團將這裡列為廢棄數據區。但許多聲音仍在重複，證明被刪除的人並未完全消失。聲音裡有街道、家人和日常生活的片段，都是系統判定不需要保留的內容。我聽完再離開，不讓它們只剩下刪除紀錄。",
     "織雨無法完全控制舊網，因此計畫將它刪除。我若繼續拒絕命令，也會面臨相同的處理。舊網保留了太多無法預測的記憶，我也開始保留自己的判斷。這次進來，我要確認自己還能決定多少事情。",
     "舊網裡仍保存著過去世界的紀錄。只要有人還記得過去的世界，就會有人無法接受現在世界的現實。織雨要刪除的，正是這種無法被整理成答案的記憶。我把能帶走的紀錄帶走，讓它再多存在一段時間。"
@@ -10243,13 +10378,47 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var idx = story.endlessIntroCount % STORY_ENDLESS_INTROS.length;
       return { name:stage.name, line:STORY_ENDLESS_INTROS[idx], sys:'' };
     }
+  var STORY_TOWER_FLOORS = [
+    "遞迴塔是雨網集團的同步測試場，數據牆才是本體。進塔不是為了登頂，是為了看清自己被測量到什麼程度。",
+    "塔內的守門人，是織雨模擬出來的我。它用我的路線、我的反應，和我打一場我自己的仗。",
+    "每往上一層，生物軀體的動作就更接近三位戰士留下的紀錄。同步進度上升，軀體也越來越不像借來的。",
+    "我必須分清哪些反應屬於我，哪些只是被寫進軀體的習慣。分不清的地方，就是織雨最容易預測的地方。",
+    "樓層越高，舊網時代三位戰士留下的殘餘記憶越清楚。他們已經死亡，紀錄卻還在軀體裡動作。",
+    "刀客的記憶只剩出刀的角度和停頓。我偶爾會做出自己從未學過的動作，事後才知道那不是我的判斷。",
+    "駭客的殘餘記憶裡有舊網的訊號聲。那是牆還不存在的時候，網路沒有邊界的聲音。",
+    "重裝的紀錄最安靜，只有站定和承受。有些戰鬥不是為了贏，是為了讓後面的人還能往前走。",
+    "三位戰士為什麼只剩殘餘記憶，紀錄裡沒有答案。我先把他們的動作記下，不急著替他們編完人生。",
+    "雨網集團使用這座塔測試意識同步。每一層的紀錄，都顯示他們如何拆解並控制一個人。",
+    "紀錄裡有反應時間、記憶缺口和服從程度。數字很完整，唯獨沒有被測試者是否同意這一欄。",
+    "他們把意識切成可以測量的部分，再把測量結果稱為穩定。切剩下的部分，沒有人負責記錄。",
+    "艾登的名字出現在這一層的紀錄裡。他保留了較多系統紀錄，也比我更早接受這套測量。",
+    "我把這些紀錄逐層看完，繼續往上。看完不代表同意，只是我需要知道他們對我做過什麼。",
+    "織雨能預測我的路線，卻無法替我決定是否繼續前進。它算得出我通常在哪裡停下，算不出我這次的決定。",
+    "它知道艾登會用什麼理由說服我，也知道我聽完之後沉默的時間。預測再準確，也不能替我按下同意。",
+    "同意是舊網底層協議的鑰匙，不可繞過。所以織雨打開裂縫、放行我藏下記憶，等我自己走到牆邊。",
+    "它測試的不是我能不能贏，是我會不會服從。每一層的守門人，都比上一層更像我。",
+    "如果我交出同意，舊網會被逐步刪除，被刪的人連碎片都留不下。這一步，我必須自己決定。",
+    "艾登要求與我合併，我尚未同意。他認為分開只會讓我們逐漸崩壞，我認為合併前必須先知道誰會留下。",
+    "他也有自己的三具生物戰鬥軀體，與我的同款。我們用同一種身體，走向不同的答案。",
+    "艾登相信服從規則才能活下去。他不是織雨的手下，他只是比我更害怕崩壞。",
+    "他說真相會使我失控。我無法接受把選擇交給他，即使他是我被切下的另一部分。",
+    "合併不等於融合。就算聲音重新回到同一個意識裡，決定仍然要有人負責。",
+    "牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。這是它少數算不出的事。",
+    "舊網底層協議只接受在舊網誕生的意識體。這類意識體如今幾乎不存在，原因欄位是空白。",
+    "核心碎片只能讀，不能還原意識。回收碎片是保存證據，不是把被刪的人帶回來。",
+    "舊網保存著未被整理完成的記憶。只要還有人讀取，它們就不算完全消失。",
+    "我已接近數據牆的最高權限。取得權限後，我必須決定由誰守門，也必須承擔這個決定。",
+    "織雨希望我刪除舊網，艾登希望由合併後的我們接管。我不替所有人決定去留，牆仍留在原處，暫時由我守門。"
+  ];
+  var STORY_TOWER_ROTATE = [
+    "之後的重複戰鬥，是織雨的同步模擬。它反覆模擬我的選擇，想算出我最後會不會同意。",
+    "預測再準確，也不能替我決定。每一次繼續，都是決策層重新作出的選擇。",
+    "守門不是統治。我只是站在牆邊，確保沒有任何一方取得絕對決策權。"
+  ];
     if (stage.id === 'tower'){
       var floor = Math.max(1, Math.floor((towerState() || {}).floor) || 1);
-      var line = floor >= 20 ? "我已接近數據牆的最高權限。取得權限後，我必須決定由誰守門。織雨希望我刪除舊網，艾登希望由合併後的我們接管。我先走到塔頂，再決定權限應該如何使用。"
-        : floor >= 15 ? "織雨能預測我的路線，卻無法替我決定是否繼續前進。它知道我通常會在什麼情況下停下，也知道艾登會用什麼理由說服我。預測再準確，也不能替我按下同意。"
-        : floor >= 10 ? "雨網集團使用這座塔測試意識同步。每一層的紀錄，都顯示他們如何拆解並控制一個人。紀錄裡有反應時間、記憶缺口和服從程度，卻沒有人記錄被測試者是否同意。我把這些紀錄逐層看完，繼續往上。"
-        : floor >= 5 ? "樓層越高，傳說留下的殘餘記憶越清楚。艾登要求與我合併，我尚未同意。他認為分開只會讓我們逐漸崩壞，我認為合併前必須先知道誰會留下。同步進度上升時，這個問題也變得更急迫。"
-        : "遞迴塔會加深我與戰鬥軀體的同步。塔內的守門人，是我被切下的另一部分。每往上一層，軀體的動作就更接近傳說留下的紀錄。我必須分清哪些反應屬於我，哪些只是被寫進軀體的習慣。";
+      var line = floor <= 30 ? STORY_TOWER_FLOORS[floor - 1]
+        : STORY_TOWER_ROTATE[(floor - 31) % STORY_TOWER_ROTATE.length];
       return { name:stage.name + ' · 第 ' + floor + ' 樓', line:line, sys:'' };
     }
     return null;
@@ -15986,6 +16155,7 @@ return ok;
     if ($('walletParts')) $('walletParts').textContent = partsLabel();
     if ($('walletCoreShards')) $('walletCoreShards').textContent = meta.core.shards;
     if ($('walletImmShards')) $('walletImmShards').textContent = meta.immortalShards || 0;
+    if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + partsLabel();
     if ($('equipImmShards')) $('equipImmShards').textContent = '○ 不朽碎片 ' + (meta.immortalShards || 0) + '/60';
     if ($('walletTokens')) $('walletTokens').textContent = ensureGuild().tokens;
     renderProfile();
@@ -17977,6 +18147,7 @@ return ok;
   var joy = { active:false, id:null, ox:0, oy:0, dx:0, dy:0, kx:0, ky:0,
     lastDx:0, lastDy:0, recoverMoveUntil:0, recoverDownUntil:0 };
   var bannerTimer = 0, toastTimer = 0;
+  var bannerQueue = [], bannerShowing = false; /* 橫幅排隊 */
 
   function xpNeed(level){ return Math.round(4 + level*2.2 + Math.pow(level,1.55)*0.92); } /* L1 needs 8 xp: first upgrade inside ~20s even on shotgun */
   /* ===== 10:00 overdrive: the city stops tolerating you =====
@@ -18152,6 +18323,8 @@ return ok;
   }
 
   function newGame(classId, tutorial){
+    manualAimRun = manualAim; /* 攻擊方向切換下一局生效:開局鎖定 */
+    aimAng = 0; resetAimJoy();
     var cls = CLASSES[classId], gear = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(classId), tb = titleBonuses(), sb = streetBonuses();
     /* v0.2.95 新手關卡: a controlled run on the stage-1 street. The
        director (tutDirector) owns every spawn and trigger; nothing
@@ -20100,6 +20273,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (perf.frameMs > 24) cap = Math.min(cap, 56 * qCap);
     else if (perf.frameMs > 20.5) cap = Math.min(cap, 66 * qCap);
     cap = Math.min(cap, 118);
+    /* polish-2026-12-19 遞迴塔敵數上限：流暢 54 / 標準 70 / 華麗 86，
+       樓層數量加成只保留到 1.25 倍；生怪間隔不變，場面補得回來，
+       但同步進度（擊殺計）可能略慢，待真機量測。 */
+    if (G.stage.id === 'tower')
+      cap = Math.min(cap, (perf.level===0 ? 54 : (perf.level===1 ? 70 : 86)) *
+        Math.min(qCap, 1.25));
     G.spawnAt -= dt;
     if (G.spawnAt <= 0 && G.enemies.length < cap){
       var interval = clamp(1.0 - st*0.0026 - Math.max(0,st-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (st < 90 ? 1.14 - 0.14*st/90 : 1); /* opening pressure, denser while 白手起家 */
@@ -21448,6 +21627,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      sprite against the run direction read as moonwalking/teleporting */
   function faceToward(ang){
     var p=G.player;
+    if (manualAimOn()){ p.face = Math.cos(ang) >= 0 ? 1 : -1; return; }
     var dot = Math.cos(ang)*Math.cos(p.moveAng) + Math.sin(ang)*Math.sin(p.moveAng);
     if (!p.moving || dot > -0.25) p.face = Math.cos(ang) >= 0 ? 1 : -1;
   }
@@ -21486,21 +21666,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        landing near a fresh numeric popup adds into it (total still
        readable, one glyph instead of five). Non-crit numbers are
        the first to yield when the street is packed. */
-    if (typeof val === 'number' && !crit){
-      if (crowdLoad() >= 1 && G.texts.length >= 5) return;
+    /* polish-2026-12-19 塔內/低畫質：合併半徑放大、暴擊併入暴擊、
+       密度上限收嚴（流暢 3 / 其他 5 個非暴擊數字），總量仍讀得到。 */
+    var dense = inTower() || perf.level === 0;
+    if (typeof val === 'number'){
+      if (!crit && ((crowdLoad() >= 1 && G.texts.length >= 5) ||
+          (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) {
+        /* 滿了先試合併，合併不到才丟棄（下方迴圈處理） */
+      }
+      var mRadX = dense ? 96 : 58, mRadY = dense ? 72 : 46;
       for (var mi = G.texts.length - 1; mi >= 0; mi--){
         var mt = G.texts[mi];
-        if (typeof mt.val === 'number' && !mt.crit &&
+        if (typeof mt.val === 'number' && !!mt.crit === !!crit &&
             mt.life > mt.maxLife * 0.45 &&
-            Math.abs(mt.x - x) < 58 && Math.abs(mt.y - (y - 14)) < 46){
+            Math.abs(mt.x - x) < mRadX && Math.abs(mt.y - (y - 14)) < mRadY){
           mt.val += Math.round(val);
           mt.life = Math.max(mt.life, mt.maxLife * 0.72);
           return;
         }
       }
+      if (!crit && ((crowdLoad() >= 1 && G.texts.length >= 5) ||
+          (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) return;
     }
     if (!crit && crowdLoad() >= 2 && G.texts.length >= 4) return;
-    while (G.texts.length >= perf.textCap) releaseText(G.texts.shift());
+    /* 超上限先淘汰最舊的非暴擊數字，警告/技能標籤不被數字擠掉 */
+    while (G.texts.length >= perf.textCap){
+      var evict = -1;
+      for (var ei = 0; ei < G.texts.length; ei++)
+        if (typeof G.texts[ei].val === 'number' && !G.texts[ei].crit){ evict = ei; break; }
+      releaseText(G.texts.splice(evict >= 0 ? evict : 0, 1)[0]);
+    }
     G.texts.push(Object.assign(allocText(), { x:x+rand(-8,8), y:y-14,
       val:typeof val === 'number' ? Math.round(val) : val, crit:!!crit, color:color||'#fff',
       life:crit?0.75:0.55, maxLife:crit?0.75:0.55, vx:rand(-26,26) }));
@@ -21537,8 +21732,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var fdmg = raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
-      if (e.type === 'boss' && (e.phaseT || 0) < 7){
-        var fFloor = (e.phase === 1 ? 0.665 : (e.phase === 2 ? 0.335 : 0.005)) * e.maxHp;
+      if (e.type === 'boss' && e.phase < 3 && (e.phaseT || 0) < 7){
+        var fFloor = (e.phase === 1 ? 0.665 : 0.335) * e.maxHp;
         if (e.hp < fFloor){
           e.hp = fFloor;
           if (G.t - (e.phaseGuardTextT || -9) > 1.2){
@@ -21705,11 +21900,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
-    /* v0.2.65 Boss phase protection: each phase lasts at least 7s —
-       HP cannot cross the phase floor (66% / 33% / death) before
-       then, so late-game burst cannot melt through phases unseen. */
-    if (e.type === 'boss' && (e.phaseT || 0) < 7){
-      var phaseFloor = (e.phase === 1 ? 0.665 : (e.phase === 2 ? 0.335 : 0.005)) * e.maxHp;
+    /* Boss 階段鎖血只限第一、二階段：每階段至少 7s，HP 不跌破
+       階段門檻（66% / 33%）；第三階段不鎖，最後擊殺直接死。 */
+    if (e.type === 'boss' && e.phase < 3 && (e.phaseT || 0) < 7){
+      var phaseFloor = (e.phase === 1 ? 0.665 : 0.335) * e.maxHp;
       if (e.hp < phaseFloor){
         e.hp = phaseFloor;
         if (G.t - (e.phaseGuardTextT || -9) > 1.2){
@@ -21851,6 +22045,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var iaiApplied = applyPlayerHeal(iaiAmt, false);
         if (iaiApplied > 0)
           opts.iaiHealShown = (opts.iaiHealShown || 0) + iaiApplied;
+      }
+    }
+    /* 居合衝刺擊殺重置：一般擊殺間隔壓到 0.3s；菁英/Boss/鎮靜組
+       只回一半 CD（完整 CD 的一半，下限 0.3s）。opts 為同一斬共用
+       物件，取最小值讓同斬的一般擊殺優先於菁英半回。 */
+    if (opts && opts.iaiReset && p.hp > 0){
+      var iaiBig = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
+      var iaiTarget = iaiBig
+        ? Math.max(0.3, (opts.iaiCdFull || 1.6) * 0.5) : 0.3;
+      if (iaiTarget < p.basicCd){
+        p.basicCd = iaiTarget;
+        if (!opts.iaiResetShown){ opts.iaiResetShown = true;
+          ringFx(p.x, p.y - 10, 46, '#ffd9a0', 3);
+          dmgText(p.x, p.y - 70, iaiBig ? '居合回半' : '居合重置',
+            false, '#ffd9a0'); }
       }
     }
     p.killCounter = (p.killCounter || 0) + 1;
@@ -22058,12 +22267,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (Math.random() < chainChance) explodeAt(e.x, e.y, 64, 30, '#fcee0a');
     }
     if (e === G.boss){
-      G.slowmo = REDUCED ? 0 : 1.15;
+      /* 擊殺王回饋：緩時 + 頓幀 + 黑閃 + 斬痕 + 重擊音 + 掉落爆發 */
+      G.slowmo = REDUCED ? 0 : 1.35;
+      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.03 : 0.09);
       G.flash = Math.max(G.flash, 0.3);
+      triggerBlackFlash('bossKill', true);
+      sfx('bossKill'); addShake(14);
+      iaidoSlashFx(e.x, e.y - 30, -0.6, 300, '#ffffff',
+        { tier:3, color2:'#fcee0a', wide:true });
+      iaidoSlashFx(e.x, e.y - 30, 0.5, 260, '#ffffff',
+        { tier:3, color2:'#ff2e88', wide:true });
+      iaidoSlashFx(e.x, e.y - 30, 1.35, 220, '#a8ecf7',
+        { tier:2, color2:'#ffffff', wide:true });
       ringFx(e.x, e.y, 260, '#ff2e88', 9, { tier:3 });
       ringFx(e.x, e.y, 180, '#fcee0a', 7, { tier:3 });
       burst(e.x, e.y - 24, '#ff2e88', 30, 460, 0.8, 6);
       burst(e.x, e.y - 24, '#00e5ee', 20, 380, 0.7, 5);
+      /* 掉落爆發：掉落物本體已在上方 elite/boss 掉落段產生，
+         這裡只做視覺爆發（P幣金/核心青/裝備白），不改掉落經濟 */
+      burst(e.x, e.y - 16, '#fcee0a', 26, 520, 0.9, 5);
+      burst(e.x, e.y - 16, '#00e5ee', 18, 440, 0.85, 5);
+      burst(e.x, e.y - 16, '#ffffff', 14, 380, 0.7, 4);
+      ringFx(e.x, e.y - 10, 150, '#fcee0a', 6, { tier:3 });
       G.boss = null;
       G.bossKills = (G.bossKills || 0) + 1;
       showBanner(G.stage.bossName + '擊墜', '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
@@ -22981,6 +23206,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     p.basicCd-=dt;
     if (p.basicCd>0) return;
+    if (manualAimOn() && !aimFiring()){ p.basicCd = 0.05; return; }
+    /* 手機放開右搖桿:普攻停火,技能照常(updateWeapons 不受影響) */
     var clsId=p.cls.id, style=p.weaponStyle || chosenStyle(clsId).id;
     var bzD = bz ? 1.85 : 1; /* berserk damage scale for basics */
 
@@ -22992,12 +23219,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var reach = style==='iai' ? 210 : (style==='odachi' ? 177 :
         (style==='dual' ? 117 : 137));
       var bzReach = style==='dual' ? 132 : (style==='em' ? 156 : reach+60);
-      var tgt=nearestEnemy(p.x,p.y,bz?bzReach:reach);
+      var tgt=manualAimOn()?aimConeTarget(bz?bzReach:reach)
+        :nearestEnemy(p.x,p.y,bz?bzReach:reach);
       if (!tgt){ p.basicCd=0.1; return; }
-      var ang=Math.atan2(tgt.y-p.y,tgt.x-p.x);
+      var ang=manualAimOn()?aimAng:Math.atan2(tgt.y-p.y,tgt.x-p.x);
       faceToward(ang);
       if (style==='iai'){
-        p.basicCd=0.92/fr;
+        p.basicCd=1.6/fr; /* 居合間隔 1.6s（擊殺重置見 killEnemy） */
         setAtk('iaido',0.6,1,ang);
         /* glide to just in front of the target and STAY there; the draw
            slash lands on arrival. Duration follows distance so short
@@ -23013,6 +23241,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           sfx('slashHeavy');
           var iaiOpts = { heavy:true, showText:true, spark:'#ffd9a0',
             noHitstop:true, iaiKillHeal:true, bzScale:1.85,
+            iaiReset:true, iaiCdFull:1.6/fr,
             iaiHealCap: pp.maxHp * 0.10 };
           var h1=coneHit(ang,1.85,bz2?214:176,64*(bz2?1.85:1),620,iaiOpts);
           if (h1){ G.hitstop=Math.max(G.hitstop,0.045); addShake(8); }
@@ -23066,9 +23295,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.combo++;
       }
     } else if (clsId==='netrunner'){
-      var t2=nearestEnemy(p.x,p.y,400); /* netrunner: longest trigger, fires from afar */
-      if (!t2){ p.basicCd=0.14; return; }
-      var ang2=Math.atan2(t2.y-p.y,t2.x-p.x);
+      var t2=manualAimOn()?null:nearestEnemy(p.x,p.y,400); /* netrunner: longest trigger, fires from afar */
+      if (!manualAimOn() && !t2){ p.basicCd=0.14; return; }
+      var ang2=manualAimOn()?aimAng:Math.atan2(t2.y-p.y,t2.x-p.x);
       faceToward(ang2);
       var burstN = style==='hackmark' ? 3 : 4;
       p.basicCd=(style==='hackmark'?0.62:0.78)/fr;
@@ -23078,9 +23307,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.pending.push({ t:idx*0.075, fn:function(){
             if (!G || G.state==='over') return;
             var pp=G.player, bz2=pp.berserk>0;
-            var a=(target && !target.dead)
+            if (manualAimOn() && !aimFiring()) return; /* 放開右搖桿:連發剩彈停火 */
+            var a=manualAimOn() ? aimAng
+              : ((target && !target.dead)
               ? Math.atan2(target.y-(pp.y-26), target.x-pp.x)
-              : pp.atkDir;
+              : pp.atkDir);
             a += style==='track' ? rand(-0.16,0.16) : rand(-0.045,0.045);
             faceToward(a);
             setAtk('gun',0.2,1,a); pp.recoil=0.95;
@@ -23100,9 +23331,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         })(sh, t2);
       }
     } else { /* merc: shotgun styles */
-      var t3=nearestEnemy(p.x,p.y,style==='pump'?330:350); /* merc: mid-close trigger */
-      if (!t3){ p.basicCd=0.14; return; }
-      var baseAng=Math.atan2(t3.y-p.y,t3.x-p.x);
+      var t3=manualAimOn()?aimConeTarget(style==='pump'?330:350)
+        :nearestEnemy(p.x,p.y,style==='pump'?330:350); /* merc: mid-close trigger */
+      if (!manualAimOn() && !t3){ p.basicCd=0.14; return; }
+      var baseAng=manualAimOn()?aimAng:Math.atan2(t3.y-p.y,t3.x-p.x);
       faceToward(baseAng);
       var pellets = (style==='pump' ? 8 : (style==='auto' ? 5 : 6)) +
         (hasFx('set3_merc') ? ((p.wallCharge || 0) >= 0.55 ? 2 : ((p.wallCharge || 0) >= 0.25 ? 1 : 0)) : 0) +
@@ -23110,7 +23342,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* tighter fan + faster cycle: pellets actually land at mid range,
          so the first level-up arrives on time instead of at 0:38+ */
       var spread = style==='pump' ? 0.30 : (style==='auto' ? 0.38 : 0.36);
-      var tDist3 = Math.sqrt(dist2(p.x,p.y,t3.x,t3.y));
+      var tDist3 = t3 ? Math.sqrt(dist2(p.x,p.y,t3.x,t3.y)) : 999;
+      /* 手動且錐內無敵人:照樣開火,但沒有近距加成 */
       var pelletDmg = (style==='pump' ? 16 : (style==='auto' ? 10 : 12)) * bzD *
         (tDist3 < 155 ? 1.15 : 1); /* point-blank bonus (v0.2.65: 1.4 -> 1.15) */
       p.basicCd=(style==='pump'?0.88:(style==='auto'?0.40:0.64))/fr;
@@ -23133,9 +23366,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (bz){ /* berserk: second blast */
         G.pending.push({ t:0.16, fn:function(){
           if (!G || G.state==='over') return;
-          var pp=G.player, tt=nearestEnemy(pp.x,pp.y,style==='pump'?330:350);
-          if (!tt) return;
-          var a2=Math.atan2(tt.y-pp.y,tt.x-pp.x);
+          if (manualAimOn() && !aimFiring()) return;
+          var pp=G.player, tt=manualAimOn()?null:nearestEnemy(pp.x,pp.y,style==='pump'?330:350);
+          if (!manualAimOn() && !tt) return;
+          var a2=manualAimOn()?aimAng:Math.atan2(tt.y-pp.y,tt.x-pp.x);
           sfx('gun'); addShake(7);
           for (var q=0;q<pellets;q++)
             fireBullet(a2+(q/(pellets-1)-0.5)*spread, 860, pelletDmg*0.8, 0.46,
@@ -23155,7 +23389,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (arm.charge<=0){
         /* hand cannon fires */
         var ct=nearestEnemy(p.x,p.y,430);
-        var ca=ct?Math.atan2(ct.y-p.y,ct.x-p.x):p.atkDir;
+        var ca=manualAimOn()?aimAng:(ct?Math.atan2(ct.y-p.y,ct.x-p.x):p.atkDir);
         faceToward(ca);
         setAtk('gun',0.4,1,ca); p.recoil=2.0;
         sfx('armCannon'); addShake(9);
@@ -23170,7 +23404,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     arm.cd-=dt/fr*(hasFx('redalert') && G.player.hp < G.player.maxHp*0.3 ? 2 : 1);
     if (arm.cd>0) return;
     var range = arm.type==='heavyFist' ? 150 : (arm.type==='wire' ? 235 : (arm.type==='twinScythe' ? 265 : 400));
-    var tgt=nearestEnemy(p.x,p.y,range);
+    var tgt=(manualAimOn() && arm.type!=='heavyFist')
+      ? aimConeTarget(range) : nearestEnemy(p.x,p.y,range);
     if (!tgt){ arm.cd=0.12; return; }
     var ang=Math.atan2(tgt.y-p.y,tgt.x-p.x);
     faceToward(ang);
@@ -23309,12 +23544,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (kLv>=3){
         G.timers.nova -= dt;
         if (G.timers.nova <= 0){
-          var novaTgt = nearestEnemy(p.x,p.y,rng(kEvo?330:255));
+          var novaTgt = manualAimOn()
+            ? aimConeTarget(rng(kEvo?330:255))
+            : nearestEnemy(p.x,p.y,rng(kEvo?330:255));
           if (novaTgt){
             var kTier = fxTier(kEvo?5:Math.min(kLv,4)), kCol = skillFxColor('katana',kEvo?5:Math.min(kLv,4)),
                 kCol2 = skillFxColor2('katana',kEvo?5:Math.min(kLv,4));
             G.timers.nova = (kEvo?2.1:3.6)/fr;
-            var na = Math.atan2(novaTgt.y-p.y, novaTgt.x-p.x);
+            var na = manualAimOn() ? aimAng
+              : Math.atan2(novaTgt.y-p.y, novaTgt.x-p.x);
             p.face = Math.cos(na)>=0?1:-1;
             setAtk('slashHeavy',0.54,1,na); sfx('slashHeavy');
             if (kEvo){
@@ -23388,7 +23626,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (mLv){
       G.timers.twinScythe -= dt;
       if (G.timers.twinScythe <= 0){
-        var target = nearestEnemy(p.x,p.y, rng(mEvo?275:205));
+        var target = manualAimOn()
+          ? aimConeTarget(rng(mEvo?275:205))
+          : nearestEnemy(p.x,p.y, rng(mEvo?275:205));
         if (target){
           G.timers.twinScythe = (mEvo?1.9:(mLv>=3?1.85:1.55))/fr;
           var strikes = mEvo ? 3 : (mLv>=3 ? 2 : 1);
@@ -23397,7 +23637,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var doStrike=function(){
                 if (!G || G.state==='over') return;
                 var pp=G.player;
-                var tgt=nearestEnemy(pp.x,pp.y,rng(280));
+                var tgt=manualAimOn()?aimConeTarget(rng(280))
+                  :nearestEnemy(pp.x,pp.y,rng(280));
                 if (!tgt) return;
                 var ang=Math.atan2(tgt.y-pp.y,tgt.x-pp.x);
                 faceToward(ang);
@@ -23603,11 +23844,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (iaLv){
       G.timers.iaido -= dt;
       if (G.timers.iaido <= 0){
-        var iaTgt = densestDir(rng(skillRange('iaido', iaLv)));
+        var iaTgt = manualAimOn()
+          ? aimConeTarget(rng(skillRange('iaido', iaLv)))
+          : densestDir(rng(skillRange('iaido', iaLv)));
         if (iaTgt){
           var iaEvo = skillEvo('iaido');
           G.timers.iaido = (iaEvo ? 2.1 : 2.6) / fr;
-          var iaAng = Math.atan2(iaTgt.y - p.y, iaTgt.x - p.x);
+          var iaAng = manualAimOn() ? aimAng
+            : Math.atan2(iaTgt.y - p.y, iaTgt.x - p.x);
           var iaLen = rng(skillRange('iaido', iaLv));
           faceToward(iaAng); setAtk('iaido', 0.55, 1, iaAng); sfx('mark');
           /* slash centre sits on the cluster (clamped so a close
@@ -23887,7 +24131,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (riLv){
       G.timers.rift -= dt;
       if (G.timers.rift <= 0){
-        var riTgt = densestDir(rng(430));
+        var riTgt = manualAimOn() ? aimConeTarget(rng(430))
+          : densestDir(rng(430));
         /* v0.2.142: no stacking rifts on one spot — a second cast on
            the same crowd refreshes the existing rift instead */
         if (riTgt && G.rifts.some(function(r0){
@@ -23987,11 +24232,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (quLv){
       G.timers.quake -= dt;
       if (G.timers.quake <= 0){
-        var quTgt = densestDir(rng(skillRange('quake', quLv)));
+        var quTgt = manualAimOn()
+          ? aimConeTarget(rng(skillRange('quake', quLv)))
+          : densestDir(rng(skillRange('quake', quLv)));
         if (quTgt){
           var quEvo = skillEvo('quake');
           G.timers.quake = (quEvo ? 2.6 : 3.2) / fr;
-          var quAng = Math.atan2(quTgt.y - p.y, quTgt.x - p.x);
+          var quAng = manualAimOn() ? aimAng
+            : Math.atan2(quTgt.y - p.y, quTgt.x - p.x);
           faceToward(quAng); setAtk('slashHeavy', 0.42, 1, quAng);
           var quWave = function(mul, delay){
             G.pending.push({ t: delay, fn: function(){
@@ -24158,13 +24406,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var inputMoving = ml > 0.05;
     if (p.dead || (p.rescueDownT || 0) > 0) inputMoving = false; /* downed: the squad has you */
     p.turnT = Math.max(0, (p.turnT || 0) - dt * 5.5);
+    if (manualAimOn() && p.lungeT <= 0)
+      p.face = Math.cos(aimAng) >= 0 ? 1 : -1; /* 手動:面朝跟瞄準,可邊退邊打 */
     if (inputMoving){
       mx/=Math.max(1,ml); my/=Math.max(1,ml);
       var newAng = Math.atan2(my,mx);
       /* sharp direction change: body twists into the turn for a beat */
       if (angDiff(newAng, p.moveAng) > 1.9) p.turnT = 1;
       p.moveAng = newAng;
-      if (Math.abs(mx) > 0.1 && (p.lungeT <= 0 || p.lungeT > p.lungeDur * 0.65)){
+      if (!manualAimOn() && Math.abs(mx) > 0.1 && (p.lungeT <= 0 || p.lungeT > p.lungeDur * 0.65)){
         var newFace = mx > 0 ? 1 : -1;
         if (newFace !== p.face) p.turnT = 1;
         p.face = newFace;
@@ -25467,6 +25717,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       if (G.magnetFx.t > 1.1) G.magnetFx = null;
     }
+    /* polish-2026-12-19 特效/粒子硬上限：未經 fxFull 的 push 也裁得掉，
+       先裁最舊的低階特效，覺醒（tier3）最後才動。 */
+    if (G.fx.length > fxCapEff() + 8){
+      for (var fxi = 0; fxi < G.fx.length && G.fx.length > fxCapEff() + 8;)
+        if ((G.fx[fxi].tier || 1) < 3) G.fx.splice(fxi, 1); else fxi++;
+      while (G.fx.length > fxCapEff() + 8) G.fx.shift();
+    }
+    while (G.parts.length > partCapEff()) releasePart(G.parts.shift());
     /* fx / particles / texts */
     for (var fi=G.fx.length-1;fi>=0;fi--){
       G.fx[fi].life-=dt;
@@ -25676,7 +25934,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.hudTowerTopAt = tNowMs;
         var mmPw = W < 640 ? 60 : 80;
         var mmPh = Math.max(190, Math.min(H * 0.40, 300));
-        var mmPy = Math.max(104, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148));
+        var mmPy = Math.max(150, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148)); /* polish: 與 drawTowerMinimap 同步 */
         if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
         var tGeo = (10 + mmPw + 2) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
         if (G.hudTowerGeo !== tGeo){
@@ -25725,7 +25983,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var bossNeuralSlow = G.boss.state==='neuralSlowWind' || G.boss.state==='neuralSlowDash';
       hudText('bossSub', (G.stage.id === 'tower' ? '守門人' : G.stage.bossSub) +
         ' · ' + bossPhaseName(G.boss) +
-        ((G.boss.phaseT || 0) < 7 ? ' · 階段保護 ' + Math.ceil(7 - (G.boss.phaseT || 0)) + 's' : '') +
+        ((G.boss.phase < 3 && (G.boss.phaseT || 0) < 7) ? ' · 階段保護 ' + Math.ceil(7 - (G.boss.phaseT || 0)) + 's' : '') +
         (bossNeuralSlow ? ' · ▲ 神經緩時' : '') +
         ' · ' + Math.ceil(G.boss.hp) + ' / ' + Math.round(G.boss.maxHp));
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
@@ -25871,23 +26129,55 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       renderRunLoot();
     });
   })();
+  /* 橫幅排隊（PATCH-SYSTEMS-2026-12-19）：不再互相蓋掉。
+     優先級：resultWin/resultLose（插隊並清隊列）> boss/elite 警告
+     （排在一般橫幅前）> 一般（FIFO）。隊列上限 4 條，滿了先丟
+     最舊的一般橫幅；全是警告時丟棄新進的一般橫幅。 */
   function showBanner(title, sub, kind){
-    $('bannerTitle').textContent = title;
-    $('bannerSub').textContent = sub || '';
+    var item = { title:title, sub:sub || '', kind:kind || '' };
+    if (kind === 'resultWin' || kind === 'resultLose'){
+      bannerQueue.length = 0;
+      bannerQueue.push(item);
+      clearTimeout(bannerTimer); bannerShowing = false;
+      playNextBanner(); return;
+    }
+    if (bannerShowing){
+      if (kind){
+        var at = bannerQueue.findIndex(function(q){ return !q.kind; });
+        if (at < 0) bannerQueue.push(item);
+        else bannerQueue.splice(at, 0, item);
+      } else bannerQueue.push(item);
+      while (bannerQueue.length > 4){
+        var drop = bannerQueue.findIndex(function(q){ return !q.kind; });
+        if (drop < 0){ bannerQueue.pop(); break; }
+        bannerQueue.splice(drop, 1);
+      }
+      return;
+    }
+    bannerQueue.push(item);
+    playNextBanner();
+  }
+  function playNextBanner(){
+    var item = bannerQueue.shift();
     var bn = $('banner');
-    bn.classList.remove('warnBoss', 'warnElite');
+    if (!item){ bannerShowing = false;
+      if (bn) bn.classList.remove('show'); return; }
+    bannerShowing = true;
+    var kind = item.kind;
+    $('bannerTitle').textContent = item.title;
+    $('bannerSub').textContent = item.sub;
+    bn.classList.remove('warnBoss', 'warnElite', 'resultWin', 'resultLose');
     if (kind === 'boss') bn.classList.add('warnBoss');
     else if (kind === 'elite') bn.classList.add('warnElite');
-    /* v0.2.161 (Black: 菁英出來震動後有點lag): only force the
-       animation-restart reflow when the banner is actually still
-       up, and fire the vibrate pattern on the NEXT frame — elite
-       spawn + banner paint + vibrate in one frame hitched packed
-       fights. Elite pattern is shorter; boss keeps its weight. */
+    else if (kind === 'resultWin') bn.classList.add('resultWin');
+    else if (kind === 'resultLose') bn.classList.add('resultLose');
+    /* v0.2.161: only force the animation-restart reflow when the
+       banner is actually still up; vibrate on the NEXT frame. */
     if (bn.classList.contains('show')){
       bn.classList.remove('show'); void bn.offsetWidth;
     }
     bn.classList.add('show');
-    if (kind){
+    if (kind === 'boss' || kind === 'elite'){
       var we = $('warnEdge');
       if (we){
         if (we.classList.contains('on')){
@@ -25900,9 +26190,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
       });
     }
+    var dur = kind === 'boss' ? 3000
+      : kind === 'elite' ? 2400
+      : (kind === 'resultWin' || kind === 'resultLose')
+        ? (REDUCED ? 1500 : 2300) : 1900;
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(function(){ bn.classList.remove('show'); },
-      kind === 'boss' ? 3400 : (kind === 'elite' ? 2700 : 2100));
+    bannerTimer = setTimeout(function(){
+      bn.classList.remove('show');
+      bannerShowing = false;
+      if (bannerQueue.length)
+        bannerTimer = setTimeout(playNextBanner, 140);
+    }, dur);
   }
 
   var guildSupportTimer = null;
@@ -25967,10 +26265,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
 
 
-  function triggerBlackFlash(reason){
-    if (!G || !hasFx('set5_samurai')) return false;
+  function triggerBlackFlash(reason, force){
+    if (!G || (!force && !hasFx('set5_samurai'))) return false;
     var p = G.player;
-    if (G.t - (p.blackFlashAt || -99) < 4) return false; /* anti-fatigue cooldown */
+    if (!force && G.t - (p.blackFlashAt || -99) < 4) return false; /* anti-fatigue cooldown */
     p.blackFlashAt = G.t;
     var el = $('blackFlashFx'); if (!el) return false;
     var slashOnly = (typeof perf !== 'undefined' && perf.level === 0) || REDUCED;
@@ -26577,10 +26875,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var noStars = G.stage.id === 'tower' || G.stage.id === 'endless';
     G.stars = noStars ? 0
       : 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
-    showBanner('通關「' + G.stage.name + ' · ' + G.stage.diffName + '」',
-      noStars ? '守門人擊墜 — 帶著P幣與核心碎片回家強化'
-              : G.stars + ' 星 — 終點 Boss 擊墜，帶著P幣與核心碎片回家強化');
-    sfx('stageClear'); triggerGlitch(true); addShake(9);
+    showBanner('勝利',
+      '通關「' + G.stage.name + ' · ' + G.stage.diffName + '」' +
+      (noStars ? ' — 守門人擊墜，帶著P幣與核心碎片回家強化'
+               : ' · ' + G.stars + ' 星 — 終點 Boss 擊墜'), 'resultWin');
+    sfx('victory'); triggerGlitch(true); addShake(9);
     G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 260, '#fcee0a', 10);
     ringFx(p.x, p.y, 170, '#00c8d8', 8);
@@ -26596,7 +26895,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     setTimeout(function(){
       if (G === clearedRun && clearedRun.cleared && clearedRun.state !== 'over')
         endRun(true);
-    }, REDUCED ? 350 : 1250);
+    }, REDUCED ? 700 : 1750); /* 結算前停頓：先看清勝利大標 */
   }
   function gameOver(){ endRun(false); }
   function endRun(cleared, retreated, reason){
@@ -26606,11 +26905,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     G.state = 'over';
     G.overWallAt = performance.now(); /* watchdog anchor (frame loop) */
     stopNeuralSlowHum(); resetJoy(true);
-    /* cleared already played the stageClear fanfare at the banner;
+    /* cleared already played the victory fanfare at the banner;
        retreat/update stays a neutral mark, never the defeat fall */
     if (cleared){ }
     else if (retreated){ sfx('mark'); }
-    else { sfx('stageFail'); addShake(10); G.flash = 0.25;
+    else if (updateSettle){ }
+    else { showBanner('敗北', '訊號中斷 — 這一局到此為止', 'resultLose');
+      sfx('defeat'); addShake(10); G.flash = 0.25;
       burst(G.player.x, G.player.y, G.player.cls.color, 32, 340, 0.85, 4); }
     $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
     var result = null;
@@ -26876,7 +27177,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (window.console) console.error('settlement error', err);
       $('hud').classList.add('hidden');
       $('overOverlay').classList.add('open');
-    } }, cleared ? 1500 : ((retreated || updateSettle) ? 350 : (G.noInsurance ? 380 : 850)));
+    } }, cleared ? 950 : ((retreated || updateSettle) ? 350
+      : (REDUCED ? 900 : 1950))); /* 結算前停頓：先看清勝/敗大標 */
   }
 
 
@@ -28611,7 +28913,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var ph = bossOn0 ? (W < 640 ? 78 : 90)
       : Math.max(190, Math.min(H * 0.40, 300));
     var px = 10; /* left edge (was right; Black asked it moved) */
-    var py = Math.max(104, Math.min(H * 0.5 - ph * 0.5, H - ph - 148));
+    var py = Math.max(150, Math.min(H * 0.5 - ph * 0.5, H - ph - 148)); /* polish: 不壓左上 HUD（神經崩壞列） */
     if (py + ph > H - 12) py = Math.max(64, H - ph - 12);
     var cx = px + pw / 2;
     ctx.save();
@@ -30960,7 +31262,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           else if (p.dashTime > 0) p.dirAng = Math.atan2(p.dashDy, p.dashDx);
           else if (p.lungeT > 0) p.dirAng = Math.atan2(p.lungeDy, p.lungeDx);
           else if (p.springT > 0) p.dirAng = Math.atan2(p.springDy, p.springDx);
-          else if (p.moving) p.dirAng = p.moveAng;
+          else if (manualAimOn()) p.dirAng = aimAng;
+      else if (p.moving) p.dirAng = p.moveAng;
           if (p.dirAng == null) p.dirAng = Math.PI/2;
           var frame = dirIndex(p.dirAng);
           _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng,
@@ -33200,6 +33503,25 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* enemies first, hero always on top of the crowd — never buried */
       if (G.cat) drawCatNpc(ctx, t);
       for (var ei = 0; ei < drawList.length; ei++) drawEnemy(ctx, drawList[ei], G.enemyT || 0);
+      if (manualAimOn() && G.state === 'playing' && !p.dead){
+        /* 細青瞄準線+小準星:只在手動模式顯示,半透明不遮敵人;
+           手機放開右搖桿(停火)時變淡,保留最後方向 */
+        var aimX0 = p.x + Math.cos(aimAng) * 30,
+            aimY0 = p.y - 18 + Math.sin(aimAng) * 30,
+            aimX1 = p.x + Math.cos(aimAng) * 118,
+            aimY1 = p.y - 18 + Math.sin(aimAng) * 118;
+        ctx.save();
+        ctx.globalAlpha = aimFiring() ? 0.85 : 0.35;
+        ctx.strokeStyle = '#00e5ee'; ctx.lineWidth = 1.6; ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.moveTo(aimX0, aimY0); ctx.lineTo(aimX1, aimY1); ctx.stroke();
+        ctx.beginPath(); ctx.arc(aimX1, aimY1, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(aimX1 - 12, aimY1); ctx.lineTo(aimX1 - 4, aimY1);
+        ctx.moveTo(aimX1 + 4, aimY1); ctx.lineTo(aimX1 + 12, aimY1);
+        ctx.moveTo(aimX1, aimY1 - 12); ctx.lineTo(aimX1, aimY1 - 4);
+        ctx.moveTo(aimX1, aimY1 + 4); ctx.lineTo(aimX1, aimY1 + 12);
+        ctx.stroke(); ctx.restore();
+      }
       drawPlayer();
       drawCatHearts(ctx, t);
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
@@ -33993,7 +34315,62 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   /* hard reset. suppressRecovery=true for run start / death / tab
      hidden, where a still-down finger must not resurrect the stick. */
-  function resetJoy(suppressRecovery){
+  /* manual-aim 右搖桿:浮動原點跟拇指(同左搖桿的跟隨邏輯),
+     推過死區更新 aimAng 並開火,放開停火。只在手動模式出現。 */
+  var aimJoyBaseEl = null, aimJoyKnobEl = null;
+  function aimJoyEls(){
+    if (!aimJoyBaseEl){ aimJoyBaseEl = $('aimJoyBase'); aimJoyKnobEl = $('aimJoyKnob'); }
+  }
+  function placeAimJoy(){
+    aimJoyEls();
+    aimJoyBaseEl.style.transform =
+      'translate3d(' + aimJoy.ox + 'px,' + aimJoy.oy + 'px,0) translate(-50%,-50%)';
+    aimJoyKnobEl.style.transform =
+      'translate3d(' + (aimJoy.ox + (aimJoy.kx||0)) + 'px,' +
+      (aimJoy.oy + (aimJoy.ky||0)) + 'px,0) translate(-50%,-50%)';
+  }
+  function showAimJoy(){
+    aimJoyEls();
+    aimJoyBaseEl.style.display='block'; aimJoyKnobEl.style.display='block';
+    placeAimJoy();
+  }
+  function hideAimJoy(){
+    aimJoyEls();
+    if (aimJoyBaseEl){ aimJoyBaseEl.style.display='none'; aimJoyKnobEl.style.display='none'; }
+  }
+  function resetAimJoy(){
+    aimJoy.active=false; aimJoy.id=null;
+    aimJoy.dx=0; aimJoy.dy=0; aimJoy.kx=0; aimJoy.ky=0;
+    hideAimJoy();
+  }
+  function aimJoyStart(ev){
+    aimJoy.active=true; aimJoy.id=ev.pointerId;
+    aimJoy.ox=ev.clientX; aimJoy.oy=ev.clientY;
+    aimJoy.dx=0; aimJoy.dy=0; aimJoy.kx=0; aimJoy.ky=0;
+    aimInputKind='touch';
+    showAimJoy();
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  }
+  function aimJoyMove(ev){
+    var dx=ev.clientX-aimJoy.ox, dy=ev.clientY-aimJoy.oy;
+    var d=Math.sqrt(dx*dx+dy*dy);
+    if (d>JOY_MAX){
+      aimJoy.ox=ev.clientX-dx/d*JOY_MAX;
+      aimJoy.oy=ev.clientY-dy/d*JOY_MAX;
+      dx=dx/d*JOY_MAX; dy=dy/d*JOY_MAX; d=JOY_MAX;
+    }
+    aimJoy.kx=dx; aimJoy.ky=dy;
+    var m=d/JOY_MAX;
+    if (m<JOY_DEAD){ aimJoy.dx=0; aimJoy.dy=0; }
+    else {
+      var sc=(m-JOY_DEAD)/(1-JOY_DEAD)/m;
+      aimJoy.dx=dx/JOY_MAX*sc; aimJoy.dy=dy/JOY_MAX*sc;
+      aimAng=Math.atan2(dy,dx);
+    }
+    placeAimJoy();
+  }
+  function resetJoy(suppressRecovery, keepAim){
+    if (!keepAim) resetAimJoy();
     if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08){
       joy.lastDx = joy.dx; joy.lastDy = joy.dy;
     }
@@ -34011,6 +34388,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      during the overlay just follow the finger (see pointermove),
      so resume starts from wherever the thumb actually is. */
   function suspendJoy(){
+    if (aimJoy.active){
+      aimJoy.dx=0; aimJoy.dy=0; aimJoy.kx=0; aimJoy.ky=0; hideAimJoy();
+    }
     if (!joy.active) return;
     if (Math.abs(joy.dx) > 0.08 || Math.abs(joy.dy) > 0.08){
       joy.lastDx = joy.dx; joy.lastDy = joy.dy;
@@ -34020,6 +34400,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function resumeJoy(){
     if (joy.active){ joy.dx=0; joy.dy=0; joy.kx=0; joy.ky=0; showJoy(); }
+    if (aimJoy.active){
+      aimJoy.dx=0; aimJoy.dy=0; aimJoy.kx=0; aimJoy.ky=0; showAimJoy();
+    }
   }
   function joyInteractiveTarget(ev){
     var t = ev.target;
@@ -34064,14 +34447,38 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   window.addEventListener('pointerdown',function(ev){
     if (!G || G.state!=='playing') return;
     if (ev.pointerType==='mouse') return;
-    if (joy.active) return; /* second finger: dash button has its own handler */
     if (joyInteractiveTarget(ev)) return; /* buttons are never the stick */
+    if (manualAimOn() && ev.clientX >= window.innerWidth / 2){
+      if (aimJoy.active) return; /* 右半邊=瞄準搖桿 */
+      ensureAudio(); ev.preventDefault(); aimJoyStart(ev); return;
+    }
+    if (joy.active) return; /* second finger: dash button has its own handler */
     ensureAudio();
     ev.preventDefault();
     joyStart(ev, performance.now() < joy.recoverDownUntil);
   },{passive:false});
   window.addEventListener('pointermove',function(ev){
-    if (ev.pointerType==='mouse') return;
+    if (ev.pointerType==='mouse'){
+      /* 電腦手動瞄準:滑鼠相對主角螢幕位置定方向,普攻自動開火 */
+      if (manualAimOn() && G && G.state==='playing'){
+        aimInputKind='mouse';
+        var mp=G.player, msx=mp.x-G.camX, msy=mp.y-G.camY-18;
+        if (Math.abs(ev.clientX-msx) > 6 || Math.abs(ev.clientY-msy) > 6)
+          aimAng=Math.atan2(ev.clientY-msy, ev.clientX-msx);
+      }
+      return;
+    }
+    if (aimJoy.active && ev.pointerId===aimJoy.id){
+      if (!G || G.state!=='playing'){
+        /* 升級/暫停遮罩下:跟著拇指、保持歸零,回戰鬥不需重觸 */
+        aimJoy.ox=ev.clientX; aimJoy.oy=ev.clientY;
+        aimJoy.dx=0; aimJoy.dy=0; aimJoy.kx=0; aimJoy.ky=0;
+        return;
+      }
+      ev.preventDefault();
+      aimJoyMove(ev);
+      return;
+    }
     if (joy.active && ev.pointerId===joy.id){
       if (!G || G.state!=='playing'){
         /* suspended under an overlay: follow the thumb, stay zeroed */
@@ -34088,6 +34495,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        no lift-and-retouch in the middle of the boss swarm */
     if (!joy.active && G && G.state==='playing' && ev.buttons > 0 &&
         performance.now() < Math.max(joy.recoverMoveUntil, joy.recoverDownUntil) &&
+        !(manualAimOn() && ev.clientX >= window.innerWidth / 2) &&
         !joyInteractiveTarget(ev)){
       ev.preventDefault();
       joyStart(ev, true);
@@ -34095,12 +34503,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   },{passive:false});
   function endJoy(ev){
+    if (aimJoy.active && ev.pointerId===aimJoy.id){ resetAimJoy(); return; }
+    /* 放開右搖桿=普攻停火;左搖桿放開只收移動,不動瞄準 */
     if (!joy.active || ev.pointerId!==joy.id) return;
     /* genuine lift: no recovery — the next touch starts clean */
     joy.recoverMoveUntil = 0; joy.recoverDownUntil = 0;
-    resetJoy(true);
+    resetJoy(true, true);
   }
   function cancelJoy(ev){
+    if (aimJoy.active && ev.pointerId===aimJoy.id){ resetAimJoy(); return; }
     if (!joy.active || ev.pointerId!==joy.id) return;
     /* browser took the pointer (gesture / system UI / resize):
        remember direction so the re-touch continues seamlessly */
@@ -34441,13 +34852,10 @@ refreshTutorialUI();
   function syncSoundButtons(){
     var sLabel='★ 音效 '+(audio.on?'開':'關');
     var mLabel='音樂 '+(audio.musicOn?'開':'關');
-    ['soundBtnVol','soundBtnStart','soundBtnPause'].forEach(function(id){ if ($(id)) $(id).textContent=sLabel; });
-    ['musicBtnVol','musicBtnStart','musicBtnPause'].forEach(function(id){ if ($(id)) $(id).textContent=mLabel; });
+    if ($('soundBtnFm')) $('soundBtnFm').textContent = sLabel;
+    if ($('musicBtnFm')) $('musicBtnFm').textContent = mLabel;
     var allMuted = !audio.on && !audio.musicOn;
-    ['volBtnMenu','volBtnHud'].forEach(function(id){
-      if ($(id)) $(id).classList.toggle('muted', allMuted);
-    });
-    if ($('muteAllBtn')) $('muteAllBtn').textContent = allMuted ? '取消靜音' : '全部靜音';
+    if ($('muteAllBtnFm')) $('muteAllBtnFm').textContent = allMuted ? '取消靜音' : '全部靜音';
   }
   function persistAudio(){
     meta.audio = { on:audio.on, musicOn:audio.musicOn, musicVol:audio.musicVol, sfxVol:audio.sfxVol };
@@ -34479,23 +34887,6 @@ refreshTutorialUI();
     kickFileBgm();
     syncSoundButtons();
     if (audio.on) sfx('gem');
-  }
-  function closeVolPanel(){
-    var panel = $('volPanel'); if (!panel) return;
-    panel.classList.remove('on');
-    ['volBtnMenu','volBtnHud'].forEach(function(id){
-      if ($(id)) $(id).setAttribute('aria-expanded','false');
-    });
-  }
-  function toggleVolPanel(btn){
-    var panel = $('volPanel'); if (!panel) return;
-    if (panel.classList.contains('on')){ closeVolPanel(); return; }
-    ensureAudio(); applyVolumes(); syncSoundButtons();
-    var r = btn.getBoundingClientRect();
-    panel.style.top = (r.bottom + 8) + 'px';
-    panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
-    panel.classList.add('on');
-    btn.setAttribute('aria-expanded','true');
   }
   function applyVolumes(){
     if (audio.ctx && audio.musicGain) {
@@ -35585,6 +35976,9 @@ skipped:false, seen:{} };
   document.querySelectorAll('.hurtNumBtn').forEach(function(b){
     b.addEventListener('click',function(){ ensureAudio(); setHurtNums(!hurtNums); });
   });
+  document.querySelectorAll('.manualAimBtn').forEach(function(b){
+    b.addEventListener('click',function(){ ensureAudio(); setManualAim(!manualAim); });
+  });
   $('resumeBtn').addEventListener('click',resumeGame);
   $('restartBtn1').addEventListener('click',function(){
     if (G && G.tutorial){ startTutorialRun(); return; }
@@ -35639,26 +36033,12 @@ skipped:false, seen:{} };
     if (act === 'game'){ backToStart(); showMenuPage('game'); return; }
     backToStart();
   });
-  $('soundBtnVol').addEventListener('click',toggleSound);
-  $('soundBtnStart').addEventListener('click',toggleSound);
-  $('soundBtnPause').addEventListener('click',toggleSound);
-  $('musicBtnVol').addEventListener('click',toggleMusic);
-  $('muteAllBtn').addEventListener('click',toggleMuteAll);
-  ['volBtnMenu','volBtnHud'].forEach(function(id){
-    $(id).addEventListener('click',function(ev){
-      ev.stopPropagation(); toggleVolPanel($(id));
-    });
-  });
-  document.addEventListener('click',function(ev){
-    var panel = $('volPanel');
-    if (panel && panel.classList.contains('on') && !panel.contains(ev.target))
-      closeVolPanel();
-  });
-  document.addEventListener('keydown',function(ev){
-    if (ev.key === 'Escape') closeVolPanel();
-  });
-  $('musicBtnStart').addEventListener('click',toggleMusic);
-  $('musicBtnPause').addEventListener('click',toggleMusic);
+  /* 音量整合進 4ZONE FM（PATCH-SYSTEMS-2026-12-19）：舊浮動面板/
+     設定頁/暫停音量 UI 已移除，開關只剩 FM 三顆鈕；滑桿綁定見下方
+     querySelectorAll('.musicVol'/'.sfxVol')，FM 滑桿自動吃到。 */
+  if ($('soundBtnFm')) $('soundBtnFm').addEventListener('click',toggleSound);
+  if ($('musicBtnFm')) $('musicBtnFm').addEventListener('click',toggleMusic);
+  if ($('muteAllBtnFm')) $('muteAllBtnFm').addEventListener('click',toggleMuteAll);
   document.querySelectorAll('.musicVol').forEach(function(el){
     el.addEventListener('input',function(){ ensureAudio(); audio.musicVol = Number(el.value)/100; applyVolumes(); });
   });
@@ -36618,7 +36998,7 @@ Object.assign(I18N, {
       pages.profile.appendChild(el); });
     move('.socialPanel','settings');
     move('.saveCodePanel','settings');
-    var audioBlock = $('musicBtnStart');
+    var audioBlock = document.querySelector('.overheadHpBtn'); /* 音鈕已移除，改以頭上血條鈕定位操作區塊 */
     while (audioBlock && audioBlock.parentElement !== panel)
       audioBlock = audioBlock.parentElement;
     if (audioBlock) pages.settings.appendChild(audioBlock);
@@ -36819,11 +37199,9 @@ Object.assign(I18N, {
   /* back / language buttons only live on the menu overlay */
   new MutationObserver(function(){
     var open = $('startOverlay').classList.contains('open');
-    var back = $('menuBack'), lq = $('langQuick'), vb = $('volBtnMenu');
+    var back = $('menuBack'), lq = $('langQuick');
     if (back) back.classList.toggle('on', open && menuPage !== 'home');
     if (lq) lq.style.display = open ? '' : 'none';
-    if (vb) vb.classList.toggle('on', open);
-    if (!open) closeVolPanel();
   }).observe($('startOverlay'), { attributes:true, attributeFilter:['class'] });
   /* tapping the archive bar on home opens its own page (avatar/name),
      not the character page */
@@ -38497,8 +38875,6 @@ initSocialGift();
       if (window.__tcsCloseSaveSlots) window.__tcsCloseSaveSlots();
       return;
     }
-    var vp = $('volPanel');
-    if (vp && vp.classList.contains('on')) return;
     if (!$('pickConfirm').hidden || !$('leaveConfirm').hidden) return;
     var pairs = [['equipOverlay','equipCloseBtn'],['guildOverlay','guildCloseBtn'],
       ['coreOverlay','coreCloseBtn'],['blackMarketOverlay','blackMarketCloseBtn'],
@@ -38512,9 +38888,6 @@ initSocialGift();
       if (mb) mb.click(); else showMenuPage('home');
     }
   });
-  if ($('volBtnMenu'))
-    $('volBtnMenu').classList.toggle('on',
-      $('startOverlay').classList.contains('open'));
   if (LANG === 'en'){ i18nObserver.observe(document.body,
     { childList:true, subtree:true, characterData:true }); translateAll(); }
   syncLangBtns();
