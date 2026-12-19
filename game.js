@@ -36449,7 +36449,7 @@ Object.assign(I18N, {"倖存者頻道 · LINE 群組":"Survivor Channel · LINE 
 "倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open the LINE group (once per persona backup)",
 "倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open Discord (once per persona backup)",
 "50 P幣還沒領 — 點「倖存者頻道 · Discord」再領一次":"50 P-Coin not claimed yet — tap Survivor Channel · Discord to try again",
-"倖存者頻道已開：LINE 群組日常討論，Discord 放公告、攻略與截圖。第一次點入 LINE 或 Discord 各直接領 50 P幣，每份人格備份各限領一次。":"The Survivor Channel is open: LINE for daily chat, Discord for news, builds and screenshots. Your first tap on LINE or Discord each credits 50 P-Coin right away (once per persona backup each).",
+"倖存者頻道已開：LINE 與 Discord 性質相同，更新、討論、攻略與 Bug 回報兩邊都可以。第一次點入 LINE 或 Discord 各直接領 50 P幣，每份人格備份各限領一次。":"The Survivor Channel is open: LINE and Discord serve the same purpose — updates, discussion, builds and bug reports are welcome on either. Your first tap on LINE or Discord each credits 50 P-Coin right away (once per persona backup each).", "更新、討論、攻略、Bug 回報":"Updates, discussion, builds, bug reports", "倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）":"Survivor Channel: tap to claim 50 P-Coin and open Discord (once per persona backup)",
 "點下入口補給就直接入帳，不用兌換碼——補給箱必開一件紫色稀有裝備（部位隨機），每份人格備份限領一次。":"Tapping the entry credits the supply right away, no code — the crate always holds one purple Epic piece (random slot), once per persona backup.",
 "保存失敗，50 P幣還沒入帳 — 先到設定產生存檔碼，清出空間再領一次。":"Save failed, 50 P-Coin not credited yet — export a save code in Settings, free up space, then claim again."});
 Object.assign(I18N, {"▶ 開始第一場戰鬥":"▶ Start Your First Battle",
@@ -38955,6 +38955,23 @@ el.classList.toggle('giftDot', false); /* v0.3.117 red-dot semantics */
 if (st === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
 else {
 var tip = '倖存者頻道：點此領 50 P幣並開啟 LINE 群組（每份人格備份限領一次）';
+el.title = tip; el.setAttribute('aria-label', tip);
+}
+});
+var dst = socialGiftState('discord');
+var dsubLabel = dst === 'claimed' ? 'SURVIVOR CHANNEL · 更新 / 討論' : 'SURVIVOR CHANNEL · 點此領 50 P幣';
+['discordBtn', 'discordBtnSettings', 'discordBtnOver'].forEach(function(id){
+var el = $(id); if (!el) return;
+var lab = el.querySelector('.socialLabel');
+var useLabel = id === 'discordBtn' ? 'Discord' : '倖存者頻道 · Discord';
+var useSub = id === 'discordBtn' ? (dst === 'claimed' ? '更新 / 討論' : '點此領 50 P幣') : dsubLabel;
+if (lab && lab.textContent !== useLabel) lab.textContent = useLabel;
+var sub = el.querySelector('.channelSub'); if (sub && sub.textContent !== useSub) sub.textContent = useSub;
+el.classList.toggle('giftReady', false);
+el.classList.toggle('giftDot', false);
+if (dst === 'claimed'){ el.removeAttribute('title'); el.removeAttribute('aria-label'); }
+else {
+var tip = '倖存者頻道：點此領 50 P幣並開啟 Discord（每份人格備份限領一次）';
 el.title = tip; el.setAttribute('aria-label', tip);
 }
 });
