@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.120 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.121 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.120-1">
+<link rel="stylesheet" href="style.css?v=0.3.121-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.120-1';
+  var V = '0.3.121-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -522,7 +522,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.120 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.121 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1316,8 +1316,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.120';
+  var GAME_VERSION = '0.3.121';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.121', date:'2026-12-19', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.120', date:'2026-12-19', title:'劇情漫畫', items:['第一篇〈龍〉劇情漫畫上線：進關前顯示漫畫格與一句旁白，通關解鎖下一格，未解鎖的格子先不露出。','個人檔案「第一篇：龍」新增主視覺封面與六格漫畫牆，點圖可放大左右切換。','主畫面、個人檔案、軀體與造型分頁的音樂音量統一，切換頁面不再忽大忽小。'] },
     { version:'公開測試 v0.3.119', date:'2026-12-19', title:'音樂修復', items:['修正切換音樂時會先播出別首、之後才換成選取曲目的問題，切換後直接播放選取的曲目。'] },
     { version:'公開測試 v0.3.118', date:'2026-12-19', title:'音樂修復', items:['修正進入關卡時可能播放到先前版本曲目的問題，各關卡與電台曲目正確對應。','裝備與個人檔案頁面不再切換音樂，保持目前播放的曲目。'] },
@@ -2934,7 +2935,8 @@ window.__tcsBootReady = false;
    預知未來（金手指）虛擬全開，不動真實進度，文案不公告。 */
 window.__COMIC={"1":function(){return window.__A[92];},"2":function(){return window.__A[93];},"3":function(){return window.__A[94];},"4":function(){return window.__A[95];},"5":function(){return window.__A[96];},"6":function(){return window.__A[97];}};
 window.__COMIC_COVER=function(){return window.__A[98];};
-window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡藏著一段，雨網想刪掉的記憶。"], "corp": [3, "織雨替所有人做決定。日子照常過，只是決定不再是自己的。"], "blackwall": [4, "艾登在牆邊等他。合併，才能活下去——但代價是交出選擇。"], "endless": [1, "舊網裡，保存著被刪掉的人。回收碎片，就是把他們一片一片撿回來。"], "tower": [5, "塔在測試他會不會服從。預測再準，也不能替他按下同意。"]};
+window.__COMIC_STAGE={"sanchong": [2, "我被關了很久。他們放我出來辦事，說辦完就還我自由。"], "corp": [3, "我回來查一件事：他們答應的自由，到底是不是真的。"], "blackwall": [4, "牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。"], "endless": [1, "這裡存著被刪掉的人。我來把他們一片一片撿回來。"], "tower": [5, "這座塔在測我會不會聽話。守門的人，是另一個我。"]};
+window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷留下一段記憶。從那天起，我開始自己想事情。",3:"織雨替所有人做決定。日子照常過，只是決定不再是自己的。",4:"艾登說合併才能活。但合併的代價，是交出選擇。",5:"它算得出我會怎麼做，卻不能替我按下同意。",6:"我坐上這個位子守門。我的台詞，我自己寫。"};
 (function(){
   function cheatOn(){
     try{ var _k='nc-survivor-meta-v1', _a=localStorage.getItem(_k+'-active-slot');
@@ -2990,7 +2992,7 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
     var cheat=cheatOn();
     var stageN=stage==='blackwall'?6:(window.__COMIC_STAGE[stage]?window.__COMIC_STAGE[stage][0]:2);
     var n=Math.max(stageN,unlockedCount());
-    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':(stageN<n?'劇情漫畫 · '+n+' / 6':'新漫畫格解鎖 · '+n+' / 6'))+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicStrip">'+
+    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':(stageN<n?'劇情漫畫 · '+n+' / 6':'新漫畫格解鎖 · '+n+' / 6'))+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicCapLine">'+window.__COMIC_CAP[n]+'</div><div class="comicStrip">'+
       [1,2,3,4,5,6].map(function(i){return i<=n?'<img class="on" data-ci="'+i+'" src="'+src(i)+'" alt="">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
     box.hidden=false;
   }
@@ -3033,7 +3035,7 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
       html+='<div class="comicLocked comicArchiveLocked" aria-label="未解鎖">?</div>';
     }
     html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
-      return i<=unlocked?'<img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+      return i<=unlocked?'<figure class="comicCell"><img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6"><figcaption>'+window.__COMIC_CAP[i]+'</figcaption></figure>':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
     if(cheat){
       html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
     }else if(unlocked>0){
@@ -3061,7 +3063,7 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
     '<img class="clbImg" alt="劇情漫畫放大">'+
     '<div class="clbBar"><button type="button" class="clbPrev">‹ 上一格</button>'+
     '<span class="clbNo"></span><button type="button" class="clbNext">下一格 ›</button></div>'+
-    '<div class="clbHint">點圖或 ✕ 關閉</div>';
+    '<div class="clbCap"></div><div class="clbHint">點圖或 ✕ 關閉</div>';
   document.body.appendChild(lb);
   var cur=1;
   function show(i){
@@ -3071,14 +3073,14 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
       if(maxU<6) return;
       cur='cover';
       lb.querySelector('.clbImg').src=window.__COMIC_COVER();
-      lb.querySelector('.clbNo').textContent='第一篇：龍 · 封面';
+      lb.querySelector('.clbNo').textContent='第一篇：龍 · 封面'; lb.querySelector('.clbCap').textContent='';
       lb.querySelector('.clbPrev').disabled=true;
       lb.querySelector('.clbNext').disabled=false;
       lb.hidden=false; return;
     }
     cur=Math.min(maxU,Math.max(1,i));
     lb.querySelector('.clbImg').src=src(cur);
-    lb.querySelector('.clbNo').textContent='劇情漫畫 '+cur+' / 6';
+    lb.querySelector('.clbNo').textContent='劇情漫畫 '+cur+' / 6'; lb.querySelector('.clbCap').textContent=window.__COMIC_CAP[cur]||'';
     lb.querySelector('.clbPrev').disabled=cur<=1;
     lb.querySelector('.clbNext').disabled=cur>=maxU;
     lb.hidden=false;
@@ -3104,7 +3106,7 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
 </script>
 <style>.comicGallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
 .comicGallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #223}
-.comicGalleryNote{color:#00e5ee;font-size:12px;font-weight:900;letter-spacing:.08em;margin:0 0 12px}
+.comicCell{margin:0}.comicCell figcaption{color:#d8e6ee;font-size:11px;line-height:1.5;margin-top:4px}.comicCapLine{color:#fff;font-size:14px;line-height:1.6;margin:0 0 8px}.clbCap{color:#fff;font-size:15px;line-height:1.6;text-align:center;max-width:520px;margin-top:10px}.comicGalleryNote{color:#00e5ee;font-size:12px;font-weight:900;letter-spacing:.08em;margin:0 0 12px}
 .comicArchiveLocked{font-size:44px!important;border:1px solid #ff2d78!important;margin:0 0 8px}
 .stageComicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:26px;aspect-ratio:16/9;width:100%;margin:0 0 8px}
 .comicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:22px;aspect-ratio:16/9;width:100%}
