@@ -8699,3 +8699,25 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     white-space:nowrap;line-height:1.15}
   #bottomDock #neuralSlowAutoBtn{white-space:nowrap;max-width:124px;overflow:hidden}
   #banner{pointer-events:none;max-width:100vw;box-sizing:border-box}
+
+  /* ===== v0.3.114 mobile clip hotfix =====
+     Some Android in-app WebViews report safe-area-inset-top:0 while
+     #app (100dvh, viewport-fit=cover) extends behind the status bar,
+     so the HUD top row was clipped. JS now measures the hidden top
+     strip into --top-occlusion (same method as --bottom-occlusion);
+     HUD hangs below max(safe-area, measured occlusion). */
+  #xpWrap{top:var(--top-occlusion,0px)}
+  #hudTop{top:calc(19px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+    left:calc(10px + env(safe-area-inset-left,0px));
+    right:calc(10px + env(safe-area-inset-right,0px))}
+  #hudTop .hudCol.right{overflow:visible;min-width:0}
+  #hudTop .timerTop{padding-right:2px;max-width:100%}
+  #runLootWrap{top:calc(196px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}
+  @media(max-width:640px){
+    #hudTop{top:calc(17px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      left:calc(8px + env(safe-area-inset-left,0px));
+      right:calc(8px + env(safe-area-inset-right,0px))}
+    #runLootWrap{top:calc(172px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}
+    #towerProgWrap{width:34px}
+    #towerProgPct{transform:translateX(3px)}
+  }

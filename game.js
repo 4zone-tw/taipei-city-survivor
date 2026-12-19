@@ -400,12 +400,18 @@
       var app = document.getElementById('app');
       if (!app) return;
       var vv = window.visualViewport;
-      var occ = 0;
+      var occ = 0, topOcc = 0;
       if (vv && vv.scale <= 1.01) {
-        var appBottom = app.getBoundingClientRect().bottom;
+        var appRect = app.getBoundingClientRect();
         var visibleBottom = vv.offsetTop + vv.height;
-        occ = appBottom - visibleBottom;
+        occ = appRect.bottom - visibleBottom;
+        /* v0.3.114: same measurement for the top strip hidden behind
+           the status bar / in-app chrome (safe-area reports 0 there) */
+        topOcc = vv.offsetTop - appRect.top;
       }
+      topOcc = Math.max(0, Math.min(96, Math.round(topOcc)));
+      app.style.setProperty('--top-occlusion', topOcc + 'px');
+      window.__topOcclusion = topOcc;
       /* clamp: ignore sub-pixel noise; cap well above any nav bar
          so a keyboard / pinch-zoom viewport shrink cannot launch
          the dock up the screen */
@@ -25934,12 +25940,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.hudTowerTopAt = tNowMs;
         var mmPw = W < 640 ? 60 : 80;
         var mmPh = Math.max(190, Math.min(H * 0.40, 300));
-        var mmPy = Math.max(150, Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148)); /* polish: 與 drawTowerMinimap 同步 */
+        var mmPy = Math.max(150 + (window.__topOcclusion || 0), Math.min(H * 0.5 - mmPh * 0.5, H - mmPh - 148)); /* v0.3.114 與 drawTowerMinimap 同步 */
         if (mmPy + mmPh > H - 12) mmPy = Math.max(64, H - mmPh - 12);
-        var tGeo = (10 + mmPw + 2) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
+        var tGeo = (10 + mmPw + 10) + '|' + Math.round(mmPy) + '|' + Math.round(mmPh);
         if (G.hudTowerGeo !== tGeo){
           G.hudTowerGeo = tGeo;
-          towerWrap.style.left = (10 + mmPw + 2) + 'px';
+          towerWrap.style.left = (10 + mmPw + 10) + 'px'; /* v0.3.114 gap so % label clears panel */
           towerWrap.style.top = Math.round(mmPy) + 'px';
           towerWrap.style.height = Math.round(mmPh) + 'px';
         }
@@ -28918,7 +28924,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var ph = bossOn0 ? (W < 640 ? 78 : 90)
       : Math.max(190, Math.min(H * 0.40, 300));
     var px = 10; /* left edge (was right; Black asked it moved) */
-    var py = Math.max(150, Math.min(H * 0.5 - ph * 0.5, H - ph - 148)); /* polish: 不壓左上 HUD（神經崩壞列） */
+    var py = Math.max(150 + (window.__topOcclusion || 0), Math.min(H * 0.5 - ph * 0.5, H - ph - 148)); /* v0.3.114 不壓左上 HUD */
     if (py + ph > H - 12) py = Math.max(64, H - ph - 12);
     var cx = px + pw / 2;
     ctx.save();
