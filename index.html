@@ -2945,6 +2945,31 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
     var f=document.getElementById('rootAccessFrame');
     return !!(f&&f.classList.contains('on'));
   }
+  function readMeta(){
+    try{ var _k='nc-survivor-meta-v1', _a=localStorage.getItem(_k+'-active-slot');
+      var _key=(!_a||_a==='1')?_k:_k+'-slot'+_a;
+      return JSON.parse(localStorage.getItem(_key)||'{}')||{}; }catch(e){ return {}; }
+  }
+  function stageDone(m,id){
+    if(m&&m.story&&m.story.cleared&&m.story.cleared[id]) return true;
+    var st=(m&&m.stage&&typeof m.stage==='object')?m.stage:{};
+    if(st.stars&&+st.stars[id]>0) return true;
+    if(st.diffStars&&st.diffStars[id]){ var ds=st.diffStars[id];
+      for(var d in ds){ if(+ds[d]>0) return true; } }
+    return false;
+  }
+  /* 已解鎖格數：舊存檔通關紀錄直接算（story.cleared 或星級補登），
+     與結算解鎖對應一致：舊網1／三重2／園區3／塔5／數據牆6（成龍）。 */
+  function unlockedCount(){
+    if(cheatOn()) return 6;
+    var m=readMeta(), n=0;
+    if(stageDone(m,'endless')) n=Math.max(n,1);
+    if(stageDone(m,'sanchong')) n=Math.max(n,2);
+    if(stageDone(m,'corp')) n=Math.max(n,3);
+    if(m.stage&&m.stage.tower&&+m.stage.tower.best>0) n=Math.max(n,5);
+    if(stageDone(m,'blackwall')) n=6;
+    return n;
+  }
   function src(i){ var f=window.__COMIC[i]; return f?f():''; }
   function paint(stage){
     var c=window.__COMIC_STAGE[stage]; if(!c) return;
@@ -2952,7 +2977,7 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
     var cap=document.getElementById('storyComicCap'); if(cap) cap.textContent=c[1];
     var no=document.getElementById('storyComicNo'); if(no) no.textContent='劇情 '+c[0]+' / 6';
     var dots=document.getElementById('storyDots');
-    if(dots) dots.innerHTML=[1,2,3,4,5,6].map(function(i){return '<i class="'+(i<=(cheatOn()?6:c[0])?'on':'')+'"></i>';}).join('');
+    if(dots) dots.innerHTML=[1,2,3,4,5,6].map(function(i){return '<i class="'+(i<=Math.max(c[0],unlockedCount())?'on':'')+'"></i>';}).join('');
   }
   var ov=document.getElementById('storyOverlay');
   if(ov) new MutationObserver(function(){ if(ov.classList.contains('show')) paint(ov.dataset.stage); }).observe(ov,{attributes:true,attributeFilter:['class','data-stage']});
@@ -2963,8 +2988,9 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
     if(title.indexOf('通關')<0){box.hidden=true;return;}
     var stage=(window.G&&G.stage&&G.stage.id)||'sanchong';
     var cheat=cheatOn();
-    var n=cheat?6:(stage==='blackwall'?6:(window.__COMIC_STAGE[stage]?window.__COMIC_STAGE[stage][0]:2));
-    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':'新漫畫格解鎖 · '+n+' / 6')+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicStrip">'+
+    var stageN=stage==='blackwall'?6:(window.__COMIC_STAGE[stage]?window.__COMIC_STAGE[stage][0]:2);
+    var n=Math.max(stageN,unlockedCount());
+    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':(stageN<n?'劇情漫畫 · '+n+' / 6':'新漫畫格解鎖 · '+n+' / 6'))+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicStrip">'+
       [1,2,3,4,5,6].map(function(i){return i<=n?'<img class="on" data-ci="'+i+'" src="'+src(i)+'" alt="">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
     box.hidden=false;
   }
@@ -2997,29 +3023,33 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
   function cover(){
     var body=document.querySelector('[data-pf-fold-body="story"]');
     if(!body) return;
-    var cheat=cheatOn();
+    var cheat=cheatOn(), unlocked=unlockedCount();
     var wrap=body.querySelector('.comicArchive');
-    if(wrap&&wrap.dataset.cheat===String(cheat)) return;
-    var html='<div class="comicArchive" data-cheat="'+cheat+'">';
-    if(cheat){
+    if(wrap&&wrap.dataset.cheat===String(cheat)&&wrap.dataset.unlocked===String(unlocked)) return;
+    var html='<div class="comicArchive" data-cheat="'+cheat+'" data-unlocked="'+unlocked+'">';
+    if(unlocked>=6){
       html+='<img class="comicArchiveCover" data-ci="cover" src="'+window.__COMIC_COVER()+'" alt="第一篇：龍 主視覺" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #ff2d78;margin:0 0 8px">';
-      html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
-        return '<img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6">';}).join('')+'</div>';
-      html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
     }else{
       html+='<div class="comicLocked comicArchiveLocked" aria-label="未解鎖">?</div>';
-      html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(){
-        return '<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+    }
+    html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
+      return i<=unlocked?'<img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+    if(cheat){
+      html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
+    }else if(unlocked>0){
+      html+='<div class="comicGalleryNote">劇情漫畫已解鎖 '+unlocked+' / 6'+(unlocked<6?' · 通關主線解鎖下一格':'')+'</div>';
+    }else{
+      html+='<div class="comicGalleryNote">通關主線解鎖劇情漫畫</div>';
     }
     html+='</div>';
     if(wrap){ var tmp=document.createElement('div'); tmp.innerHTML=html; body.replaceChild(tmp.firstChild,wrap); }
     else body.insertAdjacentHTML('afterbegin',html);
   }
-  var _lastCheat=cheatOn();
+  var _lastCheat=cheatOn(), _lastUnlocked=unlockedCount();
   setInterval(function(){
-    var now=cheatOn();
+    var now=cheatOn(), un=unlockedCount();
     if(now) forceUnlockStages();
-    if(now!==_lastCheat){ _lastCheat=now; thumbs(); paintSettle(); cover(); }
+    if(now!==_lastCheat||un!==_lastUnlocked){ _lastCheat=now; _lastUnlocked=un; thumbs(); paintSettle(); cover(); }
   },600);
   var grid=document.getElementById('stageGrid');
   if(grid) new MutationObserver(thumbs).observe(grid,{childList:true});
@@ -3035,7 +3065,10 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
   document.body.appendChild(lb);
   var cur=1;
   function show(i){
+    var maxU=unlockedCount();
+    if(maxU<=0) return;
     if(i==='cover'){
+      if(maxU<6) return;
       cur='cover';
       lb.querySelector('.clbImg').src=window.__COMIC_COVER();
       lb.querySelector('.clbNo').textContent='第一篇：龍 · 封面';
@@ -3043,11 +3076,11 @@ window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡�
       lb.querySelector('.clbNext').disabled=false;
       lb.hidden=false; return;
     }
-    cur=Math.min(6,Math.max(1,i));
+    cur=Math.min(maxU,Math.max(1,i));
     lb.querySelector('.clbImg').src=src(cur);
     lb.querySelector('.clbNo').textContent='劇情漫畫 '+cur+' / 6';
     lb.querySelector('.clbPrev').disabled=cur<=1;
-    lb.querySelector('.clbNext').disabled=cur>=6;
+    lb.querySelector('.clbNext').disabled=cur>=maxU;
     lb.hidden=false;
   }
   function hide(){ lb.hidden=true; }
