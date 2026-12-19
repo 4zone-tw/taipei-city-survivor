@@ -1604,7 +1604,7 @@
     tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.59, buffer:true, loopDur:30, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
-    var f = FILE_BGM[k];
+    var f = FILE_BGM[k]; f.sceneKey = k;
     f.src = f.src.replace(/^data:application\/octet-stream;/i,
       'data:audio/mpeg;');
     f.cands = assetCandidates(f.src); f.candIdx = 0;
@@ -1702,8 +1702,19 @@
     var st = radioState(); st.track = scene; st.paused = false;
     if (typeof saveMeta === 'function') saveMeta();
     audio.step = 0;
-    if (audio.ctx) audio.nextStep = audio.ctx.currentTime + 0.05;
-    renderRadio(); kickFileBgm();
+    audio.bgmGen = (audio.bgmGen || 0) + 1; /* cancel stale switches */
+    if (audio.ctx) {
+      audio.nextStep = audio.ctx.currentTime + 0.05;
+      /* stop the old synth tail at once: switching must never let
+         another track be heard before the selected one */
+      audio.bgmMuteUntil = audio.ctx.currentTime + 0.3;
+      if (audio.musicGain) {
+        audio.musicGain.gain.cancelScheduledValues(audio.ctx.currentTime);
+        audio.musicGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.015);
+        audio.appliedMusicGain = 0;
+      }
+    }
+    renderRadio(); kickFileBgm(); preloadRadioBgm();
   }
   function stepRadio(dir){
     var st = radioState();
@@ -1785,7 +1796,9 @@
           }
         }
         f.buf = looped;
-        if (audio.gestureSeen) kickFileBgm();
+        /* race cancel: a decode finishing after the player already
+           switched away must not start (or restart) anything */
+        if (audio.gestureSeen && musicScene() === f.sceneKey) kickFileBgm();
       }, function(){ f.decoding = false; f.failed = true;
         document.documentElement.dataset.bgmFile = 'synth-fallback'; });
     } catch (e) { f.decoding = false; f.failed = true; }
@@ -1793,7 +1806,28 @@
   function syncBufferBgm(scene, cur, inten){
     if (!audio.ctx || !audio.musicFilter) return false;
     decodeBufferBgm(cur);
-    if (!cur.buf) return false; /* synth covers until decoded */
+    if (!cur.buf) {
+      /* Silence while the selected track decodes (Black 2026-12-19):
+         the old synth-cover played a DIFFERENT song first, then the
+         selected one — that read as switching to the wrong track.
+         Only if decoding / chunk arrival stalls >8s do we hand the
+         scene to the synth fallback instead of staying silent. */
+      if (!cur.wantSince) cur.wantSince = Date.now();
+      if (Date.now() - cur.wantSince > 8000) {
+        cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
+        document.documentElement.dataset.bgmFile = 'synth-fallback';
+        return false;
+      }
+      audio.bgmPending = true;
+      if (audio.musicGain) {
+        audio.musicGain.gain.cancelScheduledValues(audio.ctx.currentTime);
+        audio.musicGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.015);
+        audio.appliedMusicGain = 0;
+      }
+      document.documentElement.dataset.bgmFile = scene;
+      return true; /* suppress synth scheduler while waiting */
+    }
+    cur.wantSince = 0; audio.bgmPending = false;
     var radioHome = !!(document.getElementById('startOverlay') &&
       document.getElementById('startOverlay').classList.contains('open'));
     var want = audio.musicVol * (radioHome ? 0.58 : 0.34) * cur.comp *
@@ -1832,12 +1866,14 @@
       }
     });
     if (radioPaused()){
+      audio.bgmPending = false;
       if (cur && cur.buffer) stopBufferBgm(cur, true);
       else if (cur && !cur.el.paused) cur.el.pause();
       return true;
     }
-    if (!cur) return false;
-    if (cur.failed) return false; /* synth track takes over, never silence */
+    if (!cur) { audio.bgmPending = false;
+      document.documentElement.dataset.bgmFile = scene; return false; }
+    if (cur.failed) { audio.bgmPending = false; return false; } /* synth takes over */
     if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
       cur.wantSince = 0;
       if (cur.buffer) stopBufferBgm(cur, true);
@@ -1913,6 +1949,28 @@
     }
   });
   setInterval(function(){ if (audio.gestureSeen) kickFileBgm(); }, 400);
+  var bgmPreloadStarted = false;
+  function preloadRadioBgm(){
+    if (bgmPreloadStarted || !audio.ctx || !audio.gestureSeen) return;
+    bgmPreloadStarted = true;
+    var queue = ['menu','sanchong','corp','blackwall','tower'];
+    var next = function(){
+      var k = queue.shift(); if (!k) return;
+      var f = FILE_BGM[k];
+      if (!f || f.buf || f.failed) { next(); return; }
+      if (!f.src) { f.preloadTries = (f.preloadTries || 0) + 1;
+        if (f.preloadTries < 20) { queue.push(k); setTimeout(next, 1500); }
+        else setTimeout(next, 250);
+        return; }
+      decodeBufferBgm(f);
+      var wait = setInterval(function(){
+        if (!f.decoding) { clearInterval(wait); setTimeout(next, 250); }
+      }, 200);
+    };
+    if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 3000 });
+    else setTimeout(next, 800);
+  }
+  document.addEventListener('tcs-bgm-ready', function(){ preloadRadioBgm(); });
   function kick(t, vol) {
     tone(152, 0.24, 'sine', vol, 38, t, audio.musicGain, 0);
     tone(58, 0.2, 'sine', vol * 0.55, 34, t, audio.musicGain, 0);
@@ -2281,6 +2339,8 @@
     if (scene !== audio.scene) {
       audio.scene = scene;
       audio.step = 0;
+      audio.bgmGen = (audio.bgmGen || 0) + 1;
+      audio.bgmMuteUntil = nowT + 0.3; /* old synth tail never rings over */
       if (audio.nextStep < nowT + 0.05) audio.nextStep = nowT + 0.05;
       document.documentElement.dataset.bgmScene = scene;
     }
@@ -2288,15 +2348,18 @@
     /* BGM tempo never follows game speed-up (1.5x/2x/3x): the track stays
        at its own tempo so it stays recognizable. Only combat intensity
        (berserk / boss) and pause / level-up change the arrangement. */
+    /* file tracks first: while the selected track is still decoding
+       (bgmPending) or the switch mute window is open, the synth bus
+       stays at 0 so no other song is heard before the selected one */
+    var fileHandled = syncFileBgm(audio.scene, inten);
     var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34) *
       ((MUSIC_TRACKS[scene] && MUSIC_TRACKS[scene].gain) || 1);
+    if (audio.bgmPending || nowT < (audio.bgmMuteUntil || 0)) wantGain = 0;
     if (Math.abs(wantGain - audio.appliedMusicGain) > 0.004) {
       audio.appliedMusicGain = wantGain;
-      audio.musicGain.gain.setTargetAtTime(wantGain, nowT, 0.08);
+      audio.musicGain.gain.setTargetAtTime(wantGain, nowT, wantGain === 0 ? 0.015 : 0.08);
     }
-    /* menu (A) / endless (B) play the auditioned file tracks instead
-       of the synth scheduler; other scenes pause the files. */
-    if (syncFileBgm(audio.scene, inten)) {
+    if (fileHandled) {
       audio.nextStep = nowT + 0.08; return;
     }
     if (radioPaused()) { audio.nextStep = nowT + 0.08; return; }
