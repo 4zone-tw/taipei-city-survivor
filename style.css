@@ -8284,6 +8284,22 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .storySkip { background:rgba(0,20,16,.72); color:#b9ffe0; border:1px solid rgba(125,255,176,.58); }
   @media(max-width:560px){.storyOverlay{padding:12px}.storyCard{padding:0 16px 16px}.storyTermBar{margin:0 -16px 15px;padding:9px 11px;font-size:9.5px}.storyLine{font-size:15.5px;line-height:1.88;min-height:8.4em}.storyBtns button{min-height:50px}}
   @media(prefers-reduced-motion:reduce){.storyOverlay:before,.storyCard:after,.storyCursor{animation:none}}
+
+  /* stage story comic panels v0.3.120 */
+  .storyComic{position:relative;margin:0 0 14px;border:2px solid #111;outline:1px solid var(--story-accent);box-shadow:0 0 22px rgba(255,45,120,.28),0 0 34px rgba(0,229,238,.18);background:#05070d;overflow:hidden}
+  .storyComic img{display:block;width:100%;height:min(46vh,430px);object-fit:cover;object-position:center 28%;filter:saturate(1.15)}
+  .storyComicCap{position:absolute;left:10px;right:10px;bottom:10px;padding:9px 11px;background:rgba(5,5,14,.86);border-left:4px solid #ff2d78;color:#fff;font-size:15px;font-weight:800;line-height:1.55;text-shadow:0 1px 3px #000}
+  .storyComicMeta{display:flex;justify-content:space-between;align-items:center;margin:-6px 0 12px;color:#9fffd0;font:700 11px ui-monospace,monospace;letter-spacing:.14em}
+  .storyDots i{display:inline-block;width:8px;height:8px;margin-left:5px;border:1px solid #7dffb0;transform:rotate(45deg)}
+  .storyDots i.on{background:#ff2d78;border-color:#ff2d78;box-shadow:0 0 8px #ff2d78}
+  .comicUnlock{margin:14px auto;max-width:520px;border:1px solid #ff2d78;background:rgba(8,4,18,.9);padding:10px;text-align:left}
+  .comicUnlock b{color:#fcee0a;letter-spacing:.12em}
+  .comicUnlock img{display:block;width:100%;height:220px;object-fit:cover;object-position:center 30%;margin:8px 0}
+  .comicStrip{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .comicStrip img{width:100%;height:64px;object-fit:cover;margin:0;filter:grayscale(1) brightness(.45)}
+  .comicStrip img.on{filter:none;outline:1px solid #ff2d78}
+  .stageComicThumb{width:54px;height:72px;object-fit:cover;border:1px solid rgba(255,45,120,.7);margin-right:8px;flex:0 0 auto}
+  @media(max-width:560px){.storyComic img{height:38vh}.storyLine{min-height:0}}
   .storyPart { padding:12px 2px; border-top:1px solid rgba(255,255,255,.08); }
   .storyPart h4 { margin:0 0 8px; font-size:15px; color:#fcee0a; }
   .storyPart p { margin:0 0 9px; font-size:13.5px; line-height:1.85; color:#d7e6ea; }

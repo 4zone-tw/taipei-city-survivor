@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.119 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.120 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.119r6-1">
+<link rel="stylesheet" href="style.css?v=0.3.120-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.119r6-1';
+  var V = '0.3.120-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -88,7 +88,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 73, 36, 68, 74, 19, 20, 21, 22, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33];
+  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 73, 36, 68, 74, 19, 20, 21, 22, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 92, 93, 94, 95, 96, 97, 98];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -522,7 +522,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.119 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.120 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1058,6 +1058,7 @@ window.__tcsBootReady = false;
       <div class="kicker" id="overKicker">SIGNAL LOST</div>
       <h2 id="overTitle">你倒下了</h2>
       <p class="quote" id="overQuote">現實無法按下退回鍵。</p>
+      <div class="comicUnlock" id="comicUnlock" hidden></div>
       <div class="starLine" id="overStars" hidden></div>
       <div class="rankBox" id="rankBox"><span class="rankCap">本局評級</span><b id="rankLetter">C</b><span id="rankTitle">街頭新血</span></div>
       <div class="statsGrid">
@@ -1096,6 +1097,7 @@ window.__tcsBootReady = false;
         <div class="storyTermBar"><span><b>ARCHIVE://420</b> · STORY LOG</span><span>SYNCED</span></div>
         <div class="storyKicker">&gt; 第一篇：龍</div>
         <div class="storyStage" id="storyStageName">三重街區</div>
+        <div class="storyComic" id="storyComic"><img id="storyComicImg" alt="關卡劇情漫畫格"><div class="storyComicCap" id="storyComicCap"></div></div><div class="storyComicMeta"><span id="storyComicNo">劇情 1 / 6</span><span class="storyDots" id="storyDots"></span></div>
         <div class="storyLine" id="storyLineText"></div>
         <div class="storyHint" id="storyHint">點卡片顯示全文</div>
         <div class="storySys" id="storySysText" hidden></div>
@@ -1314,8 +1316,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.119';
+  var GAME_VERSION = '0.3.120';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.120', date:'2026-12-19', title:'劇情漫畫', items:['第一篇〈龍〉劇情漫畫上線：進關前顯示漫畫格與一句旁白，通關解鎖下一格，未解鎖的格子先不露出。','個人檔案「第一篇：龍」新增主視覺封面與六格漫畫牆，點圖可放大左右切換。','主畫面、個人檔案、軀體與造型分頁的音樂音量統一，切換頁面不再忽大忽小。'] },
     { version:'公開測試 v0.3.119', date:'2026-12-19', title:'音樂修復', items:['修正切換音樂時會先播出別首、之後才換成選取曲目的問題，切換後直接播放選取的曲目。'] },
     { version:'公開測試 v0.3.118', date:'2026-12-19', title:'音樂修復', items:['修正進入關卡時可能播放到先前版本曲目的問題，各關卡與電台曲目正確對應。','裝備與個人檔案頁面不再切換音樂，保持目前播放的曲目。'] },
     { version:'公開測試 v0.3.117', date:'2026-12-19', title:'介面與音效修復', items:['新手教學指示改為精簡條，減少遮擋戰場，連擊數字不再被畫面右緣裁切。','選技能卡說明完整顯示，不再截斷。','紅點只在獎勵完成未領取時顯示，新公告與新解鎖不再亮紅點。','音效同時播放數與重複觸發節流強化，常用音效預先載入，減少卡頓。'] },
@@ -2925,6 +2928,164 @@ window.__tcsBootReady = false;
   try{ new MutationObserver(queue).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
 </script>
+
+<script>
+/* 劇情漫畫 v0.3.120：封面＋六格，通關解鎖，未解鎖黑底問號不劇透。
+   預知未來（金手指）虛擬全開，不動真實進度，文案不公告。 */
+window.__COMIC={"1":function(){return window.__A[92];},"2":function(){return window.__A[93];},"3":function(){return window.__A[94];},"4":function(){return window.__A[95];},"5":function(){return window.__A[96];},"6":function(){return window.__A[97];}};
+window.__COMIC_COVER=function(){return window.__A[98];};
+window.__COMIC_STAGE={"sanchong": [2, "雨夜的三重，他醒來了。腦裡藏著一段，雨網想刪掉的記憶。"], "corp": [3, "織雨替所有人做決定。日子照常過，只是決定不再是自己的。"], "blackwall": [4, "艾登在牆邊等他。合併，才能活下去——但代價是交出選擇。"], "endless": [1, "舊網裡，保存著被刪掉的人。回收碎片，就是把他們一片一片撿回來。"], "tower": [5, "塔在測試他會不會服從。預測再準，也不能替他按下同意。"]};
+(function(){
+  function cheatOn(){
+    try{ var _k='nc-survivor-meta-v1', _a=localStorage.getItem(_k+'-active-slot');
+      var _key=(!_a||_a==='1')?_k:_k+'-slot'+_a;
+      if(JSON.parse(localStorage.getItem(_key)||'{}').cheat) return true; }catch(e){}
+    var b=document.getElementById('unicornBtn');
+    if(b&&(b.classList.contains('on')||b.getAttribute('aria-pressed')==='true')) return true;
+    var f=document.getElementById('rootAccessFrame');
+    return !!(f&&f.classList.contains('on'));
+  }
+  function src(i){ var f=window.__COMIC[i]; return f?f():''; }
+  function paint(stage){
+    var c=window.__COMIC_STAGE[stage]; if(!c) return;
+    var img=document.getElementById('storyComicImg'); if(img) img.src=src(c[0]);
+    var cap=document.getElementById('storyComicCap'); if(cap) cap.textContent=c[1];
+    var no=document.getElementById('storyComicNo'); if(no) no.textContent='劇情 '+c[0]+' / 6';
+    var dots=document.getElementById('storyDots');
+    if(dots) dots.innerHTML=[1,2,3,4,5,6].map(function(i){return '<i class="'+(i<=(cheatOn()?6:c[0])?'on':'')+'"></i>';}).join('');
+  }
+  var ov=document.getElementById('storyOverlay');
+  if(ov) new MutationObserver(function(){ if(ov.classList.contains('show')) paint(ov.dataset.stage); }).observe(ov,{attributes:true,attributeFilter:['class','data-stage']});
+  var over=document.getElementById('overOverlay'), box=document.getElementById('comicUnlock');
+  function paintSettle(){
+    if(!over||!box||!over.classList.contains('open')) return;
+    var title=(document.getElementById('overTitle')||{}).textContent||'';
+    if(title.indexOf('通關')<0){box.hidden=true;return;}
+    var stage=(window.G&&G.stage&&G.stage.id)||'sanchong';
+    var cheat=cheatOn();
+    var n=cheat?6:(stage==='blackwall'?6:(window.__COMIC_STAGE[stage]?window.__COMIC_STAGE[stage][0]:2));
+    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':'新漫畫格解鎖 · '+n+' / 6')+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicStrip">'+
+      [1,2,3,4,5,6].map(function(i){return i<=n?'<img class="on" data-ci="'+i+'" src="'+src(i)+'" alt="">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+    box.hidden=false;
+  }
+  if(over) new MutationObserver(paintSettle).observe(over,{attributes:true,attributeFilter:['class']});
+  function forceUnlockStages(){
+    if(!cheatOn()) return;
+    document.querySelectorAll('.stageCard[data-stage]').forEach(function(card){
+      if(card.disabled) card.disabled=false;
+      var lock=card.querySelector('.stLock');
+      if(lock){ lock.className='stStars'; lock.textContent='預知未來全解鎖'; }
+      var pick=card.querySelector('.stPick');
+      if(pick&&pick.textContent.trim()==='未解鎖') pick.textContent='點選 ›';
+    });
+  }
+  function thumbs(){
+    forceUnlockStages();
+    document.querySelectorAll('.stageCard[data-stage]').forEach(function(card){
+      var c=window.__COMIC_STAGE[card.dataset.stage];
+      if(!c) return;
+      var locked=card.disabled&&!cheatOn();
+      var old=card.querySelector('.stageComicThumb,.stageComicLocked');
+      if(old&&old.dataset.locked===String(locked)) return;
+      var el;
+      if(locked){ el=document.createElement('div'); el.className='stageComicLocked'; el.textContent='?'; el.setAttribute('aria-label','未解鎖'); }
+      else { el=document.createElement('img'); el.className='stageComicThumb'; el.src=src(c[0]); el.alt=''; }
+      el.dataset.locked=String(locked);
+      if(old) card.replaceChild(el,old); else card.insertBefore(el,card.firstChild);
+    });
+  }
+  function cover(){
+    var body=document.querySelector('[data-pf-fold-body="story"]');
+    if(!body) return;
+    var cheat=cheatOn();
+    var wrap=body.querySelector('.comicArchive');
+    if(wrap&&wrap.dataset.cheat===String(cheat)) return;
+    var html='<div class="comicArchive" data-cheat="'+cheat+'">';
+    if(cheat){
+      html+='<img class="comicArchiveCover" data-ci="cover" src="'+window.__COMIC_COVER()+'" alt="第一篇：龍 主視覺" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #ff2d78;margin:0 0 8px">';
+      html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
+        return '<img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6">';}).join('')+'</div>';
+      html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
+    }else{
+      html+='<div class="comicLocked comicArchiveLocked" aria-label="未解鎖">?</div>';
+      html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(){
+        return '<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+    }
+    html+='</div>';
+    if(wrap){ var tmp=document.createElement('div'); tmp.innerHTML=html; body.replaceChild(tmp.firstChild,wrap); }
+    else body.insertAdjacentHTML('afterbegin',html);
+  }
+  var _lastCheat=cheatOn();
+  setInterval(function(){
+    var now=cheatOn();
+    if(now) forceUnlockStages();
+    if(now!==_lastCheat){ _lastCheat=now; thumbs(); paintSettle(); cover(); }
+  },600);
+  var grid=document.getElementById('stageGrid');
+  if(grid) new MutationObserver(thumbs).observe(grid,{childList:true});
+  new MutationObserver(cover).observe(document.body,{childList:true,subtree:true});
+  thumbs(); cover();
+  /* lightbox */
+  var lb=document.createElement('div'); lb.id='comicLightbox'; lb.hidden=true;
+  lb.innerHTML='<button type="button" class="clbClose" aria-label="關閉">✕</button>'+
+    '<img class="clbImg" alt="劇情漫畫放大">'+
+    '<div class="clbBar"><button type="button" class="clbPrev">‹ 上一格</button>'+
+    '<span class="clbNo"></span><button type="button" class="clbNext">下一格 ›</button></div>'+
+    '<div class="clbHint">點圖或 ✕ 關閉</div>';
+  document.body.appendChild(lb);
+  var cur=1;
+  function show(i){
+    if(i==='cover'){
+      cur='cover';
+      lb.querySelector('.clbImg').src=window.__COMIC_COVER();
+      lb.querySelector('.clbNo').textContent='第一篇：龍 · 封面';
+      lb.querySelector('.clbPrev').disabled=true;
+      lb.querySelector('.clbNext').disabled=false;
+      lb.hidden=false; return;
+    }
+    cur=Math.min(6,Math.max(1,i));
+    lb.querySelector('.clbImg').src=src(cur);
+    lb.querySelector('.clbNo').textContent='劇情漫畫 '+cur+' / 6';
+    lb.querySelector('.clbPrev').disabled=cur<=1;
+    lb.querySelector('.clbNext').disabled=cur>=6;
+    lb.hidden=false;
+  }
+  function hide(){ lb.hidden=true; }
+  lb.querySelector('.clbClose').addEventListener('click',hide);
+  lb.querySelector('.clbImg').addEventListener('click',hide);
+  lb.querySelector('.clbPrev').addEventListener('click',function(){if(cur!=='cover')show(cur-1);});
+  lb.querySelector('.clbNext').addEventListener('click',function(){show(cur==='cover'?1:cur+1);});
+  document.addEventListener('keydown',function(e){
+    if(lb.hidden) return;
+    if(e.key==='Escape') hide();
+    if(e.key==='ArrowLeft'&&cur!=='cover') show(cur-1);
+    if(e.key==='ArrowRight') show(cur==='cover'?1:cur+1);
+  });
+  document.addEventListener('click',function(e){
+    var img=e.target.closest&&e.target.closest('img[data-ci]');
+    if(!img) return;
+    e.preventDefault(); e.stopPropagation();
+    show(img.dataset.ci==='cover'?'cover':(parseInt(img.dataset.ci,10)||1));
+  },true);
+})();
+</script>
+<style>.comicGallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
+.comicGallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #223}
+.comicGalleryNote{color:#00e5ee;font-size:12px;font-weight:900;letter-spacing:.08em;margin:0 0 12px}
+.comicArchiveLocked{font-size:44px!important;border:1px solid #ff2d78!important;margin:0 0 8px}
+.stageComicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:26px;aspect-ratio:16/9;width:100%;margin:0 0 8px}
+.comicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:22px;aspect-ratio:16/9;width:100%}
+img[data-ci]{cursor:zoom-in}
+#comicLightbox{position:fixed;inset:0;z-index:2147483100;background:rgba(2,4,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+#comicLightbox[hidden]{display:none}
+#comicLightbox .clbImg{max-width:100%;max-height:76vh;object-fit:contain;border:1px solid #ff2d78;box-shadow:0 0 34px rgba(255,45,120,.35);cursor:zoom-out}
+#comicLightbox .clbClose{position:absolute;top:14px;right:14px;width:44px;height:44px;border:1px solid #00e5ee;background:#05070d;color:#00e5ee;font-size:20px;font-weight:900;cursor:pointer}
+#comicLightbox .clbBar{display:flex;align-items:center;gap:14px;margin-top:14px}
+#comicLightbox .clbBar button{min-height:44px;padding:8px 16px;border:1px solid #ff2d78;background:#12060f;color:#fff;font-weight:900;cursor:pointer}
+#comicLightbox .clbBar button:disabled{opacity:.3;cursor:default}
+#comicLightbox .clbNo{color:#fcee0a;font-weight:900;letter-spacing:.1em}
+#comicLightbox .clbHint{color:#8ab;font-size:12px;margin-top:8px}</style>
+
 <script>
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;
