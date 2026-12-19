@@ -1837,8 +1837,7 @@
     cur.wantSince = 0; audio.bgmPending = false;
     var radioHome = !!(document.getElementById('startOverlay') &&
       document.getElementById('startOverlay').classList.contains('open'));
-    var want = audio.musicVol * (radioHome ? 0.58 : 0.34) * cur.comp *
-      (inten === 0 && !radioHome ? 0.586 : 1);
+    var want = audio.musicVol * 0.45 * cur.comp; /* volume unified across home/profile/body/style/combat */
     if (!cur.gainNode) {
       cur.gainNode = audio.ctx.createGain();
       cur.gainNode.connect(audio.musicFilter);
@@ -1894,8 +1893,7 @@
        endless pause / level-up (inten 0) ducks under the choice UI */
     var radioHome = !!(document.getElementById('startOverlay') &&
       document.getElementById('startOverlay').classList.contains('open'));
-    var want = audio.musicVol * ((scene === 'menu' || radioHome) ? 0.58 : 0.34) * cur.comp *
-      (scene === 'endless' && inten === 0 && !radioHome ? 0.586 : 1); /* same duck ratio as synth stages */
+    var want = audio.musicVol * 0.45 * cur.comp; /* volume unified */
     cur.el.volume = clamp(want, 0, 1);
     cur.el.playbackRate = 1; /* BGM never follows game speed-up */
     /* never attempt play() before the first gesture — browsers reject
@@ -2359,7 +2357,7 @@
        (bgmPending) or the switch mute window is open, the synth bus
        stays at 0 so no other song is heard before the selected one */
     var fileHandled = syncFileBgm(audio.scene, inten);
-    var wantGain = audio.musicVol * (inten === 0 ? 0.58 : 0.34) *
+    var wantGain = audio.musicVol * 0.45 *
       ((MUSIC_TRACKS[scene] && MUSIC_TRACKS[scene].gain) || 1);
     if (audio.bgmPending || nowT < (audio.bgmMuteUntil || 0)) wantGain = 0;
     if (Math.abs(wantGain - audio.appliedMusicGain) > 0.004) {
@@ -12848,6 +12846,7 @@ return ok;
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
+    renderStageGrid(); /* preview fix: cheat on -> main stages re-render unlocked */
     showRootAccessCard(false);
     showToast('金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分 ' +
       totalScoreSplitText() + '），街頭 Lv.' + meta.streetLevel +
@@ -12874,6 +12873,7 @@ return ok;
       syncClassSelection();
       updateStreetUI();
       syncUnicornBtn();
+      renderStageGrid(); /* preview fix: cheat off -> locks restored */
       showRootAccessCard(true);
       showToast('金手指模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）');
       return;
@@ -12901,6 +12901,7 @@ return ok;
     syncClassSelection();
     updateStreetUI();
     syncUnicornBtn();
+    renderStageGrid(); /* preview fix: cheat off -> locks restored */
     showRootAccessCard(true);
     showToast('金手指模式取消 — 已移除金手指裝備（此存檔開啟金手指時尚無快照，核心與街頭等級保留現況）');
   }
@@ -15193,17 +15194,17 @@ return ok;
       claimAllBtn +
       (function(){
         var story = ensureStory(meta) || { cleared:{} };
-        var unlocked = STORY_ORDER.filter(function(id){ return story.cleared[id]; }).length;
+        var unlocked = meta.cheat ? 3 : STORY_ORDER.filter(function(id){ return story.cleared[id]; }).length;
         var open = !!pfFoldState.story;
         var h = '<div class="pfFold' + (open ? ' open' : '') + '">' +
           '<button type="button" class="pfFoldHead" data-pf-fold="story" aria-expanded="' + (open?'true':'false') + '">' +
           '<span class="pfFoldName">第一篇：龍</span>' +
-          '<span class="pfFoldMeta">已解鎖 <b>' + unlocked + ' / 3</b> · 通關主線後在這裡讀故事</span>' +
+          '<span class="pfFoldMeta">已解鎖 <b>' + unlocked + ' / 3</b>' + (meta.cheat ? '（預知未來）' : ' · 通關主線後在這裡讀故事') + '</span>' +
           '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
           '<div class="pfFoldBody" data-pf-fold-body="story"' + (open?'':' hidden') + '>';
         STORY_ORDER.forEach(function(id){
           var seg = STORY[id];
-          if (story.cleared[id]){
+          if (story.cleared[id] || meta.cheat){
             h += '<div class="storyPart"><h4>' + seg.title + '</h4>' + seg.body.map(function(t){ return '<p>' + escHtml(t) + '</p>'; }).join('') + '</div>';
           } else {
             h += '<div class="storyPart"><h4>' + seg.title + '</h4><div class="storyLocked">尚未解鎖。通關這一關後，這一段會寫進檔案。</div></div>';
@@ -35085,7 +35086,7 @@ refreshTutorialUI();
   }
   function applyVolumes(){
     if (audio.ctx && audio.musicGain) {
-      audio.appliedMusicGain = audio.musicVol * 0.34;
+      audio.appliedMusicGain = audio.musicVol * 0.45;
       audio.musicGain.gain.setTargetAtTime(audio.appliedMusicGain, audio.ctx.currentTime, 0.03);
     }
     if (audio.ctx && audio.sfxGain)
@@ -37366,10 +37367,11 @@ Object.assign(I18N, {
     if (name === 'home') refreshNodeLocks();
     /* 遞迴塔預設最高可打樓層: 從首頁進選關且已選塔時, 樓層停在
        最高已解鎖樓; 從選職業等頁面回來不洗掉手動調好的樓層 */
-    if (name === 'game' && prevPage === 'home' &&
-        selectedStage === 'tower' && stageUnlocked('tower') &&
-        towerDefaultFloor())
-      renderStageGrid();
+    if (name === 'game'){
+      if (prevPage === 'home' && selectedStage === 'tower' &&
+          stageUnlocked('tower')) towerDefaultFloor();
+      renderStageGrid(); /* preview fix: stage locks always reflect cheat state */
+    }
     if (name === 'profile') deferAfterPaint(function(){
       if (menuPage === 'profile') updateStreetUI();
     });
