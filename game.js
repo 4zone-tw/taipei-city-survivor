@@ -9394,23 +9394,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'sanchong', no:'STAGE 01', name:'三重街區', time:260, diff:1, dmgMult:1, bossMult:1,
       loot:1, shards:6, clearParts:60, clearRarity:'rare', starKills:420,
       bossName:'深淵渡鴉・艾登', bossSub:'三重街區 · 近身處刑人',
-      desc:'騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗深淵渡鴉・艾登：黃黑裝甲、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
+      desc:'<b>確認數據牆裂縫，查清自己為何被關。</b><br>騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗深淵渡鴉・艾登：黃黑裝甲、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
     { id:'corp', no:'STAGE 02', name:'雨網園區', time:330, diff:1.22, dmgMult:1.08, bossMult:1.17,
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:570,
       bossName:'雨網屠夫・艾登', bossSub:'雨網園區 · 重裝甲鎮壓型',
-      desc:'玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到 <b>5:30</b> 擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
+      desc:'<b>進入園區查證據，確認自由承諾是否屬實。</b><br>玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到 <b>5:30</b> 擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.55, dmgMult:1.28, bossMult:1.96, /* allfix: 1.78 -> 1.55, stage diff no longer fully stacks on the 5:00+ time wall */
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:790,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
-      desc:'紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
+      desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯', bossSub:'全義體化雨網殺手',
-      desc:'無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
+      desc:'<b>回收被刪除的記憶，保存仍能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
-      desc:'雨網集團把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      desc:'<b>同步測試場，逐樓面對模擬出來的自己。</b><br>雨網集團把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
   /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
      nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
@@ -26924,6 +26924,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       firstClear:null, unlockedDiff:null, towerClear:null, starBonus:null,
       dragonJustEarned:false };
     var stage = G.stage || STAGES[0];
+    var _mono = { sanchong:'裂縫確認了，那段記憶我留下來了。第一次，我自己決定保留什麼。',
+      corp:'證據到手，自由是假的。接下來，我自己決定往哪走。',
+      blackwall:'牆還在，守門的人是我。預測再準，也不能替我決定。',
+      endless:'又回收了一批被刪的記憶。只要還有人讀取，它們就不算消失。',
+      tower:'又往上一層。模擬出來的我再像，也替不了我同意。' }[stage.id] || '';
     setTimeout(function(){ try {
       $('finalTime').textContent = fmtTime(G.t);
       $('finalKills').textContent = String(G.kills);
@@ -26948,7 +26953,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var _story = ensureStory(meta);
           if (_story && !_story.zhiyuSeen[stage.id]){ _storyQ += '\n' + STORY[stage.id].sys; _story.zhiyuSeen[stage.id] = 1; saveMeta(); }
         }
-        $('overQuote').textContent = (_storyQ ? _storyQ + '\n' : '') + (
+        $('overQuote').textContent = (_mono ? _mono + '\n' : '') + (_storyQ ? _storyQ + '\n' : '') + (
           (MAINLINE_IDS.indexOf(stage.id) >= 0 && mainlineClearedCount() >= 3 &&
             (result.firstClear || stage.id === 'blackwall'))
             ? '屠龍者終成惡龍。' + (result.dragonJustEarned
