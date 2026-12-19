@@ -1558,12 +1558,11 @@
   function musicScene(){
     /* main screen always gets the waiting track, even if a finished
        or paused run object is still around */
-    var eq = document.getElementById('equipOverlay');
-    if (eq && eq.classList.contains('open')) return 'sanchong-synth';
+    /* 裝備 / 個人檔案不切歌 (Black 2026-12-19): keep whatever track
+       is current — radio selection on home, stage track in combat.
+       雨巷霓虹 stays a 4ZONE FM playlist track only. */
     var so = document.getElementById('startOverlay');
     if (so && so.classList.contains('open')) {
-      if (typeof menuPage !== 'undefined' && menuPage === 'profile')
-        return 'sanchong-synth'; /* 雨巷霓虹: profile / equip page track */
       return (typeof radioScene === 'function' ? radioScene() : 'menu');
     }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
