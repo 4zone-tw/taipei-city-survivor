@@ -2972,16 +2972,24 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
       for(var d in ds){ if(+ds[d]>0) return true; } }
     return false;
   }
-  /* 已解鎖格數：舊存檔通關紀錄直接算（story.cleared 或星級補登），
-     與結算解鎖對應一致：舊網1／三重2／園區3／塔5／數據牆6（成龍）。 */
+  /* 漫畫解鎖分關卡（2026-12-19 Black 定）：主線三關各解兩格，
+     普通難度通關即可（困難／噩夢通關也算，story.cleared 或任一難度星級）。
+     三重=1,2／園區=3,4／數據牆=5,6（成龍）。舊網、遞迴塔不給格，
+     只玩一關不會跳格拿到後面的圖。 */
+  var PANEL_STAGE={1:'sanchong',2:'sanchong',3:'corp',4:'corp',5:'blackwall',6:'blackwall'};
+  var PANEL_HINT={1:'通關三重街區（普通）解鎖',2:'通關三重街區（普通）解鎖',
+    3:'通關雨網園區（普通）解鎖',4:'通關雨網園區（普通）解鎖',
+    5:'通關數據牆邊界（普通）解鎖',6:'通關數據牆邊界（普通）解鎖'};
+  function unlockedSet(){
+    var set={};
+    if(cheatOn()){ for(var i=1;i<=6;i++) set[i]=1; return set; }
+    var m=readMeta();
+    for(var i=1;i<=6;i++){ if(stageDone(m,PANEL_STAGE[i])) set[i]=1; }
+    return set;
+  }
   function unlockedCount(){
-    if(cheatOn()) return 6;
-    var m=readMeta(), n=0;
-    if(stageDone(m,'endless')) n=Math.max(n,1);
-    if(stageDone(m,'sanchong')) n=Math.max(n,2);
-    if(stageDone(m,'corp')) n=Math.max(n,3);
-    if(m.stage&&m.stage.tower&&+m.stage.tower.best>0) n=Math.max(n,5);
-    if(stageDone(m,'blackwall')) n=6;
+    var set=unlockedSet(), n=0;
+    for(var i=1;i<=6;i++){ if(set[i]) n++; }
     return n;
   }
   function src(i){ var f=window.__COMIC[i]; return f?f():''; }
@@ -2991,7 +2999,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     var cap=document.getElementById('storyComicCap'); if(cap) cap.textContent=c[1];
     var no=document.getElementById('storyComicNo'); if(no) no.textContent='劇情 '+c[0]+' / 6';
     var dots=document.getElementById('storyDots');
-    if(dots) dots.innerHTML=[1,2,3,4,5,6].map(function(i){return '<i class="'+(i<=Math.max(c[0],unlockedCount())?'on':'')+'"></i>';}).join('');
+    if(dots){ var _set=unlockedSet(); dots.innerHTML=[1,2,3,4,5,6].map(function(i){return '<i class="'+(_set[i]?'on':'')+'"></i>';}).join(''); }
   }
   var ov=document.getElementById('storyOverlay');
   if(ov) new MutationObserver(function(){ if(ov.classList.contains('show')) paint(ov.dataset.stage); }).observe(ov,{attributes:true,attributeFilter:['class','data-stage']});
@@ -3002,10 +3010,13 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     if(title.indexOf('通關')<0){box.hidden=true;return;}
     var stage=(window.G&&G.stage&&G.stage.id)||'sanchong';
     var cheat=cheatOn();
-    var stageN=stage==='blackwall'?6:(window.__COMIC_STAGE[stage]?window.__COMIC_STAGE[stage][0]:2);
-    var n=Math.max(stageN,unlockedCount());
-    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':(stageN<n?'劇情漫畫 · '+n+' / 6':'新漫畫格解鎖 · '+n+' / 6'))+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicCapLine">'+window.__COMIC_CAP[n]+'</div><div class="comicStrip">'+
-      [1,2,3,4,5,6].map(function(i){return i<=n?'<img class="on" data-ci="'+i+'" src="'+src(i)+'" alt="">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+    var stagePanels={sanchong:[1,2],corp:[3,4],blackwall:[5,6]}[stage];
+    if(!stagePanels&&!cheat){box.hidden=true;return;}
+    var set=unlockedSet(), total=unlockedCount();
+    var n=stagePanels?stagePanels[1]:6;
+    var isNew=stagePanels&&total<=n;
+    box.innerHTML='<b>'+(cheat?'劇情漫畫全開 · 6 / 6（預知未來）':(isNew?'新漫畫格解鎖 · '+total+' / 6':'劇情漫畫 · '+total+' / 6'))+'</b><img data-ci="'+n+'" src="'+src(n)+'" alt="解鎖漫畫格"><div class="comicCapLine">'+window.__COMIC_CAP[n]+'</div><div class="comicStrip">'+
+      [1,2,3,4,5,6].map(function(i){return set[i]?'<img class="on" data-ci="'+i+'" src="'+src(i)+'" alt="">':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
     box.hidden=false;
   }
   if(over) new MutationObserver(paintSettle).observe(over,{attributes:true,attributeFilter:['class']});
@@ -3024,7 +3035,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     document.querySelectorAll('.stageCard[data-stage]').forEach(function(card){
       var c=window.__COMIC_STAGE[card.dataset.stage];
       if(!c) return;
-      var locked=card.disabled&&!cheatOn();
+      var locked=!cheatOn()&&!unlockedSet()[c[0]];
       var old=card.querySelector('.stageComicThumb,.stageComicLocked');
       if(old&&old.dataset.locked===String(locked)) return;
       var el;
@@ -3046,14 +3057,15 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     }else{
       html+='<div class="comicLocked comicArchiveLocked" aria-label="未解鎖">?</div>';
     }
+    var _set=unlockedSet();
     html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
-      return i<=unlocked?'<figure class="comicCell"><img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6"><figcaption>'+window.__COMIC_CAP[i]+'</figcaption></figure>':'<div class="comicLocked" aria-label="未解鎖">?</div>';}).join('')+'</div>';
+      return _set[i]?'<figure class="comicCell"><img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6"><figcaption>'+window.__COMIC_CAP[i]+'</figcaption></figure>':'<figure class="comicCell"><div class="comicLocked" aria-label="未解鎖">?</div><figcaption class="comicHint">'+PANEL_HINT[i]+'</figcaption></figure>';}).join('')+'</div>';
     if(cheat){
       html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
     }else if(unlocked>0){
-      html+='<div class="comicGalleryNote">劇情漫畫已解鎖 '+unlocked+' / 6'+(unlocked<6?' · 通關主線解鎖下一格':'')+'</div>';
+      html+='<div class="comicGalleryNote">劇情漫畫已解鎖 '+unlocked+' / 6'+(unlocked<6?' · 通關主線關卡（普通）解鎖':'')+'</div>';
     }else{
-      html+='<div class="comicGalleryNote">通關主線解鎖劇情漫畫</div>';
+      html+='<div class="comicGalleryNote">通關主線關卡（普通）解鎖劇情漫畫</div>';
     }
     html+='</div>';
     if(wrap){ var tmp=document.createElement('div'); tmp.innerHTML=html; body.replaceChild(tmp.firstChild,wrap); }
@@ -3078,8 +3090,9 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     '<div class="clbCap"></div><div class="clbHint">點圖或 ✕ 關閉</div>';
   document.body.appendChild(lb);
   var cur=1;
+  function unlockedList(){ var set=unlockedSet(); return [1,2,3,4,5,6].filter(function(i){return set[i];}); }
   function show(i){
-    var maxU=unlockedCount();
+    var list=unlockedList(), maxU=list.length;
     if(maxU<=0) return;
     if(i==='cover'){
       if(maxU<6) return;
@@ -3090,23 +3103,25 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
       lb.querySelector('.clbNext').disabled=false;
       lb.hidden=false; return;
     }
-    cur=Math.min(maxU,Math.max(1,i));
+    if(list.indexOf(i)<0) i=list[0];
+    cur=i;
     lb.querySelector('.clbImg').src=src(cur);
     lb.querySelector('.clbNo').textContent='劇情漫畫 '+cur+' / 6'; lb.querySelector('.clbCap').textContent=window.__COMIC_CAP[cur]||'';
-    lb.querySelector('.clbPrev').disabled=cur<=1;
-    lb.querySelector('.clbNext').disabled=cur>=maxU;
+    lb.querySelector('.clbPrev').disabled=list.indexOf(cur)<=0;
+    lb.querySelector('.clbNext').disabled=list.indexOf(cur)>=list.length-1;
     lb.hidden=false;
   }
   function hide(){ lb.hidden=true; }
   lb.querySelector('.clbClose').addEventListener('click',hide);
   lb.querySelector('.clbImg').addEventListener('click',hide);
-  lb.querySelector('.clbPrev').addEventListener('click',function(){if(cur!=='cover')show(cur-1);});
-  lb.querySelector('.clbNext').addEventListener('click',function(){show(cur==='cover'?1:cur+1);});
+  lb.querySelector('.clbPrev').addEventListener('click',function(){if(cur==='cover')return;var l=unlockedList(),k=l.indexOf(cur);if(k>0)show(l[k-1]);});
+  lb.querySelector('.clbNext').addEventListener('click',function(){var l=unlockedList();if(cur==='cover'){if(l.length)show(l[0]);return;}var k=l.indexOf(cur);if(k>=0&&k<l.length-1)show(l[k+1]);});
   document.addEventListener('keydown',function(e){
     if(lb.hidden) return;
     if(e.key==='Escape') hide();
-    if(e.key==='ArrowLeft'&&cur!=='cover') show(cur-1);
-    if(e.key==='ArrowRight') show(cur==='cover'?1:cur+1);
+    var _l=unlockedList(), _k=_l.indexOf(cur);
+    if(e.key==='ArrowLeft'&&cur!=='cover'&&_k>0) show(_l[_k-1]);
+    if(e.key==='ArrowRight'){ if(cur==='cover'){if(_l.length)show(_l[0]);} else if(_k>=0&&_k<_l.length-1) show(_l[_k+1]); }
   });
   document.addEventListener('click',function(e){
     var img=e.target.closest&&e.target.closest('img[data-ci]');
@@ -3116,12 +3131,12 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   },true);
 })();
 </script>
-<style>.comicGallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
-.comicGallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #223}
-.comicCell{margin:0}.comicCell figcaption{color:#d8e6ee;font-size:11px;line-height:1.5;margin-top:4px}.comicCapLine{color:#fff;font-size:14px;line-height:1.6;margin:0 0 8px}.clbCap{color:#fff;font-size:15px;line-height:1.6;text-align:center;max-width:520px;margin-top:10px}.comicGalleryNote{color:#00e5ee;font-size:12px;font-weight:900;letter-spacing:.08em;margin:0 0 12px}
+<style>.comicGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.comicGallery img{display:block;width:100%;max-width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #223;box-sizing:border-box}
+.comicCell{margin:0;min-width:0}.comicCell figcaption{color:#d8e6ee;font-size:11px;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}.comicCell figcaption.comicHint{color:#8ab}.comicCapLine{color:#fff;font-size:14px;line-height:1.6;margin:0 0 8px}.clbCap{color:#fff;font-size:15px;line-height:1.6;text-align:center;max-width:520px;margin-top:10px}.comicGalleryNote{color:#00e5ee;font-size:12px;font-weight:900;letter-spacing:.08em;margin:0 0 12px}
 .comicArchiveLocked{font-size:44px!important;border:1px solid #ff2d78!important;margin:0 0 8px}
-.stageComicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:26px;aspect-ratio:16/9;width:100%;margin:0 0 8px}
-.comicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:22px;aspect-ratio:16/9;width:100%}
+.stageComicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:26px;box-sizing:border-box}.stageCard{flex-wrap:wrap}.stageCard .stageComicThumb,.stageCard .stageComicLocked{flex:1 1 100%;width:100%;height:92px;margin:0 0 2px;object-fit:cover;object-position:center 30%;border:1px solid #223;box-sizing:border-box}@media(min-width:900px){.homePage .titleBlock{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:8px;row-gap:7px;align-items:stretch}.homePage .titleBlock>*{grid-column:1/-1;min-width:0}.homePage .titleBlock .homeUtilRow{display:contents}.homePage .titleBlock #feedbackBtn{grid-column:span 6;order:1}.homePage .titleBlock #fullscreenBtn{grid-column:span 3;order:2}.homePage .titleBlock #reloadBtn{grid-column:span 3;order:3}.homePage .titleBlock #changelogBtn{grid-column:span 3;order:4}.homePage .titleBlock #installBtn{grid-column:span 3;order:5}.homePage .titleBlock #fmRadio{grid-column:span 6;order:6;width:auto;margin:0}.homePage .titleBlock #fmRadio .fmBar{width:100%;max-width:100%;height:100%;min-height:44px;margin:0}.homePage .titleBlock #installHint{order:7}.homePage .titleBlock .titleRule{order:8}}
+.comicLocked{display:flex;align-items:center;justify-content:center;background:#000;color:#00e5ee;border:1px solid #223;font-weight:900;font-size:22px;aspect-ratio:16/9;width:100%;min-width:0;box-sizing:border-box}.comicStrip{grid-template-columns:repeat(6,minmax(0,1fr))}.comicStrip .comicLocked{aspect-ratio:auto;height:64px}
 img[data-ci]{cursor:zoom-in}
 #comicLightbox{position:fixed;inset:0;z-index:2147483100;background:rgba(2,4,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
 #comicLightbox[hidden]{display:none}
