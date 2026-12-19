@@ -13047,6 +13047,7 @@ return ok;
     { id:'gangClaw',  name:'鋼獸幫' },
     { id:'heart',     name:'暴走紅眼', title:'berserker' },
     { id:'boss',      name:'艾登・史密斯',   title:'gangbane' },
+    { id:'zhiyu',     name:'織雨' },
     { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
       prog:function(){ return [meta.parts || 0, 1000]; } },
     { id:'promi',     name:'普蘿米' },
@@ -14043,6 +14044,7 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
+    zhiyu:window.__A[99],
     rainnet:window.__A[75],
     samurai:window.__A[23],
     netrunner:window.__A[24],
@@ -14228,7 +14230,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     heart:'#ff1744', boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -14754,7 +14756,7 @@ return ok;
         drawAvatarNorm(c, gimg, 0, 0, gimg.naturalWidth, gimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'dragon' || id === 'rainnet'){
+    } else if (id === 'dragon' || id === 'rainnet' || id === 'zhiyu'){
       var dimg = cutoutImgs[id];
       if (dimg){
         drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
