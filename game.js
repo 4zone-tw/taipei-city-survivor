@@ -10830,6 +10830,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['farmRec','farmAiden','farmFinal'].forEach(function(k){
       m.story.consent[k] = Math.max(0, Math.floor(Number(m.story.consent[k]) || 0)); });
     if (typeof m.story.consent.refuseDay !== 'string') m.story.consent.refuseDay = '';
+    /* v0.3.142 backfill: tower consent already answered in an old save but seen flag lost */
+    if (!m.story.consent.seen.tower && (m.story.consent.aiden > 0 || m.story.consent.farmAiden > 0) && m.stage && m.stage.tower && m.stage.tower.best >= 1) m.story.consent.seen.tower = 1;
     /* 舊存檔：已通關主線直接解鎖故事段落；introSeen 只作紀錄，不再擋每次進關短句 */
     try {
       var st = (m.stage && typeof m.stage === 'object') ? m.stage : {};
@@ -20123,7 +20125,7 @@ showHintToast('神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格
                 showToast('你自己來 — 本局傷害 +3%。累，但手還是自己的。');
               }
             });
-          if (opened) _consentRun.consentAidenDone = true; /* mech M4 */
+          if (opened){ _consentRun.consentAidenDone = true; consentSeenMark(); } /* mech M4; v0.3.142 seen written when modal opens, not only on answer */
           return opened;
         });
       }, 900);
