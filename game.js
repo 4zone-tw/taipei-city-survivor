@@ -10849,7 +10849,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (STORY_ORDER.some(function(id){ return m.story.cleared[id]; }))
         m.story.consent.canon.unknown = 1;
     }
-    /* v0.3.143 三結局獎勵帳本 + 舊存檔依 canon 補登 */
+    /* v0.3.144 三結局獎勵帳本 + 舊存檔依 canon 補登 */
     if (!m.story.consent.endings || typeof m.story.consent.endings !== 'object' || Array.isArray(m.story.consent.endings))
       m.story.consent.endings = {};
     if (m.story.cleared.blackwall && !m.story.consent.canon.unknown){
@@ -10857,6 +10857,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (_cn.blackwall) m.story.consent.endings.consent = 1;
       else if ((_cn.sanchong || 0) + (_cn.corp || 0) > 0) m.story.consent.endings.return = 1;
       else if ('blackwall' in _cn) m.story.consent.endings.never = 1;
+    }
+    /* v0.3.144 三結局獎勵重新對應: 最後同意=龍 / 從沒按=獨角獸 /
+       按過最後沒按=眼睛。舊存檔遷移不遺失不重複: 已拿過龍
+       (舊條件全破主線) 者保留 legacyDragon; 已選同步頭像/稱號
+       改對應龍; endings 帳本不動, 各結局獎勵依帳本重新對應。 */
+    if (!m.story.consent.endRewardV){
+      if (m.story.cleared.sanchong && m.story.cleared.corp && m.story.cleared.blackwall)
+        m.story.consent.legacyDragon = 1;
+      m.story.consent.endRewardV = 144;
+    }
+    if (m.profile){
+      if (m.profile.avatar === 'endConsent') m.profile.avatar = 'dragon';
+      if (m.profile.title === 'endConsent') m.profile.title = 'dragon';
     }
     return m.story;
   }
@@ -13430,8 +13443,8 @@ return ok;
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'medic',       name:'急救醫療員', cond:'被急救小隊救起 1 次',
       prog:function(){ return [meta.stats.rescued || 0, 1]; } },
-    { id:'dragon',    name:'龍',       cond:'全破主線三關（成就「龍」）',
-      prog:function(){ return [mainlineClearedCount(), 3]; } },
+    { id:'dragon',    name:'龍',       cond:'數據牆結局：最後按了同意',
+      prog:function(){ return [dragonGot(), 1]; } },
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
     { id:'edgeSamurai', name:'月球武士', cond:'遞迴塔攻下第 10 樓',
@@ -13442,11 +13455,16 @@ return ok;
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } },
-    { id:'endConsent', name:'織雨・同步', cond:'數據牆結局：最後按了同意',
-      prog:function(){ return [endingGot('consent'), 1]; } },
-    { id:'endReturn', name:'織雨・回頭', cond:'數據牆結局：按過同意，最後沒有',
+    { id:'endNever', name:'獨角獸', cond:'數據牆結局：從沒把決定交出去',
+      prog:function(){ return [endingGot('never'), 1]; } },
+    { id:'endReturn', name:'眼睛', cond:'數據牆結局：按過同意，最後沒有',
       prog:function(){ return [endingGot('return'), 1]; } }
   ];
+  function dragonGot(){
+    try { var c = ensureStory(meta).consent;
+      return ((c.endings && c.endings.consent) || c.legacyDragon) ? 1 : 0; }
+    catch(err){ return 0; }
+  }
   function endingGot(k){
     try { var e = ensureStory(meta).consent.endings || {}; return e[k] ? 1 : 0; }
     catch(err){ return 0; }
@@ -13485,8 +13503,8 @@ return ok;
         return [(meta.stage && meta.stage.stars && meta.stage.stars.blackwall) ? 1 : 0, 1]; } },
     { id:'dragon',    name:'龍', bonus:{ atk:3, crit:3 },
       bonusText:'傷害 +3% · 暴擊率 +3%',
-      cond:'全破主線三關（三重街區／雨網園區／數據牆邊界，任一難度）',
-      prog:function(){ return [mainlineClearedCount(), 3]; } },
+      cond:'數據牆結局：最後按了同意',
+      prog:function(){ return [dragonGot(), 1]; } },
     { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +9.6%（崩壞值累積加快）',
       cond:'神經崩壞暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
     { id:'slowmaster', name:'神經緩時大師', bonus:{ speed:3 }, bonusText:'移速 +3%',
@@ -13584,10 +13602,10 @@ return ok;
       bonusText:'榮譽稱號 · 無戰力加成',
       cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
-  { id:'endConsent', name:'同步者', bonus:{},
+  { id:'endNever', name:'獨角獸', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
-      cond:'數據牆結局：最後按了同意',
-      prog:function(){ return [endingGot('consent'), 1]; } },
+      cond:'數據牆結局：從沒把決定交出去',
+      prog:function(){ return [endingGot('never'), 1]; } },
   { id:'endReturn', name:'回頭的人', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
       cond:'數據牆結局：按過同意，最後沒有',
@@ -13699,10 +13717,10 @@ return ok;
       { name:'數據牆行者', cond:'通關「數據牆邊界」',
         reward:'稱號「數據牆行者」· 邊框「數據牆框」',
         prog:[blackwallClear, 1] },
-      { id:'dragon', name:'龍', cond:'全破主線三關（三重街區／雨網園區／數據牆邊界，任一難度）',
-        desc:'屠龍者終成惡龍。',
+      { id:'dragon', name:'龍', cond:'數據牆結局：最後按了同意',
+        desc:'屠龍者終成惡龍。照著安排好的路線走完，坐上龍位的人，才是龍。',
         reward:'頭像「龍」· 稱號「龍」· 短句「屠龍者終成惡龍」',
-        prog:[mainlineClearedCount(), 3] },
+        prog:[dragonGot(), 1] },
       { name:'傳說入手', cond:'累積獲得傳說裝備 3 件', reward:'邊框「傳說金框」',
         prog:[st.legendaryGot || 0, 3] },
       { name:'傳說收藏家', cond:'累積獲得傳說裝備 5 件',
@@ -14507,7 +14525,9 @@ return ok;
     /* 龍大頭貼 (v0.2.98): same cutout table + eager load as the
        rest — it used to load alone through the warm queue and
        the tile could sit on the loading glyph indefinitely */
-    dragon:(window.__A||[])[22]
+    dragon:(window.__A||[])[22],
+    endNever:(window.__A||[])[207],
+    endReturn:(window.__A||[])[208]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -14664,7 +14684,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', endConsent:'#2ee6a8', endReturn:'#7dffce', endNever:'#ff2a3c' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -15175,21 +15195,11 @@ return ok;
         drew = true;
       }
     } else if (id === 'dragon' || id === 'rainnet' || id === 'zhiyu' ||
-               id === 'endConsent' || id === 'endReturn'){
-      var dimg = (id === 'endConsent' || id === 'endReturn')
-        ? cutoutImgs.zhiyu : cutoutImgs[id];
+               id === 'endNever' || id === 'endReturn'){
+      /* 結局頭像不用織雨形象: 從沒按=獨角獸圖騰 / 回頭=眼睛圖騰 */
+      var dimg = cutoutImgs[id];
       if (dimg){
         drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
-        /* 結局變體: 同步者=全亮綠光 / 回頭的人=半亮半暗 */
-        if (id === 'endConsent'){
-          c.save(); c.globalCompositeOperation = 'lighter';
-          var _g = c.createRadialGradient(W/2, W*0.42, W*0.05, W/2, W*0.42, W*0.55);
-          _g.addColorStop(0, 'rgba(46,230,168,.55)'); _g.addColorStop(1, 'rgba(46,230,168,0)');
-          c.fillStyle = _g; c.fillRect(0, 0, W, W); c.restore();
-        } else if (id === 'endReturn'){
-          c.save(); c.fillStyle = 'rgba(2,6,8,.62)';
-          c.fillRect(W/2, 0, W/2, W); c.restore();
-        }
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
@@ -27839,7 +27849,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, oldLv:oldLv, guild:guildResult,
       cleared:!!G.cleared, stars:G.stars||0, stage:stage,
       firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear, starBonus:starBonus,
-      dragonJustEarned: mainlineBefore < 3 && mainlineClearedCount() >= 3 };
+      dragonJustEarned: G.endingUnlocked === 'consent' };
   }
   function stageClear(){
     if (G.cleared || G.state === 'over') return;
@@ -27943,9 +27953,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (_story && !_story.zhiyuSeen[stage.id]){ _storyQ += '\n' + STORY[stage.id].sys; _story.zhiyuSeen[stage.id] = 1; saveMeta(); }
         }
         if (G.endingUnlocked){
-          var _endName = { consent:'頭像「織雨・同步」· 稱號「同步者」',
-            return:'頭像「織雨・回頭」· 稱號「回頭的人」',
-            never:'頭像「龍」· 稱號「龍」' }[G.endingUnlocked];
+          var _endName = { consent:'頭像「龍」· 稱號「龍」',
+            return:'頭像「眼睛」· 稱號「回頭的人」',
+            never:'頭像「獨角獸」· 稱號「獨角獸」' }[G.endingUnlocked];
           _storyQ = (_storyQ ? _storyQ + '\n' : '') + '解鎖 ' + _endName;
         }
         $('overQuote').textContent = (_storyQ ? _storyQ + '\n' : (_mono ? _mono + '\n' : '')) + (
