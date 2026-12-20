@@ -6880,6 +6880,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      關=完全不自動選, 空位「雨」發光跟隨 */
   function syncZhiyuAssistBtn(){
     var b = $('zhiyuAssistHudBtn'); if (!b) return;
+    /* Black 2026-12-20: 一般模式只有無盡顯示生效; 金手指模式每關都顯示都生效 */
+    var show = !!(G && !G.tutorial && G.stage && (meta.cheat || G.stage.id === 'endless'));
+    b.style.display = show ? '' : 'none';
     var on = ensureAutoPick(meta).on;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
