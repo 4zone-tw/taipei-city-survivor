@@ -7637,6 +7637,40 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         parseInt(cv.getAttribute('data-gear-enh'), 10) || 0);
     });
   }
+  /* 裝備圖示全換 (Black 2026-12-21): 基礎28+傳說15+不朽15 統一畫風
+     sprite (8欄x192px), 只留符號去底盤; 稀有度靠格子外框,
+     強化刻度畫在圖示下方。舊程式圖示保留作載入前 fallback。 */
+  var GEAR_TEX_ORDER = ["w-iai", "w-dual", "w-odachi", "w-em", "w-track", "w-emg", "w-virus", "w-hackmark", "w-pump", "w-auto", "w-fire", "w-shock", "a-twinScythe", "a-wire", "a-heavyFist", "a-cannon", "n0", "n1", "n2", "n3", "r0", "r1", "r2", "r3", "o0", "o1", "o2", "o3", "leg-origami", "leg-glitchbride", "leg-lasttrain", "leg-neonfuneral", "leg-redalert", "leg-ouroboros", "leg-wallmail", "leg-eyetear", "leg-platform420", "leg-esheep", "leg-room0", "leg-vending", "leg-midnight", "leg-silent", "leg-bmdice", "imm-samurai-weapon", "imm-samurai-arms", "imm-samurai-nervous", "imm-samurai-armor", "imm-samurai-os", "imm-netrunner-weapon", "imm-netrunner-arms", "imm-netrunner-nervous", "imm-netrunner-armor", "imm-netrunner-os", "imm-merc-weapon", "imm-merc-arms", "imm-merc-nervous", "imm-merc-armor", "imm-merc-os"];
+  var GEAR_TEX_SRC = (window.__A||[])[215];
+  var gearSheetImg = null, gearSheetOk = false;
+  function loadGearSheet(){
+    if (gearSheetImg || !GEAR_TEX_SRC) return;
+    gearSheetImg = new Image();
+    gearSheetImg.onload = function(){
+      gearSheetOk = true; gearIconCache = {}; gearIconScaledCache = {};
+      document.querySelectorAll('[data-gear-icon]').forEach(function(cv){ cv.removeAttribute('data-painted'); });
+      paintGearIcons(document);
+    };
+    gearSheetImg.onerror = function(){ gearSheetImg = null; };
+    gearSheetImg.src = GEAR_TEX_SRC;
+  }
+  loadGearSheet();
+  document.addEventListener('tcs-assets-ready', loadGearSheet);
+  var GEAR_TEX_ALIAS = { katana:'w-iai', arm:'a-twinScythe', spine:'n0', vest:'r0', deck:'o1', crate:'w-iai' };
+  function drawGearTex(c, name, rarity, enh){
+    var key = GEAR_TEX_ALIAS[name] || name;
+    var i = GEAR_TEX_ORDER.indexOf(key);
+    if (i < 0 || !gearSheetOk) return false;
+    var sx = (i % 8) * 192, sy = Math.floor(i / 8) * 192;
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(gearSheetImg, sx, sy, 192, 192, 3, 3, 90, 90);
+    if (enh >= 5){
+      c.fillStyle = enh >= 12 ? '#ff2138' : '#00ff66';
+      var n = Math.min(12, enh);
+      for (var t = 0; t < n; t++) c.fillRect(10 + t * 6.4, 91.5, 4.6, 3);
+    }
+    return true;
+  }
   /* sharp neon-noir chart icons on a dark plate: steel silhouette,
      one accent, rarity edge + corner mark. Cached per name+rarity. */
   function paintGearIconArt(cv, name, rarity, enh){
@@ -7655,7 +7689,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       cached = document.createElement('canvas');
       cached.width = 288; cached.height = 288;
       var gc = cached.getContext('2d'); gc.scale(3, 3);
-      drawGearIconArt(gc, name, rarity, enh, small);
+      if (!drawGearTex(gc, name, rarity, enh)) drawGearIconArt(gc, name, rarity, enh, small);
       gearIconCache[key] = cached;
     }
     /* keep the canvas at its requested backing size (160 for
@@ -12037,16 +12071,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var z = slotPickFace(noSeven.filter(function(v){ return v !== x && v !== y; }));
     return slotShuffle3([x, y, z]);
   }
-  var SLOT777_GIRL = (window.__A||[])[73];
+  var SLOT777_GIRLS = [{src:(window.__A||[])[73],line:'「機率沒有選你，是我選的。今晚，你是我的了。」'},{src:(window.__A||[])[216],line:'「噓。別告訴機器，你今晚看見了誰。」'},{src:(window.__A||[])[217],line:'「玫瑰會凋謝，大獎不會。收下吧。」'},{src:(window.__A||[])[218],line:'「嘿，777。下一把，還敢不敢？」'}];
   var slot777LineTimer = null;
   function slot777Show(payout){
     var ov = $('slot777Overlay'); if (!ov) return;
-    var im = $('slot777Img'); if (im && !im.src) im.src = SLOT777_GIRL;
+    var girl = SLOT777_GIRLS[Math.floor(Math.random() * SLOT777_GIRLS.length)];
+    var im = $('slot777Img'); if (im) im.src = girl.src;
     var sub = $('slot777Sub'); if (sub) sub.textContent = '大獎四百二十倍——P幣 +' + payout + ' 已入帳。';
     ov.hidden = false; ov.classList.add('open');
     var line = $('slot777Line');
     if (line){
-      var text = '「機率沒有選你，是我選的。今晚，你是我的了。」';
+      var text = girl.line;
       if (slot777LineTimer){ clearInterval(slot777LineTimer); slot777LineTimer = null; }
       line.classList.remove('done');
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
