@@ -10889,6 +10889,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (kind === 'final') return id === 'blackwall';
     return false;
   }
+  /* 結局一輪制 (Black 2026-12-20 定案): 三重決策開新一輪 ->
+     園區決策接續 -> 數據牆通關依本輪三選擇結算結局並消耗本輪;
+     只刷第三關不算新結局。已拿不覆蓋, 三個都可收集。 */
+  function consentCycleSet(sid, val){
+    var c = ensureStory(meta).consent;
+    if (!c.cycle || typeof c.cycle !== 'object' || Array.isArray(c.cycle)) c.cycle = {};
+    if (sid === 'sanchong') c.cycle = { sanchong: val };
+    else if (sid === 'corp' && ('sanchong' in c.cycle)) c.cycle.corp = val;
+  }
   function consentRecord(kind){
     if (!G.consentRun) G.consentRun = {};
     G.consentRun[kind] = (G.consentRun[kind] || 0) + 1;
@@ -10901,8 +10910,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       (kind === 'final' && sid === 'blackwall');
     if (canonStage){
       G.canonConsentAccept = 1; /* 首次通關結算時才寫入 canon */
-      if (!c.cycle || typeof c.cycle !== 'object') c.cycle = {};
-      c.cycle[sid] = 1; /* 最新一輪選擇, 結局判定用 */
+      consentCycleSet(sid, 1);
     } else {
       var fk = 'farm' + kind.charAt(0).toUpperCase() + kind.slice(1);
       c[fk] = (c[fk] || 0) + 1; /* 農場/重刷另計，不進結尾 */
@@ -10918,9 +10926,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       (kind === 'aiden' && sid === 'corp') ||
       (kind === 'final' && sid === 'blackwall');
     if (!canonStage) return;
-    var c = ensureStory(meta).consent;
-    if (!c.cycle || typeof c.cycle !== 'object') c.cycle = {};
-    c.cycle[sid] = 0; saveMeta();
+    consentCycleSet(sid, 0); saveMeta();
   }
   function consentSeenMark(){
     if (meta.cheat || !G || !G.stage) return;
@@ -27775,9 +27781,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
       if (stage.id === 'blackwall' && !meta.cheat){
-        var _cr2 = G.consentRun || {}, _cy2 = _st.consent.cycle || {}, _prior2 = (('sanchong' in _cy2 ? _cy2.sanchong : _st.consent.canon.sanchong) || 0) + (('corp' in _cy2 ? _cy2.corp : _st.consent.canon.corp) || 0);
-        var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
-        if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
+        var _cr2 = G.consentRun || {}, _cy2 = _st.consent.cycle || {};
+        if (('sanchong' in _cy2) && ('corp' in _cy2) && G.consentFinalDone){
+          var _prior2 = (_cy2.sanchong || 0) + (_cy2.corp || 0);
+          G.endingPrior = _prior2;
+          var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
+          if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
+          _st.consent.cycle = {}; /* 本輪消耗, 下一結局重新打一輪三關 */
+        }
       } } }
     if (G.cleared && stage.id === 'tower'){
       var tws = towerState(), fl = stage.floor || tws.floor;
@@ -27993,9 +28004,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* 結尾拿同意紀錄點破，不訓話 */
           var _cr = G.consentRun || {};
           var _canon = ensureStory(meta).consent.canon || {};
-          var _cy = ensureStory(meta).consent.cycle || {};
           var _prior = meta.cheat ? ((_cr.rec || 0) + (_cr.aiden || 0))
-            : ((('sanchong' in _cy ? _cy.sanchong : _canon.sanchong) || 0) + (('corp' in _cy ? _cy.corp : _canon.corp) || 0));
+            : (typeof G.endingPrior === 'number' ? G.endingPrior
+              : ((_canon.sanchong || 0) + (_canon.corp || 0)));
           var _line3 = (_cr.final || 0) > 0
             ? '你剛剛按了同意。它記住了。門還沒開，下次它會再問。'
             : (_canon.unknown && !meta.cheat
