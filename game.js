@@ -10931,21 +10931,61 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       setTimeout(poll, 250);
     })();
   }
+  var consentTypeTimer = null;
+  /* 織雨連線進來說話: 訊號接入後逐字出現, 說完按鈕才亮; 點畫面跳過 */
+  function consentType(body){
+    var box = $('consentConfirm'), el = $('consentBody');
+    el.innerHTML = body;
+    var nodes = [];
+    (function walk(n){ for (var i = 0; i < n.childNodes.length; i++){
+      var c = n.childNodes[i];
+      if (c.nodeType === 3) nodes.push(c); else walk(c); } })(el);
+    var full = nodes.map(function(n){ return n.nodeValue; });
+    nodes.forEach(function(n){ n.nodeValue = ''; });
+    box.classList.add('zyTyping');
+    function done(){
+      if (consentTypeTimer){ clearInterval(consentTypeTimer); consentTypeTimer = null; }
+      nodes.forEach(function(n, i){ n.nodeValue = full[i]; });
+      box.classList.remove('zyTyping');
+      var conn = $('consentConn');
+      if (conn) conn.textContent = 'CONNECTED // 織雨';
+    }
+    box.onclick = function(){ if (box.classList.contains('zyTyping')) done(); };
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){
+      done(); return;
+    }
+    var ni = 0, ci = 0;
+    setTimeout(function(){
+      if (!box.classList.contains('zyTyping')) return;
+      consentTypeTimer = setInterval(function(){
+        var budget = 2;
+        while (budget > 0 && ni < nodes.length){
+          if (ci >= full[ni].length){ ni++; ci = 0; continue; }
+          nodes[ni].nodeValue += full[ni].charAt(ci++); budget--;
+        }
+        if (ni >= nodes.length) done();
+      }, 24);
+    }, 620);
+  }
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
     G.state = 'consent'; suspendJoy(); stopNeuralSlowHum();
     $('consentTitle').textContent = title;
-    $('consentBody').innerHTML = body;
     $('consentYes').textContent = yesText;
     $('consentNo').textContent = noText;
+    var conn = $('consentConn');
+    if (conn) conn.textContent = 'SIGNAL INCOMING // 訊號接入中';
     consentCb = cb;
     $('consentConfirm').hidden = false;
+    consentType(body);
     ensureAudio(); sfx('gem'); triggerGlitch(false);
     /* 不預設 focus 同意鈕：Enter/空白不該替玩家同意 */
     return true;
   }
   function consentResolve(yes){
     var cb = consentCb; consentCb = null;
+    if (consentTypeTimer){ clearInterval(consentTypeTimer); consentTypeTimer = null; }
+    $('consentConfirm').classList.remove('zyTyping');
     $('consentConfirm').hidden = true;
     if (G && G.state === 'consent'){ G.state = 'playing'; resumeJoy(); }
     if (cb) cb(!!yes);

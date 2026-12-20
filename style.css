@@ -6324,6 +6324,84 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     padding:4px 16px;box-shadow:0 5px 16px rgba(0,0,0,.6)}
   #consentConfirm .pcPanel{border-color:#39ff6a;box-shadow:0 0 28px rgba(57,255,106,.45),8px 8px 0 rgba(0,0,0,.65)}
   #consentConfirm .pcTitle{color:#39ff6a}
+  /* 織雨同意時刻全屏投影 (Black 2026-12-20): 連線接入、投影臉盯著、
+     故障掃描線/色散、逐字說話, 壓迫感; 按鈕等她說完才亮 */
+  #consentConfirm{padding:0;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 38%,#06231a 0%,#02120d 46%,#000 100%)}
+  #consentConfirm .pcPanel{width:min(540px,100%);height:100dvh;border:0;box-shadow:none;
+    clip-path:none;background:transparent;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:0;
+    padding:26px 22px calc(26px + env(safe-area-inset-bottom))}
+  #consentConfirm .zyConn{display:flex;align-items:center;gap:9px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:700;
+    letter-spacing:.32em;color:#2ee6a8;text-shadow:0 0 12px rgba(46,230,168,.8)}
+  #consentConfirm .zyDot{width:9px;height:9px;border-radius:50%;background:#2ee6a8;
+    box-shadow:0 0 14px #2ee6a8;animation:zyBlink .55s steps(2,start) infinite}
+  @keyframes zyBlink{to{visibility:hidden}}
+  #consentConfirm .zyProj{position:relative;width:min(84vw,380px);aspect-ratio:1;
+    margin:8px 0 -6px;animation:zyZoom 7s ease-in-out infinite alternate;
+    filter:drop-shadow(0 0 34px rgba(46,230,168,.45))}
+  @keyframes zyZoom{from{transform:scale(1)}to{transform:scale(1.07)}}
+  #consentConfirm .zyLayer{position:absolute;inset:0;width:100%;height:100%}
+  #consentConfirm .zyMain{position:relative}
+  #consentConfirm .zyHair{fill:rgba(6,36,26,.88);stroke:#2ee6a8;stroke-width:1.1}
+  #consentConfirm .zySkin{fill:rgba(4,26,19,.92);stroke:rgba(46,230,168,.65);stroke-width:.8}
+  #consentConfirm .zyEye{fill:#2ee6a8}
+  #consentConfirm .zyPupil{fill:#010805}
+  #consentConfirm .zyBrow,#consentConfirm .zyMouth{fill:none;stroke:#2ee6a8;
+    stroke-width:1.1;stroke-linecap:round}
+  #consentConfirm .zyStrand{fill:none;stroke:rgba(46,230,168,.5);stroke-width:.9;stroke-linecap:round}
+  #consentConfirm .zyRain{fill:none;stroke:rgba(46,230,168,.75);stroke-width:1.2;stroke-linecap:round}
+#consentConfirm .zyHairBack{fill:rgba(3,22,16,.94);stroke:rgba(46,230,168,.55);stroke-width:1.6}
+  #consentConfirm .zyHair{fill:rgba(8,44,32,.92);stroke:#2ee6a8;stroke-width:1.8}
+  #consentConfirm .zySkin{fill:rgba(10,38,29,.95);stroke:rgba(46,230,168,.8);stroke-width:1.4}
+  #consentConfirm .zyShade{fill:rgba(0,0,0,.34);stroke:none}
+  #consentConfirm .zyShade2{fill:rgba(46,230,168,.10);stroke:none}
+  #consentConfirm .zyHi{fill:rgba(190,255,230,.05);stroke:none}
+  #consentConfirm .zyNeck,#consentConfirm .zyShoulders{fill:rgba(5,28,21,.92);stroke:rgba(46,230,168,.5);stroke-width:1.4}
+  #consentConfirm .zyEyeWhite{fill:rgba(220,255,242,.92);stroke:#2ee6a8;stroke-width:1.2}
+  #consentConfirm .zyEye{fill:#17c98d;stroke:#063;stroke-width:.8}
+  #consentConfirm .zySpark{fill:#fff;stroke:none}
+  #consentConfirm .zySpark2{fill:rgba(255,255,255,.75);stroke:none}
+  #consentConfirm .zyLash{fill:none;stroke:#a9ffd9;stroke-width:2;stroke-linecap:round}
+  #consentConfirm .zyNose{fill:none;stroke:rgba(46,230,168,.55);stroke-width:1.6;stroke-linecap:round}
+  #consentConfirm .zyLip{fill:rgba(46,230,168,.28);stroke:rgba(140,255,214,.8);stroke-width:1.2}
+  #consentConfirm .zyBrow{stroke-width:2.4}
+  #consentConfirm .zyStrand{stroke-width:1.1;opacity:.55}
+  #consentConfirm .zyRain{stroke-width:2}
+  #consentConfirm .zyR,#consentConfirm .zyC{opacity:.5;mix-blend-mode:screen}
+  #consentConfirm .zyR *{fill:rgba(255,30,70,.25)!important;stroke:#ff1e46!important}
+  #consentConfirm .zyC *{fill:rgba(0,229,238,.25)!important;stroke:#00e5ee!important}
+  #consentConfirm .zyR{animation:zyGlitchR 2.6s steps(1) infinite}
+  #consentConfirm .zyC{animation:zyGlitchC 2.6s steps(1) infinite}
+  @keyframes zyGlitchR{0%,86%{transform:translate(-2px,0);opacity:.35}
+    88%{transform:translate(-9px,2px);opacity:.75}90%{transform:translate(3px,-1px);opacity:.6}
+    92%,100%{transform:translate(-2px,0);opacity:.35}}
+  @keyframes zyGlitchC{0%,86%{transform:translate(2px,0);opacity:.35}
+    88%{transform:translate(9px,-2px);opacity:.75}90%{transform:translate(-3px,1px);opacity:.6}
+    92%,100%{transform:translate(2px,0);opacity:.35}}
+  #consentConfirm .zyScan{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 5px);
+    animation:zyScanMove 9s linear infinite}
+  @keyframes zyScanMove{to{background-position:0 120px}}
+  #consentConfirm .zySlice{position:absolute;left:0;right:0;top:34%;height:26px;z-index:2;
+    pointer-events:none;background:linear-gradient(90deg,transparent,rgba(46,230,168,.20),rgba(255,30,70,.16),transparent);
+    opacity:0;animation:zySlice 3.4s steps(1) infinite}
+  @keyframes zySlice{0%,90%{opacity:0;transform:translateX(0)}
+    92%{opacity:1;transform:translateX(-14px)}94%{opacity:.7;transform:translateX(10px) scaleY(2.2)}
+    96%,100%{opacity:0;transform:translateX(0)}}
+  #consentConfirm .pcTitle{font-size:34px;letter-spacing:.42em;text-indent:.42em;
+    text-shadow:-2px 0 rgba(255,30,70,.75),2px 0 rgba(0,229,238,.75),0 0 26px rgba(46,230,168,.8)}
+  #consentConfirm .pcBody{min-height:96px;max-width:400px;font-size:17px;line-height:1.85;
+    margin:14px 0 22px;color:#dcfff2;text-shadow:0 0 10px rgba(46,230,168,.35)}
+  #consentConfirm.zyTyping .pcBody::after{content:"▌";color:#2ee6a8;
+    animation:zyBlink .5s steps(2,start) infinite}
+  #consentConfirm .pcBtns{width:min(400px,100%);transition:opacity .45s}
+  #consentConfirm .pcBtns button{min-height:60px;font-size:18px}
+  #consentConfirm.zyTyping .pcBtns{opacity:.18;pointer-events:none}
+  @media (prefers-reduced-motion:reduce){
+    #consentConfirm .zyProj,#consentConfirm .zyR,#consentConfirm .zyC,
+    #consentConfirm .zyScan,#consentConfirm .zySlice,#consentConfirm .zyDot{animation:none}}
   /* home card pictograms + deploy-page tutorial entry */
   .tutPics{display:flex;justify-content:center;gap:4px;margin:10px 0 2px;flex-wrap:nowrap}
   .tutPics .tp{display:flex;flex-direction:column;align-items:center;gap:3px;
