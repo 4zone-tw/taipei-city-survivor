@@ -6105,36 +6105,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     [[ 0.000,0.370],[ 0.045,0.185],[-0.080,0.360],[-0.050,0.200]],
     [[ 0.010,0.365],[-0.030,0.180],[-0.080,0.355],[ 0.050,0.200]]
   ];
-  /* B 雙手持握 (Black 2026-12-21 選 B1 低位斜上為基準, 三職業全雙手):
-     samurai/netrunner 比照 merc 袖套圖層, 肩/肘錨點量自各職業圖表
-     (正面肩寬、側面收進髮團下、背面鏡像), 拳頭永遠黏在武器握點,
-     手臂以肩為支點跟瞄準角走, 不生成八方向 sprite。 */
-  var ARM8_BY_CLS = {
-    samurai: [
-      [[ 0.150,0.370],[ 0.295,0.225],[-0.150,0.370],[-0.295,0.225]],
-      [[ 0.020,0.365],[ 0.010,0.185],[-0.065,0.355],[-0.085,0.200]],
-      [[ 0.028,0.365],[ 0.000,0.185],[-0.055,0.355],[-0.075,0.200]],
-      [[-0.055,0.355],[-0.170,0.195],[ 0.075,0.345],[ 0.120,0.220]],
-      [[ 0.140,0.355],[ 0.290,0.210],[-0.140,0.355],[-0.290,0.210]],
-      [[ 0.028,0.355],[ 0.155,0.205],[-0.065,0.345],[-0.095,0.200]],
-      [[ 0.000,0.365],[ 0.042,0.185],[-0.075,0.355],[-0.048,0.200]],
-      [[ 0.010,0.360],[-0.028,0.180],[-0.075,0.350],[ 0.048,0.200]]
-    ],
-    netrunner: [
-      [[ 0.145,0.365],[ 0.285,0.230],[-0.145,0.365],[-0.285,0.230]],
-      [[ 0.018,0.360],[ 0.008,0.190],[-0.062,0.350],[-0.082,0.205]],
-      [[ 0.026,0.360],[ 0.000,0.190],[-0.052,0.350],[-0.072,0.205]],
-      [[-0.052,0.350],[-0.165,0.200],[ 0.072,0.340],[ 0.115,0.225]],
-      [[ 0.135,0.350],[ 0.280,0.215],[-0.135,0.350],[-0.280,0.215]],
-      [[ 0.026,0.350],[ 0.150,0.210],[-0.062,0.340],[-0.092,0.205]],
-      [[ 0.000,0.360],[ 0.040,0.190],[-0.072,0.350],[-0.045,0.205]],
-      [[ 0.008,0.355],[-0.026,0.185],[-0.072,0.345],[ 0.045,0.205]]
-    ]
-  };
-  /* sleeve palette per class: jacket body / top light / strap band */
+  /* sleeve palette (merc two-handed shotgun) */
   var ARM_STYLE = {
-    samurai:   { base:'#333845', far:'#22262f', hi:'#7d8496', strap:'#fcee0a', strapFar:'#a89a00', pad:'#262b36', padFar:'#1a1e27' },
-    netrunner: { base:'#1f3a4a', far:'#152836', hi:'#5e8aa6', strap:'#00e5ee', strapFar:'#0090a0', pad:'#1a2f3e', padFar:'#12222e' },
     merc:      { base:'#232936', far:'#171b25', hi:'#454f66', strap:'#a81226', strapFar:'#7d0f22', pad:'#1a1f2b', padFar:'#12151e' }
   };
   function gripPoint(clsId, dir, cx, feetY, height){
@@ -6253,26 +6225,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     c.globalAlpha = alpha;
     c.drawImage(hw.img, dx, dy, W, H);
-    if (clsId === 'samurai'){
-      /* B1 樣本刀身偏深灰黑: 補回亮黃熱能刃線, 沿刃口一條黃線
-         加白芯, 64px 也讀得出是熱能刀不是黑棒 */
-      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-      c.globalAlpha = (0.75 + pulse * 0.25) * alpha;
-      c.strokeStyle = '#fcee0a'; c.lineWidth = 3.0;
-      c.beginPath();
-      c.moveTo(dx + W * 0.335, dy + H * 0.565);
-      c.lineTo(dx + W * 0.90, dy + H * 0.50);
-      c.lineTo(dx + W * 0.985, dy + H * 0.435);
-      c.stroke();
-      c.globalAlpha = 0.9 * alpha;
-      c.strokeStyle = '#fffbe0'; c.lineWidth = 1.3;
-      c.beginPath();
-      c.moveTo(dx + W * 0.335, dy + H * 0.565);
-      c.lineTo(dx + W * 0.90, dy + H * 0.50);
-      c.lineTo(dx + W * 0.985, dy + H * 0.435);
-      c.stroke();
-      c.restore();
-    }
     /* glitch scanline slice: a thin band shears sideways in bursts */
     var bucket = Math.floor((t || 0) * 9);
     if ((calm||0) < 0.5 && hash2(bucket * 0.731, clsId.length * 3.7) < 0.34){
@@ -35080,18 +35032,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var vertK = clamp((0.45 - Math.abs(Math.cos(idleAng))) / 0.45, 0, 1);
               idleAng += 0.80 * vertK;
             }
-            if (p.cls.id === 'samurai' && !attacking){
-              /* B1 低位斜上: 待機雙手腰前低處疊握, 刀斜伸右上
-                 (朝下/斜下幀), 不垂在腿邊; 攻擊進出靠 wSm 平滑 */
-              var b1K = (ps2.frame === 0) ? 1
-                : (ps2.frame === 1 || ps2.frame === 7) ? 0.55 : 0;
-              if (b1K > 0){
-                var b1Side = GRIP8[ps2.frame][0] >= 0 ? 1 : -1;
-                var b1Ang = b1Side > 0 ? -0.82 : Math.PI + 0.82;
-                idleAng += ((b1Ang - idleAng + Math.PI * 3) %
-                  (Math.PI * 2) - Math.PI) * b1K;
-              }
-            }
             var restBlend = attacking ? sstep(0.72, 1, q2) : 1;
             if (restBlend > 0){
               /* grip pulled in against the hip/hand and dropped a
@@ -35462,38 +35402,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
                 }
               } else {
-              /* B 雙手持握: 雙袖套肩->肘->拳, 拳黏握點不離柄;
-                 刀客雙手腰前疊握柄 (B1), 駭客主手握把+副手護木。
-                 副手袖在武器下層, 主手袖在上層, 雙拳壓在武器上。 */
-              var armT = (ARM8_BY_CLS[p.cls.id] || MERC_ARM8)[ps2.frame] ||
-                (ARM8_BY_CLS[p.cls.id] || MERC_ARM8)[0];
-              var shM2 = mercArmPt(armT[0]), elM2 = mercArmPt(armT[1]);
-              var shS2 = mercArmPt(armT[2]), elS2 = mercArmPt(armT[3]);
-              var isSam = p.cls.id === 'samurai';
-              var mOff = isSam ? -len2 * 0.055 : 0;
-              var mDrop2 = isSam ? 0 : len2 * 0.055 * mainFlip;
-              var mainFist2 = {
-                x: gx2 + Math.cos(ang2) * mOff - Math.sin(ang2) * mDrop2,
-                y: gy2 + Math.sin(ang2) * mOff + Math.cos(ang2) * mDrop2 };
-              var sOff = isSam ? (mOff - len2 * 0.17) : len2 * 0.36;
-              var sDrop2 = isSam ? 0 : -len2 * 0.045 * mainFlip;
-              var supFist2 = {
-                x: gx2 + Math.cos(ang2) * sOff - Math.sin(ang2) * sDrop2,
-                y: gy2 + Math.sin(ang2) * sOff + Math.cos(ang2) * sDrop2 };
-              if (drawBackPart){
-                drawMercArm(shS2, elS2, supFist2, true, bladeAlpha);
                 drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                   bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
-              }
-              if (drawFrontPart){
-                drawMercArm(shM2, elM2, mainFist2, false, bladeAlpha);
-                drawMercFist(supFist2.x, supFist2.y, ang2, bladeAlpha, 0.92, mainFlip);
-                drawMercFist(mainFist2.x, mainFist2.y, ang2, bladeAlpha, 1, mainFlip);
-              }
+                drawGripHand(gx2 - Math.cos(ang2) * len2 * 0.05,
+                  gy2 - Math.sin(ang2) * len2 * 0.05, ang2, bladeAlpha, 1, mainFlip);
               }
             }
           }
-          var mercSplit = attacking &&
+          var mercSplit = p.cls.id === 'merc' && attacking &&
             (ps2.frame === 3 || ps2.frame === 4 || ps2.frame === 5);
           var weaponDown = (ps2.downK || 0) > 0.45;
           if (!weaponDown && behind) drawHeldWeapon();
@@ -39302,7 +39218,7 @@ Object.assign(I18N, {
   I18N_PATTERNS.unshift([/· 普通 ·/g, '· Normal ·']);
   I18N_PATTERNS.unshift([/刪除「/g, 'Delete \u201c'], [/下午/g, 'PM '], [/上午/g, 'AM ']);
   I18N_PATTERNS.unshift([/槽一/g, 'Slot 1'], [/槽二/g, 'Slot 2'], [/槽三/g, 'Slot 3'], [/熱身/g, 'Warm-up'], [/· 普通 /g, '· Normal ']);
-  Object.assign(I18N, {"戰鬥表現與英文更新":"Combat Presentation and English Update","三個軀體改為雙手持握武器，揮砍與開槍時雙手跟著武器動作。":"All three bodies now hold their weapons with both hands, following swings and shots.","傷害數字顯示門檻下調，前期普攻傷害也看得見。":"The damage-number display threshold is lowered, so early basic-attack damage is visible.","英文介面補齊：系統、設定、成就、黑市、核心與幫派等畫面完整英譯。":"English interface completed across systems, settings, achievements, black market, core and guild screens.","數據牆邊界與遞迴塔的戰鬥音樂互換。":"Battle music for the Blackwall Boundary and the Recursive Tower has been swapped."});
+  Object.assign(I18N, {"戰鬥表現調整":"Combat Presentation Adjustment","武器持握動作恢復先前表現。":"Weapon-holding animation has been restored to its previous presentation.","戰鬥表現與英文更新":"Combat Presentation and English Update","三個軀體改為雙手持握武器，揮砍與開槍時雙手跟著武器動作。":"All three bodies now hold their weapons with both hands, following swings and shots.","傷害數字顯示門檻下調，前期普攻傷害也看得見。":"The damage-number display threshold is lowered, so early basic-attack damage is visible.","英文介面補齊：系統、設定、成就、黑市、核心與幫派等畫面完整英譯。":"English interface completed across systems, settings, achievements, black market, core and guild screens.","數據牆邊界與遞迴塔的戰鬥音樂互換。":"Battle music for the Blackwall Boundary and the Recursive Tower has been swapped."});
   var I18N_KEYS = Object.keys(I18N).filter(function(k){ return k.length>1 && !I18N_EXACT_ONLY[k]; }).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   var trCache = {}, trCacheN = 0;
