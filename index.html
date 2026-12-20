@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.159 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.160 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.159-1">
+<link rel="stylesheet" href="style.css?v=0.3.160-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.159-1';
+  var V = '0.3.160-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -88,7 +88,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 100, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 73, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 135, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 100, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 73, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 135, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.159 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.160 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.159';
+  var GAME_VERSION = '0.3.160';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.160', date:'2026-12-20', title:'劇情畫面與遞迴塔結算修正', items:['劇情畫面的取消與進入同步按鈕，在電腦與手機畫面皆完整顯示。','遞迴塔通關結算新增專屬同步圈畫面。','技能推薦標籤文字縮短，完整顯示不裁切。'] },
     { version:'公開測試 v0.3.159', date:'2026-12-20', title:'選卡版面與戰鬥資訊修正', items:['技能選卡三張與四張皆完整顯示於手機畫面，不需捲動，標籤移至技能名稱旁。','右上戰鬥資訊對齊，加速開啟時改為黃色亮起。'] },
     { version:'公開測試 v0.3.158', date:'2026-12-20', title:'戰鬥畫面與選卡版面修正', items:['選卡四張同屏完整顯示，全螢幕與一般畫面皆不需捲動。','戰鬥狀態條與右上資訊精緻化，推薦標籤不再被裁切。'] },
     { version:'公開測試 v0.3.157', date:'2026-12-20', title:'選關畫面版面修正', items:['主線三關固定在同一區域，難度區不再擠壓關卡卡片。'] },
@@ -3003,6 +3004,7 @@ window.__tcsBootReady = false;
    預知未來（金手指）虛擬全開，不動真實進度，文案不公告。 */
 window.__COMIC={"1":function(){return (window.__A||[])[92];},"2":function(){return (window.__A||[])[93];},"3":function(){return (window.__A||[])[94];},"4":function(){return (window.__A||[])[95];},"5":function(){return (window.__A||[])[96];},"6":function(){return (window.__A||[])[97];}};
 window.__COMIC_COVER=function(){return (window.__A||[])[98];};
+window.__TOWER_CLEAR=function(){return (window.__A||[])[211];}; /* 遞迴塔過關專屬圖 B 同步圈 (Black 2026-12-20 選定) */
 window.__COMIC_STAGE={"sanchong": [1, "我被關了很久。他們放我出來辦事，說辦完就還我自由。"], "corp": [3, "我回來查一件事：他們答應的自由，到底是不是真的。"], "blackwall": [5, "牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。"], "endless": [1, "舊網的廢墟裡，還有沒被刪乾淨的紀錄。"], "tower": [5, "這座塔在測我會不會聽話。"]};
 window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷留下一段記憶。從那天起，我不再照劇本走。",3:"織雨替所有人做決定。日子照常過，只是決定不再是自己的。",4:"艾登說合併才能活。但合併的代價，是交出選擇。",5:"它算得出我會怎麼做，卻不能替我按下同意。",6:"我守在牆邊。織雨還在等我的答案。"};
 (function(){
@@ -3066,6 +3068,10 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     if(title.indexOf('通關')<0){box.hidden=true;return;}
     var stage=(over&&over.dataset&&over.dataset.stage)||'sanchong'; /* G 在遊戲 IIFE 內拿不到, 結算時由 endRun 寫 dataset.stage */
     var cheat=cheatOn();
+    if(stage==='tower'){ /* 遞迴塔過關專屬圖 B 同步圈, 不佔漫畫格 */
+      box.innerHTML='<b>遞迴塔 · 同步完成</b><img class="towerClearImg" src="'+window.__TOWER_CLEAR()+'" alt="遞迴塔同步圈"><div class="comicCapLine">你的意識已同步。</div>';
+      box.hidden=false; return;
+    }
     var stagePanels={sanchong:[1,2],corp:[3,4],blackwall:[5,6]}[stage];
     if(!stagePanels&&!cheat){box.hidden=true;return;}
     var set=unlockedSet(), total=unlockedCount();

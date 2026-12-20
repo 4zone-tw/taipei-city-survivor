@@ -8473,11 +8473,42 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .comicUnlock{margin:14px auto;max-width:520px;border:1px solid #ff2d78;background:rgba(8,4,18,.9);padding:10px;text-align:left}
   .comicUnlock b{color:#fcee0a;letter-spacing:.12em}
   .comicUnlock img{display:block;width:100%;height:220px;object-fit:cover;object-position:center 30%;margin:8px 0}
+  .comicUnlock img.towerClearImg{object-position:center}
   .comicStrip{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
   .comicStrip img{width:100%;height:64px;object-fit:cover;margin:0;filter:grayscale(1) brightness(.45)}
   .comicStrip img.on{filter:none;outline:1px solid #ff2d78}
   .stageComicThumb{width:54px;height:72px;object-fit:cover;border:1px solid rgba(255,45,120,.7);margin-right:8px;flex:0 0 auto}
   @media(max-width:560px){.storyComic img{height:38vh}.storyLine{min-height:0}}
+
+  /* story buttons always visible (2026-12-20): card is a flex column
+     capped to the overlay; comic shrinks with dvh and the story text
+     scrolls internally, so 取消/進入同步 never fall below the fold
+     on PC or mobile (fullscreen or not). */
+  .storyOverlay{padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+  .storyCard{display:flex;flex-direction:column;max-height:100%;overflow:hidden}
+  .storyTermBar,.storyKicker,.storyStage,.storyComicMeta,.storyHint,.storySys{flex:none}
+  .storyComic{flex:0 1 auto;min-height:0}
+  .storyComic img{height:min(40dvh,400px)}
+  .storyLine{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .storyBtns{flex:none;position:relative;z-index:2;margin-top:14px}
+  @media(max-height:780px){
+    .storyComic img{height:min(30dvh,300px)}
+    .storyStage{margin-bottom:9px}
+    .storyTermBar{margin-bottom:11px}
+    .storyComic{margin-bottom:9px}
+    .storyComicMeta{margin-bottom:8px}
+    .storyLine{font-size:15px;line-height:1.72}
+    .storyHint{margin-top:6px}
+    .storyBtns{margin-top:10px}
+    .storyBtns button{min-height:46px}
+  }
+  @media(max-width:560px){
+    .storyOverlay{padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+    .storyComic img{height:min(32dvh,320px)}
+    .storyLine{min-height:0}
+  }
+  /* recommendation badges: never wider than the card (2026-12-20) */
+  #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,4vw,16px);letter-spacing:.04em;padding:4px 12px}
   .storyPart { padding:12px 2px; border-top:1px solid rgba(255,255,255,.08); }
   .storyPart h4 { margin:0 0 8px; font-size:15px; color:#fcee0a; }
   .storyPart p { margin:0 0 9px; font-size:13.5px; line-height:1.85; color:#d7e6ea; }
