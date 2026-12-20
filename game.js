@@ -10880,8 +10880,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function consentEligible(kind){
     if (!G || G.tutorial || G.cleared || G.state === 'over') return false;
     var id = G.stage && G.stage.id;
-    if ((id === 'sanchong' || id === 'corp' || id === 'blackwall') &&
-        mainlineClearedCount() >= 3) return false;
+    /* v0.3.146 三結局都拿得到: 主線全通後重刷三關決策點仍觸發,
+       依最新一輪選擇解鎖對應結局, 已拿不覆蓋 */
     if (kind === 'rec') return id === 'sanchong' ||
       (id === 'endless' && !(ensureStory(meta).consent.seen.endless));
     if (kind === 'aiden') return id === 'corp' ||
@@ -10899,8 +10899,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var canonStage = (kind === 'rec' && sid === 'sanchong') ||
       (kind === 'aiden' && sid === 'corp') ||
       (kind === 'final' && sid === 'blackwall');
-    if (canonStage && !ensureStory(meta).cleared[sid]){
+    if (canonStage){
       G.canonConsentAccept = 1; /* 首次通關結算時才寫入 canon */
+      if (!c.cycle || typeof c.cycle !== 'object') c.cycle = {};
+      c.cycle[sid] = 1; /* 最新一輪選擇, 結局判定用 */
     } else {
       var fk = 'farm' + kind.charAt(0).toUpperCase() + kind.slice(1);
       c[fk] = (c[fk] || 0) + 1; /* 農場/重刷另計，不進結尾 */
@@ -10908,6 +10910,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (sid === 'endless') c.seen.endless = 1;
     if (sid === 'tower') c.seen.tower = 1;
     saveMeta();
+  }
+  function consentRefuse(kind){
+    if (meta.cheat || !G || !G.stage) return;
+    var sid = G.stage.id;
+    var canonStage = (kind === 'rec' && sid === 'sanchong') ||
+      (kind === 'aiden' && sid === 'corp') ||
+      (kind === 'final' && sid === 'blackwall');
+    if (!canonStage) return;
+    var c = ensureStory(meta).consent;
+    if (!c.cycle || typeof c.cycle !== 'object') c.cycle = {};
+    c.cycle[sid] = 0; saveMeta();
   }
   function consentSeenMark(){
     if (meta.cheat || !G || !G.stage) return;
@@ -10967,6 +10980,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }, 24);
     }, 620);
   }
+  var ZY_FACE_SRC=(window.__A||[])[209];
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
     G.state = 'consent'; suspendJoy(); stopNeuralSlowHum();
@@ -10976,6 +10990,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var conn = $('consentConn');
     if (conn) conn.textContent = 'SIGNAL INCOMING // 訊號接入中';
     consentCb = cb;
+    document.querySelectorAll('.zyFaceImg').forEach(function(el){ if(el.src!==ZY_FACE_SRC) el.src=ZY_FACE_SRC; });
     $('consentConfirm').hidden = false;
     consentType(body);
     ensureAudio(); sfx('gem'); triggerGlitch(false);
@@ -20207,7 +20222,7 @@ showHintToast('神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格
                 G.aidenTakeoverT = 30;
                 showToast('織雨穩住了你 — 很穩。只是技能不是你選的。');
               } else {
-                consentSeenMark();
+                consentSeenMark(); consentRefuse('aiden');
                 G.consentRefuseDmg = 1.03;
                 showToast('你自己來 — 本局傷害 +3%。累，但手還是自己的。');
               }
@@ -25765,6 +25780,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                       }
                       showToast('你按了同意 — Boss 變弱了。這次同意被記錄下來，門還沒開，它會再問。');
                     } else {
+                      consentRefuse('final');
                       showToast('你沒有同意 — 照打。決定還是你的。');
                     }
                   });
@@ -27621,7 +27637,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.player.shield = Math.max(G.player.shield || 0, G.player.maxShield || 0);
           showToast('織雨推薦已採用 — 生命回復，護盾補滿。它選得不差。'); } }, 350);
       } else {
-        consentSeenMark();
+        consentSeenMark(); consentRefuse('rec');
         var _cons = ensureStory(meta).consent;
         if (!meta.cheat && _cons.refuseDay !== guildToday()){
           _cons.refuseDay = guildToday(); saveMeta();
@@ -27759,7 +27775,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
       if (stage.id === 'blackwall' && !meta.cheat){
-        var _cr2 = G.consentRun || {}, _prior2 = (_st.consent.canon.sanchong || 0) + (_st.consent.canon.corp || 0);
+        var _cr2 = G.consentRun || {}, _cy2 = _st.consent.cycle || {}, _prior2 = (('sanchong' in _cy2 ? _cy2.sanchong : _st.consent.canon.sanchong) || 0) + (('corp' in _cy2 ? _cy2.corp : _st.consent.canon.corp) || 0);
         var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
         if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
       } } }
@@ -27977,8 +27993,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* 結尾拿同意紀錄點破，不訓話 */
           var _cr = G.consentRun || {};
           var _canon = ensureStory(meta).consent.canon || {};
+          var _cy = ensureStory(meta).consent.cycle || {};
           var _prior = meta.cheat ? ((_cr.rec || 0) + (_cr.aiden || 0))
-            : ((_canon.sanchong || 0) + (_canon.corp || 0));
+            : ((('sanchong' in _cy ? _cy.sanchong : _canon.sanchong) || 0) + (('corp' in _cy ? _cy.corp : _canon.corp) || 0));
           var _line3 = (_cr.final || 0) > 0
             ? '你剛剛按了同意。它記住了。門還沒開，下次它會再問。'
             : (_canon.unknown && !meta.cheat
