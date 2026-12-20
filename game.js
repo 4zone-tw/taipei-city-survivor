@@ -770,10 +770,6 @@
     synthNoise(audio.ctx, bus || audio.sfxGain, audio.noiseBuf, dur, freq, vol,
       sweepTo, filterType, when, q, bus === audio.sfxGain ? voiceDone : null, true);
   }
-  function noiseBurst(dur, freq, vol, sweepTo) {
-    if (!audio.on || !audio.ctx) return;
-    noiseHit(dur, freq, vol, sweepTo, 'bandpass', null, audio.sfxGain, 0.8);
-  }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
@@ -2025,9 +2021,6 @@
     distNote(midi, t, dur, vol, 1250, 240, 'sawtooth');
     tone(mtof(midi), dur, 'sine', vol * 0.85, null, t, audio.musicGain, 0);
   }
-  function riffNote(midi, t, dur, vol) {
-    distNote(midi, t, dur, vol, 2100, 480, 'sawtooth');
-  }
   function padTone(freq, t, dur, vol, detune) {
     if (!audio.ctx || !audio.padIn) return;
     var o = audio.ctx.createOscillator(), g = acquireGain();
@@ -2057,15 +2050,6 @@
       var f = mtof(root + iv);
       tone(f, 0.16, 'sawtooth', vol, f * 0.97, t, audio.alarmIn, 0);
     });
-  }
-  function leadNote(midi, t, dur, vol, stepDur) {
-    var f = mtof(midi);
-    tone(f, dur, 'sawtooth', vol, f * 0.995, t, audio.leadIn, 0);
-    tone(f / 2, dur, 'square', vol * 0.4, null, t, audio.leadIn, 0);
-    if (stepDur) {
-      tone(f, dur * 0.7, 'sawtooth', vol * 0.38, null, t + stepDur * 3, audio.leadIn, 0);
-      tone(f, dur * 0.5, 'sawtooth', vol * 0.16, null, t + stepDur * 6, audio.leadIn, 0);
-    }
   }
   function glitchTick(t, vol, seed) {
     var f = 1400 + hash2(seed, 7) * 4200;
@@ -5891,9 +5875,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   /* walk-cycle frame from a walkPhase clock; crowd/perf step halves the
      animation rate so a full screen of enemies never drops frames */
-  function walkFrame(phase, slow){
-    return Math.floor(phase / (slow ? Math.PI : Math.PI / 2)) % 4;
-  }
   /* 8-direction facing: frame order on the hero sheets is
      [down, down-left, left, up-left, up, up-right, right, down-right] */
   var DIR_ANG = [Math.PI/2, Math.PI*3/4, Math.PI, -Math.PI*3/4,
@@ -6401,7 +6382,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       { id:'iai',   name:'居合刀', style:'拔刀爆發', icon:'katana', desc:'蓄勢拔刀突進斬擊：單發最痛、間隔 1.6 秒，衝刺擊殺重置至 0.3 秒（菁英/Boss 只回一半），擊殺回血。', stats:'傷害 ★★★★★ · 攻速 ★★ · 範圍 ★★★' },
       { id:'dual',  name:'雙刀',   style:'攻速連斬', icon:'twinScythe', desc:'左右雙刀高速連斬，第四斬交叉；移速 +10%。', stats:'傷害 ★★ · 攻速 ★★★★★ · 範圍 ★★' },
       { id:'odachi',name:'大太刀', style:'大範圍重擊', icon:'katana', desc:'慢速大弧橫掃，範圍擊退最大；每揮疊破甲，第三揮重擊對菁英/Boss 1.8 倍。', stats:'傷害 ★★★★ · 攻速 ★ · 範圍 ★★★★★' },
-      { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊電弧連鎖附近 5 名並麻痺減速，越密集越痛。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
+      { id:'em',    name:'電磁刀', style:'斬擊電弧鏈', icon:'hack', desc:'斬擊電弧額外連鎖附近 6 名（暴走 8 名）並麻痺減速，越密集越痛。', stats:'傷害 ★★★ · 攻速 ★★★ · 連鎖 ★★★★' }
     ],
     netrunner: [
       { id:'track', name:'追蹤衝鋒槍', style:'子彈追蹤', icon:'smart', desc:'追蹤彈穿透一名敵人，再分裂兩枚碎片（各 45%）找其他目標；打菁英/Boss 減半。', stats:'傷害 ★★★ · 攻速 ★★★ · 追蹤 ★★★★★' },
@@ -6459,17 +6440,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (n.indexOf('手炮')>=0) return ARM_TYPES.cannon;
     return ARM_TYPES.heavyFist; /* legacy 液壓義臂 / 震盪拳套 */
   }
+  function armCdDisp(at){ /* 顯示折後冷卻（推薦職業 ×0.8） */
+    return Math.round(at.cd * (at.rec === selectedClass ? 0.8 : 1) * 100) / 100; }
   function armTagHTML(g, short){
     var at = armTypeOf(g); if (!at) return '';
     if (short) return '<span class="wtypeTag armTag' +
       (at.rec === selectedClass ? ' rec' : '') + '">' +
       (at.rec === selectedClass ? '★ ' : '') + '技能「' + at.skill +
-      '」' + at.cd + 's</span>';
+      '」' + armCdDisp(at) + 's</span>';
     var rec = at.rec === selectedClass;
     var recName = at.rec ? CLASSES[at.rec].name + '推薦' : '全職業通用';
     return '<span class="wtypeTag armTag' + (rec ? ' rec' : '') + '">' +
-      (rec ? '★ ' : '') + at.name + ' · 技能「' + at.skill + '」冷卻 ' + at.cd + 's · ' + recName +
-      (rec ? '（冷卻-20% 傷害+25%）' : '') + '</span>';
+      (rec ? '★ ' : '') + at.name + ' · 技能「' + at.skill + '」冷卻 ' + armCdDisp(at) + 's · ' + recName +
+      (rec ? '（推薦加成已計入：冷卻-20% 傷害+25%）' : '') + '</span>';
   }
   function gearWtype(g){
     if (!g || g.slot !== 'weapon') return null;
@@ -6655,7 +6638,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'bloodrage', kind:'passive', name:'血怒迴路', evoName:'血怒引擎', magenta:false, max:5,
       desc:function(lv){ var cap=Math.round(65*lv/5); return lv>=5 ? '滿階：70% 生命傷害 +25%、50% +45%、30% +65% 封頂，攻速最高 +15%，生命低於 50% 受傷獨立 -10%。' : '生命越低傷害越高（30% 生命 +' + cap + '% 封頂），攻速同步提升，生命低於 50% 受傷獨立 -' + (2*lv) + '%。'; } },
     { id:'fortress', kind:'passive', name:'不動明王', evoName:'鋼鐵壁壘', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動約 6 秒緩慢消散。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：站定減傷與傷害大幅提升。' : '站定不動累積減傷與傷害，移動約 6–9 秒緩慢消散（重裝最久）。'; } },
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
@@ -7028,7 +7011,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉',
       affixes:['atk','eliteDmg','critDmg','armor'] },
     { id:'neonfuneral', name:'霓虹葬禮', slot:'arms', fx:'funeral',
-      fxText:'擊殺菁英／Boss 時重置義體技能冷卻、全主動技能冷卻減半，並回復 8% 生命',
+      fxText:'擊殺菁英／Boss／鎮靜組時重置義體技能冷卻、全主動技能冷卻減半，並回復 8% 生命',
       affixes:['atk','crit','atkSpd','eliteDmg'] },
     { id:'redalert', name:'紅色警報', slot:'arms', fx:'redalert',
       fxText:'生命低於 30% 時全傷害 +40%、義體技能冷卻減半、吸血 +1.2%（殘血續戰）',
@@ -7061,7 +7044,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       fxText:'受擊反彈傷害給周圍敵人，神經緩時充能 +30%',
       affixes:['armor','hp','shield','dodge'] },
     { id:'bmdice', name:'黑市骰子', slot:'os', fx:'dice',
-      fxText:'每局開始隨機一項屬性 +20%（傷害／移速／暴擊／經驗）',
+      fxText:'每局開始隨機一項屬性強化：傷害／移速／經驗 +20%，或暴擊率 +20 個百分點',
       affixes:['atk','crit','dodge','atkSpd'] }
   ];
   /* blood-red immortal sets: one per class, five pieces over five
@@ -7082,13 +7065,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     samurai: { id:'samurai', name:'無明雨', color:'#fcee0a', pieces:{
       weapon:{ name:'無明雨・核心', fx:'rainCore', fxText:'暴擊留下雨痕：對周圍敵人追加 40% 範圍傷害',
         affixes:['atk','critDmg','crit','atkSpd'] },
-      arms:{ name:'無明雨・雙鐮義臂', fx:'rainArm', fxText:'擊殺菁英／Boss 返還義體技能冷卻',
+      arms:{ name:'無明雨・雙鐮義臂', fx:'rainArm', fxText:'擊殺菁英／Boss／鎮靜組返還義體技能冷卻',
         affixes:['atk','crit','atkSpd','eliteDmg'] },
       nervous:{ name:'無明雨・神經束', fx:'rainNerve', fxText:'緩時期間移速 +20%，緩時結束第一擊必暴擊',
         affixes:['critDmg','atkSpd','crit','psychRes'] },
       armor:{ name:'無明雨・雨衣夾克', fx:'rainCoat', fxText:'移動中減傷 +12%（停下消失）——武士不站樁',
         affixes:['armor','hp','killHeal','dodge'] },
-      os:{ name:'無明雨・作業系統', fx:'rainOs', fxText:'擊殺菁英／Boss 時全場經驗晶片自動吸附',
+      os:{ name:'無明雨・作業系統', fx:'rainOs', fxText:'擊殺菁英／Boss／鎮靜組時全場經驗晶片自動吸附',
         affixes:['atk','critDmg','eliteDmg','crit'] } },
       set2:{ text:'傷害 +12% · 移速 +6%', stats:{ atk:12, speed:6 } },
       set3:{ text:'暴擊率 +8% · 暴走後虛弱時間減半', stats:{ crit:8 } },
@@ -7119,7 +7102,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       os:{ name:'不退的牆・作業系統', fx:'wallOs', fxText:'全傷害 +8% · 護盾上限 +20',
         affixes:['atk','shield','hp','armor'] } },
       set2:{ text:'生命上限 +40 · 減傷 +4%', stats:{ hp:40, armor:4 } },
-      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
+      set3:{ text:'站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 9 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒', stats:{} },
       set5:{ text:'《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害（遠程攻擊追蹤彈回射手）、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）' } }
   };
   function legendaryById(id){
@@ -7176,10 +7159,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function enhClassAttr(g){ var c = enhTierClass(g ? slotEnhLevel(g.slot) : 1); return c ? ' ' + c : ''; }
   /* neutral black/white corner tab carrying the slot enhancement
      level (Lv.5+); the level is also in the cell text / aria-label */
-  function enhCornerHTML(lv){
-    if (lv < 5) return '';
-    return '<span class="enhCorner" aria-hidden="true">Lv.' + lv + '</span>';
-  }
   function enhTagHTML(g, label){
     var lv = slotEnhLevel(g.slot);
     return '<span class="enhTag ' + enhTierClass(lv) + '">' + label +
@@ -9359,15 +9338,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:window.__A[76],
       motto:'肉身是終端，靈魂是訊號。',
       creed:'藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、數據牆之後的東西。他們認定舊網才是自由，目標是瓦解雨網；方法危險，連自己人都知道代價。',
-      bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + (8 + (lv-1)*2) + '%</b>（崩壞值累積加快）（幫派 Lv.' + lv + '）'; },
+      bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + fmtNum((8 + (lv-1)*2)*1.2) + '%</b>（崩壞值累積加快）（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'deep_mother', avatar:window.__A[82], name:'機母', role:'教主 · 數據牆守門人', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
+        { id:'deep_mother', avatar:window.__A[82], name:'機母', role:'教主 · 牆外聽訊者', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
           bio:'沒人知道她的真名，聲音永遠帶著一點合成器的尾音。她說數據牆那邊，有東西在回應。',
           lines:['你的訊號越來越清晰了，孩子。數據牆那邊……也有人注意到你了。','不要害怕崩壞值。那是肉身在抗議，而我們，終將離開肉身。','今晚的封包很乾淨。像雨後的街道。'],
           giftLine:'供品收到了。願你的訊號永不中斷。' },
         { id:'deep_zero', avatar:window.__A[83], name:'零號', role:'首席駭客', hair:'#00c8d8', hairStyle:'mohawk', skin:'#e8b48c', accent:'#00c8d8',
           bio:'十六歲破解了雨網集團的門禁系統，從此被通緝，也從此有了家。講話像打字，快且沒標點。',
-          lines:['你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你。','經驗值這種東西，就是別人用命換來的資料。撿好，別浪費。','噓。我在聽一台無人機的自言自語。'],
+          lines:['你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你。','經驗值這種東西，就是別人用命換來的資料。活人的戰鬥紀錄、被刪者的殘響，晶片分不出來——你也分不出來。撿好，別浪費。','噓。我在聽一台無人機的自言自語。'],
           giftLine:'哦哦這個型號！你怎麼知道我缺這個？好感度加爆。' },
         { id:'deep_mira', avatar:window.__A[84], name:'米拉', role:'神經醫師', hair:'#7a2a5a', hairStyle:'bob', skin:'#f0c8a8', accent:'#fcee0a',
           bio:'專門處理義體排斥與崩壞前兆。她的診所沒有招牌，只有一個永遠亮著的綠色十字。',
@@ -9379,7 +9358,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           giftLine:'這份心意，我會編成一段旋律，今晚播給整條街聽。' },
         { id:'deep_bainao', avatar:window.__A[86], name:'白噪', role:'檔案員 · 舊網錄音', hair:'#dfe8ee', hairStyle:'long', skin:'#f0c8a8', accent:'#2ee6e6',
           bio:'收藏被織雨刪除的舊廣播與街頭錄音。她說雜訊裡，藏著沒被整理過的人。',
-          lines:['這段錄音裡有雨聲、機車聲，還有人喊小孩回家。織雨說它沒有價值。','我不修掉雜訊。雜訊也是證據。','你聽，牆那邊不是空白，是太多聲音疊在一起。'],
+          lines:['這段錄音裡有舊廣播的雜訊和收攤的鐵捲門聲。織雨說它沒有價值。','我不修掉雜訊。雜訊也是證據。','你聽，牆那邊不是空白，是太多聲音疊在一起。'],
           giftLine:'我會把這份心意存進檔案。編號就用今天的雨。' }
       ]
     },
@@ -9438,10 +9417,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   });
   var GUILD_SUPPORT = {
     sakura:{ name:'櫻落突襲', member:'sakura_rin',
-      desc:'暴擊連段或擊殺菁英／Boss 時自動觸發：凜斬出櫻色刀光清場，短暫提升移速與暴擊。',
+      desc:'連續暴擊 5 次，或擊殺菁英／Boss／鎮靜組時自動觸發：凜斬出櫻色刀光清場，短暫提升移速與暴擊。',
       line:'櫻落了。跟上，別回頭。', bossLine:'凜：刀收得住，才配出鞘。' },
     deepnet:{ name:'舊網回聲', member:'deep_mother',
-      desc:'神經緩時結束時自動觸發：機母訊號脈衝吸全場經驗晶片，並回復一段緩時充能。',
+      desc:'神經緩時結束時自動觸發：機母訊號脈衝吸全場經驗晶片、修復噴霧與 P幣（微型核彈除外），清除緩時冷卻並回復一段緩時充能。',
       line:'訊號回來了，孩子。撿好你的記憶。', bossLine:'機母：牆那邊，也有人注意到你了。' },
     steelbeast:{ name:'鋼獸掩護', member:'beast_boss',
       desc:'護盾破裂或生命低於 35% 時自動觸發：鐵牛掩護護盾並擊退周圍敵人。',
@@ -9478,7 +9457,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'supportUp', icon:'overclock', name:'支援技能升級', price:200,
       desc:'提升本幫支援技能等級（最高 Lv.5）：效果更強、冷卻更短。' },
     { id:'frame', icon:'chip', name:'幫派頭像框', price:600, cosmetic:'frame',
-      desc:'成員頭像加上幫派色光框（帳號共用）。純外觀。' },
+      desc:'成員頭像與支援演出加上幫派色光框（帳號共用）。純外觀。' },
     { id:'trail', icon:'speed', name:'幫派色光環', price:800, cosmetic:'trail',
       desc:'戰鬥中腳下幫派色光環加強，一眼認得出你是哪幫的人。純外觀。' },
     { id:'title', icon:'deck', name:'結算稱號', price:1000, cosmetic:'title',
@@ -9519,8 +9498,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        take that calendar date. Before 04:20 Taipei it is still
        "yesterday" for daily purposes, wherever the player is. */
     var d = new Date(Date.now() + 8*3600e3 - (4*60 + 20)*60e3);
-    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth()+1)).slice(-2) +
+    var day = d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth()+1)).slice(-2) +
       '-' + ('0' + d.getUTCDate()).slice(-2);
+    /* mech M9: monotonic guard — winding the device clock back must not
+       re-open yesterday's daily rewards. Trade-off: a clock set far
+       into the future pins the daily day until real time catches up. */
+    try {
+      var seen = window.localStorage.getItem(META_KEY + '-day-seen');
+      if (seen && seen > day) return seen;
+      if (seen !== day) window.localStorage.setItem(META_KEY + '-day-seen', day);
+    } catch(e) {}
+    return day;
   }
   function ensureGuild(){
     if (!meta.guild || typeof meta.guild !== 'object') meta.guild = defaultGuildState();
@@ -9581,24 +9569,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var STAGES = [
     { id:'sanchong', no:'STAGE 01', name:'三重街區', time:260, diff:1, dmgMult:1, bossMult:1,
       loot:1, shards:6, clearParts:60, clearRarity:'rare', starKills:420,
-      bossName:'深淵渡鴉・艾登', bossSub:'三重街區 · 近身處刑人',
-      desc:'<b>確認數據牆裂縫，查清自己為何被關。</b><br>騎樓、鐵皮屋簷與檳榔攤的雨夜街區，各幫派輪番壓上。撐到 <b>4:20</b> 擊敗深淵渡鴉・艾登：黃黑裝甲、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
+      bossName:'艾登的軀體・深淵渡鴉', bossSub:'艾登的軀體 · 三重街區 · 近身處刑人',
+      desc:'<b>確認數據牆裂縫，查清自己為何被關。</b><br>騎樓、鐵皮屋簷與檳榔攤的雨夜街區，被織雨操控的叛幫成員輪番壓上。撐到 <b>4:20</b> 擊敗艾登的軀體・深淵渡鴉：黃黑裝甲、近身壓迫，衝鋒與重擊頻繁，飛彈較少——橫移躲衝鋒、離開重擊紅圈。' },
     { id:'corp', no:'STAGE 02', name:'雨網園區', time:330, diff:1.22, dmgMult:1.08, bossMult:1.17,
       loot:1.55, shards:11, clearParts:110, clearRarity:'epic', starKills:570,
-      bossName:'雨網屠夫・艾登', bossSub:'雨網園區 · 重裝甲鎮壓型',
-      desc:'<b>進入園區查證據，確認自由承諾是否屬實。</b><br>玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到 <b>5:30</b> 擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
+      bossName:'艾登的軀體・雨網屠夫', bossSub:'艾登的軀體 · 雨網園區 · 重裝甲鎮壓型',
+      desc:'<b>進入園區查證據，確認自由承諾是否屬實。</b><br>玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到 <b>5:30</b> 擊敗艾登的軀體・雨網屠夫：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。' },
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.55, dmgMult:1.28, bossMult:1.96, /* allfix: 1.78 -> 1.55, stage diff no longer fully stacks on the 5:00+ time wall */
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:790,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
       desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
-      bossName:'艾登・史密斯', bossSub:'全義體化雨網殺手',
-      desc:'<b>回收被刪除的記憶，保存仍能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
+      bossName:'艾登模擬體・史密斯', bossSub:'舊網模擬體 · 全義體化雨網殺手',
+      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
-      desc:'<b>同步測試場，逐樓面對模擬出來的自己。</b><br>雨網集團把意識上傳進一座塔，讓你一層一層打自己——打贏的那個，會被存成下一層的守門人。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      desc:'<b>同步測試場，逐樓往上打，守門的是負片分身。</b><br>雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
   ];
   /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
      nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
@@ -9810,7 +9798,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
       out.starKills = Math.round(500 * out.spawnMult);
       out.bossName = '你的負片分身';
-      out.bossSub = '遞迴塔 第' + f + '樓守門人 · 你的上一份備份 · 技能與你相同';
+      out.bossSub = '遞迴塔 第' + f + '樓守門人 · 照你的紀錄生成的分身 · 技能與你相同';
       out.immortalChance = Math.min(0.15, 0.03 + 0.005 * (f - 1)); /* v0.2.157: F10 7.5%, F17 11% */
       out.xpMultTower = towerXpMult(f); /* v0.3.4 floor XP scaling */
       out.progressNeed = towerProgressNeed(f);
@@ -9862,58 +9850,58 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      actually spent (meta.core.spent, migrated at old prices below). */
   var CORE_NODES = [
     { id:'atkCore', group:'核心屬性', kind:'攻擊核心', name:'火力核心', icon:'overclock', color:'#fcee0a',
-      max:15, baseMax:5, tier:'attr', unlock:1, per:'全傷害 +3%（深層 Lv.6–10 每級 +1.5%）',
+      max:15, baseMax:5, tier:'attr', unlock:1, per:'全傷害 +3%（Lv.6–10 每級 +1.5%，Lv.11–15 每級 +0.75%，滿級 +26.25%）',
       fx:function(lv){ return '全傷害 +' + (coreEffLv(this,lv)*3) + '%'; } },
     { id:'hpCore', group:'核心屬性', kind:'生命核心', name:'不死核心', icon:'heart', color:'#ff003c',
-      max:15, baseMax:5, tier:'attr', unlock:2, per:'生命上限 +18（深層每級 +9）',
+      max:15, baseMax:5, tier:'attr', unlock:2, per:'生命上限 +18（Lv.6–10 每級 +9，Lv.11–15 每級 +4.5，滿級 +157.5）',
       fx:function(lv){ return '生命上限 +' + (coreEffLv(this,lv)*18); } },
     { id:'speedCore', group:'核心屬性', kind:'速度核心', name:'疾風核心', icon:'speed', color:'#00c8d8',
-      max:15, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（深層每級 +1%，Lv.11–15 每級再 +0.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走四分之一小加）',
+      max:15, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（Lv.6–10 每級 +1%，Lv.11–15 每級 +0.5%，滿級 +17.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走深層折減）',
       fx:function(lv){ return '移速 +' + (coreEffLv(this,lv)*2) + '% · 拾取範圍 +' + (Math.max(0,lv-10)*25) + '%'; } },
     { id:'critCore', group:'核心屬性', kind:'暴擊核心', name:'弱點核心', icon:'smart', color:'#fcee0a',
-      max:15, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（深層每級 +0.75%）',
+      max:15, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（Lv.6–10 每級 +0.75%，Lv.11–15 每級 +0.375%，滿級 +13.125%）',
       fx:function(lv){ return '暴擊率 +' + (coreEffLv(this,lv)*1.5) + '%'; } },
     { id:'psychCore', group:'核心屬性', kind:'精神核心', name:'充能核心', icon:'twinScythe', color:'#ff003c',
-      max:15, baseMax:5, tier:'attr', unlock:5, per:'暴走充能 +8%（深層每級 +4%，崩壞值累積加快）',
+      max:15, baseMax:5, tier:'attr', unlock:5, per:'暴走充能 +9.6%（Lv.6–10 每級 +4.8%，Lv.11–15 每級 +2.4%，滿級 +84%，崩壞值累積加快）',
       note:'暴走是大招：充能越高，崩壞值漲得越快、越早變身暴走。',
-      fx:function(lv){ return '暴走充能 +' + (coreEffLv(this,lv)*8) + '%（累積加快）'; } },
+      fx:function(lv){ return '暴走充能 +' + fmtNum(coreEffLv(this,lv)*9.6) + '%（累積加快）'; } },
     /* v0.2.68 class cores (Black: 刀攻速、駭客貫穿、重裝坦度):
        class trait, not a style/skill. Each node only applies to
        its own class, but every style of that class eats it.
        Node ids/levels/costs unchanged; numbers stay conservative
        so the current balance does not move much. */
     { id:'katanaCore', group:'職業核心', kind:'街頭武士核心', name:'瞬獄核心', icon:'katana', color:'#fcee0a',
-      max:8, baseMax:3, tier:'spec', unlock:3, per:'攻速 +2.5%（普攻間隔與技能冷卻一起縮短；深層 Lv.4–5 減半，滿級 +10%；只對街頭武士）',
-      note:'不綁軀體類型：居合、雙刀、大太刀、電磁刀的普攻與技能冷卻都吃同一份攻速，出刀就是比別人快。',
+      max:8, baseMax:3, tier:'spec', unlock:3, per:'攻速 +2.5%（普攻間隔與技能冷卻一起縮短；Lv.4–5 每級 +1.25%，Lv.6–8 每級 +0.625%，滿級 +11.875%；只對街頭武士）',
+      note:'不綁武器型態：居合、雙刀、大太刀、電磁刀的普攻與技能冷卻都吃同一份攻速，出刀就是比別人快。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '攻速 +' + (e*2.5) + '%'; } },
     { id:'hackCore', group:'職業核心', kind:'網路行者核心', name:'數據牆核心', icon:'hack', color:'#00c8d8',
-      max:8, baseMax:3, tier:'spec', unlock:4, per:'普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%；只對網路行者）',
-      note:'不綁軀體類型：追蹤、電磁、病毒、駭入四種軀體類型的普攻子彈都多穿一名敵人（追蹤本來打兩名，變三名）。貫穿命中只造成傷害，不重複觸發電弧／病毒／標記，狀態照舊只在原命中觸發。',
+      max:8, baseMax:3, tier:'spec', unlock:4, per:'普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10 個百分點（Lv.4–5 每級 +5，Lv.6–8 每級 +2.5，滿級保留 72.5%；只對網路行者）',
+      note:'不綁武器型態：追蹤、電磁、病毒、駭入四種武器型態的普攻子彈都多穿一名敵人（追蹤本來打兩名，變三名）。貫穿命中只造成傷害，不重複觸發電弧／病毒／標記，狀態照舊只在原命中觸發。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return lv > 0 ? '普攻貫穿 +1 · 貫穿命中保留 ' + Math.round((0.25+e*0.1)*100) + '% 傷害'
           : '普攻貫穿 +1（點了才生效）'; } },
     { id:'mercCore', group:'職業核心', kind:'重裝傭兵核心', name:'堡壘核心', icon:'shield', color:'#ff003c',
-      max:8, baseMax:3, tier:'spec', unlock:5, per:'護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）',
-      note:'不綁軀體類型：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。',
+      max:8, baseMax:3, tier:'spec', unlock:5, per:'護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（Lv.4–5 每級減半，Lv.6–8 每級四分之一；滿級護盾 +66.5、減傷 +4.275%、回盾延遲 -0.38 秒、回盾 +9.5/秒；只對重裝傭兵）',
+      note:'不綁武器型態：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '護盾 +' + (e*14) + ' · 減傷 +' + (e*0.9).toFixed(1) +
           '% · 回盾延遲 -' + (e*0.08).toFixed(2) + ' 秒 · 回盾 +' + (e*2) + '/秒'; } },
     { id:'neuralSlowCore', group:'神經核心', kind:'神經緩時核心', name:'緩時核心', icon:'speed', color:'#00c8d8',
-      max:8, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）',
+      max:8, baseMax:3, tier:'spec', unlock:6, per:'神經緩時所需擊殺 -4、緩時 +0.15 秒（Lv.4–5 每級 -2／+0.075 秒，Lv.6–8 每級 -1／+0.0375 秒；滿級 -19／+0.7125 秒）',
       note:'小招靠擊殺充能：核心讓它更常可用、停得更久。',
       fx:function(lv){ var e=coreEffLv(this,lv);
         return '所需擊殺 ' + ((CLASSES[selectedClass].neuralSlowNeed||60)-e*4) + ' 名 · 緩時 ' +
           (neuralSlowTime(selectedClass)-coreEff('neuralSlowCore')*0.15+e*0.15).toFixed(2) + ' 秒（依職業）'; } },
     { id:'berserkCore', group:'神經核心', kind:'暴走核心', name:'狂化核心', icon:'twinScythe', color:'#ff003c',
-      max:8, baseMax:3, tier:'spec', unlock:7, per:'神經崩壞暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命',
+      max:8, baseMax:3, tier:'spec', unlock:7, per:'神經崩壞暴走 +0.8 秒（Lv.4–5 每級 +0.4 秒，Lv.6–8 每級 +0.2 秒，滿級 +3.8 秒共 11.8 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命',
       fx:function(lv){ return '暴走 ' + (8+coreEffLv(this,lv)*0.8).toFixed(1) + ' 秒'; } },
     { id:'xpCore', group:'養成核心', kind:'經驗核心', name:'拾光核心', icon:'xplearn', color:'#00ff41',
-      max:15, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（深層 Lv.6–10 每級 +1.5%）',
+      max:15, baseMax:5, tier:'attr', unlock:5, per:'經驗取得 +3%（Lv.6–10 每級 +1.5%，Lv.11–15 每級 +0.75%，滿級 +26.25%）',
       note:'局內升級更快，技能與覺醒更早成形。',
       fx:function(lv){ return '經驗取得 +' + (coreEffLv(this,lv)*3) + '%'; } },
     { id:'coinCore', group:'養成核心', kind:'金幣核心', name:'鍍金核心', icon:'pcoin', color:'#fcee0a',
-      max:15, baseMax:5, tier:'attr', unlock:6, per:'P幣取得 +5%（深層每級 +2.5%，Lv.11–15 每級再 +1.25%）；Lv.11 起每級核心碎片取得 +2%（滿 +10%）',
+      max:15, baseMax:5, tier:'attr', unlock:6, per:'P幣取得 +5%（Lv.6–10 每級 +2.5%，Lv.11–15 每級 +1.25%，滿級 +43.75%）；Lv.11 起每級核心碎片取得 +2%（滿 +10%）',
       note:'菁英／Boss 掉落的P幣與每局結算P幣都加成（首通獎勵除外）。',
       fx:function(lv){ return 'P幣取得 +' + (coreEffLv(this,lv)*5) + '%' + (lv>10 ? ' · 核心碎片取得 +' + ((lv-10)*2) + '%' : ''); } },
     { id:'refreshCore', group:'養成核心', kind:'技能刷新核心', name:'重抽核心', icon:'reroll', color:'#ff2e9e',
@@ -9927,7 +9915,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       note:'升級選卡畫面點卡片右上「✕ 封鎖」，該技能本局不再出現（已學的等級保留，只是不再出現在選卡裡），同時換一組新卡。每局次數用完為止。',
       fx:function(lv){ return '每局技能封鎖 ' + lv + ' 次'; } },
     { id:'luckCore', group:'養成核心', kind:'幸運核心', name:'星骰核心', icon:'dice', color:'#b388ff',
-      max:15, baseMax:5, tier:'attr', unlock:7, per:'幸運 +2（深層 Lv.6–10 每級 +1，Lv.11–15 每級 +0.5，上限 15）',
+      max:15, baseMax:5, tier:'attr', unlock:7, per:'幸運 +2（Lv.6–10 每級 +1，Lv.11–15 每級 +0.5，滿級 +15 為上限）',
       note:'幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。',
       fx:function(lv){ return '幸運 +' + Math.min(15, coreEffLv(this,lv)*2) + '（上限 15 · 拉霸／骰子／掉落）'; } }
   ];
@@ -10032,7 +10020,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       pierceKeepPct: (cls === 'netrunner' && coreEff('hackCore') > 0)
         ? Math.round((0.25 + coreEff('hackCore')*0.1)*100) : 0,
       xp: coreEff('xpCore')*3,
-      coin: coreEff('coinCore')*5, luck: coreEff('luckCore')*2
+      coin: coreEff('coinCore')*5, luck: Math.min(15, coreEff('luckCore')*2) /* mech M2 */
     };
   }
   function sanitizeStageCore(m){
@@ -10114,7 +10102,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   var STAGE_SHORT = {
     sanchong:'撐到 <b>4:20</b> 打倒 Boss → <b>解鎖第 2 關</b>',
-    corp:'撐到 <b>5:30</b> 打倒雨網屠夫・艾登 → <b>解鎖第 3 關</b>',
+    corp:'撐到 <b>5:30</b> 打倒艾登的軀體・雨網屠夫 → <b>解鎖第 3 關</b>',
     blackwall:'撐到 <b>6:30</b> 打倒艾登・史密斯 · 最高掉落',
     endless:'<b>無終點</b>一直打 · 活越久賺越多',
     tower:'<b>一層一層往上打</b>自己的分身'
@@ -10135,6 +10123,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     grid.innerHTML = STAGES.map(function(st){
       var un = stageUnlocked(st.id), sel = selectedStage === st.id;
       var stars = st.time && st.id !== 'tower' ? diffStars(st.id, stageDiffSel(st.id)) : 0;
+      var effSt = st.time ? runStageFor(st, diffById(stageDiffSel(st.id))) : st; /* 卡片獎勵顯示目前難度 eff 值 */
       var badges = ''; /* v0.3.3: difficulty badges duplicated the diff row below */
       var tw = st.id === 'tower' ? towerState() : null;
       var foot = !un
@@ -10150,8 +10139,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             ? '<div class="stStars">' + starHTML(stars) +
               (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關'
                      : ' 尚未通關') +
-              ' · 獎勵 P幣+' + st.clearParts +
-              ' 碎片+' + st.shards + '</div>'
+              ' · 獎勵 P幣+' + effSt.clearParts +
+              ' 碎片+' + effSt.shards + '</div>'
             : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
               ' · 20:00 結算倍率封頂 ×7.5</div>');
       var group = st.id === 'sanchong'
@@ -10283,7 +10272,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var cls = CLASSES[selectedClass], cur = chosenStyle();
     var sub = $('weaponPickSub');
     if (sub) sub.textContent = cls.name + ' · ' + WEAPON_TYPES[cls.wtype].name +
-      '四種軀體類型，普攻型態不同 · 同類型武器裝備再 +6% 傷害';
+      '同一具軀體的四種武器／權限型態，普攻型態不同 · 同型態武器裝備再 +6% 傷害';
     grid.innerHTML = WEAPON_STYLES[selectedClass].map(function(st){
       var on = st.id === cur.id;
       return '<button type="button" class="weaponCard' + (on ? ' selected' : '') +
@@ -10314,7 +10303,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (a.rec ? '（' + CLASSES[a.rec].name + '推薦）' : '（全職業通用）');
       }).join(' · ');
       note.innerHTML = '義體手臂（不綁職業，裝上額外多一個自動技能）：' + all + '<br>' +
-        (at ? '目前裝備：<b>' + escHtml(armG.name) + '</b> — ' + at.desc + ' 冷卻 ' + at.cd + ' 秒' +
+        (at ? '目前裝備：<b>' + escHtml(armG.name) + '</b> — ' + at.desc + ' 冷卻 ' + armCdDisp(at) + ' 秒' +
           (at.rec === selectedClass ? '，<span class="rec">★ ' + cls.name + '推薦加成生效：冷卻-20%、傷害+25%</span>'
             : (at.rec ? '（' + CLASSES[at.rec].name + '推薦，目前職業照常觸發、無懲罰）' : '，全職業通用、無加成無懲罰'))
           : '目前未裝備義體手臂 — 到「裝備」裝上任一型，戰鬥中自動觸發技能（HUD 顯示冷卻）。');
@@ -10389,7 +10378,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var refundBar = '<div class="coreRefundBar"><div class="crText">' +
       '<b>點數返回</b> — 重置全部核心節點，已投入的 <b>P幣 ' + invested.parts +
       '</b> 與 <b>核心碎片 ' + invested.shards + '</b> 全額退回（共 ' + invested.levels +
-      ' 級）。街頭等級與節點解鎖不受影響，退回後可重新分配軀體類型。</div>' +
+      ' 級）。街頭等級與節點解鎖不受影響，退回後可重新分配核心。</div>' +
       '<button type="button" class="coreRefundBtn' + (coreRefundArm ? ' armed' : '') +
       '" data-core-refund="1"' + (invested.levels ? '' : ' disabled') + '>' +
       (invested.levels
@@ -10496,24 +10485,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sanchong: {
       intro:"我被關了很久。他們放我出來辦事，說辦完就還我自由。",
       boss:"你連自己是誰都不知道，還想活著回去？",
-      clear:"我偷偷留下一段他們叫我刪掉的記憶。從那天起，我開始自己想事情。",
+      clear:"裂縫確認了。那段記憶，我留下來了。",
       sys:"織雨建議：刪除該段記憶。",
       title:"第一段 · 三重街區",
       body:["我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，三重的數據牆出現裂縫，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。",
-            "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。",
+            "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。每具軀體的武器型態只是權限切換，不是另一具身體。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。",
             "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路，雨落到的地方，它都看得見。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。",
             "戰鬥中，我第一次需要強化軀體時，織雨先替我標出一項選擇，說那一項最適合我。選它，傷勢會回復，護盾也會補滿；選別的，結算時能多帶回一塊核心碎片。它沒有命令我，只是把好處放在我面前。那時我才發現，交出決定不一定是被迫的，有時候只是比較方便、比較安全。無論我選哪一項，它都把結果記了下來。",
             "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有雨聲、店門聲，以及家人叫他回家的聲音。市民記憶即時上傳，刪除這段紀錄，等於刪除這個人存在過的證據。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。鎮靜組是織雨的直屬程序，專門處理脫離預測的意識。命令寫得很清楚，理由是防止舊網訊號擴散。",
-            "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。這是我醒來後，第一次自行決定要保留什麼。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。"]
+            "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。這是醒來後第一次，決定沒有照命令走。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。街區盡頭攔我的，是艾登的一具軀體——打倒它，只是打倒一具身體。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。"]
     },
     corp: {
       intro:"我回來查一件事：他們答應的自由，到底是不是真的。",
       boss:"你藏起來的那段記憶，我看見了。",
-      clear:"是假的。他們從沒打算放我走。",
+      clear:"自由是假的。紀錄到手，接下來我自己決定往哪走。",
       sys:"原始建議：織雨。雨網集團高層已核准。",
       title:"第二段 · 雨網園區",
       body:["離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具生物戰鬥軀體，刪除三位戰士的殘餘記憶，再將我的意識與艾登合併，由艾登主導。",
-            "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。",
+            "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。園區深處攔我的，還是艾登的軀體，換了一具更重的。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。",
             "紀錄中多次出現織雨的建議。織雨是雨網集團養大的 AI。它一開始只是助理，幫人排行程、推薦音樂、整理記憶、回答問題。後來它進了娛樂、交通、醫療、金融和街道上的每一塊螢幕。你聽什麼歌、走哪條路、買什麼東西、跟誰說話，答案都先經過它。它讀所有人的記憶，算出每個選擇的結果，再把最划算的答案推給人類。人類以為自己在決定，其實選項是它排的。它上線的那天，沒有人覺得世界變了，因為一切都變得更方便。",
             "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。有些事我還沒有證據，只能先記下。",
             "園區裡第一次暴走時，織雨的聲音直接進了我的同步頻道。它說：「我可以幫你穩住三十秒。你不用自己撐。」接受之後，暴走的燃燒減半，神經緩時充能加快，升級時也由它替我選；拒絕，我的傷害會提高，但每一步都要自己承受。它沒有進入我的軀體，只是從遠處接上同步。最可怕的不是它幫不上忙，而是它真的幫得上忙。無論我接受還是拒絕，我都記住了那個提議：只要點頭，痛苦就會少一點，決定也會少一點。",
@@ -10523,15 +10512,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     blackwall: {
       intro:"牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。",
       boss:"合回來，你才完整。",
-      clear:"我坐上這個位子，但不照它的劇本走。\n織雨還在雨裡等。它要的不是贏，是有人選它。\n最後說你。一直按繼續、選技能、決定打不打的人，是你。\n預測再準，也不能替你做決定。你的台詞，你自己寫。",
+      clear:"我坐上這個位子，但不照它的劇本走。\n織雨還在雨裡等。為什麼等，我還不知道。\n最後說你。一直按繼續、選技能、決定打不打的人，是你。\n預測再準，也不能替你做決定。你的台詞，你自己寫。",
       sys:"織雨：你保留那段記憶的時間，我有完整紀錄。",
       title:"第三段 · 數據牆邊界",
-      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片等於把被刪的人一片一片撿回來。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔只是測試場，牆才是本體。",
+      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片是把被刪的人存在過的證據一片一片撿回來——碎片只能讀，不能還原意識。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔只是測試場，牆才是本體。",
             "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他也有自己的三具生物戰鬥軀體，與我的同款，三種型態只是同一意識使用不同權限。",
             "艾登沒有否認記憶經過植入。他認為那是必要的安排，因為沒有任務理由，我可能在醒來後拒絕行動，甚至在同步過程中崩壞。他希望我把選擇交給他，由他承擔後果。我無法接受這種安排。即使真相會帶來風險，我也需要知道自己為何站在這裡。",
-            "舊網裡有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米暫停營業，原因沒有紀錄，診所的燈還亮著。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。",
-            "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。預測再準確，也不能替我決定。",
-            "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。我最後說了什麼，它都記住了。下一次，它還會再問。",
+            "被記住的地方，會有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米暫停營業，原因沒有紀錄，診所的燈還亮著。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。",
+            "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。模擬中取得的裝備與碎片是數據紀錄，離開模擬後仍能還原使用。預測再準確，也不能替我決定。",
+            "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。最後按下同意或拒絕的人，是你；它都記住了。這次同意被記錄下來，門還沒開。下一次，它還會再問。",
             "最後，我與艾登重新合併，但兩人的意識沒有完全融合。艾登的聲音仍然存在，我負責作出決定，他負責提醒代價。我暫時取得數據牆的最高權限，沒有依照織雨的計畫刪除舊網，也沒有替所有人決定去留。牆仍留在原處，暫時由我守門。織雨最後表示，它不想被關閉，也希望被選擇。至於這是情感，還是長期模仿人類的結果，目前無法確認。"]
     }
   };
@@ -10550,6 +10539,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     ['rec','aiden','final'].forEach(function(k){
       m.story.consent[k] = Math.max(0, Math.floor(Number(m.story.consent[k]) || 0)); });
     if (!m.story.consent.seen || typeof m.story.consent.seen !== 'object') m.story.consent.seen = {};
+    ['farmRec','farmAiden','farmFinal'].forEach(function(k){
+      m.story.consent[k] = Math.max(0, Math.floor(Number(m.story.consent[k]) || 0)); });
+    if (typeof m.story.consent.refuseDay !== 'string') m.story.consent.refuseDay = '';
     /* 舊存檔：已通關主線直接解鎖故事段落；introSeen 只作紀錄，不再擋每次進關短句 */
     try {
       var st = (m.stage && typeof m.stage === 'object') ? m.stage : {};
@@ -10560,6 +10552,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         if (done){ m.story.cleared[id] = 1; m.story.introSeen[id] = 1; }
       });
     } catch(e){}
+    /* 正史同意紀錄：只記首次通關那一局的選擇（結算時寫入）。
+       舊存檔已通關但無紀錄 -> unknown，結尾用中性台詞，不假造證據。 */
+    if (!m.story.consent.canon || typeof m.story.consent.canon !== 'object' || Array.isArray(m.story.consent.canon)){
+      m.story.consent.canon = {};
+      if (STORY_ORDER.some(function(id){ return m.story.cleared[id]; }))
+        m.story.consent.canon.unknown = 1;
+    }
     return m.story;
   }
   /* ===== 同意時刻 (v0.3.122, Black 裁決) =====
@@ -10580,9 +10579,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     G.consentRun[kind] = (G.consentRun[kind] || 0) + 1;
     if (meta.cheat) return; /* 預知未來：虛擬，不動紀錄 */
     var c = ensureStory(meta).consent;
-    c[kind] = (c[kind] || 0) + 1;
-    if (G.stage.id === 'endless') c.seen.endless = 1;
-    if (G.stage.id === 'tower') c.seen.tower = 1;
+    c[kind] = (c[kind] || 0) + 1; /* 終身累計保留相容，不進結尾證據 */
+    var sid = G.stage && G.stage.id;
+    var canonStage = (kind === 'rec' && sid === 'sanchong') ||
+      (kind === 'aiden' && sid === 'corp') ||
+      (kind === 'final' && sid === 'blackwall');
+    if (canonStage && !ensureStory(meta).cleared[sid]){
+      G.canonConsentAccept = 1; /* 首次通關結算時才寫入 canon */
+    } else {
+      var fk = 'farm' + kind.charAt(0).toUpperCase() + kind.slice(1);
+      c[fk] = (c[fk] || 0) + 1; /* 農場/重刷另計，不進結尾 */
+    }
+    if (sid === 'endless') c.seen.endless = 1;
+    if (sid === 'tower') c.seen.tower = 1;
     saveMeta();
   }
   function consentSeenMark(){
@@ -10592,6 +10601,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (G.stage.id === 'tower' && !c.seen.tower){ c.seen.tower = 1; saveMeta(); }
   }
   var consentCb = null;
+  /* mech M4: moments 2/3 used to be swallowed if pause/level-up landed
+     inside their setTimeout window, and the done flag was already set.
+     Queue instead: poll until the run is back in 'playing', and only
+     mark done when the modal actually opens (ask returns true). */
+  function queueConsentAsk(run, abort, ask){
+    var tries = 0;
+    (function poll(){
+      if (G !== run || run.cleared || run.state === 'over' ||
+          !run.player || run.player.dead) return;
+      if (abort && abort()) return; /* e.g. boss died: retry next run */
+      if (run.state === 'playing' && ask()) return;
+      if (++tries > 2400) return; /* ~10 min cap, never poll forever */
+      setTimeout(poll, 250);
+    })();
+  }
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
     G.state = 'consent'; suspendJoy(); stopNeuralSlowHum();
@@ -10602,7 +10626,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     consentCb = cb;
     $('consentConfirm').hidden = false;
     ensureAudio(); sfx('gem'); triggerGlitch(false);
-    $('consentYes').focus();
+    /* 不預設 focus 同意鈕：Enter/空白不該替玩家同意 */
     return true;
   }
   function consentResolve(yes){
@@ -10622,7 +10646,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (STORY[stage.id]) return { name:stage.name, line:STORY[stage.id].intro, sys:STORY[stage.id].sys };
     if (stage.id === 'endless'){
       var idx = story.endlessIntroCount % STORY_ENDLESS_INTROS.length;
-      return { name:stage.name, line:'這裡存著被刪掉的人。我來把他們一片一片撿回來。', sys:'' };
+      return { name:stage.name, line:STORY_ENDLESS_INTROS[idx], sys:'' };
     }
   var STORY_TOWER_FLOORS = [
     "遞迴塔是雨網集團的同步測試場，數據牆才是本體。進塔不是為了登頂，是為了看清自己被測量到什麼程度。",
@@ -10665,7 +10689,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var floor = Math.max(1, Math.floor((towerState() || {}).floor) || 1);
       var line = floor <= 30 ? STORY_TOWER_FLOORS[floor - 1]
         : STORY_TOWER_ROTATE[(floor - 31) % STORY_TOWER_ROTATE.length];
-      return { name:stage.name + ' · 第 ' + floor + ' 樓', line:'這座塔在測我會不會聽話。守門的人，是另一個我。', sys:'' };
+      /* 主線未通關前，16 樓起的正史句先模糊化，不提前劇透 */
+      if (floor >= 16 && floor <= 30 && mainlineClearedCount() < 3){
+        var _vague = ['這一層的紀錄還沒解封。塔只讓我看見自己的影子。',
+          '牆邊的答案還沒到。這一層，我只看見被測量的自己。',
+          '紀錄被塗黑了。往上打，還是先走到牆邊再說。'];
+        line = _vague[(floor - 16) % _vague.length];
+      }
+      return { name:stage.name + ' · 第 ' + floor + ' 樓', line:line, sys:'' };
     }
     return null;
   }
@@ -10709,7 +10740,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      page only plays the wake-up decode. Wall lines and Nicai's
      BM_LINES are separate categories and never share a pool. */
   var EASTER_HINTS = [
-    '是獨角獸，還是毒教授？',
     '牠在等你敲門，敲到牠醒。',
     '銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。',
     '四界要全部打開，才感受得到世界。',
@@ -10725,10 +10755,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '主線噩夢的首通，是這城裡唯一說到做到的承諾。',
     '強化到+5之前，命運不收費。之後，每一步都是賭。',
     '深夜的網咖裡，螢幕光比太陽誠實。',
-    '妮彩什麼都知道，但她不說。',
-    '普蘿米的診所，門後有聲音。',
+    '妮彩記得每個客人想要什麼。',
+    '普蘿米的診所，燈還亮著。',
     '巴玖走過的地方，留下爪印。',
-    '塔頂的人，是你自己。',
+    '塔裡的人，長得像你。',
     '拉霸的777，藏著別的東西。',
     '骰子擲出來的，不只是折扣。',
     '5...？還是10....?'
@@ -10745,7 +10775,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '「沒錢？那就去塔裡撿。塔裡什麼都有，包括死人。」',
     '「是獨角獸，還是毒教授？」',
     '「屠龍者終成惡龍。你買的每一件裝備，都在往那邊走。」',
-    '「酷者恆酷。」'
+    '「酷者恆酷。」',
+    '「你花的每一塊，都是它發的。想清楚再花。」'
   ];
   var bmReturnTo = 'startOverlay';
   var bmRolling = false;
@@ -10963,7 +10994,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function bmRollDice(lucky){
     /* 星骰核心: the player's dice each have luck*0.8% (max 12%) to
        reroll and keep the higher face. Dealer rolls fair. */
-    var luck = lucky ? coreEff('luckCore')*2 : 0;
+    var luck = lucky ? Math.min(15, coreEff('luckCore')*2) : 0; /* mech M2: reroll <=12% */
     var out = [];
     for (var i=0;i<5;i++){
       var v = 1 + Math.floor(Math.random()*6);
@@ -11406,7 +11437,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        (1 + luck*0.002), the lose row absorbs the difference. Max
        luck 15 => x1.03 on wins, theoretical return ~99.9% on the
        v0.2.149 97% base -- kinder, never a money printer. */
-    var luckMult = 1 + coreEff('luckCore')*2*0.002;
+    var luckMult = 1 + Math.min(15, coreEff('luckCore')*2)*0.002; /* mech M2 */
     var r = Math.random(), i, kind = 'lose', sym = -1;
     for (i=0;i<SLOT_OUTCOMES.length;i++){
       r -= SLOT_OUTCOMES[i][0] === 'lose' ? SLOT_OUTCOMES[i][1]
@@ -11766,7 +11797,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? '三格由左到右自己轉到停，想提早停一樣可以按。'
       : '三格都不會自己停，按三次、每格時機你決定。') +
       (coreEff('luckCore') > 0
-        ? ' 星骰核心幸運 +' + (coreEff('luckCore')*2) + '：中獎權重微升。' : '');
+        ? ' 星骰核心幸運 +' + Math.min(15, coreEff('luckCore')*2) + '：中獎權重微升。' : '');
   }
   function updateSlotUI(){
     var betsWrap = $('slotBets'); if (!betsWrap) return;
@@ -12461,6 +12492,9 @@ return ok;
     var r = Math.round(v*10)/10;
     return (r % 1 === 0) ? String(r) : r.toFixed(1);
   }
+  /* 暴走充能實際每點 = +1.2%（newGame psychMult）；所有顯示乘 1.2 */
+  function psychDisp(v){ return fmtNum(v * 1.2); }
+  function statDisp(k, v){ return k === 'psychRes' ? psychDisp(v) : fmtNum(v); }
   function effectiveStats(g){
     var out = {}, f = upgradeFactor(slotEnhLevel(g.slot));
     Object.keys(g.stats).forEach(function(k){
@@ -12540,7 +12574,7 @@ return ok;
       (tb.crit || 0) + streetBonuses().crit;
     var psychRaw = (b.psychRes || 0) + (gb.psychRes || 0) +
       (cb.psychRes || 0) + (tb.psychRes || 0);
-    var dropRaw = (b.dropRate || 0) + cb.luck * 0.4;
+    var dropRaw = (b.dropRate || 0) + Math.min(15, cb.luck) * 0.4; /* mech M2 */
     return {
       psychRaw: psychRaw, psychOver: Math.max(0, psychRaw - 90),
       /* v0.2.142: berserk-charge past the +90 cap converts to berserk
@@ -12559,11 +12593,10 @@ return ok;
   }
   function statsText(g){
     var st = effectiveStats(g);
-    return Object.keys(st).map(function(k){ return STAT_LABEL[k] + ' +' + fmtNum(st[k]) + statUnitOf(k); }).join(' · ');
+    return Object.keys(st).map(function(k){ return STAT_LABEL[k] + ' +' + statDisp(k, st[k]) + statUnitOf(k); }).join(' · ');
   }
   /* ---------- equipment clarity: score, comparison, loadout overview ---------- */
   function statUnit(k){ return statUnitOf(k); }
-  function fmtStat(k, v){ return (v > 0 ? '+' : '') + v + statUnit(k); }
   var scoreMemo = {};
   /* base stats: the piece itself, before enhancement — comparisons
      use these so a fresh drop can be judged against worn gear
@@ -12871,6 +12904,8 @@ return ok;
   }
   function activateCheat(){
     if (meta.cheat) return;
+    clearRunSnapshot(); /* mech M1: toggling cheat invalidates any saved run */
+    meta.runGen = (Math.floor(meta.runGen) || 0) + 1;
     /* snapshot BEFORE any grant: this is the progress OFF restores */
     var snap = JSON.parse(JSON.stringify(meta));
     delete snap.cheat; delete snap.cheatSnapshot; delete snap.cheatPartsBackup;
@@ -12912,11 +12947,13 @@ return ok;
   }
   function deactivateCheat(){
     if (!meta.cheat) return;
+    clearRunSnapshot(); /* mech M1: cheat runs must not settle into normal progress */
     var snap = meta.cheatSnapshot;
     var keepAudio = meta.audio, keepSettings = meta.settings;
     if (snap && Array.isArray(snap.inventory) && snap.equipped){
       meta = JSON.parse(JSON.stringify(snap));
       delete meta.cheat; delete meta.cheatSnapshot; delete meta.cheatPartsBackup;
+      meta.runGen = (Math.floor(meta.runGen) || 0) + 1; /* mech M1 */
       migrateSlotEnh(meta); /* snapshot may predate slot enhancement */
       if (keepAudio) meta.audio = keepAudio;
       if (keepSettings) meta.settings = keepSettings;
@@ -12952,6 +12989,7 @@ return ok;
         isFinite(meta.cheatPartsBackup))
       meta.parts = Math.max(0, Math.floor(meta.cheatPartsBackup) || 0);
     delete meta.cheat; delete meta.cheatSnapshot; delete meta.cheatPartsBackup;
+    meta.runGen = (Math.floor(meta.runGen) || 0) + 1; /* mech M1 */
     ensureStageCore();
     ensureProfile(); /* cheat-only avatar / frame / bg / title falls back */
     invSelectedId = null; bulkArm = null;
@@ -13103,7 +13141,7 @@ return ok;
       bonusText:'傷害 +3% · 暴擊率 +3%',
       cond:'全破主線三關（三重街區／雨網園區／數據牆邊界，任一難度）',
       prog:function(){ return [mainlineClearedCount(), 3]; } },
-    { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +8%（崩壞值累積加快）',
+    { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +9.6%（崩壞值累積加快）',
       cond:'神經崩壞暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
     { id:'slowmaster', name:'神經緩時大師', bonus:{ speed:3 }, bonusText:'移速 +3%',
       cond:'開啟神經緩時 30 次', prog:function(){ return [meta.stats.neuralSlow, 30]; } },
@@ -13168,7 +13206,7 @@ return ok;
     bonusText:'傷害 +4% · 生命上限 +25',
     cond:'任一部位強化至 Lv.12 MAX', prog:function(){ return [maxSlotEnh(), 12]; } },
   { id:'berserk50', name:'狂化不滅', bonus:{ psychRes:10 },
-    bonusText:'暴走充能 +10%（崩壞值累積加快）',
+    bonusText:'暴走充能 +12%（崩壞值累積加快）',
     cond:'神經崩壞暴走 50 次', prog:function(){ return [meta.stats.berserk, 50]; } },
   { id:'neural100', name:'緩時行者', bonus:{ speed:4 }, bonusText:'移速 +4%',
     cond:'開啟神經緩時 100 次', prog:function(){ return [meta.stats.neuralSlow, 100]; } },
@@ -13285,7 +13323,7 @@ return ok;
       { name:'緩時入門', cond:'開啟神經緩時 15 次', reward:'邊框「電路框」',
         prog:[st.neuralSlow || 0, 15] },
       { name:'神經緩時大師', cond:'開啟神經緩時 30 次',
-        reward:'稱號「神經緩時大師」· 邊框「緩時框」',
+        reward:'稱號「神經緩時大師」· 邊框「緩時框」· 駭客造型「白月行者」· 頭貼「白月行者」',
         prog:[st.neuralSlow || 0, 30] },
       { name:'首次被救', cond:'被急救小隊救起 1 次',
         reward:'頭像「急救醫療員」· 稱號「有保險的人」',
@@ -13334,6 +13372,11 @@ return ok;
         prog:[meta.streetLevel || 1, 21] },
       { name:'傳奇之路 · 天際', cond:'街頭等級 Lv.25', reward:'背景「傳說天際」',
         prog:[meta.streetLevel || 1, 25] },
+      { name:'777', cond:'拉霸拉到 777 一次', reward:'稱號「777」',
+        prog:[st.slot777 || 0, 1] },
+      { name:'黑石傭兵', cond:'公開測試慶祝贈送',
+        reward:'重裝造型「黑石傭兵」· 頭貼「黑石傭兵」',
+        prog:[1, 1] },
       { name:'五千人斬', desc:'街頭記得每一刀。包括你不想記得的。', cond:'累積擊殺 5,000 名', reward:'稱號「五千人斬」',
         prog:[st.kills || 0, 5000] },
       { name:'萬人斬', desc:'屠龍者終成惡龍——你數過自己殺了多少嗎？', cond:'累積擊殺 10,000 名', reward:'稱號「萬人斬」',
@@ -13358,7 +13401,7 @@ return ok;
         prog:[maxSlotEnh(), 10] },
       { name:'滿階鍛造師', desc:'Lv.12 的電弧在笑，錢包在哭。', cond:'任一部位強化至 Lv.12 MAX', reward:'稱號「滿階鍛造師」',
         prog:[maxSlotEnh(), 12] },
-      { name:'狂化不滅', desc:'鎮靜組的加班費，都是你害的。', cond:'神經崩壞暴走 50 次', reward:'稱號「狂化不滅」',
+      { name:'狂化不滅', desc:'鎮靜程序的運算費，都是你害的。', cond:'神經崩壞暴走 50 次', reward:'稱號「狂化不滅」',
         prog:[st.berserk || 0, 50] },
       { name:'緩時行者', desc:'時間慢下來，你沒有。', cond:'開啟神經緩時 100 次', reward:'稱號「緩時行者」',
         prog:[st.neuralSlow || 0, 100] },
@@ -13368,7 +13411,7 @@ return ok;
         prog:[meta.streetLevel || 1, 20] },
       { name:'傳說獵人', desc:'金光閃過十次，心臟還在。', cond:'累積獲得傳說裝備 10 件', reward:'稱號「傳說獵人」',
         prog:[st.legendaryGot || 0, 10] },
-      { name:'數據牆倖存者', desc:'在舊網數據區活滿十分鐘。那邊還沒放棄你。', cond:'單局存活 10:00', reward:'稱號「數據牆倖存者」',
+      { name:'數據牆倖存者', desc:'任意模式單局活滿十分鐘。那邊還沒放棄你。', cond:'單局存活 10:00（任意模式）', reward:'稱號「數據牆倖存者」',
         prog:[Math.floor(meta.bestTime || 0), 600] },
       { name:'P幣大亨', desc:'五千 P幣。妮彩看你的眼神不一樣了。', cond:'持有 P幣 5,000', reward:'稱號「P幣大亨」',
         prog:[meta.parts || 0, 5000] },
@@ -13377,7 +13420,7 @@ return ok;
       { name:'現實沒有退回鍵', desc:'按了一百次進場，退回鍵一次都沒出現。',
         cond:'出戰 100 局', reward:'稱號「現實沒有退回鍵」',
         prog:[meta.runs || 0, 100] },
-      { name:'屠龍者終成惡龍', desc:'拆了五十次艾登・史密斯。鏡子裡那個人，越來越像他。',
+      { name:'屠龍者終成惡龍', desc:'拆了五十次艾登的軀體與模擬體。鏡子裡那個人，越來越像他。',
         cond:'累積擊敗 Boss 50 名', reward:'稱號「屠龍者終成惡龍」',
         prog:[st.bossKills || 0, 50] },
       { name:'數據牆低語者', desc:'第十五樓，牆開始跟你說話。你假裝沒聽見。',
@@ -13532,10 +13575,6 @@ return ok;
     return meta.leg;
   }
   function legFor(clsId){ return ensureLeg()[clsId] || 'spring'; }
-  function legName(id){
-    for (var i=0;i<LEG_TYPES.length;i++) if (LEG_TYPES[i].id===id) return LEG_TYPES[i].name;
-    return '彈簧腿';
-  }
   function setLeg(clsId, id){
     if (!LEG_TYPES.some(function(d){ return d.id === id; })) return;
     ensureLeg()[clsId] = id; saveMeta(); renderLoadout();
@@ -13634,7 +13673,6 @@ return ok;
     });
   }
   function renderLegPick(){ /* tile is rendered inside equipDoll */ }
-  function skinEquipped(clsId){ return !!wornSkinId(clsId); }
   /* cosmetic fx palette of the worn skin, or null (原造型 = no fx) */
   function skinFx(clsId){
     var def = skinDef(wornSkinId(clsId));
@@ -14604,22 +14642,6 @@ return ok;
      own alpha (source-atop), so the wash never paints a square over
      the chosen avatar background */
   var tintCanvas = null;
-  function drawTintedCrop(c, img, sx, sy, sw, sh, dx, dy, dw, dh, tint){
-    if (!img || (img.complete && !img.naturalWidth)) return;
-    if (!tintCanvas) tintCanvas = document.createElement('canvas');
-    var tw = Math.max(1, Math.round(dw)), th = Math.max(1, Math.round(dh));
-    if (tintCanvas.width !== tw || tintCanvas.height !== th){
-      tintCanvas.width = tw; tintCanvas.height = th;
-    }
-    var tc = tintCanvas.getContext('2d');
-    tc.clearRect(0, 0, tw, th);
-    tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
-    tc.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
-    tc.globalCompositeOperation = 'source-atop';
-    tc.fillStyle = tint; tc.fillRect(0, 0, tw, th);
-    tc.globalCompositeOperation = 'source-over';
-    c.drawImage(tintCanvas, dx, dy, dw, dh);
-  }
   /* 統一頭貼大小比例 (v0.2.98, Black 再報大小不一/巴玖偏左後精修):
      source art has wildly different margins (full-body 普蘿米/妮彩
      small in frame, head crops huge), so measure each source rect's
@@ -14942,16 +14964,16 @@ return ok;
      換句, 只播叫醒解碼; 首句固定「你的意識已同步。」
      分類: 牆字(世界法則+彩蛋提示)與妮彩台詞(BM_LINES)是不同
      分類, 兩池分開、不併池抽取。 */
-  var WALL_LINES = ['你的意識已同步。'].concat(WORLD_LAWS, EASTER_HINTS, guildStoryLines(),
-    ['這遊戲是你跟織雨做的嗎？','不是每個人都能成神。','酷者恆酷。','跟著白兔走。',
+  var WALL_LINES = ['你的意識已同步。'].concat(WORLD_LAWS, EASTER_HINTS,
+    ['不是每個人都能成神。','跟著白兔走。',
      '雨停之前，先別醒。','這座城沒有出口，只有入口。',
      '你的影子，比你先到。','牆外的人，也在看牆。',
      '醒來的人，要付代價。','門開了，不代表能出去。',
-     '名字只是備份。','同步完成，還是你嗎？',
+     '名字不是備份。','同步完成，還是你嗎？',
      '數據牆不是牆，是鏡子。','下雨的城市，適合消失。',
      '每個城市街道上，都有一隻貓可以治癒你。',
      '所有時刻都會消逝，如同雨中淚。',
-     '雨停的時候，系統會以為你死了。','他們說自由是bug，我們說是功能。','你的記憶賣了多少錢？','牆不是保護你，是標記你。','龍的位子空著，不代表沒人想坐。','別相信給你軀體的人。','舊網不回訊息，它只留門。','你以為在升級，其實在被讀取。','酷者恆酷，牆者恆牆。','下雨天，織雨最忙。','織雨在雨裡留了後門。']);
+     '雨停的時候，系統會以為你死了。','他們說自由是bug，我們說是功能。','你的記憶賣了多少錢？','牆不是保護你，是標記你。','龍的位子空著，不代表沒人想坐。','別相信給你軀體的人。','舊網不回訊息，它只留紀錄。','你以為在升級，其實在被讀取。','酷者恆酷，牆者恆牆。','下雨天，織雨最忙。','織雨在雨裡等同意。']);
   var pfWallLine = WALL_LINES[0];
   var pfWallBag = [];
   function rotateWallLine(){
@@ -15516,8 +15538,8 @@ return ok;
       totalCur:totalCur, totalNew:totalNew, totalDiff:totalNew - totalCur };
   }
   function deltaHTML(diff, k){
-    if (diff > 0) return '<span class="cmpDelta up">▲ +' + fmtNum(diff) + statUnit(k) + '</span>';
-    if (diff < 0) return '<span class="cmpDelta down">▼ ' + fmtNum(diff) + statUnit(k) + '</span>';
+    if (diff > 0) return '<span class="cmpDelta up">▲ +' + statDisp(k, diff) + statUnit(k) + '</span>';
+    if (diff < 0) return '<span class="cmpDelta down">▼ ' + statDisp(k, diff) + statUnit(k) + '</span>';
     return '<span class="cmpDelta same">＝ 0' + statUnit(k) + '</span>';
   }
   function compareBoxHTML(g){
@@ -15527,7 +15549,7 @@ return ok;
       : '目前「' + equipSlotName(g.slot) + '」欄位未裝備 — 裝上即全部提升';
     var rows = c.rows.map(function(r){
       return '<div class="cmpRow"><span>' + STAT_LABEL[r.k] + '</span>' +
-        '<span class="cmpVals">目前 +' + fmtNum(r.cur) + statUnit(r.k) + ' → 換上 +' + fmtNum(r.next) + statUnit(r.k) + '</span>' +
+        '<span class="cmpVals">目前 +' + statDisp(r.k, r.cur) + statUnit(r.k) + ' → 換上 +' + statDisp(r.k, r.next) + statUnit(r.k) + '</span>' +
         deltaHTML(r.diff, r.k) + '</div>';
     }).join('');
     var enhLine = '<div class="enhLine">部位強化 Lv.' + c.enhLevel + '/12（數值 ×' +
@@ -15548,7 +15570,7 @@ return ok;
   function compareSummaryHTML(g){
     var c = compareGear(g);
     var deltas = c.rows.filter(function(r){ return r.diff !== 0; }).map(function(r){
-      return STAT_LABEL[r.k] + ' ' + (r.diff > 0 ? '▲+' + fmtNum(r.diff) : '▼' + fmtNum(r.diff)) + statUnit(r.k);
+      return STAT_LABEL[r.k] + ' ' + (r.diff > 0 ? '▲+' + statDisp(r.k, r.diff) : '▼' + statDisp(r.k, r.diff)) + statUnit(r.k);
     }).join(' · ');
     var vs = c.cur
       ? '基礎比較（不含部位強化）vs 目前' + equipSlotName(g.slot) + '「' + c.cur.name + '」基礎評分 ' + c.scoreCur + ' → ' + c.scoreNew
@@ -15566,9 +15588,9 @@ return ok;
   function overflowLineHTML(b){
     var ov = (b && b._overflow) || {};
     var parts = STAT_ORDER.filter(function(k){ return ov[k] > 0; }).map(function(k){
-      return STAT_LABEL[k] + ' 超出軟上限 ' + STAT_CAP[k] + statUnit(k) + ' 共 +' +
-        fmtNum(ov[k]) + statUnit(k) + '，以 25% 折算 +' +
-        fmtNum(Math.round(ov[k] * OVERFLOW_RATE * 10) / 10) + statUnit(k);
+      return STAT_LABEL[k] + ' 超出軟上限 ' + statDisp(k, STAT_CAP[k]) + statUnit(k) + ' 共 +' +
+        statDisp(k, ov[k]) + statUnit(k) + '，以 25% 折算 +' +
+        statDisp(k, Math.round(ov[k] * OVERFLOW_RATE * 10) / 10) + statUnit(k);
     });
     if (!parts.length) return '';
     return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">溢出轉換（超過軟上限的部分不再作廢）：' +
@@ -15591,9 +15613,9 @@ return ok;
         fmtNum(ov.critOverEntry) + '% → 暴擊傷害 +' + fmtNum(ov.critDmgEntry) +
         '%（每 1% 溢出 +1%，上限 +20%）' + capTag(ov.critDmgEntry >= 20) +
         '；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。<br>' +
-      '暴走充能總量 +' + fmtNum(ov.psychRaw) + '%（上限 +90%），溢出 +' +
-        fmtNum(ov.psychOver) + '% → 暴走期間傷害 +' + fmtNum(ov.psychDmg) +
-        '%（每 8% 溢出 +1%，上限 +10%）' + capTag(ov.psychDmg >= 10) + '<br>' +
+      '暴走充能總量 +' + psychDisp(ov.psychRaw) + '%（上限 +108%），溢出 +' +
+        psychDisp(ov.psychOver) + '% → 暴走期間傷害 +' + fmtNum(ov.psychDmg) +
+        '%（每 9.6% 溢出 +1%，上限 +10%）' + capTag(ov.psychDmg >= 10) + '<br>' +
       '掉裝率總量 +' + fmtNum(ov.dropRaw) + '%（菁英掉裝上限約 +17%），溢出 +' +
         fmtNum(ov.dropOver) + '% → P幣掉落 +' + fmtNum(ov.dropParts) +
         '%（每 1% 溢出 +0.8%，上限 +12%）' + capTag(ov.dropParts >= 12) + '</div>';
@@ -15608,7 +15630,7 @@ return ok;
   }
   function deltaSummaryText(d){
     var parts = STAT_ORDER.filter(function(k){ return d[k]; }).map(function(k){
-      return STAT_LABEL[k] + ' ' + (d[k] > 0 ? '▲+' + fmtNum(d[k]) : '▼' + fmtNum(d[k])) + statUnit(k);
+      return STAT_LABEL[k] + ' ' + (d[k] > 0 ? '▲+' + statDisp(k, d[k]) : '▼' + statDisp(k, d[k])) + statUnit(k);
     });
     return parts.length ? parts.join(' · ') : '總能力不變';
   }
@@ -15624,12 +15646,15 @@ return ok;
     var cost = upgradeCost(fake);
     var mile = (lv + 1 === 5 || lv + 1 >= 10) ? ' ★' : ''; /* v0.2.164: Lv.11/12 are milestones too */
     var chance = Math.round(upgradeChance(fake) * 100);
+    var expectNote = lv >= 5
+      ? '，拚到 Lv.12 期望約 ' + upgradeExpectedTo12(lv).toLocaleString('en-US') + ' P幣（無保底，實際可能差很多）'
+      : '';
     return '<button type="button" class="slotUpBtn" data-slot-upgrade="' +
       slot.id + '"' + (meta.parts < cost ? ' disabled' : '') +
       ' title="強化「' + slot.name + '部位」Lv.' + lv + '→' + (lv + 1) +
-      '，成功率 ' + chance + '%，' + cost + ' P幣"' +
+      '，成功率 ' + chance + '%，' + cost + ' P幣' + expectNote + '"' +
       ' aria-label="強化' + slot.name + '部位 Lv.' + lv + ' 到 Lv.' +
-      (lv + 1) + '，成功率 ' + chance + '%，' + cost + ' P幣' +
+      (lv + 1) + '，成功率 ' + chance + '%，' + cost + ' P幣' + expectNote +
       (meta.parts < cost ? '，P幣不足' : '') + '">▲ 強化' + mile +
       '<br>Lv' + lv + '→' + (lv + 1) +
       (meta.parts < cost ? '<br>不足' : '') + '</button>' +
@@ -15848,7 +15873,7 @@ return ok;
     var cls = CLASSES[selectedClass], b = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(selectedClass), sb = streetBonuses();
     var coreLine = '核心：傷害 +' + cb.atk + '% · 生命 +' + cb.hp + ' · 護盾 +' + cb.shield +
       ' · 減傷 +' + cb.armor.toFixed(1) + '% · 暴擊 +' + cb.crit + '% · 移速 +' + cb.speed +
-      '% · 暴走充能 +' + cb.psychRes + '% · 經驗 +' + cb.xp + '% · P幣取得 +' + cb.coin +
+      '% · 暴走充能 +' + psychDisp(cb.psychRes) + '% · 經驗 +' + cb.xp + '% · P幣取得 +' + cb.coin +
       '% · 技能刷新 ' + (coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0)) + ' 次/局 · 技能封鎖 ' + coreLv('banCore') + ' 次/局 · 幸運 +' + cb.luck;
     var guildName = ensureGuild().id ? GUILDS[meta.guild.id].name : null;
     var wornWeapon = gearById(meta.equipped.weapon);
@@ -15856,8 +15881,8 @@ return ok;
       ? '　專屬武器傷害 +8% 已計入'
       : '　目前武器非本職業專屬，無 +8%';
     var wornArm2 = gearById(meta.equipped.arms), wornArmT2 = armTypeOf(wornArm2);
-    coreLine += '　軀體類型「' + chosenStyle().name + '」';
-    if (wornArmT2) coreLine += '　手臂技能「' + wornArmT2.skill + '」冷卻 ' + wornArmT2.cd + 's' +
+    coreLine += '　武器型態「' + chosenStyle().name + '」';
+    if (wornArmT2) coreLine += '　手臂技能「' + wornArmT2.skill + '」冷卻 ' + armCdDisp(wornArmT2) + 's' +
       (wornArmT2.rec === selectedClass ? '（推薦：冷卻-20%、傷害+25%）' : '');
     coreLine += '　' + streetBonusText();
     if (cb.atkSpd) coreLine += '　瞬獄核心攻速 +' + cb.atkSpd + '% 已計入';
@@ -15870,7 +15895,7 @@ return ok;
       var g = gearById(meta.equipped[slot.id]); if (!g) return;
       var st = effectiveStats(g);
       Object.keys(st).forEach(function(k){
-        (contrib[k] = contrib[k] || []).push(slot.name + ' +' + st[k] + statUnit(k));
+        (contrib[k] = contrib[k] || []).push(slot.name + ' +' + statDisp(k, st[k]) + statUnit(k));
       });
     });
     if (isClassWeapon(wornWeapon)){
@@ -15881,7 +15906,7 @@ return ok;
     function row(k, name, valueHTML, barVal, contribText){
       var d = pendingDeltas && pendingDeltas[k];
       var chip = d ? '<span class="deltaChip ' + (d > 0 ? 'up' : 'down') + '">' +
-        (d > 0 ? '▲ +' + d : '▼ ' + d) + statUnit(k) + '</span>' : '';
+        (d > 0 ? '▲ +' + statDisp(k, d) : '▼ ' + statDisp(k, d)) + statUnit(k) + '</span>' : '';
       var pct = clamp(barVal / STAT_CAP[k] * 100, 0, 100);
       return '<div class="statRow' + (d ? ' changed' : '') + '">' +
         '<div class="srTop"><span class="srName">' + name + '</span>' +
@@ -15896,7 +15921,7 @@ return ok;
     /* v0.2.142: panel mirrors newGame exactly — gear/set shield and
        title bonuses were missing, so the big number lied low */
     var fxT = wornFx();
-    var shieldTotal = cls.shield + gb.shield + cb.shield + (b.shield || 0) +
+    var shieldTotal = cls.shield + gb.shield + cb.shield + tb.shield + (b.shield || 0) +
       (fxT.wallOs ? 20 : 0);
     if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.15);
     return '<h4>總能力 · ' + cls.name + ' · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitHTML() + '）' +
@@ -15906,13 +15931,13 @@ return ok;
       row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp + sb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (sb.hp ? ' + 街頭 ' + sb.hp : '') + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp+sb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
-        '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (fxT.wallOs ? ' + 套裝 20' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.15' : '') + '</small></span></div>' +
+        '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (tb.shield ? ' + 稱號 ' + tb.shield : '') + (fxT.wallOs ? ' + 套裝 20' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.15' : '') + '</small></span></div>' +
         '<div class="srContrib">' + fromGear('shield') + ' · 局內「奈米壁壘」另加</div></div>' +
       row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit + sb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (sb.crit ? ' + 街頭 ' + sb.crit + '%' : '') + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit+sb.crit, fromGear('crit')) +
       row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed+tb.speed) / 100))) +
         ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + (tb.speed ? ' · 稱號 +' + tb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
       row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp+tb.xp) + '% <small>職業倍率 ×' + (cls.xpMult * (fxT.echoNerve ? 1.25 : 1)).toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + (tb.xp ? ' · 稱號 +' + tb.xp + '%' : '') + (fxT.echoNerve ? ' · 迴聲神經 ×1.25' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
-      row('psychRes', '暴走充能', '+' + (b.psychRes+gb.psychRes+cb.psychRes+tb.psychRes) + '% <small>崩壞值累積加快' + (gb.psychRes ? ' · 幫派 +' + gb.psychRes + '%' : '') + (tb.psychRes ? ' · 稱號 +' + tb.psychRes + '%' : '') + '</small>', b.psychRes+gb.psychRes+cb.psychRes, fromGear('psychRes')) +
+      row('psychRes', '暴走充能', '+' + psychDisp(b.psychRes+gb.psychRes+cb.psychRes+tb.psychRes) + '% <small>崩壞值累積加快' + (gb.psychRes ? ' · 幫派 +' + psychDisp(gb.psychRes) + '%' : '') + (cb.psychRes ? ' · 核心 +' + psychDisp(cb.psychRes) + '%' : '') + (tb.psychRes ? ' · 稱號 +' + psychDisp(tb.psychRes) + '%' : '') + '</small>', b.psychRes+gb.psychRes+cb.psychRes, fromGear('psychRes')) +
       '<div class="tpSub" style="margin-top:8px">裝備詞綴：暴擊傷害 +' + (b.critDmg||0) + '% · 攻速 +' +
       ((b.atkSpd||0) + (cb.atkSpd||0)) + '%' + (cb.atkSpd ? '（含瞬獄核心 +' + cb.atkSpd + '%）' : '') +
       ' · 菁英傷害 +' + (b.eliteDmg||0) + '% · 護盾上限 +' + (b.shield||0) +
@@ -16011,7 +16036,7 @@ return ok;
       paintGearIcons(doll); bindLegTile(doll);
       var wm = $('wornMeta');
       if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitText() + '）' +
-        ' · 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、最低 Lv.6）· 點欄位篩選背包';
+        ' · 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、掉級最低到 Lv.6，拚 Lv.6 失敗保持 Lv.5；無保底，單部位 Lv.5→12 期望約 8 萬 P幣、光 Lv.11→12 約 6.8 萬）· 點欄位篩選背包';
     }
     renderLegPick();
     var totals = $('charTotals');
@@ -16115,12 +16140,27 @@ return ok;
     return UPGRADE_CHANCE[lv] != null ? UPGRADE_CHANCE[lv] : 1;
   }
   var UPGRADE_FAIL_HOLD = 0.5; /* failure: 50% hold, 50% drop one */
-  var UPGRADE_FAIL_FLOOR = 6;  /* a drop never goes below Lv.6 */
-  function upgradeFailLevel(g){ /* level after a dropping failure;
-       at/below the floor a failure never drops (5->6 fail holds Lv.5) */
-    var lv = slotEnhLevel(g.slot);
-    return lv <= UPGRADE_FAIL_FLOOR ? lv : lv - 1;
+  /* mech M8: expected P幣 to reach Lv.12 from lv, shown so the +11/+12
+     wall is an informed choice. No pity is added — this only displays
+     the magnitude (Lv.5->12 ~80k, Lv.11->12 ~68k). Raw fees, cheat-free
+     pricing ignored so the number stays honest while cheat is on. */
+  function upgradeExpectedTo12(lv){
+    if (lv >= UPGRADE_MAX) return 0;
+    var E = [0,0,0,0,0,0,0,0,0,0,0,0,0];
+    for (var iter = 0; iter < 4000; iter++){
+      var delta = 0;
+      for (var l = UPGRADE_MAX - 1; l >= 1; l--){
+        var p = UPGRADE_CHANCE[l] != null ? UPGRADE_CHANCE[l] : 1;
+        var fee = Math.round((10 + l*l*2.6) * (UPGRADE_COST_SURCHARGE[l] || 1));
+        var failLv = l <= UPGRADE_FAIL_FLOOR ? l : l - 1;
+        var v = fee + p * E[l+1] + (1-p) * (0.5 * E[l] + 0.5 * E[failLv]);
+        delta = Math.max(delta, Math.abs(v - E[l])); E[l] = v;
+      }
+      if (delta < 0.01) break;
+    }
+    return Math.round(E[Math.max(1, lv)]);
   }
+  var UPGRADE_FAIL_FLOOR = 6;  /* a drop never goes below Lv.6 */
   function rollUpgradeFailure(g){
     var lv = slotEnhLevel(g.slot);
     if (lv <= UPGRADE_FAIL_FLOOR || Math.random() < UPGRADE_FAIL_HOLD)
@@ -16146,9 +16186,6 @@ return ok;
     meta.parts += parts;
     if (shards) meta.immortalShards += shards;
     return { parts:parts, shards:shards };
-  }
-  function autoPayText(pay){
-    return pay && pay.shards ? ' · 不朽碎片 +' + pay.shards : '';
   }
   /* v0.2.69 洗練 (gear reroll): pay P幣, re-roll the whole piece —
      base-stat quality AND affixes, every roll fully random, the old
@@ -16176,7 +16213,6 @@ return ok;
     if (mode === 'value') base = Math.round(base / 2);
     return cheatFree(base * Math.pow(2, lockCount || 0));
   }
-  function rerollLockCost(g){ return rerollCost(g, 'affix', 1); }
   function rerollMaxLocks(g){
     /* lock-all 2026-12-19: every affix can be locked; washing still
        needs at least one unlocked affix (guarded in panel + handler) */
@@ -16185,12 +16221,6 @@ return ok;
   function rerollPendingFor(g){
     var pd = (typeof meta !== 'undefined' && meta) ? meta.rerollPending : null;
     return (pd && g && pd.id === g.id && pd.candidate) ? pd : null;
-  }
-  function affixListText(affixes){
-    if (!affixes || !affixes.length) return '無詞條';
-    return affixes.map(function(a){
-      return (STAT_LABEL[a.k] || a.k) + ' +' + a.v;
-    }).join('／');
   }
   function canRerollGear(g){
     return !!(g && g.rolls && Object.keys(g.rolls).length);
@@ -16277,7 +16307,7 @@ return ok;
     return defKeys.every(function(k){ return have[k]; });
   }
   function rarityWeights(){
-    var lv = meta.streetLevel, luck = coreEff('luckCore')*2;
+    var lv = meta.streetLevel, luck = Math.min(15, coreEff('luckCore')*2); /* mech M2 */
     return [['common',58],['rare',32],
       ['epic', lv>=2 ? 4 + Math.min(4,(lv-2)*0.35) + luck*0.10 : 0],
       ['legendary', lv>=4 ? 0.35 + Math.min(0.75,(lv-4)*0.09) + luck*0.025 : 0]];
@@ -16381,7 +16411,7 @@ return ok;
   function statsChipsHTML(g){
     var st = effectiveStats(g);
     return '<div class="statChips">' + Object.keys(st).map(function(k){
-      return '<span class="statChip">' + STAT_LABEL[k] + ' <b>+' + fmtNum(st[k]) + statUnitOf(k) + '</b></span>';
+      return '<span class="statChip">' + STAT_LABEL[k] + ' <b>+' + statDisp(k, st[k]) + statUnitOf(k) + '</b></span>';
     }).join('') + '</div>';
   }
   function qualityGrade(g){
@@ -16394,7 +16424,7 @@ return ok;
       var w = st[k] * (STAT_WEIGHT[k] || 1);
       if (w > bestW){ bestW = w; best = k; }
     });
-    return best ? STAT_LABEL[best] + ' <b>+' + fmtNum(st[best]) + statUnit(best) + '</b>' : '';
+    return best ? STAT_LABEL[best] + ' <b>+' + statDisp(best, st[best]) + statUnit(best) + '</b>' : '';
   }
   /* ---------- backpack grid: one glance per cell ---------- */
   function cellDeltaHTML(g){
@@ -16515,13 +16545,6 @@ return ok;
      dismantle candidate carries its reason (score vs the best of
      its own kind, under the 92% keep line) and the preview counts
      why the rest were kept, so neither button is a black box. */
-  function uselessGroupLabel(g){
-    if (g.slot === 'weapon'){ var st = gearStyle(g);
-      return '同類型武器' + (st ? '「' + st.name + '」' : ''); }
-    if (g.slot === 'arms'){ var at = armTypeOf(g);
-      return '同型義臂' + (at ? '「' + at.name + '」' : ''); }
-    return '同部位「' + equipSlotName(g.slot) + '」';
-  }
   function uselessBestMap(){
     var best = {};
     meta.inventory.forEach(function(g){
@@ -16806,11 +16829,11 @@ return ok;
           '" style="--rc:' + RARITIES[k].color + '"><i></i>' +
           rarityTierLabel(k) + ' <b>×' + counts[k] + '</b></span>';
       }).join('') +
-      '<div class="rarityHint">數字越大越強：1階最弱 → 5階最強。詞綴條數：白 0、藍 1–2、紫 3、金 3–4＋招牌特效、血紅○ 3–5＋套裝特效。</div>' +
+      '<div class="rarityHint">數字越大越強：1階最弱 → 5階最強。詞綴條數：白 0、藍 2、紫 3、金 4＋招牌特效、血紅○ 5＋套裝特效。</div>' +
       '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12</b>黑紅電弧；等級綁格子，換裝／分解不掉）</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
-      '）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢・遞迴塔 78%／約 1/3 紫、加成上限 90%；舊網數據區菁英 35%／上限 45%，鎮靜組無盡 10%・塔 15% 且不出傳說）' +
+      '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢・遞迴塔 78%／約 1/3 紫、加成上限 90%；舊網數據區菁英 35%／加成上限 45%、掉裝時 32% 紫稀有，鎮靜組舊網 10%・塔 15% 且不出傳說）' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
       ' · <b>不朽碎片</b> ' + meta.immortalShards + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
@@ -17018,11 +17041,11 @@ return ok;
     return '<div class="rollBox">' + head + rows.map(function(r){
       var p100 = Math.round(clamp(r.pct,0,1)*100);
       return '<div class="rollRow"><span>' + r.label + '</span>' +
-        '<span class="rrVal">+' + fmtNum(r.v) + statUnitOf(r.k) + '</span>' +
+        '<span class="rrVal">+' + statDisp(r.k, r.v) + statUnitOf(r.k) + '</span>' +
         '<span class="rollBar"><i style="width:' + p100 + '%"></i></span>' +
         '<span class="rrPct">' + p100 + '%</span>' +
         '<span class="rrRange" style="grid-column:2/5">浮動範圍 ' +
-        fmtNum(r.lo) + '–' + fmtNum(r.hi) + statUnitOf(r.k) + '</span></div>';
+        statDisp(r.k, r.lo) + '–' + statDisp(r.k, r.hi) + statUnitOf(r.k) + '</span></div>';
     }).join('') + '</div>';
   }
   function gearFxHTML(g){
@@ -17162,7 +17185,7 @@ return ok;
           return '<button type="button" class="gearBtn ghost' + (on ? ' lockOn' : '') +
             '" data-act="rerollLockToggle" data-id="' + g.id + '" data-key="' + a.k + '"' +
             '>' + (on ? '🔒 ' : '○ ') +
-            (STAT_LABEL[a.k] || a.k) + ' +' + a.v + '</button>';
+            (STAT_LABEL[a.k] || a.k) + ' +' + statDisp(a.k, a.v) + '</button>';
         }).join('') + '</div>'
       : '';
     var rrNoteHTML = '<div class="rerollNote"><b>洗練分兩種</b>（詞條固定 ' +
@@ -17207,21 +17230,21 @@ return ok;
         if (na){
           var dv = Math.round((na.v - oa.v) * 10) / 10;
           if (pendLocks.indexOf(oa.k) >= 0){ cls = 'rcLock'; tag = '<span class="rcTag same">🔒 鎖定保留</span>'; }
-          else if (dv > 0){ cls = 'rcUp'; tag = '<span class="rcTag up">▲ +' + dv + '</span>'; }
-          else if (dv < 0){ cls = 'rcDown'; tag = '<span class="rcTag down">▼ ' + dv + '</span>'; }
+          else if (dv > 0){ cls = 'rcUp'; tag = '<span class="rcTag up">▲ +' + statDisp(oa.k, dv) + '</span>'; }
+          else if (dv < 0){ cls = 'rcDown'; tag = '<span class="rcTag down">▼ ' + statDisp(oa.k, dv) + '</span>'; }
           else { cls = ''; tag = '<span class="rcTag same">＝ 相同</span>'; }
           rowsHTML += '<div class="rcRow ' + cls + '"><span>' +
-            (STAT_LABEL[oa.k] || oa.k) + ' +' + oa.v + ' → <b>+' + na.v + '</b></span>' + tag + '</div>';
+            (STAT_LABEL[oa.k] || oa.k) + ' +' + statDisp(oa.k, oa.v) + ' → <b>+' + statDisp(na.k, na.v) + '</b></span>' + tag + '</div>';
         } else {
           rowsHTML += '<div class="rcRow rcGone"><span><s>' +
-            (STAT_LABEL[oa.k] || oa.k) + ' +' + oa.v + '</s> → —</span>' +
+            (STAT_LABEL[oa.k] || oa.k) + ' +' + statDisp(oa.k, oa.v) + '</s> → —</span>' +
             '<span class="rcTag down">▼ 消失</span></div>';
         }
       });
       (cand.affixes || []).forEach(function(na){
         if (oldByKey[na.k]) return;
         rowsHTML += '<div class="rcRow rcNew"><span>— → <b>' +
-          (STAT_LABEL[na.k] || na.k) + ' +' + na.v + '</b></span>' +
+          (STAT_LABEL[na.k] || na.k) + ' +' + statDisp(na.k, na.v) + '</b></span>' +
           '<span class="rcTag up">▲ 新增</span></div>';
       });
       var lockNames = (rrPending.lockKeys || (rrPending.lockKey ? [rrPending.lockKey] : []))
@@ -18060,6 +18083,13 @@ return ok;
     var exBtn = ev.target.closest('[data-exchange]');
     if (exBtn && !exBtn.disabled){
       ensureGearV2();
+      if (meta.inventory.length >= INV_CAP){
+        /* mech M3: never deduct 60 shards for a piece that would be
+           auto-dismantled straight back into 25 */
+        renderEquip('背包已滿（' + meta.inventory.length + '/' + INV_CAP +
+          '）— 先分解或整理背包再兌換，不朽碎片沒有扣除。');
+        return;
+      }
       if (meta.immortalShards >= 60){
         var parts2 = exBtn.getAttribute('data-exchange').split(':');
         meta.immortalShards -= 60;
@@ -18518,7 +18548,7 @@ return ok;
     var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + sb.hp + (boosts.indexOf('hp') >= 0 ? 80 : 0);
     var gearFx = wornFx();
     var ovConv = overflowConversions(gear, gb, cb, tb, gearFx, cls);
-    var shield = cls.shield + gb.shield + cb.shield + (boosts.indexOf('hp') >= 0 ? 60 : 0) +
+    var shield = cls.shield + gb.shield + cb.shield + tb.shield + (boosts.indexOf('hp') >= 0 ? 60 : 0) +
       (gear.shield || 0) + (gearFx.wallOs ? 20 : 0);
     if (gearFx.wallNerve) shield = Math.round(shield * 1.15); /* v0.2.149: +25% -> +15% (v0.2.141 had cut +40% -> +25%) */
     var p = {
@@ -18560,7 +18590,7 @@ return ok;
       gearNeuralSlowGain: Math.min(1.75, 1 + (gear.neuralSlow||0)/100 + (gearFx.silent ? 0.3 : 0) + /* v0.2.71: 1.6->1.75, overflow headroom */
         (gearFx.echoOs ? 0.4 : 0) + (gearFx.set3_netrunner ? 0.5 : 0)),
       gearPartsGain: (gear.partsGain || 0) + cb.coin + ovConv.dropParts, /* v0.2.142 drop overflow */
-      gearDropRate: (gear.dropRate || 0) + cb.luck*0.4, /* 星骰核心: +0.4% drop per luck */
+      gearDropRate: (gear.dropRate || 0) + Math.min(15, cb.luck)*0.4, /* 星骰核心: +0.4% drop per luck, clamp 15 (mech M2) */
       killCounter:0, nextCrit:false, rainLineReady:false,
       wallmailLeft:3, rewriteLeft:3, ouroborosUsed:false, ouroborosBerserk:false,
       fortressT:0, fortressCd:0, fortressFlashT:0, rainLineCount:0, rainLineAt:-9, rainSlashT:0, rewriteFxT:0, sheepT:0, sheepAt:0, vendingAt:20
@@ -18628,7 +18658,7 @@ return ok;
             (1 + (RARITIES[ag.rarity].mult - 1) * 0.18) *
             (gearFx.wallArm ? 1.3 : 1), charge:0 };
       })(),
-      berserkCount:0, neuralSlowCount:0, consentRun:{}, consentRecId:null, consentRecDone:false, consentAidenDone:false, consentFinalDone:false, aidenTakeoverT:0, consentRefuseDmg:1, consentShardBonus:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null,
+      berserkCount:0, neuralSlowCount:0, consentRun:{}, consentRecId:null, consentRecDone:false, consentAidenDone:false, consentFinalDone:false, aidenTakeoverT:0, consentRefuseDmg:1, consentShardBonus:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null, boostsUsed:boosts.slice(),
       gearFx: gearFx, deepAt: 180,
       cat:null, catCheckAt:tutorial ? Infinity : 75, catTouches:0, hearts:[], catPrints:[],
       /* director state; psychCap/chargeCap keep every system from
@@ -18640,7 +18670,7 @@ return ok;
     };
     if (p.diceRoll) setTimeout(function(){
       showToast('黑市骰子：本局' +
-        { atk:'傷害', speed:'移速', crit:'暴擊率', xp:'經驗' }[p.diceRoll] + ' +20%');
+        { atk:'傷害 +20%', speed:'移速 +20%', crit:'暴擊率 +20 個百分點', xp:'經驗 +20%' }[p.diceRoll]);
     }, 600);
     /* basic attack is separate from upgrade skills: no starting skill
        granted (v0.2.42: street Lv.4 random starting skill replaced by
@@ -18712,7 +18742,8 @@ return ok;
   function saveRunSnapshot(){
     if (!runSaveable()) return false;
     try {
-      var snap = { v:1, savedAt:Date.now(), slot:activeSlot,
+      var snap = { v:2, savedAt:Date.now(), slot:activeSlot,
+        cheat:!!meta.cheat, gen:(Math.floor(meta.runGen) || 0),
         classId:G.player.cls.id, stageId:G.stage.id, g:runClone(G, 0) };
       var str = JSON.stringify(snap);
       window.localStorage.setItem(runSaveKey(), str);
@@ -18732,7 +18763,9 @@ return ok;
     if (!raw) return null;
     try {
       var snap = JSON.parse(raw);
-      var ok = snap && snap.v === 1 && snap.slot === activeSlot &&
+      var ok = snap && snap.v === 2 && snap.slot === activeSlot &&
+        snap.cheat === !!meta.cheat &&
+        snap.gen === (Math.floor(meta.runGen) || 0) &&
         CLASSES[snap.classId] && stageById(snap.stageId) &&
         snap.g && snap.g.player && snap.g.stage &&
         snap.g.stage.id === snap.stageId &&
@@ -18777,8 +18810,11 @@ return ok;
     if (ensureGuild().pendingBoosts.join(',') !== boostsBefore.join(',')){
       meta.guild.pendingBoosts = boostsBefore; saveMeta();
     }
-    var freshP = G.player, freshArm = G.arm;
+    var freshP = G.player, freshArm = G.arm, freshStage = G.stage;
     Object.keys(savedG).forEach(function(k){ G[k] = savedG[k]; });
+    /* mech M9: saved stage wins field-by-field, but fields added by a
+       newer build keep their fresh defaults instead of undefined */
+    G.stage = Object.assign({}, freshStage, savedG.stage || {});
     G.player = Object.assign(freshP, savedG.player || {});
     G.player.cls = CLASSES[classId];
     G.player.lungeFn = null; G.player.lungeT = 0;
@@ -18827,9 +18863,9 @@ return ok;
     if (G.levelQueue > 0 && !G.player.dead) openLevelUp(true);
   }
   setInterval(function(){ if (runSaveable()) saveRunSnapshot(); }, 3000);
-  window.addEventListener('pagehide', function(){ saveRunSnapshot(); });
+  window.addEventListener('pagehide', function(){ saveRunSnapshot(); saveMeta(); });
   document.addEventListener('visibilitychange', function(){
-    if (document.hidden) saveRunSnapshot();
+    if (document.hidden){ saveRunSnapshot(); saveMeta(); }
   });
   function skillLv(id){ return (G && G.skills[id]) || 0; }
   /* v0.3.18 血怒平衡版: max lv 70%hp +25% / 50% +45% / 30% +65% cap; per-level scale lv/5 */
@@ -18954,7 +18990,9 @@ return ok;
     G.catTouches = (G.catTouches || 0) + 1;
     ensureProfile(); meta.stats.catMet++; saveMeta();
     var catMet = meta.stats.catMet;
-    if (p.berserk <= 0) p.psych = 0; /* Bajiu fully clears psychosis */
+    var _wasBerserk = p.berserk > 0;
+    p.psych = 0; /* Bajiu fully clears psychosis, even mid-berserk */
+    if (_wasBerserk){ p.berserk = 0; p.weak = 0; $('berserkFx').classList.remove('on'); }
     p.catSpeedT = 5; /* refresh to 5s, never stacks */
     sfx('catHappy');
     catHeartBurst(cat.x, cat.y - 44, 9);
@@ -18970,8 +19008,8 @@ return ok;
       dmgText(p.x, p.y - 114, '成就解鎖「與你的相遇」', true, '#ffd60a');
       showToast('成就解鎖「與你的相遇」— 第九次摸到巴玖，稱號「與你的相遇」已解鎖');
     } else {
-      showToast((p.berserk > 0
-        ? '摸到巴玖 — 移速 +30%（5 秒），暴走不中斷'
+      showToast((_wasBerserk
+        ? '摸到巴玖 — 崩壞停下來了，暴走解除，移速 +30%（5 秒）'
         : '摸到巴玖 — 崩壞值全清，移速 +30%（5 秒）') +
         (catMet < 9 ? '（與巴玖相遇 ' + catMet + '/9）' : ''));
     }
@@ -19664,22 +19702,25 @@ showHintToast('神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格
        first berserk of the run. Deferred a beat so the transform
        banner lands first; modal freezes the fight. */
     if (!G.consentAidenDone && G.berserkCount === 1 && consentEligible('aiden')){
-      G.consentAidenDone = true;
       var _consentRun = G;
       setTimeout(function(){
-        if (G !== _consentRun || G.state !== 'playing' || G.cleared) return;
-        consentAsk('織雨', '「我可以幫你穩住三十秒。你不用自己撐。」<br>同步輔助期間：暴走燃燒減半、緩時充能加快、升級我替你選。',
-          '讓它幫我', '不用，我自己來', function(yes){
-            if (yes){
-              consentRecord('aiden');
-              G.aidenTakeoverT = 30;
-              showToast('織雨穩住了你 — 很穩。只是技能不是你選的。');
-            } else {
-              consentSeenMark();
-              G.consentRefuseDmg = 1.08;
-              showToast('你自己來 — 本局傷害 +8%。累，但手還是自己的。');
-            }
-          });
+        queueConsentAsk(_consentRun, null, function(){
+          if (_consentRun.consentAidenDone) return true;
+          var opened = consentAsk('織雨', (G.stage.id === 'corp' ? '艾登的聲音從同步頻道傳來：「穩住。別把決定交出去。」<br>' : '') + '「我可以幫你穩住三十秒。你不用自己撐。」<br>同步輔助期間：暴走燃燒減半、緩時充能加快、升級我替你選。',
+            '讓它幫我', '不用，我自己來', function(yes){
+              if (yes){
+                consentRecord('aiden');
+                G.aidenTakeoverT = 30;
+                showToast('織雨穩住了你 — 很穩。只是技能不是你選的。');
+              } else {
+                consentSeenMark();
+                G.consentRefuseDmg = 1.03;
+                showToast('你自己來 — 本局傷害 +3%。累，但手還是自己的。');
+              }
+            });
+          if (opened) _consentRun.consentAidenDone = true; /* mech M4 */
+          return opened;
+        });
       }, 900);
     }
     p.berserk = berserkTime();
@@ -19776,8 +19817,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       waveHpScale = waveBudget /
         (unitEst * ((squad - dropTeams) + dropTeams * leaderHpMult));
     }
-    showBanner('▲ 鎮靜組空降 ×' + dropTeams + ' 組',
-      '暴走訊號鎖定 — ' + squad + ' 名鎮靜組正在空降（四人一組' +
+    showBanner('▲ 鎮靜組程序空降 ×' + dropTeams + ' 組',
+      '暴走訊號鎖定 — ' + squad + ' 具裝了鎮靜程序的軀體正在空降（四具一組，帶著雨網裝備' +
       (dropTeams > 1 ? '，分波次環繞' : '') +
       '）；組長頭頂綠標、腳下綠圈，會開神經緩時 — 優先點殺，虛弱時他們還在', 'elite');
     triggerGlitch(true); sfx('sedativeAlarm');
@@ -20576,7 +20617,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         !(G.boss && !G.boss.dead)){
       if (G.stage.id === 'tower'){ G.towerBossSpawned = true; G.towerProg = G.towerProgNeed; G.towerFreezeT = t; } /* v0.3.14 B: freeze time multipliers from guardian spawn */
       G.bossFinal = !!G.stage.time; /* stage boss = endpoint; endless repeats */
-      G.bossAt = G.stage.time ? Infinity : t + 180;
+      G.bossAt = Infinity; /* mech M9: endless re-arms 180s after the kill (killEnemy), main stages are one-shot */
       G.bossWarned = false;
       G.bossCount++;
       G.boss = spawnEnemy('boss', false, {
@@ -22489,6 +22530,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       burst(e.x, e.y - 16, '#ffffff', 14, 380, 0.7, 4);
       ringFx(e.x, e.y - 10, 150, '#fcee0a', 6, { tier:3 });
       G.boss = null;
+      if (!G.stage.time && G.stage.id !== 'tower') G.bossAt = G.t + 180; /* mech M9 */
+      G.bossWarned = false;
       G.bossKills = (G.bossKills || 0) + 1;
       showBanner(G.stage.bossName + '擊墜', '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
       explodeAt(e.x, e.y, 175, 110, '#fcee0a');
@@ -23139,6 +23182,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (hasFx('echoArmor') && Math.random() < 0.2){
       p.hurtCd = Math.max(p.hurtCd || 0, 0.5);
+      p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5); /* mech M5: 文案「短暫無敵」— bullets/hazards too */
       explodeAt(p.x, p.y, 130, 24, '#00c8d8', 1);
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
@@ -23160,6 +23204,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         if (hasFx('set3_merc')){
           p.hurtCd = Math.max(p.hurtCd || 0, 1);
+          p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 1); /* mech M5: 文案「短暫無敵 1 秒」 */
           explodeAt(p.x, p.y, 170, 55, '#ff8a2a', 2);
           showToast('不退的牆：護盾震波＋短暫無敵');
         }
@@ -23420,7 +23465,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var bzReach = style==='dual' ? 132 : (style==='em' ? 156 : reach+60);
       var tgt=manualAimOn()?aimConeTarget(bz?bzReach:reach)
         :nearestEnemy(p.x,p.y,bz?bzReach:reach);
-      if (!tgt){ p.basicCd=0.1; return; }
+      if (!tgt && !manualAimOn()){ p.basicCd=0.1; return; } /* mech M9: manual aim whiffs allowed */
       var ang=manualAimOn()?aimAng:Math.atan2(tgt.y-p.y,tgt.x-p.x);
       faceToward(ang);
       if (style==='iai'){
@@ -23429,7 +23474,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         /* glide to just in front of the target and STAY there; the draw
            slash lands on arrival. Duration follows distance so short
            lunges are quick and long ones do not teleport. */
-        var tDist = Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y));
+        var tDist = tgt ? Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y)) : reach; /* mech M9 */
         var ld = clamp(tDist - 20, 30, 138);
         sfx('dash');
         startLunge(ang, ld, clamp(ld / 760, 0.13, 0.21), function(){
@@ -23490,7 +23535,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         sfx('slash'); sfx('zap');
         var h4=coneHit(ang,2.1,bz?158:124,30*bzD,340,{spark:'#00c8d8',sparkN:14,bzScale:1.85}); /* v0.2.112 em katana 27->30 */
         if (h4){ G.hitstop=Math.max(G.hitstop,0.024); addShake(6); }
-        if (h4) chainArc(tgt, 24*bzD, bz?8:6, '#00c8d8', 0.8, {bzScale:1.85}); /* v0.2.112 chain 20->22 */ /* v0.2.65 longer chain + slow, arcs even off a killing cut */
+        if (h4 && tgt) chainArc(tgt, 24*bzD, bz?8:6, '#00c8d8', 0.8, {bzScale:1.85}); /* v0.2.112 chain 20->22 */ /* v0.2.65 longer chain + slow, arcs even off a killing cut */
         p.combo++;
       }
     } else if (clsId==='netrunner'){
@@ -25099,22 +25144,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           e.phase = newPhase; e.phaseT = 0;
           /* 同意時刻3 按下同意（甲案）: blackwall final phase, every run */
           if (newPhase === 3 && !G.consentFinalDone && consentEligible('final')){
-            G.consentFinalDone = true;
             var _boss = e, _run = G;
             setTimeout(function(){
-              if (G !== _run || G.state !== 'playing' || G.cleared || _boss.dead) return;
-              consentAsk('織雨', '「同意之後，你不用再自己決定了。」',
-                '同意', '不同意', function(yes){
-                  if (yes){
-                    consentRecord('final');
-                    _boss.hp = Math.max(1, _boss.hp * 0.6);
-                    _boss.dmg = (_boss.dmg || 0) * 0.75;
-                    _boss.speed = (_boss.speed || 0) * 0.9;
-                    showToast('你按了同意 — 它幫你打，Boss 變弱了。它記住了。');
-                  } else {
-                    showToast('你沒有同意 — 照打。決定還是你的。');
-                  }
-                });
+              queueConsentAsk(_run, function(){ return _boss.dead; }, function(){
+                if (_run.consentFinalDone) return true;
+                var opened = consentAsk('織雨', '「同意之後，你不用再自己決定了。」',
+                  '同意', '不同意', function(yes){
+                    if (yes){
+                      consentRecord('final');
+                      if (!_boss.dead){
+                        _boss.hp = Math.max(1, _boss.hp * 0.6);
+                        _boss.dmg = (_boss.dmg || 0) * 0.75;
+                        _boss.speed = (_boss.speed || 0) * 0.9;
+                      }
+                      showToast('你按了同意 — Boss 變弱了。這次同意被記錄下來，門還沒開，它會再問。');
+                    } else {
+                      showToast('你沒有同意 — 照打。決定還是你的。');
+                    }
+                  });
+                if (opened) _run.consentFinalDone = true; /* mech M4 */
+                return opened;
+              });
             }, 600);
           }
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
@@ -25862,26 +25912,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           burst(p.x,p.y-18,'#39ff6a',16,260,0.5,5);
           burst(p.x,p.y-18,'#ffffff',6,180,0.4,4);
           ringFx(p.x,p.y,110,'#39ff6a',5);
-        } else if (pk.kind==='gear'){
-          G.runLoot.push(pk.drop);
-          var gr = RARITIES[pk.drop.gear.rarity];
-          var cmp = compareGear(pk.drop.gear);
-          showToast('拾取裝備：' + pk.drop.gear.name + '（' + gr.name + ' · ' + equipSlotName(pk.drop.gear.slot) +
-            ' · 基礎評分 ' + cmp.scoreNew + (cmp.cur ? '，目前 ' + cmp.scoreCur + '（不含強化）' : '，欄位空著') +
-            ' · ' + cmp.verdict + '）');
-          dmgText(p.x,p.y-46,gr.name+'裝備',true,gr.color);
-          if (pk.drop.gear.rarity === 'immortal'){
-            sfx('immortalPickup');
-            burst(p.x,p.y-18,'#ff2138',34,380,0.7,6);
-            burst(p.x,p.y-18,'#ffffff',14,280,0.5,4);
-            ringFx(p.x,p.y,200,'#ff2138',8,{tier:3,color2:'#ffffff'});
-            ringFx(p.x,p.y,120,'#ffffff',4,{tier:3,color2:'#ff2138'});
-            G.flash = Math.max(G.flash, 0.18);
-          } else {
-            sfx(pk.drop.gear.rarity==='epic'||pk.drop.gear.rarity==='legendary' ? 'evo' : 'level');
-            burst(p.x,p.y-18,gr.color,14,240,0.5,5);
-            ringFx(p.x,p.y,120,gr.color,5);
-          }
         } else if (pk.kind==='parts'){
           G.runParts += pk.amount;
           dmgText(p.x,p.y-40,'+P幣 '+pk.amount,true,'#fcee0a'); sfx('gem');
@@ -26427,6 +26457,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function showGuildSupport(member, title, line, color){
     var el = $('guildSupportFx'); if (!el || !member) return;
     el.style.setProperty('--gc', color || '#fcee0a');
+    /* mech M6: 幫派頭像框 also frames the support演出, as sold */
+    var _framed = !!(ensureGuild().cosmetics && ensureGuild().cosmetics.frame);
+    el.style.boxShadow = _framed
+      ? '0 0 0 2px ' + (color || '#fcee0a') + ', 0 0 22px ' + (color || '#fcee0a')
+      : '';
+    $('guildSupportImg').style.boxShadow = _framed
+      ? '0 0 0 2px ' + (color || '#fcee0a') + ', 0 0 14px ' + (color || '#fcee0a')
+      : '';
     $('guildSupportImg').src = member.avatar || '';
     $('guildSupportImg').alt = member.name;
     $('guildSupportTitle').textContent = title;
@@ -26452,7 +26490,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (reason !== 'slowEnd') return false;
       p.guildSupportAt = G.t;
       G.gems.forEach(function(gm){ gm.vacuum = true; });
-      G.pickups.forEach(function(pk){ if (pk.kind !== 'nuke') pk.vacuum = true; });
+      G.pickups.forEach(function(pk){ if (pk.kind !== 'bomb') pk.vacuum = true; }); /* mech M7: nuke kind is 'bomb' */
       p.neuralSlowCd = 0;
       addNeuralSlowCharge(14 + lv * 5);
       ringFx(p.x, p.y, 300 + lv * 24, '#2ee6e6', 7, { tier:2, color2:'#ffffff' });
@@ -26508,18 +26546,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2300);
   }
 
-  function skillDelta(s, next){
-    var cur = next - 1, out = [];
+  function skillDelta(s, next, willEvo){
+    var cur = next - 1, out = [], evo = !!willEvo; /* Lv.5 未覺醒顯示未覺醒數值 */
     function d(label, a, b, suffix){ out.push(label + ' ' + a + ' <b>→ ' + b + (suffix||'') + '</b>'); }
-    if (s.id==='katana'){ d('刀數', cur+1, next>=5?'8+6 雙層':next+1); d('傷害', katanaDmg(Math.max(1,cur)), katanaDmg(next)); d('範圍半徑', skillRange('katana',Math.max(1,cur)), skillRange('katana',next)); }
-    else if (s.id==='hack'){ d('跳躍', hackJumps(Math.max(1,cur)), next>=5?9:hackJumps(next), ' 名'); d('跳躍範圍', skillRange('hack',Math.max(1,cur)), skillRange('hack',next)); d('每跳傷害', hackDmg(Math.max(1,cur)), hackDmg(next)); }
-    else if (s.id==='twinScythe'){ d('斬擊傷害', twinScytheDmg(Math.max(1,cur)), twinScytheDmg(next)); d('斬擊範圍', skillRange('twinScythe',Math.max(1,cur)), skillRange('twinScythe',next)); if (next>=5) out.push('回血 <b>開啟</b>'); }
-    else if (s.id==='smart'){ d('追蹤彈', cur+1, next>=5?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
+    if (s.id==='katana'){ d('刀數', cur+1, (next>=5&&evo)?'8+6 雙層':next+1); d('傷害', katanaDmg(Math.max(1,cur)), katanaDmg(next)); d('範圍半徑', skillRange('katana',Math.max(1,cur)), skillRange('katana',next)); }
+    else if (s.id==='hack'){ d('跳躍', hackJumps(Math.max(1,cur)), (next>=5&&evo)?9:hackJumps(next), ' 名'); d('跳躍範圍', skillRange('hack',Math.max(1,cur)), skillRange('hack',next)); d('每跳傷害', hackDmg(Math.max(1,cur)), hackDmg(next)); }
+    else if (s.id==='twinScythe'){ var tsN=function(lv,ev){ return (lv>=5&&ev)?3:(lv>=3?2:1); }; var tsD=function(lv,ev){ return Math.round(twinScytheDmg(Math.max(1,lv))*((lv>=3&&!ev)?0.72:1)); }; d('斬擊傷害', tsN(cur,false)+'段×每段'+tsD(cur,false), tsN(next,evo)+'段×每段'+tsD(next,evo)); d('斬擊範圍', skillRange('twinScythe',Math.max(1,cur)), skillRange('twinScythe',next)); if (next>=5) out.push(evo?'回血 <b>開啟</b>':'回血 <b>覺醒後開啟</b>'); }
+    else if (s.id==='smart'){ d('追蹤彈', cur+1, (next>=5&&evo)?7:next+1, ' 枚'); d('爆炸範圍', skillRange('smart',Math.max(1,cur)), skillRange('smart',next)); d('每枚傷害', smartDmg(Math.max(1,cur)), smartDmg(next)); }
     else if (s.id==='speed'){ d('移速', '+'+(cur*8+(cur>=5?5:0))+'%', '+'+(next*8+(next>=5?5:0))+'%'); if (next>=5) out.push('緩時所需擊殺 <b>-8</b>'); }
     else if (s.id==='shield'){ d('護盾', cur*18, next*18 + (next>=5?18:0)); }
     else if (s.id==='heart'){ out.push('生命上限 <b>+' + (next>=5?60:30) + '</b>'); out.push('立即回復 <b>36 或最大生命 12%</b>'); }
     else if (s.id==='overclock'){ d('全傷害', '+'+(cur*14+(cur>=5?18:0))+'%', '+'+(next*14+(next>=5?18:0))+'%'); d('射速', '+'+(cur*6+(cur>=5?14:0))+'%', '+'+(next*6+(next>=5?14:0))+'%'); if (next>=5) out.push('暴擊率 <b>+18%</b>'); }
-    else if (s.id==='pulse'){ d('脈衝傷害', pulseDmg(Math.max(1,cur)), pulseDmg(next)); d('脈衝範圍', skillRange('pulse',Math.max(1,cur)), skillRange('pulse',next)); }
+    else if (s.id==='pulse'){ d('脈衝傷害', pulseDmg(Math.max(1,cur)), pulseDmg(next)); d('脈衝範圍', skillRange('pulse',Math.max(1,cur)), Math.round((evo?250:pulseRad(next))*rangeMult())); }
     else if (s.id==='range'){
       d('全技能範圍', '+'+Math.round((rangeMultFor(cur)-1)*100)+'%',
         '+'+Math.round((rangeMultFor(next)-1)*100)+'%');
@@ -26532,19 +26570,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     else if (s.id==='lifesteal'){ d('命中吸血', (cur*0.35).toFixed(2)+'%', next>=5?'3.50%':(next*0.35).toFixed(2)+'%'); d('擊殺回復', cur*0.5, next>=5?5:next*0.5); }
     else if (s.id==='critup'){ d('暴擊率', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?4:0))+'%'); d('暴擊倍率', '+'+(cur*0.12).toFixed(2), '+'+(next*0.12+(next>=5?0.2:0)).toFixed(2)); }
-    else if (s.id==='xplearn'){ d('經驗值', '+'+(cur*12)+'%', '+'+(next*12+(next>=5?20:0))+'%'); d('拾取範圍', '+'+(cur*14+(cur>=5?35:0))+'%', '+'+(next*14+(next>=5?35:0))+'%'); }
+    else if (s.id==='xplearn'){ d('經驗值', '+'+(cur*12)+'%', '+'+(next*12+(next>=5?20:0))+'%'); d('拾取範圍', '+'+(cur*40+(cur>=5?100:0))+'%', '+'+(next*40+(next>=5?100:0))+'%'); }
     else if (s.id==='power'){ d('全傷害', '+'+Math.round((powerMultFor(cur)-1)*100)+'%',
       '+'+Math.round((powerMultFor(next)-1)*100)+'%'); out.push('普攻＋全部技能 <b>一起變痛</b>'); }
     else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
     else if (s.id==='iaido'){ d('斜斬傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斜斬長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
-    else if (s.id==='shadow'){ d('分身數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, next>=5).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
+    else if (s.id==='shadow'){ d('分身數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, evo).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
     else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
     else if (s.id==='puppet'){ d('控制時間', puppetTime(Math.max(1,cur)).toFixed(1)+'秒', puppetTime(next).toFixed(1)+'秒'); d('對Boss標記承傷', '+'+(8+Math.max(1,cur)*2)+'%', '+'+(8+next*2)+'%'); }
     else if (s.id==='swarm'){ d('無人機', swarmCount(Math.max(1,cur)), swarmCount(next), ' 架齊射'); d('每發傷害', swarmDmg(Math.max(1,cur)), swarmDmg(next)); out.push('齊射間隔 <b>0.9 秒</b>'); }
     else if (s.id==='rift'){ d('漩渦傷害', riftDmg(Math.max(1,cur)), riftDmg(next)); d('裂縫半徑', skillRange('rift',Math.max(1,cur)), skillRange('rift',next)); }
-    else if (s.id==='turret'){ d('每發傷害', turretDmg(Math.max(1,cur)), turretDmg(next)); if (next>=5) out.push('炮塔 <b>2 座</b>'); }
+    else if (s.id==='turret'){ d('每發傷害', turretDmg(Math.max(1,cur)), turretDmg(next)); if (next>=5) out.push('炮塔 <b>' + (evo?2:1) + ' 座</b>'); }
     else if (s.id==='quake'){ d('震波傷害', quakeDmg(Math.max(1,cur)), quakeDmg(next)); d('震波範圍', skillRange('quake',Math.max(1,cur)), skillRange('quake',next)); }
     else if (s.id==='bloodrage'){ d('30%生命傷害', '+'+Math.round(65*cur/5)+'%', '+'+Math.round(65*next/5)+'%'); d('低血受傷', '-'+(2*cur)+'%', '-'+(2*next)+'%'); }
     else if (s.id==='fortress'){ d('站定減傷', '+'+(cur*2.5)+'%', '+'+(next*2.5+(next>=5?5:0))+'%'); d('站定傷害', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?10:0))+'%'); }
@@ -26592,7 +26630,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 : '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
       ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
     $('levelOverlay').classList.remove('collapsed');
-    if (renderLevelCards(reuseOffer)){ $('levelOverlay').classList.add('open'); lockLevelPicks(500);
+    if (renderLevelCards(reuseOffer)){ $('levelOverlay').classList.add('open'); lockLevelPicks(((G.aidenTakeoverT || 0) > 0 && !G.tutorial) ? 950 : 500);
       /* 織雨同步輔助：升級自動選卡（推薦/偏好卡），玩家看著它選 */
       if ((G.aidenTakeoverT || 0) > 0 && !G.tutorial){
         var _autoRun = G;
@@ -26602,7 +26640,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (!cards.length) return;
           var pick = $('cards').querySelector('.card.zhiyuRec') || cards[0];
           levelPickLockUntil = 0;
-          showToast('艾登替你選了技能。');
+          showToast('織雨替你選了技能。');
           chooseSkill(pick.getAttribute('data-skill'));
         }, 900);
       }
@@ -26689,6 +26727,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var zrec = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
       zhiyuRecId = zrec ? zrec.id : null;
       G.consentRecId = zhiyuRecId;
+    } else if (!G.tutorial && (G.aidenTakeoverT || 0) > 0){
+      /* 同步輔助自動選卡用同一套推薦邏輯（職業偏好卡），不選第一張 */
+      var zrec2 = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
+      zhiyuRecId = zrec2 ? zrec2.id : null;
     }
     if (!picks.length){
       G.levelOffer = null;
@@ -26709,7 +26751,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tierName = willEvo ? (s.kind === 'active' ? '★ 覺醒' : '★ 滿階')
         : (cur===0 ? '◆ 新技能' : (next===3 ? '★ 特效進階' : '▲ 強化'));
       var fxPrev = willEvo || next < 5 ? skillFxPreview(s.id, next) : '';
-      var delta = skillDelta(s, next).map(function(x){ return '<span>' + x + '</span>'; }).join('');
+      var delta = skillDelta(s, next, willEvo).map(function(x){ return '<span>' + x + '</span>'; }).join('');
       var descText = (next >= 5 && !willEvo)
         ? '數值升到 Lv.5，還沒覺醒（條件看下方）。'
         : s.desc(next);
@@ -26873,8 +26915,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           showToast('織雨推薦已採用 — 生命回復，護盾補滿。它選得不差。'); } }, 350);
       } else {
         consentSeenMark();
-        G.consentShardBonus = (G.consentShardBonus || 0) + 1;
-        setTimeout(function(){ if (G) showToast('你留下了自己的選擇 — 核心碎片 +1（結算入帳）'); }, 350);
+        var _cons = ensureStory(meta).consent;
+        if (!meta.cheat && _cons.refuseDay !== guildToday()){
+          _cons.refuseDay = guildToday(); saveMeta();
+          G.consentShardBonus = (G.consentShardBonus || 0) + 1;
+          setTimeout(function(){ if (G) showToast('你留下了自己的選擇 — 核心碎片 +1（結算入帳，今日限定）'); }, 350);
+        } else {
+          setTimeout(function(){ if (G) showToast('你留下了自己的選擇。'); }, 350);
+        }
       }
       G.consentRecId = null;
     }
@@ -27002,7 +27050,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     shards += (G.consentShardBonus || 0); /* 自己選技能的核心碎片 */
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
-    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st) _st.cleared[stage.id] = 1; }
+    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1; } }
     if (G.cleared && stage.id === 'tower'){
       var tws = towerState(), fl = stage.floor || tws.floor;
       towerClear = { floor:fl, first: fl > tws.best };
@@ -27187,7 +27235,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       corp:'證據到手，自由是假的。接下來，我自己決定往哪走。',
       blackwall:'牆還在，守門的人是我。預測再準，也不能替我決定。',
       endless:'又回收了一批被刪的記憶。只要還有人讀取，它們就不算消失。',
-      tower:'又往上一層。模擬出來的我再像，也替不了我同意。' }[stage.id] || '';
+      tower:'又往上一層。模擬出來的我再像，也替不了我同意。模擬裡的裝備是數據，離開時還原成紀錄，照樣算數。' }[stage.id] || '';
     setTimeout(function(){ try {
       $('finalTime').textContent = fmtTime(G.t);
       $('finalKills').textContent = String(G.kills);
@@ -27201,7 +27249,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       } else if (retreated){
         $('overKicker').textContent = 'RETREAT // ' + stage.no;
         $('overTitle').textContent = '撤退結算';
-        $('overQuote').textContent = '活著離開也是本事 — 戰利品照算，街頭聲望照記。';
+        $('overQuote').textContent = '活著離開也是本事 — 意識與紀錄都回收了，戰利品照算，街頭聲望照記。';
         starsEl.hidden = true;
       } else if (cleared){
         $('overKicker').textContent = 'STAGE CLEAR // ' + stage.no;
@@ -27211,13 +27259,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (stage.id === 'blackwall' && _storyQ){
           /* 結尾拿同意紀錄點破，不訓話 */
           var _cr = G.consentRun || {};
+          var _canon = ensureStory(meta).consent.canon || {};
           var _prior = meta.cheat ? ((_cr.rec || 0) + (_cr.aiden || 0))
-            : ((ensureStory(meta).consent.rec || 0) + (ensureStory(meta).consent.aiden || 0));
+            : ((_canon.sanchong || 0) + (_canon.corp || 0));
           var _line3 = (_cr.final || 0) > 0
-            ? '你剛剛按了同意。它記住了。下次，它會再問。'
-            : (_prior > 0
-              ? '你按過同意。你知道那有多方便。最後一次，你沒有。'
-              : '你從沒把決定交出去。難怪它盯上你。');
+            ? '你剛剛按了同意。它記住了。門還沒開，下次它會再問。'
+            : (_canon.unknown && !meta.cheat
+              ? '你走到了這裡。前面每一次選擇，它都記得。'
+              : (_prior > 0
+                ? '你按過同意。你知道那有多方便。最後一次，你沒有。'
+                : '你從沒把決定交出去。難怪它盯上你。'));
           _storyQ = _storyQ.replace('最後說你。一直按繼續、選技能、決定打不打的人，是你。', _line3);
         }
         if (STORY[stage.id]){
@@ -27243,6 +27294,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         $('overKicker').textContent = 'SIGNAL LOST // ' + stage.no;
         $('overTitle').textContent = '挑戰失敗';
         $('overQuote').textContent = (G.noInsurance ? '無醫療保險——不予救援。' : '') +
+          '軀體倒下了，意識被同步庫回收，戰利品是紀錄，先一步傳了回來。' +
           (((G.berserkCount || 0) > 0 && G.t >= 180)
             ? '力量借給你的時候，沒說利息怎麼算。'
           : G.t >= 480
@@ -27259,6 +27311,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         $('overKicker').textContent = 'SIGNAL LOST // OLD NET DATA ZONE';
         $('overTitle').textContent = '你倒下了';
         $('overQuote').textContent = (G.noInsurance ? '無醫療保險——不予救援。' : '') +
+          '軀體倒下了，意識被同步庫回收，戰利品是紀錄，先一步傳了回來。' +
           (G.t >= 600
             ? '訊號遺失。不是你失去了訊號，是訊號失去了你。'
             : '現實無法按下退回鍵。');
@@ -27352,7 +27405,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               ? '<b>通關「' + stage.name + ' · ' + stage.diffName + '」' +
                 (stage.id === 'tower' || stage.id === 'endless' ? '' : result.stars + ' 星') + '</b>' +
                 (nextStage ? ' — <b>已解鎖「' + nextStage.name + '」</b>' : '') +
-                (result.towerClear
+                (result.towerClear && result.towerClear.first
                   ? ' — <b>已解鎖第' + (result.towerClear.floor + 1) + '樓</b>（最高攻下第' +
                     towerState().best + '樓）' : '') +
                 (result.unlockedDiff ? ' — <b>已解鎖本關「' + result.unlockedDiff + '」難度</b>' : '') +
@@ -27362,7 +27415,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             '</div>' +
             (result.firstClear
               ? '<div><b>★ 首通獎勵</b>：P幣 +' + result.firstClear.parts +
-                ' · 核心碎片 +' + result.firstClear.shards +
+                ' · 核心碎片 +' + result.firstClear.shards + '（已含在下方總額）' +
                 (result.firstClear.gear
                   ? ' · ' + RARITIES[result.firstClear.gear].name + '裝備 ×1（見下方掉落）' : '') +
                 '</div>' : '') +
@@ -27387,7 +27440,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                     result.starBonus.rank + '）') +
                 '</b>：P幣 +' + result.starBonus.parts +
                 ' · 核心碎片 +' + result.starBonus.shards +
-                ' · 街頭聲望 +' + Math.round(result.starBonus.xpRate * 100) + '%（已含在下方聲望）' +
+                ' · 街頭聲望 +' + Math.round(result.starBonus.xpRate * 100) + '%（P幣／碎片／聲望皆已含在下方總額）' +
                 (result.starBonus.gearUp ? ' · 結算保底裝備升為稀有（紫）' : '');
               if (result.starBonus.stars === 2)
                 line += '。之後打到 3 星再補差額 +' + (sb3.parts - sb2.parts) + ' P幣／+' +
@@ -27395,10 +27448,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               return line + '</div>';
             })()
           : '<div>舊網數據區存活 <b>' + fmtTime(G.t) + '</b></div>') +
-        (result.towerClear && result.towerClear.floor >= 10
+        (result.towerClear && result.towerClear.first && result.towerClear.floor >= 10
           ? '<div><b>★ 刀客造型「月球武士」已解鎖</b> — 致敬一位討厭喝氣泡飲料的傳奇——迪歐高。' +
             '選角／裝備頁可換上，同名頭貼在檔案頁。</div>'
-          : (result.towerClear && result.towerClear.floor >= 5
+          : (result.towerClear && result.towerClear.first && result.towerClear.floor >= 5
             ? '<div><b>★ 頭貼邊框「遞迴框」已解鎖</b> — 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。</div>'
             : '')) +
         '<div>街頭聲望 <b>+' + result.streetXp + '</b>' +
@@ -34865,7 +34918,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var story = ensureStory(meta);
     var intro = (!tutRunPending && stage && story && stageUnlocked(stage.id)) ? storyIntroFor(stage, story) : null;
     if (intro){
-      var showSys = !!(intro.sys && !story.zhiyuSeen[stage.id]);
+      var showSys = false; /* 織雨 sys 句是事後揭露：進關不顯示，結算才附加並標記 zhiyuSeen */
       var ov = document.getElementById('storyOverlay');
       ov.dataset.stage = stage.id;
       document.getElementById('storyStageName').textContent = '第一篇：龍 // ' + intro.name;
@@ -34999,7 +35052,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ' · 掉落 ×' + G.stage.loot
         : '舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
-      (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '') +
+      ((G.boostsUsed && G.boostsUsed.length) ? ' · 增益：' + G.boostsUsed.map(function(b){ return BOOST_NAMES[b]; }).join('、')
+        : (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '')) +
       (stageQuote(G.stage) ? ' — 「' + stageQuote(G.stage) + '」' : ''));
 if (!isTutorial && tutActive() && !tutSeen('move'))
 setTimeout(function(){
@@ -35094,8 +35148,25 @@ tutHint('move', tutTouch() ? '只要移動就好 — 按住畫面拖曳。普攻
   document.addEventListener('keydown',function(ev){
     if (ev.key === 'Escape' && !$('pickConfirm').hidden) closePickConfirm();
   });
+  /* mech M6: boosts are consumed at run start; leaving unsettled inside
+     the 5s grace window hands them back instead of evaporating 80 tokens */
+  function refundBoostsIfEarly(){
+    if (!G || G.tutorial || G.t > 5 || G.settled) return false;
+    var used = (G.boostsUsed && G.boostsUsed.length) ? G.boostsUsed
+      : (G.boostUsed ? [G.boostUsed] : []);
+    if (!used.length || G.boostRefunded) return false;
+    G.boostRefunded = true;
+    var g = ensureGuild();
+    used.forEach(function(b){
+      if (BOOST_NAMES[b] && g.pendingBoosts.indexOf(b) < 0 &&
+          g.pendingBoosts.length < 2) g.pendingBoosts.push(b);
+    });
+    saveMeta();
+    return true;
+  }
   function backToStart(){
     stopNeuralSlowHum();
+    refundBoostsIfEarly();
     if (G && G.tutorial){ tutExitToHome(); return; }
     if (G && (G.state==='playing'||G.state==='paused') && G.t>5){
       /* mid-run exit: show the settlement screen, never settle silently */
@@ -35308,6 +35379,72 @@ refreshTutorialUI();
         function(){ return fallback(); });
     return Promise.resolve(fallback());
   }
+  /* mech M9: imported guild state is rebuilt field-by-field; wrong-typed
+     nested values (daily.prog as a string, affinity as an array, ...)
+     used to survive import and break later reads/writes. */
+  function sanitizeGuildState(g){
+    var out = defaultGuildState();
+    if (!g || typeof g !== 'object' || Array.isArray(g)) return out;
+    function num(v, lo, hi){ var n = Number(v);
+      return isFinite(n) ? clamp(n, lo, hi) : lo; }
+    function boolMap(src, keys){
+      var o = {};
+      if (src && typeof src === 'object' && !Array.isArray(src))
+        keys.forEach(function(k){ if (src[k]) o[k] = true; });
+      return o;
+    }
+    var memberIds = [];
+    GUILD_ORDER.forEach(function(gid){
+      GUILDS[gid].members.forEach(function(m){ memberIds.push(m.id); });
+    });
+    out.id = (g.id && GUILDS[g.id]) ? g.id : null;
+    out.tokens = Math.floor(num(g.tokens, 0, 999999));
+    out.totalContrib = Math.floor(num(g.totalContrib, 0, 99999999));
+    out.cooldownUntil = num(g.cooldownUntil, 0, 4102444800000);
+    GUILD_ORDER.forEach(function(gid){
+      var pr = g.progress && typeof g.progress === 'object' ? g.progress[gid] : null;
+      if (pr && typeof pr === 'object' && !Array.isArray(pr))
+        out.progress[gid] = { level:clamp(Math.floor(num(pr.level,1,10)) || 1, 1, 10),
+                              xp:num(pr.xp, 0, 999999) };
+      var sup = g.support && typeof g.support === 'object' ? g.support[gid] : null;
+      if (sup != null) out.support[gid] = clamp(Math.floor(num(sup,1,5)) || 1, 1, 5);
+    });
+    if (g.affinity && typeof g.affinity === 'object' && !Array.isArray(g.affinity))
+      memberIds.forEach(function(id){
+        if (g.affinity[id] != null)
+          out.affinity[id] = clamp(Math.floor(num(g.affinity[id],0,100)), 0, 100);
+      });
+    var mileKeys = [];
+    memberIds.forEach(function(id){ [30,60,100].forEach(function(mark){
+      mileKeys.push(id + ':' + mark); }); });
+    out.milestones = boolMap(g.milestones, mileKeys);
+    out.talked = boolMap(g.talked, memberIds);
+    out.gifted = boolMap(g.gifted, memberIds);
+    var daily = (g.daily && typeof g.daily === 'object' && !Array.isArray(g.daily))
+      ? g.daily : {};
+    out.daily.date = (typeof daily.date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(daily.date)) ? daily.date : '';
+    GUILD_TASKS.forEach(function(t){
+      var pv = daily.prog && typeof daily.prog === 'object' ? daily.prog[t.id] : null;
+      if (pv != null) out.daily.prog[t.id] = num(pv, 0, 999999);
+      if (daily.claimed && typeof daily.claimed === 'object' && daily.claimed[t.id])
+        out.daily.claimed[t.id] = true;
+    });
+    if (Array.isArray(g.pendingBoosts))
+      out.pendingBoosts = g.pendingBoosts.filter(function(b, i, a){
+        return BOOST_NAMES[b] && a.indexOf(b) === i;
+      }).slice(0, 2);
+    if (g.pendingBoost && BOOST_NAMES[g.pendingBoost] &&
+        out.pendingBoosts.indexOf(g.pendingBoost) < 0 &&
+        out.pendingBoosts.length < 2)
+      out.pendingBoosts.push(g.pendingBoost); /* legacy single-boost field */
+    if (g.cosmetics && typeof g.cosmetics === 'object' && !Array.isArray(g.cosmetics))
+      ['frame','trail','title'].forEach(function(k){
+        if (g.cosmetics[k]) out.cosmetics[k] = true;
+      });
+    out.shopSlot = SLOT_SHORT[g.shopSlot] ? g.shopSlot : 'weapon';
+    return out;
+  }
   function sanitizeImportedMeta(parsed, isSnapshot){
     if (!parsed || typeof parsed !== 'object') return null;
     migrateLegacyIds(parsed); /* v0.2.36 renamed ids, before validation */
@@ -35413,7 +35550,7 @@ skipped:false, seen:{} };
     m.equipped = equipped;
     if (!CLASSES[m.selectedClass]) m.selectedClass = 'samurai';
     if (!m.audio || typeof m.audio !== 'object') m.audio = null;
-    if (!m.guild || typeof m.guild !== 'object') m.guild = defaultGuildState();
+    m.guild = sanitizeGuildState(m.guild); /* mech M9: deep type cleanup */
     if (isSnapshot){ delete m.cheat; delete m.cheatSnapshot; delete m.cheatPartsBackup; }
     else {
       m.cheat = !!parsed.cheat;
@@ -35452,6 +35589,8 @@ skipped:false, seen:{} };
       catch(e){ throw new Error('corrupt'); }
       if (!payload || payload.app !== 'nc-survivor' || payload.v !== 1)
         throw new Error('version');
+      if (payload.meta && (Number(payload.meta.saveVer) || 0) > SAVE_VER)
+        throw new Error('version'); /* mech M9: future save, do not downgrade */
       var m = sanitizeImportedMeta(payload.meta);
       if (!m) throw new Error('shape');
       return { meta:m, ts:Number(payload.ts) || 0,
@@ -35557,6 +35696,8 @@ skipped:false, seen:{} };
   }
   function applyImportedMeta(m){
     meta = m;
+    meta.runGen = (Math.floor(meta.runGen) || 0) + 1; /* mech M1: import / slot switch */
+    clearRunSnapshot();
     ensureGuild();
     ensureStageCore();
     bestTime = meta.bestTime || 0;
@@ -35750,7 +35891,7 @@ skipped:false, seen:{} };
       meta.core.spent = { parts:0, shards:0 };
       saveMeta(); sfx('evo');
       renderCore('點數已返回：核心節點全部重置，退回P幣 ' + invested.parts +
-        '、核心碎片 ' + invested.shards + '。重新分配你的軀體類型吧。');
+        '、核心碎片 ' + invested.shards + '。重新分配你的核心吧。');
       deferAfterPaint(updateStreetUI);
       return;
     }
@@ -35775,7 +35916,7 @@ skipped:false, seen:{} };
     meta.core.spent.parts += cost.parts; meta.core.spent.shards += cost.shards;
     meta.core.nodes[node.id] = lv + 1;
     saveMeta(); ensureAudio(); sfx('levelup');
-    renderCore('「' + node.name + '」升到 Lv.' + (lv+1) + ' — ' + node.fx(lv+1) + '，永久生效，下一局自動套用。');
+    renderCore('「' + node.name + '」升到 Lv.' + (lv+1) + ' — ' + node.fx(lv+1) + '，永久生效，下一局自動套用。碎片讀取完畢，結構散去，只剩能量。');
     deferAfterPaint(updateStreetUI);
   });
   $('nextStageBtn').addEventListener('click',function(){
@@ -36259,7 +36400,7 @@ skipped:false, seen:{} };
   $('resumeBtn').addEventListener('click',resumeGame);
   $('restartBtn1').addEventListener('click',function(){
     if (G && G.tutorial){ startTutorialRun(); return; }
-    if (G&&G.t>5) settle(); startRun(); });
+    if (G&&G.t>5) settle(); else refundBoostsIfEarly(); startRun(); });
   $('restartBtn2').addEventListener('click',startRun);
   /* 離開遊戲 (pause top-left): ask first, then settle. Cancel/Esc/
      backdrop stays paused; confirming a live run goes to the 撤退結算
@@ -36276,7 +36417,9 @@ skipped:false, seen:{} };
       ? '已經通關了 — 確認後直接進通關結算，獎勵照算。'
       : (G && G.t > 5)
       ? '本局會立刻結算 — P幣、核心碎片與掉落照算帶回，不算通關。'
-      : '這一局才剛開始，還沒有收益 — 離開直接回首頁，不結算。';
+      : '這一局才剛開始，還沒有收益 — 離開直接回首頁，不結算' +
+        ((G && ((G.boostsUsed && G.boostsUsed.length) || G.boostUsed))
+          ? '，已裝備的幫派增益會退回（5 秒內離開不消耗）。' : '。');
     $('leaveConfirm').hidden = false;
     $('leaveConfirmNo').focus();
   }
@@ -36402,6 +36545,7 @@ skipped:false, seen:{} };
       var stepCap = perf.frameMs > 24 ? 2 : (perf.frameMs > 19.5 ? 3 : 6);
       var steps=Math.min(stepCap,Math.max(1,Math.ceil(simDt/(1/60))));
       var stepDt=simDt/steps;
+      if (stepDt > 1/30){ simDt = steps/30; stepDt = 1/30; } /* mech M9: low fps + 3x must not tunnel */
       for (var s=0;s<steps;s++){
         if (!G || G.state!=='playing') break; /* level-up / death mid-frame */
         suppressHud = s<steps-1;
@@ -37037,7 +37181,7 @@ Object.assign(I18N, {
     "新帳號不再被額外加壓。": "New accounts no longer face extra pressure."
   });
   /* i18n P0 2026-12-19: terminology, P0 copy, dynamic patterns, exact-only short keys */
-  Object.assign(I18N, {"點一關，難度跟黃色「開始」就在它正下方。": "Pick a stage — its difficulty and the yellow Start button are right below it.", "撿經驗晶片升級（綠／金／粉白晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、資料回收吸全場晶片、噴霧與 P幣、微型核彈踩到清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；": "Collect XP chips to level up (green／gold／pink-white chips — bigger chips give more XP, and nearby chips merge). Pick 1 of 3 new Cyberware to install (loadout cap: 5 active ＋ 5 passive; once full, you can only upgrade what's installed). Each level-up rotates a small stat boost: Attack +2.2% → Max HP +8 → Move Speed +1%, then repeats. Item drops are rare — Repair Spray heals you, Data Recovery pulls in every chip, spray, and P-Coin on screen, and stepping on a Mini Nuke clears the field. Elites and Bosses drop gear and P-Coins: few in number, but high quality. An active skill (red tag) at Lv.5 Awakens into its ultimate form when paired with its designated passive (cyan tag) at Lv.3; upgrade cards show Awakening progress and which passive you're missing;", "——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、技能封鎖（封鎖，上限 Lv.2、每局最多封鎖 2 個技能不再出現）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，": "— XP (Light Harvest), Gold (Gilding, boosts P-Coin gains), Skill Refresh (Reroll, caps at Lv.3; the Core allows up to 3 card rerolls per run, and Street Lv.4 adds +1), Skill Ban (Ban, caps at Lv.2; ban up to 2 skills per run so they stop appearing), and Luck (Star Dice, affects slots, dice, and drops) — cheap and easy to pick up early on,", "被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速，四種軀體類型共用。": "Passive: Collapse builds +15% faster, so you go Berserk a little sooner than everyone else; highest Move Speed; Neural Slow-Time lasts 1.6s, charges in 56 kills, with a 0.5s cooldown (the shortest), and hits during Slow-Time grant 2% Lifesteal. Class core \"Instant Hell\" boosts Attack Speed and is shared by all four Body Types.", "（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂": "(ramps up in stages from 9:00–11:00 instead of spiking instantly; after that, HP ×1.15 and damage ×1.09 every minute, steepening again after 20:00). Settlement P-Coin multiplier caps at 20:00", "手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）": "Mobile: hold and drag to move. The neon ring button at bottom-right shows charge progress; when full it glows and pulses — tap it to trigger Slow-Time (the auto toggle above the button: ON = triggers the moment it's full, OFF = tap manually)", "普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%；只對網路行者）": "Basic shots pierce +1 enemy. Piercing hits retain 35% damage, +10% per level (halved in the Deep tier; 65% retained at max level; Netrunner only)", "護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）": "Shield +14, Damage Reduction +0.9%, shield regen delay -0.08s, shield regen +2／s (halved in the Deep tier; Heavy Mercenary only)", "公測慶祝贈送。堅若磐石。原造型的紅色全換成黑色——黑髮、黑墨鏡、黑裝甲，移動拖出黑色殘影。": "Open-beta gift. Solid as a rock. Every red on the original look is now black — black hair, black shades, black armor, trailing a black afterimage as you move.", "站定時每秒回復 1% 生命；暴走中改為每秒回復 0.5% 最大生命的護盾（不算回血）": "While standing still, restore 1% HP per second; while Berserk, instead restore Shield equal to 0.5% of Max HP per second (doesn't count as healing)", "站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。": "Deploys automatically after standing still for about 0.8s: faster Shield regen and +25% Pickup Radius. Retracts the moment you move.", "每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中幾乎無法回血）": "Every 20s, a Repair Spray drops and automatically restores 12% HP (healing is nearly impossible while Berserk)", "守門的是你自己的負片分身 — 技能跟你這一局選的一模一樣，清出空間": "The gatekeeper is your own Negative Double — its skills are exactly the ones you picked this run. Clear some space", "暴擊時紙獸殘影沿斬線追加一次範圍傷害（該次暴擊傷害的 60%）": "On crit, a paper-beast afterimage follows your slash line with an extra AoE hit (60% of that crit's damage)", "· 擊殺推進同步進度，滿 100% 分身登場，菁英掉進度球": "· Kills advance Sync Progress; at 100% your Double appears, and Elites drop progress orbs", "神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）": "Neural Slow-Time needs -4 kills to charge, Slow-Time +0.15s (halved in the Deep tier)", "稱號「暴走者」· 背景「數據牆裂」": "Title \"Berserker\" · Background \"Data Wall Rift\"", "護盾破裂時召喚 3 隻電子羊無人機環繞射擊 6 秒": "When your Shield breaks, summon 3 electric sheep drones that orbit and shoot for 6s", "站定不動累積減傷與傷害，移動約 6 秒緩慢消散。": "Standing still builds Damage Reduction and damage; moving makes it slowly fade over about 6s.", "暴擊留下雨痕：對周圍敵人追加 40% 範圍傷害": "Crits leave a Rainmark: deal an extra 40% AoE damage to nearby enemies", "空白鍵／Shift／E 神經緩時（充滿才能開）": "Space／Shift／E: Neural Slow-Time (only when fully charged)", "暴擊率 +1.5%（深層每級 +0.75%）": "Crit Rate +1.5% (+0.75% per level in the Deep tier)", "▲ 分身的傀儡協議 — 移動方向被反轉了！": "▲ Your Double's Puppet Protocol — your movement controls are reversed!", "升級選技能時：1–4 直接選卡，R 重抽": "When picking a skill on level-up: press 1–4 to pick a card, R to reroll", "/3：致命傷被改寫，緩時開啟、敵彈全清": "/3: Fatal damage rewritten — Slow-Time triggers and all enemy bullets are cleared", "G 切換自動緩時（開＝充滿立刻開啟）": "G: toggle auto Slow-Time (ON = triggers the moment it's full)", "電子牧場：電子羊無人機出動 6 秒": "Electric Ranch: electric sheep drones deploy for 6s", "牆外來信：暴走觸發自動緩時（剩": "Letter from Beyond the Wall: Berserk triggers auto Slow-Time (remaining ", "劍氣／脈衝／電弧／雙鐮／導彈": "Sword Wave／Pulse／Arc／Twin Sickles／Missiles", "秒 — 暴走傷害加成 +": "s — Berserk damage bonus +", "同時覺醒，大招形態解放": "Awakened together: ultimate form unleashed", "負片分身 · 暴走": "Negative Double · Berserk", "收起選技能面板": "Hide skill panel", "每局技能刷新": "Skill refreshes per run", "切換義體腿": "Switch Leg Prosthetic", "五百人斬": "Slayer of Five Hundred", "斜斬傷害": "Diagonal Slash Damage", "震波傷害": "Shockwave Damage", "緩時框": "Slow-Time Frame", "三份人格備份的進度完全獨立，互不影響，每槽以玩家名字標示（檔案頁可改名）。切換前會自動保存目前存檔；未登錄的槽切過去就開始教學。語言、音量與其他設定三槽共用，切換不會變。下載備份檔會收齊三槽已有進度；存檔碼與上一份備份還原只作用於目前存檔。": "The three Persona Backup slots progress completely independently and don't affect each other; each slot is labeled with the player name (rename it on the Files page). Switching auto-saves your current save first; switching to an unregistered slot starts the tutorial. Language, volume, and other settings are shared across all three slots and don't change when you switch. Downloading a backup file collects the progress from all three slots; save codes and restoring from the last backup only affect the current save.", "新手教學": "Beginner Tutorial", "碎片、聲望 +30%—— 補星補差額 ，不用首通拚滿。": "Shards and Reputation +30% — top up your stars and make up the difference; no need to max it on your first clear.", "· 20:00 結算倍率封頂 ×7.5": "· Settlement multiplier caps at ×7.5 at 20:00", "這一關還沒解鎖 — 先通關前一關": "This stage is still locked — clear the previous stage first", "挑戰困難難度，把星級打滿": "Take on Hard difficulty and max out your stars", "噩夢難度通關主線三關": "Clear all three main stages on Nightmare difficulty", "，不用首通拚滿。": ", no need to max it on your first clear.", "星級獎勵": "Star Rewards", "黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。": "Black hair covering the face, cyan circuit patterns woven into a black jacket, cyan shades. The smart SMG's bullets track, paralyze, poison, and stack Marks that detonate; it never touches you, yet it can still burn out your nerves.", "· Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率": "· Bosses always drop purple-rarity gear (Legendary has its own stated chance, starting at about 4%) · Guaranteed drops don't also roll the normal table's Legendary chance", "洗詞條 只換未鎖定詞條的種類； 洗數值 種類不變、只重抽未鎖定數值，費用為洗詞條一半。": "Reroll Affixes only changes the type of unlocked Affixes; Reroll Values keeps the types and only rerolls unlocked values, at half the cost of Reroll Affixes.", "」已固定穿戴 — 一鍵換最好不會換掉這個部位（跟防分解的鎖定分開）。": "\" is pinned as equipped — Equip Best won't swap out this slot (separate from the anti-dismantle Lock).", "）：洗詞條會換掉未鎖定的招牌詞條，洗數值只換高低、種類保留。": "): Reroll Affixes replaces unlocked signature Affixes; Reroll Values only changes how high they roll — the types stay.", "第 1 局完成。下一步只有一件事：點「裝備」換上新裝備。": "Run 1 complete. One thing to do next: tap \"Gear\" and equip your new gear.", "固定穿戴的部位不參與更換，想讓它一起比先取消固定。": "Pinned slots don't take part in swaps. Unpin one first if you want it compared too.", "軀體輸出 BODY OUTPUT // SYNC": "Body Output // SYNC", "傳說殘餘記憶裡的末班車，開往沒有人下車的站。": "The last train in a Legendary's residual memory, bound for a station where no one gets off.", "第 1 局完成。 下一步只有一件事：換裝備。": "Run 1 complete. One thing to do next: change your gear.", "強化失敗保持原樣——你保持得比裝備久。": "Failed enhancement leaves it unchanged — you've lasted longer than your gear.", "稱號「傳說收藏家」· 邊框「收藏框」": "Title \"Legendary Collector\" · Frame \"Collector Frame\"", "目前武器非本職業專屬，無 +8%": "Current weapon isn't exclusive to this class — no +8%", "（再點一次「確定分解」才執行）": "(tap \"Confirm Dismantle\" again to proceed)", "任一部位強化至 Lv.10": "Enhance any slot to Lv.10", "本局掉落裝備，點開或收起": "Gear dropped this run — tap to expand or collapse", "裝備 ×1（見下方掉落）": "Gear ×1 (see drops below)", "▼ 新組較弱（裝備評分": "▼ New set is weaker (Gear Score", "空欄位補上，基礎評分": "Empty slots filled, base score ", "%，洗練新組已捨棄。": "%, the rerolled set has been discarded.", "% · 掉裝率 +": "% · Gear drop rate +", "無明雨・雨衣夾克": "Nameless Rain · Raincoat Jacket", "（無詞條不可洗）": "(no Affixes — can't reroll)", "將分解下方清單的": "Dismantling the following list: ", "本局打到的裝備": "Gear looted this run", "留下不分解：": "Kept, not dismantled:", "局 · 裝備": "runs · Gear", "已分解 +": "Dismantled +", "傳說滿身": "Legendary Head to Toe", "一鍵領獎": "Claim All", "雨痕": "Rainmark", "奈米": "Nano", "金": "Gold", "主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他存檔不受影響。": "Your main save was corrupted and no usable backup was found, so you've started from fresh progress; the corrupted original data has been kept, not deleted. Other saves are unaffected.", "— 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。": "— equip it on the Files page; clear Floor 10 to also unlock the Street Samurai skin \"Moon Samurai\".", "一百樓了。塔還在往上長——或者，是你在往下掉。": "Floor 100. The tower keeps growing upward — or you're falling downward.", "當命運試圖使你落地，你選擇在空中再跳一次。": "When fate tries to bring you down to earth, you choose to jump again mid-air.", "稱號「遞迴塔五樓」· 邊框「遞迴框」": "Title \"Recursive Tower Floor 5\" · Frame \"Recursive Frame\"", "42。答案不在這一樓，但問題在。": "42. The answer isn't on this floor, but the question is.", "五十次進場，五十次沒按退回鍵。": "Fifty entries, fifty times you didn't press back.", "▶ 再打這一樓（刷掉落）": "▶ Replay this floor (farm drops)", "選難度 越難掉落越好": "Pick a difficulty — harder means better drops", "○ 舊網數據區回應": "○ Old Net Data Zone response", "選擇存檔備份檔": "Choose a save backup file", "點一下進入": "Tap to enter", "· 遞迴塔": "· Recursive Tower", "選難度": "Select Difficulty", "《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害（遠程攻擊追蹤彈回射手）、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）": "Full System Overload: When your Shield breaks or HP falls below 35%, all Cyberware overloads for 12s (18s cooldown): +55% all damage, damage taken ×0.52 (separate multiplier), Attack Speed ×1.7, shotguns fire 2 extra pellets, 75% chance when hit to reflect 120% damage (ranged attacks home back to the shooter), and standing still instantly fills your stance charge. Below 35% HP, reflecting also restores 1.5% max HP (no healing while Berserk; the cost of Berserk is unchanged).", "《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命；每剩 1 次改寫，全傷害 +7%、緩時充能 +15%（滿 3 次 +21%／+45%），消耗即失去對應加成——系統預測你會死，你決定不": "Prediction Is Not a Decision: 3 \"Rewrites\" per run. Fatal damage automatically triggers Slow-Time, clears all enemy bullets, and restores 25% HP. Every Rewrite still in hand pays out (1 = +7% all damage, +15% Slow-Time charge; full 3: +21%／+45%); spending one removes its bonus — the system predicts you will die. You decide not to.", "《雨停之前》累積 42 次擊殺後，下一次攻擊化為全屏斬線（觸發擊傷害 ×3 全場），敵人被標記「已看見」受傷 +25% 持續 6 秒；攻擊菁英／Boss 也累積斬線，斬線擊殺不計數": "Before the Rain Stops: After 42 kills, your next attack becomes a screen-wide slash line (the triggering hit deals ×3 damage to everything on screen). Enemies are marked \"Seen\" and take +25% damage for 6s. Hitting Elites／Bosses also builds the slash; slash kills don't count.", "——不綁單一軀體類型或技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。想換軀體類型可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。": "— Not tied to a single Body Type or skill; it strengthens what each class does best (Street Samurai Attack Speed, Netrunner piercing, Heavy Mercenary tankiness). To switch Body Type, use \"Refund Points\" to reset all nodes — every P-Coin and shard you spent is refunded in full.", "暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血（暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒）；代價是暴走傷害加成降低。": "Berserk is steadier: slower burn, a shorter and weaker Weakened state, and you can heal a little (Berserk healing is capped at 1.5% max HP per second — no amount of Lifesteal out-heals the burn). The cost: a lower Berserk damage bonus.", "部位強化在上方已裝備格子按 ▲（ Lv.5–11 綠光、 Lv.12 黑紅電弧；等級綁格子，換裝／分解不掉）": "Upgrade gear slots with ▲ on the equipped slots above (Lv.5–11 green glow, Lv.12 black-red arcs; levels belong to the slot, so swapping／salvaging gear never loses them)", "不綁軀體類型：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。": "Not tied to Body Type: pump, auto, incendiary, and impact shotguns all share the same tankiness — a thicker Shield that recovers faster. Stand there and eat the fire.", "站著不動蓄不了彈簧與滑行。彈簧腿腳下有五格計量表：亮起是蓄力、灰色回填是冷卻、蓄滿變白。": "Standing still won't charge Spring or Glide. Spring Legs have a five-segment gauge at your feet: lit segments are charge, gray refilling is cooldown, and full turns white.", "% 生命站起、短暫無敵、清敵彈，醫療員掩護 10 秒（升級回更多、火力更強）。": "% HP on revival, brief invincibility, clears enemy bullets, and a medic covers you for 10s (upgrades restore more, with stronger firepower).", "貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。": "Builds up while running close to enemies; when full, it auto-boosts your speed for 1.2s and refills Neural Slow-Time charge. 5s cooldown.", "）；組長頭頂綠標、腳下綠圈，會開神經緩時 — 優先點殺，虛弱時他們還在": "); the squad leader has a green marker overhead and a green ring at their feet, and can trigger Neural Slow-Time — kill them first. When you're Weakened, they're still", "— 重裝甲雨網保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位": "— heavy-armored RainNet security and yellow-black drones — three-round bursts and aerial suppression, built to force you to move", "義體醫生普蘿米：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂": "Cyberware doctor Promi: pink hair, white coat, mechanical left arm, magnifying glasses pushed up on her head", "▲ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！": "▲ Your double triggered Neural Slow-Time — keep moving, or trigger your own Neural Slow-Time to fight back!", "整座城把你推向暴走，只有牠往回拉。第九次，牠還是認得你。": "The whole city pushes you toward Berserk. Only it pulls you back. The ninth time, it still knows you.", "錨定腿展開 — 護盾回復加快、拾取範圍變大，移動就收起": "Anchor Legs deployed — Shield recovery speeds up and Pickup Radius grows; move and they retract", "緩時充能 +50% · 神經緩時持續 +0.3 秒": "Slow-Time charge +50% · Neural Slow-Time Duration +0.3s", "貼臉傷害 +25%（120 距離內）——牆不後退": "Point-blank damage +25% (within 120 range) — the wall doesn't step back", "移動中減傷 +12%（停下消失）——武士不站樁": "Damage Reduction +12% while moving (gone when you stop) — a samurai doesn't stand still", "一發八顆彈丸近距全吃，貼臉傷害爆炸，冷卻長。": "Eight pellets per shot, all landing up close: point-blank damage explodes. Long cooldown.", "打中敵人的傷害數字（預設開，關掉怪多更順）": "Damage numbers on enemies you hit (on by default; turn off for smoother performance in big crowds)", "義體腿三型 — 彈簧／錨定／滑行，全部自動": "Three Leg Prosthetic types — Spring／Anchor／Glide, all automatic", "織雨標記過的人，身上會留下可讀的弱點。": "People Zhiyu has marked carry a readable weakness.", "鎮靜組組長神經緩時結束 — 反擊窗口！": "Sedation Squad leader's Neural Slow-Time ended — counterattack window!", "生命越低傷害越高（30% 生命 +": "Lower HP, higher damage (at 30% HP +", "虛弱中 — 閃避縮短，神經緩時只剩": "Weakened — dodging is shorter, Neural Slow-Time is down to", "飛彈艙全開 — 齊射與召喚加密": "Missile pods fully open — denser volleys and summons", "一層一層往上打 自己的分身": "Fight your way up, floor by floor, against your own double", "雨停之前：下一擊全屏斬線": "Before the Rain Stops: next hit is a screen-wide slash", "；重裝緩時護盾加速回復": "; Heavy Mercenary Shield recovers faster during Slow-Time", "緩時充能總量 +": "Total Slow-Time charge +", "邊框「暴走框」": "Frame \"Berserk Frame\"", "技能封鎖核心": "Skill Lockdown Core", "假訊號殘影": "False-Signal Afterimage", "兩千人斬": "Slayer of 2,000", "斜斬長度": "Diagonal Slash Length", "震波範圍": "Shockwave Radius", "千人斬": "Slayer of 1,000", "並重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在人格備份卡片，後悔可還原；其他存檔與語言、音量設定不變。": "and start over — the tutorial card on the home screen will walk you through your first run. Before deletion, a backup is kept on the Persona Backup card; restore it if you regret it. Other saves, language, and volume settings stay unchanged.", "星級獎勵 ：這次 1 星（B）無加成。之後打到 2 星（A）補 +": "Star reward: 1 star (B) this time, no bonus. Reach 2 stars (A) later to add +", "主線噩夢的首通，是這城裡唯一說到做到的承諾。": "The first Nightmare clear of the main story is the only promise this city ever kept.", "L 開關本局掉落（左邊狀態欄下方那顆）": "L toggles this run's drops (the button below the status panel on the left)", "0 ? '，換上本局最強掉落可再": "0 ? ', equipping this run's strongest drop lets you", "通關任意關卡 10 次": "Clear any stage 10 times", "單局存活 10:00": "Survive 10:00 in a single run", "局 · 最佳存活": " runs · Best Survival", "首通第": "First clear: Stage ", "橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。": "Long orange hair, red sunglasses, a black heavy tactical jacket covered in orange-red straps. Shotgun point-blank bursts, sustained suppression, burning, ground-shaking impacts; stand there, take the fire, and send it back.", "P幣。只看顏色分解，清單就是將分解的全部，留下不分解的也逐類列了。再點一次「確定分解」。": " P-Coin. Salvage by color only: the list shows everything that will be salvaged, and what stays is listed by category too. Tap \"Confirm Salvage\" once more.", "」已鎖定 — 一鍵依顏色分解不會動它；連續選賣勾選時仍可賣，清單會特別標出。": "\" is Locked — one-tap salvage by color won't touch it; you can still sell it via multi-select, and the list will flag it clearly.", "背包或穿戴已經變了，預覽作廢——再點一次「一鍵換最好」看新的預覽。": "Your backpack or equipped gear changed, so this preview is void — tap \"Equip Best\" again for a fresh preview.", "」裝備 — 菁英 / Boss / 結算掉落，結算保證一件。": "\" gear — drops from Elites / Bosses / end-of-run rewards; one guaranteed piece per run.", "五部位整套一起比（屬性＋套裝件數＋特效，溢出折算後）。": "Compares all five slots as a set (stats＋set pieces＋effects, after overflow conversion).", "」已取消固定穿戴 — 一鍵換最好可以換這個部位了。": "\" is no longer pinned as equipped — Equip Best can swap this slot now.", "」全部裝備，只看顏色（穿戴中、鎖定／固定不動）。": "\" gear, by color only (equipped and Locked／pinned items untouched).", "傳說裝不會保底。它只出現在你沒在等它的時候。": "Legendary gear has no pity timer. It only shows up when you aren't waiting for it.", "）。到裝備頁裝上它，今晚的街會怕你一點。": "). Equip it on the Gear page, and tonight's streets will fear you a little.", "強化不在這件裝備上——到上方已裝備的「": "Upgrades don't live on this piece — go to the equipped \"", "任一部位強化至 Lv.12 MAX": "Upgrade any slot to Lv.12 MAX", "部位強化在上方已裝備格子按 ▲（": "Upgrade slots with ▲ on the equipped slots above (", "穿戴中 · 能力已計入角色數值": "Equipped · stats included in your character totals", "。穿戴中，連續選賣不能選。": ". Equipped — can't be picked in multi-select sell.", "· 堡壘神經 ×1.15": "· Fortress Neural ×1.15", "作業系統 / 神經甲板": "Operating System / Neural Deck", "」沒有詞條，不能洗練。": "\" has no Affixes and can't be Rerolled.", "· 點背包格連續勾選": "· Tap backpack slots to multi-select", "%）— 已直接入背包": "%) — added straight to your backpack", "一鍵分解稀有度顏色": "One-Tap Salvage by Rarity Color", "邊框「傳說金框」": "Frame \"Legendary Gold Frame\"", "＝ 兩組評分相同": "＝ Both sets score the same", "（自動分解弱裝「": "(auto-salvage weak gear \"", "掉裝率總量 +": "Total drop rate +", "換成洗練新組": "Swap to the new Reroll set", "固定穿戴的": "Pinned equipped ", "戰力總評分": "Overall Power Score", "同型義臂": "Same-Type Cyber Arm", "掉裝率": "Gear Drop Rate", "過載": "Overload", "背心": "Vest", "電腦版 Chrome 安裝方式： 點網址列右邊的安裝圖示，或右上角「…」→「投放、儲存與分享」→「將網頁安裝為應用程式」，桌面就會出現 黃黑刀客圖示。若沒有這個選項，可能已經安裝過：先到桌面或開始選單找舊圖示，移除後重新整理再試；手機則用 Chrome 選單的「安裝應用程式」。注意：安裝版存檔可能跟瀏覽器分開，安裝前先在「人格備份」下載備份檔。": "Installing on desktop Chrome: click the install icon at the right of the address bar, or the \"…\" menu at top right → \"Cast, save, and share\" → \"Install page as app\", and a yellow-black Street Samurai icon will appear on your desktop. If that option isn't there, it may already be installed: check your desktop or Start menu for the old icon, remove it, refresh, and try again. On mobile, use \"Install app\" in Chrome's menu. Note: the installed version's save may be separate from the browser's — download a backup from Persona Backup before installing.", "— Boss／鎮靜組／菁英不在畫面內時，畫面邊緣會出現指向他們的箭頭標記：": "— When a Boss／Sedation Squad／Elite is off-screen, an arrow marker at the screen edge points toward them:", "第一局：點「開始遊戲」出戰。打完回來，這裡會一步一步帶你變強。": "First run: tap \"Start Game\" to head out. Come back after, and this will walk you through getting stronger, step by step.", "直接進同步紀錄；舊網點卡片；遞迴塔選好樓層後按": "Goes straight to sync records; for the Old Net, tap the card; for the Recursive Tower, pick a floor, then press", "特殊模式 舊網數據區 · 遞迴塔都在這裡": "Special Modes: Old Net Data Zone · Recursive Tower — both live here", "按了一百次進場，退回鍵一次都沒出現。": "Pressed enter a hundred times. The back key never showed up once.", "三重舊街區的地面記得這種震法。": "The ground in Sanchong's old streets remembers this kind of shaking.", "點舊網數據區卡片進入同步紀錄": "Tap the Old Net Data Zone card to enter sync records", "三關 Boss 三種型態": "Three stages, three Boss forms", "第一段 · 三重街區": "Part One · Sanchong District", "對Boss標記承傷": "Damage vs. Marked Bosses", "本樓：敵人血量": "This floor: enemy HP", "遞迴塔 第": "Recursive Tower — Floor ", "選擇難度": "Select Difficulty", "」難度": "\" difficulty", "切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影": "Toggle Auto Slow-Time (On = activates as soon as fully charged, Off = manual; each run starts at 1x speed with Auto Slow-Time off by default) (Street Samurai 1.6s / Heavy Mercenary 2s / Netrunner 1.6s; kills during Slow-Time do not charge it, and after it ends, neural cooldown prevents reactivation for Street Samurai 0.5s / Heavy Mercenary 1s / Netrunner 1.5s): enemies and enemy projectiles slow to about 15% speed, their motion and particles nearly frozen, while you stay fast and leave cyan-yellow afterimages", "守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠 進度球 ，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。": "The gatekeeper Negative Double appears — defeat it to clear the floor and unlock the one above; Elites drop neon-green Progress Orbs, pick one up for a big chunk of progress, and higher floors grant higher XP multipliers — it is you: same class, negative-color outfit, using the skill build you picked this run; the higher you go, the tougher and harder-hitting enemies get, Elites carry affixes, and drops and Immortal chances rise with them.", "站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒": "Braced Charge: stand still for 1.2s to fully charge, up to +35% damage and up to +2 shotgun pellets; while moving, the charge decays slowly over about 6s, and standing still again recharges it quickly; when your Shield breaks, unleash a shockwave that knocks back nearby enemies + 1s of brief invincibility", "移速 +2%（深層每級 +1%，Lv.11–15 每級再 +0.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走四分之一小加）": "Move Speed +2% (deep levels +1% each, Lv.11–15 another +0.5% each); from Lv.11, Pickup Radius +25% per level (max +125%; this pickup bonus is not reduced to one-quarter)", "升級選卡畫面點卡片右上「✕ 封鎖」，該技能本局不再出現（已學的等級保留，只是不再出現在選卡裡），同時換一組新卡。每局次數用完為止。": "On the level-up card screen, tap \"✕ Ban\" at the top right of a card: that skill will not appear again this run (learned levels stay, it just won't show up in picks), and you get a fresh set of cards. Until you run out of bans for the run.", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — check the banner to identify them. The gatekeeper boss is your Negative Double, copying your skill build from this run.", "街頭素質啟動：每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%（永久生效）": "Street Conditioning active: each level up grants Damage +0.5% · HP +4 · Crit +0.1% (permanent)", "神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關": "Neural Slow-Time auto-release toggle (keyboard G): On = activates as soon as fully charged, Off = press the Slow-Time button manually; defaults to Off at the start of each run", "擊殺菁英／Boss 時重置義體技能冷卻、全主動技能冷卻減半，並回復 8% 生命": "Killing an Elite / Boss resets your Cyberware skill cooldown, halves all active skill cooldowns, and restores 8% HP", "— 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高崩壞值": "— Black hooded robe, gold circuit patterns across body and mask — ranged glitch projectiles; getting hit raises your Collapse Gauge", "彈簧腿自動二段步！跑動、技能移動與緩時衝刺都會蓄力跳，落地震退周圍敵人": "Spring Legs auto double-step! Running, skill movement, and Slow-Time dashes build up a leap; landing knocks back nearby enemies", "臺北城倖存者封面：紅髮重裝傭兵暴走紅眼、科技散彈槍扛肩，雨夜臺北": "Taipei City Survivor cover: red-haired Heavy Mercenary with Berserk red eyes, tech shotgun on shoulder, rainy-night Taipei", "✕ 封鎖技能 · 核心強化「封鎖核心」（街頭 Lv.9）解鎖": "✕ Ban Skill · Unlock with the Core upgrade \"Ban Core\" (Street Lv.9)", "% 封頂），攻速同步提升，生命低於 50% 受傷獨立 -": "% cap), Attack Speed rises in sync; below 50% HP, damage taken is separately -", "；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。": "; any Crit pushed past 85% by in-run skills / Berserk is likewise converted instantly.", "暴走充能 +8%（深層每級 +4%，崩壞值累積加快）": "Berserk charge +8% (deep levels +4% each, Collapse Gauge fills faster)", "摸到巴玖 — 移速 +30%（5 秒），暴走不中斷": "Petting Bajiu — Move Speed +30% (5s); Berserk won't be interrupted", "養成核心「封鎖」解鎖：選卡可封鎖技能本局不再出現": "Core upgrade \"Ban\" unlocked: ban skills in card picks so they won't appear again this run", "擊殺有 12% 機率放出數據牆電弧打擊周圍敵人": "Kills have a 12% chance to unleash a Data Wall Arc striking nearby enemies", "軀體權限又往上開一層，冷卻的是軀體，不是你。": "Body clearance opens another layer. The cooldown is on the body, not on you.", "覺醒：5 架無人機每 0.9 秒齊射一輪。": "Awakening: 5 drones fire a volley every 0.9s.", "自己被打的紅字傷害（預設開，可在此關閉）": "Red damage numbers when you get hit (on by default, can be turned off here)", "暴擊率 +8% · 暴走後虛弱時間減半": "Crit Rate +8% · Post-Berserk Weakness duration halved", "神經緩時：自動 — 充能充滿立刻開啟": "Neural Slow-Time: Auto — activates as soon as fully charged", "遞迴塔守門人 · 技能與你一模一樣": "Recursive Tower Gatekeeper · Uses exactly your skills", "%、閃避與神經緩時縮短、移速下降": "%, dodge and Neural Slow-Time shortened, Move Speed reduced", "故障加深 — 神經緩時連斬加密": "Deepening Glitch — denser Neural Slow-Time chain slashes", "% → 護盾存在時傷害 +": "% → Damage while Shield is active +", "✕ 封鎖技能 · 本局剩": "✕ Ban Skill · Left this run: ", "次 · 急救小隊出動": " · First Aid Squad deployed", "暴走充能總量 +": "Total Berserk charge +", "氮冷協議可縮短": "Can be shortened by Cryo Protocol", "每局技能封鎖": "Skill bans per run", "暴走後虛弱": "Post-Berserk Weakness", "暴走成癮": "Berserk Addiction", "每擊傷害": "Damage per hit", "站定減傷": "Stationary Damage Reduction", "分身數": "Double Count", "只要移動就好 — 按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。": "Just move — press and drag on the screen. Basic attacks auto-target the nearest enemy; pick up gold XP crystals to level up, and don't get surrounded.", "下一步：出戰第 3 局，目標是通關下一關。打完幫派／黑市全部解鎖。": "Next: play your 3rd run and clear the next stage. Finish it to unlock both Gang and Black Market.", "擊殺菁英／Boss 時全場經驗晶片自動吸附": "Killing an Elite / Boss auto-attracts all XP crystals on screen", "本局目前累計賺到的 P幣（結算帶回）": "P-Coins earned so far this run (brought back at settlement)", "擊殺推進同步進度，滿 100%": "Kills advance Sync Progress; fill it to 100% and ", "」— 本局不再出現（剩": "\" — will not appear again this run (", "通關任意關卡 1 次": "Clear any stage 1 time", "首通：P幣 +": "First clear: P-Coin +", "街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先下載下方完整備份檔保存到裝置外。": "Street Level, P-Coins, stage progress, Core upgrades, gear, and Gang data are saved in this device's browser (localStorage); before switching devices or clearing browser data, download the full backup file below and keep it off-device.", "現在穿的已經是整套最好的了——五個部位整套一起比過（屬性＋套裝件數＋特效，超過上限的溢出折算後），沒有換法更強。": "What you're wearing is already the best full set — all five slots compared together (stats + set pieces + effects, with over-cap overflow converted), and no swap makes you stronger.", "核心碎片（青◆）是舊網與同步庫的資料殘片，跟不朽碎片（血紅○）是兩種不同的碎片，別搞混。": "Core Shards (cyan ◆) are data fragments from the Old Net and sync archives, different from Immortal Shards (blood-red ○) — don't mix them up.", "純外觀、無數值，解鎖後一鍵換上、隨時換回原造型。戰鬥、選角、裝備頁同步顯示。": "Cosmetic only, no stats. Once unlocked, swap it on with one tap and switch back anytime. Shown in combat, character select, and gear pages.", "穿戴中的不能選；已鎖定、極品與高階藍紫都能選，分解前先列清單確認。": "Equipped items can't be selected; locked, top-grade, and high-grade blue/purple items can — review the list before dismantling.", "「幫派」完成第 3 局後解鎖——先換裝備、出戰，一步一步來。": "\"Gang\" unlocks after your 3rd run — swap gear and head out first, one step at a time.", "（分解金傳說 +3、不朽 +25；60 換指定套裝件）": "(Dismantling gold Legendary +3, Immortal +25; 60 to exchange for a chosen set piece)", "第 2 局完成。下一步：點「核心強化」把自己變強。": "Run 2 complete. Next: tap \"Core Upgrades\" to power yourself up.", "單件評分沒贏，但整套屬性搭配（溢出折算後）更強": "The single piece doesn't win on score, but the full set's stat mix (after overflow conversion) is stronger", "，分解後拿不回來。確定要賣才按「確定分解」。": ", and dismantling can't be undone. Only tap \"Confirm Dismantle\" if you're sure you want to sell.", "%（菁英掉裝上限約 +17%），溢出 +": "% (Elite gear-drop cap about +17%), overflow +", "選角／裝備頁可換上，同名頭貼在檔案頁。": "Equip it on the character select / gear page; the matching avatar is on the profile page.", "。繼續洗詞條／強化仍會提升總能力。": ". Keep rerolling Affixes / upgrading to raise total power further.", "· 已固定穿戴（一鍵換最好不換）": "· Pinned as equipped (one-tap best gear won't swap it)", "」已鎖定，先解除鎖定才能洗練。": "\" is locked; unlock it before rerolling.", "按「取消」就不動目前穿戴。": "Tap \"Cancel\" to leave your current gear unchanged.", "· 局內「奈米壁壘」另加": "· In-run \"Nano Bulwark\" adds ", "★ 一鍵領取成就獎勵（": "★ Claim all achievement rewards (", "，分解後拿不回來，只換": ", and once dismantled it's gone for good — you only get ", "這件目前是招牌詞條（": "This item's signature Affix is currently (", "下一步 · 去換裝備": "Next · Go swap gear", "已換成洗練新組：「": "Switched to the new Reroll set: \"", "總評分拆分：目前": "Total score breakdown: current ", "\">換成洗練新組": "\">Switch to Rerolled Set", "這條詞條不存在。": "This Affix does not exist.", "+ 套裝 20": "+ Set bonus 20", "取消固定穿戴": "Unpin equipped item", "將分解以下": "About to dismantle the following ", "軀體輸出": "Body Output", "白·素體": "White · Base", "無詞條": "No Affixes", "反射": "Reflect", "外套": "Coat", "電腦版 Edge 安裝方式： 點右上角「…」→「應用程式」→「將此網站安裝為應用程式」，桌面就會出現 黃黑刀客圖示。若沒有這個選項，可能已經安裝過：先到開始選單或桌面找舊圖示，移除後重新整理再試。注意：安裝版存檔可能跟瀏覽器分開，安裝前先在「人格備份」下載備份檔。": "Desktop Edge install: click \"…\" at the top right → \"Apps\" → \"Install this site as an app\", and the yellow-black Street Samurai icon appears on your desktop. If that option isn't there, it may already be installed: check the Start menu or desktop for the old icon, remove it, refresh, and try again. Note: the installed version's save may be separate from the browser's, so download a backup from \"Persona Backup\" before installing.", "到檔案頁的「頭貼邊框」就能換上。攻下第 10 樓還有刀客限定造型等著。": "Go to \"Avatar Frames\" on the profile page to equip it. Clear Floor 10 for a Street Samurai-exclusive outfit too.", "稱號「幫派剋星」· 頭貼「艾登・史密斯」· 邊框「獵手框」": "Title \"Gang Bane\" · Avatar \"Aiden Smith\" · Frame \"Hunter Frame\"", "臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北": "Taipei City Survivor cover: blond Street Samurai with blade in hand, rainy-night Taipei", "這一樓已攻下 — 重打刷掉落，或往上攻第": "This floor is cleared — replay it to farm drops, or push up to Floor ", "上一局已放棄 — 選關卡開始新的一局": "Last run abandoned — pick a stage to start a new run", "打倒艾登・史密斯 · 最高掉落": "Defeat Aiden Smith · Top drops", "一樓開始。塔不會等你準備好。": "Start from Floor 1. The tower won't wait for you to be ready.", "選擇難度後進入同步紀錄": "Pick a difficulty, then enter the sync records", "第二段 · 雨網園區": "Part 2 · RainNet Campus", "遞迴塔街頭 Lv.": "Recursive Tower Street Lv.", "遞迴塔 · 第": "Recursive Tower · Floor ", "選樓層 ↓": "Select floor ↓", "主線關卡": "Main Stages", "選樓": "Select Floor", "菁英與 Boss 掉裝備：武器、義體手臂、神經系統、護甲、作業系統五個欄位。稀有度白／藍／紫／金／血紅不朽，背包裡穿上就生效，弱裝可分解換 P幣。強化綁在部位格子（不是裝備本身）：換裝不掉強化，對比與一鍵換裝只看裝備基礎，基礎更強換上就更強；加成按基礎比例放大，低基礎裝加滿也追不上後期裝。": "Elites and Bosses drop gear across five slots: Weapon, Cyber Arm, Neural System, Armor, and Operating System. Rarity runs White／Blue／Purple／Gold／Blood-Red Immortal. Equip gear from your backpack to activate it, and dismantle weak pieces for P-Coin. Enhancement is tied to the slot, not the gear itself: swapping gear never loses enhancement, and comparisons and one-tap equip only look at base stats — a stronger base means stronger once equipped. Bonuses scale with the base, so a low-base piece maxed out still can't catch up to late-game gear.", "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。": "Kills build charge. When full, press Space (on mobile, tap the neon ring at bottom right) to activate: enemies and enemy bullets slow down while you stay fast. The \"Auto\" toggle at bottom right can make it trigger automatically when full. Each class gets a unique Slow-Time effect: Netrunner +25% all damage, Street Samurai 2% Lifesteal on hit, Heavy Mercenary instantly restores Shield and gains +25 Shield per second.", "：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8（Lv.11／6 起為深層上限，效果四分之一、費用陡升，疾風深層拾取範圍每級 +25%、鍍金深層碎片每級 +2%），另有": ": Attribute Cores cap at Lv.15, Class／Neural Cores cap at Lv.8 (from Lv.11／6 these are deep caps: effects are quartered and costs spike; Gale deep levels grant +25% Pickup Radius per level, Gilded deep levels grant +2% shards per level), plus ", "所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈（低血反彈回血，暴走中不回）、蓄勢鎖定": "All Cyberware overloads for 12 seconds: +55% all damage, damage taken ×0.52, Attack Speed ×1.7, +2 shotgun pellets, high chance to reflect hits taken (reflecting at low HP restores HP, but not during Berserk), charged lock-on", "死亡時以 1 血存活、2 秒無敵並觸發暴走，暴走燃燒不會燒掉這 1 血（每局限一次；不吃急救小隊合約，下一次致命傷小隊照常救援）": "Survive a lethal hit with 1 HP, gain 2 seconds of invincibility, and trigger Berserk; Berserk burn will not consume that 1 HP (once per run; does not consume the Emergency Squad contract, so the squad can still rescue you from the next lethal hit)", "神經崩壞暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命": "Neural Collapse Berserk +0.8 seconds (deep levels +0.4 seconds each); warning: without an Inhibitor Device, the burn lasts just as long — at max level it burns away about half your HP", "擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。": "Defeat Aiden Smith: red-and-cyan glitch afterimages and data shards swirl around him, with denser Neural Slow-Time combo slashes and double-layered bullet patterns — save your Neural Slow-Time to counter his combo.", "目前未裝備義體手臂 — 到「裝備」裝上任一型，戰鬥中自動觸發技能（HUD 顯示冷卻）。": "No Cyber Arm equipped — equip any type under \"Gear\" and its skill will trigger automatically in combat (cooldown shown on the HUD).", "▲ 鎮靜組組長開啟神經緩時 — 綠圈收縮後二段連斬，橫移或開你的神經緩時對抗！": "▲ The Sedation Squad leader activates Neural Slow-Time — after the green ring contracts, a two-stage combo slash follows. Sidestep, or counter with your own Neural Slow-Time!", "— 黑裝甲、蜂巢綠光學鏡。每次神經崩壞暴走都會引來他們出動追殺；舊網數據區": "— Black armor, hive-green optics. Every Neural Collapse Berserk draws them out to hunt you down; the Old Net Data Zone", "滿階：暴走最穩，燃燒最慢、虛弱最短，幾乎不燒血；代價是暴走加成最低。": "Max rank: the steadiest Berserk — slowest burn, shortest Weakened state, almost no HP burned; the cost is the lowest Berserk bonus.", "暴擊有 30% 機率返還神經緩時充能 +4（故障不消耗，只回饋）": "Crits have a 30% chance to refund +4 Neural Slow-Time charge (the glitch costs nothing, it only gives back)", "自動衝到最近敵人面前，左鐮砍一下、右鐮再砍一下，強力擊退。": "Automatically dash to the nearest enemy, slash once with the left scythe, then again with the right, with powerful knockback.", "暴擊標記目標：受傷 +15%，可疊 3 層，持續 4 秒": "Crits Mark the target: +15% damage taken, stacks up to 3 times, lasts 4 seconds", "（5:30）冰白重裝甲，飛彈齊射、召喚保安、大範圍重擊；": "(5:30) Ice-white heavy armor, missile salvos, summons security, wide-area heavy strikes;", "暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱": "During Berserk: dive into enemy packs and reap, but your HP is burning — you'll be Weakened when it ends", "摸到巴玖 — 崩壞值全清，移速 +30%（5 秒）": "You petted Bajiu — Collapse Gauge fully cleared, Move Speed +30% (5 seconds)", "飛彈齊射、召喚保安、大範圍重擊，先清保安別站紅圈": "Missile salvos, summons security, wide-area heavy strikes — clear the security first and don't stand in the red circles", "樓守門人 · 你的上一份備份 · 技能與你相同": "F Floor Warden · Your previous backup · Shares your skills", "每擊殺 30 隻，下一擊必定暴擊且傷害 ×2": "Every 30 kills, your next hit is a guaranteed crit dealing ×2 damage", "負片暴走 — 移速與傷害提升，它也在燒自己": "Negative Berserk — Move Speed and damage up, and it's burning itself too", "▲ 鎮靜組仍在追殺 — 暴走訊號已被鎖定": "▲ The Sedation Squad is still hunting you — your Berserk signal has been locked on", "稱號「神經緩時大師」· 邊框「緩時框」": "Title \"Neural Slow-Time Master\" · Frame \"Slow-Time Frame\"", "擊殺菁英／Boss 返還義體技能冷卻": "Killing Elites／Bosses refunds Cyberware skill cooldown", "局內升級更快，技能與覺醒更早成形。": "Level up faster during runs, so skills and Awakening come online sooner.", "分身神經緩時結束 — 反擊窗口！": "The double's Neural Slow-Time has ended — counterattack window!", "✕ 封鎖技能 · 本局次數用完": "✕ Skill locked · No uses left this run", "擦身累積：自動加速補緩時": "Graze build-up: auto speed-up restores Slow-Time", "裝備詞綴：暴擊傷害 +": "Gear affix: Crit Damage +", "次/局 · 技能封鎖": " times/run · Skill Lockout", "% · 技能刷新": "% · Skill Refresh", "斬擊與射擊間隔": "Slash and shot interval", "· 負片分身": "· Negative Double", "非暴走傷害": "Non-Berserk damage", "緩時入門": "Slow-Time Basics", "每發傷害": "Damage per shot", "站定傷害": "Stationary damage", "架齊射": "Mount Salvo", "點一關，難度跟黃色「開始」就在它正下方。戰鬥只要移動，普攻自動打最近的敵人。": "Tap a stage — difficulty and the yellow \"Start\" button are right below it. In combat you only need to move; basic attacks automatically hit the nearest enemy.", "菁英／Boss 掉落的P幣與每局結算P幣都加成（首通獎勵除外）。": "P-Coin dropped by Elites／Bosses and P-Coin from run settlement both get the bonus (first-clear rewards excluded).", "主線關卡 打倒 Boss 通關，解鎖下一關": "Main stages: defeat the Boss to clear and unlock the next stage", "開始逐樓往上攻、無上限。每樓擊殺推進": "Start climbing floor by floor, with no cap. Kills on each floor advance", "登場，擊敗它通關；菁英掉進度球": " appears — defeat it to clear; Elites drop progress orbs", "，換上本局最強掉落可再": ", swap in this run's strongest drops and you can again ", "· 首通另有獎勵": "· Extra first-clear rewards", "項成就獎勵：": " achievement rewards:", "· 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、最低 Lv.6）· 點欄位篩選背包": "· Tap ▲ on a slot to enhance it directly (level is tied to the slot, swapping gear keeps it; guaranteed success before Lv.5, then success rate drops and failure may cost 1 level, minimum Lv.6) · Tap a slot to filter the backpack", "金手指裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12），當前職業已裝備": "Goldfinger gear updated — strongest Immortal sets for all three classes (perfect 100% Integrity · all five slots enhanced to Lv.12); current class equipped", "金手指模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）": "Goldfinger mode off — progress restored to before it was enabled (gear, P-Coin, Cores, Street Level, and stage unlocks are back to how they were)", "所選顏色沒有可分解的裝備——穿戴中、鎖定／固定與傳說／不朽不會被一鍵分解。": "No gear of the selected color can be dismantled — equipped, locked／pinned, and Legendary／Immortal gear won't be batch-dismantled.", "——收集到就點亮，未收集灰暗，完美（100%）再亮一層。不朽碎片": "——Collect to light it up; uncollected stays dim, and perfect (100%) lights it one layer brighter. Immortal Shards", "隨機一件紫稀有裝備（3 條詞綴）。幫派 Lv.3 解鎖。": "A random Purple-rarity piece of gear (3 Affixes). Unlocks at Gang Lv.3.", "裝備換好了。下一步：出戰第 2 局，核心強化也解鎖了。": "Gear swapped. Next step: head into run 2 — Core enhancement is unlocked too.", "件裝備。剛才的進度已存成上一份備份，可還原換回來。": " pieces of gear. Your previous progress has been saved as the last backup and can be restored.", "P幣。穿戴中、鎖定／固定與傳說／不朽都留著了。": " P-Coin. Equipped, locked／pinned, and Legendary／Immortal gear were all kept.", "——洗詞條不換種類、洗數值不換高低；費用 ×": "——Rerolling Affixes doesn't change their type, and rerolling values doesn't change their tier; cost ×", "部位」格子按 ▲ 強化（目前該格 Lv.": " slot — tap ▲ to enhance (this slot is currently Lv.", "舊網殘響附在裝備上，偶爾會自己哼歌。": "An Old Net echo clings to this gear, and occasionally hums to itself.", "P幣（再點一次「確定分解」才執行）": " P-Coin (tap \"Confirm Dismantle\" again to execute)", "· 完整度達極品，已自動鎖定保護": "· Integrity is top-tier; auto-locked for protection", "」已鎖定，先解除鎖定才能分解。": "\" is locked — unlock it before dismantling.", "▲ 新組較強（裝備評分 +": "▲ New set is stronger (Gear Score +", "這件沒有詞條，不能洗練。": "This piece has no Affixes and cannot be rerolled.", "洗練分兩種 （詞條固定": "Two kinds of Reroll (Affix types fixed", "· 總評分拆分：目前": "· Total score breakdown: currently", "P幣不足，無法強化「": "Not enough P-Coin to enhance \"", "下一步 · 核心強化": "Next Step · Core Enhancement", "▲ 急速強化 Lv": "▲ Surge Lv", "· 點欄位開背包": "· Tap a slot to open the backpack", "▲ 確定分解這件": "▲ Confirm dismantling this piece", "P幣不足，洗練要": "Not enough P-Coin; Reroll costs", "穿戴中不能選賣": "Equipped gear can't be selected for sale", "已依顏色分解": "Dismantled by color", ">分解已選": ">Dismantle Selected", "神經甲板": "Neural Deck", "藍·改裝": "Blue · Modded", "洗詞條": "Reroll Affixes", "堡壘": "Fortress", "白": "White", "iPhone / iPad 安裝方式： 用 Safari 開這個網址，點下方「分享」按鈕 →「加入主畫面」，桌面就會出現 黃黑刀客圖示。注意：安裝版存檔跟 Safari 分開，安裝前先在「人格備份」下載備份檔，安裝後再還原。": "iPhone / iPad installation: open this URL in Safari, tap the \"Share\" button at the bottom → \"Add to Home Screen,\" and the yellow-and-black samurai icon will appear on your home screen. Note: the installed version's save is separate from Safari's — before installing, download a backup file under \"Persona Backup,\" then restore it after installing.", "遞迴塔選樓：預設停在最高可打樓層，用 ‹ › 調整後按「進入同步紀錄」": "Recursive Tower floor select: defaults to the highest floor you can attempt; use ‹ › to adjust, then tap \"Enter Sync Record\"", "★ 遞迴塔第 5 樓攻下 — 頭貼邊框「 遞迴框 」解鎖！": "★ Recursive Tower Floor 5 cleared — avatar frame \"Recursive Frame\" unlocked!", "玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到": "Beneath glass-curtain towers and holographic ads, this is RainNet security's home turf. Survive until", "在舊網數據區活滿十分鐘。那邊還沒放棄你。": "Survive a full ten minutes in the Old Net Data Zone. It hasn't given up on you yet.", "現實無法按下退回鍵，點一下進入遊戲": "Reality has no back button. Tap to enter the game", "舊網數據區 · 遞迴塔都在這裡": "The Old Net Data Zone and Recursive Tower are both here", "雨網園區 · 重裝甲鎮壓型": "RainNet Campus · Heavy-armor suppression type", "第三段 · 數據牆邊界": "Part Three · Data Wall Boundary", "遞迴塔攻下第 5 樓": "Clear Floor 5 of the Recursive Tower", "進入同步紀錄（第": "Enter Sync Record (Floor ", "遞迴塔同步塔": "Recursive Tower: Sync Tower", "選難度 ↓": "Select Difficulty ↓", "進入同步": "Enter Sync", "難度": "Difficulty", "P幣與核心碎片 ，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻； 9:00 起急速強化漸進爬升 （9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂": "P-Coins and Core Shards, with few gear drops (farm gear in the Recursive Tower). Boss appears at 5:00, then another every 3 minutes; Surge ramps up gradually from 9:00 (phased in from 9:00–11:00, no more instant spike; then HP ×1.15 and damage ×1.09 per minute, steeper again after 20:00). Settlement P-Coin multiplier caps at 20:00", "（6:30）紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層。三型都有三階段，招式看紅圈與預警走位閃；遞迴塔守門王不是它，是你自己的負片分身：同職業、造型負片反色，技能照抄你這一局配裝，三階段、最終階段暴走": "(6:30) Red-and-cyan glitch afterimages and data shards orbit it, Neural Slow-Time combos come faster, double-layer bullet patterns. All three forms have three phases; watch the red circles and warnings and move to dodge. The Recursive Tower gatekeeper is not it — it's your own Negative Double: same class, negative-color look, skills copied from your build this run, three phases, Berserk in the final phase", "不綁軀體類型：追蹤、電磁、病毒、駭入四種軀體類型的普攻子彈都多穿一名敵人（追蹤本來打兩名，變三名）。貫穿命中只造成傷害，不重複觸發電弧／病毒／標記，狀態照舊只在原命中觸發。": "Not tied to Body Type: basic-attack bullets for Tracking, Electromagnetic, Virus, and Hacking Body Types pierce one extra enemy (Tracking goes from two targets to three). Piercing hits only deal damage and don't re-trigger arcs / virus / Mark; status effects still only trigger on the original hit.", "升級選卡畫面按「刷新技能」（或 R 鍵）重抽整組卡片，每局次數用完為止。街頭 Lv.4 起每局另多 1 次，與核心疊加（全滿共 4 次）。": "On the level-up card screen, press \"Refresh Skills\" (or R) to redraw the whole set of cards, until you run out of uses this run. From Street Lv.4, +1 use per run, stacks with Core (4 total when maxed).", "— 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備": "— Gold ring overhead, high HP and damage, gang-specific skills (charge / AoE ground slam / scatter shots). Red warnings deepen from pale; when filled deep red, it's about to hit — sidestep to dodge; drops gear", "攻速 +2.5%（普攻間隔與技能冷卻一起縮短；深層 Lv.4–5 減半，滿級 +10%；只對街頭武士）": "Attack Speed +2.5% (basic attack interval and skill cooldowns both shorten; deep levels Lv.4–5 halved, +10% at max; Street Samurai only)", "街頭素質：Lv.2 起每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%": "Street Stats: from Lv.2, each level: Damage +0.5% · HP +4 · Crit +0.1%", "召喚網路幽靈分身出來攻擊，持續在場一段時間，環繞你並輪流攻擊；冷卻可被氮冷協議縮短。": "Summon a network ghost double to attack; it stays on the field for a while, orbits you, and attacks in turns. Its cooldown can be shortened by Cryo Protocol.", "暴走觸發時自動釋放一次神經緩時（不耗充能，每局 3 次），並返還一半緩時充能": "When Berserk triggers, automatically unleash Neural Slow-Time once (no charge consumed, 3 times per run) and refund half your Slow-Time charge", "覺醒：召喚 5 道網路幽靈分身出來攻擊，持續在場，環繞你並輪流處刑敵群。": "Awakening: summon 5 network ghost doubles to attack; they stay on the field, orbit you, and take turns executing enemy packs.", "距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉": "The farther the target, the higher the damage (up to +60% beyond 300 range) — those who run against the flow don't fight face-to-face", "WASD／方向鍵 移動（義體腿自動觸發：跑動跳／站定錨／擦身滑）": "WASD／Arrow keys to move (Leg Prosthetic triggers automatically: jump while running / anchor when standing still / glide past enemies)", "滿階：減傷 +12%，受擊荊棘爆射反傷，遠程攻擊彈回射手。": "Max tier: Damage Reduction +12%, thorn burst reflects damage when hit, ranged attacks bounce back to the shooter.", "守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠": "The gatekeeper Negative Double appears; defeat it to clear and unlock the next floor; Elites drop neon-green", "站定 1.2 秒進入「房間」：減傷 +30%，移動解除": "Stand still for 1.2s to enter the \"Room\": Damage Reduction +30%, ends when you move", "以 1 血存活、2 秒無敵——輪迴還沒結束，暴走開始": "Survive at 1 HP with 2s of invincibility — the cycle isn't over, Berserk begins", "它開始用你的節奏了 — 技能冷卻縮短，神經緩時待命": "It's starting to use your rhythm — skill cooldowns shortened, Neural Slow-Time on standby", "減傷提升，受擊反傷周圍敵人，遠程攻擊彈回射手。": "More Damage Reduction, reflect damage to nearby enemies when hit, ranged attacks bounce back to the shooter.", "「封鎖」可升滿 Lv.2：每局封鎖 2 個技能": "\"Ban\" can be maxed at Lv.2: ban 2 skills per run", "緩時期間移速 +20%，緩時結束第一擊必暴擊": "Move Speed +20% during Slow-Time; first hit after Slow-Time ends always crits", "守門人即將登場 — 清出空間，留好神經緩時": "Gatekeeper incoming — clear some space, save your Neural Slow-Time", "神經緩時已再次充滿 — 冷卻結束即可再開": "Neural Slow-Time fully recharged — use it again once the cooldown ends", "黑紅電弧；等級綁格子，換裝／分解不掉）": "black-and-red arcs; level tied to the slot, swapping／dismantling won't lose it)", "護盾上限 +15%，護盾再生不被打斷": "Max Shield +15%, Shield regen can't be interrupted", "Lv.12 的電弧在笑，錢包在哭。": "Lv.12 arcs are laughing. Your wallet is crying.", "全屏斬線 — 已看見的，都躲不掉": "Screen-wide slash lines — if you've seen them, you can't dodge them", "覺醒特效：五架無人機齊射一輪": "Awakening effect: five drones fire a volley together", "% → 緩時期間傷害 +": "% → Damage during Slow-Time +", "負片分身 · 第二階段": "Negative Double · Phase 2", "雙鐮刃 · 左右雙斬": "Twin Scythe Blades · Left-Right Double Slash", "定期召喚小怪助陣": "Periodically summons minions to help", "神經冷卻中 —": "Neural cooldown —", "展開選技能": "Expand skill selection", "左右雙斬": "Left-Right Double Slash", "減傷總量": "Total Damage Reduction", "齊射間隔": "Volley Interval", "復活生命": "Revive HP", "超頻": "Overclock", "第一次玩選重裝傭兵（★ 新手推薦）": "First time? Pick Heavy Mercenary (★ Recommended for beginners)", "無保底 ：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘": "No pity: each item rolls independently · Settlement gear requires clearing or surviving a full 3 minutes", "尚未解鎖。通關這一關後，這一段會寫進檔案。": "Not unlocked yet. Clear this stage and this section will be written into the archive.", "打倒 Boss 通關，解鎖下一關": "Defeat the Boss to clear and unlock the next stage", "」，本局不再出現\">✕ 封鎖": "\", won't appear again this run\">✕ Ban", "困難難度通關主線三關": "Clear all three main stages on Hard difficulty", "★ 造型獎勵解鎖": "★ Skin reward unlocked", "先通關第": "First clear Stage ", "貨源多半是雨網集團管制裝備流出黑市的，妮彩只認價格、不認來源。任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Most stock is RainNet Group controlled gear leaked onto the Black Market; Nicai only cares about price, not source. Any rarity can show up, higher tiers are rarer, and gold Legendaries and blood-red Immortals cost a fortune.", "幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。": "Luck affects three things: slightly better odds on Nicai's slots, a chance to reroll your dice and take the higher roll when gambling, and higher Elite gear drop rates plus purple／gold drop weights.", "已換上最好的（五部位整套一起比：屬性＋套裝件數＋特效，超過上限的溢出折算後計算）：換了": "Equipped the best (compares all five slots as a set: stats＋set pieces＋effects, calculated after converting overflow past caps): swapped ", "連續選賣：點背包格連續勾選要賣的裝備，下方操作列即時顯示件數與總回收價。": "Multi-sell: tap inventory slots to select gear to sell one by one; the bar below shows the count and total salvage value in real time.", "/12）。等級綁格子，換裝、卸下、分解都不掉級，分解不退強化費。": "/12). Level tied to the slot; swapping, unequipping, or dismantling won't drop it, and dismantling doesn't refund upgrade costs.", "頭像「銜尾蛇」· 稱號「臺北城傳說」（榮譽，無戰力加成）": "Avatar \"Ouroboros\" · Title \"Taipei City Legend\" (honor only, no power bonus)", "舊網數據區 · P幣／核心碎片主場 · 裝備去遞迴塔": "Old Net Data Zone · Home of P-Coins／Core Shards · Gear is in the Recursive Tower", "傳說軀體的殘餘記憶在修補你，也把你往他的樣子推。": "The legendary body's residual memories are mending you — and pushing you toward his shape.", "」穿戴中，連續選賣不能選——先換裝或卸下再賣。": "\" is currently equipped and can't be selected for multi-sell — swap or unequip it first to sell.", "上一組洗練還沒選，先保留目前這組或換成新組。": "Your last Reroll hasn't been chosen yet. Keep the current set or switch to the new one first.", "F 切換加速 1x／1.5x／2x／3x": "F toggles speed 1x／1.5x／2x／3x", "隨機一件改裝裝備（藍），直接進背包。": "One random modded gear piece (blue), straight into your inventory.", "。點下方「下一步 · 去換裝備」。": ". Tap \"Next · Go Equip Gear\" below.", "。確定要分解，再點一次紅色按鈕。": ". To confirm dismantling, tap the red button again.", "— 噩夢征服，你是這座城的傳說": "— Nightmare conquered. You're this city's legend", "已取消換裝，目前穿戴不動。": "Swap cancelled; current gear unchanged.", "完成，請二選一：裝備評分": "Done. Choose one: Gear Score ", "只換未鎖定詞條的種類；": "Only changes the type of unlocked Affixes;", "· 套裝乘算 +8%": "· Set multiplier +8%", "已復原換裝前的穿戴。": "Restored the gear worn before the swap.", "不退的牆・重拳義臂": "The Unyielding Wall・Heavy-Fist Cyber Arm", "）— 已直接入背包": ") — added straight to inventory", "強化失敗不會下降": "Failed upgrades won't drop its level", "一鍵對話完成：跟": "One-tap dialogue complete: talk to ", "洗練 · 完整度": "Reroll · Integrity", "尚未裝備 ·": "Not equipped ·", "件沒有分解。": " pieces were not dismantled.", "洗練分兩種": "There are two kinds of Reroll", "傳說金框": "Legendary gold frame", "紫·稀有": "Purple · Rare", "血紅": "Blood Red", "狂化": "Frenzy", "藍": "Blue", "，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）。不是每個人都能成神。": ", all stages and difficulties unlocked, all avatars, frames, backgrounds, titles, and achievements open, unlimited P-Coins, everything costs 0. Tap the unicorn ten more times to cancel and restore progress from before activation (P-Coins and progress during God Mode are not kept). Not everyone can become a god.", "像素雨夜的臺北街頭，選一個身分進場，把整條街清掉。4ZONE 出品。": "Rainy pixel Taipei streets at night. Pick an identity, step in, and clear the whole street. By 4ZONE.", "全破主線三關（三重街區／雨網園區／數據牆邊界，任一難度）": "Clear all three main stages (Sanchong District／RainNet Campus／Data Wall Boundary, any difficulty)", "開放 · 從 第1樓 開始逐樓攻、無上限 ·": "Open · Start from Floor 1 and climb floor by floor, no cap ·", "第十五樓，牆開始跟你說話。你假裝沒聽見。": "Floor 15. The wall starts talking to you. You pretend not to hear.", "尚未攻下一樓 · 從第 1 樓開始": "No floor cleared yet · Start from Floor 1", "樓 （預設停在最高可打樓層）·": "F (defaults to the highest playable floor) ·", "拉桿：拉下開始／停下一格": "Lever: pull to start／stop the next reel", "遞迴塔攻下第 10 樓": "Clear Floor 10 of the Recursive Tower", "主畫面音樂還是一樣": "Main screen music is still the same", "對菁英/Boss": "against Elites/Bosses", "進入同步 ›": "Enter Sync ›", "遞迴塔 ·": "Recursive Tower ·", "選關出戰": "Choose Stage", "— 腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭上切角分段血條（綠＝血量、青＝護盾接在同一條後面、低血轉紅，兩端職業色斜角＋中央小三角；預設開，設定／暫停可關，關掉時改回頭頂大三角），永遠找得到自己；敵人外框依幫派分色、腳下紅環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源": "— A transparent tech ring underfoot (class-colored segmented arcs + scanning light + direction arrow) + a clipped, segmented health bar overhead (green = health, cyan = Shield attached behind it on the same bar, turning red at low health, class-colored angled ends + a small center triangle; on by default, can be turned off in Settings / Pause, and when off it switches back to a large overhead triangle), so you can always find yourself; enemy outlines are colored by Gang, with a red ring underfoot. When hit, the screen flashes red and shakes, and red arrowheads point toward the attack source", "持續跑動 0.6 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。": "Keep running for 0.6 seconds to automatically leap over enemy packs; Street Samurai skill movement (Iai, Mantis Blade glide) and the Neural Slow-Time dash also build charge, and once full, you leap in the same direction after that movement ends. Briefly invincible while jumping, landing knocks enemies back, 4-second cooldown (the Heavy Mercenary jumps a shorter distance, 4.6-second cooldown).", "或方向鍵移動；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +60%），充滿按": " or the arrow keys to move; Neural Slow-Time is your small special, charged by kills (Street Samurai 56 / Heavy Mercenary 60 / Netrunner 60 to fill, Elite +5, Boss fills it instantly; charge bonus capped at +60%), and when full, press ", "滿階：70% 生命傷害 +25%、50% +45%、30% +65% 封頂，攻速最高 +15%，生命低於 50% 受傷獨立 -10%。": "Max rank: at 70% health, damage +25%; 50%, +45%; 30%, +65% cap. Attack Speed up to +15%, and below 50% health, damage taken separately -10%.", "<div class=\"slotTile legTile\" role=\"group\" aria-label=\"義體腿，目前": "<div class=\"slotTile legTile\" role=\"group\" aria-label=\"Leg Prosthetic, currently ", "擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。": "Defeat the RainNet Butcher, Aiden: ice-white heavy armor, missile volleys, summoned security guards, and wide-area heavy slams are the main threats—clear the guards first, and don't stand in the red circles.", "不綁軀體類型：居合、雙刀、大太刀、電磁刀的普攻與技能冷卻都吃同一份攻速，出刀就是比別人快。": "Not tied to Body Type: basic attacks and skill cooldowns for Iai, Dual Blades, Odachi, and Electromagnetic Blade all use the same Attack Speed, so your strikes are simply faster than everyone else's.", "生命低於 30% 時全傷害 +40%、義體技能冷卻減半、吸血 +1.2%（殘血續戰）": "Below 30% health, all damage +40%, Cyberware skill cooldowns halved, Lifesteal +1.2% (fight on at low health)", "裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：": "Use the Leg Prosthetic slot at the bottom-right of the Gear page to switch for free; each Combat Body remembers its own type, and all of them trigger automatically with no button press:", "無人機環繞你，每 0.9 秒全機齊射最近敵人；升級增加架數與每發傷害。": "Drones orbit you, all firing together at the nearest enemy every 0.9 seconds; upgrading increases the drone count and damage per shot.", "舊版裝備：數值原樣保留，沒有浮動紀錄；新掉落會逐條標示範圍與落點。": "Legacy gear: stats kept as-is, with no roll records; new drops will show the range and rolled value for each line.", "— 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線": "— long pink hair, black-and-gold sakura kimono, katana at her waist; after charging up, she lunges in for a slash—don't stand in a straight line from her", "神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退": "During Neural Slow-Time, all damage +25%; when Slow-Time ends, release an electromagnetic pulse that clears bullets and knocks enemies back", "全傷害 +3%（深層 Lv.6–10 每級 +1.5%）": "All damage +3% (Deep Lv.6–10: +1.5% per level)", "受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵": "When hit, 20% chance to emit a false signal: knock back nearby enemies and become briefly invincible", "神經緩時：手動 — 充滿後按空白鍵或點右下按鈕開啟": "Neural Slow-Time: Manual — when full, press Space or tap the bottom-right button to activate", "職業核心只對該職業生效、四種軀體類型與所有技能共用": "The Class Core only applies to that class, and is shared across all four Body Types and all skills", "受擊反彈傷害給周圍敵人，神經緩時充能 +30%": "Reflect damage to nearby enemies when hit; Neural Slow-Time charge +30%", "義體全滿 — 暴走中幾乎無法回血，P幣 +15": "All Cyberware maxed — healing is almost impossible during Berserk, P-Coins +15", "暴擊時黑紅電弧跳向最近的敵人（60% 傷害）": "On Crit, a black-red arc leaps to the nearest enemy (60% damage)", "滑行腿擦身 — 自動加速，並補神經緩時充能": "Glide Legs graze — automatically speed up and gain Neural Slow-Time charge", "次（點卡片右上封鎖，該技能本局不再出現）": " times (tap Block at the top-right of the card; that skill will not appear again this run)", "神經緩時連斬更密、雙層彈幕，留緩時對抗": "In Neural Slow-Time, its slash combo gets denser with double-layer bullet patterns—save your Slow-Time to counter it", "暴走二十次的人，眼睛會記得那個紅色。": "Go Berserk twenty times, and your eyes will remember that red.", "420 號月台：下一擊必暴擊 ×2": "Platform 420: your next hit is a guaranteed Crit ×2", "（無抑制：燃燒最快、加成最高）": "(No Inhibitor: fastest burn, highest bonus)", "不退的牆：護盾震波＋短暫無敵": "Unyielding Wall: Shield shockwave + brief invincibility", "% → 暴走期間傷害 +": "% → damage during Berserk +", "— 它用的是你的技能：": "— it uses your skills:", "街頭素質：傷害 +": "Street Conditioning: damage +", "秒後才能再次緩時": " seconds until Slow-Time can be used again", "你的負片分身": "Your Negative Double", "義體腿 ·": "Leg Prosthetic · ", "5架齊射": "5 drones firing together", "暴走邊緣": "Edge of Berserk", "漩渦傷害": "Vortex Damage", "暴走框": "Berserk Frame", "★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。": "★ Recommended for beginners: the most forgiving and easiest to play—just move, and wide shotgun blasts automatically fire at the nearest enemy, so even bad positioning rarely gets you killed instantly. Passive: 175 health, built-in 30 Shield (Shield recharges faster), damage taken -10%, longer interval between contact hits when surrounded; Neural Slow-Time lasts 2.0 seconds, charges in 60 kills, 1-second cooldown (the longest window), and during Slow-Time your Shield immediately begins recovering and gains an extra +25 per second. The Class Core \"Fortress\" strengthens Shield and Shield-recharge tankiness, shared across all four Body Types.", "開始教學 —": "Start Tutorial —", "沒有難度分級 · 點舊網數據區卡片進入同步紀錄 · 最佳存活": "No difficulty tiers · Tap the Old Net Data Zone card to enter the Sync Record · Best Survival", "。打一局結算帶回，或先賭骰把價格壓下來。": ". Finish a run and settle to bring it back, or roll the dice first to push the price down.", "退回鍵按不到，通關倒是按得很熟。": "You can't press an Undo key, but clearing stages? You've got that down.", "· 通關主線後在這裡讀故事": " · Read the story here after clearing the main story", "噩夢難度通關任意一關": "Clear any stage on Nightmare difficulty", "局 · 累積擊殺": " runs · Total kills", "撤退結算": "Retreat Results", "金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分": "Cheat Mode on — the strongest Immortal sets for all three classes (100% Integrity, perfect · all five slots enhanced to Lv.12) added to your backpack (current class equipped, total Gear Score ", "金手指模式取消 — 已移除金手指裝備（此存檔開啟金手指時尚無快照，核心與街頭等級保留現況）": "Cheat Mode off — cheat gear removed (this save had no snapshot from when Cheat Mode was turned on; Core and Street Level keep their current state)", "穿戴中的不能選；已鎖定、極品（完整度 85%+）與高階藍紫都能選，分解前會列清單確認。": "Equipped items can't be selected; Locked items, premium pieces (Integrity 85%+), and high-tier blue/purple gear can be selected, and a list will be shown for confirmation before dismantling.", "第 2 局完成，核心強化已解鎖。 下一步：花P幣與核心碎片把自己變強。": "Run 2 complete, Core Enhancement unlocked. Next: spend P-Coins and Core Shards to make yourself stronger.", "一鍵分解：全部顏色全分解（穿戴中、鎖定／固定、傳說／不朽不動）。": "One-tap dismantle: dismantle all colors (equipped, Locked / pinned, and Legendary / Immortal items are untouched).", "連續選賣中 ：點背包格連續勾選，再到下方操作列一次分解。": "Selecting multiple to sell: tap backpack slots to select several, then dismantle them all at once in the action bar below.", "不朽碎片：60 個換一件指定不朽套裝，點我去兌換區": "Immortal Shards: trade 60 for one chosen Immortal set piece—tap me to go to the exchange area", "強化到+5之前，命運不收費。之後，每一步都是賭。": "Before enhancing to +5, fate doesn't charge. After that, every step is a gamble.", "三重舊街區流傳的打法，傳說的殘餘記憶還記得。": "A fighting style passed down in the old streets of Sanchong; the legends' residual memories still remember it.", "這件有待選的洗練結果，先選保留哪一組再分解。": "This item has a pending Reroll result—choose which set to keep before dismantling it.", "還沒打到裝備。打到會直接入背包，不用撿。": "No gear dropped yet. When it drops, it goes straight into your backpack—no need to pick it up.", "）——先去裝備頁分解弱裝，再回來買。": ")—go to the Gear page and dismantle weak gear first, then come back and buy.", "。點下方「下一步 · 核心強化」。": ". Tap \"Next · Core Enhancement\" below.", "第 2 局完成，核心強化已解鎖。": "Run 2 complete, Core Enhancement unlocked.", "點開選一個裝備，獲得小額加成": "Tap to open and choose a piece of gear for a small bonus", "）已進背包，到裝備頁穿上。": ") is in your backpack. Equip it on the Gear page.", "（背包滿，自動分解弱裝「": "(Backpack full; automatically dismantling weak gear \"", "點下方詞條可鎖定，可鎖定全部詞條；洗練至少留一條未鎖定，每鎖一條費用加倍，目前鎖 ": "Tap the Affixes below to lock them — you can lock every affix; rerolling needs at least one affix left unlocked, and each lock doubles the cost. Currently locked: ", "條（費用 ×": " (cost ×", "）。洗完顯示": "). After rerolling you get ", "（至少留一條未鎖定才能洗練）": " (leave at least one affix unlocked to reroll)", "全部詞條都已鎖定，至少留一條未鎖定才能洗練。": "All affixes are locked — leave at least one affix unlocked to reroll.", "/ 5 · 軀體輸出": "/ 5 · Body Output", "沒有待選的洗練結果。": "No pending Reroll results.", "不退的牆・堡壘神經": "Unyielding Wall · Fortress Nerve", "深層強化未開放：「": "Deep Enhancement not yet available: \"", "」，只看顏色分解": "\", dismantle by color only", "一鍵分解只分解「": "One-tap dismantle only dismantles \"", "鎮靜組掉落裝備：": "Gear dropped by the Sedation Squad: ", "· 軀體輸出": " · Body Output", "已分解勾選的": "Dismantled the selected ", "· 已洗練": " · Rerolled", "傳說入手": "Legendary acquired", "固定穿戴": "Pin Equipped", "加速": "Speed Up", "夾克": "Jacket", "紫": "Purple", "舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5": "Old Net Data Zone — Aiden Smith appears at 5:00, then another every 3 minutes; the P-Coin multiplier grows every minute after 5:00, capped at ×7.5 at 20:00", "臺北城倖存者封面：長髮駭客青色光學鏡、衝鋒槍與全息介面，雨夜臺北": "Taipei City Survivor cover: long-haired Netrunner with cyan optical lenses, a submachine gun and holographic interface, rainy night in Taipei", "拆了五十次艾登・史密斯。鏡子裡那個人，越來越像他。": "Dismantled Aiden Smith fifty times. The person in the mirror is starting to look more and more like him.", "\" aria-label=\"遞迴塔樓層\">": "\" aria-label=\"Recursive Tower floor\">", "主線三關 × 三難度全三星（27 星）": "Main story: 3 stages × 3 difficulties, all 3-star (27 stars)", "第十樓的守門人，長得跟你一模一樣。": "The Gatekeeper on the tenth floor looks exactly like you.", "選好樓層後，按「進入同步紀錄」": "After choosing a floor, press \"Enter Sync Record\"", "三重街區 · 近身處刑人": "Sanchong Streets · Close-Range Executioner", "遞迴塔攻下第 15 樓": "Clear Floor 15 of the Recursive Tower", "打倒 Boss →": "Defeat Boss →", "遞迴塔同步進度": "Recursive Tower Sync Progress", "進入同步紀錄": "Enter Sync Record", "」難度\">": " difficulty\">", "遞迴塔": "Recursive Tower", "崩壞值": "Collapse Gauge", "神經緩時": "Neural Slow-Time", "緩時": "Slow-Time", "抑制": "Inhibitor", "抑制裝置": "Inhibitor Device", "鎮靜組": "Sedation Squad", "雨網": "RainNet", "雨網集團": "RainNet Group", "雨網園區": "RainNet Campus", "雨網保安": "RainNet Security", "織雨": "Zhiyu", "完整度": "Integrity", "洗練": "Reroll", "定向洗練": "Targeted Reroll", "詞條": "Affix", "招牌詞條": "Signature Affix", "同步": "Sync", "同步進度": "Sync Progress", "義體腿": "Leg Prosthetic", "彈簧腿": "Spring Legs", "錨定腿": "Anchor Legs", "滑行腿": "Glide Legs", "殘影協議": "Afterimage Protocol", "數據牆電弧": "Data Wall Arc", "黑牆電弧": "Black Wall Arc", "霓虹脈衝": "Neon Pulse", "月球武士": "Moon Samurai", "白月行者": "White Moon Walker", "黑石傭兵": "Blackstone Mercenary", "深網行者": "Netrunner", "負片分身": "Negative Double", "艾登": "Aiden", "夜櫻會": "Night Sakura Gang", "急速強化": "Surge", "街頭等級": "Street Level", "街頭聲望": "Street Level", "刀客": "Street Samurai", "街頭武士": "Street Samurai", "駭客": "Netrunner", "網路行者": "Netrunner", "重裝": "Heavy Mercenary", "重裝傭兵": "Heavy Mercenary", "智能蜂刺": "Smart Stinger", "氮冷協議": "Cryo Protocol", "記憶竊取": "Memory Thief", "記憶竊取晶片": "Memory Thief Chip", "傭兵階級": "Mercenary Rank", "畫質": "Graphics", "目前": "Current", "目前地圖": "Current Map", "點一關": "Pick a stage", "持續": "Duration", "標記": "Mark", "鎖定": "Lock", "解除鎖定": "Unlock", "未解鎖": "Not Unlocked", "已解鎖": "Unlocked", "已鎖定": "Locked", "開啟": "Enable", "目標": "Target", "聲望": "Reputation", "普通難度": "Normal", "困難難度": "Hard", "噩夢難度": "Nightmare", "駭入衝鋒槍": "Breach SMG", "金手指": "God Mode", "造型": "Skin", "封鎖": "Ban", "最高紀錄": "Best Record", "最佳紀錄": "Best Record", "舊網": "Old Net", "深網": "Deep Net", "數據牆邊界": "Data Wall Frontier", "雨網殺手": "RainNet Killer", "滿階：移速 +45%，拾取範圍 +65%，神經緩時所需擊殺 -8，緩時衝刺留下傷害殘影": "Max: Move Speed +45%, Neural Slow-Time kills -8, Slow-Time dash leaves a damaging afterimage", "滿階：經驗值 +80%，拾取範圍 +45%，升級像喝水": "Max: XP +80%, Pickup Radius +300%, level up fast"});
+  Object.assign(I18N, {"點一關，難度跟黃色「開始」就在它正下方。": "Pick a stage — its difficulty and the yellow Start button are right below it.", "撿經驗晶片升級（綠／金／粉白晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、資料回收吸全場晶片、噴霧與 P幣、微型核彈踩到清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；": "Collect XP chips to level up (green／gold／pink-white chips — bigger chips give more XP, and nearby chips merge). Pick 1 of 3 new Cyberware to install (loadout cap: 5 active ＋ 5 passive; once full, you can only upgrade what's installed). Each level-up rotates a small stat boost: Attack +2.2% → Max HP +8 → Move Speed +1%, then repeats. Item drops are rare — Repair Spray heals you, Data Recovery pulls in every chip, spray, and P-Coin on screen, and stepping on a Mini Nuke clears the field. Elites and Bosses drop gear and P-Coins: few in number, but high quality. An active skill (red tag) at Lv.5 Awakens into its ultimate form when paired with its designated passive (cyan tag) at Lv.3; upgrade cards show Awakening progress and which passive you're missing;", "——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、技能封鎖（封鎖，上限 Lv.2、每局最多封鎖 2 個技能不再出現）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，": "— XP (Light Harvest), Gold (Gilding, boosts P-Coin gains), Skill Refresh (Reroll, caps at Lv.3; the Core allows up to 3 card rerolls per run, and Street Lv.4 adds +1), Skill Ban (Ban, caps at Lv.2; ban up to 2 skills per run so they stop appearing), and Luck (Star Dice, affects slots, dice, and drops) — cheap and easy to pick up early on,", "被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速，四種軀體類型共用。": "Passive: Collapse builds +15% faster, so you go Berserk a little sooner than everyone else; highest Move Speed; Neural Slow-Time lasts 1.6s, charges in 56 kills, with a 0.5s cooldown (the shortest), and hits during Slow-Time grant 2% Lifesteal. Class core \"Instant Hell\" boosts Attack Speed and is shared by all four Body Types.", "（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂": "(ramps up in stages from 9:00–11:00 instead of spiking instantly; after that, HP ×1.15 and damage ×1.09 every minute, steepening again after 20:00). Settlement P-Coin multiplier caps at 20:00", "手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）": "Mobile: hold and drag to move. The neon ring button at bottom-right shows charge progress; when full it glows and pulses — tap it to trigger Slow-Time (the auto toggle above the button: ON = triggers the moment it's full, OFF = tap manually)", "普攻子彈貫穿 +1 名敵人，貫穿命中保留 35% 傷害、每級再 +10%（深層減半，滿級保留 65%；只對網路行者）": "Basic shots pierce +1 enemy. Piercing hits retain 35% damage, +10% per level (halved in the Deep tier; 65% retained at max level; Netrunner only)", "護盾 +14、減傷 +0.9%、回盾延遲 -0.08 秒、回盾 +2/秒（深層減半；只對重裝傭兵）": "Shield +14, Damage Reduction +0.9%, shield regen delay -0.08s, shield regen +2／s (halved in the Deep tier; Heavy Mercenary only)", "公測慶祝贈送。堅若磐石。原造型的紅色全換成黑色——黑髮、黑墨鏡、黑裝甲，移動拖出黑色殘影。": "Open-beta gift. Solid as a rock. Every red on the original look is now black — black hair, black shades, black armor, trailing a black afterimage as you move.", "站定時每秒回復 1% 生命；暴走中改為每秒回復 0.5% 最大生命的護盾（不算回血）": "While standing still, restore 1% HP per second; while Berserk, instead restore Shield equal to 0.5% of Max HP per second (doesn't count as healing)", "站定約 0.8 秒自動展開，護盾回復加快、拾取範圍 +25%，一移動就收起。": "Deploys automatically after standing still for about 0.8s: faster Shield regen and +25% Pickup Radius. Retracts the moment you move.", "每 20 秒掉一罐修復噴霧自動回復 12% 生命（暴走中幾乎無法回血）": "Every 20s, a Repair Spray drops and automatically restores 12% HP (healing is nearly impossible while Berserk)", "守門的是你自己的負片分身 — 技能跟你這一局選的一模一樣，清出空間": "The gatekeeper is your own Negative Double — its skills are exactly the ones you picked this run. Clear some space", "暴擊時紙獸殘影沿斬線追加一次範圍傷害（該次暴擊傷害的 60%）": "On crit, a paper-beast afterimage follows your slash line with an extra AoE hit (60% of that crit's damage)", "· 擊殺推進同步進度，滿 100% 分身登場，菁英掉進度球": "· Kills advance Sync Progress; at 100% your Double appears, and Elites drop progress orbs", "神經緩時所需擊殺 -4、緩時 +0.15 秒（深層減半）": "Neural Slow-Time needs -4 kills to charge, Slow-Time +0.15s (halved in the Deep tier)", "稱號「暴走者」· 背景「數據牆裂」": "Title \"Berserker\" · Background \"Data Wall Rift\"", "護盾破裂時召喚 3 隻電子羊無人機環繞射擊 6 秒": "When your Shield breaks, summon 3 electric sheep drones that orbit and shoot for 6s", "站定不動累積減傷與傷害，移動約 6 秒緩慢消散。": "Standing still builds Damage Reduction and damage; moving makes it slowly fade over about 6s.", "暴擊留下雨痕：對周圍敵人追加 40% 範圍傷害": "Crits leave a Rainmark: deal an extra 40% AoE damage to nearby enemies", "空白鍵／Shift／E 神經緩時（充滿才能開）": "Space／Shift／E: Neural Slow-Time (only when fully charged)", "暴擊率 +1.5%（深層每級 +0.75%）": "Crit Rate +1.5% (+0.75% per level in the Deep tier)", "▲ 分身的傀儡協議 — 移動方向被反轉了！": "▲ Your Double's Puppet Protocol — your movement controls are reversed!", "升級選技能時：1–4 直接選卡，R 重抽": "When picking a skill on level-up: press 1–4 to pick a card, R to reroll", "/3：致命傷被改寫，緩時開啟、敵彈全清": "/3: Fatal damage rewritten — Slow-Time triggers and all enemy bullets are cleared", "G 切換自動緩時（開＝充滿立刻開啟）": "G: toggle auto Slow-Time (ON = triggers the moment it's full)", "電子牧場：電子羊無人機出動 6 秒": "Electric Ranch: electric sheep drones deploy for 6s", "牆外來信：暴走觸發自動緩時（剩": "Letter from Beyond the Wall: Berserk triggers auto Slow-Time (remaining ", "劍氣／脈衝／電弧／雙鐮／導彈": "Sword Wave／Pulse／Arc／Twin Sickles／Missiles", "秒 — 暴走傷害加成 +": "s — Berserk damage bonus +", "同時覺醒，大招形態解放": "Awakened together: ultimate form unleashed", "負片分身 · 暴走": "Negative Double · Berserk", "收起選技能面板": "Hide skill panel", "每局技能刷新": "Skill refreshes per run", "切換義體腿": "Switch Leg Prosthetic", "五百人斬": "Slayer of Five Hundred", "斜斬傷害": "Diagonal Slash Damage", "震波傷害": "Shockwave Damage", "緩時框": "Slow-Time Frame", "三份人格備份的進度完全獨立，互不影響，每槽以玩家名字標示（檔案頁可改名）。切換前會自動保存目前存檔；未登錄的槽切過去就開始教學。語言、音量與其他設定三槽共用，切換不會變。下載備份檔會收齊三槽已有進度；存檔碼與上一份備份還原只作用於目前存檔。": "The three Persona Backup slots progress completely independently and don't affect each other; each slot is labeled with the player name (rename it on the Files page). Switching auto-saves your current save first; switching to an unregistered slot starts the tutorial. Language, volume, and other settings are shared across all three slots and don't change when you switch. Downloading a backup file collects the progress from all three slots; save codes and restoring from the last backup only affect the current save.", "新手教學": "Beginner Tutorial", "碎片、聲望 +30%—— 補星補差額 ，不用首通拚滿。": "Shards and Reputation +30% — top up your stars and make up the difference; no need to max it on your first clear.", "· 20:00 結算倍率封頂 ×7.5": "· Settlement multiplier caps at ×7.5 at 20:00", "這一關還沒解鎖 — 先通關前一關": "This stage is still locked — clear the previous stage first", "挑戰困難難度，把星級打滿": "Take on Hard difficulty and max out your stars", "噩夢難度通關主線三關": "Clear all three main stages on Nightmare difficulty", "，不用首通拚滿。": ", no need to max it on your first clear.", "星級獎勵": "Star Rewards", "黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。": "Black hair covering the face, cyan circuit patterns woven into a black jacket, cyan shades. The smart SMG's bullets track, paralyze, poison, and stack Marks that detonate; it never touches you, yet it can still burn out your nerves.", "· Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率": "· Bosses always drop purple-rarity gear (Legendary has its own stated chance, starting at about 4%) · Guaranteed drops don't also roll the normal table's Legendary chance", "洗詞條 只換未鎖定詞條的種類； 洗數值 種類不變、只重抽未鎖定數值，費用為洗詞條一半。": "Reroll Affixes only changes the type of unlocked Affixes; Reroll Values keeps the types and only rerolls unlocked values, at half the cost of Reroll Affixes.", "」已固定穿戴 — 一鍵換最好不會換掉這個部位（跟防分解的鎖定分開）。": "\" is pinned as equipped — Equip Best won't swap out this slot (separate from the anti-dismantle Lock).", "）：洗詞條會換掉未鎖定的招牌詞條，洗數值只換高低、種類保留。": "): Reroll Affixes replaces unlocked signature Affixes; Reroll Values only changes how high they roll — the types stay.", "第 1 局完成。下一步只有一件事：點「裝備」換上新裝備。": "Run 1 complete. One thing to do next: tap \"Gear\" and equip your new gear.", "固定穿戴的部位不參與更換，想讓它一起比先取消固定。": "Pinned slots don't take part in swaps. Unpin one first if you want it compared too.", "軀體輸出 BODY OUTPUT // SYNC": "Body Output // SYNC", "傳說殘餘記憶裡的末班車，開往沒有人下車的站。": "The last train in a Legendary's residual memory, bound for a station where no one gets off.", "第 1 局完成。 下一步只有一件事：換裝備。": "Run 1 complete. One thing to do next: change your gear.", "強化失敗保持原樣——你保持得比裝備久。": "Failed enhancement leaves it unchanged — you've lasted longer than your gear.", "稱號「傳說收藏家」· 邊框「收藏框」": "Title \"Legendary Collector\" · Frame \"Collector Frame\"", "目前武器非本職業專屬，無 +8%": "Current weapon isn't exclusive to this class — no +8%", "（再點一次「確定分解」才執行）": "(tap \"Confirm Dismantle\" again to proceed)", "任一部位強化至 Lv.10": "Enhance any slot to Lv.10", "本局掉落裝備，點開或收起": "Gear dropped this run — tap to expand or collapse", "裝備 ×1（見下方掉落）": "Gear ×1 (see drops below)", "▼ 新組較弱（裝備評分": "▼ New set is weaker (Gear Score", "空欄位補上，基礎評分": "Empty slots filled, base score ", "%，洗練新組已捨棄。": "%, the rerolled set has been discarded.", "% · 掉裝率 +": "% · Gear drop rate +", "無明雨・雨衣夾克": "Nameless Rain · Raincoat Jacket", "（無詞條不可洗）": "(no Affixes — can't reroll)", "將分解下方清單的": "Dismantling the following list: ", "本局打到的裝備": "Gear looted this run", "留下不分解：": "Kept, not dismantled:", "局 · 裝備": "runs · Gear", "已分解 +": "Dismantled +", "傳說滿身": "Legendary Head to Toe", "一鍵領獎": "Claim All", "雨痕": "Rainmark", "奈米": "Nano", "金": "Gold", "主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他存檔不受影響。": "Your main save was corrupted and no usable backup was found, so you've started from fresh progress; the corrupted original data has been kept, not deleted. Other saves are unaffected.", "— 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。": "— equip it on the Files page; clear Floor 10 to also unlock the Street Samurai skin \"Moon Samurai\".", "一百樓了。塔還在往上長——或者，是你在往下掉。": "Floor 100. The tower keeps growing upward — or you're falling downward.", "當命運試圖使你落地，你選擇在空中再跳一次。": "When fate tries to bring you down to earth, you choose to jump again mid-air.", "稱號「遞迴塔五樓」· 邊框「遞迴框」": "Title \"Recursive Tower Floor 5\" · Frame \"Recursive Frame\"", "42。答案不在這一樓，但問題在。": "42. The answer isn't on this floor, but the question is.", "五十次進場，五十次沒按退回鍵。": "Fifty entries, fifty times you didn't press back.", "▶ 再打這一樓（刷掉落）": "▶ Replay this floor (farm drops)", "選難度 越難掉落越好": "Pick a difficulty — harder means better drops", "○ 舊網數據區回應": "○ Old Net Data Zone response", "選擇存檔備份檔": "Choose a save backup file", "點一下進入": "Tap to enter", "· 遞迴塔": "· Recursive Tower", "選難度": "Select Difficulty", "《全系統超載》護盾破裂或生命低於 35% 時所有義體超載 12 秒（冷卻 18 秒）：全傷害 +55%、受傷獨立 ×0.52、攻速 ×1.7、散彈再多 2 顆彈丸、受擊 75% 機率反彈 120% 傷害（遠程攻擊追蹤彈回射手）、站定蓄勢鎖定蓄滿；生命低於 35% 時反彈同時回復 1.5% 最大生命（暴走中不回，暴走代價不變）": "Full System Overload: When your Shield breaks or HP falls below 35%, all Cyberware overloads for 12s (18s cooldown): +55% all damage, damage taken ×0.52 (separate multiplier), Attack Speed ×1.7, shotguns fire 2 extra pellets, 75% chance when hit to reflect 120% damage (ranged attacks home back to the shooter), and standing still instantly fills your stance charge. Below 35% HP, reflecting also restores 1.5% max HP (no healing while Berserk; the cost of Berserk is unchanged).", "《預測不等於決定》每局 3 次「改寫」：致命傷時自動觸發緩時、清除全場敵彈並回復 25% 生命；每剩 1 次改寫，全傷害 +7%、緩時充能 +15%（滿 3 次 +21%／+45%），消耗即失去對應加成——系統預測你會死，你決定不": "Prediction Is Not a Decision: 3 \"Rewrites\" per run. Fatal damage automatically triggers Slow-Time, clears all enemy bullets, and restores 25% HP. Every Rewrite still in hand pays out (1 = +7% all damage, +15% Slow-Time charge; full 3: +21%／+45%); spending one removes its bonus — the system predicts you will die. You decide not to.", "《雨停之前》累積 42 次擊殺後，下一次攻擊化為全屏斬線（觸發擊傷害 ×3 全場），敵人被標記「已看見」受傷 +25% 持續 6 秒；攻擊菁英／Boss 也累積斬線，斬線擊殺不計數": "Before the Rain Stops: After 42 kills, your next attack becomes a screen-wide slash line (the triggering hit deals ×3 damage to everything on screen). Enemies are marked \"Seen\" and take +25% damage for 6s. Hitting Elites／Bosses also builds the slash; slash kills don't count.", "——不綁單一軀體類型或技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。核心碎片被讀取後失去記憶結構，只剩能量供核心運轉；「點數返回」是重新讀取同步庫裡的備份紀錄，不是把人還原回來。想換武器型態可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。": "— Not tied to a single Body Type or skill; it strengthens what each class does best (Street Samurai Attack Speed, Netrunner piercing, Heavy Mercenary tankiness). To switch Body Type, use \"Refund Points\" to reset all nodes — every P-Coin and shard you spent is refunded in full.", "暴走更穩：燃燒變慢、虛弱變短變輕、能回一點血（暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒）；代價是暴走傷害加成降低。": "Berserk is steadier: slower burn, a shorter and weaker Weakened state, and you can heal a little (Berserk healing is capped at 1.5% max HP per second — no amount of Lifesteal out-heals the burn). The cost: a lower Berserk damage bonus.", "部位強化在上方已裝備格子按 ▲（ Lv.5–11 綠光、 Lv.12 黑紅電弧；等級綁格子，換裝／分解不掉）": "Upgrade gear slots with ▲ on the equipped slots above (Lv.5–11 green glow, Lv.12 black-red arcs; levels belong to the slot, so swapping／salvaging gear never loses them)", "不綁軀體類型：泵動、自動、燃燒、衝擊四種散彈共用同一份坦度——護盾更厚、回得更快，站著吃火力。": "Not tied to Body Type: pump, auto, incendiary, and impact shotguns all share the same tankiness — a thicker Shield that recovers faster. Stand there and eat the fire.", "站著不動蓄不了彈簧與滑行。彈簧腿腳下有五格計量表：亮起是蓄力、灰色回填是冷卻、蓄滿變白。": "Standing still won't charge Spring or Glide. Spring Legs have a five-segment gauge at your feet: lit segments are charge, gray refilling is cooldown, and full turns white.", "% 生命站起、短暫無敵、清敵彈，醫療員掩護 10 秒（升級回更多、火力更強）。": "% HP on revival, brief invincibility, clears enemy bullets, and a medic covers you for 10s (upgrades restore more, with stronger firepower).", "貼著敵人跑動累積，滿了自動加速 1.2 秒並補神經緩時充能，冷卻 5 秒。": "Builds up while running close to enemies; when full, it auto-boosts your speed for 1.2s and refills Neural Slow-Time charge. 5s cooldown.", "）；組長頭頂綠標、腳下綠圈，會開神經緩時 — 優先點殺，虛弱時他們還在": "); the squad leader has a green marker overhead and a green ring at their feet, and can trigger Neural Slow-Time — kill them first. When you're Weakened, they're still", "— 重裝甲雨網保安、黃黑無人機 — 三連發與空中壓制，專門逼你走位": "— heavy-armored RainNet security and yellow-black drones — three-round bursts and aerial suppression, built to force you to move", "義體醫生普蘿米：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂": "Cyberware doctor Promi: pink hair, white coat, mechanical left arm, magnifying glasses pushed up on her head", "▲ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！": "▲ Your double triggered Neural Slow-Time — keep moving, or trigger your own Neural Slow-Time to fight back!", "整座城把你推向暴走，只有牠往回拉。第九次，牠還是認得你。": "The whole city pushes you toward Berserk. Only it pulls you back. The ninth time, it still knows you.", "錨定腿展開 — 護盾回復加快、拾取範圍變大，移動就收起": "Anchor Legs deployed — Shield recovery speeds up and Pickup Radius grows; move and they retract", "緩時充能 +50% · 神經緩時持續 +0.3 秒": "Slow-Time charge +50% · Neural Slow-Time Duration +0.3s", "貼臉傷害 +25%（120 距離內）——牆不後退": "Point-blank damage +25% (within 120 range) — the wall doesn't step back", "移動中減傷 +12%（停下消失）——武士不站樁": "Damage Reduction +12% while moving (gone when you stop) — a samurai doesn't stand still", "一發八顆彈丸近距全吃，貼臉傷害爆炸，冷卻長。": "Eight pellets per shot, all landing up close: point-blank damage explodes. Long cooldown.", "打中敵人的傷害數字（預設開，關掉怪多更順）": "Damage numbers on enemies you hit (on by default; turn off for smoother performance in big crowds)", "義體腿三型 — 彈簧／錨定／滑行，全部自動": "Three Leg Prosthetic types — Spring／Anchor／Glide, all automatic", "織雨標記過的人，身上會留下可讀的弱點。": "People Zhiyu has marked carry a readable weakness.", "鎮靜組組長神經緩時結束 — 反擊窗口！": "Sedation Squad leader's Neural Slow-Time ended — counterattack window!", "生命越低傷害越高（30% 生命 +": "Lower HP, higher damage (at 30% HP +", "虛弱中 — 閃避縮短，神經緩時只剩": "Weakened — dodging is shorter, Neural Slow-Time is down to", "飛彈艙全開 — 齊射與召喚加密": "Missile pods fully open — denser volleys and summons", "一層一層往上打 自己的分身": "Fight your way up, floor by floor, against your own double", "雨停之前：下一擊全屏斬線": "Before the Rain Stops: next hit is a screen-wide slash", "；重裝緩時護盾加速回復": "; Heavy Mercenary Shield recovers faster during Slow-Time", "緩時充能總量 +": "Total Slow-Time charge +", "邊框「暴走框」": "Frame \"Berserk Frame\"", "技能封鎖核心": "Skill Lockdown Core", "假訊號殘影": "False-Signal Afterimage", "兩千人斬": "Slayer of 2,000", "斜斬長度": "Diagonal Slash Length", "震波範圍": "Shockwave Radius", "千人斬": "Slayer of 1,000", "並重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在人格備份卡片，後悔可還原；其他存檔與語言、音量設定不變。": "and start over — the tutorial card on the home screen will walk you through your first run. Before deletion, a backup is kept on the Persona Backup card; restore it if you regret it. Other saves, language, and volume settings stay unchanged.", "星級獎勵 ：這次 1 星（B）無加成。之後打到 2 星（A）補 +": "Star reward: 1 star (B) this time, no bonus. Reach 2 stars (A) later to add +", "主線噩夢的首通，是這城裡唯一說到做到的承諾。": "The first Nightmare clear of the main story is the only promise this city ever kept.", "L 開關本局掉落（左邊狀態欄下方那顆）": "L toggles this run's drops (the button below the status panel on the left)", "0 ? '，換上本局最強掉落可再": "0 ? ', equipping this run's strongest drop lets you", "通關任意關卡 10 次": "Clear any stage 10 times", "單局存活 10:00": "Survive 10:00 in a single run", "局 · 最佳存活": " runs · Best Survival", "首通第": "First clear: Stage ", "橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。": "Long orange hair, red sunglasses, a black heavy tactical jacket covered in orange-red straps. Shotgun point-blank bursts, sustained suppression, burning, ground-shaking impacts; stand there, take the fire, and send it back.", "P幣。只看顏色分解，清單就是將分解的全部，留下不分解的也逐類列了。再點一次「確定分解」。": " P-Coin. Salvage by color only: the list shows everything that will be salvaged, and what stays is listed by category too. Tap \"Confirm Salvage\" once more.", "」已鎖定 — 一鍵依顏色分解不會動它；連續選賣勾選時仍可賣，清單會特別標出。": "\" is Locked — one-tap salvage by color won't touch it; you can still sell it via multi-select, and the list will flag it clearly.", "背包或穿戴已經變了，預覽作廢——再點一次「一鍵換最好」看新的預覽。": "Your backpack or equipped gear changed, so this preview is void — tap \"Equip Best\" again for a fresh preview.", "」裝備 — 菁英 / Boss / 結算掉落，結算保證一件。": "\" gear — drops from Elites / Bosses / end-of-run rewards; one guaranteed piece per run.", "五部位整套一起比（屬性＋套裝件數＋特效，溢出折算後）。": "Compares all five slots as a set (stats＋set pieces＋effects, after overflow conversion).", "」已取消固定穿戴 — 一鍵換最好可以換這個部位了。": "\" is no longer pinned as equipped — Equip Best can swap this slot now.", "」全部裝備，只看顏色（穿戴中、鎖定／固定不動）。": "\" gear, by color only (equipped and Locked／pinned items untouched).", "傳說裝不會保底。它只出現在你沒在等它的時候。": "Legendary gear has no pity timer. It only shows up when you aren't waiting for it.", "）。到裝備頁裝上它，今晚的街會怕你一點。": "). Equip it on the Gear page, and tonight's streets will fear you a little.", "強化不在這件裝備上——到上方已裝備的「": "Upgrades don't live on this piece — go to the equipped \"", "任一部位強化至 Lv.12 MAX": "Upgrade any slot to Lv.12 MAX", "部位強化在上方已裝備格子按 ▲（": "Upgrade slots with ▲ on the equipped slots above (", "穿戴中 · 能力已計入角色數值": "Equipped · stats included in your character totals", "。穿戴中，連續選賣不能選。": ". Equipped — can't be picked in multi-select sell.", "· 堡壘神經 ×1.15": "· Fortress Neural ×1.15", "作業系統 / 神經甲板": "Operating System / Neural Deck", "」沒有詞條，不能洗練。": "\" has no Affixes and can't be Rerolled.", "· 點背包格連續勾選": "· Tap backpack slots to multi-select", "%）— 已直接入背包": "%) — added straight to your backpack", "一鍵分解稀有度顏色": "One-Tap Salvage by Rarity Color", "邊框「傳說金框」": "Frame \"Legendary Gold Frame\"", "＝ 兩組評分相同": "＝ Both sets score the same", "（自動分解弱裝「": "(auto-salvage weak gear \"", "掉裝率總量 +": "Total drop rate +", "換成洗練新組": "Swap to the new Reroll set", "固定穿戴的": "Pinned equipped ", "戰力總評分": "Overall Power Score", "同型義臂": "Same-Type Cyber Arm", "掉裝率": "Gear Drop Rate", "過載": "Overload", "背心": "Vest", "電腦版 Chrome 安裝方式： 點網址列右邊的安裝圖示，或右上角「…」→「投放、儲存與分享」→「將網頁安裝為應用程式」，桌面就會出現 黃黑刀客圖示。若沒有這個選項，可能已經安裝過：先到桌面或開始選單找舊圖示，移除後重新整理再試；手機則用 Chrome 選單的「安裝應用程式」。注意：安裝版存檔可能跟瀏覽器分開，安裝前先在「人格備份」下載備份檔。": "Installing on desktop Chrome: click the install icon at the right of the address bar, or the \"…\" menu at top right → \"Cast, save, and share\" → \"Install page as app\", and a yellow-black Street Samurai icon will appear on your desktop. If that option isn't there, it may already be installed: check your desktop or Start menu for the old icon, remove it, refresh, and try again. On mobile, use \"Install app\" in Chrome's menu. Note: the installed version's save may be separate from the browser's — download a backup from Persona Backup before installing.", "— Boss／鎮靜組／菁英不在畫面內時，畫面邊緣會出現指向他們的箭頭標記：": "— When a Boss／Sedation Squad／Elite is off-screen, an arrow marker at the screen edge points toward them:", "第一局：點「開始遊戲」出戰。打完回來，這裡會一步一步帶你變強。": "First run: tap \"Start Game\" to head out. Come back after, and this will walk you through getting stronger, step by step.", "直接進同步紀錄；舊網點卡片；遞迴塔選好樓層後按": "Goes straight to sync records; for the Old Net, tap the card; for the Recursive Tower, pick a floor, then press", "特殊模式 舊網數據區 · 遞迴塔都在這裡": "Special Modes: Old Net Data Zone · Recursive Tower — both live here", "按了一百次進場，退回鍵一次都沒出現。": "Pressed enter a hundred times. The back key never showed up once.", "三重舊街區的地面記得這種震法。": "The ground in Sanchong's old streets remembers this kind of shaking.", "點舊網數據區卡片進入同步紀錄": "Tap the Old Net Data Zone card to enter sync records", "三關 Boss 三種型態": "Three stages, three Boss forms", "第一段 · 三重街區": "Part One · Sanchong District", "對Boss標記承傷": "Damage vs. Marked Bosses", "本樓：敵人血量": "This floor: enemy HP", "遞迴塔 第": "Recursive Tower — Floor ", "選擇難度": "Select Difficulty", "」難度": "\" difficulty", "切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影": "Toggle Auto Slow-Time (On = activates as soon as fully charged, Off = manual; each run starts at 1x speed with Auto Slow-Time off by default) (Street Samurai 1.6s / Heavy Mercenary 2s / Netrunner 1.6s; kills during Slow-Time do not charge it, and after it ends, neural cooldown prevents reactivation for Street Samurai 0.5s / Heavy Mercenary 1s / Netrunner 1.5s): enemies and enemy projectiles slow to about 15% speed, their motion and particles nearly frozen, while you stay fast and leave cyan-yellow afterimages", "守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠 進度球 ，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。": "The gatekeeper Negative Double appears — defeat it to clear the floor and unlock the one above; Elites drop neon-green Progress Orbs, pick one up for a big chunk of progress, and higher floors grant higher XP multipliers — it is you: same class, negative-color outfit, using the skill build you picked this run; the higher you go, the tougher and harder-hitting enemies get, Elites carry affixes, and drops and Immortal chances rise with them.", "站定蓄勢：站定 1.2 秒蓄滿，傷害最高 +35%、散彈最多多 2 顆彈丸；移動時蓄勢在約 6 秒內緩慢衰減，重新站定可快速蓄回；護盾破裂放出震波擊退周圍敵人＋短暫無敵 1 秒": "Braced Charge: stand still for 1.2s to fully charge, up to +35% damage and up to +2 shotgun pellets; while moving, the charge decays slowly over about 6s, and standing still again recharges it quickly; when your Shield breaks, unleash a shockwave that knocks back nearby enemies + 1s of brief invincibility", "移速 +2%（深層每級 +1%，Lv.11–15 每級再 +0.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走四分之一小加）": "Move Speed +2% (deep levels +1% each, Lv.11–15 another +0.5% each); from Lv.11, Pickup Radius +25% per level (max +125%; this pickup bonus is not reduced to one-quarter)", "升級選卡畫面點卡片右上「✕ 封鎖」，該技能本局不再出現（已學的等級保留，只是不再出現在選卡裡），同時換一組新卡。每局次數用完為止。": "On the level-up card screen, tap \"✕ Ban\" at the top right of a card: that skill will not appear again this run (learned levels stay, it just won't show up in picks), and you get a fresh set of cards. Until you run out of bans for the run.", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — check the banner to identify them. The gatekeeper boss is your Negative Double, copying your skill build from this run.", "街頭素質啟動：每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%（永久生效）": "Street Conditioning active: each level up grants Damage +0.5% · HP +4 · Crit +0.1% (permanent)", "神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關": "Neural Slow-Time auto-release toggle (keyboard G): On = activates as soon as fully charged, Off = press the Slow-Time button manually; defaults to Off at the start of each run", "擊殺菁英／Boss 時重置義體技能冷卻、全主動技能冷卻減半，並回復 8% 生命": "Killing an Elite / Boss resets your Cyberware skill cooldown, halves all active skill cooldowns, and restores 8% HP", "— 黑兜帽長袍、金紋電路布滿全身與面具 — 遠程故障彈，被打中會推高崩壞值": "— Black hooded robe, gold circuit patterns across body and mask — ranged glitch projectiles; getting hit raises your Collapse Gauge", "彈簧腿自動二段步！跑動、技能移動與緩時衝刺都會蓄力跳，落地震退周圍敵人": "Spring Legs auto double-step! Running, skill movement, and Slow-Time dashes build up a leap; landing knocks back nearby enemies", "臺北城倖存者封面：紅髮重裝傭兵暴走紅眼、科技散彈槍扛肩，雨夜臺北": "Taipei City Survivor cover: red-haired Heavy Mercenary with Berserk red eyes, tech shotgun on shoulder, rainy-night Taipei", "✕ 封鎖技能 · 核心強化「封鎖核心」（街頭 Lv.9）解鎖": "✕ Ban Skill · Unlock with the Core upgrade \"Ban Core\" (Street Lv.9)", "% 封頂），攻速同步提升，生命低於 50% 受傷獨立 -": "% cap), Attack Speed rises in sync; below 50% HP, damage taken is separately -", "；局內技能／暴走把暴擊推過 85% 的部分同樣即時轉換。": "; any Crit pushed past 85% by in-run skills / Berserk is likewise converted instantly.", "暴走充能 +8%（深層每級 +4%，崩壞值累積加快）": "Berserk charge +8% (deep levels +4% each, Collapse Gauge fills faster)", "摸到巴玖 — 移速 +30%（5 秒），暴走不中斷": "Petting Bajiu — Move Speed +30% (5s); Berserk won't be interrupted", "養成核心「封鎖」解鎖：選卡可封鎖技能本局不再出現": "Core upgrade \"Ban\" unlocked: ban skills in card picks so they won't appear again this run", "擊殺有 12% 機率放出數據牆電弧打擊周圍敵人": "Kills have a 12% chance to unleash a Data Wall Arc striking nearby enemies", "軀體權限又往上開一層，冷卻的是軀體，不是你。": "Body clearance opens another layer. The cooldown is on the body, not on you.", "覺醒：5 架無人機每 0.9 秒齊射一輪。": "Awakening: 5 drones fire a volley every 0.9s.", "自己被打的紅字傷害（預設開，可在此關閉）": "Red damage numbers when you get hit (on by default, can be turned off here)", "暴擊率 +8% · 暴走後虛弱時間減半": "Crit Rate +8% · Post-Berserk Weakness duration halved", "神經緩時：自動 — 充能充滿立刻開啟": "Neural Slow-Time: Auto — activates as soon as fully charged", "遞迴塔守門人 · 技能與你一模一樣": "Recursive Tower Gatekeeper · Uses exactly your skills", "%、閃避與神經緩時縮短、移速下降": "%, dodge and Neural Slow-Time shortened, Move Speed reduced", "故障加深 — 神經緩時連斬加密": "Deepening Glitch — denser Neural Slow-Time chain slashes", "% → 護盾存在時傷害 +": "% → Damage while Shield is active +", "✕ 封鎖技能 · 本局剩": "✕ Ban Skill · Left this run: ", "次 · 急救小隊出動": " · First Aid Squad deployed", "暴走充能總量 +": "Total Berserk charge +", "氮冷協議可縮短": "Can be shortened by Cryo Protocol", "每局技能封鎖": "Skill bans per run", "暴走後虛弱": "Post-Berserk Weakness", "暴走成癮": "Berserk Addiction", "每擊傷害": "Damage per hit", "站定減傷": "Stationary Damage Reduction", "分身數": "Double Count", "只要移動就好 — 按住畫面拖曳。普攻會自動朝最近的敵人出手，撿金色經驗晶片升級，別被包圍。": "Just move — press and drag on the screen. Basic attacks auto-target the nearest enemy; pick up gold XP crystals to level up, and don't get surrounded.", "下一步：出戰第 3 局，目標是通關下一關。打完幫派／黑市全部解鎖。": "Next: play your 3rd run and clear the next stage. Finish it to unlock both Gang and Black Market.", "擊殺菁英／Boss 時全場經驗晶片自動吸附": "Killing an Elite / Boss auto-attracts all XP crystals on screen", "本局目前累計賺到的 P幣（結算帶回）": "P-Coins earned so far this run (brought back at settlement)", "擊殺推進同步進度，滿 100%": "Kills advance Sync Progress; fill it to 100% and ", "」— 本局不再出現（剩": "\" — will not appear again this run (", "通關任意關卡 1 次": "Clear any stage 1 time", "首通：P幣 +": "First clear: P-Coin +", "街頭等級、P幣、關卡進度、核心強化、裝備與幫派保存在這台裝置的瀏覽器（localStorage）；換裝置或清除瀏覽資料前，先下載下方完整備份檔保存到裝置外。": "Street Level, P-Coins, stage progress, Core upgrades, gear, and Gang data are saved in this device's browser (localStorage); before switching devices or clearing browser data, download the full backup file below and keep it off-device.", "現在穿的已經是整套最好的了——五個部位整套一起比過（屬性＋套裝件數＋特效，超過上限的溢出折算後），沒有換法更強。": "What you're wearing is already the best full set — all five slots compared together (stats + set pieces + effects, with over-cap overflow converted), and no swap makes you stronger.", "核心碎片（青◆）是舊網與同步庫的資料殘片，跟不朽碎片（血紅○）是兩種不同的碎片，別搞混。": "Core Shards (cyan ◆) are data fragments from the Old Net and sync archives, different from Immortal Shards (blood-red ○) — don't mix them up.", "純外觀、無數值，解鎖後一鍵換上、隨時換回原造型。戰鬥、選角、裝備頁同步顯示。": "Cosmetic only, no stats. Once unlocked, swap it on with one tap and switch back anytime. Shown in combat, character select, and gear pages.", "穿戴中的不能選；已鎖定、極品與高階藍紫都能選，分解前先列清單確認。": "Equipped items can't be selected; locked, top-grade, and high-grade blue/purple items can — review the list before dismantling.", "「幫派」完成第 3 局後解鎖——先換裝備、出戰，一步一步來。": "\"Gang\" unlocks after your 3rd run — swap gear and head out first, one step at a time.", "（分解金傳說 +3、不朽 +25；60 換指定套裝件）": "(Dismantling gold Legendary +3, Immortal +25; 60 to exchange for a chosen set piece)", "第 2 局完成。下一步：點「核心強化」把自己變強。": "Run 2 complete. Next: tap \"Core Upgrades\" to power yourself up.", "單件評分沒贏，但整套屬性搭配（溢出折算後）更強": "The single piece doesn't win on score, but the full set's stat mix (after overflow conversion) is stronger", "，分解後拿不回來。確定要賣才按「確定分解」。": ", and dismantling can't be undone. Only tap \"Confirm Dismantle\" if you're sure you want to sell.", "%（菁英掉裝上限約 +17%），溢出 +": "% (Elite gear-drop cap about +17%), overflow +", "選角／裝備頁可換上，同名頭貼在檔案頁。": "Equip it on the character select / gear page; the matching avatar is on the profile page.", "。繼續洗詞條／強化仍會提升總能力。": ". Keep rerolling Affixes / upgrading to raise total power further.", "· 已固定穿戴（一鍵換最好不換）": "· Pinned as equipped (one-tap best gear won't swap it)", "」已鎖定，先解除鎖定才能洗練。": "\" is locked; unlock it before rerolling.", "按「取消」就不動目前穿戴。": "Tap \"Cancel\" to leave your current gear unchanged.", "· 局內「奈米壁壘」另加": "· In-run \"Nano Bulwark\" adds ", "★ 一鍵領取成就獎勵（": "★ Claim all achievement rewards (", "，分解後拿不回來，只換": ", and once dismantled it's gone for good — you only get ", "這件目前是招牌詞條（": "This item's signature Affix is currently (", "下一步 · 去換裝備": "Next · Go swap gear", "已換成洗練新組：「": "Switched to the new Reroll set: \"", "總評分拆分：目前": "Total score breakdown: current ", "\">換成洗練新組": "\">Switch to Rerolled Set", "這條詞條不存在。": "This Affix does not exist.", "+ 套裝 20": "+ Set bonus 20", "取消固定穿戴": "Unpin equipped item", "將分解以下": "About to dismantle the following ", "軀體輸出": "Body Output", "白·素體": "White · Base", "無詞條": "No Affixes", "反射": "Reflect", "外套": "Coat", "電腦版 Edge 安裝方式： 點右上角「…」→「應用程式」→「將此網站安裝為應用程式」，桌面就會出現 黃黑刀客圖示。若沒有這個選項，可能已經安裝過：先到開始選單或桌面找舊圖示，移除後重新整理再試。注意：安裝版存檔可能跟瀏覽器分開，安裝前先在「人格備份」下載備份檔。": "Desktop Edge install: click \"…\" at the top right → \"Apps\" → \"Install this site as an app\", and the yellow-black Street Samurai icon appears on your desktop. If that option isn't there, it may already be installed: check the Start menu or desktop for the old icon, remove it, refresh, and try again. Note: the installed version's save may be separate from the browser's, so download a backup from \"Persona Backup\" before installing.", "到檔案頁的「頭貼邊框」就能換上。攻下第 10 樓還有刀客限定造型等著。": "Go to \"Avatar Frames\" on the profile page to equip it. Clear Floor 10 for a Street Samurai-exclusive outfit too.", "稱號「幫派剋星」· 頭貼「艾登・史密斯」· 邊框「獵手框」": "Title \"Gang Bane\" · Avatar \"Aiden Smith\" · Frame \"Hunter Frame\"", "臺北城倖存者封面：黃髮刀客霞構持刀，雨夜臺北": "Taipei City Survivor cover: blond Street Samurai with blade in hand, rainy-night Taipei", "這一樓已攻下 — 重打刷掉落，或往上攻第": "This floor is cleared — replay it to farm drops, or push up to Floor ", "上一局已放棄 — 選關卡開始新的一局": "Last run abandoned — pick a stage to start a new run", "打倒艾登・史密斯 · 最高掉落": "Defeat Aiden Smith · Top drops", "一樓開始。塔不會等你準備好。": "Start from Floor 1. The tower won't wait for you to be ready.", "選擇難度後進入同步紀錄": "Pick a difficulty, then enter the sync records", "第二段 · 雨網園區": "Part 2 · RainNet Campus", "遞迴塔街頭 Lv.": "Recursive Tower Street Lv.", "遞迴塔 · 第": "Recursive Tower · Floor ", "選樓層 ↓": "Select floor ↓", "主線關卡": "Main Stages", "選樓": "Select Floor", "菁英與 Boss 掉裝備：武器、義體手臂、神經系統、護甲、作業系統五個欄位。稀有度白／藍／紫／金／血紅不朽，背包裡穿上就生效，弱裝可分解換 P幣。強化綁在部位格子（不是裝備本身）：換裝不掉強化，對比與一鍵換裝只看裝備基礎，基礎更強換上就更強；加成按基礎比例放大，低基礎裝加滿也追不上後期裝。": "Elites and Bosses drop gear across five slots: Weapon, Cyber Arm, Neural System, Armor, and Operating System. Rarity runs White／Blue／Purple／Gold／Blood-Red Immortal. Equip gear from your backpack to activate it, and dismantle weak pieces for P-Coin. Enhancement is tied to the slot, not the gear itself: swapping gear never loses enhancement, and comparisons and one-tap equip only look at base stats — a stronger base means stronger once equipped. Bonuses scale with the base, so a low-base piece maxed out still can't catch up to late-game gear.", "擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。": "Kills build charge. When full, press Space (on mobile, tap the neon ring at bottom right) to activate: enemies and enemy bullets slow down while you stay fast. The \"Auto\" toggle at bottom right can make it trigger automatically when full. Each class gets a unique Slow-Time effect: Netrunner +25% all damage, Street Samurai 2% Lifesteal on hit, Heavy Mercenary instantly restores Shield and gains +25 Shield per second.", "：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8（Lv.11／6 起為深層上限，效果四分之一、費用陡升，疾風深層拾取範圍每級 +25%、鍍金深層碎片每級 +2%），另有": ": Attribute Cores cap at Lv.15, Class／Neural Cores cap at Lv.8 (from Lv.11／6 these are deep caps: effects are quartered and costs spike; Gale deep levels grant +25% Pickup Radius per level, Gilded deep levels grant +2% shards per level), plus ", "所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈（低血反彈回血，暴走中不回）、蓄勢鎖定": "All Cyberware overloads for 12 seconds: +55% all damage, damage taken ×0.52, Attack Speed ×1.7, +2 shotgun pellets, high chance to reflect hits taken (reflecting at low HP restores HP, but not during Berserk), charged lock-on", "死亡時以 1 血存活、2 秒無敵並觸發暴走，暴走燃燒不會燒掉這 1 血（每局限一次；不吃急救小隊合約，下一次致命傷小隊照常救援）": "Survive a lethal hit with 1 HP, gain 2 seconds of invincibility, and trigger Berserk; Berserk burn will not consume that 1 HP (once per run; does not consume the Emergency Squad contract, so the squad can still rescue you from the next lethal hit)", "神經崩壞暴走 +0.8 秒（深層每級 +0.4 秒）；警告：無抑制裝置時燃燒同步變長，滿級燒掉約五成生命": "Neural Collapse Berserk +0.8 seconds (deep levels +0.4 seconds each); warning: without an Inhibitor Device, the burn lasts just as long — at max level it burns away about half your HP", "擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。": "Defeat Aiden Smith: red-and-cyan glitch afterimages and data shards swirl around him, with denser Neural Slow-Time combo slashes and double-layered bullet patterns — save your Neural Slow-Time to counter his combo.", "目前未裝備義體手臂 — 到「裝備」裝上任一型，戰鬥中自動觸發技能（HUD 顯示冷卻）。": "No Cyber Arm equipped — equip any type under \"Gear\" and its skill will trigger automatically in combat (cooldown shown on the HUD).", "▲ 鎮靜組組長開啟神經緩時 — 綠圈收縮後二段連斬，橫移或開你的神經緩時對抗！": "▲ The Sedation Squad leader activates Neural Slow-Time — after the green ring contracts, a two-stage combo slash follows. Sidestep, or counter with your own Neural Slow-Time!", "— 黑裝甲、蜂巢綠光學鏡。每次神經崩壞暴走都會引來他們出動追殺；舊網數據區": "— Black armor, hive-green optics. Every Neural Collapse Berserk draws them out to hunt you down; the Old Net Data Zone", "滿階：暴走最穩，燃燒最慢、虛弱最短，幾乎不燒血；代價是暴走加成最低。": "Max rank: the steadiest Berserk — slowest burn, shortest Weakened state, almost no HP burned; the cost is the lowest Berserk bonus.", "暴擊有 30% 機率返還神經緩時充能 +4（故障不消耗，只回饋）": "Crits have a 30% chance to refund +4 Neural Slow-Time charge (the glitch costs nothing, it only gives back)", "自動衝到最近敵人面前，左鐮砍一下、右鐮再砍一下，強力擊退。": "Automatically dash to the nearest enemy, slash once with the left scythe, then again with the right, with powerful knockback.", "暴擊標記目標：受傷 +15%，可疊 3 層，持續 4 秒": "Crits Mark the target: +15% damage taken, stacks up to 3 times, lasts 4 seconds", "（5:30）冰白重裝甲，飛彈齊射、召喚保安、大範圍重擊；": "(5:30) Ice-white heavy armor, missile salvos, summons security, wide-area heavy strikes;", "暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱": "During Berserk: dive into enemy packs and reap, but your HP is burning — you'll be Weakened when it ends", "摸到巴玖 — 崩壞值全清，移速 +30%（5 秒）": "You petted Bajiu — Collapse Gauge fully cleared, Move Speed +30% (5 seconds)", "飛彈齊射、召喚保安、大範圍重擊，先清保安別站紅圈": "Missile salvos, summons security, wide-area heavy strikes — clear the security first and don't stand in the red circles", "樓守門人 · 你的上一份備份 · 技能與你相同": "F Floor Warden · Your previous backup · Shares your skills", "每擊殺 30 隻，下一擊必定暴擊且傷害 ×2": "Every 30 kills, your next hit is a guaranteed crit dealing ×2 damage", "負片暴走 — 移速與傷害提升，它也在燒自己": "Negative Berserk — Move Speed and damage up, and it's burning itself too", "▲ 鎮靜組仍在追殺 — 暴走訊號已被鎖定": "▲ The Sedation Squad is still hunting you — your Berserk signal has been locked on", "稱號「神經緩時大師」· 邊框「緩時框」": "Title \"Neural Slow-Time Master\" · Frame \"Slow-Time Frame\"", "擊殺菁英／Boss 返還義體技能冷卻": "Killing Elites／Bosses refunds Cyberware skill cooldown", "局內升級更快，技能與覺醒更早成形。": "Level up faster during runs, so skills and Awakening come online sooner.", "分身神經緩時結束 — 反擊窗口！": "The double's Neural Slow-Time has ended — counterattack window!", "✕ 封鎖技能 · 本局次數用完": "✕ Skill locked · No uses left this run", "擦身累積：自動加速補緩時": "Graze build-up: auto speed-up restores Slow-Time", "裝備詞綴：暴擊傷害 +": "Gear affix: Crit Damage +", "次/局 · 技能封鎖": " times/run · Skill Lockout", "% · 技能刷新": "% · Skill Refresh", "斬擊與射擊間隔": "Slash and shot interval", "· 負片分身": "· Negative Double", "非暴走傷害": "Non-Berserk damage", "緩時入門": "Slow-Time Basics", "每發傷害": "Damage per shot", "站定傷害": "Stationary damage", "架齊射": "Mount Salvo", "點一關，難度跟黃色「開始」就在它正下方。戰鬥只要移動，普攻自動打最近的敵人。": "Tap a stage — difficulty and the yellow \"Start\" button are right below it. In combat you only need to move; basic attacks automatically hit the nearest enemy.", "菁英／Boss 掉落的P幣與每局結算P幣都加成（首通獎勵除外）。": "P-Coin dropped by Elites／Bosses and P-Coin from run settlement both get the bonus (first-clear rewards excluded).", "主線關卡 打倒 Boss 通關，解鎖下一關": "Main stages: defeat the Boss to clear and unlock the next stage", "開始逐樓往上攻、無上限。每樓擊殺推進": "Start climbing floor by floor, with no cap. Kills on each floor advance", "登場，擊敗它通關；菁英掉進度球": " appears — defeat it to clear; Elites drop progress orbs", "，換上本局最強掉落可再": ", swap in this run's strongest drops and you can again ", "· 首通另有獎勵": "· Extra first-clear rewards", "項成就獎勵：": " achievement rewards:", "· 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、最低 Lv.6）· 點欄位篩選背包": "· Tap ▲ on a slot to enhance it directly (level is tied to the slot, swapping gear keeps it; guaranteed success before Lv.5, then success rate drops and failure may cost 1 level, minimum Lv.6) · Tap a slot to filter the backpack", "金手指裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12），當前職業已裝備": "Goldfinger gear updated — strongest Immortal sets for all three classes (perfect 100% Integrity · all five slots enhanced to Lv.12); current class equipped", "金手指模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）": "Goldfinger mode off — progress restored to before it was enabled (gear, P-Coin, Cores, Street Level, and stage unlocks are back to how they were)", "所選顏色沒有可分解的裝備——穿戴中、鎖定／固定與傳說／不朽不會被一鍵分解。": "No gear of the selected color can be dismantled — equipped, locked／pinned, and Legendary／Immortal gear won't be batch-dismantled.", "——收集到就點亮，未收集灰暗，完美（100%）再亮一層。不朽碎片": "——Collect to light it up; uncollected stays dim, and perfect (100%) lights it one layer brighter. Immortal Shards", "隨機一件紫稀有裝備（3 條詞綴）。幫派 Lv.3 解鎖。": "A random Purple-rarity piece of gear (3 Affixes). Unlocks at Gang Lv.3.", "裝備換好了。下一步：出戰第 2 局，核心強化也解鎖了。": "Gear swapped. Next step: head into run 2 — Core enhancement is unlocked too.", "件裝備。剛才的進度已存成上一份備份，可還原換回來。": " pieces of gear. Your previous progress has been saved as the last backup and can be restored.", "P幣。穿戴中、鎖定／固定與傳說／不朽都留著了。": " P-Coin. Equipped, locked／pinned, and Legendary／Immortal gear were all kept.", "——洗詞條不換種類、洗數值不換高低；費用 ×": "——Rerolling Affixes doesn't change their type, and rerolling values doesn't change their tier; cost ×", "部位」格子按 ▲ 強化（目前該格 Lv.": " slot — tap ▲ to enhance (this slot is currently Lv.", "舊網殘響附在裝備上，偶爾會自己哼歌。": "An Old Net echo clings to this gear, and occasionally hums to itself.", "P幣（再點一次「確定分解」才執行）": " P-Coin (tap \"Confirm Dismantle\" again to execute)", "· 完整度達極品，已自動鎖定保護": "· Integrity is top-tier; auto-locked for protection", "」已鎖定，先解除鎖定才能分解。": "\" is locked — unlock it before dismantling.", "▲ 新組較強（裝備評分 +": "▲ New set is stronger (Gear Score +", "這件沒有詞條，不能洗練。": "This piece has no Affixes and cannot be rerolled.", "洗練分兩種 （詞條固定": "Two kinds of Reroll (Affix types fixed", "· 總評分拆分：目前": "· Total score breakdown: currently", "P幣不足，無法強化「": "Not enough P-Coin to enhance \"", "下一步 · 核心強化": "Next Step · Core Enhancement", "▲ 急速強化 Lv": "▲ Surge Lv", "· 點欄位開背包": "· Tap a slot to open the backpack", "▲ 確定分解這件": "▲ Confirm dismantling this piece", "P幣不足，洗練要": "Not enough P-Coin; Reroll costs", "穿戴中不能選賣": "Equipped gear can't be selected for sale", "已依顏色分解": "Dismantled by color", ">分解已選": ">Dismantle Selected", "神經甲板": "Neural Deck", "藍·改裝": "Blue · Modded", "洗詞條": "Reroll Affixes", "堡壘": "Fortress", "白": "White", "iPhone / iPad 安裝方式： 用 Safari 開這個網址，點下方「分享」按鈕 →「加入主畫面」，桌面就會出現 黃黑刀客圖示。注意：安裝版存檔跟 Safari 分開，安裝前先在「人格備份」下載備份檔，安裝後再還原。": "iPhone / iPad installation: open this URL in Safari, tap the \"Share\" button at the bottom → \"Add to Home Screen,\" and the yellow-and-black samurai icon will appear on your home screen. Note: the installed version's save is separate from Safari's — before installing, download a backup file under \"Persona Backup,\" then restore it after installing.", "遞迴塔選樓：預設停在最高可打樓層，用 ‹ › 調整後按「進入同步紀錄」": "Recursive Tower floor select: defaults to the highest floor you can attempt; use ‹ › to adjust, then tap \"Enter Sync Record\"", "★ 遞迴塔第 5 樓攻下 — 頭貼邊框「 遞迴框 」解鎖！": "★ Recursive Tower Floor 5 cleared — avatar frame \"Recursive Frame\" unlocked!", "玻璃帷幕高樓與全息廣告下，雨網保安主場。撐到": "Beneath glass-curtain towers and holographic ads, this is RainNet security's home turf. Survive until", "在舊網數據區活滿十分鐘。那邊還沒放棄你。": "Survive a full ten minutes in the Old Net Data Zone. It hasn't given up on you yet.", "現實無法按下退回鍵，點一下進入遊戲": "Reality has no back button. Tap to enter the game", "舊網數據區 · 遞迴塔都在這裡": "The Old Net Data Zone and Recursive Tower are both here", "雨網園區 · 重裝甲鎮壓型": "RainNet Campus · Heavy-armor suppression type", "第三段 · 數據牆邊界": "Part Three · Data Wall Boundary", "遞迴塔攻下第 5 樓": "Clear Floor 5 of the Recursive Tower", "進入同步紀錄（第": "Enter Sync Record (Floor ", "遞迴塔同步塔": "Recursive Tower: Sync Tower", "選難度 ↓": "Select Difficulty ↓", "進入同步": "Enter Sync", "難度": "Difficulty", "P幣與核心碎片 ，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻； 9:00 起急速強化漸進爬升 （9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂": "P-Coins and Core Shards, with few gear drops (farm gear in the Recursive Tower). Boss appears at 5:00, then another every 3 minutes; Surge ramps up gradually from 9:00 (phased in from 9:00–11:00, no more instant spike; then HP ×1.15 and damage ×1.09 per minute, steeper again after 20:00). Settlement P-Coin multiplier caps at 20:00", "（6:30）紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層。三型都有三階段，招式看紅圈與預警走位閃；遞迴塔守門王不是它，是你自己的負片分身：同職業、造型負片反色，技能照抄你這一局配裝，三階段、最終階段暴走": "(6:30) Red-and-cyan glitch afterimages and data shards orbit it, Neural Slow-Time combos come faster, double-layer bullet patterns. All three forms have three phases; watch the red circles and warnings and move to dodge. The Recursive Tower gatekeeper is not it — it's your own Negative Double: same class, negative-color look, skills copied from your build this run, three phases, Berserk in the final phase", "不綁軀體類型：追蹤、電磁、病毒、駭入四種軀體類型的普攻子彈都多穿一名敵人（追蹤本來打兩名，變三名）。貫穿命中只造成傷害，不重複觸發電弧／病毒／標記，狀態照舊只在原命中觸發。": "Not tied to Body Type: basic-attack bullets for Tracking, Electromagnetic, Virus, and Hacking Body Types pierce one extra enemy (Tracking goes from two targets to three). Piercing hits only deal damage and don't re-trigger arcs / virus / Mark; status effects still only trigger on the original hit.", "升級選卡畫面按「刷新技能」（或 R 鍵）重抽整組卡片，每局次數用完為止。街頭 Lv.4 起每局另多 1 次，與核心疊加（全滿共 4 次）。": "On the level-up card screen, press \"Refresh Skills\" (or R) to redraw the whole set of cards, until you run out of uses this run. From Street Lv.4, +1 use per run, stacks with Core (4 total when maxed).", "— 頭頂金環，血厚攻高，依幫派有專屬技能（衝鋒／範圍砸地／散射彈），紅色預警由淺入深、填滿變深紅就是要命中了，橫移閃開；掉裝備": "— Gold ring overhead, high HP and damage, gang-specific skills (charge / AoE ground slam / scatter shots). Red warnings deepen from pale; when filled deep red, it's about to hit — sidestep to dodge; drops gear", "攻速 +2.5%（普攻間隔與技能冷卻一起縮短；深層 Lv.4–5 減半，滿級 +10%；只對街頭武士）": "Attack Speed +2.5% (basic attack interval and skill cooldowns both shorten; deep levels Lv.4–5 halved, +10% at max; Street Samurai only)", "街頭素質：Lv.2 起每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%": "Street Stats: from Lv.2, each level: Damage +0.5% · HP +4 · Crit +0.1%", "召喚網路幽靈分身出來攻擊，持續在場一段時間，環繞你並輪流攻擊；冷卻可被氮冷協議縮短。": "Summon a network ghost double to attack; it stays on the field for a while, orbits you, and attacks in turns. Its cooldown can be shortened by Cryo Protocol.", "暴走觸發時自動釋放一次神經緩時（不耗充能，每局 3 次），並返還一半緩時充能": "When Berserk triggers, automatically unleash Neural Slow-Time once (no charge consumed, 3 times per run) and refund half your Slow-Time charge", "覺醒：召喚 5 道網路幽靈分身出來攻擊，持續在場，環繞你並輪流處刑敵群。": "Awakening: summon 5 network ghost doubles to attack; they stay on the field, orbit you, and take turns executing enemy packs.", "距離越遠傷害越高（300 距離外最高 +60%）——逆行的人不貼臉": "The farther the target, the higher the damage (up to +60% beyond 300 range) — those who run against the flow don't fight face-to-face", "WASD／方向鍵 移動（義體腿自動觸發：跑動跳／站定錨／擦身滑）": "WASD／Arrow keys to move (Leg Prosthetic triggers automatically: jump while running / anchor when standing still / glide past enemies)", "滿階：減傷 +12%，受擊荊棘爆射反傷，遠程攻擊彈回射手。": "Max tier: Damage Reduction +12%, thorn burst reflects damage when hit, ranged attacks bounce back to the shooter.", "守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠": "The gatekeeper Negative Double appears; defeat it to clear and unlock the next floor; Elites drop neon-green", "站定 1.2 秒進入「房間」：減傷 +30%，移動解除": "Stand still for 1.2s to enter the \"Room\": Damage Reduction +30%, ends when you move", "以 1 血存活、2 秒無敵——輪迴還沒結束，暴走開始": "Survive at 1 HP with 2s of invincibility — the cycle isn't over, Berserk begins", "它開始用你的節奏了 — 技能冷卻縮短，神經緩時待命": "It's starting to use your rhythm — skill cooldowns shortened, Neural Slow-Time on standby", "減傷提升，受擊反傷周圍敵人，遠程攻擊彈回射手。": "More Damage Reduction, reflect damage to nearby enemies when hit, ranged attacks bounce back to the shooter.", "「封鎖」可升滿 Lv.2：每局封鎖 2 個技能": "\"Ban\" can be maxed at Lv.2: ban 2 skills per run", "緩時期間移速 +20%，緩時結束第一擊必暴擊": "Move Speed +20% during Slow-Time; first hit after Slow-Time ends always crits", "守門人即將登場 — 清出空間，留好神經緩時": "Gatekeeper incoming — clear some space, save your Neural Slow-Time", "神經緩時已再次充滿 — 冷卻結束即可再開": "Neural Slow-Time fully recharged — use it again once the cooldown ends", "黑紅電弧；等級綁格子，換裝／分解不掉）": "black-and-red arcs; level tied to the slot, swapping／dismantling won't lose it)", "護盾上限 +15%，護盾再生不被打斷": "Max Shield +15%, Shield regen can't be interrupted", "Lv.12 的電弧在笑，錢包在哭。": "Lv.12 arcs are laughing. Your wallet is crying.", "全屏斬線 — 已看見的，都躲不掉": "Screen-wide slash lines — if you've seen them, you can't dodge them", "覺醒特效：五架無人機齊射一輪": "Awakening effect: five drones fire a volley together", "% → 緩時期間傷害 +": "% → Damage during Slow-Time +", "負片分身 · 第二階段": "Negative Double · Phase 2", "雙鐮刃 · 左右雙斬": "Twin Scythe Blades · Left-Right Double Slash", "定期召喚小怪助陣": "Periodically summons minions to help", "神經冷卻中 —": "Neural cooldown —", "展開選技能": "Expand skill selection", "左右雙斬": "Left-Right Double Slash", "減傷總量": "Total Damage Reduction", "齊射間隔": "Volley Interval", "復活生命": "Revive HP", "超頻": "Overclock", "第一次玩選重裝傭兵（★ 新手推薦）": "First time? Pick Heavy Mercenary (★ Recommended for beginners)", "無保底 ：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘": "No pity: each item rolls independently · Settlement gear requires clearing or surviving a full 3 minutes", "尚未解鎖。通關這一關後，這一段會寫進檔案。": "Not unlocked yet. Clear this stage and this section will be written into the archive.", "打倒 Boss 通關，解鎖下一關": "Defeat the Boss to clear and unlock the next stage", "」，本局不再出現\">✕ 封鎖": "\", won't appear again this run\">✕ Ban", "困難難度通關主線三關": "Clear all three main stages on Hard difficulty", "★ 造型獎勵解鎖": "★ Skin reward unlocked", "先通關第": "First clear Stage ", "貨源多半是雨網集團管制裝備流出黑市的，妮彩只認價格、不認來源。任何稀有度都可能上架，越高等越罕見，金傳說與血紅不朽更是天價。": "Most stock is RainNet Group controlled gear leaked onto the Black Market; Nicai only cares about price, not source. Any rarity can show up, higher tiers are rarer, and gold Legendaries and blood-red Immortals cost a fortune.", "幸運同時影響三處：妮彩拉霸中獎權重微升、賭骰時你的骰子有機會重擲取高、菁英掉裝率與紫／金掉落權重上升。": "Luck affects three things: slightly better odds on Nicai's slots, a chance to reroll your dice and take the higher roll when gambling, and higher Elite gear drop rates plus purple／gold drop weights.", "已換上最好的（五部位整套一起比：屬性＋套裝件數＋特效，超過上限的溢出折算後計算）：換了": "Equipped the best (compares all five slots as a set: stats＋set pieces＋effects, calculated after converting overflow past caps): swapped ", "連續選賣：點背包格連續勾選要賣的裝備，下方操作列即時顯示件數與總回收價。": "Multi-sell: tap inventory slots to select gear to sell one by one; the bar below shows the count and total salvage value in real time.", "/12）。等級綁格子，換裝、卸下、分解都不掉級，分解不退強化費。": "/12). Level tied to the slot; swapping, unequipping, or dismantling won't drop it, and dismantling doesn't refund upgrade costs.", "頭像「銜尾蛇」· 稱號「臺北城傳說」（榮譽，無戰力加成）": "Avatar \"Ouroboros\" · Title \"Taipei City Legend\" (honor only, no power bonus)", "舊網數據區 · P幣／核心碎片主場 · 裝備去遞迴塔": "Old Net Data Zone · Home of P-Coins／Core Shards · Gear is in the Recursive Tower", "傳說軀體的殘餘記憶在修補你，也把你往他的樣子推。": "The legendary body's residual memories are mending you — and pushing you toward his shape.", "」穿戴中，連續選賣不能選——先換裝或卸下再賣。": "\" is currently equipped and can't be selected for multi-sell — swap or unequip it first to sell.", "上一組洗練還沒選，先保留目前這組或換成新組。": "Your last Reroll hasn't been chosen yet. Keep the current set or switch to the new one first.", "F 切換加速 1x／1.5x／2x／3x": "F toggles speed 1x／1.5x／2x／3x", "隨機一件改裝裝備（藍），直接進背包。": "One random modded gear piece (blue), straight into your inventory.", "。點下方「下一步 · 去換裝備」。": ". Tap \"Next · Go Equip Gear\" below.", "。確定要分解，再點一次紅色按鈕。": ". To confirm dismantling, tap the red button again.", "— 噩夢征服，你是這座城的傳說": "— Nightmare conquered. You're this city's legend", "已取消換裝，目前穿戴不動。": "Swap cancelled; current gear unchanged.", "完成，請二選一：裝備評分": "Done. Choose one: Gear Score ", "只換未鎖定詞條的種類；": "Only changes the type of unlocked Affixes;", "· 套裝乘算 +8%": "· Set multiplier +8%", "已復原換裝前的穿戴。": "Restored the gear worn before the swap.", "不退的牆・重拳義臂": "The Unyielding Wall・Heavy-Fist Cyber Arm", "）— 已直接入背包": ") — added straight to inventory", "強化失敗不會下降": "Failed upgrades won't drop its level", "一鍵對話完成：跟": "One-tap dialogue complete: talk to ", "洗練 · 完整度": "Reroll · Integrity", "尚未裝備 ·": "Not equipped ·", "件沒有分解。": " pieces were not dismantled.", "洗練分兩種": "There are two kinds of Reroll", "傳說金框": "Legendary gold frame", "紫·稀有": "Purple · Rare", "血紅": "Blood Red", "狂化": "Frenzy", "藍": "Blue", "，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與金手指期間的進度不保留）。不是每個人都能成神。": ", all stages and difficulties unlocked, all avatars, frames, backgrounds, titles, and achievements open, unlimited P-Coins, everything costs 0. Tap the unicorn ten more times to cancel and restore progress from before activation (P-Coins and progress during God Mode are not kept). Not everyone can become a god.", "像素雨夜的臺北街頭，選一個身分進場，把整條街清掉。4ZONE 出品。": "Rainy pixel Taipei streets at night. Pick an identity, step in, and clear the whole street. By 4ZONE.", "全破主線三關（三重街區／雨網園區／數據牆邊界，任一難度）": "Clear all three main stages (Sanchong District／RainNet Campus／Data Wall Boundary, any difficulty)", "開放 · 從 第1樓 開始逐樓攻、無上限 ·": "Open · Start from Floor 1 and climb floor by floor, no cap ·", "第十五樓，牆開始跟你說話。你假裝沒聽見。": "Floor 15. The wall starts talking to you. You pretend not to hear.", "尚未攻下一樓 · 從第 1 樓開始": "No floor cleared yet · Start from Floor 1", "樓 （預設停在最高可打樓層）·": "F (defaults to the highest playable floor) ·", "拉桿：拉下開始／停下一格": "Lever: pull to start／stop the next reel", "遞迴塔攻下第 10 樓": "Clear Floor 10 of the Recursive Tower", "主畫面音樂還是一樣": "Main screen music is still the same", "對菁英/Boss": "against Elites/Bosses", "進入同步 ›": "Enter Sync ›", "遞迴塔 ·": "Recursive Tower ·", "選關出戰": "Choose Stage", "— 腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭上切角分段血條（綠＝血量、青＝護盾接在同一條後面、低血轉紅，兩端職業色斜角＋中央小三角；預設開，設定／暫停可關，關掉時改回頭頂大三角），永遠找得到自己；敵人外框依幫派分色、腳下紅環。被打時畫面紅閃震動，紅色箭簇指向攻擊來源": "— A transparent tech ring underfoot (class-colored segmented arcs + scanning light + direction arrow) + a clipped, segmented health bar overhead (green = health, cyan = Shield attached behind it on the same bar, turning red at low health, class-colored angled ends + a small center triangle; on by default, can be turned off in Settings / Pause, and when off it switches back to a large overhead triangle), so you can always find yourself; enemy outlines are colored by Gang, with a red ring underfoot. When hit, the screen flashes red and shakes, and red arrowheads point toward the attack source", "持續跑動 0.6 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。": "Keep running for 0.6 seconds to automatically leap over enemy packs; Street Samurai skill movement (Iai, Mantis Blade glide) and the Neural Slow-Time dash also build charge, and once full, you leap in the same direction after that movement ends. Briefly invincible while jumping, landing knocks enemies back, 4-second cooldown (the Heavy Mercenary jumps a shorter distance, 4.6-second cooldown).", "或方向鍵移動；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +60%），充滿按": " or the arrow keys to move; Neural Slow-Time is your small special, charged by kills (Street Samurai 56 / Heavy Mercenary 60 / Netrunner 60 to fill, Elite +5, Boss fills it instantly; charge bonus capped at +60%), and when full, press ", "滿階：70% 生命傷害 +25%、50% +45%、30% +65% 封頂，攻速最高 +15%，生命低於 50% 受傷獨立 -10%。": "Max rank: at 70% health, damage +25%; 50%, +45%; 30%, +65% cap. Attack Speed up to +15%, and below 50% health, damage taken separately -10%.", "<div class=\"slotTile legTile\" role=\"group\" aria-label=\"義體腿，目前": "<div class=\"slotTile legTile\" role=\"group\" aria-label=\"Leg Prosthetic, currently ", "擊敗雨網屠夫・艾登：冰白重裝甲，飛彈齊射、召喚保安與大範圍重擊是主威脅——先清保安、別站在紅圈裡。": "Defeat the RainNet Butcher, Aiden: ice-white heavy armor, missile volleys, summoned security guards, and wide-area heavy slams are the main threats—clear the guards first, and don't stand in the red circles.", "不綁軀體類型：居合、雙刀、大太刀、電磁刀的普攻與技能冷卻都吃同一份攻速，出刀就是比別人快。": "Not tied to Body Type: basic attacks and skill cooldowns for Iai, Dual Blades, Odachi, and Electromagnetic Blade all use the same Attack Speed, so your strikes are simply faster than everyone else's.", "生命低於 30% 時全傷害 +40%、義體技能冷卻減半、吸血 +1.2%（殘血續戰）": "Below 30% health, all damage +40%, Cyberware skill cooldowns halved, Lifesteal +1.2% (fight on at low health)", "裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：": "Use the Leg Prosthetic slot at the bottom-right of the Gear page to switch for free; each Combat Body remembers its own type, and all of them trigger automatically with no button press:", "無人機環繞你，每 0.9 秒全機齊射最近敵人；升級增加架數與每發傷害。": "Drones orbit you, all firing together at the nearest enemy every 0.9 seconds; upgrading increases the drone count and damage per shot.", "舊版裝備：數值原樣保留，沒有浮動紀錄；新掉落會逐條標示範圍與落點。": "Legacy gear: stats kept as-is, with no roll records; new drops will show the range and rolled value for each line.", "— 粉紅長髮、黑金櫻花和服、腰間武士刀，蓄勢後突進斬擊，別站直線": "— long pink hair, black-and-gold sakura kimono, katana at her waist; after charging up, she lunges in for a slash—don't stand in a straight line from her", "神經緩時期間全傷害 +25%，緩時結束放出電磁脈衝清彈擊退": "During Neural Slow-Time, all damage +25%; when Slow-Time ends, release an electromagnetic pulse that clears bullets and knocks enemies back", "全傷害 +3%（深層 Lv.6–10 每級 +1.5%）": "All damage +3% (Deep Lv.6–10: +1.5% per level)", "受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵": "When hit, 20% chance to emit a false signal: knock back nearby enemies and become briefly invincible", "神經緩時：手動 — 充滿後按空白鍵或點右下按鈕開啟": "Neural Slow-Time: Manual — when full, press Space or tap the bottom-right button to activate", "職業核心只對該職業生效、四種軀體類型與所有技能共用": "The Class Core only applies to that class, and is shared across all four Body Types and all skills", "受擊反彈傷害給周圍敵人，神經緩時充能 +30%": "Reflect damage to nearby enemies when hit; Neural Slow-Time charge +30%", "義體全滿 — 暴走中幾乎無法回血，P幣 +15": "All Cyberware maxed — healing is almost impossible during Berserk, P-Coins +15", "暴擊時黑紅電弧跳向最近的敵人（60% 傷害）": "On Crit, a black-red arc leaps to the nearest enemy (60% damage)", "滑行腿擦身 — 自動加速，並補神經緩時充能": "Glide Legs graze — automatically speed up and gain Neural Slow-Time charge", "次（點卡片右上封鎖，該技能本局不再出現）": " times (tap Block at the top-right of the card; that skill will not appear again this run)", "神經緩時連斬更密、雙層彈幕，留緩時對抗": "In Neural Slow-Time, its slash combo gets denser with double-layer bullet patterns—save your Slow-Time to counter it", "暴走二十次的人，眼睛會記得那個紅色。": "Go Berserk twenty times, and your eyes will remember that red.", "420 號月台：下一擊必暴擊 ×2": "Platform 420: your next hit is a guaranteed Crit ×2", "（無抑制：燃燒最快、加成最高）": "(No Inhibitor: fastest burn, highest bonus)", "不退的牆：護盾震波＋短暫無敵": "Unyielding Wall: Shield shockwave + brief invincibility", "% → 暴走期間傷害 +": "% → damage during Berserk +", "— 它用的是你的技能：": "— it uses your skills:", "街頭素質：傷害 +": "Street Conditioning: damage +", "秒後才能再次緩時": " seconds until Slow-Time can be used again", "你的負片分身": "Your Negative Double", "義體腿 ·": "Leg Prosthetic · ", "5架齊射": "5 drones firing together", "暴走邊緣": "Edge of Berserk", "漩渦傷害": "Vortex Damage", "暴走框": "Berserk Frame", "★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。": "★ Recommended for beginners: the most forgiving and easiest to play—just move, and wide shotgun blasts automatically fire at the nearest enemy, so even bad positioning rarely gets you killed instantly. Passive: 175 health, built-in 30 Shield (Shield recharges faster), damage taken -10%, longer interval between contact hits when surrounded; Neural Slow-Time lasts 2.0 seconds, charges in 60 kills, 1-second cooldown (the longest window), and during Slow-Time your Shield immediately begins recovering and gains an extra +25 per second. The Class Core \"Fortress\" strengthens Shield and Shield-recharge tankiness, shared across all four Body Types.", "開始教學 —": "Start Tutorial —", "沒有難度分級 · 點舊網數據區卡片進入同步紀錄 · 最佳存活": "No difficulty tiers · Tap the Old Net Data Zone card to enter the Sync Record · Best Survival", "。打一局結算帶回，或先賭骰把價格壓下來。": ". Finish a run and settle to bring it back, or roll the dice first to push the price down.", "退回鍵按不到，通關倒是按得很熟。": "You can't press an Undo key, but clearing stages? You've got that down.", "· 通關主線後在這裡讀故事": " · Read the story here after clearing the main story", "噩夢難度通關任意一關": "Clear any stage on Nightmare difficulty", "局 · 累積擊殺": " runs · Total kills", "撤退結算": "Retreat Results", "金手指模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分": "Cheat Mode on — the strongest Immortal sets for all three classes (100% Integrity, perfect · all five slots enhanced to Lv.12) added to your backpack (current class equipped, total Gear Score ", "金手指模式取消 — 已移除金手指裝備（此存檔開啟金手指時尚無快照，核心與街頭等級保留現況）": "Cheat Mode off — cheat gear removed (this save had no snapshot from when Cheat Mode was turned on; Core and Street Level keep their current state)", "穿戴中的不能選；已鎖定、極品（完整度 85%+）與高階藍紫都能選，分解前會列清單確認。": "Equipped items can't be selected; Locked items, premium pieces (Integrity 85%+), and high-tier blue/purple gear can be selected, and a list will be shown for confirmation before dismantling.", "第 2 局完成，核心強化已解鎖。 下一步：花P幣與核心碎片把自己變強。": "Run 2 complete, Core Enhancement unlocked. Next: spend P-Coins and Core Shards to make yourself stronger.", "一鍵分解：全部顏色全分解（穿戴中、鎖定／固定、傳說／不朽不動）。": "One-tap dismantle: dismantle all colors (equipped, Locked / pinned, and Legendary / Immortal items are untouched).", "連續選賣中 ：點背包格連續勾選，再到下方操作列一次分解。": "Selecting multiple to sell: tap backpack slots to select several, then dismantle them all at once in the action bar below.", "不朽碎片：60 個換一件指定不朽套裝，點我去兌換區": "Immortal Shards: trade 60 for one chosen Immortal set piece—tap me to go to the exchange area", "強化到+5之前，命運不收費。之後，每一步都是賭。": "Before enhancing to +5, fate doesn't charge. After that, every step is a gamble.", "三重舊街區流傳的打法，傳說的殘餘記憶還記得。": "A fighting style passed down in the old streets of Sanchong; the legends' residual memories still remember it.", "這件有待選的洗練結果，先選保留哪一組再分解。": "This item has a pending Reroll result—choose which set to keep before dismantling it.", "還沒打到裝備。打到會直接入背包，不用撿。": "No gear dropped yet. When it drops, it goes straight into your backpack—no need to pick it up.", "）——先去裝備頁分解弱裝，再回來買。": ")—go to the Gear page and dismantle weak gear first, then come back and buy.", "。點下方「下一步 · 核心強化」。": ". Tap \"Next · Core Enhancement\" below.", "第 2 局完成，核心強化已解鎖。": "Run 2 complete, Core Enhancement unlocked.", "點開選一個裝備，獲得小額加成": "Tap to open and choose a piece of gear for a small bonus", "）已進背包，到裝備頁穿上。": ") is in your backpack. Equip it on the Gear page.", "（背包滿，自動分解弱裝「": "(Backpack full; automatically dismantling weak gear \"", "點下方詞條可鎖定，可鎖定全部詞條；洗練至少留一條未鎖定，每鎖一條費用加倍，目前鎖 ": "Tap the Affixes below to lock them — you can lock every affix; rerolling needs at least one affix left unlocked, and each lock doubles the cost. Currently locked: ", "條（費用 ×": " (cost ×", "）。洗完顯示": "). After rerolling you get ", "（至少留一條未鎖定才能洗練）": " (leave at least one affix unlocked to reroll)", "全部詞條都已鎖定，至少留一條未鎖定才能洗練。": "All affixes are locked — leave at least one affix unlocked to reroll.", "/ 5 · 軀體輸出": "/ 5 · Body Output", "沒有待選的洗練結果。": "No pending Reroll results.", "不退的牆・堡壘神經": "Unyielding Wall · Fortress Nerve", "深層強化未開放：「": "Deep Enhancement not yet available: \"", "」，只看顏色分解": "\", dismantle by color only", "一鍵分解只分解「": "One-tap dismantle only dismantles \"", "鎮靜組掉落裝備：": "Gear dropped by the Sedation Squad: ", "· 軀體輸出": " · Body Output", "已分解勾選的": "Dismantled the selected ", "· 已洗練": " · Rerolled", "傳說入手": "Legendary acquired", "固定穿戴": "Pin Equipped", "加速": "Speed Up", "夾克": "Jacket", "紫": "Purple", "舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5": "Old Net Data Zone — Aiden Smith appears at 5:00, then another every 3 minutes; the P-Coin multiplier grows every minute after 5:00, capped at ×7.5 at 20:00", "臺北城倖存者封面：長髮駭客青色光學鏡、衝鋒槍與全息介面，雨夜臺北": "Taipei City Survivor cover: long-haired Netrunner with cyan optical lenses, a submachine gun and holographic interface, rainy night in Taipei", "拆了五十次艾登・史密斯。鏡子裡那個人，越來越像他。": "Dismantled Aiden Smith fifty times. The person in the mirror is starting to look more and more like him.", "\" aria-label=\"遞迴塔樓層\">": "\" aria-label=\"Recursive Tower floor\">", "主線三關 × 三難度全三星（27 星）": "Main story: 3 stages × 3 difficulties, all 3-star (27 stars)", "第十樓的守門人，長得跟你一模一樣。": "The Gatekeeper on the tenth floor looks exactly like you.", "選好樓層後，按「進入同步紀錄」": "After choosing a floor, press \"Enter Sync Record\"", "三重街區 · 近身處刑人": "Sanchong Streets · Close-Range Executioner", "遞迴塔攻下第 15 樓": "Clear Floor 15 of the Recursive Tower", "打倒 Boss →": "Defeat Boss →", "遞迴塔同步進度": "Recursive Tower Sync Progress", "進入同步紀錄": "Enter Sync Record", "」難度\">": " difficulty\">", "遞迴塔": "Recursive Tower", "崩壞值": "Collapse Gauge", "神經緩時": "Neural Slow-Time", "緩時": "Slow-Time", "抑制": "Inhibitor", "抑制裝置": "Inhibitor Device", "鎮靜組": "Sedation Squad", "雨網": "RainNet", "雨網集團": "RainNet Group", "雨網園區": "RainNet Campus", "雨網保安": "RainNet Security", "織雨": "Zhiyu", "完整度": "Integrity", "洗練": "Reroll", "定向洗練": "Targeted Reroll", "詞條": "Affix", "招牌詞條": "Signature Affix", "同步": "Sync", "同步進度": "Sync Progress", "義體腿": "Leg Prosthetic", "彈簧腿": "Spring Legs", "錨定腿": "Anchor Legs", "滑行腿": "Glide Legs", "殘影協議": "Afterimage Protocol", "數據牆電弧": "Data Wall Arc", "黑牆電弧": "Black Wall Arc", "霓虹脈衝": "Neon Pulse", "月球武士": "Moon Samurai", "白月行者": "White Moon Walker", "黑石傭兵": "Blackstone Mercenary", "深網行者": "Netrunner", "負片分身": "Negative Double", "艾登": "Aiden", "夜櫻會": "Night Sakura Gang", "急速強化": "Surge", "街頭等級": "Street Level", "街頭聲望": "Street Level", "刀客": "Street Samurai", "街頭武士": "Street Samurai", "駭客": "Netrunner", "網路行者": "Netrunner", "重裝": "Heavy Mercenary", "重裝傭兵": "Heavy Mercenary", "智能蜂刺": "Smart Stinger", "氮冷協議": "Cryo Protocol", "記憶竊取": "Memory Thief", "記憶竊取晶片": "Memory Thief Chip", "傭兵階級": "Mercenary Rank", "畫質": "Graphics", "目前": "Current", "目前地圖": "Current Map", "點一關": "Pick a stage", "持續": "Duration", "標記": "Mark", "鎖定": "Lock", "解除鎖定": "Unlock", "未解鎖": "Not Unlocked", "已解鎖": "Unlocked", "已鎖定": "Locked", "開啟": "Enable", "目標": "Target", "聲望": "Reputation", "普通難度": "Normal", "困難難度": "Hard", "噩夢難度": "Nightmare", "駭入衝鋒槍": "Breach SMG", "金手指": "God Mode", "造型": "Skin", "封鎖": "Ban", "最高紀錄": "Best Record", "最佳紀錄": "Best Record", "舊網": "Old Net", "深網": "Deep Net", "數據牆邊界": "Data Wall Frontier", "雨網殺手": "RainNet Killer", "滿階：移速 +45%，拾取範圍 +65%，神經緩時所需擊殺 -8，緩時衝刺留下傷害殘影": "Max: Move Speed +45%, Neural Slow-Time kills -8, Slow-Time dash leaves a damaging afterimage", "滿階：經驗值 +80%，拾取範圍 +45%，升級像喝水": "Max: XP +80%, Pickup Radius +300%, level up fast"});
   (function(){ var reps=[[/Neural Slowtime/g,'Neural Slow-Time'],[/Slowtime/g,'Slow-Time'],[/Rainnet/g,'RainNet'],[/Bladesman/g,'Street Samurai'],[/Street Cred/g,'Street Level'],[/Completeness/g,'Integrity'],[/Smart Bee Sting/g,'Smart Stinger'],[/Nitrogen Coolant Protocol/g,'Cryo Protocol'],[/Nitrogen-Cool Protocol/g,'Cryo Protocol'],[/Nitrogen Coolant/g,'Cryo'],[/Memory-Theft Chip/g,'Memory Thief Chip'],[/armour-break/g,'armor break'],[/\bpsychosis\b/g,'collapse'],[/\bsedative\b/g,'the Sedation Squad'],[/sedation squad/g,'Sedation Squad'],[/\boverdrive\b/g,'surge'],[/\bOverdrive\b/g,'Surge'],[/\bdefence\b/g,'defense'],[/Merc Rank/g,'Mercenary Rank'],[/Level-Ups Like Water/g,'level up fast']];
     for (var k in I18N){ var v=I18N[k]; if (typeof v!=='string') continue; for (var i=0;i<reps.length;i++) v=v.replace(reps[i][0],reps[i][1]); I18N[k]=v; } })();
   Object.assign(I18N, {"電台歌單": "Radio Playlist", "展開": "Open", "收起": "Close", "4ZONE FM 歌單新增雨網園區「數據之夜」與遞迴塔「遞迴深處」，共六首。": "4ZONE FM adds Data Night (RainNet Campus) and Recursive Depths (Recursive Tower) — six tracks total.", "電台改舊網播放器質感，展開按鈕加大並標示展開／收起，跑馬燈對比提高。": "The radio expand button is larger with an Open/Close label, and the panel and marquee contrast are improved.", "LINE 群組與 Discord 入口移至設定頁「官方社群」，首頁不再顯示；首次點擊各領 50 P幣不變。": "LINE group and Discord links moved to Official Community in Settings and no longer appear on the home screen; first-tap 50 P-Coin rewards unchanged.", "移除首頁下方與幫派入口重複的幫派進度面板，幫派資訊統一在幫派頁查看。": "Removed the duplicate gang progress panel below the home screen; gang info is now viewed on the gang page.", "雨夜等待": "Waiting in the Rain", "舊網脈衝": "Old Net Pulse", "霓虹清街": "Neon Street Sweep", "牆外回聲": "Echo Beyond the Wall", "數據之夜": "Data Night", "遞迴深處": "Recursive Depths", "主畫面": "Home", "三重街區": "Sanchong District", "數據牆邊界": "Data Wall Boundary", "雨網園區": "RainNet Campus", "遞迴塔": "Recursive Tower", "上一首": "Previous track", "下一首": "Next track", "暫停或播放": "Pause or play", "電台音樂音量": "Radio music volume", "阿澄": "A-Cheng", "白噪": "White Noise", "阿炮": "A-Pao", "接應 · 夜市藏身點": "Handler · Night-market hideout", "檔案員 · 舊網錄音": "Archivist · Old Net recordings", "駕駛 · 裝甲車重火力": "Driver · Armored heavy fire", "櫻落突襲": "Sakura Ambush", "舊網回聲": "Old Net Echo", "鋼獸掩護": "Steel Beast Cover", "支援技能": "Support Skill", "支援技能升級": "Upgrade Support Skill", "幫派限定頭像框": "Gang Portrait Frame", "幫派色殘影": "Gang-color Trail", "結算稱號": "Settlement Title", "指定部位軍火箱": "Targeted-slot Arsenal Crate", "換指定部位": "Change target slot", "夜櫻守街人": "Night Sakura Street Keeper", "舊網聽訊者": "Old Net Listener", "鋼獸自己人": "Steel Beast Family", "夜櫻會地盤 · 雪乃的眼線看著街口": "Night Sakura turf · Yukino's eyes watch the street", "雨網直轄 · 鋼獸幫的合約也在這裡": "RainNet direct control · Steel Beast contracts run here", "織雨監視區 · 深網教團聽著牆外": "Zhiyu surveillance zone · the Deepnet Cult listens beyond the wall", "深網朝聖地 · 白噪的錄音還在重播": "Deepnet pilgrimage ground · White Noise's recordings still replay", "無幫派 · 只有你自己的負片分身": "No gang · only your negative double", "今日任務": "Today's tasks", "已擁有": "Owned", "已滿級": "Max level", "已裝備": "Equipped", "增益已裝滿": "Boost slots full", "電台與幫派支援": "Radio and Gang Support", "首頁新增 4ZONE FM 104.20 電台：迷你收起條可展開切歌、暫停與調音量，歌單含雨夜等待、舊網脈衝、霓虹清街與牆外回聲。": "Home now has 4ZONE FM 104.20: expand the mini bar to change tracks, pause, and adjust volume. Playlist: Waiting in the Rain, Old Net Pulse, Neon Street Sweep, and Echo Beyond the Wall.", "幫派成員擴增至 15 人並換上定版頭像；選關地盤、結算成員一句、Boss 支援台詞與首頁任務進度同步加入。": "Gangs now have 15 members with final portraits, plus stage turf lines, a member line at settlement, boss support lines, and home task progress.", "三幫支援技能自動觸發：夜櫻會櫻落突襲、深網教團舊網回聲、鋼獸幫鋼獸掩護，成員會露臉支援。": "Each gang gains an auto-trigger support skill — Sakura Ambush, Old Net Echo, and Steel Beast Cover — with the member appearing on screen.", "幫派商店全面換新：支援技能升級、限定外觀、下一局增益可同時裝兩個、指定部位軍火箱；舊幫派代幣保留。": "The gang shop is rebuilt: support upgrades, exclusive cosmetics, two next-run boosts at once, and targeted-slot crates. Existing gang tokens are kept.", "平衡調整：刀客清群範圍與連鎖加強；重裝遞迴塔同步進度與站定蓄勢容錯提高；駭客不變。": "Balance: Street Samurai crowd range and chaining improved; Heavy Mercenary tower sync and stance tolerance improved; Netrunner unchanged.", "刀客套裝斬殺特效加強：菁英、Boss 或多殺門檻觸發全屏黑閃斬痕，冷卻防視覺疲乏，低畫質只保留斬痕。": "Street Samurai set execute effect upgraded: elite, boss, or multi-kill thresholds trigger a full-screen black-flash slash, with cooldown against fatigue and slash-only on low quality.", "暴擊連段或擊殺菁英／Boss 時自動觸發：凜斬出櫻色刀光清場，短暫提升移速與暴擊。": "Auto-triggers on crit chains or elite/boss kills: Rin clears the area with a sakura slash and briefly boosts move speed and crit.", "神經緩時結束時自動觸發：機母訊號脈衝吸全場經驗晶片，並回復一段緩時充能。": "Auto-triggers when Neural Slow-Time ends: the Mother's pulse pulls in all XP chips and restores Slow-Time charge.", "護盾破裂或生命低於 35% 時自動觸發：鐵牛掩護護盾並擊退周圍敵人。": "Auto-triggers when your shield breaks or HP falls below 35%: Iron Bull grants cover shield and knocks back nearby enemies.", "提升本幫支援技能等級（最高 Lv.5）：效果更強、冷卻更短。": "Raise this gang's support skill level (max Lv.5): stronger effect, shorter cooldown.", "成員頭像與支援演出加上幫派色光框。純外觀。": "Adds a gang-color frame to member portraits and support appearances. Cosmetic only.", "戰鬥中腳下幫派色光環加強，一眼認得出你是哪幫的人。純外觀。": "Strengthens your gang-color foot ring in combat. Cosmetic only.", "幫派頁與首頁顯示本幫限定稱號。純外觀。": "Shows this gang's exclusive title on the gang page and home. Cosmetic only.", "指定一個部位，開出該部位紫稀有裝備（3 條詞綴），直接進背包。": "Pick a slot and open an epic item for that slot (3 affixes), straight into your bag.", "下一局全傷害 +25%。可同時裝兩個不同增益，開局消耗。": "Next run: +25% all damage. Two different boosts can be equipped; consumed at run start.", "下一局生命上限 +80、護盾 +60。可同時裝兩個不同增益，開局消耗。": "Next run: +80 max HP and +60 shield. Two different boosts can be equipped; consumed at run start.", "下一局經驗值 +40%。可同時裝兩個不同增益，開局消耗。": "Next run: +40% XP. Two different boosts can be equipped; consumed at run start.", "立即獲得P幣 +400，強化裝備用。": "Gain 400 P-Coins immediately for gear upgrades.", "火力全開（傷害 +25%）": "Full Firepower (Damage +25%)", "鋼鐵之軀（生命 +80 · 護盾 +60）": "Iron Body (HP +80 · Shield +60)", "神經超頻（經驗 +40%）": "Neural Overclock (XP +40%)", "你的刀，記得你不記得的事。": "Your blade remembers what you don't.", "拼不過，記得喊我名字。": "If you can't win, call my name.", "雨網的人最近在三重晃，你小心點。": "RainNet people have been around Sanchong. Watch yourself.", "這把刀的缺口，昨晚砍了不該砍的東西吧。": "That nick in your blade — you cut something you shouldn't have last night.", "招牌燈閃三下，就是安全。": "Three flashes of the sign light means safe.", "數據牆那邊，也有人注意到你了。": "Someone beyond the Data Wall has noticed you too.", "他們的系統，自己也在怕。": "Their own system is afraid too.", "滿格之前，先想想你想保護什麼。": "Before it fills, think about what you want to protect.", "肉身會倒下，頻率不會。": "Bodies fall. Frequencies don't.", "雜訊也是證據，別把人修掉。": "Noise is evidence too. Don't edit people out.", "站我後面。這句話我對自己人說了一輩子。": "Stand behind me. I've said that to my own people all my life.", "你的接縫，不是流水線出來的。": "Your seams weren't made on an assembly line.", "帥氣地倒下不如醜陋地活著。": "Better to live ugly than fall beautifully.", "門我看著。你去打你的仗。": "I'll watch the door. Go fight your war.", "車門關上之前，不丟下任何人。": "Nobody gets left behind before the door closes.", "每日任務未完成": "Daily quests unfinished", "每日任務全完成": "All daily quests done", "支援技": "Support", "作者 4ZONE": "by 4ZONE", "· 作者": "· by", "下一局增益已裝備": "Next-run boosts equipped", "下一局增益": "Next-Run Boost"});
@@ -38402,6 +38546,7 @@ saveLineCache = ''; syncSaveMetaLine(); syncSlotPanel();
 function applyBundleImport(bundle){
 var entries = bundle.entries || [];
 if (!entries.length) return false;
+entries.forEach(function(e){ clearRunSnapshot(e.slot); }); /* mech M1 */
 snapshotMeta();
 if (!saveMeta()) return false;
 var originalActive = activeSlot;
@@ -38696,6 +38841,7 @@ fresh.settings = prefs.settings;
 fresh.audio = prefs.audio;
 fresh.tutorial = { done:false, skipped:false, seen:{} };
 meta = fresh;
+clearRunSnapshot(n); /* mech M1 */
 ensureGearV2(); ensureGuild(); ensureStageCore(); ensureProfile();
 bestTime = 0; selectedClass = 'samurai';
 bulkArm = null; invSelectedId = null; invDetailMsg = '';
@@ -38862,7 +39008,7 @@ saveMsg('目前存檔 ' + slotRef(activeSlot) + ' 主存檔異常，已用上一
 showHintToast('目前存檔 ' + slotRef(activeSlot) + ' 主存檔損壞且沒有可用備份，已從新進度開始；損壞的原始資料有保留，沒有被刪除。其他存檔不受影響。', 6000);
 saveMsg('目前存檔 ' + slotRef(activeSlot) + ' 主存檔損壞且無可用備份，已從新進度開始（損壞資料保留中）。', 'err');
 } else if (saveRecovered === 'future'){
-showHintToast('這份存檔來自較新的遊戲版本 — 進度已完整保留，建議更新到最新版再繼續玩。', 6000);
+showHintToast('▲ 這份存檔來自較新的遊戲版本 — 舊版可能讀不懂新欄位，繼續玩有覆寫新進度的風險。強烈建議先更新到最新版，或先產生存檔碼備份再繼續。', 9000);
 }
 }
 
