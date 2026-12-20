@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.167 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.168 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.167-1">
+<link rel="stylesheet" href="style.css?v=0.3.168-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.167-1';
+  var V = '0.3.168-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -353,7 +353,7 @@ window.__tcsBootReady = false;
     </div>
     <div class="tgFoot">
       <div class="tgBar" aria-hidden="true"><i id="tutGuideBar"></i></div>
-      <div class="tgDots" id="tutGuideDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tgDots" id="tutGuideDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
   <div id="tutArrow" hidden aria-hidden="true">▼</div>
@@ -416,7 +416,7 @@ window.__tcsBootReady = false;
     <button id="zhiyuAssistHudBtn" type="button" aria-pressed="false" aria-label="織雨輔助開關：開＝升級照優先清單自動選卡，關＝全部自己選，戰鬥中立即切換"><svg class="zyFace" viewBox="0 0 48 48" aria-hidden="true"><path class="zyHair" d="M24 3C13 3 7 12 7 24c0 9 2 16 5 21l3-14c-1-8 1-16 9-17 8 1 10 9 9 17l3 14c3-5 5-12 5-21C41 12 35 3 24 3z"/><ellipse class="zySkin" cx="24" cy="25" rx="10.5" ry="12"/><path class="zyBrow" d="M16.5 22.5c1.8-1.2 3.7-1.2 5.2 0M26.3 22.5c1.5-1.2 3.4-1.2 5.2 0"/><ellipse class="zyEye" cx="19.2" cy="26.5" rx="2.3" ry="3.4"/><ellipse class="zyEye" cx="28.8" cy="26.5" rx="2.3" ry="3.4"/><circle class="zyPupil" cx="19.2" cy="27.5" r=".8"/><circle class="zyPupil" cx="28.8" cy="27.5" r=".8"/><path class="zyMouth" d="M22 33h4"/><path class="zyStrand" d="M24 13c-1 4-1 7 0 10M17 15c-1.5 5-1.5 10 0 15M31 15c1.5 5 1.5 10 0 15"/><path class="zyRain" d="M10 8l-2 5M38 8l2 5M6 20l-2 5M42 20l2 5"/></svg><span class="saState" id="zhiyuAssistHudState">OFF</span></button>
     <div id="neuralSlowWrap">
     <div id="battleToggleStack" aria-label="戰鬥開關">
-    <button id="manualAimHudBtn" type="button" aria-pressed="true" aria-label="自動攻擊開關：開＝普攻自動瞄最近敵人，關＝手動攻擊（電腦滑鼠瞄準、手機右搖桿瞄準開火），戰鬥中立即切換"><span class="saLabel">攻擊</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="manualAimHudState">ON</span></button>
+    <button id="manualAimHudBtn" type="button" aria-pressed="false" aria-label="自動攻擊開關：開＝普攻自動瞄最近敵人，關＝手動攻擊（預設；電腦滑鼠瞄準、手機右搖桿瞄準開火），戰鬥中立即切換"><span class="saLabel">攻擊</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="manualAimHudState">OFF</span></button>
     <button id="neuralSlowAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關"><span class="saLabel">緩時</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="neuralSlowAutoState">OFF</span></button>
     </div>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.167 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.168 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -773,7 +773,7 @@ window.__tcsBootReady = false;
           <button class="ghostBtn overheadHpBtn" type="button" style="margin-left:8px" aria-pressed="true" title="主角頭頂血條（預設開，可在此關閉）">頭上血條 開</button>
           <button class="ghostBtn dmgNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="打中敵人的傷害數字（預設開，關掉怪多更順）">傷害數字 開</button>
           <button class="ghostBtn hurtNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="自己被打的紅字傷害（預設開，可在此關閉）">受傷數字 開</button>
-          <div class="manualAimRow"><span class="maCap">攻擊方向</span><button class="ghostBtn manualAimBtn" type="button" aria-pressed="false" title="自動：普攻自動瞄最近敵人；手動：電腦滑鼠瞄準、手機右搖桿瞄準開火（戰鬥中也可在緩時鈕上方立即切換）">自動</button><span class="maNote">手動：電腦 WASD＋滑鼠瞄準自動開火；手機左搖桿移動、右搖桿瞄準開火，放開停火。戰鬥中可在緩時鈕上方立即切換，選擇會記住。</span></div>
+          <div class="manualAimRow"><span class="maCap">攻擊模式</span><button class="ghostBtn manualAimBtn" type="button" aria-pressed="true" title="預設手動攻擊：電腦滑鼠瞄準、手機右搖桿瞄準開火；自動攻擊：普攻自動瞄最近敵人（戰鬥中也可在緩時鈕上方立即切換）">手動攻擊</button><span class="maNote">預設手動攻擊：電腦 WASD＋滑鼠瞄準自動開火；手機左搖桿移動、右搖桿瞄準開火，放開停火。戰鬥中可在緩時鈕上方立即切換，最後選擇會記住，下次照上次。</span></div>
           <div class="qualityRow">
             <span class="qualityCap">畫質</span>
             <span class="qualityBtns" role="group" aria-label="畫質模式">
@@ -782,8 +782,8 @@ window.__tcsBootReady = false;
             <span class="qualityNote">自動依 FPS 調整，手機建議自動或流暢</span>
           </div>
           <div class="controls">
-            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；攻擊預設自動瞄最近敵人，按 H 或點戰鬥畫面「攻擊」開關可切換手動攻擊，用滑鼠瞄準方向自動開火；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +75%），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
-            手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）；攻擊預設自動，點戰鬥畫面「攻擊」開關切換手動攻擊後，左搖桿移動、右搖桿瞄準開火，放開右搖桿停火<br>
+            桌面：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵移動；攻擊預設手動攻擊，用滑鼠瞄準方向自動開火；按 H 或點戰鬥畫面「攻擊」開關可切換自動攻擊，普攻自動瞄最近敵人；神經緩時是小招，靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿；充能加成上限 +75%），充滿按<kbd>空白鍵</kbd>開啟緩時，<kbd>G</kbd> 切換自動緩時（開＝充滿立刻開啟，關＝手動；每局進場加速 1x、自動緩時預設關）（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒；緩時中擊殺不充能，結束後神經冷卻刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒不能再開）：敵人與敵彈降至約 15% 速度、動作與粒子幾乎凝固，你維持高速並留下青黃殘影<br>
+            手機：按住畫面拖曳移動，右下霓虹圓環按鈕顯示充能進度，充滿發光脈動，點按開啟緩時（按鈕上方有自動開關：開＝充滿立刻開啟，關＝手動點按）；攻擊預設手動攻擊，左搖桿移動、右搖桿瞄準開火，放開右搖桿停火；點戰鬥畫面「攻擊」開關可切換自動攻擊<br>
             神經崩壞靠擊殺、受傷、開啟神經緩時與裝義體慢慢累積（基礎累積偏慢，暴走充能裝備、幫派與「充能核心」加成會明顯加快），75/100 起閃爍提示暴走即將就緒，滿格變身暴走（基礎 8 秒，狂化核心可延長；暴走中回血大減、不反轉——吸血、擊殺回血、每秒回復、修復噴霧全適用：不裝抑制裝置只剩 10%（暴走中修復噴霧照樣會被吸來撿起，但只補保留率的量），抑制裝置逐級救回 12%→14%→16%→18%→20% 封頂（滿級也回不起來），每秒再生在保留率之外再乘三分之一；暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成（打小怪全額）；非暴走（含虛弱）回血全額；代價是生命燃燒與暴走後的崩潰：不裝抑制裝置時燃燒最大生命 4.6%/秒（8 秒燒掉約 37%）、暴走傷害加成 +400% 最高；被動「抑制裝置」五級分層，每升一級更穩：燃燒逐級降到 4.0%→3.4%→2.9%→2.3%→1.7%/秒、暴走後虛弱逐級縮短並減輕，只壓暴走的傷害加成 +365%→+330%→+295%→+260%→+225%（非暴走傷害完全不變），滿級燃燒最慢最穩、暴走加成最低），結束歸零並虛弱 8.4 秒（裝抑制裝置逐級縮短 7.4→6.4→5.4→4.4→3.4 秒，虛弱罰則逐級減輕、滿級剩三成）（無抑制全額罰則：防禦 -55%、被打明顯更痛，傷害 -30%、攻速 -24%、移速 -22%、閃避衝刺與神經緩時大幅縮短）；每次暴走都會引來鎮靜組空降追殺（四人一組：前期 1 組 4 名、4 分鐘後 2 組 8 名、8 分鐘後 3 組 12 名，分波次環繞空降：警報底鳴、綠色空降標記、落地衝擊波，虛弱時他們還在）<br>
             撿經驗晶片升級（綠／金／粉白晶片，越大顆經驗越多，附近的晶片會合併），三選一裝上新義體（配裝上限主動 5＋被動 5，滿了只能強化已裝的）；每次升級三圍輪流小增：攻擊 +2.2% → 生命上限 +8 → 移速 +1% 循環；道具掉落偏稀有——修復噴霧回血、資料回收吸全場晶片、噴霧與 P幣、微型核彈踩到清場，菁英與 Boss 掉裝備與 P幣，量少但品質好；主動技能（紅標）Lv.5 需搭配指定被動（青標）Lv.3 才覺醒成大招形態，升級卡會顯示覺醒進度與缺的被動；<kbd>P</kbd> 暫停，<kbd>F</kbd> 或戰鬥中 ▶▶ 按鈕切換 1x／1.5x／2x／3x 加速（計時與冷卻加速、背景音樂維持原速，暫停與升級時不加速）<br>音樂與音效可分開開關：暗色 synthwave／lo-fi 爵士配樂——爵士九和弦 EP、沉重貝斯線、復古鼓機與黑膠雜訊；主畫面放鬆，戰鬥加層驅動，暴走與 Boss 再加速
           </div>
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.167';
+  var GAME_VERSION = '0.3.168';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.168', date:'2026-12-20', title:'新手教學與攻擊模式更新', items:['普攻預設改為手動攻擊，新手教學加入手動攻擊切換練習；攻擊模式會記住最後選擇，下次照上次設定。','手機選卡技能圖示位置校正，不再遮住說明文字。'] },
     { version:'公開測試 v0.3.167', date:'2026-12-20', title:'操作說明更新', items:['設定頁操作說明補上手動攻擊切換方式：電腦版按 H 或點「攻擊」開關以滑鼠瞄準，手機版切換後以右搖桿瞄準開火、放開停火。'] },
     { version:'公開測試 v0.3.166', date:'2026-12-20', title:'幫派支援特效更新', items:['三個幫派的支援特效改為各自的形狀演出，戰鬥中更容易分辨來源。'] },
     { version:'公開測試 v0.3.165', date:'2026-12-20', title:'電腦版攻擊模式快捷鍵', items:['電腦版新增 H 鍵切換攻擊模式，設定頁快捷鍵一覽同步更新。'] },
@@ -3303,6 +3304,14 @@ img[data-ci]{cursor:zoom-in}
       display:block!important;margin:0;padding:5px 8px;font-size:11px;line-height:1.45;
       max-height:none;box-sizing:border-box;white-space:normal;overflow:visible}
     #cards:is(.n3,.n4) .banBtn{min-height:32px;padding:4px 9px}
+  }
+
+  /* 技能圖壓字修 (Black 2026-12-20): 手機選卡圖示原 grid-row:1/span 2
+     跨名稱列+說明列, 說明從第一欄起排, 圖示下半壓住說明首字
+     (量測重疊 34x13~14px)。圖示改只佔第一列與名稱/標籤同列置中,
+     說明整列在圖示下方, 不再壓字; 卡高 +12px, 卡片區可捲不受影響。 */
+  @media(max-width:760px){
+    #cards:is(.n3,.n4) .card .glyphBig{grid-row:1}
   }
 
 </style>

@@ -6415,11 +6415,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .tutPics{display:flex;justify-content:center;gap:4px;margin:10px 0 2px;flex-wrap:nowrap}
   .tutPics .tp{display:flex;flex-direction:column;align-items:center;gap:3px;
     min-width:0;flex:1}
-  .tutPics .tp i{width:46px;height:46px;border-radius:50%;display:grid;
+  .tutPics .tp i{width:42px;height:42px;border-radius:50%;display:grid;
     place-items:center;background:rgba(252,238,10,.14);
     border:2px solid rgba(252,238,10,.75);color:#fcee0a;font-style:normal}
   .tutPics .tp i svg{width:26px;height:26px}
-  .tutPics .tp b{font-size:13.5px;font-weight:900;letter-spacing:.06em;color:#fff;white-space:nowrap}
+  .tutPics .tp b{font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#fff;white-space:nowrap}
   .tutPics .tpArrow{align-self:center;color:rgba(255,255,255,.6);
     font-size:17px;font-weight:900;flex:none}
   #tutDeployBtn{width:100%;margin:0 0 12px;min-height:58px;font:inherit;
