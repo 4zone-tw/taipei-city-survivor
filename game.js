@@ -24995,9 +24995,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   }
   function dronePos(i, n){
+    /* 繞角色公轉 (Black 2026-12-20: 無人機沒繞著角色): 以前是
+       中心在頭頂上方 44px 的壓扁橢圓 (橫52縱20), 看起來像在頭上
+       晃。改以軀幹為中心、多台均分角度公轉, 縱半徑只略壓
+       (俯視感) 但完整繞一圈。開火位置共用同一函式自動跟上。 */
     var p = G.player;
     var a = G.t * 2.1 + i / Math.max(1, n) * Math.PI * 2;
-    return { x: p.x + Math.cos(a) * 52, y: p.y - 44 + Math.sin(a) * 20, ang:a };
+    return { x: p.x + Math.cos(a) * 58, y: p.y - 16 + Math.sin(a) * 48, ang:a };
   }
 
   /* ---------- main update ---------- */
@@ -32112,11 +32116,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.restore();
         }
       }
+      /* 無人機前後圖層 (Black 2026-12-20: 一直在角色背面轉):
+         以前整組在 drawPlayer 之前畫, 永遠被角色蓋住。依公轉 y
+         分兩趟: 在角色後半圈先畫 (被蓋), 前半圈在 drawPlayer
+         之後畫 (蓋住角色下緣), 公轉中心就是角色軀幹。 */
+      function drawSwarmDrones(front){
       if (skillLv('swarm') > 0 && G.state !== 'over'){
         var drN = swarmCount(skillLv('swarm'));
         for (var dri = 0; dri < drN; dri++){
           var dp = dronePos(dri, drN);
-          drawAuraRing(ctx, dp.x, dp.y + 34, 15, 5, '#00c8d8', 0.4,
+          if ((dp.y >= G.player.y - 16) !== front) continue;
+          drawAuraRing(ctx, dp.x, dp.y + 16, 15, 5, '#00c8d8', 0.4,
             t * 1.6, dri * 5.7, 2.4);
           var drImg = unitTexImg('drone');
           if (drImg){
@@ -32188,6 +32198,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.restore();
         }
       }
+      }
+      drawSwarmDrones(false);
       if (G.shadowFx) for (var sfxi = 0; sfxi < G.shadowFx.length; sfxi++){
         /* 殘影精緻化 (v0.2.105): the clone is a sliced glitch
            silhouette — horizontal slices offset and dissolving,
@@ -34761,6 +34773,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.stroke(); ctx.restore();
       }
       drawPlayer();
+      drawSwarmDrones(true);
       drawCatHearts(ctx, t);
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
          desaturates to cyan-grey; bullets, fx and the hero top layer drawn
