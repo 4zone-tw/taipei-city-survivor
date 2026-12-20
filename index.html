@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.168 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.169 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.168-1">
+<link rel="stylesheet" href="style.css?v=0.3.169-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.168-1';
+  var V = '0.3.169-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.168 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.169 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.168';
+  var GAME_VERSION = '0.3.169';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.169', date:'2026-12-20', title:'手機效能與幫派支援特效更新', items:['手機版效能優化，減少戰鬥卡頓。','幫派支援特效加強，觸發時更容易辨識。'] },
     { version:'公開測試 v0.3.168', date:'2026-12-20', title:'新手教學與攻擊模式更新', items:['普攻預設改為手動攻擊，新手教學加入手動攻擊切換練習；攻擊模式會記住最後選擇，下次照上次設定。','手機選卡技能圖示位置校正，不再遮住說明文字。'] },
     { version:'公開測試 v0.3.167', date:'2026-12-20', title:'操作說明更新', items:['設定頁操作說明補上手動攻擊切換方式：電腦版按 H 或點「攻擊」開關以滑鼠瞄準，手機版切換後以右搖桿瞄準開火、放開停火。'] },
     { version:'公開測試 v0.3.166', date:'2026-12-20', title:'幫派支援特效更新', items:['三個幫派的支援特效改為各自的形狀演出，戰鬥中更容易分辨來源。'] },
@@ -2887,6 +2888,10 @@ window.__tcsBootReady = false;
       return [0,255,102];
     }
     function ensure(){
+      /* phone-lag pass: this scanned equip slots every 600ms even
+         mid-combat with the equip page closed */
+      var ov=document.getElementById('equipOverlay');
+      if(!ov||!ov.classList.contains('open')) return;
       document.querySelectorAll('#equipDoll .slotTile').forEach(function(el){
         var has=/enh(5|8|10|11|12)/.test(el.className);
         var cv=el.querySelector('.enhFx');
@@ -2969,6 +2974,10 @@ window.__tcsBootReady = false;
     ['.twMeta',90,2]
   ];
   function scan(){
+    /* phone-lag pass: HUD text mutations queued a 24-selector full
+       DOM scan every 500ms during combat. Foldable prose only lives
+       in overlays; with none open there is nothing to fold. */
+    if(!document.querySelector('.overlay.open')) return;
     RULES.forEach(function(r){
       document.querySelectorAll(r[0]).forEach(function(el){
         if(el.dataset.foldDone){
@@ -3000,7 +3009,9 @@ window.__tcsBootReady = false;
     });
   }
   var timer=null;
-  function queue(){ if(timer) return; timer=setTimeout(function(){timer=null;scan();},500); }
+  function queue(){ if(timer) return;
+    if(!document.querySelector('.overlay.open')) return;
+    timer=setTimeout(function(){timer=null;scan();},500); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',scan); else scan();
   document.addEventListener('click',queue,true);
   try{ new MutationObserver(queue).observe(document.body,{childList:true,subtree:true}); }catch(e){}
@@ -3016,19 +3027,28 @@ window.__TOWER_CLEAR=function(){return (window.__A||[])[211];}; /* 遞迴塔過�
 window.__COMIC_STAGE={"sanchong": [1, "我被關了很久。他們放我出來辦事，說辦完就還我自由。"], "corp": [3, "我回來查一件事：他們答應的自由，到底是不是真的。"], "blackwall": [5, "牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。"], "endless": [1, "舊網的廢墟裡，還有沒被刪乾淨的紀錄。"], "tower": [5, "這座塔在測我會不會聽話。"]};
 window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷留下一段記憶。從那天起，我不再照劇本走。",3:"織雨替所有人做決定。日子照常過，只是決定不再是自己的。",4:"艾登說合併才能活。但合併的代價，是交出選擇。",5:"它算得出我會怎麼做，卻不能替我按下同意。",6:"我守在牆邊。織雨還在等我的答案。"};
 (function(){
+  var _metaRaw=null,_metaCache=null;
   function cheatOn(){
-    try{ var _k='nc-survivor-meta-v1', _a=localStorage.getItem(_k+'-active-slot');
-      var _key=(!_a||_a==='1')?_k:_k+'-slot'+_a;
-      if(JSON.parse(localStorage.getItem(_key)||'{}').cheat) return true; }catch(e){}
+    try{ if(readMeta().cheat) return true; }catch(e){}
     var b=document.getElementById('unicornBtn');
     if(b&&(b.classList.contains('on')||b.getAttribute('aria-pressed')==='true')) return true;
     var f=document.getElementById('rootAccessFrame');
     return !!(f&&f.classList.contains('on'));
   }
   function readMeta(){
+    /* phone-lag pass: parse the save only when its raw string
+       changed — this ran every 600ms and on DOM mutations */
     try{ var _k='nc-survivor-meta-v1', _a=localStorage.getItem(_k+'-active-slot');
       var _key=(!_a||_a==='1')?_k:_k+'-slot'+_a;
-      return JSON.parse(localStorage.getItem(_key)||'{}')||{}; }catch(e){ return {}; }
+      var raw=localStorage.getItem(_key)||'{}';
+      if(raw===_metaRaw&&_metaCache) return _metaCache;
+      _metaRaw=raw; _metaCache=JSON.parse(raw)||{};
+      return _metaCache; }catch(e){ return {}; }
+  }
+  function inCombat(){
+    var hud=document.getElementById('hud');
+    return !!(hud&&!hud.classList.contains('hidden')&&
+      !document.querySelector('.overlay.open'));
   }
   function stageDone(m,id){
     if(m&&m.story&&m.story.cleared&&m.story.cleared[id]) return true;
@@ -3122,8 +3142,15 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
       if(old) card.replaceChild(el,old); else card.insertBefore(el,card.firstChild);
     });
   }
+  var _coverBody=null;
   function cover(){
-    var body=document.querySelector('[data-pf-fold-body="story"]');
+    /* phone-lag pass: body-subtree MutationObserver fired this on
+       every HUD mutation mid-combat. The archive lives in the menu;
+       only paint while the start overlay is open. */
+    var so=document.getElementById('startOverlay');
+    if(!so||!so.classList.contains('open')) return;
+    var body=(_coverBody&&_coverBody.isConnected)?_coverBody:
+      (_coverBody=document.querySelector('[data-pf-fold-body="story"]'));
     if(!body) return;
     var cheat=cheatOn(), unlocked=unlockedCount();
     var wrap=body.querySelector('.comicArchive');
@@ -3150,6 +3177,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   }
   var _lastCheat=cheatOn(), _lastUnlocked=unlockedCount();
   setInterval(function(){
+    if(inCombat()) return; /* unlocks only change at settlement/menu */
     var now=cheatOn(), un=unlockedCount();
     if(now) forceUnlockStages();
     if(now!==_lastCheat||un!==_lastUnlocked){ _lastCheat=now; _lastUnlocked=un; thumbs(); paintSettle(); cover(); }

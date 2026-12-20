@@ -156,17 +156,20 @@
     return load;
   }
   function partCapEff(){
-    /* v0.3.20 B: frame time slipping (>20ms) presses one more tier */
-    var cap = perf.loadState >= 2 ? Math.min(perf.partCap, 48)
+    /* v0.3.20 B: frame time slipping (>20ms) presses one more tier;
+       phone-lag pass: sustained load sheds decoration earlier */
+    var cap = perf.loadState >= 2 ? Math.min(perf.partCap, 40)
+      : (perf.loadState >= 1 ? Math.min(perf.partCap, 80)
       : (crowdLoad() >= 2 ? Math.min(perf.partCap, 70)
-      : (crowdLoad() === 1 ? Math.min(perf.partCap, 100) : perf.partCap));
+      : (crowdLoad() === 1 ? Math.min(perf.partCap, 100) : perf.partCap)));
     if (inTower()) cap = Math.floor(cap * towerCapK());
     return cap;
   }
   function fxCapEff(){
-    var cap = perf.loadState >= 2 ? Math.min(perf.fxCap, 16)
+    var cap = perf.loadState >= 2 ? Math.min(perf.fxCap, 14)
+      : (perf.loadState >= 1 ? Math.min(perf.fxCap, 28)
       : (crowdLoad() >= 2 ? Math.min(perf.fxCap, 24)
-      : (crowdLoad() === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap));
+      : (crowdLoad() === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap)));
     if (inTower()) cap = Math.max(10, Math.floor(cap * towerCapK()));
     return cap;
   }
@@ -175,7 +178,7 @@
        slipping frame; elite/boss/sedative keep full detail */
     return !e.elite && e.type !== 'boss' && e.type !== 'sedative' &&
       !e.mirror && ((typeof G !== 'undefined' && G && G.enemies.length >= 36) ||
-      perf.loadState >= 2);
+      perf.loadState >= 1);
   }
   var suppressHud = false; /* substeps of a sped-up frame update HUD once */
   function applyQualityLevel(lv, announce){
@@ -185,9 +188,20 @@
     var q = QUALITY_LEVELS[lv];
     perf.partCap = q.partCap; perf.textCap = q.textCap; perf.fxCap = q.fxCap;
     perf.rainN = q.rainN; perf.spawn = q.spawn;
+    /* phone-lag pass: 華麗 on a small touch screen keeps its map
+       detail/textures but not the desktop count headroom — particle/
+       fx/rain caps and spawn pressure settle at 標準 level, which is
+       where the frame time actually went. Desktop 華麗 unchanged. */
+    var phoneQ = window.innerWidth < 760 && window.matchMedia &&
+      window.matchMedia('(pointer:coarse)').matches;
+    if (phoneQ && lv === 2){
+      perf.partCap = 100; perf.textCap = 8; perf.fxCap = 34;
+      perf.rainN = 10; perf.spawn = 0.6;
+    }
     if (document.body) document.body.classList.toggle('perfLow', lv === 0);
-    if (perf.dprCap !== q.dprCap){
-      perf.dprCap = q.dprCap;
+    var wantDpr = (phoneQ && lv === 2) ? 1 : q.dprCap;
+    if (perf.dprCap !== wantDpr){
+      perf.dprCap = wantDpr;
       /* v0.2.124 (Black: 畫質跳動): resolution NEVER changes during
          a run — a DPR step mid-fight reads as the whole picture
          jumping softer/sharper. Caps apply now; the resize waits
@@ -401,7 +415,12 @@
        8.3M px of fill every frame — cap total pixels per quality tier
        so big screens stay smooth; phones are far under the cap. */
     var maxPix = [1600000, 2400000, 3600000][perf.level] || 2400000;
-    var nd = Math.min(window.devicePixelRatio || 1, perf.dprCap,
+    /* phone-lag pass: small coarse-pointer screens cap backing store
+       at DPR 1 even on 華麗 — the panel upscales either way, and the
+       1.1 step cost ~21% more fill on exactly the weakest GPUs */
+    var phoneCap = (nw < 760 && window.matchMedia &&
+      window.matchMedia('(pointer:coarse)').matches) ? 1 : perf.dprCap;
+    var nd = Math.min(window.devicePixelRatio || 1, phoneCap,
       Math.sqrt(maxPix / Math.max(1, nw * nh)));
     nd = Math.max(0.6, nd);
     /* mid-run (rotation / chrome bars): keep the run's DPR so the
@@ -9839,7 +9858,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       daily:{ date:'', prog:{}, claimed:{} }, talked:{}, gifted:{},
       cooldownUntil:0, pendingBoost:null, pendingBoosts:[], support:{}, cosmetics:{}, shopSlot:'weapon', totalContrib:0 };
   }
+  var guildTodayCache = '', guildTodayCacheAt = 0;
   function guildToday(){
+    /* phone-lag pass: ensureGuild() runs inside draw (hero marker),
+       so this must not build a Date + hit localStorage every frame.
+       The 04:20 day key changes once a day; 30s cache is invisible. */
+    var nowMs = Date.now();
+    if (guildTodayCache && nowMs - guildTodayCacheAt < 30000)
+      return guildTodayCache;
+    guildTodayCacheAt = nowMs;
     /* daily reset at 04:20 Asia/Taipei (v0.2.93, Black: 這座城的
        時間停在 4:20) — guild tasks / talks / gifts and black-market
        stock all share this day key. Taipei is UTC+8 year-round (no
@@ -9854,13 +9881,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        into the future pins the daily day until real time catches up. */
     try {
       var seen = window.localStorage.getItem(META_KEY + '-day-seen');
-      if (seen && seen > day) return seen;
+      if (seen && seen > day){ guildTodayCache = seen; return seen; }
       if (seen !== day) window.localStorage.setItem(META_KEY + '-day-seen', day);
     } catch(e) {}
+    guildTodayCache = day;
     return day;
   }
+  var ensureGuildCacheObj = null, ensureGuildCacheAt = 0;
   function ensureGuild(){
     if (!meta.guild || typeof meta.guild !== 'object') meta.guild = defaultGuildState();
+    /* phone-lag pass: validation (default object + Object.keys +
+       pendingBoosts filter) ran on every call, including per-frame
+       draw. Same object re-validates at most twice a second. */
+    var nowMs = Date.now();
+    if (ensureGuildCacheObj === meta.guild &&
+        nowMs - ensureGuildCacheAt < 500) return meta.guild;
+    ensureGuildCacheObj = meta.guild; ensureGuildCacheAt = nowMs;
     var g = meta.guild, def = defaultGuildState();
     Object.keys(def).forEach(function(k){ if (g[k] === undefined) g[k] = def[k]; });
     if (g.id && !GUILDS[g.id]) g.id = null;
@@ -14133,8 +14169,13 @@ return ok;
     var pr = def.prog();
     return pr[0] >= pr[1];
   }
+  var ensureSkinsCacheObj = null, ensureSkinsCacheAt = 0;
   function ensureSkins(){
     if (!meta.skins || typeof meta.skins !== 'object') meta.skins = {};
+    var nowMs = Date.now();
+    if (ensureSkinsCacheObj === meta.skins &&
+        nowMs - ensureSkinsCacheAt < 1000) return meta.skins;
+    ensureSkinsCacheObj = meta.skins; ensureSkinsCacheAt = nowMs;
     var sk = meta.skins;
     if (!sk.seen || typeof sk.seen !== 'object') sk.seen = {};
     ['samurai','netrunner','merc'].forEach(function(clsId){
@@ -14157,8 +14198,13 @@ return ok;
     { id:'anchor', name:'錨定腿', short:'錨定', desc:'站定展開：回盾＋拾取變大' },
     { id:'glide',  name:'滑行腿', short:'滑行', desc:'擦身累積：自動加速補緩時' }
   ];
+  var ensureLegCacheObj = null, ensureLegCacheAt = 0;
   function ensureLeg(){
     if (!meta.leg || typeof meta.leg !== 'object') meta.leg = {};
+    var nowMs = Date.now();
+    if (ensureLegCacheObj === meta.leg &&
+        nowMs - ensureLegCacheAt < 1000) return meta.leg;
+    ensureLegCacheObj = meta.leg; ensureLegCacheAt = nowMs;
     ['samurai','netrunner','merc'].forEach(function(clsId){
       if (!LEG_TYPES.some(function(d){ return d.id === meta.leg[clsId]; }))
         meta.leg[clsId] = 'spring';
@@ -19527,7 +19573,20 @@ return ok;
     saveRunSnapshot();
     if (G.levelQueue > 0 && !G.player.dead) openLevelUp(true);
   }
-  setInterval(function(){ if (runSaveable()) saveRunSnapshot(); }, 3000);
+  /* phone-lag pass: cloning + JSON + synchronous localStorage every
+     3s landed mid-frame on phones. Ask for an idle slot first (2.5s
+     deadline keeps the resume point fresh); pagehide / tab-hide
+     below still save synchronously, so no resume safety is lost. */
+  var runSaveIdlePending = false;
+  setInterval(function(){
+    if (!runSaveable() || runSaveIdlePending) return;
+    if (window.requestIdleCallback){
+      runSaveIdlePending = true;
+      requestIdleCallback(function(){
+        runSaveIdlePending = false; saveRunSnapshot();
+      }, { timeout:2500 });
+    } else saveRunSnapshot();
+  }, 3000);
   window.addEventListener('pagehide', function(){ saveRunSnapshot(); saveMeta(); });
   document.addEventListener('visibilitychange', function(){
     if (document.hidden){ saveRunSnapshot(); saveMeta(); }
@@ -21825,18 +21884,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      招式/數值/判定不變, 只換演出形狀; 降載只減碎片與弧段,
      形狀主體不整層消失 (v0.3.153 教訓)。 */
   function guildFx(shape,x,y,r,color,color2){
-    if (fxFull(2)) return;
+    /* 幫派支援是低頻大招 (冷卻 35-55s): 不走 fxFull — 以前 tier2
+       在怪多/特效滿時整段被擋掉, 觸發當下正是最忙的時候, 玩家
+       只看到頭像彈窗看不到特效 (Black 2026-12-20)。比照電弧主體
+       豁免, 只用自身上限汰換最舊幫派特效; tier3 防被其他大招擠掉。
+       壽命 0.55→0.95s, 前半段不淡出 (drawGuildFx fade hold)。 */
+    var mine = 0, oldest = -1;
+    for (var i = 0; i < G.fx.length; i++)
+      if (G.fx[i].kind === 'guildfx'){ mine++; if (oldest < 0) oldest = i; }
+    if (mine >= 2 && oldest >= 0) G.fx.splice(oldest, 1);
     G.fx.push({ kind:'guildfx', shape:shape, x:x, y:y, maxR:r,
-      life:0.55, maxLife:0.55, color:color, color2:color2||'#ffffff',
-      tier:2, seed:Math.random()*100 });
+      life:0.95, maxLife:0.95, color:color, color2:color2||'#ffffff',
+      tier:3, seed:Math.random()*100 });
+    G.flash = Math.max(G.flash || 0, 0.14);
+    addShake(5);
   }
   function drawGuildFx(c, fx, pr, load){
-    var fade = 1 - pr, ease = 1 - Math.pow(1 - pr, 2.2);
+    var fade = pr < 0.5 ? 1 : 1 - (pr - 0.5) * 2, ease = 1 - Math.pow(1 - pr, 2.2);
     var R = fx.maxR, cy = fx.y - 12, seed = fx.seed || 0;
     var lite = load >= 2 || REDUCED;
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'butt';
+    /* 底光: 先在玩家腳下打一圈幫派色, 形狀還沒看清就先知道觸發了 */
+    var glow = c.createRadialGradient(fx.x, cy, 8, fx.x, cy, R * 0.72);
+    glow.addColorStop(0, fx.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalAlpha = fade * 0.30; c.fillStyle = glow;
+    c.beginPath(); c.ellipse(fx.x, cy, R * 0.72, R * 0.5, 0, 0, 6.2832); c.fill();
+    c.globalAlpha = 1;
     if (fx.shape === 'sakura'){
       /* 夜櫻會 櫻落突襲: 三道黃色斜斬切過 + 櫻粉數位碎片飄落 */
       for (var s = 0; s < 3; s++){
@@ -21845,14 +21920,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var x0 = fx.x - R * 0.95 + sweep, y0 = cy - R * 0.55 + off;
         var x1 = fx.x + R * 0.95 + sweep, y1 = cy + R * 0.30 + off;
         needleStreak(c, x0, y0, x1, y1, s === 1 ? '#fcee0a' : fx.color,
-          fade * (s === 1 ? 0.95 : 0.8), s === 1 ? 22 : 15);
+          fade * (s === 1 ? 1 : 0.9), s === 1 ? 36 : 25);
       }
       var shards = lite ? 8 : 20;
       for (var i = 0; i < shards; i++){
         var h = hash2(seed + i * 5.3, i * 2.1);
         var sx = fx.x + (h - 0.5) * R * 1.7 + pr * 40;
         var sy = cy - R * 0.6 + ((h * 7 + pr * 0.9) % 1) * R * 1.05;
-        var ss = 3 + h * 4;
+        var ss = 5 + h * 6;
         c.globalAlpha = fade * (0.45 + h * 0.55);
         c.fillStyle = i % 3 === 0 ? '#ffffff' : fx.color;
         c.beginPath();
@@ -21873,18 +21948,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var wa0 = seed + wi / segs * 6.2832 + pr * 0.4;
           c.globalAlpha = wFade * (0.4 + wh * 0.6);
           c.strokeStyle = wi % 4 === 0 ? '#ffffff' : fx.color;
-          c.lineWidth = 3.6;
+          c.lineWidth = 6.5;
           c.beginPath();
           c.ellipse(fx.x, cy, wr, wr * 0.62, 0, wa0, wa0 + 0.62 / segs * 6.2832);
           c.stroke();
         }
       }
       /* eye: almond outline + iris + pupil, glitch split edges */
-      var ew = 54 + ease * 26, eh = ew * 0.42, ey = fx.y - 86;
+      var ew = 76 + ease * 38, eh = ew * 0.42, ey = fx.y - 96;
       for (var pass = 0; pass < 2; pass++){
         c.globalAlpha = fade * (pass ? 0.95 : 0.45);
         c.strokeStyle = pass ? fx.color : '#ff2e9e';
-        c.lineWidth = pass ? 3.2 : 2;
+        c.lineWidth = pass ? 6 : 3.5;
         var gx = pass ? 0 : 3;
         c.beginPath();
         c.moveTo(fx.x - ew + gx, ey);
@@ -21893,7 +21968,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         c.stroke();
       }
       c.globalAlpha = fade * 0.9;
-      c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 4;
       c.beginPath(); c.arc(fx.x, ey, eh * 0.78, 0, 6.2832); c.stroke();
       c.fillStyle = fx.color;
       c.beginPath(); c.arc(fx.x, ey, eh * 0.34, 0, 6.2832); c.fill();
@@ -21905,7 +21980,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var la = li / legs * 6.2832 + 0.4;
         needleStreak(c, fx.x + Math.cos(la) * ew * 0.9, ey + Math.sin(la) * eh * 1.4,
           fx.x + Math.cos(la) * ew * 1.55, ey + Math.sin(la) * eh * 2.6,
-          fx.color, fade * 0.55, 3.5);
+          fx.color, fade * 0.8, 6);
       }
     } else {
       /* 鋼獸幫 鋼獸掩護: 六角護盾先亮 + 三道爪痕推開 */
@@ -21914,7 +21989,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var rr2 = hr * (ring ? 0.68 : 1);
         c.globalAlpha = fade * (ring ? 0.55 : 0.95);
         c.strokeStyle = ring ? '#ffffff' : fx.color;
-        c.lineWidth = ring ? 3 : 6;
+        c.lineWidth = ring ? 5 : 11;
         c.beginPath();
         for (var vi = 0; vi <= 6; vi++){
           var va = vi / 6 * 6.2832 - Math.PI / 2 + pr * 0.12;
@@ -21941,7 +22016,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           needleStreak(c,
             fx.x + Math.cos(a2) * r0, cy + Math.sin(a2) * r0 * 0.72,
             fx.x + Math.cos(a2) * r1, cy + Math.sin(a2) * r1 * 0.72,
-            ln === 0 ? '#ffffff' : fx.color, fade * 0.9, ln === 0 ? 13 : 9);
+            ln === 0 ? '#ffffff' : fx.color, fade, ln === 0 ? 21 : 15);
         }
       }
     }
@@ -27236,7 +27311,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (el._cdQ !== q){ el._cdQ = q; el.style.setProperty('--cd', String(q / 40)); }
       if (lvTxt != null && el._lvTxt !== lvTxt){
         el._lvTxt = lvTxt;
-        var lvEl = el.querySelector('.lv');
+        var lvEl = el._lvEl || (el._lvEl = el.querySelector('.lv'));
         if (lvEl) lvEl.textContent = lvTxt;
       }
     }
@@ -29633,6 +29708,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return null;
   }
   var mapTexCache = {};
+  var mapPatMatrix = null;
   function mapTexPattern(themeId) {
     var c = mapTexCache[themeId];
     if (c) return c.pat || null;
@@ -30740,6 +30816,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      at 36/40/50/60 get a 6-enemy deadband and cannot pop layers
      on/off while the count hovers at a threshold. */
   var bgCrowdGate = 0;
+  /* phone-lag pass: reflection colour pools were five fresh radial
+     gradients + huge alpha fills every frame. Pre-render one soft
+     disc per colour and scale-blit it instead. */
+  var reflPoolCache = {};
+  function reflPoolSprite(color){
+    var cv = reflPoolCache[color];
+    if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    var c = cv.getContext('2d');
+    var r = parseInt(color.slice(1,3),16), g = parseInt(color.slice(3,5),16),
+        b = parseInt(color.slice(5,7),16);
+    var gr = c.createRadialGradient(64,64,2,64,64,64);
+    gr.addColorStop(0,'rgba('+r+','+g+','+b+',1)');
+    gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+    c.fillStyle = gr; c.fillRect(0,0,128,128);
+    reflPoolCache[color] = cv;
+    return cv;
+  }
   var REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       REFL_PAL_CORP = ['#00e5ee','#a8ecf7','#7fd8ff','#39c2d7'],
       REFL_PAL_NEON = ['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
@@ -30936,8 +31030,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var ox = -(((camX % 512) + 512) % 512), oy = -(((camY % 512) + 512) % 512);
       ctx.fillStyle = mapPat;
       if (mapPat.setTransform && typeof DOMMatrix !== 'undefined') {
-        try { mapPat.setTransform(new DOMMatrix([2, 0, 0, 2, ox, oy])); }
-        catch (e) { mapPat.setTransform(null); }
+        try {
+          if (!mapPatMatrix) mapPatMatrix = new DOMMatrix([2, 0, 0, 2, 0, 0]);
+          mapPatMatrix.e = ox; mapPatMatrix.f = oy;
+          mapPat.setTransform(mapPatMatrix);
+        } catch (e) { mapPat.setTransform(null); }
         ctx.fillRect(0, 0, W, H);
       } else {
         ctx.save(); ctx.translate(ox, oy); ctx.scale(2, 2);
@@ -30966,8 +31063,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (mapPat) ctx.globalAlpha = sidewalk ? 0.62 : 0.42;
         ctx.fillRect(sx, sy, tile, tile);
         if (mapPat) ctx.globalAlpha = 1;
-        if (bgDetail) {
-          /* per-block colour wash breaks the checkerboard monotony */
+        if (bgDetail && !(mapPat && W < 760 && aimInputKind === 'touch')) {
+          /* per-block colour wash breaks the checkerboard monotony;
+             over the textured ground on phones it is a second full
+             tile of alpha fill for a 3-6% tint — texture varies
+             enough on its own there */
           var bhsh = hash2(Math.floor(tx / period) * 3, Math.floor(ty / period) * 7);
           ctx.globalAlpha = 0.028 + bhsh * 0.03;
           ctx.fillStyle = th.puddle[Math.floor(bhsh * th.puddle.length) % th.puddle.length];
@@ -31245,10 +31345,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var npx=((hash2(npi,31)*2600 - camX*0.88)%(W+700)+(W+700))%(W+700)-350;
         var npy=((hash2(npi,37)*1800 - camY*0.88)%(H+560)+(H+560))%(H+560)-280;
         var npr=240+hash2(npi,41)*220;
-        var npg=ctx.createRadialGradient(npx,npy,10,npx,npy,npr);
-        npg.addColorStop(0,reflPal[npi%4]); npg.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.globalAlpha=(0.055+hash2(npi,43)*0.045)*reflFade; ctx.fillStyle=npg;
-        ctx.fillRect(npx-npr,npy-npr,npr*2,npr*2);
+        ctx.globalAlpha=(0.055+hash2(npi,43)*0.045)*reflFade;
+        ctx.drawImage(reflPoolSprite(reflPal[npi%4]),
+          npx-npr,npy-npr,npr*2,npr*2);
       }
       ctx.globalAlpha=1;
       for (var rfi=0;rfi<(themeId==='sanchong'?11:7);rfi++){
@@ -32051,7 +32150,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.restore();
         }
-        var gemDetail = perf.level >= 1 && bgCrowdGate <= 44;
+        var gemDetail = perf.level >= 1 && bgCrowdGate <= 44 &&
+          perf.loadState < 1 && G.gems.length <= 40;
         pxShadow(ctx, g.x, g.y + 5, cw * 1.5);
         /* dark contrast plate under every chip: cuts it out of
            neon reflections, puddles and window light */

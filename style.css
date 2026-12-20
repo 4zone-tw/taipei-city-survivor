@@ -9670,3 +9670,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .stageScene{height:56px}
     .endingProgress .epHint{display:none}
   }
+  /* phone-lag pass: fullscreen scan layer + animated inset-shadow
+     pulse are an extra full-screen composite every frame on phone
+     GPUs. Static vignette stays; desktop unchanged. */
+  @media(max-width:760px) and (pointer:coarse){
+    #scanFx{display:none}
+    #berserkFx.on{animation:none}
+    .bar.psych.warn{animation:none}
+  }
