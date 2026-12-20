@@ -358,15 +358,20 @@
        >21ms, leave <17.5ms) plus a 1.2s minimum dwell, so a layer
        can change at most once per 1.2s and never strobe. */
     var nowL = performance.now();
-    if (nowL - (perf.loadStateAt || 0) > 1200){
-      var wantL = perf.loadState;
-      if (perf.frameMs > 21) wantL = 2;
-      else if (perf.frameMs > 18.5 && wantL < 1) wantL = 1;
-      else if (perf.frameMs < 16) wantL = 0;
-      else if (perf.frameMs < 17.5 && wantL > 1) wantL = 1;
-      if (wantL !== perf.loadState){
-        perf.loadState = wantL; perf.loadStateAt = nowL;
-      }
+    /* v0.3.153 (Black: 地圖閃動): 1.2s dwell still let whole map
+       layers pop every few seconds on a laggy fancy phone — heavy
+       shed bgDetail/rain, frame recovered, layers returned, frame
+       slipped again. Wider band (enter >22, leave <16.5/<15.5) and
+       asymmetric dwell: shed after 1.2s, restore only after the
+       lighter state has held 6s, so recovery needs real headroom. */
+    var wantL = perf.loadState;
+    if (perf.frameMs > 22) wantL = 2;
+    else if (perf.frameMs > 19 && wantL < 1) wantL = 1;
+    else if (perf.frameMs < 15.5) wantL = 0;
+    else if (perf.frameMs < 16.5 && wantL > 1) wantL = 1;
+    if (wantL !== perf.loadState &&
+        nowL - (perf.loadStateAt || 0) > (wantL < perf.loadState ? 6000 : 1200)){
+      perf.loadState = wantL; perf.loadStateAt = nowL;
     }
     if (perf.quality !== 'auto' || !G || G.t < 2) return;
     perf.checkAcc += rawDt;
@@ -30025,7 +30030,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* wet-asphalt puddle with neon reflection streaks */
   function drawPuddlePx(c, x, y, w, color, seed) {
     /* swarm / smooth: flat dark puddle, no per-tile radial gradient */
-    if (perf.level === 0 || bgCrowdSmooth >= 50){
+    if (perf.level === 0 || bgCrowdGate >= 50){
       c.globalAlpha = 0.85; c.fillStyle = '#0a0c10';
       c.fillRect(pxSnap(x - w / 2), pxSnap(y), pxSnap(w), 8);
       c.globalAlpha = 0.35; c.fillStyle = color;
@@ -30403,6 +30408,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.restore();
   }
   var bgCrowdSmooth = 0;
+  /* v0.3.153: latched crowd value for map-detail gates — only moves
+     when the EMA has travelled >6 from the latched value, so gates
+     at 36/40/50/60 get a 6-enemy deadband and cannot pop layers
+     on/off while the count hovers at a threshold. */
+  var bgCrowdGate = 0;
   var REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       REFL_PAL_CORP = ['#00e5ee','#a8ecf7','#7fd8ff','#39c2d7'],
       REFL_PAL_NEON = ['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
@@ -30581,8 +30591,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        count crossing 36/40/60 made lamps, reflections and wires
        pop on and off — the EMA crosses each gate once, slowly */
     bgCrowdSmooth += ((G ? G.enemies.length : 0) - bgCrowdSmooth) * 0.03;
-    var crowdBg = bgCrowdSmooth;
-    var bgDetail = perf.level >= 1 && crowdBg < 60 && perf.loadState < 2;
+    if (Math.abs(bgCrowdSmooth - bgCrowdGate) > 6) bgCrowdGate = bgCrowdSmooth;
+    var crowdBg = bgCrowdGate;
+    /* v0.3.153: map detail no longer sheds with loadState — tile
+       wash/seams/props are cheap cached fills, and toggling them
+       was the visible map flicker. Load sheds particles/fx/rain
+       count instead (below), never whole map layers. */
+    var bgDetail = perf.level >= 1; /* blackwall flicker: crowd<60 gate popped whole data-plane detail (nodes/traces/cracks/void pools) each wave crossing; cheap fills stay */
     /* 地面紋理素材平鋪為底 (Black 2026-12-20): 512 無縫, 依相機偏移;
        低畫質降級純色保流暢, 素材未載入/失敗退回原本畫法 */
     var mapPat = perf.level >= 1 ? mapTexPattern(themeId) : null;
@@ -30894,7 +30909,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     /* wet neon reflections streaking the asphalt (kept dim under combat) */
-    if (perf.level >= 1 && crowdBg <= 40){
+    var reflFade = Math.max(0, Math.min(1, (58 - bgCrowdSmooth) / 18)); /* EMA not latch gate: fade steps smoothly */
+    if (perf.level >= 1 && reflFade > 0.02){
       var reflPal = isDataBg ? REFL_PAL_RED
         : themeId === 'corp' ? REFL_PAL_CORP : REFL_PAL_NEON;
       /* broad neon colour pools washing the wet street (parallax) */
@@ -30904,14 +30920,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var npr=240+hash2(npi,41)*220;
         var npg=ctx.createRadialGradient(npx,npy,10,npx,npy,npr);
         npg.addColorStop(0,reflPal[npi%4]); npg.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.globalAlpha=0.055+hash2(npi,43)*0.045; ctx.fillStyle=npg;
+        ctx.globalAlpha=(0.055+hash2(npi,43)*0.045)*reflFade; ctx.fillStyle=npg;
         ctx.fillRect(npx-npr,npy-npr,npr*2,npr*2);
       }
       ctx.globalAlpha=1;
       for (var rfi=0;rfi<(themeId==='sanchong'?11:7);rfi++){
         var rfx=((hash2(rfi,7)*2400 - camX*0.92)%(W+160)+(W+160))%(W+160)-80;
         var rfy=((hash2(rfi,13)*1600 - camY*0.92)%(H+120)+(H+120))%(H+120)-60;
-        ctx.globalAlpha=(0.10+hash2(rfi,3)*0.12)*(themeId==='sanchong'?1:0.6);
+        ctx.globalAlpha=(0.10+hash2(rfi,3)*0.12)*(themeId==='sanchong'?1:0.6)*reflFade;
         ctx.fillStyle=reflPal[rfi%4];
         ctx.fillRect(pxSnap(rfx),pxSnap(rfy),3,26+hash2(rfi,5)*54);
         ctx.fillRect(pxSnap(rfx)+7,pxSnap(rfy)+8,2,18+hash2(rfi,9)*34);
@@ -31113,7 +31129,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      deep-black rain night, wet ground, neon reflection streaks —
      while data erosion deepens stage by stage. Pure background. */
   function drawWorldGene(camX, camY, t, themeId, th, crowdBg) {
-    if (perf.level < 1 || crowdBg >= 60) return;
+    if (perf.level < 1) return; /* blackwall flicker: world-gene layer no longer hard-gated by crowd count */
     var cell = 256;
     var erosion = themeId === 'sanchong' ? 0 : themeId === 'corp' ? 1
       : themeId === 'blackwall' ? 2 : themeId === 'endless' ? 3 : 4;
@@ -31621,7 +31637,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : rainData ? 17 : rainTheme === 'corp' ? 9 : 11;
     var drops = G ? G.rain : null;
     if (drops) {
-      var rainN = perf.loadState >= 2 ? 0 : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
+      /* v0.3.153: heavy load thins rain to 6 drops instead of
+         switching it off — rain vanishing/returning read as flicker */
+      var rainN = perf.loadState >= 2 ? Math.min(drops.length, 6) : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
       for (var i = 0; i < rainN; i++)
         ctx.fillRect(pxSnap(drops[i].x), pxSnap(drops[i].y), rainW, rainH);
     } else {
@@ -31706,7 +31724,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           ctx.restore();
         }
-        var gemDetail = perf.level >= 1 && bgCrowdSmooth <= 44;
+        var gemDetail = perf.level >= 1 && bgCrowdGate <= 44;
         pxShadow(ctx, g.x, g.y + 5, cw * 1.5);
         /* dark contrast plate under every chip: cuts it out of
            neon reflections, puddles and window light */
