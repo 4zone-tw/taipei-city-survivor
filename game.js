@@ -10908,11 +10908,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* v0.3.146 三結局都拿得到: 主線全通後重刷三關決策點仍觸發,
        依最新一輪選擇解鎖對應結局, 已拿不覆蓋 */
     if (kind === 'rec') return id === 'sanchong' ||
-      (id === 'endless' && !(ensureStory(meta).consent.seen.endless));
+      (id === 'endless' && (meta.cheat || !(ensureStory(meta).consent.seen.endless)));
     if (kind === 'aiden') return id === 'corp' ||
-      (id === 'tower' && !(ensureStory(meta).consent.seen.tower));
+      (id === 'tower' && (meta.cheat || !(ensureStory(meta).consent.seen.tower)));
     if (kind === 'final') return id === 'blackwall';
     return false;
+  }
+  /* 金手指三關決策點都會跳 (Black 2026-12-20): 第三關 Boss 在階段
+     保護結束後可能被一擊打死, 決策點來不及跳。金手指時決策點
+     未跳出前 Boss 血量不跌破第三階段門檻, 跳出後照常打。
+     只影響金手指, 不寫任何紀錄。 */
+  function cheatFinalConsentGuard(e){
+    if (!meta.cheat || !G || !G.stage || G.stage.id !== 'blackwall' ||
+        e.type !== 'boss' || G.consentFinalDone) return;
+    var floor = e.maxHp * 0.335;
+    if (e.hp < floor) e.hp = floor;
   }
   /* 結局一輪制 (Black 2026-12-20 定案): 三重決策開新一輪 ->
      園區決策接續 -> 數據牆通關依本輪三選擇結算結局並消耗本輪;
@@ -22610,6 +22620,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
         }
       }
+      cheatFinalConsentGuard(e);
       e.flash = Math.max(e.flash, 0.07);
       e.hitDur = 0.3; e.hitT = Math.max(e.hitT || 0, 0.1);
       if ((e.hpGhostT || 0) <= 0 || fhpBefore > (e.hpGhostFrac || 0)) e.hpGhostFrac = fhpBefore;
@@ -22780,6 +22791,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
+    cheatFinalConsentGuard(e);
     var sprayAng = (Math.abs(kx||0)+Math.abs(ky||0) > 1)
       ? Math.atan2(ky, kx)
       : Math.atan2(e.y-G.player.y, e.x-G.player.x);
@@ -25798,7 +25810,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (newPhase === 3 && !G.consentFinalDone && consentEligible('final')){
             var _boss = e, _run = G;
             setTimeout(function(){
-              queueConsentAsk(_run, function(){ return _boss.dead; }, function(){
+              queueConsentAsk(_run, meta.cheat ? null : function(){ return _boss.dead; }, function(){
                 if (_run.consentFinalDone) return true;
                 var opened = consentAsk('織雨', '「同意之後，你不用再自己決定了。」',
                   '同意', '不同意', function(yes){
@@ -25818,7 +25830,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 if (opened) _run.consentFinalDone = true; /* mech M4 */
                 return opened;
               });
-            }, 600);
+            }, meta.cheat ? 0 : 600);
           }
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
             e.bossForm === 'mk2' ? '飛彈艙全開 — 齊射與召喚加密'
@@ -27444,7 +27456,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* 同意時刻1 織雨推薦: first level-up of the run (sanchong every
        run, endless first ever). Recommended = class-favoured card. */
     var zhiyuRecId = null;
-    if (!G.tutorial && !G.consentRecDone && consentEligible('rec') && !autoPickActive()){ /* 自動選卡開著時不疊同意推薦, 關掉後第一次手選仍會出現 */
+    if (!G.tutorial && !G.consentRecDone && consentEligible('rec') && (!autoPickActive() || meta.cheat)){ /* 自動選卡開著時不疊同意推薦, 關掉後第一次手選仍會出現; 金手指三關決策點都會跳, 例外顯示 */
       var zrec = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
       zhiyuRecId = zrec ? zrec.id : null;
       G.consentRecId = zhiyuRecId;
