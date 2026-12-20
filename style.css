@@ -9820,3 +9820,4 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #xpWrap{background:rgba(5,5,5,.50)}
   #xpText{background:rgba(0,0,0,.50)}
   #hudTop .bar{background:rgba(5,5,5,.50)}
+html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
