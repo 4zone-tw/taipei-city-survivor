@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.158 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.159 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.158-1">
+<link rel="stylesheet" href="style.css?v=0.3.159-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.158-1';
+  var V = '0.3.159-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.158 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.159 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.158';
+  var GAME_VERSION = '0.3.159';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.159', date:'2026-12-20', title:'選卡版面與戰鬥資訊修正', items:['技能選卡三張與四張皆完整顯示於手機畫面，不需捲動，標籤移至技能名稱旁。','右上戰鬥資訊對齊，加速開啟時改為黃色亮起。'] },
     { version:'公開測試 v0.3.158', date:'2026-12-20', title:'戰鬥畫面與選卡版面修正', items:['選卡四張同屏完整顯示，全螢幕與一般畫面皆不需捲動。','戰鬥狀態條與右上資訊精緻化，推薦標籤不再被裁切。'] },
     { version:'公開測試 v0.3.157', date:'2026-12-20', title:'選關畫面版面修正', items:['主線三關固定在同一區域，難度區不再擠壓關卡卡片。'] },
     { version:'公開測試 v0.3.156', date:'2026-12-20', title:'文本改動', items:['文本改動。'] },
@@ -3223,6 +3224,73 @@ img[data-ci]{cursor:zoom-in}
   #cards{min-width:0;max-width:100%}
   #cards .cardWrap{min-width:0}
   #cards .card{min-width:0;max-width:100%;box-sizing:border-box}
+
+  /* 手機對齊/切邊+加速亮 (Black 2026-12-20 截圖): speedBtn.boost 被
+     #hudTop .hudBtns .iconBtn 高特異性覆寫蓋成暗色; 覺醒列 line-clamp
+     第二行露出被切; 武器列 就緒 被切; 右上各排右緣對齊 */
+  #hudTop .hudBtns #speedBtn.boost{color:#0a0a0c;background:var(--yel,#fcee0a);
+    border-color:#fff;box-shadow:0 0 14px rgba(252,238,10,.65)}
+  @media(max-width:760px){
+    #hudTop .hudCol.right{align-items:stretch}
+    #hudTop .timerTop,#hudTop .statChips,#hudTop .hudBtns{justify-content:flex-end}
+    #waveLabel{align-self:flex-end}
+    #hudTop .hudBtns .iconBtn,#mapNamePlate{height:32px;box-sizing:border-box}
+    #hudTop .barLabel{display:flex;align-items:baseline;gap:6px;min-width:0}
+    #hudTop .barLabel>span:first-child{flex:1 1 auto;min-width:0;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #hudTop .barLabel .val{flex:0 0 auto;white-space:nowrap}
+    #cards .card .awakenLine{line-height:1.35;max-height:calc(1.35em + 8px);
+      box-sizing:border-box;white-space:nowrap;text-overflow:ellipsis}
+    #cards.n4 .card .deltaLine{flex-wrap:nowrap;overflow:hidden}
+    #cards.n4 .card .deltaLine>span{white-space:nowrap}
+  }
+
+  /* 技能覺醒效果裁切修 (Black 2026-12-20, 與對齊/加速同批):
+     改捲動、字不縮: 描述改短但明白, 字級維持原尺寸
+     (描述12.5/數值11/覺醒11/標題17), 標題區固定, 卡片區上下捲動,
+     每張卡自然高度, 覺醒/特效列完整顯示不切。加速亮見上一批。 */
+  @media(max-width:760px){
+    #levelOverlay:has(#cards:is(.n3,.n4)) .panel{height:calc(100dvh - 12px);
+      max-height:calc(100dvh - 12px);display:flex;flex-direction:column;overflow:hidden;
+      padding:26px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .levelHead{display:grid;flex:0 0 auto;
+      grid-template-columns:minmax(92px,.8fr) minmax(0,1.7fr);align-items:center;
+      column-gap:8px;margin-bottom:5px;text-align:left}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .levelHead .kicker,
+    #levelOverlay:has(#cards:is(.n3,.n4)) #levelSub{display:none}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .levelHead h2{grid-column:1;grid-row:1;
+      font-size:20px;line-height:1.15;margin:0;text-align:center}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .rerollBtn{grid-column:2;grid-row:1;
+      width:100%!important;max-width:none!important;min-height:38px!important;
+      margin:0!important;font-size:14px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) #banNote{grid-column:1/-1;grid-row:2;
+      margin-top:3px;font-size:11px;line-height:1.3;text-align:center;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #cards:is(.n3,.n4){flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+      grid-auto-rows:min-content;gap:7px;padding:2px 2px 10px;
+      -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+      scrollbar-width:thin;scrollbar-color:rgba(46,230,168,.65) rgba(255,255,255,.08)}
+    #cards:is(.n3,.n4):has(.zhiyuRec,.tutRec,.autoPickRec){padding-top:18px}
+    #cards:is(.n3,.n4) .cardWrap{min-height:0}
+    #cards:is(.n3,.n4) .card{height:auto;min-height:0;overflow:visible;
+      padding:9px 10px;row-gap:3px;align-content:start;
+      grid-template-rows:min-content min-content min-content min-content min-content min-content min-content}
+    #cards:is(.n3,.n4) .card.zhiyuRec,#cards:is(.n3,.n4) .card.tutRec,
+    #cards:is(.n3,.n4) .card.autoPickRec{padding-top:14px}
+    #cards:is(.n3,.n4) .card .tagRow{min-height:22px;margin:0}
+    #cards:is(.n3,.n4) .card .tagRow>span{height:22px;padding:0 8px;font-size:11px}
+    #cards:is(.n3,.n4) .card h3{font-size:17px;line-height:1.25}
+    #cards:is(.n3,.n4) .card .lvTag{font-size:12px;line-height:1.35;min-height:0}
+    #cards:is(.n3,.n4) .card p{font-size:12.5px;line-height:1.45;margin:0;
+      display:block;overflow:visible}
+    #cards:is(.n3,.n4) .card .deltaLine{margin:0;padding:0;min-height:0;
+      display:flex;flex-wrap:wrap;gap:4px;overflow:visible}
+    #cards:is(.n3,.n4) .card .deltaLine>span{padding:2px 7px;font-size:11px;line-height:1.35;white-space:nowrap}
+    #cards:is(.n3,.n4) .card .awakenLine,#cards:is(.n3,.n4) .card .fxPreview{
+      display:block!important;margin:0;padding:5px 8px;font-size:11px;line-height:1.45;
+      max-height:none;box-sizing:border-box;white-space:normal;overflow:visible}
+    #cards:is(.n3,.n4) .banBtn{min-height:32px;padding:4px 9px}
+  }
 
 </style>
 

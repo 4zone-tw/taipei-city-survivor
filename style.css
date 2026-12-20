@@ -9516,3 +9516,78 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 
 
 
+
+  /* 選卡不用捲動 (Black 2026-12-20 改裁決): 四張同屏、字不縮、
+     覺醒完整; 標籤移到技能名稱右邊省一列, 只壓間距不壓字級
+     (標題17/描述12.5/數值11/覺醒11)。矮屏(沒全螢幕)隱藏封鎖提示列。 */
+  @media(max-width:760px){
+    #levelOverlay{padding:4px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .panel{height:calc(100dvh - 8px);
+      max-height:calc(100dvh - 8px);padding:24px 8px calc(4px + env(safe-area-inset-bottom,0px))}
+    #levelCollapseBtn{top:2px;min-height:22px;padding:1px 8px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .levelHead{margin-bottom:4px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .rerollBtn{min-height:32px!important}
+    #levelOverlay:has(#cards:is(.n3,.n4)) #banNote{margin-top:2px}
+    #cards:is(.n3,.n4){overflow:hidden;grid-auto-rows:minmax(0,1fr);gap:4px;padding:2px}
+    #cards:is(.n3,.n4):has(.zhiyuRec,.tutRec,.autoPickRec){padding-top:13px}
+    #cards:is(.n3,.n4) .card{height:100%;overflow:visible;padding:5px 9px;
+      grid-template-columns:34px auto minmax(0,1fr);column-gap:7px;row-gap:2px;
+      align-content:space-between}
+    #cards:is(.n3,.n4) .card.zhiyuRec,#cards:is(.n3,.n4) .card.tutRec,
+    #cards:is(.n3,.n4) .card.autoPickRec{padding-top:9px}
+    #cards:is(.n3,.n4) .card .glyphBig{grid-column:1;grid-row:1/span 2;
+      width:34px;height:34px;align-self:center}
+    #cards:is(.n3,.n4) .card h3{grid-column:2;grid-row:1;white-space:nowrap;align-self:center}
+    #cards:is(.n3,.n4) .card .tagRow{grid-column:3;grid-row:1;justify-self:start;align-self:center}
+    #cards:is(.n3,.n4) .card .lvTag{grid-column:2/-1;grid-row:2}
+    #cards:is(.n3,.n4) .card p{grid-column:1/-1;grid-row:3;line-height:1.4}
+    #cards:is(.n3,.n4) .card .deltaLine{grid-column:1/-1;grid-row:4;gap:3px}
+    #cards:is(.n3,.n4) .card .deltaLine>span{padding:1px 5px}
+    #cards:is(.n3,.n4) .card .awakenLine{grid-column:1/-1;grid-row:5;
+      padding:2px 7px;line-height:1.4}
+    #cards:is(.n3,.n4) .card .fxPreview{grid-column:1/-1;grid-row:6;
+      padding:2px 7px;line-height:1.4}
+    #cards:is(.n3,.n4) .banBtn{top:5px;right:5px;min-height:30px}
+  }
+  @media(max-width:760px) and (max-height:800px){
+    #levelOverlay:has(#cards.n4) #banNote{display:none}
+  }
+
+  /* 選卡同屏比例修正: 面板全寬靠上(原 min(430,100vw-24) 擠窄卡片+
+     justify 置中留白), 刷新鈕固定高, Lv 移到描述列右邊再省一列;
+     三張卡自然高度不拉伸, 四張均分剩餘高度 */
+  @media(max-width:760px){
+    #levelOverlay:has(#cards:is(.n3,.n4)) .panel{width:calc(100vw - 8px);
+      max-width:calc(100vw - 8px);justify-content:flex-start}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .rerollBtn{height:34px;padding:0 10px;line-height:1.2}
+    #cards:is(.n3,.n4) .card{grid-template-columns:34px auto auto minmax(0,1fr)}
+    #cards:is(.n3,.n4) .card .tagRow{grid-column:3}
+    #cards:is(.n3,.n4) .card p{grid-column:1/4;grid-row:2;align-self:center}
+    #cards:is(.n3,.n4) .card .lvTag{grid-column:4;grid-row:2;justify-self:end;
+      align-self:center;white-space:nowrap}
+    #cards:is(.n3,.n4) .card .deltaLine{grid-row:3}
+    #cards:is(.n3,.n4) .card .awakenLine{grid-row:4}
+    #cards:is(.n3,.n4) .card .fxPreview{grid-row:5}
+    #levelOverlay:has(#cards.n3) .panel{height:auto}
+    #cards.n3{flex:0 0 auto;grid-auto-rows:auto}
+    #cards.n3 .card{height:auto;align-content:start}
+  }
+
+  @media(max-width:760px){
+    #levelOverlay:has(#cards:is(.n3,.n4)) .panel{padding-top:20px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .levelHead{margin-bottom:3px}
+    #cards.n4{gap:3px}
+    #cards.n4:has(.zhiyuRec,.tutRec,.autoPickRec){padding-top:12px}
+  }
+
+  @media(max-width:760px){
+    #levelOverlay:has(#cards:is(.n3,.n4)) .panel{padding-top:18px}
+    #levelOverlay:has(#cards:is(.n3,.n4)) .rerollBtn{white-space:nowrap;letter-spacing:.02em}
+    #cards.n4{gap:2px}
+    #cards:is(.n3,.n4):has(.zhiyuRec,.tutRec,.autoPickRec){padding-top:16px}
+    #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{top:-16px;font-size:12.5px;padding:2px 10px}
+    #cards:is(.n3,.n4) .card.zhiyuRec,#cards:is(.n3,.n4) .card.tutRec,
+    #cards:is(.n3,.n4) .card.autoPickRec{padding-top:11px}
+  }
+
+  @media(max-width:760px){#cards.n4{padding-bottom:0}}
