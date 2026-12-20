@@ -9849,3 +9849,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #hud:has(#armRow[hidden]) #guildCdChip{top:calc(148px + var(--hud-off))}
   }
 html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
+  /* v0.3.194 weapon +13..+20: upgrade button carries success rate,
+     fee and failure rule as visible sub-lines, so it grows taller */
+  .slotUpBtn .upSub{display:block;font-size:11px;line-height:1.4;font-weight:700;opacity:.92}
+  #equipOverlay .slotWrap .slotUpBtn{height:auto!important;min-height:66px}
