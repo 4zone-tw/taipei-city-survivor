@@ -13529,7 +13529,7 @@ return ok;
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'medic',       name:'急救醫療員', cond:'被急救小隊救起 1 次',
       prog:function(){ return [meta.stats.rescued || 0, 1]; } },
-    { id:'dragon',    name:'龍',       cond:'數據牆結局之一：牆後留下的印記',
+    { id:'dragon',    name:'龍',       cond:'牆後傳回的印記，屬於走到盡頭的人',
       prog:function(){ return [dragonGot(), 1]; } },
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
@@ -13541,9 +13541,9 @@ return ok;
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } },
-    { id:'endNever', name:'獨角獸', cond:'數據牆結局之一：牆外留下的印記',
+    { id:'endNever', name:'獨角獸', cond:'牆外沒有路標，只有牠留下的足跡',
       prog:function(){ return [endingGot('never'), 1]; } },
-    { id:'endReturn', name:'眼睛', cond:'數據牆結局之一：牆邊留下的印記',
+    { id:'endReturn', name:'察覺者', cond:'牆邊有一處不對勁，察覺的人才看得見',
       prog:function(){ return [endingGot('return'), 1]; } }
   ];
   function dragonGot(){
@@ -13589,7 +13589,7 @@ return ok;
         return [(meta.stage && meta.stage.stars && meta.stage.stars.blackwall) ? 1 : 0, 1]; } },
     { id:'dragon',    name:'龍', bonus:{ atk:3, crit:3 },
       bonusText:'傷害 +3% · 暴擊率 +3%',
-      cond:'數據牆結局之一：牆後留下的印記',
+      cond:'牆後傳回的印記，屬於走到盡頭的人',
       prog:function(){ return [dragonGot(), 1]; } },
     { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +9.6%（崩壞值累積加快）',
       cond:'神經崩壞暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
@@ -13690,11 +13690,11 @@ return ok;
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
   { id:'endNever', name:'獨角獸', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
-      cond:'數據牆結局之一：牆外留下的印記',
+      cond:'牆外沒有路標，只有牠留下的足跡',
       prog:function(){ return [endingGot('never'), 1]; } },
-  { id:'endReturn', name:'回頭的人', bonus:{},
+  { id:'endReturn', name:'察覺者', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
-      cond:'數據牆結局之一：牆邊留下的印記',
+      cond:'牆邊有一處不對勁，察覺的人才看得見',
       prog:function(){ return [endingGot('return'), 1]; } }
   ];
   /* avatar frame / background: cosmetic layers over any 大頭貼,
@@ -13803,8 +13803,8 @@ return ok;
       { name:'數據牆行者', cond:'通關「數據牆邊界」',
         reward:'稱號「數據牆行者」· 邊框「數據牆框」',
         prog:[blackwallClear, 1] },
-      { id:'dragon', name:'龍', cond:'數據牆結局之一：牆後留下的印記',
-        desc:'屠龍者終成惡龍。照著安排好的路線走完，坐上龍位的人，才是龍。',
+      { id:'dragon', name:'龍', cond:'牆後傳回的印記，屬於走到盡頭的人',
+        desc:'雨停之前，牆後只傳回一聲低鳴。',
         reward:'頭像「龍」· 稱號「龍」· 短句「屠龍者終成惡龍」',
         prog:[dragonGot(), 1] },
       { name:'傳說入手', cond:'累積獲得傳說裝備 3 件', reward:'邊框「傳說金框」',
@@ -28000,6 +28000,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       firstClear:null, unlockedDiff:null, towerClear:null, starBonus:null,
       dragonJustEarned:false };
     var stage = G.stage || STAGES[0];
+    try { $('overOverlay').dataset.stage = stage.id; } catch (e) {} /* 結算漫畫格依關卡顯示 */
     var _mono = { sanchong:'裂縫確認了，那段記憶我留下來了。第一次，我自己決定保留什麼。',
       corp:'證據到手，自由是假的。接下來，我自己決定往哪走。',
       blackwall:'牆還在，守門的人是我。預測再準，也不能替我決定。',
@@ -28047,7 +28048,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         if (G.endingUnlocked){
           var _endName = { consent:'頭像「龍」· 稱號「龍」',
-            return:'頭像「眼睛」· 稱號「回頭的人」',
+            return:'頭像「察覺者」· 稱號「察覺者」',
             never:'頭像「獨角獸」· 稱號「獨角獸」' }[G.endingUnlocked];
           _storyQ = (_storyQ ? _storyQ + '\n' : '') + '解鎖 ' + _endName;
         }

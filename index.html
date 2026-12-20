@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.154 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.155 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.154-1">
+<link rel="stylesheet" href="style.css?v=0.3.155-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.154-1';
+  var V = '0.3.155-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.154 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.155 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.154';
+  var GAME_VERSION = '0.3.155';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.155', date:'2026-12-20', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.154', date:'2026-12-20', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.153', date:'2026-12-20', title:'地圖閃動修正', items:['修正華麗畫質下地圖細節與雨層反覆開關造成的閃動。','數據牆邊界細節層不再隨敵人數量整層切換，倒影改為平滑漸淡。'] },
     { version:'公開測試 v0.3.152', date:'2026-12-20', title:'資料回收掉率調整', items:['資料回收掉率由 0.18% 調整為 0.09%，微型核彈掉率維持 0.09%。'] },
@@ -1357,10 +1358,10 @@ window.__tcsBootReady = false;
     { version:'公開測試 v0.3.149', date:'2026-12-20', title:'手機選卡版面壓縮', items:['手機版升級選卡壓縮卡片高度，三張技能卡同屏完整顯示，不需捲動。','技能圖示被動菱形標記完整顯示，不再被裁切。'] },
     { version:'公開測試 v0.3.148', date:'2026-12-20', title:'選關結局進度顯示', items:['選關畫面新增本輪結局進度三格，照順序完成主線三關的進度一目了然。'] },
     { version:'公開測試 v0.3.147', date:'2026-12-20', title:'結局收集方式校正', items:['結局改為一輪三關完成才結算，三種結局都可收集，已取得的不會覆蓋。'] },
-    { version:'公開測試 v0.3.146', date:'2026-12-20', title:'織雨投影形象校正', items:['織雨連線投影改用原本的形象，同意時刻全屏顯示。','主線重刷時織雨仍會連線詢問，三種結局獎勵都可取得，已取得的不會覆蓋。'] },
+    { version:'公開測試 v0.3.146', date:'2026-12-20', title:'織雨投影形象校正', items:['織雨連線投影改用原本的形象，同意時刻全屏顯示。','主線重刷時織雨仍會連線詢問，已取得的獎勵不會覆蓋。'] },
     { version:'公開測試 v0.3.145', date:'2026-12-20', title:'織雨同意時刻全屏投影', items:['織雨提出同意的時刻改為全屏投影：訊號接入後她連線進來說話，文字逐字出現，伴隨故障色散與掃描線，說完才能選擇同意或不同意。'] },
     { version:'公開測試 v0.3.144', date:'2026-12-20', title:'三結局獎勵校正', items:['三結局獎勵校正，依紀錄自動對應，已取得的獎勵不會遺失。'] },
-    { version:'公開測試 v0.3.143', date:'2026-12-20', title:'三結局獎勵', items:['數據牆邊界三種結局各有專屬頭像與稱號：依你的選擇解鎖，已通關者依紀錄補登。'] },
+    { version:'公開測試 v0.3.143', date:'2026-12-20', title:'三結局獎勵', items:['數據牆邊界結局各有專屬頭像與稱號，已通關者依紀錄補登。'] },
     { version:'公開測試 v0.3.142', date:'2026-12-20', title:'遞迴塔同步輔助提示修正', items:['修正遞迴塔織雨同步輔助提示重複出現：一般模式只在第一次爬塔時詢問，之後不再跳出。'] },
     { version:'公開測試 v0.3.142', date:'2026-12-20', title:'手機版選卡與支援提示版面修正', items:['修正手機版升級選卡面板位置：面板置中、卡片與刷新按鈕整齊對齊，不偏不裁。','修正幫派支援技能提示位置：完整顯示於技能列上方，不再被裁切或壓住下方介面。','手機版華麗畫質效能優化：調整解析度與粒子上限，保留畫面效果並提升流暢度。'] },
     { version:'公開測試 v0.3.140', date:'2026-12-20', title:'戰鬥 Dock 版面修正', items:['修正手機版下方技能列版面：織雨開關不再壓住技能格，左側普攻與義體圖示完整顯示，技能列、開關與緩時按鈕在畫面寬度內整齊排列。'] },
@@ -3059,7 +3060,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     if(!over||!box||!over.classList.contains('open')) return;
     var title=(document.getElementById('overTitle')||{}).textContent||'';
     if(title.indexOf('通關')<0){box.hidden=true;return;}
-    var stage=(window.G&&G.stage&&G.stage.id)||'sanchong';
+    var stage=(over&&over.dataset&&over.dataset.stage)||'sanchong'; /* G 在遊戲 IIFE 內拿不到, 結算時由 endRun 寫 dataset.stage */
     var cheat=cheatOn();
     var stagePanels={sanchong:[1,2],corp:[3,4],blackwall:[5,6]}[stage];
     if(!stagePanels&&!cheat){box.hidden=true;return;}
