@@ -2842,11 +2842,6 @@
   .achSummary{font-size:12.5px;line-height:1.7;color:#9fb4c4;margin:0 0 8px}
   .achSummary b{color:var(--yel,#fcee0a)}
   .achCard .tReward{font-size:12px;color:#7df9ff;margin-top:2px;line-height:1.55}
-  .achCard.dragonCard{border:2px solid #ff2a3c;background:linear-gradient(135deg,rgba(60,4,10,.92),rgba(11,15,20,.95));box-shadow:0 0 0 1px rgba(255,42,60,.55),0 0 18px rgba(255,42,60,.35);padding:14px 14px 12px}
-  .achCard.dragonCard .tName{font-size:26px;color:#fff;letter-spacing:.35em}
-  .achCard.dragonCard .dragonSub{display:block;font-size:13px;font-weight:900;letter-spacing:.18em;color:#ff5a68;margin-top:2px}
-  .achCard.dragonCard .tBar i{background:#ff2a3c}
-  .achCard.dragonCard .tReward{color:#ffd7da}
   .achCard .tDesc{font-size:15px;font-weight:900;letter-spacing:.14em;line-height:1.6;color:#ff5a68;margin-top:6px}
   .achCard.unlocked .tProg{color:var(--yel,#fcee0a);font-weight:700}
   .wtypeTag{display:inline-block;padding:1px 7px;border:1px solid #00c8d8;color:#a8e6ee;
@@ -6815,7 +6810,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .avatarBtn .pfPickCond{font-size:9.5px;line-height:1.4}
     .titleList{grid-template-columns:1fr;gap:7px}
     .titleCard{padding:10px;min-width:0;overflow-wrap:break-word}
-    .achCard.dragonCard .tName{font-size:21px;letter-spacing:.2em}
     .profilePanel h3{font-size:13px;letter-spacing:.08em}
   }
   @media(max-width:360px){

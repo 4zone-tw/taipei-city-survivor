@@ -13529,7 +13529,7 @@ return ok;
       prog:function(){ return [meta.stats.berserk, 5]; } },
     { id:'medic',       name:'急救醫療員', cond:'被急救小隊救起 1 次',
       prog:function(){ return [meta.stats.rescued || 0, 1]; } },
-    { id:'dragon',    name:'龍',       cond:'數據牆結局：最後按了同意',
+    { id:'dragon',    name:'龍',       cond:'數據牆結局之一：牆後留下的印記',
       prog:function(){ return [dragonGot(), 1]; } },
     { id:'ouroboros', name:'銜尾蛇',   cond:'街頭等級 Lv.30（傳奇之路）',
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
@@ -13541,9 +13541,9 @@ return ok;
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } },
-    { id:'endNever', name:'獨角獸', cond:'數據牆結局：從沒把決定交出去',
+    { id:'endNever', name:'獨角獸', cond:'數據牆結局之一：牆外留下的印記',
       prog:function(){ return [endingGot('never'), 1]; } },
-    { id:'endReturn', name:'眼睛', cond:'數據牆結局：按過同意，最後沒有',
+    { id:'endReturn', name:'眼睛', cond:'數據牆結局之一：牆邊留下的印記',
       prog:function(){ return [endingGot('return'), 1]; } }
   ];
   function dragonGot(){
@@ -13589,7 +13589,7 @@ return ok;
         return [(meta.stage && meta.stage.stars && meta.stage.stars.blackwall) ? 1 : 0, 1]; } },
     { id:'dragon',    name:'龍', bonus:{ atk:3, crit:3 },
       bonusText:'傷害 +3% · 暴擊率 +3%',
-      cond:'數據牆結局：最後按了同意',
+      cond:'數據牆結局之一：牆後留下的印記',
       prog:function(){ return [dragonGot(), 1]; } },
     { id:'berserker', name:'暴走者', bonus:{ psychRes:8 }, bonusText:'暴走充能 +9.6%（崩壞值累積加快）',
       cond:'神經崩壞暴走 20 次', prog:function(){ return [meta.stats.berserk, 20]; } },
@@ -13690,11 +13690,11 @@ return ok;
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
   { id:'endNever', name:'獨角獸', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
-      cond:'數據牆結局：從沒把決定交出去',
+      cond:'數據牆結局之一：牆外留下的印記',
       prog:function(){ return [endingGot('never'), 1]; } },
   { id:'endReturn', name:'回頭的人', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
-      cond:'數據牆結局：按過同意，最後沒有',
+      cond:'數據牆結局之一：牆邊留下的印記',
       prog:function(){ return [endingGot('return'), 1]; } }
   ];
   /* avatar frame / background: cosmetic layers over any 大頭貼,
@@ -13803,7 +13803,7 @@ return ok;
       { name:'數據牆行者', cond:'通關「數據牆邊界」',
         reward:'稱號「數據牆行者」· 邊框「數據牆框」',
         prog:[blackwallClear, 1] },
-      { id:'dragon', name:'龍', cond:'數據牆結局：最後按了同意',
+      { id:'dragon', name:'龍', cond:'數據牆結局之一：牆後留下的印記',
         desc:'屠龍者終成惡龍。照著安排好的路線走完，坐上龍位的人，才是龍。',
         reward:'頭像「龍」· 稱號「龍」· 短句「屠龍者終成惡龍」',
         prog:[dragonGot(), 1] },
@@ -15705,7 +15705,7 @@ return ok;
       if (!a._done && a._pct !== b._pct) return b._pct - a._pct;
       return a._i - b._i;
     }).map(function(a){
-      return '<div class="titleCard achCard' + (a.id === 'dragon' ? ' dragonCard' : '') +
+      return '<div class="titleCard achCard' +
         (a._done ? ' unlocked' : ' locked') +
         ((a._done && !a._claimed) || dotPageNew.profile['ach:' + a.name] ||
           (a.name === '與你的相遇' && dotPageNew.cat) ? ' redDot' : '') + '">' +
