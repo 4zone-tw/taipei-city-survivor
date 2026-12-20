@@ -9705,3 +9705,22 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     box-shadow:none}
   #armFill{background:repeating-linear-gradient(90deg,#ff2e88 0 8px,#7a0a3c 8px 10px,#050505 10px 12px);
     box-shadow:none}
+
+  /* 條黑縫固定 + 優化 (Black 2026-12-21): hudBar 用 scaleX 縮放填充,
+     repeating 漸層連黑縫一起壓縮, 間距隨填充比例變動。改法: 填充純色
+     (scaleX 只合成、不重繪漸層圖磚), 黑縫+深色段移到軌道固定覆蓋層,
+     位置永遠不變; 不用 width% (每幀 layout 更貴)。 */
+  #xpBar{background:#fcee0a}
+  #hpFill{background:#39ff6a}
+  #hpFill.low{background:#ff1744}
+  #shieldFill{background:#00c8d8}
+  #psychFill{background:#ff003c}
+  #neuralSlowFill{background:#7df3ff}
+  #armFill{background:#ff2e88}
+  #xpWrap::after,.bar.hpBar::after,.bar.shieldBar::after,.bar.psych::after,
+  .bar.armBar::after,.bar.neuralSlow::after{content:"";position:absolute;inset:0;
+    pointer-events:none;z-index:1}
+  #xpWrap::after{background:repeating-linear-gradient(90deg,transparent 0 12px,rgba(0,0,0,.55) 12px 14px,#050505 14px 16px)}
+  .bar.hpBar::after,.bar.psych::after{background:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.55) 10px 12px,#050505 12px 14px)}
+  .bar.shieldBar::after,.bar.armBar::after,.bar.neuralSlow::after{background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(0,0,0,.55) 8px 10px,#050505 10px 12px)}
+  #xpText{z-index:2}
