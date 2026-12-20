@@ -21902,13 +21902,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        在怪多/特效滿時整段被擋掉, 觸發當下正是最忙的時候, 玩家
        只看到頭像彈窗看不到特效 (Black 2026-12-20)。比照電弧主體
        豁免, 只用自身上限汰換最舊幫派特效; tier3 防被其他大招擠掉。
-       壽命 0.55→0.95s, 前半段不淡出 (drawGuildFx fade hold)。 */
+       壽命 0.55→0.95→1.6s (Black 2026-12-21 特效太短), 前半段不淡出 (drawGuildFx fade hold);
+       壽命走現實時間 (update 裡 guildfx 除以 perf.speed), 三倍速也看得到滿 1.6s。 */
     var mine = 0, oldest = -1;
     for (var i = 0; i < G.fx.length; i++)
       if (G.fx[i].kind === 'guildfx'){ mine++; if (oldest < 0) oldest = i; }
     if (mine >= 2 && oldest >= 0) G.fx.splice(oldest, 1);
     G.fx.push({ kind:'guildfx', shape:shape, x:x, y:y, maxR:r,
-      life:0.95, maxLife:0.95, color:color, color2:color2||'#ffffff',
+      life:1.6, maxLife:1.6, color:color, color2:color2||'#ffffff',
       tier:3, seed:Math.random()*100 });
     G.flash = Math.max(G.flash || 0, 0.14);
     addShake(5);
@@ -26978,7 +26979,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.parts.length > partCapEff()){ var _excess = G.parts.splice(0, G.parts.length - partCapEff()); for (var _ei = 0; _ei < _excess.length; _ei++) releasePart(_excess[_ei]); }
     /* fx / particles / texts */
     for (var fi=G.fx.length-1;fi>=0;fi--){
-      G.fx[fi].life-=dt;
+      /* guildfx 壽命走現實時間: dt 已乘 perf.speed, 除回來三倍速也看得到滿 1.6s (Black 2026-12-21) */
+      G.fx[fi].life -= G.fx[fi].kind === 'guildfx' ? dt / Math.max(1, perf.speed) : dt;
       if (G.fx[fi].life<=0){ G.fx[fi]=G.fx[G.fx.length-1]; G.fx.pop(); }
     }
     for (var ci2=G.codeFx.length-1;ci2>=0;ci2--){
