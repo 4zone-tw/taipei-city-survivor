@@ -24776,7 +24776,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             sb.color = '#00e5ee'; sb.color2 = '#a8ecf7'; sb.tier = skillEvo('swarm') ? 3 : 2; sb.kind = 'tracer';
             G.bullets.push(sb);
             sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 3, { tier:2 });
-            imgFx('blast', swPos.x + Math.cos(swAng) * 16, swPos.y + Math.sin(swAng) * 16, 36, 0.14, 0.9, swAng, 0.3);
+            imgFx('blast', swPos.x + Math.cos(swAng) * 14, swPos.y + Math.sin(swAng) * 14, 32, 0.14, 0.9, swAng, 0.3);
           }
           G.droneKickAt = G.t;
           sfx('shoot', 1.35);
@@ -24880,7 +24880,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           tu.recoil = 1;
           G.bullets.push(tb);
           sparkFx(tu.x + Math.cos(tu.ang) * 20, tu.y - 22 + Math.sin(tu.ang) * 20, tu.ang, '#ff9100', 5, { tier:2 });
-          imgFx('blast', tu.x + Math.cos(tu.ang) * 34, tu.y - 22 + Math.sin(tu.ang) * 34, 52, 0.16, 0.95, tu.ang, 0.3);
+          imgFx('blast', tu.x + Math.cos(tu.ang) * 26, tu.y - 22 + Math.sin(tu.ang) * 26, 38, 0.16, 0.95, tu.ang, 0.3);
           burst(tu.x, tu.y - 18, '#ffd54a', 3, 150, 0.4, 3);
           sfx('shoot', 0.8);
         }
@@ -29894,7 +29894,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var paImg = unitTexImg('patrol');
     if (paImg){
       ctx.globalAlpha = 0.95;
-      var paS = 48; /* 配合角色比例 */
+      var paS = 44; /* 照舊款比例微調: 舊旋翼跨距 52px 的扁平側視改俯視後收斂 */
       ctx.drawImage(paImg, dx - paS / 2, dy - paS / 2, paS, paS * paImg.height / paImg.width);
       ctx.restore();
       return;
@@ -31897,16 +31897,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var tuImg = unitTexImg(skillEvo('turret') ? 'turretHeavy' : 'turret');
         if (tuImg){
           /* 生成素材砲塔俯視版 (Black 2026-12-20): 砲管原圖朝上,
-             旋轉跟隨瞄準; 後座沿瞄準反方向位移再回彈。尺寸配合
-             角色比例 (戰鬥小人約 64px): 砲塔寬 64、重型 72,
-             不壓過角色。 */
+             旋轉跟隨瞄準; 後座沿瞄準反方向位移再回彈。尺寸照
+             舊款程式砲塔比例 (本體腳架寬約 43px): 砲塔寬 44、
+             重型 50, 不壓過角色。 */
           ctx.save();
           ctx.globalAlpha = deployK;
           var tuRec = (tu2.recoil || 0) * 5;
           ctx.translate(tu2.x - Math.cos(tu2.ang) * tuRec,
             tu2.y - 6 - Math.sin(tu2.ang) * tuRec + (1 - deployK) * -14);
           ctx.rotate(tu2.ang + Math.PI / 2);
-          var tuS = skillEvo('turret') ? 72 : 64;
+          var tuS = skillEvo('turret') ? 50 : 44;
           ctx.drawImage(tuImg, -tuS / 2, -tuS / 2, tuS, tuS * tuImg.height / tuImg.width);
           ctx.restore();
         } else {
@@ -32067,7 +32067,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.save();
             ctx.translate(dp.x, dp.y + Math.sin(t * 9 + dri * 2) * 2 + drKick * 3);
             ctx.rotate(Math.sin(t * 3 + dri * 2.1) * 0.06 - drKick * 0.16);
-            var drS = 44; /* 配合角色比例: 無人機約角色 0.7 倍寬 */
+            var drS = 40; /* 照舊款比例: 舊旋翼跨距約 41px */
             ctx.drawImage(drImg, -drS / 2, -drS / 2, drS, drS * drImg.height / drImg.width);
             ctx.restore();
             continue;
