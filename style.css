@@ -9122,3 +9122,27 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #battleToggleStack button.on .saKnob{transform:translate(9px,-50%)}
   }
 
+
+  /* Dock 技能圖示置中對齊 (Black 2026-12-20 真機照片):
+     圖示填滿格子置中 (拿掉內框邊線/底色造成的偏位感),
+     Lv 標籤改底部置中條, 空位「雨」/「·」同格置中,
+     主動/被動標籤與格子同高置中。 */
+  #bottomDock #skillsRow .skillChip{position:relative;display:grid;
+    place-items:center;padding:0;overflow:hidden}
+  #bottomDock #skillsRow .skillChip .glyph{width:calc(100% - 4px);
+    height:calc(100% - 4px);display:grid;place-items:center;
+    border:0;background:transparent}
+  #bottomDock #skillsRow .skillChip .glyph .pxIcon{width:100%;height:100%;
+    display:block}
+  #bottomDock #skillsRow .skillChip .lv{position:absolute;left:0;right:0;
+    bottom:0;text-align:center;padding:0;line-height:1.15;font-size:9.5px;
+    background:rgba(0,0,0,.72)}
+  #bottomDock #skillsRow .skillChip.empty{display:grid;place-items:center;
+    line-height:1;text-align:center;padding:0}
+  #bottomDock #skillsRow .skillRowLine{align-items:center}
+  #bottomDock #skillsRow .skillRowCap{display:grid;place-items:center;
+    align-self:stretch;line-height:1.1;text-align:center}
+  @media(max-width:760px){
+    #bottomDock #skillsRow .skillChip .lv{font-size:8.5px}
+  }
+
