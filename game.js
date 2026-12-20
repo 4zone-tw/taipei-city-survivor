@@ -29235,7 +29235,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     katana: (window.__A||[])[172],
     hack: (window.__A||[])[173],
     twinScythe: (window.__A||[])[174],
-    smart: (window.__A||[])[175],
+    smart: (window.__A||[])[210],
     pulse: (window.__A||[])[176],
     lifesteal: (window.__A||[])[177],
     critup: (window.__A||[])[205],
