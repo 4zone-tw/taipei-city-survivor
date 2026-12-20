@@ -7210,8 +7210,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1px solid rgba(46,230,168,.34);cursor:pointer;text-align:left;
     clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
   .autoPickChip .apKind{font-size:10.5px;letter-spacing:.1em;margin-right:5px}
-  .autoPickChip .apKind.active{color:#ff8fa8}
-  .autoPickChip .apKind.passive{color:#7dd8ff}
+  .autoPickOrder .apKind{font-weight:900;letter-spacing:.1em}
+  .autoPickChip .apKind.active,.autoPickOrder .apKind.active{color:#ff8fa8}
+  .autoPickChip .apKind.passive,.autoPickOrder .apKind.passive{color:#7dd8ff}
   .autoPickChip.picked{color:#03251b;border-color:#b8ffe4;
     background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 1px,transparent 1px 4px),#2ee6a8;
     box-shadow:0 0 13px rgba(46,230,168,.42)}
@@ -8967,3 +8968,78 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #coreRes small{font-size:11px;opacity:.72}
   #fmRadio .fmNow{flex:1 1 auto}
   .statBars{grid-template-columns:1fr!important}
+
+  /* ===== 戰鬥開關控制區 (Black 2026-12-20): 手動攻擊 + 緩時自動
+     同一樣式膠囊, 上下疊在緩時鈕上方、右邊切齊, 設計成一區。
+     手動開=亮紅, 緩時自動開=亮黃 (既有 .on 規則), 兩者不同色
+     不混淆。toast 上移讓開變高的控制區。 ===== */
+  #bottomDock #battleToggleStack{position:absolute;right:0;bottom:calc(100% - 4px);
+    z-index:4;display:flex;flex-direction:column;gap:5px;align-items:stretch;
+    padding:6px;border-radius:16px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(4,22,28,.88),rgba(2,10,14,.92));
+    border:1.5px solid rgba(0,229,238,.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px rgba(0,0,0,.55),
+      0 0 14px rgba(0,229,238,.28)}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+  #bottomDock #battleToggleStack #manualAimHudBtn{
+    position:static;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    width:auto;min-height:30px;padding:3px 9px;font-size:12.5px;font-weight:900;
+    letter-spacing:.04em;white-space:nowrap;color:#dffaff;
+    border:2px solid rgba(0,229,238,.55);border-radius:999px;clip-path:none;
+    background:linear-gradient(180deg,#123845,#04141c 70%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.6),
+      0 3px 0 #02141a,0 6px 12px rgba(0,0,0,.5)}
+  #bottomDock #battleToggleStack .saLabel{flex:none}
+  #bottomDock #battleToggleStack .saTrack{flex:none;position:relative;
+    width:32px;height:18px;border-radius:999px;clip-path:none;
+    background:rgba(0,20,28,.85);border:1px solid rgba(160,240,250,.4);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,255,255,.25)}
+  #bottomDock #battleToggleStack .saKnob{position:absolute;left:2px;top:50%;
+    width:13px;height:13px;border-radius:50%;clip-path:none;
+    transform:translateY(-50%);transition:transform .15s ease-out;
+    background:radial-gradient(circle at 35% 30%,#ffffff,#9fd8e2 70%);
+    box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 -2px 3px rgba(0,0,0,.35)}
+  #bottomDock #battleToggleStack .saState{flex:none;min-width:1.9em;
+    font-size:11px;color:#9fd8e2}
+  #bottomDock #battleToggleStack #manualAimHudBtn.on{
+    color:#fff;border-color:#ffb3d1;
+    background:linear-gradient(180deg,#ff5c9e,#c2185b 72%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 8px rgba(90,0,40,.55),
+      0 3px 0 #5c0a2e,0 6px 14px rgba(0,0,0,.55),0 0 16px rgba(255,46,136,.65)}
+  #bottomDock #battleToggleStack #manualAimHudBtn.on .saState{color:#ffe3ef}
+  #bottomDock #battleToggleStack #manualAimHudBtn.on .saTrack{
+    background:rgba(90,0,40,.65);border-color:rgba(255,255,255,.45)}
+  #bottomDock #battleToggleStack button.on .saKnob{
+    transform:translate(14px,-50%)}
+  #bottomDock #battleToggleStack button:active{transform:translateY(2px)}
+  @media(max-width:760px){
+    #bottomDock #battleToggleStack{right:-4px;bottom:calc(100% + 8px);
+      gap:4px;padding:5px;border-radius:14px}
+    #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+    #bottomDock #battleToggleStack #manualAimHudBtn{
+      min-height:32px;padding:3px 8px;font-size:12px;gap:5px}
+    #bottomDock #battleToggleStack .saTrack{width:28px;height:17px}
+    #bottomDock #battleToggleStack .saKnob{width:12px;height:12px}
+    #bottomDock #battleToggleStack button.on .saKnob{
+      transform:translate(11px,-50%)}
+    /* toast 讓開變高的控制區 (原公式 +58 只夠一顆膠囊) */
+    #toast{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-occlusion,0px)) + var(--dockChip,32px)*2 + 104px)}
+    :fullscreen #toast,:-webkit-full-screen #toast{
+      bottom:calc(12px + env(safe-area-inset-bottom,0px)
+        + var(--dockChip,32px)*2 + 104px)}
+  }
+  @media(min-width:761px){#toast{bottom:216px}}
+  /* 緩時按鈕數字裁切修 (Black 2026-12-20 實機照片: 就緒時「1/4」
+     被 core 圓框底邊裁掉)。bolt+label+count 總高壓進 core 內徑。 */
+  #bottomDock #dashBtn .core{gap:0;padding-bottom:2px;justify-content:center}
+  #bottomDock #dashBtn .bolt{width:18px;height:18px}
+  #bottomDock #dashBtn .dLabel{font-size:13px;line-height:1.1}
+  #bottomDock #dashBtn .dCount{font-size:12.5px;line-height:1.1}
+  @media(max-width:760px){
+    #bottomDock #dashBtn .core{inset:8px}
+    #bottomDock #dashBtn .bolt{width:14px;height:14px}
+    #bottomDock #dashBtn .dLabel{font-size:11.5px}
+    #bottomDock #dashBtn .dCount{font-size:11px}
+  }

@@ -67,9 +67,10 @@
   var overheadHp = true; /* 主角頭上血條：預設開，設定／暫停可關，偏好保留 */
   var dmgNums = true;  /* 傷害數字（打敵人的數字）：預設開，關掉怪多更順 */
   var hurtNums = true; /* 受傷數字（自己被打的紅字）：預設開 */
-  /* manual-aim v1 攻擊方向:manualAim=設定偏好(存檔記住,預設自動),
-     manualAimRun=本局實際模式(開局鎖定,切換下一局生效)。
-     手動不加任何傷害 — 精準集火本身就是優勢,實測後再看三職業差距。 */
+  /* manual-aim 攻擊方向:manualAim=設定偏好(存檔記住,預設自動),
+     manualAimRun=本局實際模式。戰鬥畫面開關與緩時自動設計成同一
+     控制區 (Black 2026-12-20 裁決), 戰鬥中切換立即生效, 不再等
+     下一局; 設定頁開關同步同一偏好。手動不加任何傷害。 */
   var manualAim = false, manualAimRun = false;
   var aimAng = 0; /* 目前瞄準角(世界座標,與 moveAng/atkDir 同系) */
   var aimInputKind = (window.matchMedia &&
@@ -104,14 +105,33 @@
       b.textContent = manualAim ? '手動' : '自動';
       b.setAttribute('aria-pressed', manualAim ? 'true' : 'false');
     });
+    var hud = $('manualAimHudBtn');
+    if (hud){
+      hud.classList.toggle('on', manualAim);
+      hud.setAttribute('aria-pressed', manualAim ? 'true' : 'false');
+      var st = $('manualAimHudState');
+      if (st) st.textContent = manualAim ? 'ON' : 'OFF';
+    }
   }
   function setManualAim(on){
     manualAim = !!on;
+    /* 戰鬥中立即切換 (Black 2026-12-20 裁決): 本局模式同步改,
+       切手動時瞄準角接目前攻擊方向不跳向, 切自動收掉右搖桿。 */
+    manualAimRun = manualAim;
+    if (manualAim){
+      if (typeof G !== 'undefined' && G && G.player)
+        aimAng = G.player.atkDir || 0;
+    } else if (typeof resetAimJoy === 'function') resetAimJoy();
     syncManualAimBtns();
     persistSettings();
+    var inRun = typeof G !== 'undefined' && G && G.state === 'playing';
     showToast(manualAim
-      ? '攻擊方向：手動 — 下一局生效。電腦滑鼠瞄準、手機右搖桿瞄準開火'
-      : '攻擊方向：自動 — 下一局生效，普攻自動瞄最近敵人');
+      ? (inRun && G.tutorial
+        ? '手動攻擊：開 — 新手關卡維持自動瞄準，正式戰鬥立即生效'
+        : '手動攻擊：開' + (inRun ? ' — 立即生效' : '') +
+          '。電腦滑鼠瞄準、手機右搖桿瞄準開火')
+      : '手動攻擊：關' + (inRun ? ' — 立即生效' : '') +
+        '，普攻自動瞄最近敵人');
     sfx('gem');
   }
   var perf = { speed:1, quality:'auto', level:1,
@@ -6696,9 +6716,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return !pool || pool.indexOf(id) >= 0;
   }
   /* ===== 織雨自動選卡 (Black 2026-12-20 試作) =====
-     只在舊網數據區 (endless) 生效。玩家在選關頁依目前軀體排優先
-     清單 (meta.autoPick.list[clsId], 存技能 id 順序); 升級三選一
-     出現時, 清單裡排名最前的那張由織雨自動選。清單外的卡全在桌上
+     只在舊網數據區 (endless) 生效 (金手指模式每關生效)。玩家在選關頁
+     依目前軀體排優先清單, 主動與被動分開排
+     (meta.autoPick.list[clsId] = {active:[], passive:[]}, 各存技能 id
+     順序; 舊版混排陣列自動拆開, 各自保留原相對順序); 升級三選一
+     出現時先比名次 (主動第1 vs 被動第2 → 主動), 同名次主動先。
+     清單外的卡全在桌上
      時織雨自己判斷 (職業偏好優先), 並在 toast 與結算標記「織雨
      自行判斷」, 讓玩家事後看得出哪些決定不是自己排的。自動選卡
      亮卡約 0.9 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
@@ -6711,13 +6734,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!m.autoPick.list || typeof m.autoPick.list !== 'object' ||
         Array.isArray(m.autoPick.list)) m.autoPick.list = {};
     ['samurai','netrunner','merc'].forEach(function(clsId){
-      var raw = Array.isArray(m.autoPick.list[clsId]) ? m.autoPick.list[clsId] : [];
-      var seen = {}, clean = [];
-      raw.forEach(function(id){
-        if (typeof id === 'string' && !seen[id] && skillInPool(id, clsId) &&
-            SKILLS.some(function(sk){ return sk.id === id; })){
-          seen[id] = 1; clean.push(id);
-        }
+      var raw = m.autoPick.list[clsId];
+      /* 舊版混排陣列 → 依 kind 拆成兩份, 各自保留原相對順序 */
+      var src = Array.isArray(raw) ? { active:raw, passive:raw }
+        : (raw && typeof raw === 'object' ? raw : {});
+      var seen = {}, clean = { active:[], passive:[] };
+      ['active','passive'].forEach(function(kind){
+        (Array.isArray(src[kind]) ? src[kind] : []).forEach(function(id){
+          if (typeof id === 'string' && !seen[id] && skillInPool(id, clsId) &&
+              SKILLS.some(function(sk){ return sk.id === id && sk.kind === kind; })){
+            seen[id] = 1; clean[kind].push(id);
+          }
+        });
       });
       m.autoPick.list[clsId] = clean;
     });
@@ -6730,15 +6758,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return !!(G && !G.tutorial && G.stage &&
       (meta.cheat || (G.stage.id === 'endless' && ensureAutoPick(meta).on)));
   }
-  /* picks = 本次桌上的技能物件; 回傳 {id, byList, rank} 或 null */
+  /* picks = 本次桌上的技能物件; 回傳 {id, byList, rank, kind} 或 null。
+     主動/被動分開排: 先比各自名次, 同名次主動先。 */
   function autoPickChoose(picks, clsId){
     if (!picks || !picks.length) return null;
-    var list = ensureAutoPick(meta).list[clsId] || [];
-    for (var i = 0; i < list.length; i++){
-      for (var j = 0; j < picks.length; j++)
-        if (picks[j].id === list[i])
-          return { id:list[i], byList:true, rank:i + 1 };
-    }
+    var lists = ensureAutoPick(meta).list[clsId] || { active:[], passive:[] };
+    var best = null;
+    picks.forEach(function(p){
+      var list = lists[p.kind] || [], at = list.indexOf(p.id);
+      if (at < 0) return;
+      var cand = { id:p.id, byList:true, rank:at + 1, kind:p.kind };
+      if (!best || cand.rank < best.rank ||
+          (cand.rank === best.rank && cand.kind === 'active' && best.kind !== 'active'))
+        best = cand;
+    });
+    if (best) return best;
     var fav = (CLASSES[clsId] && CLASSES[clsId].favored) || [];
     var own = picks.filter(function(x){ return fav.indexOf(x.id) >= 0; })[0] ||
       picks[0];
@@ -6748,7 +6782,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var body = $('autoPickBody'), toggle = $('autoPickToggle');
     if (!body || !toggle) return;
     var ap = ensureAutoPick(meta), clsId = selectedClass;
-    var list = ap.list[clsId] || [];
+    var lists = ap.list[clsId] || { active:[], passive:[] };
     toggle.textContent = '自動選卡：' + (ap.on ? '開' : '關');
     toggle.classList.toggle('on', ap.on);
     var panel = $('autoPickPanel');
@@ -6762,33 +6796,39 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
     }
     toggle.setAttribute('aria-pressed', ap.on ? 'true' : 'false');
-    var order = list.length
-      ? list.map(function(id, i){
-          var sk = skillById(id);
-          return (i + 1) + '. ' + (sk ? sk.name : id);
-        }).join('　')
-      : '尚未排任何技能 — 開著自動選卡時，織雨會全部自行判斷。';
-    var chips = (CLASS_POOLS[clsId] || []).map(function(id){
-      var sk = skillById(id); if (!sk) return '';
-      var rank = list.indexOf(id);
-      return '<button type="button" class="autoPickChip' +
-        (rank >= 0 ? ' picked' : '') + '" data-autopick-skill="' + id +
-        '" aria-pressed="' + (rank >= 0 ? 'true' : 'false') + '">' +
-        (rank >= 0 ? '<span class="apRank">' + (rank + 1) + '</span>' : '') +
-        '<span class="apKind ' + sk.kind + '">' +
-        (sk.kind === 'active' ? '主動' : '被動') + '</span>' +
-        sk.name + '</button>';
-    }).join('');
+    function section(kind, label){
+      var list = lists[kind] || [];
+      var order = list.length
+        ? list.map(function(id, i){
+            var sk = skillById(id);
+            return (i + 1) + '. ' + (sk ? sk.name : id);
+          }).join('　')
+        : '尚未排 — 這類卡出現時織雨自行判斷。';
+      var chips = (CLASS_POOLS[clsId] || []).map(function(id){
+        var sk = skillById(id); if (!sk || sk.kind !== kind) return '';
+        var rank = list.indexOf(id);
+        return '<button type="button" class="autoPickChip' +
+          (rank >= 0 ? ' picked' : '') + '" data-autopick-skill="' + id +
+          '" aria-pressed="' + (rank >= 0 ? 'true' : 'false') + '">' +
+          (rank >= 0 ? '<span class="apRank">' + (rank + 1) + '</span>' : '') +
+          '<span class="apKind ' + sk.kind + '">' + label + '</span>' +
+          sk.name + '</button>';
+      }).join('');
+      return '<div class="autoPickOrder"><span class="apKind ' + kind + '">' +
+        label + '優先</span>：' + order + '</div>' +
+        '<div class="autoPickChips">' + chips + '</div>';
+    }
     body.innerHTML =
       '<div class="autoPickNote">目前軀體：<b>' + CLASSES[clsId].name +
-      '</b>（每具軀體各排一份）。依想要的順序點技能加入清單，再點一次移除；' +
-      '升級時桌上有清單裡的卡，織雨選排名最前的那張。桌上全是清單外的卡時，' +
+      '</b>（每具軀體各排一份）。主動與被動分開排：依想要的順序點技能加入' +
+      '該類清單，再點一次移除。升級時桌上有清單裡的卡，先比名次' +
+      '（主動第 1 贏被動第 2），同名次主動先。桌上全是清單外的卡時，' +
       '織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 0.9 秒，' +
       '期間你自己點卡就取消這一次。</div>' +
-      '<div class="autoPickOrder">優先順序：' + order + '</div>' +
-      '<div class="autoPickChips">' + chips + '</div>' +
-      (list.length
-        ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空這具軀體的清單</button></div>'
+      section('active', '主動') +
+      section('passive', '被動') +
+      ((lists.active.length || lists.passive.length)
+        ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空這具軀體的主動與被動清單</button></div>'
         : '');
   }
   function pulseDmg(lv){ return Math.round(26 * Math.pow(1.45, lv-1)); }
@@ -18756,7 +18796,7 @@ return ok;
   }
 
   function newGame(classId, tutorial){
-    manualAimRun = manualAim; /* 攻擊方向切換下一局生效:開局鎖定 */
+    manualAimRun = manualAim; /* 開局照偏好, 戰鬥中開關可立即切換 */
     aimAng = 0; resetAimJoy();
     var cls = CLASSES[classId], gear = gearBonuses(), gb = guildBonuses(), cb = coreBonuses(classId), tb = titleBonuses(), sb = streetBonuses();
     /* v0.2.95 新手關卡: a controlled run on the stage-1 street. The
@@ -26884,14 +26924,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (!_apChoice) return;
           var sk = skillById(_apChoice.id); if (!sk) return;
           if (!Array.isArray(G.autoPickLog)) G.autoPickLog = [];
-          G.autoPickLog.push({ id:sk.id, name:sk.name,
+          G.autoPickLog.push({ id:sk.id, name:sk.name, kind:sk.kind,
             byList:!!_apChoice.byList, rank:_apChoice.rank || 0 });
           levelPickLockUntil = 0;
           chooseSkill(sk.id);
           /* 在 chooseSkill 之後顯示, 不被它的升級 toast 蓋掉 */
           showToast(_apChoice.byList
             ? '織雨照你的清單選了「' + sk.name + '」Lv.' + skillLv(sk.id) +
-              '（優先第 ' + _apChoice.rank + '）。'
+              '（' + (sk.kind === 'active' ? '主動' : '被動') +
+              '優先第 ' + _apChoice.rank + '）。'
             : '桌上沒有清單裡的卡 — 織雨自行判斷，選了「' + sk.name +
               '」Lv.' + skillLv(sk.id) + '。', 'zhiyu');
         }, 900);
@@ -27046,7 +27087,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (s.id === zhiyuRecId ? '<span class="zhiyuRecBadge">織雨推薦 · 這張最適合你</span>' : '') +
         (s.id === autoPickId ? '<span class="zhiyuRecBadge autoPickBadge">' +
           (G.autoPickChoice.byList
-            ? '織雨照你的清單選這張 · 優先第 ' + G.autoPickChoice.rank
+            ? '織雨照你的清單選這張 · ' +
+              (G.autoPickChoice.kind === 'active' ? '主動' : '被動') +
+              '優先第 ' + G.autoPickChoice.rank
             : '清單外 · 織雨自行判斷選這張') + '</span>' : '') +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
         '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
@@ -36142,16 +36185,19 @@ skipped:false, seen:{} };
   });
   $('autoPickBody').addEventListener('click',function(ev){
     var clear = ev.target.closest ? ev.target.closest('[data-autopick-clear]') : null;
-    var ap = ensureAutoPick(meta), list = ap.list[selectedClass];
+    var ap = ensureAutoPick(meta), lists = ap.list[selectedClass];
     if (clear){
       ensureAudio(); sfx('gem');
-      ap.list[selectedClass] = []; saveMeta(); renderAutoPickPanel();
+      ap.list[selectedClass] = { active:[], passive:[] };
+      saveMeta(); renderAutoPickPanel();
       return;
     }
     var chip = ev.target.closest ? ev.target.closest('[data-autopick-skill]') : null;
     if (!chip) return;
     ensureAudio(); sfx('gem');
-    var id = chip.getAttribute('data-autopick-skill'), at = list.indexOf(id);
+    var id = chip.getAttribute('data-autopick-skill');
+    var sk = skillById(id); if (!sk) return;
+    var list = lists[sk.kind], at = list.indexOf(id);
     if (at >= 0) list.splice(at, 1); else list.push(id);
     saveMeta(); renderAutoPickPanel();
   });
@@ -36702,6 +36748,10 @@ skipped:false, seen:{} };
   $('neuralSlowAutoBtn').addEventListener('click',function(ev){
     ev.stopPropagation(); ensureAudio();
     setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
+  });
+  $('manualAimHudBtn').addEventListener('click',function(ev){
+    ev.stopPropagation(); ensureAudio();
+    setManualAim(!manualAim);
   });
   document.querySelectorAll('.overheadHpBtn').forEach(function(b){
     b.addEventListener('click',function(){ ensureAudio(); setOverheadHp(!overheadHp); });

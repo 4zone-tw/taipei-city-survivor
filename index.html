@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.128 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.129 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.128-1">
+<link rel="stylesheet" href="style.css?v=0.3.129-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.128-1';
+  var V = '0.3.129-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -414,7 +414,10 @@ window.__tcsBootReady = false;
     <div id="bottomDock">
     <div id="skillsRow" aria-label="目前技能"></div>
     <div id="neuralSlowWrap">
-    <button id="neuralSlowAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關"><span class="saLabel">自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="neuralSlowAutoState">OFF</span></button>
+    <div id="battleToggleStack" aria-label="戰鬥開關">
+    <button id="manualAimHudBtn" type="button" aria-pressed="false" aria-label="手動攻擊開關：開＝電腦滑鼠瞄準、手機右搖桿瞄準開火，關＝普攻自動瞄最近敵人，戰鬥中立即切換"><span class="saLabel">手動攻擊</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="manualAimHudState">OFF</span></button>
+    <button id="neuralSlowAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關"><span class="saLabel">緩時自動</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="neuralSlowAutoState">OFF</span></button>
+    </div>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
       <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
         <defs><linearGradient id="neuralSlowGrad" x1="0" y1="0" x2="1" y2="1">
@@ -522,7 +525,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.128 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.129 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -768,7 +771,7 @@ window.__tcsBootReady = false;
           <button class="ghostBtn overheadHpBtn" type="button" style="margin-left:8px" aria-pressed="true" title="主角頭頂血條（預設開，可在此關閉）">頭上血條 開</button>
           <button class="ghostBtn dmgNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="打中敵人的傷害數字（預設開，關掉怪多更順）">傷害數字 開</button>
           <button class="ghostBtn hurtNumBtn" type="button" style="margin-left:8px" aria-pressed="true" title="自己被打的紅字傷害（預設開，可在此關閉）">受傷數字 開</button>
-          <div class="manualAimRow"><span class="maCap">攻擊方向</span><button class="ghostBtn manualAimBtn" type="button" aria-pressed="false" title="自動：普攻自動瞄最近敵人；手動：電腦滑鼠瞄準、手機右搖桿瞄準開火（下一局生效）">自動</button><span class="maNote">手動：電腦 WASD＋滑鼠瞄準自動開火；手機左搖桿移動、右搖桿瞄準開火，放開停火。下一局生效，選擇會記住。</span></div>
+          <div class="manualAimRow"><span class="maCap">攻擊方向</span><button class="ghostBtn manualAimBtn" type="button" aria-pressed="false" title="自動：普攻自動瞄最近敵人；手動：電腦滑鼠瞄準、手機右搖桿瞄準開火（戰鬥中也可在緩時鈕上方立即切換）">自動</button><span class="maNote">手動：電腦 WASD＋滑鼠瞄準自動開火；手機左搖桿移動、右搖桿瞄準開火，放開停火。戰鬥中可在緩時鈕上方立即切換，選擇會記住。</span></div>
           <div class="qualityRow">
             <span class="qualityCap">畫質</span>
             <span class="qualityBtns" role="group" aria-label="畫質模式">
@@ -1338,8 +1341,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.128';
+  var GAME_VERSION = '0.3.129';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.129', date:'2026-12-20', title:'自動選卡分開排與手動攻擊開關', items:['織雨自動選卡的優先清單改為主動與被動分開排：選關頁分成「主動優先」與「被動優先」兩區各自編號，原本排好的清單會自動拆開並保留各自順序。升級時主動與被動同時出現先比名次，同名次主動先；選中的卡會標明是主動或被動優先第幾名。','戰鬥畫面新增「手動攻擊」開關，與「緩時自動」並列在緩時按鈕上方同一個控制區，戰鬥中切換立即生效：開啟後電腦以滑鼠瞄準、手機以右搖桿瞄準開火，關閉則普攻自動瞄準最近的敵人。選擇會記住，設定頁的攻擊方向開關同步。','緩時按鈕下方的充能數字不再被圓框裁切，就緒與充能狀態都完整顯示。'] },
     { version:'公開測試 v0.3.128', date:'2026-12-20', title:'舊網自動選卡', items:['舊網數據區新增「織雨自動選卡」：在選關頁開啟並依目前軀體排技能優先清單，升級時織雨照清單排名自動選卡；桌上全是清單外的卡時由織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 0.9 秒，期間自己點卡、刷新或封鎖即可取消這一次。主線與遞迴塔不受影響。'] },
     { version:'公開測試 v0.3.127', date:'2026-12-20', title:'音樂與介面修正', items:['三重街區戰鬥音樂換回「雨巷霓虹」，「霓虹清街」保留在 4ZONE FM 歌單。','修正升級選卡推薦橫幅在手機上被裁切、文字看不完整的問題。','主線三關全通後，三關的同意時刻不再出現。'] },
     { version:'公開測試 v0.3.126', date:'2026-12-20', title:'傭兵紀錄修正', items:['傭兵階級、成就與頭貼邊框／背景達成後永久保留：之後分解傳說裝備、換下裝備或花掉 P幣，不會再掉階或鎖回去。','首頁與結算顯示傭兵階級與下一階進度，選關顯示任務派任，黑市妮彩會依傭兵階級說話。'] },
