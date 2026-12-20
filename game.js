@@ -1533,8 +1533,9 @@
     sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
-    /* 雨巷霓虹: the former sanchong synth track, kept on 4ZONE FM
-       only — combat sanchong plays the new file track below. */
+    /* 雨巷霓虹: original sanchong synth track — combat sanchong
+       plays this again (Black 2026-12-20); 霓虹清街 file track
+       stays on 4ZONE FM via the 'sanchong' scene key. */
     'sanchong-synth': { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0, gain:1.25,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
@@ -1556,7 +1557,7 @@
        or paused run object is still around */
     /* 裝備 / 個人檔案不切歌 (Black 2026-12-19): keep whatever track
        is current — radio selection on home, stage track in combat.
-       雨巷霓虹 stays a 4ZONE FM playlist track only. */
+       Combat sanchong routes to 'sanchong-synth' (雨巷霓虹). */
     var menuIds = ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay'];
     for (var mi = 0; mi < menuIds.length; mi++) {
       var mo = document.getElementById(menuIds[mi]);
@@ -1565,7 +1566,8 @@
       }
     }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
-    return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong';
+    if (G.stage.id === 'sanchong') return 'sanchong-synth';
+    return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong-synth';
   }
   /* Auditioned file tracks (Black's pick): A「Neon Rain」= main-screen
      waiting BGM, B「雨夜工業脈衝」= 舊網數據區 (endless) BGM.
@@ -10573,11 +10575,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return m.story;
   }
   /* ===== 同意時刻 (v0.3.122, Black 裁決) =====
-     前三關每局都有；舊網/遞迴塔只第一次。甲案：同意 Boss 變弱
+     前三關每局都有，主線三關全通後三關都不再出現（Black
+     2026-12-20）；舊網/遞迴塔只第一次。甲案：同意 Boss 變弱
      照常通關，結尾拿紀錄點破。預知未來不寫紀錄。 */
   function consentEligible(kind){
     if (!G || G.tutorial || G.cleared || G.state === 'over') return false;
     var id = G.stage && G.stage.id;
+    if ((id === 'sanchong' || id === 'corp' || id === 'blackwall') &&
+        mainlineClearedCount() >= 3) return false;
     if (kind === 'rec') return id === 'sanchong' ||
       (id === 'endless' && !(ensureStory(meta).consent.seen.endless));
     if (kind === 'aiden') return id === 'corp' ||

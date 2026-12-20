@@ -8576,6 +8576,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 
   @media(max-width:760px){
     #cards .card{contain:layout paint style}
+    /* paint containment clips the rec badge (top:-16px) in half */
+    #cards .card.zhiyuRec,#cards .card.tutRec{contain:layout style}
+    #cards:has(.zhiyuRec,.tutRec){padding-top:18px}
     #cards .card:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 240px}
   }
   /* 義體腿一格 (v0.3.71): sixth tile in bottom-right empty cell,

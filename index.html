@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.126 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.127 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.126-1">
+<link rel="stylesheet" href="style.css?v=0.3.127-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.126-1';
+  var V = '0.3.127-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -522,7 +522,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.126 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.127 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1327,8 +1327,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.126';
+  var GAME_VERSION = '0.3.127';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.127', date:'2026-12-20', title:'音樂與介面修正', items:['三重街區戰鬥音樂換回「雨巷霓虹」，「霓虹清街」保留在 4ZONE FM 歌單。','修正升級選卡推薦橫幅在手機上被裁切、文字看不完整的問題。','主線三關全通後，三關的同意時刻不再出現。'] },
     { version:'公開測試 v0.3.126', date:'2026-12-20', title:'傭兵紀錄修正', items:['傭兵階級、成就與頭貼邊框／背景達成後永久保留：之後分解傳說裝備、換下裝備或花掉 P幣，不會再掉階或鎖回去。','首頁與結算顯示傭兵階級與下一階進度，選關顯示任務派任，黑市妮彩會依傭兵階級說話。'] },
     { version:'公開測試 v0.3.125', date:'2026-12-20', title:'稱號紀錄修正', items:['稱號達成後永久保留：之後分解傳說裝備、換下裝備或花掉 P幣，稱號不會再鎖回去。'] },
     { version:'公開測試 v0.3.124', date:'2026-12-20', title:'劇情與系統修正', items:['文本改動。','修正升級卡未覺醒時顯示覺醒數值、稱號護盾加成未生效、選關獎勵未乘難度倍率等顯示與實際不一致的問題。','修正不朽碎片兌換在背包滿時可能虧損、幸運上限與拉霸期望、短暫無敵未擋子彈與危害物。','幫派增益開局早退會退回，支援演出光框實際生效；重要選擇彈窗改為排隊顯示，不再被暫停或升級吞掉。','多處數值說明、成就獎勵與結算標示對齊實際效果。'] },
