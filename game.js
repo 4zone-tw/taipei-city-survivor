@@ -10476,14 +10476,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (detail) detail.innerHTML = ''; /* v0.3.26 Black: 刪中間重複又被收合切掉的關卡介紹敘述，卡片與目標列已寫 */
     renderDiffRow();
     syncDeploy();
-    var selCard = grid.querySelector('.stageCard.selected');
-    if (selCard){
-      var anchor = selCard;
-      ['diffRow','deployFlowHint','deploySub','stageDetail'].forEach(function(id){
-        var el = $(id); if (!el) return;
-        anchor.after(el); anchor = el;
-      });
-    }
+    /* Black 2026-12-20: 三關固定同一排/同一區塊, 難度區不插進
+       stageGrid 手風琴 (插在選中卡後會把第三關推下去、難度卡右切);
+       難度/摘要/說明固定排在 stageGrid 正下方同一區塊。 */
+    var mainAnchor = grid.querySelector('.stageCard[data-stage="blackwall"]');
+    var anchor2 = mainAnchor;
+    ['stageDetail','diffRow','deploySub','deployFlowHint'].forEach(function(id){
+      var el = $(id); if (!el) return;
+      if (anchor2) { anchor2.after(el); anchor2 = el; }
+      else deployPanelEl.appendChild(el);
+    });
   }
   function renderDiffRow(){
     var row = $('diffRow'); if (!row) return;

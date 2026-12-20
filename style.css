@@ -9084,6 +9084,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .stageScene{height:90px}
   }
 
+  /* ===== 電腦版選關固定區塊 (Black 2026-12-20): 三關同一排不跑下去,
+     難度區固定在 stageGrid 下方; grid 欄寬 minmax(0,1fr) 防內容
+     min-content 撐爆, 噩夢卡不再右切。 ===== */
+  .stageGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stageCard{min-width:0}
+  #diffRow{min-width:0}
+  #diffRow .diffRow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .diffChip{min-width:0;overflow-wrap:break-word}
+  @media(max-width:760px){
+    .stageGrid{grid-template-columns:minmax(0,1fr)}
+    #diffRow .diffRow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+
   /* ===== 戰鬥開關控制區 (Black 2026-12-20): 手動攻擊 + 緩時自動
      同一樣式膠囊, 上下疊在緩時鈕上方、右邊切齊, 設計成一區。
      手動開=亮紅, 緩時自動開=亮黃 (既有 .on 規則), 兩者不同色
