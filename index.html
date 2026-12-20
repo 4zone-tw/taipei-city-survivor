@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.169 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.170 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.169-1">
+<link rel="stylesheet" href="style.css?v=0.3.170-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.169-1';
+  var V = '0.3.170-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.169 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.170 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -867,7 +867,7 @@ window.__tcsBootReady = false;
         </div>
         <button class="navBackBtn" id="guildCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
-      <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>幫派貢獻</b>與<b>每日任務</b>進度，幫派升級後專屬加成變強；任務獎勵的<b>幫派代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>30 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。街上攻擊你的同幫成員，是被織雨接管同步的叛幫——真正的自己人，會在支援時露臉。</p>
+      <p class="guildNote">選一個幫派加入：戰鬥結算會自動累積<b>幫派貢獻</b>與<b>每日任務</b>進度，幫派升級後專屬加成變強；任務獎勵的<b>幫派代幣</b>可在商店換裝備、P幣與下一局增益。成員都是 NPC——對話、送禮提升好感，好感里程碑有獎勵。退出後 <b>18 秒</b>內不能加入任何幫派（冷卻），各幫派的等級與好感會保留。街上攻擊你的同幫成員，是被織雨接管同步的叛幫——真正的自己人，會在支援時露臉。</p>
       <div class="equipMsg" id="guildMsg" role="status"></div>
       <div id="guildBody"></div>
     </div>
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.169';
+  var GAME_VERSION = '0.3.170';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.170', date:'2026-12-21', title:'戰鬥介面與手機效能更新', items:['經驗條與生命、護盾、神經崩壞等狀態條改為分段硬邊設計，對比更清楚。','修復手機版選卡畫面按下收起後面板未消失的問題。','手機版效能優化，減少少怪與擊殺瞬間的卡頓。','退出幫派後的冷卻時間由 30 秒縮短為 18 秒。'] },
     { version:'公開測試 v0.3.169', date:'2026-12-20', title:'手機效能與幫派支援特效更新', items:['手機版效能優化，減少戰鬥卡頓。','幫派支援特效加強，觸發時更容易辨識。'] },
     { version:'公開測試 v0.3.168', date:'2026-12-20', title:'新手教學與攻擊模式更新', items:['普攻預設改為手動攻擊，新手教學加入手動攻擊切換練習；攻擊模式會記住最後選擇，下次照上次設定。','手機選卡技能圖示位置校正，不再遮住說明文字。'] },
     { version:'公開測試 v0.3.167', date:'2026-12-20', title:'操作說明更新', items:['設定頁操作說明補上手動攻擊切換方式：電腦版按 H 或點「攻擊」開關以滑鼠瞄準，手機版切換後以右搖桿瞄準開火、放開停火。'] },
@@ -3341,6 +3342,13 @@ img[data-ci]{cursor:zoom-in}
   @media(max-width:760px){
     #cards:is(.n3,.n4) .card .glyphBig{grid-row:1}
   }
+
+  /* 收起失效修 (Black 2026-12-20 真機): 手機 n3/n4 的
+     #levelOverlay:has(#cards:is(.n3,.n4)) .panel{display:flex} 特異性
+     (2 ID) 壓過 #levelOverlay.collapsed .panel{display:none} (1 ID),
+     按收起後 panel 不消失、overlay 又 pointer-events:none,
+     面板按鈕全點不到, 只剩右側選技能條。collapsed 強制隱藏。 */
+  #levelOverlay.collapsed .panel{display:none!important}
 
 </style>
 
