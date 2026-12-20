@@ -9768,3 +9768,47 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #guildCdChip{width:40px}
     #guildCdImg{width:29px;height:29px}
   }
+
+  /* 手機左上 UI 對齊 (Black 2026-12-21): 左欄/掉落/幫派靠左同一邊線,
+     全螢幕與非全螢幕同一 top offset (原 XP 條只算 top-occlusion、左上組
+     算 max(safe-area,occlusion), 全螢幕 safe-area 變大整組多掉一截;
+     掉落鈕 left 又沒算 safe-area-left, 全螢幕與左欄/幫派錯位)。
+     左欄底原本正貼掉落鈕頂 (172=172) 看似重疊, 間距拉開 6/4px;
+     無義體臂列時左欄短 30px, 掉落/幫派同步上移不留空洞。
+     幫派格 position 原被同規則 relative 蓋掉 absolute, 一併修正。 */
+  #guildCdChip{position:absolute}
+  @media(max-width:760px){
+    #hud{--hud-off:max(env(safe-area-inset-top,0px),var(--top-occlusion,0px));
+      --hud-left:calc(10px + env(safe-area-inset-left,0px))}
+    #xpWrap{top:var(--hud-off)}
+    #hudTop{top:calc(19px + var(--hud-off));left:var(--hud-left);
+      right:calc(10px + env(safe-area-inset-right,0px))}
+    #runLootWrap{left:var(--hud-left);top:calc(180px + var(--hud-off))}
+    #guildCdChip{left:var(--hud-left);top:calc(224px + var(--hud-off))}
+    #hud:has(#armRow[hidden]) #runLootWrap{top:calc(150px + var(--hud-off))}
+    #hud:has(#armRow[hidden]) #guildCdChip{top:calc(194px + var(--hud-off))}
+  }
+  @media(max-width:640px){
+    #hud{--hud-left:calc(8px + env(safe-area-inset-left,0px))}
+    #hudTop{top:calc(17px + var(--hud-off));left:var(--hud-left);
+      right:calc(8px + env(safe-area-inset-right,0px))}
+    #runLootWrap{top:calc(178px + var(--hud-off))}
+    #guildCdChip{top:calc(222px + var(--hud-off))}
+    #hud:has(#armRow[hidden]) #runLootWrap{top:calc(148px + var(--hud-off))}
+    #hud:has(#armRow[hidden]) #guildCdChip{top:calc(192px + var(--hud-off))}
+  }
+
+  /* HUD 黑底半透明 (Black 2026-12-21): 黑底的地方別全黑, 改半透明
+     透出戰場; 只降底色 alpha, 邊框/陰影/文字陰影保留維持可讀,
+     不用 backdrop-filter (手機每幀合成成本)。左欄 .94->.58,
+     右上資訊/掉落 .85/.72->.52, 幫派格不透明漸層->半透明漸層,
+     經驗軌道與狀態條軌道全黑->.50。 */
+  #hudTop .hudCol.left{background:rgba(2,3,3,.58)!important}
+  #hudTop .chip{background:rgba(6,12,18,.52)!important}
+  #timer,#fsBtnHud,#waveLabel,#hudTop .hudBtns .iconBtn{background:rgba(6,12,18,.52)}
+  #runLootBtn{background:rgba(4,8,12,.52)}
+  #runLootPanel{background:rgba(5,7,11,.78)}
+  #guildCdChip{background:linear-gradient(180deg,rgba(20,26,32,.58),rgba(7,13,18,.50) 72%)}
+  #xpWrap{background:rgba(5,5,5,.50)}
+  #xpText{background:rgba(0,0,0,.50)}
+  #hudTop .bar{background:rgba(5,5,5,.50)}
