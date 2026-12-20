@@ -10849,6 +10849,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (STORY_ORDER.some(function(id){ return m.story.cleared[id]; }))
         m.story.consent.canon.unknown = 1;
     }
+    /* v0.3.143 三結局獎勵帳本 + 舊存檔依 canon 補登 */
+    if (!m.story.consent.endings || typeof m.story.consent.endings !== 'object' || Array.isArray(m.story.consent.endings))
+      m.story.consent.endings = {};
+    if (m.story.cleared.blackwall && !m.story.consent.canon.unknown){
+      var _cn = m.story.consent.canon;
+      if (_cn.blackwall) m.story.consent.endings.consent = 1;
+      else if ((_cn.sanchong || 0) + (_cn.corp || 0) > 0) m.story.consent.endings.return = 1;
+      else if ('blackwall' in _cn) m.story.consent.endings.never = 1;
+    }
     return m.story;
   }
   /* ===== 同意時刻 (v0.3.122, Black 裁決) =====
@@ -13432,8 +13441,16 @@ return ok;
     { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
-      prog:function(){ return [meta.stats.catMet || 0, 1]; } }
+      prog:function(){ return [meta.stats.catMet || 0, 1]; } },
+    { id:'endConsent', name:'織雨・同步', cond:'數據牆結局：最後按了同意',
+      prog:function(){ return [endingGot('consent'), 1]; } },
+    { id:'endReturn', name:'織雨・回頭', cond:'數據牆結局：按過同意，最後沒有',
+      prog:function(){ return [endingGot('return'), 1]; } }
   ];
+  function endingGot(k){
+    try { var e = ensureStory(meta).consent.endings || {}; return e[k] ? 1 : 0; }
+    catch(err){ return 0; }
+  }
   function maxSlotEnh(){
     var m = 1;
     SLOTS.forEach(function(slot){ m = Math.max(m, slotEnhLevel(slot.id)); });
@@ -13566,7 +13583,15 @@ return ok;
   { id:'taipeiLegend', name:'臺北城傳說', bonus:{},
       bonusText:'榮譽稱號 · 無戰力加成',
       cond:'街頭等級 Lv.30（傳奇之路）',
-      prog:function(){ return [meta.streetLevel || 1, 30]; } }
+      prog:function(){ return [meta.streetLevel || 1, 30]; } },
+  { id:'endConsent', name:'同步者', bonus:{},
+      bonusText:'榮譽稱號 · 無戰力加成',
+      cond:'數據牆結局：最後按了同意',
+      prog:function(){ return [endingGot('consent'), 1]; } },
+  { id:'endReturn', name:'回頭的人', bonus:{},
+      bonusText:'榮譽稱號 · 無戰力加成',
+      cond:'數據牆結局：按過同意，最後沒有',
+      prog:function(){ return [endingGot('return'), 1]; } }
   ];
   /* avatar frame / background: cosmetic layers over any 大頭貼,
      unlocked by lifetime achievements (same stats the titles read).
@@ -14639,7 +14664,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', endConsent:'#2ee6a8', endReturn:'#7dffce', endNever:'#ff2a3c' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -15149,10 +15174,22 @@ return ok;
         drawAvatarNorm(c, gimg, 0, 0, gimg.naturalWidth, gimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'dragon' || id === 'rainnet' || id === 'zhiyu'){
-      var dimg = cutoutImgs[id];
+    } else if (id === 'dragon' || id === 'rainnet' || id === 'zhiyu' ||
+               id === 'endConsent' || id === 'endReturn'){
+      var dimg = (id === 'endConsent' || id === 'endReturn')
+        ? cutoutImgs.zhiyu : cutoutImgs[id];
       if (dimg){
         drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
+        /* 結局變體: 同步者=全亮綠光 / 回頭的人=半亮半暗 */
+        if (id === 'endConsent'){
+          c.save(); c.globalCompositeOperation = 'lighter';
+          var _g = c.createRadialGradient(W/2, W*0.42, W*0.05, W/2, W*0.42, W*0.55);
+          _g.addColorStop(0, 'rgba(46,230,168,.55)'); _g.addColorStop(1, 'rgba(46,230,168,0)');
+          c.fillStyle = _g; c.fillRect(0, 0, W, W); c.restore();
+        } else if (id === 'endReturn'){
+          c.save(); c.fillStyle = 'rgba(2,6,8,.62)';
+          c.fillRect(W/2, 0, W/2, W); c.restore();
+        }
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
@@ -27670,7 +27707,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     shards += (G.consentShardBonus || 0); /* 自己選技能的核心碎片 */
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
-    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1; } }
+    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
+      if (stage.id === 'blackwall' && !meta.cheat){
+        var _cr2 = G.consentRun || {}, _prior2 = (_st.consent.canon.sanchong || 0) + (_st.consent.canon.corp || 0);
+        var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
+        if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
+      } } }
     if (G.cleared && stage.id === 'tower'){
       var tws = towerState(), fl = stage.floor || tws.floor;
       towerClear = { floor:fl, first: fl > tws.best };
@@ -27899,6 +27941,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (STORY[stage.id]){
           var _story = ensureStory(meta);
           if (_story && !_story.zhiyuSeen[stage.id]){ _storyQ += '\n' + STORY[stage.id].sys; _story.zhiyuSeen[stage.id] = 1; saveMeta(); }
+        }
+        if (G.endingUnlocked){
+          var _endName = { consent:'頭像「織雨・同步」· 稱號「同步者」',
+            return:'頭像「織雨・回頭」· 稱號「回頭的人」',
+            never:'頭像「龍」· 稱號「龍」' }[G.endingUnlocked];
+          _storyQ = (_storyQ ? _storyQ + '\n' : '') + '解鎖 ' + _endName;
         }
         $('overQuote').textContent = (_storyQ ? _storyQ + '\n' : (_mono ? _mono + '\n' : '')) + (
           (MAINLINE_IDS.indexOf(stage.id) >= 0 && mainlineClearedCount() >= 3 &&
