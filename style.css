@@ -9830,4 +9830,22 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #xpWrap{background:rgba(5,5,5,.50)}
   #xpText{background:rgba(0,0,0,.50)}
   #hudTop .bar{background:rgba(5,5,5,.50)}
+  /* 幫派支援圖示移位 (Black 2026-12-21): 原左中直式格擋掉落與敵人,
+     改掉落鈕右邊靠齊同列橫式小膠囊 (圖示+就緒/秒數), 高度對齊掉落鈕,
+     不擋戰場; 掉落面板展開往下, 與膠囊不重疊。 */
+  #guildCdChip{flex-direction:row;width:auto;min-width:66px;min-height:34px;
+    height:34px;padding:2px 8px 2px 4px;gap:4px;border-radius:10px;
+    left:calc(104px + env(safe-area-inset-left,0px));
+    top:calc(196px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}
+  #guildCdImg{width:24px;height:24px}
+  #guildCdText{font-size:11px}
+  @media(max-width:760px){
+    #guildCdChip{left:calc(var(--hud-left) + 88px);top:calc(180px + var(--hud-off));
+      min-height:40px;height:40px}
+    #hud:has(#armRow[hidden]) #guildCdChip{top:calc(150px + var(--hud-off))}
+  }
+  @media(max-width:640px){
+    #guildCdChip{top:calc(178px + var(--hud-off))}
+    #hud:has(#armRow[hidden]) #guildCdChip{top:calc(148px + var(--hud-off))}
+  }
 html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
