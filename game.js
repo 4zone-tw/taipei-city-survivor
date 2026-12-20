@@ -21790,6 +21790,135 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       tier:opts.tier||1, color2:opts.color2||null, seed:Math.random()*100 });
   }
 
+  /* 三幫支援形狀語言 (Black 2026-12-20 核准方向): 不再三幫共用
+     圓環只換色 — 夜櫻=斜斬、深網=單眼訊號、鋼獸=六角爪痕護盾。
+     招式/數值/判定不變, 只換演出形狀; 降載只減碎片與弧段,
+     形狀主體不整層消失 (v0.3.153 教訓)。 */
+  function guildFx(shape,x,y,r,color,color2){
+    if (fxFull(2)) return;
+    G.fx.push({ kind:'guildfx', shape:shape, x:x, y:y, maxR:r,
+      life:0.55, maxLife:0.55, color:color, color2:color2||'#ffffff',
+      tier:2, seed:Math.random()*100 });
+  }
+  function drawGuildFx(c, fx, pr, load){
+    var fade = 1 - pr, ease = 1 - Math.pow(1 - pr, 2.2);
+    var R = fx.maxR, cy = fx.y - 12, seed = fx.seed || 0;
+    var lite = load >= 2 || REDUCED;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'butt';
+    if (fx.shape === 'sakura'){
+      /* 夜櫻會 櫻落突襲: 三道黃色斜斬切過 + 櫻粉數位碎片飄落 */
+      for (var s = 0; s < 3; s++){
+        var off = (s - 1) * R * 0.34;
+        var sweep = (ease - 0.5) * R * 0.5;
+        var x0 = fx.x - R * 0.95 + sweep, y0 = cy - R * 0.55 + off;
+        var x1 = fx.x + R * 0.95 + sweep, y1 = cy + R * 0.30 + off;
+        needleStreak(c, x0, y0, x1, y1, s === 1 ? '#fcee0a' : fx.color,
+          fade * (s === 1 ? 0.95 : 0.8), s === 1 ? 22 : 15);
+      }
+      var shards = lite ? 8 : 20;
+      for (var i = 0; i < shards; i++){
+        var h = hash2(seed + i * 5.3, i * 2.1);
+        var sx = fx.x + (h - 0.5) * R * 1.7 + pr * 40;
+        var sy = cy - R * 0.6 + ((h * 7 + pr * 0.9) % 1) * R * 1.05;
+        var ss = 3 + h * 4;
+        c.globalAlpha = fade * (0.45 + h * 0.55);
+        c.fillStyle = i % 3 === 0 ? '#ffffff' : fx.color;
+        c.beginPath();
+        c.moveTo(sx, sy - ss); c.lineTo(sx + ss * 0.7, sy);
+        c.lineTo(sx, sy + ss); c.lineTo(sx - ss * 0.7, sy);
+        c.closePath(); c.fill();
+      }
+    } else if (fx.shape === 'deepnet'){
+      /* 深網教團 舊網回聲: 單眼盯玩家 + 同心訊號波往外擴 */
+      var waves = lite ? 2 : 3;
+      for (var w = 0; w < waves; w++){
+        var wr = R * (0.25 + 0.75 * ((pr + w / waves) % 1));
+        var wFade = fade * (1 - ((pr + w / waves) % 1)) * 0.85;
+        var segs = lite ? 8 : 14;
+        for (var wi = 0; wi < segs; wi++){
+          var wh = hash2(seed + w * 11.7 + wi * 3.9, wi * 1.9);
+          if (wh < 0.18) continue;
+          var wa0 = seed + wi / segs * 6.2832 + pr * 0.4;
+          c.globalAlpha = wFade * (0.4 + wh * 0.6);
+          c.strokeStyle = wi % 4 === 0 ? '#ffffff' : fx.color;
+          c.lineWidth = 3.6;
+          c.beginPath();
+          c.ellipse(fx.x, cy, wr, wr * 0.62, 0, wa0, wa0 + 0.62 / segs * 6.2832);
+          c.stroke();
+        }
+      }
+      /* eye: almond outline + iris + pupil, glitch split edges */
+      var ew = 54 + ease * 26, eh = ew * 0.42, ey = fx.y - 86;
+      for (var pass = 0; pass < 2; pass++){
+        c.globalAlpha = fade * (pass ? 0.95 : 0.45);
+        c.strokeStyle = pass ? fx.color : '#ff2e9e';
+        c.lineWidth = pass ? 3.2 : 2;
+        var gx = pass ? 0 : 3;
+        c.beginPath();
+        c.moveTo(fx.x - ew + gx, ey);
+        c.quadraticCurveTo(fx.x + gx, ey - eh * 2, fx.x + ew + gx, ey);
+        c.quadraticCurveTo(fx.x + gx, ey + eh * 2, fx.x - ew + gx, ey);
+        c.stroke();
+      }
+      c.globalAlpha = fade * 0.9;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(fx.x, ey, eh * 0.78, 0, 6.2832); c.stroke();
+      c.fillStyle = fx.color;
+      c.beginPath(); c.arc(fx.x, ey, eh * 0.34, 0, 6.2832); c.fill();
+      c.fillStyle = '#ffffff';
+      c.fillRect(pxSnap(fx.x) - 2, pxSnap(ey) - 2, 4, 4);
+      /* web legs / scan ticks radiating from the eye */
+      var legs = lite ? 4 : 8;
+      for (var li = 0; li < legs; li++){
+        var la = li / legs * 6.2832 + 0.4;
+        needleStreak(c, fx.x + Math.cos(la) * ew * 0.9, ey + Math.sin(la) * eh * 1.4,
+          fx.x + Math.cos(la) * ew * 1.55, ey + Math.sin(la) * eh * 2.6,
+          fx.color, fade * 0.55, 3.5);
+      }
+    } else {
+      /* 鋼獸幫 鋼獸掩護: 六角護盾先亮 + 三道爪痕推開 */
+      var hr = R * (0.35 + 0.65 * ease);
+      for (var ring = 0; ring < 2; ring++){
+        var rr2 = hr * (ring ? 0.68 : 1);
+        c.globalAlpha = fade * (ring ? 0.55 : 0.95);
+        c.strokeStyle = ring ? '#ffffff' : fx.color;
+        c.lineWidth = ring ? 3 : 6;
+        c.beginPath();
+        for (var vi = 0; vi <= 6; vi++){
+          var va = vi / 6 * 6.2832 - Math.PI / 2 + pr * 0.12;
+          var vx = fx.x + Math.cos(va) * rr2, vy = cy + Math.sin(va) * rr2 * 0.72;
+          if (vi === 0) c.moveTo(vx, vy); else c.lineTo(vx, vy);
+        }
+        c.stroke();
+        /* corner rivets */
+        if (!lite) for (var ci = 0; ci < 6; ci++){
+          var ca = ci / 6 * 6.2832 - Math.PI / 2 + pr * 0.12;
+          c.globalAlpha = fade * 0.9;
+          c.fillStyle = ci % 2 ? '#ffffff' : fx.color;
+          var cs = 5;
+          c.fillRect(pxSnap(fx.x + Math.cos(ca) * rr2) - cs / 2,
+            pxSnap(cy + Math.sin(ca) * rr2 * 0.72) - cs / 2, cs, cs);
+        }
+      }
+      /* three claw streaks shearing outward, left/right/down */
+      var clawAng = [-2.75, -0.4, 1.57];
+      for (var cl = 0; cl < 3; cl++){
+        for (var ln = -1; ln <= 1; ln++){
+          var a2 = clawAng[cl] + ln * 0.16;
+          var r0 = hr * 0.55, r1 = hr * (1.05 + ease * 0.35);
+          needleStreak(c,
+            fx.x + Math.cos(a2) * r0, cy + Math.sin(a2) * r0 * 0.72,
+            fx.x + Math.cos(a2) * r1, cy + Math.sin(a2) * r1 * 0.72,
+            ln === 0 ? '#ffffff' : fx.color, fade * 0.9, ln === 0 ? 13 : 9);
+        }
+      }
+    }
+    c.restore();
+    c.globalAlpha = 1;
+  }
+
   /* 生成素材特效 (Black 2026-12-20): 黑底圖加色混合疊在原特效上,
      素材未載入/失敗就只剩原特效, 不黑屏。震波等看不太出來的
      技能靠這層把範圍和命中感打出來。 */
@@ -27244,7 +27373,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (reason !== 'crit' && reason !== 'elite') return false;
       p.guildSupportAt = G.t; p.guildBuffT = 4 + lv * 0.5;
       explodeAt(p.x, p.y, 235 + lv * 18, 95 * (1 + p.level * 0.08) * (1 + (lv-1)*0.28), '#ffb7d5', 2, '#fcee0a');
-      ringFx(p.x, p.y, 250 + lv * 18, '#ffb7d5', 7, { tier:2, color2:'#fcee0a' });
+      guildFx('sakura', p.x, p.y, 250 + lv * 18, '#ffb7d5', '#fcee0a');
     } else if (g.id === 'deepnet'){
       if (reason !== 'slowEnd') return false;
       p.guildSupportAt = G.t;
@@ -27252,7 +27381,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.pickups.forEach(function(pk){ if (pk.kind !== 'bomb') pk.vacuum = true; }); /* mech M7: nuke kind is 'bomb' */
       p.neuralSlowCd = 0;
       addNeuralSlowCharge(14 + lv * 5);
-      ringFx(p.x, p.y, 300 + lv * 24, '#2ee6e6', 7, { tier:2, color2:'#ffffff' });
+      guildFx('deepnet', p.x, p.y, 300 + lv * 24, '#2ee6e6', '#ffffff');
     } else if (g.id === 'steelbeast'){
       if (reason !== 'shieldBreak' && reason !== 'lowHp') return false;
       p.guildSupportAt = G.t;
@@ -27266,7 +27395,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (d < 235 + e.r){ e.kx += (e.x-p.x)/d * 760; e.ky += (e.y-p.y)/d * 760; e.slowT = Math.max(e.slowT||0, 0.8); }
         return false;
       });
-      ringFx(p.x, p.y, 245, '#ff5a1f', 8, { tier:2, color2:'#ffffff' });
+      guildFx('steelbeast', p.x, p.y, 245, '#ff5a1f', '#ffffff');
       dmgText(p.x, p.y - 78, '鋼獸掩護 護盾 +' + shieldGain, true, '#ff8a2a');
     } else return false;
     showGuildSupport(member, def.name + ' Lv.' + lv, member.name + '：「' + def.line + '」', guild.color);
@@ -35318,6 +35447,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
         } else if (fx.kind === 'ring') {
           drawShockRing(ctx, fx, pr, fxLoad);
+        } else if (fx.kind === 'guildfx') {
+          drawGuildFx(ctx, fx, pr, fxLoad);
         } else if (fx.kind === 'blast') {
           drawBlast(ctx, fx, pr, fxLoad);
         } else if (fx.kind === 'slash') {
