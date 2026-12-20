@@ -6695,6 +6695,102 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var pool = CLASS_POOLS[clsId];
     return !pool || pool.indexOf(id) >= 0;
   }
+  /* ===== 織雨自動選卡 (Black 2026-12-20 試作) =====
+     只在舊網數據區 (endless) 生效。玩家在選關頁依目前軀體排優先
+     清單 (meta.autoPick.list[clsId], 存技能 id 順序); 升級三選一
+     出現時, 清單裡排名最前的那張由織雨自動選。清單外的卡全在桌上
+     時織雨自己判斷 (職業偏好優先), 並在 toast 與結算標記「織雨
+     自行判斷」, 讓玩家事後看得出哪些決定不是自己排的。自動選卡
+     亮卡約 0.9 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
+     封鎖 = 取消這一次自動選, 決定權隨時拿得回來。主線與遞迴塔
+     不受影響; 同意時刻的推薦/同步輔助邏輯不動。 */
+  function ensureAutoPick(m){
+    m = m || meta;
+    if (!m.autoPick || typeof m.autoPick !== 'object' || Array.isArray(m.autoPick))
+      m.autoPick = { on:false, list:{} };
+    if (!m.autoPick.list || typeof m.autoPick.list !== 'object' ||
+        Array.isArray(m.autoPick.list)) m.autoPick.list = {};
+    ['samurai','netrunner','merc'].forEach(function(clsId){
+      var raw = Array.isArray(m.autoPick.list[clsId]) ? m.autoPick.list[clsId] : [];
+      var seen = {}, clean = [];
+      raw.forEach(function(id){
+        if (typeof id === 'string' && !seen[id] && skillInPool(id, clsId) &&
+            SKILLS.some(function(sk){ return sk.id === id; })){
+          seen[id] = 1; clean.push(id);
+        }
+      });
+      m.autoPick.list[clsId] = clean;
+    });
+    m.autoPick.on = m.autoPick.on === true;
+    return m.autoPick;
+  }
+  function autoPickActive(){
+    /* cheat mode: auto-pick in every stage (tutorial excluded);
+       normal play: endless only, and only with the toggle on */
+    return !!(G && !G.tutorial && G.stage &&
+      (meta.cheat || (G.stage.id === 'endless' && ensureAutoPick(meta).on)));
+  }
+  /* picks = 本次桌上的技能物件; 回傳 {id, byList, rank} 或 null */
+  function autoPickChoose(picks, clsId){
+    if (!picks || !picks.length) return null;
+    var list = ensureAutoPick(meta).list[clsId] || [];
+    for (var i = 0; i < list.length; i++){
+      for (var j = 0; j < picks.length; j++)
+        if (picks[j].id === list[i])
+          return { id:list[i], byList:true, rank:i + 1 };
+    }
+    var fav = (CLASSES[clsId] && CLASSES[clsId].favored) || [];
+    var own = picks.filter(function(x){ return fav.indexOf(x.id) >= 0; })[0] ||
+      picks[0];
+    return { id:own.id, byList:false, rank:0 };
+  }
+  function renderAutoPickPanel(){
+    var body = $('autoPickBody'), toggle = $('autoPickToggle');
+    if (!body || !toggle) return;
+    var ap = ensureAutoPick(meta), clsId = selectedClass;
+    var list = ap.list[clsId] || [];
+    toggle.textContent = '自動選卡：' + (ap.on ? '開' : '關');
+    toggle.classList.toggle('on', ap.on);
+    var panel = $('autoPickPanel');
+    if (panel) panel.classList.toggle('isOn', ap.on);
+    var zimg = $('autoPickZhiyuImg');
+    if (zimg && !zimg.getAttribute('src')){
+      if (window.__A && window.__A[99]) loadAssetImg(zimg, window.__A[99], false, 'low');
+      else if ((+zimg.dataset.retry || 0) < 6){
+        zimg.dataset.retry = (+zimg.dataset.retry || 0) + 1;
+        setTimeout(renderAutoPickPanel, 700);
+      }
+    }
+    toggle.setAttribute('aria-pressed', ap.on ? 'true' : 'false');
+    var order = list.length
+      ? list.map(function(id, i){
+          var sk = skillById(id);
+          return (i + 1) + '. ' + (sk ? sk.name : id);
+        }).join('　')
+      : '尚未排任何技能 — 開著自動選卡時，織雨會全部自行判斷。';
+    var chips = (CLASS_POOLS[clsId] || []).map(function(id){
+      var sk = skillById(id); if (!sk) return '';
+      var rank = list.indexOf(id);
+      return '<button type="button" class="autoPickChip' +
+        (rank >= 0 ? ' picked' : '') + '" data-autopick-skill="' + id +
+        '" aria-pressed="' + (rank >= 0 ? 'true' : 'false') + '">' +
+        (rank >= 0 ? '<span class="apRank">' + (rank + 1) + '</span>' : '') +
+        '<span class="apKind ' + sk.kind + '">' +
+        (sk.kind === 'active' ? '主動' : '被動') + '</span>' +
+        sk.name + '</button>';
+    }).join('');
+    body.innerHTML =
+      '<div class="autoPickNote">目前軀體：<b>' + CLASSES[clsId].name +
+      '</b>（每具軀體各排一份）。依想要的順序點技能加入清單，再點一次移除；' +
+      '升級時桌上有清單裡的卡，織雨選排名最前的那張。桌上全是清單外的卡時，' +
+      '織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 0.9 秒，' +
+      '期間你自己點卡就取消這一次。</div>' +
+      '<div class="autoPickOrder">優先順序：' + order + '</div>' +
+      '<div class="autoPickChips">' + chips + '</div>' +
+      (list.length
+        ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空這具軀體的清單</button></div>'
+        : '');
+  }
   function pulseDmg(lv){ return Math.round(26 * Math.pow(1.45, lv-1)); }
   function iaidoDmg(lv){ return Math.round(48 * Math.pow(1.45, lv-1)); }
   function shadowDmg(lv){ return Math.round(30 * Math.pow(1.42, lv-1)); }
@@ -18788,7 +18884,7 @@ return ok;
             (1 + (RARITIES[ag.rarity].mult - 1) * 0.18) *
             (gearFx.wallArm ? 1.3 : 1), charge:0 };
       })(),
-      berserkCount:0, neuralSlowCount:0, consentRun:{}, consentRecId:null, consentRecDone:false, consentAidenDone:false, consentFinalDone:false, aidenTakeoverT:0, consentRefuseDmg:1, consentShardBonus:0, eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null, boostsUsed:boosts.slice(),
+      berserkCount:0, neuralSlowCount:0, consentRun:{}, consentRecId:null, consentRecDone:false, consentAidenDone:false, consentFinalDone:false, aidenTakeoverT:0, consentRefuseDmg:1, consentShardBonus:0, autoPickLog:[], eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null, boostsUsed:boosts.slice(),
       gearFx: gearFx, deepAt: 180,
       cat:null, catCheckAt:tutorial ? Infinity : 75, catTouches:0, hearts:[], catPrints:[],
       /* director state; psychCap/chargeCap keep every system from
@@ -26668,9 +26764,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return true;
   }
 
-  function showToast(msg){
+  function showToast(msg, kind){
     var el = $('toast');
     el.textContent = msg;
+    el.classList.toggle('zhiyuToast', kind === 'zhiyu');
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2300);
@@ -26773,6 +26870,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           showToast('織雨替你選了技能。');
           chooseSkill(pick.getAttribute('data-skill'));
         }, 900);
+      } else if (autoPickActive()){
+        /* 織雨自動選卡 (舊網): 照玩家優先清單選, 亮卡 0.9 秒;
+           玩家先點卡/刷新/封鎖會把 G.autoPickToken 換掉取消這次 */
+        var _apRun = G, _apOffer = (G.levelOffer || []).join(',');
+        var _apToken = (_apRun.autoPickToken || 0) + 1;
+        _apRun.autoPickToken = _apToken;
+        var _apChoice = _apRun.autoPickChoice;
+        setTimeout(function(){
+          if (G !== _apRun || G.state !== 'levelup') return;
+          if (_apRun.autoPickToken !== _apToken) return; /* 玩家已接手 */
+          if ((G.levelOffer || []).join(',') !== _apOffer) return;
+          if (!_apChoice) return;
+          var sk = skillById(_apChoice.id); if (!sk) return;
+          if (!Array.isArray(G.autoPickLog)) G.autoPickLog = [];
+          G.autoPickLog.push({ id:sk.id, name:sk.name,
+            byList:!!_apChoice.byList, rank:_apChoice.rank || 0 });
+          levelPickLockUntil = 0;
+          chooseSkill(sk.id);
+          /* 在 chooseSkill 之後顯示, 不被它的升級 toast 蓋掉 */
+          showToast(_apChoice.byList
+            ? '織雨照你的清單選了「' + sk.name + '」Lv.' + skillLv(sk.id) +
+              '（優先第 ' + _apChoice.rank + '）。'
+            : '桌上沒有清單裡的卡 — 織雨自行判斷，選了「' + sk.name +
+              '」Lv.' + skillLv(sk.id) + '。', 'zhiyu');
+        }, 900);
       }
     }
   }
@@ -26853,7 +26975,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* 同意時刻1 織雨推薦: first level-up of the run (sanchong every
        run, endless first ever). Recommended = class-favoured card. */
     var zhiyuRecId = null;
-    if (!G.tutorial && !G.consentRecDone && consentEligible('rec')){
+    if (!G.tutorial && !G.consentRecDone && consentEligible('rec') && !autoPickActive()){ /* 自動選卡開著時不疊同意推薦, 關掉後第一次手選仍會出現 */
       var zrec = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
       zhiyuRecId = zrec ? zrec.id : null;
       G.consentRecId = zhiyuRecId;
@@ -26862,6 +26984,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var zrec2 = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
       zhiyuRecId = zrec2 ? zrec2.id : null;
     }
+    /* 織雨自動選卡 (舊網): 先算好要選哪張並標在卡上, 玩家看得見 */
+    G.autoPickChoice = autoPickActive() ? autoPickChoose(picks, cls.id) : null;
+    var autoPickId = G.autoPickChoice ? G.autoPickChoice.id : null;
     if (!picks.length){
       G.levelOffer = null;
       /* everything maxed: heal + parts instead of a dead choice */
@@ -26915,9 +27040,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return '<div class="cardWrap"><button type="button" class="card kind-' + s.kind + ' ' + tier +
         (s.magenta?' magenta':'') + (willEvo?' evo':'') +
         (s.id === tutRecId ? ' tutRec' : '') + (s.id === zhiyuRecId ? ' zhiyuRec' : '') +
+        (s.id === autoPickId ? ' autoPickRec' : '') +
         '" data-skill="' + s.id + '">' +
         (s.id === tutRecId ? '<span class="tutRecBadge">★ 推薦 · 點這張</span>' : '') +
         (s.id === zhiyuRecId ? '<span class="zhiyuRecBadge">織雨推薦 · 這張最適合你</span>' : '') +
+        (s.id === autoPickId ? '<span class="zhiyuRecBadge autoPickBadge">' +
+          (G.autoPickChoice.byList
+            ? '織雨照你的清單選這張 · 優先第 ' + G.autoPickChoice.rank
+            : '清單外 · 織雨自行判斷選這張') + '</span>' : '') +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
         '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
         '<span class="tierTag">' + tierName + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
@@ -26935,7 +27065,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     deferAfterPaint(function(){ paintSkillIcons($('cards')); });
     var cards = $('cards').querySelectorAll('.card');
     cards.forEach(function(card){
-      card.addEventListener('click', function(){ chooseSkill(card.getAttribute('data-skill')); });
+      card.addEventListener('click', function(){
+        if (G && Date.now() >= levelPickLockUntil) G.autoPickToken = (G.autoPickToken || 0) + 1; /* 玩家自己選, 取消自動; 防誤觸鎖定期間不算 */
+        chooseSkill(card.getAttribute('data-skill'));
+      });
     });
     $('cards').querySelectorAll('.banBtn').forEach(function(b){
       b.addEventListener('click', function(ev){
@@ -26979,6 +27112,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* 封鎖核心 (banCore): ban one offered skill for the rest of the run,
      charges per run (core Lv.1/2 = 1/2 bans). Re-rolls the offer. */
   function banSkill(id){
+    if (G && Date.now() >= levelPickLockUntil) G.autoPickToken = (G.autoPickToken || 0) + 1; /* 玩家接手, 取消自動選 */
     if (!G || G.tutorial || G.state !== 'levelup' || !(G.skillBans > 0)) return;
     if (Date.now() < levelPickLockUntil) return; /* same anti-misclick lock */
     if (!id || (G.bannedSkills && G.bannedSkills[id])) return;
@@ -26996,6 +27130,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     updateRerollBtn();
   }
   function rerollSkills(){
+    if (G && Date.now() >= levelPickLockUntil) G.autoPickToken = (G.autoPickToken || 0) + 1; /* 玩家接手, 取消自動選 */
     if (G && G.tutorial) return; /* one choice, no reroll confusion */
     if (!G || G.state !== 'levelup' || !(G.skillRerolls > 0)) return;
     if (!renderLevelCards()) return; /* pool empty: no charge spent */
@@ -27622,6 +27757,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             '<div class="guildSettleLine" style="--gc:' + result.guild.color + '"><img src="' + result.guild.memberAvatar + '" alt="' + result.guild.memberName + '"><span><b>' + result.guild.memberName + '</b>：「' + result.guild.memberLine + '」</span></div>' +
             '</div>'
           : '<div>尚未加入幫派——到「幫派」選一個，每局結算累積貢獻與每日任務。</div>') +
+        (function(){
+          var log = Array.isArray(G.autoPickLog) ? G.autoPickLog : [];
+          if (!log.length) return '';
+          var byList = log.filter(function(x){ return x.byList; }).length;
+          var own = log.filter(function(x){ return !x.byList; });
+          return '<div><b>織雨自動選卡</b>：本局替你選了 ' + log.length +
+            ' 次（照你的清單 ' + byList + ' 次' +
+            (own.length
+              ? ' · 自行判斷 ' + own.length + ' 次：' +
+                own.map(function(x){ return '「' + x.name + '」'; }).join('、')
+              : '') + '）。</div>';
+        })() +
         lootHtml;
       $('bestLine').textContent = '最佳存活 ' + fmtTime(bestTime) + ' · 已出戰 ' + (meta.runs||0) +
         ' 局 · 街頭 Lv.' + meta.streetLevel + ' · P幣 ' + partsLabel() +
@@ -35699,6 +35846,7 @@ skipped:false, seen:{} };
       if (!m.cheat) delete m.cheatSnapshot;
     }
     sanitizeStageCore(m);
+    ensureAutoPick(m); /* 織雨自動選卡清單: 只留合法技能 id */
     migrateSlotEnh(m); /* v0.2.53: old codes carry piece levels */
     /* profile / titles / lifetime stats ride along in the save code */
     var keepMeta = meta; meta = m; ensureProfile(); meta = keepMeta;
@@ -35899,6 +36047,7 @@ skipped:false, seen:{} };
           selectedClass = id;
           meta.selectedClass = selectedClass; saveMeta();
           syncClassSelection(true);
+          renderAutoPickPanel(); /* 優先清單每具軀體各一份 */
           setTimeout(function(){ scrollToWeaponPick(false); }, 90);
         });
     });
@@ -35974,6 +36123,39 @@ skipped:false, seen:{} };
     var go = document.querySelector('[data-tower-go]');
     if (go) go.click();
   });
+  /* 織雨自動選卡設定面板 (選關頁) */
+  $('autoPickToggle').addEventListener('click',function(){
+    ensureAudio(); sfx('gem');
+    var ap = ensureAutoPick(meta);
+    ap.on = !ap.on; saveMeta(); renderAutoPickPanel();
+    showToast(ap.on
+      ? '織雨自動選卡：開 — 只在舊網數據區，升級照你的優先清單選。'
+      : '織雨自動選卡：關 — 升級全部自己選。', 'zhiyu');
+  });
+  $('autoPickEditBtn').addEventListener('click',function(){
+    ensureAudio(); sfx('gem');
+    var body = $('autoPickBody'), open = body.hidden;
+    body.hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    this.textContent = open ? '收起清單' : '設定優先清單';
+    if (open) renderAutoPickPanel();
+  });
+  $('autoPickBody').addEventListener('click',function(ev){
+    var clear = ev.target.closest ? ev.target.closest('[data-autopick-clear]') : null;
+    var ap = ensureAutoPick(meta), list = ap.list[selectedClass];
+    if (clear){
+      ensureAudio(); sfx('gem');
+      ap.list[selectedClass] = []; saveMeta(); renderAutoPickPanel();
+      return;
+    }
+    var chip = ev.target.closest ? ev.target.closest('[data-autopick-skill]') : null;
+    if (!chip) return;
+    ensureAudio(); sfx('gem');
+    var id = chip.getAttribute('data-autopick-skill'), at = list.indexOf(id);
+    if (at >= 0) list.splice(at, 1); else list.push(id);
+    saveMeta(); renderAutoPickPanel();
+  });
+  renderAutoPickPanel();
   function setUnlockPanel(open){
     var panel = $('unlockPanel'), btn = $('unlockBtn');
     if (!panel || !btn) return;
