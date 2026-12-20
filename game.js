@@ -9720,7 +9720,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
-      bossName:'艾登模擬體・史密斯', bossSub:'舊網模擬體 · 全義體化雨網殺手',
+      bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
       desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
@@ -17846,7 +17846,7 @@ return ok;
             '</div>';
         }).join('') + '</div></div>';
       /* shop */
-      html += '<div class="equipSection"><h3>幫派商店 · 幫派代幣 ' + g.tokens + '（每日任務賺取幫派代幣）</h3><div class="shopGrid">' +
+      html += '<div class="equipSection"><h3>幫派商店 · 幫派代幣 ' + g.tokens + '（每日任務與每局結算掉落賺取）</h3><div class="shopGrid">' +
         GUILD_SHOP.map(function(item){
           var locked = item.needLv && p.level < item.needLv;
           var price = guildShopPrice(item, g);
@@ -27514,6 +27514,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (G.neuralSlowCount||0)*1.5 + (G.eliteKills||0)*25);
       var gp = guildProg(gg.id), oldGuildLv = gp.level;
       gp.xp += contrib; gg.totalContrib = (gg.totalContrib||0) + contrib;
+      /* 幫派代幣結算掉落 (Black 2026-12-20): 每局結算直接給,
+         擊殺/存活/菁英/通關換算, 單局上限 60, 不再只有每日任務 */
+      var guildTokens = Math.min(60, Math.round(G.kills*0.02 +
+        minutes*1.5 + (G.eliteKills||0)*3 + (G.cleared ? 15 : 0)));
+      gg.tokens += guildTokens;
       while (gp.level < 10 && gp.xp >= guildXpNext(gp.level)){
         gp.xp -= guildXpNext(gp.level); gp.level++;
       }
@@ -27527,7 +27532,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         return (gg.daily.prog[t.id]||0) >= t.target && !gg.daily.claimed[t.id];
       }).map(function(t){ return t.name; });
       var settleMember = GUILDS[gg.id].members[(meta.runs || 0) % GUILDS[gg.id].members.length];
-      guildResult = { name:GUILDS[gg.id].name, contrib:contrib, level:gp.level,
+      guildResult = { name:GUILDS[gg.id].name, contrib:contrib, tokens:guildTokens, level:gp.level,
         leveled:gp.level > oldGuildLv, claimable:claimable,
         color:GUILDS[gg.id].color, memberName:settleMember.name,
         memberAvatar:settleMember.avatar, memberLine:settleMember.story };
@@ -27849,6 +27854,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         })() +
         (result.guild
           ? '<div>' + result.guild.name + '貢獻 <b>+' + result.guild.contrib + '</b>' +
+            (result.guild.tokens ? ' · 幫派代幣 <b>+' + result.guild.tokens + '</b>' : '') +
             (result.guild.leveled ? ' — <b>幫派升到 Lv.' + result.guild.level + '，專屬加成提升！</b>'
               : '（幫派 Lv.' + result.guild.level + '）') +
             ' · 暴走 ' + (G.berserkCount||0) + ' 次 · 神經緩時 ' + (G.neuralSlowCount||0) + ' 次' +
