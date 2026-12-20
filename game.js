@@ -21504,6 +21504,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return null;
   }
   function imgFx(name, x, y, size, life, alpha, rot, grow){
+    /* v0.3.136 (Black: 生成特效太突兀, 先用回原本的): generated
+       overlay fx disabled — explosion/elite shatter/berserk/slow/
+       overload/nuke/heal/heavy-slash return to original program fx.
+       Only the small turret/drone muzzle flash (blast, size<=80)
+       keeps the material, as part of the attack action. */
+    if (name !== 'blast' || size > 80) return;
     if (perf.level === 0 && Math.random() < 0.5) return;
     if (fxFull(2)) return;
     /* v0.3.134 perf: additive full-colour image fx are the priciest
@@ -24898,19 +24904,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             G.pending.push({ t: delay, fn: function(){
               if (!G || G.state === 'over') return;
               var pp = G.player, quR = rng(skillRange('quake', quLv));
-              for (var qs = 0; qs < 14; qs++){
-                var qf = qs / 14, qa = quAng + (hash2(qs, G.t) - 0.5) * 1.1;
+              for (var qs = 0; qs < 26; qs++){
+                var qf = qs / 26, qa = quAng + (hash2(qs, G.t) - 0.5) * 1.1;
                 burst(pp.x + Math.cos(qa) * quR * qf, pp.y + Math.sin(qa) * quR * qf * 0.85,
-                  qs % 3 ? '#ff7a1a' : '#ffd54a', 4, 320, 0.65, 6);
+                  qs % 3 ? '#ff7a1a' : '#ffd54a', 6, 380, 0.75, 7);
                 trailParticle(pp.x + Math.cos(qa) * quR * qf, pp.y + Math.sin(qa) * quR * qf * 0.85, '#ffb01a');
               }
               slashFx(pp.x, pp.y + 6, quAng, 1.15, quR, '#ff5a1a', 1, true,
                 { tier: quEvo ? 3 : 2, color2:'#ffd54a' });
-              /* 裂街震波可見度 (Black 2026-12-20 點名看不太出來):
-                 生成素材衝擊波沿錐形中心擴散 + 亮環標出範圍邊 */
-              imgFx('nuke', pp.x + Math.cos(quAng) * quR * 0.55,
-                pp.y + Math.sin(quAng) * quR * 0.47, quR * 1.7, 0.55, 0.9, quAng, 0.8);
-              ringFx(pp.x, pp.y + 6, quR, '#ffb01a', 7, { tier:2, color2:'#ffffff' });
+              /* 裂街震波可見度 (Black 2026-12-20): 原程式特效語言
+                 明顯化 — 亮橙雙環標範圍邊 + 錐形兩側邊界粒子列,
+                 不用生成素材貼圖, 範圍與方向一眼看清。 */
+              ringFx(pp.x, pp.y + 6, quR, '#ffb01a', 9, { tier:3, color2:'#ffffff' });
+              ringFx(pp.x, pp.y + 6, quR * 0.62, '#ff5a1a', 6, { tier:2, color2:'#ffd54a' });
+              [-0.575, 0.575].forEach(function(qOff){
+                for (var qe = 1; qe <= 8; qe++){
+                  var qd = quR * qe / 8, qea = quAng + qOff;
+                  burst(pp.x + Math.cos(qea) * qd,
+                    pp.y + 6 + Math.sin(qea) * qd * 0.85,
+                    '#ffd54a', 3, 200, 0.55, 6);
+                }
+              });
               coneHit(quAng, 1.15, quR, quakeDmg(quLv) * mul, 760,
                 { heavy:true, showText:true, spark:'#e05a2e' });
               sfx('boom'); addShake(8.5);
