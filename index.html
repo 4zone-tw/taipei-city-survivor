@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.162 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.163 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.162-1">
+<link rel="stylesheet" href="style.css?v=0.3.163-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.162-1';
+  var V = '0.3.163-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.162 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.163 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.162';
+  var GAME_VERSION = '0.3.163';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.163', date:'2026-12-20', title:'舊網 Boss 模型登場時機修正', items:['舊網數據區 9:00 急速強化後登場的 Boss 才改以人形小人模型登場；9:00 前已在場上的 Boss 維持原模型打完，不中途更換。'] },
     { version:'公開測試 v0.3.162', date:'2026-12-20', title:'雨網同步系統與頭貼更新', items:['選關的自動選卡面板改名「雨網同步系統」，開關按鈕同步改為「同步系統」，切換時新增提示聲。','新增頭貼「艾登・史密斯」；原機甲頭貼改名「艾登・史密斯（裝甲模式）」，解鎖條件不變，已選用的頭貼不受影響。','舊網數據區 9:00 急速強化後，Boss 改以人形小人八方向模型登場並持黃綠光刃，招式不變。'] },
     { version:'公開測試 v0.3.161', date:'2026-12-20', title:'電腦版畫面版面修正', items:['電腦版選關畫面加寬，難度與特殊模式更容易完整顯示。','遞迴塔樓層選擇移至遞迴塔卡片下方。','電腦版裝備、核心、造型與軀體畫面版面調整，減少捲動。'] },
     { version:'公開測試 v0.3.160', date:'2026-12-20', title:'劇情畫面與遞迴塔結算修正', items:['劇情畫面的取消與進入同步按鈕，在電腦與手機畫面皆完整顯示。','遞迴塔通關結算新增專屬同步圈畫面。','技能推薦標籤文字縮短，完整顯示不裁切。'] },

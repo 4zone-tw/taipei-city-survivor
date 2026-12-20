@@ -20604,6 +20604,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.bossForm === 'mk2'){ e.r = 57; e.speed *= 0.9; }
       else if (e.bossForm === 'datawall'){ e.r = 52; e.speed *= 1.08; }
       else { e.r = 48; e.speed *= 1.06; }
+      /* 無盡人形小人 (Black 2026-12-20): 9:00 急速強化後「登場」的
+         下一隻 Boss 才換小人模型; 9:00 前已在場上的不中途更換 */
+      e.humanForm = !!(G.stage && G.stage.id === 'endless' && overdriveOn(G.t));
     }
     if (type === 'sedative'){
       /* relentless but escapable: capped just above base player speed,
@@ -28789,8 +28792,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
     var sheetKey = e.mirror ? ('hero-' + e.mCls) : ENEMY_SHEET[e.type];
-    var humanForm = e.type === 'boss' && G.stage && G.stage.id === 'endless' &&
-      overdriveOn(G.t) && (sheetReady('boss-human') || !!cutoutImgs.aidenHuman);
+    var humanForm = e.type === 'boss' && !!e.humanForm &&
+      (sheetReady('boss-human') || !!cutoutImgs.aidenHuman);
     if (humanForm && sheetReady('boss-human')) sheetKey = 'boss-human';
     var useSheet = !!(sheetKey && sheetReady(sheetKey));
     var eImg = useSheet ? null :
