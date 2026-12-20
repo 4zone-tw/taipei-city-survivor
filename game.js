@@ -61,7 +61,7 @@
   var QUALITY_LEVELS = [
     { name:'流暢', partCap:64,  textCap:6,  fxCap:24, rainN:6,  dprCap:1,    spawn:0.35 },
     { name:'標準', partCap:110, textCap:8,  fxCap:38, rainN:12, dprCap:1,    spawn:0.6 },
-    { name:'華麗', partCap:170, textCap:10, fxCap:60, rainN:18, dprCap:1.25, spawn:0.9 }
+    { name:'華麗', partCap:130, textCap:10, fxCap:44, rainN:14, dprCap:1.1, spawn:0.9 } /* v0.3.141 手機華麗優化: DPR/粒子上限收斂, 效果不砍 */
   ];
   var neuralSlowAuto = false; /* 神經緩時釋放方式：false=手動，true=充滿自動開啟 */
   var overheadHp = true; /* 主角頭上血條：預設開，設定／暫停可關，偏好保留 */
