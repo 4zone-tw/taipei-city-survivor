@@ -8969,6 +8969,35 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #fmRadio .fmNow{flex:1 1 auto}
   .statBars{grid-template-columns:1fr!important}
 
+  /* ===== 電腦版選關被切修復 + 場景圖 (Black 2026-12-20) =====
+     根源: 桌機 panel 放寬到 1180px/96vw 又疊 scrollbar-gutter,
+     stageGrid 被改成 repeat(3,1fr) 但卡片 grid-column:span 2,
+     漫畫縮圖 flex:0 0 auto + width:auto 以原圖寬度參與 flex,
+     內容比容器寬時 flex 置中把溢出分到左右, 左緣被切且捲不到。
+     修法: panel 收回 980px 上限、grid 回到 6 欄 (主線 span2 三張一列、
+     特殊 span3 兩張一列)、卡片 flex-wrap + min-width:0 + overflow:hidden,
+     場景圖固定寬高 object-fit:cover 不再以原圖尺寸撐版。 */
+  .overlay{overflow-x:hidden}
+  #startOverlay .panel.wide{min-width:0}
+  @media(min-width:900px){
+    #startOverlay .panel.wide:not(.homePage){width:min(980px,96vw)}
+    .stageGrid{grid-template-columns:repeat(6,1fr)}
+  }
+  .deployPanel,.stageGrid{min-width:0}
+  .stageCard{flex-wrap:wrap;min-width:0;overflow:hidden}
+  .stageCard .stMain{min-width:0}
+  .stageScene{flex:1 1 100%;width:100%;height:120px;object-fit:cover;
+    object-position:50% 50%;display:block;background:#05070d;
+    border:1px solid rgba(255,255,255,.18)}
+  .stageCard[data-stage="sanchong"] .stageScene{object-position:38% 50%}
+  .stageCard[data-stage="corp"] .stageScene{object-position:70% 50%}
+  .stageCard[data-stage="blackwall"] .stageScene{object-position:50% 42%}
+  .stageCard[data-stage="endless"] .stageScene{object-position:50% 50%}
+  .stageCard[data-stage="tower"] .stageScene{object-position:50% 50%}
+  @media(max-width:760px){
+    .stageScene{height:90px}
+  }
+
   /* ===== 戰鬥開關控制區 (Black 2026-12-20): 手動攻擊 + 緩時自動
      同一樣式膠囊, 上下疊在緩時鈕上方、右邊切齊, 設計成一區。
      手動開=亮紅, 緩時自動開=亮黃 (既有 .on 規則), 兩者不同色

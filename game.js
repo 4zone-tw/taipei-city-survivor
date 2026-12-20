@@ -3197,6 +3197,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   /* anchor: bottom-center at (x, y). face -1 flips. tint draws a flat silhouette. */
   function drawSprite(c, name, x, y, scale, face, alpha, tint) {
+    /* 場景物件新素材優先 (Black 2026-12-20): 同尺寸/錨點,
+       載入失敗或低畫質退回像素 sprite */
+    if (!tint && typeof PROP_TEX_META !== 'undefined' && PROP_TEX_META[name] &&
+        (typeof perf === 'undefined' || perf.level >= 1)) {
+      var pimg = propTexImg(name);
+      if (pimg) {
+        var pw2 = Math.round(PROP_TEX_META[name][0] * scale);
+        var ph2 = Math.round(PROP_TEX_META[name][1] * scale);
+        c.save();
+        c.imageSmoothingEnabled = true;
+        if (alpha != null) c.globalAlpha = alpha;
+        if (face && face < 0) {
+          c.translate(Math.round(x), 0); c.scale(-1, 1);
+          c.drawImage(pimg, Math.round(-pw2 / 2), Math.round(y) - ph2, pw2, ph2);
+        } else c.drawImage(pimg, Math.round(x - pw2 / 2), Math.round(y) - ph2, pw2, ph2);
+        c.restore();
+        return;
+      }
+    }
     var img = tint ? tintSprite(name, tint) : getSprite(name);
     if (!img) return;
     var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
@@ -4486,6 +4505,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function drawSkillGlyph(c, id, evo){
     var def = SKILL_GLYPH[id]; if (!def) return false;
     var M = def[0], A = def[1], passive = def[2] === 'p', W = '#ffffff';
+    /* 八角晶片圖示 (Black 2026-12-20 定版參照): 素材自帶底盤,
+       全幅繪製不疊舊盤面框; 覺醒保留黃虛線八角, 被動加菱形標 */
+    var texImg0 = (typeof skillIconTexImg === 'function') ? skillIconTexImg(id) : null;
+    if (texImg0){
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(texImg0, 1, 1, 94, 94);
+      if (passive){
+        c.save(); c.translate(48, 90.5); c.rotate(Math.PI / 4);
+        c.fillStyle = '#000000'; c.fillRect(-5.4, -5.4, 10.8, 10.8);
+        c.fillStyle = A; c.fillRect(-3.8, -3.8, 7.6, 7.6);
+        c.restore();
+      }
+      if (evo){
+        c.save(); c.lineJoin = 'miter'; c.setLineDash([11, 5]);
+        c.beginPath();
+        for (var ei = 0; ei < 8; ei++){
+          var ea = Math.PI / 8 + ei * Math.PI / 4;
+          var ex = 48 + Math.cos(ea) * 46.4, ey = 48 + Math.sin(ea) * 46.4;
+          if (ei === 0) c.moveTo(ex, ey); else c.lineTo(ex, ey);
+        }
+        c.closePath();
+        c.strokeStyle = '#000000'; c.lineWidth = 5.4; c.stroke();
+        c.strokeStyle = '#fcee0a'; c.lineWidth = 2.6; c.stroke();
+        c.restore();
+      }
+      return true;
+    }
     /* disc / diamond plate: deep core, nebula tint, circuit traces */
     function platePts(inset){
       var pts = [], r = 43 - inset, i, a;
@@ -4609,6 +4655,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       platePath(-3.6); c.strokeStyle = '#fcee0a'; c.lineWidth = 2.6; c.stroke();
       c.restore();
     }
+    /* 素材未載入/失敗: 退回下方程式 glyph */
     /* glyph helpers, drawn a touch large for HUD-size readability */
     c.save(); c.translate(48, 48); c.scale(1.14, 1.14); c.translate(-48, -48);
     c.lineCap = 'square'; c.lineJoin = 'miter'; c.miterLimit = 8;
@@ -20022,6 +20069,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     addShake(9);
     G.flash = Math.max(G.flash, 0.3);
     G.hitstop = Math.max(G.hitstop, 0.05);
+    imgFx('berserk', p.x, p.y - 16, 430, 0.7, 0.9, 0, 0.7);
     ringFx(p.x, p.y, 300, '#ff2e88', 10, { tier:3 });
     ringFx(p.x, p.y, 210, '#ff1744', 9, { tier:3 });
     ringFx(p.x, p.y, 130, '#fcee0a', 7, { tier:3 });
@@ -21128,6 +21176,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         life:big ? 0.5 : 0.38, maxLife:big ? 0.5 : 0.38,
         color:col, tier:big ? 3 : 2, color2:'#00e5ee' });
     glitchFx(e.x, e.y - 16, col, { tier: big ? 3 : 2, color2:'#ffffff' });
+    if (big) imgFx('shatter', e.x, e.y - 18, e.r * 5.2, 0.5, 0.85, 0, 0.6);
   }
   function trailParticle(x,y,color){
     if (G.parts.length >= partCapEff()) return;
@@ -21404,11 +21453,52 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       maxLife:opts.tier>=3?0.45:0.32, color:color, width:width||4,
       tier:opts.tier||1, color2:opts.color2||null, seed:Math.random()*100 });
   }
+
+  /* 生成素材特效 (Black 2026-12-20): 黑底圖加色混合疊在原特效上,
+     素材未載入/失敗就只剩原特效, 不黑屏。震波等看不太出來的
+     技能靠這層把範圍和命中感打出來。 */
+  var fxTexCache = {};
+  function fxTexImg(name){
+    var c = fxTexCache[name];
+    if (c) return c.ok ? c.img : null;
+    c = fxTexCache[name] = { img:null, ok:false };
+    var src = (typeof FX_TEX_SRC !== 'undefined') ? FX_TEX_SRC[name] : null;
+    if (!src) return null;
+    var img = new Image();
+    img.onload = function(){ c.img = img; c.ok = true; };
+    img.onerror = function(){ c.ok = false; };
+    img.src = src;
+    return null;
+  }
+  function imgFx(name, x, y, size, life, alpha, rot, grow){
+    if (perf.level === 0 && Math.random() < 0.5) return;
+    if (fxFull(2)) return;
+    G.fx.push({ kind:'imgfx', name:name, x:x, y:y, r:size,
+      life:life || 0.4, maxLife:life || 0.4, alpha:alpha == null ? 0.85 : alpha,
+      rot:rot || 0, grow:grow == null ? 0.35 : grow, tier:2,
+      seed:Math.random() * 100 });
+  }
+
+  var unitTexCache = {};
+  function unitTexImg(name){
+    var c = unitTexCache[name];
+    if (c) return c.ok ? c.img : null;
+    c = unitTexCache[name] = { img:null, ok:false };
+    var src = (typeof UNIT_TEX_SRC !== 'undefined') ? UNIT_TEX_SRC[name] : null;
+    if (!src) return null;
+    var img = new Image();
+    img.onload = function(){ c.img = img; c.ok = true; };
+    img.onerror = function(){ c.ok = false; };
+    img.src = src;
+    return null;
+  }
   function slashFx(x,y,ang,arc,r,color,side,heavy,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
     var life = heavy?0.34:0.26; if (opts.tier>=3) life += 0.08; r = r * 1.22;
     if (opts.particle){ life = heavy?0.28:0.22; r = r / 1.22; }
+    if (heavy && r >= 120) imgFx('arc', x + Math.cos(ang) * r * 0.35,
+      y - 14 + Math.sin(ang) * r * 0.3, r * 1.5, 0.3, 0.55, ang + Math.PI / 2, 0.25);
     G.fx.push({ kind:'slash', x:x, y:y, ang:ang, arc:arc, r:r, life:life, maxLife:life,
       color:color, side:side||1, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null,
       particle:!!opts.particle, wide:!!opts.wide, seed:Math.random()*100 });
@@ -22467,6 +22557,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function explodeAt(x,y,radius,dmg,color,tier,color2,opts){
     ringFx(x,y,radius,color||'#fcee0a',6,{ tier:tier||1, color2:color2||null });
     blastFx(x,y,radius,color||'#fcee0a',{ tier:tier||1, color2:color2||null });
+    if (radius >= 70) imgFx('blast', x, y - 10, radius * 2.1, 0.38, 0.75, Math.random() * 6.28, 0.5);
     burst(x,y,color||'#fcee0a',tier>=3?22:14,300,0.45,4);
     if (color2) burst(x,y,color2,10,240,0.4,4);
     burst(x,y,'#ffffff',5,200,0.28,4);
@@ -22744,8 +22835,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         '（' + RARITIES[drop.gear.rarity].name + '）— 已直接入背包');
     } else if (Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
-    } else if (Math.random() < 0.0036){
-      G.pickups.push({ kind: Math.random()<0.5?'magnet':'bomb', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
+    } else if (Math.random() < 0.0027){
+      /* 微型核彈掉率減半 (Black 2026-12-20): 資料回收 0.18% 不變,
+         核彈 0.18% -> 0.09%, Boss 必掉保留 */
+      G.pickups.push({ kind: Math.random()<2/3?'magnet':'bomb', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
     }
     /* virus host death: spread to neighbours */
     if ((e.poisonT || 0) > 0){
@@ -23421,6 +23514,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     showBanner('全系統超載', '所有義體超載 12 秒：全傷害 +55%、受傷 ×0.52、攻速 ×1.7、散彈 +2 顆、受擊高機率反彈（低血反彈回血，暴走中不回）、蓄勢鎖定');
     var ovCol = overloadFxColors(p.cls.id).main;
     p.fortressEndT = 0;
+    imgFx('shield', p.x, p.y - 22, 210, 0.7, 0.9, 0, 0.4);
     ringFx(p.x, p.y, 230, ovCol, 14, { tier:3 });
     ringFx(p.x, p.y, 140, overloadFxColors(p.cls.id).hot, 8, { tier:3 });
     burst(p.x, p.y - 18, ovCol, 26, 380, 0.65, 6);
@@ -24632,7 +24726,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             sb.color = '#00e5ee'; sb.color2 = '#a8ecf7'; sb.tier = skillEvo('swarm') ? 3 : 2; sb.kind = 'tracer';
             G.bullets.push(sb);
             sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 3, { tier:2 });
+            imgFx('blast', swPos.x + Math.cos(swAng) * 16, swPos.y + Math.sin(swAng) * 16, 36, 0.14, 0.9, swAng, 0.3);
           }
+          G.droneKickAt = G.t;
           sfx('shoot', 1.35);
         } else G.timers.swarm = 0.2;
       }
@@ -24734,6 +24830,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           tu.recoil = 1;
           G.bullets.push(tb);
           sparkFx(tu.x + Math.cos(tu.ang) * 20, tu.y - 22 + Math.sin(tu.ang) * 20, tu.ang, '#ff9100', 5, { tier:2 });
+          imgFx('blast', tu.x + Math.cos(tu.ang) * 34, tu.y - 22 + Math.sin(tu.ang) * 34, 52, 0.16, 0.95, tu.ang, 0.3);
+          burst(tu.x, tu.y - 18, '#ffd54a', 3, 150, 0.4, 3);
           sfx('shoot', 0.8);
         }
       }
@@ -24759,11 +24857,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               for (var qs = 0; qs < 14; qs++){
                 var qf = qs / 14, qa = quAng + (hash2(qs, G.t) - 0.5) * 1.1;
                 burst(pp.x + Math.cos(qa) * quR * qf, pp.y + Math.sin(qa) * quR * qf * 0.85,
-                  qs % 3 ? '#c1442e' : '#ffb01a', 3, 260, 0.5, 5);
-                trailParticle(pp.x + Math.cos(qa) * quR * qf, pp.y + Math.sin(qa) * quR * qf * 0.85, '#e05a2e');
+                  qs % 3 ? '#ff7a1a' : '#ffd54a', 4, 320, 0.65, 6);
+                trailParticle(pp.x + Math.cos(qa) * quR * qf, pp.y + Math.sin(qa) * quR * qf * 0.85, '#ffb01a');
               }
-              slashFx(pp.x, pp.y + 6, quAng, 1.15, quR, '#c1442e', 1, true,
-                { tier: quEvo ? 3 : 2, color2:'#ffb01a' });
+              slashFx(pp.x, pp.y + 6, quAng, 1.15, quR, '#ff5a1a', 1, true,
+                { tier: quEvo ? 3 : 2, color2:'#ffd54a' });
+              /* 裂街震波可見度 (Black 2026-12-20 點名看不太出來):
+                 生成素材衝擊波沿錐形中心擴散 + 亮環標出範圍邊 */
+              imgFx('nuke', pp.x + Math.cos(quAng) * quR * 0.55,
+                pp.y + Math.sin(quAng) * quR * 0.47, quR * 1.7, 0.55, 0.9, quAng, 0.8);
+              ringFx(pp.x, pp.y + 6, quR, '#ffb01a', 7, { tier:2, color2:'#ffffff' });
               coneHit(quAng, 1.15, quR, quakeDmg(quLv) * mul, 760,
                 { heavy:true, showText:true, spark:'#e05a2e' });
               sfx('boom'); addShake(8.5);
@@ -26179,6 +26282,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           burst(p.x,p.y-18,'#39ff6a',16,260,0.5,5);
           burst(p.x,p.y-18,'#ffffff',6,180,0.4,4);
           ringFx(p.x,p.y,110,'#39ff6a',5);
+          imgFx('heal', p.x, p.y - 30, 150, 0.6, 0.85, 0, 0.25);
         } else if (pk.kind==='parts'){
           G.runParts += pk.amount;
           dmgText(p.x,p.y-40,'+P幣 '+pk.amount,true,'#fcee0a'); sfx('gem');
@@ -26201,6 +26305,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ringFx(p.x,p.y,bombR*0.46,'#ff2138',9,{tier:3,color2:'#ffffff'});
           ringFx(p.x,p.y,260,'#ffffff',8,{tier:3,color2:'#fcee0a'});
           blastFx(p.x,p.y,340,'#fcee0a',{tier:3,color2:'#ff9100'});
+          imgFx('nuke', p.x, p.y - 14, Math.min(W, H) * 1.5, 0.8, 0.95, 0, 1.1);
           burst(p.x,p.y-18,'#ffffff',26,520,0.7,6);
           burst(p.x,p.y-18,'#fcee0a',34,640,0.9,6);
           burst(p.x,p.y-18,'#ff9100',24,460,1.0,7);
@@ -28782,6 +28887,139 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      per frame), desaturated and low-contrast; neon is only an accent.
      The menu ambient backdrop follows the selected stage, so switching
      stage cards previews that stage's street behind the panel. */
+  /* 地圖地面紋理素材 (Black 2026-12-20): 五張 512 無縫平鋪 webp,
+     維持原地圖樣子與配色, 只升級質感; 載入失敗自動退回程式畫法 */
+  var MAP_TEX_SRC = {
+    sanchong: window.__A[101],
+    corp: window.__A[102],
+    blackwall: window.__A[103],
+    endless: window.__A[104],
+    tower: window.__A[105],
+  };
+  /* 場景物件新素材 (Black 2026-12-20): 維持原樣子升級質感,
+     載入失敗退回像素 sprite / 不畫 */
+  var PROP_TEX_SRC = {
+    stall: window.__A[106],
+    shop: window.__A[107],
+    pole: window.__A[108],
+    vending: window.__A[109],
+    trash: window.__A[110],
+    transformer: window.__A[111],
+    busstop: window.__A[112],
+    scooters: window.__A[113],
+    warnproj: window.__A[114],
+    serverrack: window.__A[115],
+    stele: window.__A[116],
+  };
+  var PROP_TEX_META = { stall:[24,15], shop:[26,14], pole:[18,22], vending:[14,20], trash:[21,8],
+    transformer:[24,18], busstop:[16,24], scooters:[40,16], warnproj:[28,24], serverrack:[24,26], stele:[20,28] };
+  /* 技能特效生成素材 (Black 2026-12-20): 黑底加色混合繪製,
+     載入失敗退回原程式特效 */
+  var FX_TEX_SRC = {
+    arc: window.__A[117],
+    xarc: window.__A[118],
+    blast: window.__A[119],
+    shatter: window.__A[120],
+    berserk: window.__A[121],
+    slow: window.__A[122],
+    heal: window.__A[123],
+    shield: window.__A[124],
+    nuke: window.__A[125],
+  };
+  /* 召喚單位生成素材 (Black 2026-12-20): 砲塔/無人機, 載入失敗退回原畫法 */
+  var UNIT_TEX_SRC = {
+    turret: window.__A[126],
+    turretHeavy: window.__A[127],
+    drone: window.__A[128],
+    patrol: window.__A[129],
+  };
+  /* 技能圖示八角晶片版 (Black 2026-12-20 定版參照): 33 技能, 128px webp
+     去背; 載入失敗退回程式 glyph, 裝備圖示不在此批 */
+  var SKILL_ICON_TEX_SRC = {
+    katana: window.__A[135],
+    hack: window.__A[136],
+    twinScythe: window.__A[137],
+    smart: window.__A[138],
+    pulse: window.__A[139],
+    lifesteal: window.__A[140],
+    critup: window.__A[141],
+    xplearn: window.__A[142],
+    speed: window.__A[143],
+    shield: window.__A[144],
+    firewall: window.__A[145],
+    heart: window.__A[146],
+    range: window.__A[147],
+    overclock: window.__A[148],
+    power: window.__A[149],
+    regen: window.__A[150],
+    iaido: window.__A[151],
+    shadow: window.__A[152],
+    cyclone: window.__A[153],
+    virus: window.__A[154],
+    puppet: window.__A[155],
+    swarm: window.__A[156],
+    rift: window.__A[157],
+    turret: window.__A[158],
+    quake: window.__A[159],
+    bloodrage: window.__A[160],
+    fortress: window.__A[161],
+    coolant: window.__A[162],
+    backup: window.__A[163],
+    thorns: window.__A[164],
+    executioner: window.__A[165],
+    inhibitor: window.__A[166],
+    rapidfire: window.__A[167],
+  };
+  var skillIconTexCache = {};
+  function skillIconTexImg(id){
+    if (typeof SKILL_ICON_TEX_SRC === 'undefined') return null;
+    var c = skillIconTexCache[id];
+    if (c) return c.ok ? c.img : null;
+    var src = SKILL_ICON_TEX_SRC[id];
+    if (!src) return null;
+    c = skillIconTexCache[id] = { img: null, ok: false };
+    var img = new Image();
+    img.onload = function(){
+      c.img = img; c.ok = true;
+      /* glyph 版可能已快取: 清掉重畫, 已顯示的圖示換成素材版 */
+      delete skillGlyphCache[id]; delete skillGlyphCache[id + '|evo'];
+      if (typeof paintSkillIcons === 'function') paintSkillIcons(document);
+    };
+    img.onerror = function(){ c.ok = false; };
+    img.src = src;
+    return null;
+  }
+  Object.keys(SKILL_ICON_TEX_SRC).forEach(function(id){ skillIconTexImg(id); });
+
+  var propTexCache = {};
+  function propTexImg(name) {
+    var c = propTexCache[name];
+    if (c) return c.ok ? c.img : null;
+    c = propTexCache[name] = { img: null, ok: false };
+    var src = PROP_TEX_SRC[name];
+    if (!src) return null;
+    var img = new Image();
+    img.onload = function () { c.img = img; c.ok = true; };
+    img.onerror = function () { c.ok = false; };
+    img.src = src;
+    return null;
+  }
+  var mapTexCache = {};
+  function mapTexPattern(themeId) {
+    var c = mapTexCache[themeId];
+    if (c) return c.pat || null;
+    c = mapTexCache[themeId] = { pat: null };
+    var src = MAP_TEX_SRC[themeId];
+    if (!src) return null;
+    var img = new Image();
+    img.onload = function () {
+      try { c.pat = ctx.createPattern(img, 'repeat'); } catch (e) { c.pat = null; }
+    };
+    img.onerror = function () { c.pat = null; };
+    img.src = src;
+    return null;
+  }
+
   var BG_THEMES = {
     sanchong: { /* v0.2.106 tone: black-teal asphalt, fluorescent green/cyan neon, red kept measured */
       base:'#060d10', tileA:'#14242c', tileB:'#0d1a21', walk:'#1b333d',
@@ -28831,8 +29069,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ['意識上傳','#ff8aa0'],['同步中','#ff4060'],['守門人','#ffb3c2']],
       buildH:[380,470,320,540]
     },
-    endless: { /* 舊網數據區: pure black-red data wasteland */
-      base:'#0c0507', tileA:'#241016', tileB:'#1a0b10', walk:'#30141b',
+    endless: { /* 舊網數據區: 青綠數據廢墟 (Black 2026-12-20 換色, 與雨網紅對立) */
+      base:'#04100d', tileA:'#0d2420', tileB:'#081a17', walk:'#14322c',
       walkEdge:'rgba(255,40,70,.15)', curb:'#57101c', line:'rgba(255,90,120,.20)',
       puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       build:['#2a121c','#361826','#22101a'],
@@ -28867,17 +29105,33 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var cv = document.createElement('canvas');
     cv.width = pw + pad * 2; cv.height = ph + pad * 2;
     var c = cv.getContext('2d');
-    /* backing panel the sign is mounted on — blends into the facade */
-    c.fillStyle = 'rgba(6,9,13,.9)';
+    /* backing panel (Black 2026-12-20 質感升級): 金屬漸層 + 鉚釘 +
+       上緣反光, 文字配色不變 */
+    var panelGrad = c.createLinearGradient(0, pad, 0, pad + ph);
+    panelGrad.addColorStop(0, 'rgba(22,30,40,.94)');
+    panelGrad.addColorStop(0.5, 'rgba(8,12,18,.94)');
+    panelGrad.addColorStop(1, 'rgba(4,7,11,.94)');
+    c.fillStyle = panelGrad;
     c.fillRect(pad, pad, pw, ph);
-    c.fillStyle = 'rgba(255,255,255,.05)';
-    c.fillRect(pad, pad, pw, 3);
+    c.fillStyle = 'rgba(255,255,255,.10)';
+    c.fillRect(pad, pad, pw, 2);
+    c.fillStyle = 'rgba(0,0,0,.5)';
+    c.fillRect(pad, pad + ph - 2, pw, 2);
+    c.fillStyle = 'rgba(190,210,228,.5)';
+    [[pad + 5, pad + 5], [pad + pw - 5, pad + 5],
+     [pad + 5, pad + ph - 5], [pad + pw - 5, pad + ph - 5]].forEach(function (rp) {
+      c.beginPath(); c.arc(rp[0], rp[1], 1.6, 0, Math.PI * 2); c.fill();
+    });
     /* neon tube border: wide soft glow, then a bright tube line */
     c.save();
     c.strokeStyle = color; c.shadowColor = color;
     c.shadowBlur = 14; c.globalAlpha = 0.55; c.lineWidth = 3;
     c.strokeRect(pad + 3, pad + 3, pw - 6, ph - 6);
     c.shadowBlur = 7; c.globalAlpha = 0.95; c.lineWidth = 2;
+    c.strokeRect(pad + 3, pad + 3, pw - 6, ph - 6);
+    /* 燈管白熱芯線 */
+    c.strokeStyle = '#ffffff'; c.shadowBlur = 4;
+    c.globalAlpha = 0.55; c.lineWidth = 0.8;
     c.strokeRect(pad + 3, pad + 3, pw - 6, ph - 6);
     c.restore();
     /* glyphs: coloured halo passes under a near-white core */
@@ -29512,16 +29766,51 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
   /* corp holo advertisement panel */
   function drawHoloAd(x, y, sign, seed, t) {
+    /* 全息廣告升級版 (Black 2026-12-20): 投影光束 + 玻璃漸層 +
+       掃描線 + 角框, 內容配色維持 */
     var w = 158, h = 96;
     var flick = (!REDUCED && perf.level >= 1 && Math.sin(t * 23 + seed) > 0.97) ? 0.55 : 1;
     ctx.save();
-    ctx.globalAlpha = 0.9 * flick;
-    ctx.fillStyle = 'rgba(8,28,38,.42)';
+    if (perf.level >= 1) {
+      var beam = ctx.createLinearGradient(0, y + h / 2, 0, y + h / 2 + 92);
+      beam.addColorStop(0, 'rgba(140,225,255,.16)');
+      beam.addColorStop(1, 'rgba(140,225,255,0)');
+      ctx.globalAlpha = flick; ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2 + 8, y + h / 2); ctx.lineTo(x + w / 2 - 8, y + h / 2);
+      ctx.lineTo(x + 16, y + h / 2 + 92); ctx.lineTo(x - 16, y + h / 2 + 92);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(190,240,255,.5)';
+      ctx.fillRect(x - 18, y + h / 2 + 90, 36, 4);
+    }
+    var glass = ctx.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+    glass.addColorStop(0, 'rgba(30,70,95,.5)');
+    glass.addColorStop(0.45, 'rgba(8,28,38,.42)');
+    glass.addColorStop(1, 'rgba(16,48,70,.5)');
+    ctx.globalAlpha = 0.95 * flick; ctx.fillStyle = glass;
     ctx.fillRect(x - w / 2, y - h / 2, w, h);
-    ctx.strokeStyle = sign[1]; ctx.globalAlpha = 0.5 * flick; ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.14 * flick; ctx.fillStyle = '#e8f8ff';
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y + h / 2); ctx.lineTo(x - w / 6, y - h / 2);
+    ctx.lineTo(x + w / 8, y - h / 2); ctx.lineTo(x - w / 3, y + h / 2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = sign[1]; ctx.globalAlpha = 0.55 * flick; ctx.lineWidth = 2;
     ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+    ctx.globalAlpha = 0.95 * flick; ctx.lineWidth = 3;
+    var cl = 16;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cn){
+      var cx2 = x + cn[0] * w / 2, cy2 = y + cn[1] * h / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx2 - cn[0] * cl, cy2); ctx.lineTo(cx2, cy2); ctx.lineTo(cx2, cy2 - cn[1] * cl);
+      ctx.stroke();
+    });
     ctx.globalAlpha = 0.1 * flick; ctx.fillStyle = '#bfeaff';
     for (var i = 0; i < h; i += 6) ctx.fillRect(x - w / 2, y - h / 2 + i, w, 2);
+    if (perf.level >= 1 && !REDUCED) {
+      var scanY = y - h / 2 + ((t * 38 + seed * 29) % h);
+      ctx.globalAlpha = 0.3 * flick; ctx.fillStyle = '#cfeeff';
+      ctx.fillRect(x - w / 2, scanY, w, 3);
+    }
     /* fake data bars under the headline */
     ctx.globalAlpha = 0.4 * flick; ctx.fillStyle = sign[1];
     for (i = 0; i < 3; i++)
@@ -29542,6 +29831,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ctx.closePath(); ctx.fill();
       ctx.globalAlpha = 0.1;
       ctx.fillRect(dx - 30, dy + 114, 60, 5);
+    }
+    var paImg = unitTexImg('patrol');
+    if (paImg){
+      ctx.globalAlpha = 0.95;
+      var paS = 72;
+      ctx.drawImage(paImg, dx - paS / 2, dy - paS / 2, paS, paS * paImg.height / paImg.width);
+      ctx.restore();
+      return;
     }
     ctx.globalAlpha = 0.92;
     ctx.fillStyle = '#141c26'; ctx.fillRect(dx - 17, dy - 6, 34, 12);
@@ -29990,6 +30287,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var crowdBg = bgCrowdSmooth;
     var bgDetail = perf.level >= 1 && crowdBg < 60;
     ctx.fillStyle = th.base; ctx.fillRect(0, 0, W, H);
+    /* 地面紋理素材平鋪為底 (Black 2026-12-20): 512 無縫, 依相機偏移;
+       低畫質降級純色保流暢, 素材未載入/失敗退回原本畫法 */
+    var mapPat = perf.level >= 1 ? mapTexPattern(themeId) : null;
+    if (mapPat) {
+      ctx.save();
+      ctx.translate(-(((camX % 512) + 512) % 512), -(((camY % 512) + 512) % 512));
+      ctx.fillStyle = mapPat;
+      ctx.fillRect(0, 0, W + 512, H + 512);
+      ctx.restore();
+    }
     /* ---- ground: layout itself differs per map (v0.2.124) ----
        sanchong 5-tile street blocks; corp 6-tile plaza blocks;
        data maps have no street grid at all */
@@ -30006,7 +30313,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var onY = ((ty % period) + period) % period;
         var sidewalk = !isDataBg && (onX === 0 || onY === 0);
         ctx.fillStyle = sidewalk ? th.walk : (h > 0.5 ? th.tileA : th.tileB);
+        if (mapPat) ctx.globalAlpha = sidewalk ? 0.62 : 0.42;
         ctx.fillRect(sx, sy, tile, tile);
+        if (mapPat) ctx.globalAlpha = 1;
         if (bgDetail) {
           /* per-block colour wash breaks the checkerboard monotony */
           var bhsh = hash2(Math.floor(tx / period) * 3, Math.floor(ty / period) * 7);
@@ -30392,21 +30701,32 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             if (themeId === 'endless' && bgRand(seed, 61) > 0.25)
               drawBrokenSignpost(px, py, face);
             else drawGroundRing(px, py, themeId === 'blackwall' ? '#ff5a7a' : '#ff1744');
+          } else if (hh < 0.95) { /* 新增物件 (Black 2026-12-20 逐張裁決) */
+            if (themeId === 'blackwall') {
+              pxShadow(ctx, px, py + 2, 80);
+              drawSprite(ctx, 'warnproj', px, py, 4, 1, 0.88, null);
+            } else if (themeId === 'endless') {
+              pxShadow(ctx, px, py + 2, 72);
+              drawSprite(ctx, 'serverrack', px, py, 4, face, 0.85, null);
+            } else {
+              pxShadow(ctx, px, py + 2, 60);
+              drawSprite(ctx, 'stele', px, py, 4, 1, 0.88, null);
+            }
           }
         } else {
           /* sanchong / endless street furniture */
-          if (hh < 0.12 && themeId === 'sanchong') {
+          if (hh < 0.10 && themeId === 'sanchong') {
             /* 檳榔攤 glass booth, green neon */
             pxShadow(ctx, px, py + 2, 92);
             drawSprite(ctx, 'stall', px, py, 4, face, 0.78, null);
             drawNeonSign('檳榔', '#00e5ee', px, py - 52, seed, t, false, 0.9);
-          } else if (hh < 0.26) {
+          } else if (hh < 0.21) {
             pxShadow(ctx, px, py + 2, 100);
             drawSprite(ctx, 'shop', px, py, 4, face, 0.78, null);
             var ss = themeSign(th, seed);
             if (ss[0] === '檳榔') ss = th.signs[3];
             drawNeonSign(ss[0], ss[1], px, py - 56, seed, t, false, 0.92);
-          } else if (hh < 0.4) {
+          } else if (hh < 0.32) {
             /* v0.2.150 電線桿貼人行道 (Black: 位置奇怪): poles snap
                to the sidewalk band of the street grid (tile 128,
                period 5) instead of standing mid-road, and wires
@@ -30426,14 +30746,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               drawSprite(ctx, 'pole', poleX, poleY, 4, 1, 0.82, null);
               poles.push(poleX, poleY, vert ? 1 : 0, lineKey);
             }
-          } else if (hh < 0.64) { /* v0.2.122 先取消車: 原機車格改販賣機 */
+          } else if (hh < 0.47) { /* v0.2.122 先取消車: 原機車格改販賣機 */
             pxShadow(ctx, px, py + 2, 54);
             drawSprite(ctx, 'vending', px, py, 4, 1, 0.78, null);
-          } else if (hh < 0.74) {
+          } else if (hh < 0.54) {
             drawSprite(ctx, 'trash', px, py, 3.5, 1, 0.76, null);
-          } else if (hh < 0.88 && themeId === 'sanchong') { /* v0.2.122 先取消車: 原雙機車格改郵筒／藥局立牌 */
+          } else if (hh < 0.64 && themeId === 'sanchong') { /* v0.2.122 先取消車: 原雙機車格改郵筒／藥局立牌 */
             if (bgRand(seed, 71) > 0.5) drawPostBox(px, py);
             else drawPharmacyPole(px, py);
+          } else if (hh < 0.71 && themeId === 'sanchong') { /* 變電箱 (Black 2026-12-20) */
+            pxShadow(ctx, px, py + 2, 72);
+            drawSprite(ctx, 'transformer', px, py, 4, face, 0.82, null);
+          } else if (hh < 0.77 && themeId === 'sanchong') { /* 公車站牌 */
+            pxShadow(ctx, px, py + 2, 40);
+            drawSprite(ctx, 'busstop', px, py, 4, face, 0.85, null);
+          } else if (hh < 0.85 && themeId === 'sanchong') { /* 機車格停滿機車 */
+            pxShadow(ctx, px, py + 2, 120);
+            drawSprite(ctx, 'scooters', px, py, 4, 1, 0.8, null);
           }
         }
       }
@@ -31050,8 +31379,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var tier = g.v >= 25 ? 3 : (g.v >= 5 ? 2 : 1);
         var cw = tier === 3 ? 32 : (tier === 2 ? 26 : 21);
         var chh = Math.round(cw * 0.78);
-        var edge = tier === 3 ? '#ff2138' : (tier === 2 ? '#4d7bff' : '#008cff');
-        var core = tier === 3 ? '#ffd0d6' : (tier === 2 ? '#cfe0ff' : '#bfe3ff');
+        /* 階級色 (Black 2026-12-20): 小藍 / 中紅 / 大紫羅蘭 */
+        var edge = tier === 3 ? '#c44dff' : (tier === 2 ? '#ff2138' : '#008cff');
+        var core = tier === 3 ? '#f5dcff' : (tier === 2 ? '#ffd0d6' : '#bfe3ff');
         var bobG = Math.sin(t * 3.6 + (g.seed || 0)) * 2;
         var cyG = g.y - 8 + bobG - (g.z || 0);
         var spd = Math.sqrt(g.vx*g.vx + g.vy*g.vy);
@@ -31114,20 +31444,48 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ctx.lineTo(0, r); ctx.lineTo(-r * 0.72, 0);
           ctx.closePath(); ctx.fill();
         }
-        diamond(dr + 3.5, '#ffffff', 0.95);
-        diamond(dr + 1.5, '#05070a', 0.95);
-        diamond(dr, edge, 1);
-        diamond(dr * 0.72, '#0b1220', 0.96);
-        diamond(dr * 0.5, core, 0.95);
-        var pulse2 = 0.72 + Math.sin(t * 6 + (g.seed || 0) * 2) * 0.28;
-        ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, Math.max(2, dr * 0.20 * pulse2), 0, Math.PI * 2);
-        ctx.fill();
+        /* 重做版 (Black 2026-12-20): 同菱形，切面晶體四面明暗 +
+           內層電路紋 + 亮核，維持本來樣子只升級質感 */
+        diamond(dr + 3, '#ffffff', 0.95);
+        diamond(dr + 1.2, '#05070a', 0.95);
+        var facet = function(pts, col, a){
+          ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (var fi = 1; fi < pts.length; fi++) ctx.lineTo(pts[fi][0], pts[fi][1]);
+          ctx.closePath(); ctx.fill();
+        };
+        var shadeHex = function(hex, k){
+          var n = parseInt(hex.slice(1), 16);
+          var r = Math.min(255, ((n >> 16) & 255) * k) | 0;
+          var gg2 = Math.min(255, ((n >> 8) & 255) * k) | 0;
+          var b = Math.min(255, (n & 255) * k) | 0;
+          return 'rgb(' + r + ',' + gg2 + ',' + b + ')';
+        };
+        var TP = [0, -dr], RP = [dr * 0.72, 0], BP = [0, dr], LP = [-dr * 0.72, 0], MP = [0, 0];
+        facet([TP, RP, MP], shadeHex(edge, 1.25), 1);
+        facet([RP, BP, MP], shadeHex(edge, 0.72), 1);
+        facet([BP, LP, MP], shadeHex(edge, 0.5), 1);
+        facet([LP, TP, MP], shadeHex(edge, 0.95), 1);
+        diamond(dr * 0.62, '#08101c', 0.97);
         if (gemDetail){
-          ctx.globalAlpha = 0.85;
-          ctx.fillRect(-1, -dr * 0.92, 2, 5);
-          ctx.fillRect(-3, -dr * 0.92 + 2, 6, 2);
+          var ir = dr * 0.62;
+          ctx.globalAlpha = 0.9; ctx.strokeStyle = core; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-ir * 0.55, 0); ctx.lineTo(-ir * 0.2, 0); ctx.lineTo(-ir * 0.2, -ir * 0.35);
+          ctx.moveTo(ir * 0.55, 0); ctx.lineTo(ir * 0.2, 0); ctx.lineTo(ir * 0.2, ir * 0.35);
+          ctx.stroke();
+          ctx.fillStyle = core;
+          ctx.beginPath(); ctx.arc(-ir * 0.55, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ir * 0.55, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        var pulse2 = 0.72 + Math.sin(t * 6 + (g.seed || 0) * 2) * 0.28;
+        diamond(dr * 0.34 * (0.9 + pulse2 * 0.18), core, 0.98);
+        diamond(dr * 0.16, '#ffffff', 1);
+        if (gemDetail){
+          ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff';
+          var sx2 = dr * 0.42, sy2 = -dr * 0.55;
+          ctx.fillRect(sx2 - 0.8, sy2 - 4, 1.6, 8);
+          ctx.fillRect(sx2 - 4, sy2 - 0.8, 8, 1.6);
         }
         ctx.restore();
         /* value on bigger chips */
@@ -31466,6 +31824,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           });
           ctx.restore();
         }
+        var tuImg = unitTexImg(skillEvo('turret') ? 'turretHeavy' : 'turret');
+        if (tuImg){
+          /* 生成素材砲塔 (Black 2026-12-20): 砲管原圖朝右上約 -45 度,
+             旋轉跟隨瞄準; 後座沿瞄準反方向位移再回彈 */
+          ctx.save();
+          ctx.globalAlpha = deployK;
+          var tuRec = (tu2.recoil || 0) * 7;
+          ctx.translate(tu2.x - Math.cos(tu2.ang) * tuRec,
+            tu2.y - 16 - Math.sin(tu2.ang) * tuRec + (1 - deployK) * -14);
+          ctx.rotate(tu2.ang + Math.PI / 4);
+          var tuS = 96;
+          ctx.drawImage(tuImg, -tuS / 2, -tuS / 2, tuS, tuS * tuImg.height / tuImg.width);
+          ctx.restore();
+        } else {
         ctx.save();
         ctx.translate(tu2.x, tu2.y + (1 - deployK) * -14);
         ctx.globalAlpha = deployK;
@@ -31608,6 +31980,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.moveTo(4, -2); ctx.lineTo(6, 0); ctx.lineTo(4, 2); ctx.lineTo(2, 0);
         ctx.closePath(); ctx.fill();
         ctx.restore();
+        }
       }
       if (skillLv('swarm') > 0 && G.state !== 'over'){
         var drN = swarmCount(skillLv('swarm'));
@@ -31615,6 +31988,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var dp = dronePos(dri, drN);
           drawAuraRing(ctx, dp.x, dp.y + 34, 15, 5, '#00c8d8', 0.4,
             t * 1.6, dri * 5.7, 2.4);
+          var drImg = unitTexImg('drone');
+          if (drImg){
+            /* 生成素材無人機: 懸浮微動 + 開火機身微傾後座 */
+            var drKick = Math.max(0, 1 - (t - (G.droneKickAt || -9)) * 7);
+            ctx.save();
+            ctx.translate(dp.x, dp.y + Math.sin(t * 9 + dri * 2) * 2 + drKick * 3);
+            ctx.rotate(Math.sin(t * 3 + dri * 2.1) * 0.06 - drKick * 0.16);
+            var drS = 58;
+            ctx.drawImage(drImg, -drS / 2, -drS / 2, drS, drS * drImg.height / drImg.width);
+            ctx.restore();
+            continue;
+          }
           ctx.save();
           ctx.translate(dp.x, dp.y + Math.sin(t * 9 + dri * 2) * 2);
           /* rotor needle lines, blurred by speed */
@@ -34399,7 +34784,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var fxLoad = crowdLoad();
       for (var fi2 = 0; fi2 < G.fx.length; fi2++) {
         var fx = G.fx[fi2], pr = 1 - fx.life / fx.maxLife;
-        if (fx.kind === 'ring') {
+        if (fx.kind === 'imgfx') {
+          var fImg = fxTexImg(fx.name);
+          if (fImg){
+            var fEase = 1 - Math.pow(1 - pr, 2);
+            var fSize = fx.r * (0.55 + fx.grow * fEase + 0.45 * pr);
+            var fH = fSize * fImg.height / Math.max(1, fImg.width);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = fx.alpha * Math.pow(1 - pr, 0.7);
+            ctx.translate(fx.x, fx.y);
+            if (fx.rot) ctx.rotate(fx.rot);
+            ctx.drawImage(fImg, -fSize / 2, -fH / 2, fSize, fH);
+            ctx.restore();
+            ctx.globalAlpha = 1;
+          }
+        } else if (fx.kind === 'ring') {
           drawShockRing(ctx, fx, pr, fxLoad);
         } else if (fx.kind === 'blast') {
           drawBlast(ctx, fx, pr, fxLoad);
@@ -34773,17 +35173,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (tx.crit) txPop *= 1.18;
         /* v0.3.6: long string labels (arm skill names) at crit size
            spanned half the phone screen over the minimap */
-        var txBase = typeof tx.val === 'string' ? 14.5 : (tx.crit ? 24 : (tx.val >= 5000 ? 17.5 : 14));
-        ctx.font = '900 ' + Math.round(txBase * txPop) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+        /* B 銳利電子 (Black 2026-12-20): 數字改 Orbitron 科技字 +
+           紅/青故障色邊; 暴擊更明顯 — 更大、織雨綠、色邊拉開 */
+        var txNum = typeof tx.val === 'number';
+        var txBase = !txNum ? 14.5 : (tx.crit ? 28 : (tx.val >= 5000 ? 19 : 15));
+        ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
+          (txNum ? 'px "Orbitron","Share Tech Mono",monospace'
+                 : 'px "DotGothic16","Noto Sans TC",sans-serif');
+        if (txNum){
+          var gOff = tx.crit ? 2.5 : 1.5;
+          ctx.fillStyle = 'rgba(255,0,80,.75)';
+          ctx.fillText(String(tx.val), tx.x - gOff, tx.y);
+          ctx.fillStyle = 'rgba(0,220,255,.75)';
+          ctx.fillText(String(tx.val), tx.x + gOff, tx.y);
+        }
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
-        ctx.fillStyle = tx.color;
+        ctx.fillStyle = (txNum && tx.crit && tx.color === '#fcee0a') ? '#2ee6a8' : tx.color;
         ctx.fillText(String(tx.val), tx.x, tx.y);
-        if (tx.crit && typeof tx.val === 'number'){
-          var txW = ctx.measureText(String(tx.val)).width;
-          ctx.globalAlpha *= 0.9; ctx.fillStyle = '#fcee0a';
-          ctx.fillRect(tx.x - txW / 2, tx.y + 3, txW, 3);
-        }
       }
       ctx.restore(); ctx.textAlign = 'left';
       drawSedativeCraft(ctx, t);
@@ -34968,6 +35375,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     startNeuralSlowHum(); sfx('neuralSlow');
     burst(p.x,p.y-10,'#00c8d8',8,200,0.32,4);
     burst(p.x,p.y-10,'#fcee0a',6,170,0.3,4);
+    imgFx('slow', p.x, p.y - 14, 380, 0.65, 0.85, 0, 0.9);
     ringFx(p.x,p.y,230,'#00e5ee',8,{ tier:3 });
     ringFx(p.x,p.y,150,'#ff2e88',6,{ tier:3 });
     ringFx(p.x,p.y,96,'#fcee0a',6);
