@@ -8973,7 +8973,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      同一樣式膠囊, 上下疊在緩時鈕上方、右邊切齊, 設計成一區。
      手動開=亮紅, 緩時自動開=亮黃 (既有 .on 規則), 兩者不同色
      不混淆。toast 上移讓開變高的控制區。 ===== */
-  #bottomDock #battleToggleStack{position:absolute;right:0;bottom:calc(100% - 4px);
+  #bottomDock #battleToggleStack{position:absolute;right:0;bottom:calc(100% + 4px);
     z-index:4;display:flex;flex-direction:column;gap:5px;align-items:stretch;
     padding:6px;border-radius:16px;pointer-events:none;
     background:linear-gradient(180deg,rgba(4,22,28,.88),rgba(2,10,14,.92));
@@ -9003,18 +9003,18 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock #battleToggleStack .saState{flex:none;min-width:1.9em;
     font-size:11px;color:#9fd8e2}
   #bottomDock #battleToggleStack #manualAimHudBtn.on{
-    color:#fff;border-color:#ffb3d1;
-    background:linear-gradient(180deg,#ff5c9e,#c2185b 72%);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 8px rgba(90,0,40,.55),
-      0 3px 0 #5c0a2e,0 6px 14px rgba(0,0,0,.55),0 0 16px rgba(255,46,136,.65)}
-  #bottomDock #battleToggleStack #manualAimHudBtn.on .saState{color:#ffe3ef}
+    color:#04140d;border-color:#b8ffe0;
+    background:linear-gradient(180deg,#5ff2c0,#12b981 72%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 8px rgba(0,70,45,.55),
+      0 3px 0 #06402a,0 6px 14px rgba(0,0,0,.55),0 0 18px rgba(46,230,168,.95),0 0 34px rgba(46,230,168,.55)}
+  #bottomDock #battleToggleStack #manualAimHudBtn.on .saState{color:#06351f}
   #bottomDock #battleToggleStack #manualAimHudBtn.on .saTrack{
-    background:rgba(90,0,40,.65);border-color:rgba(255,255,255,.45)}
+    background:rgba(0,60,40,.55);border-color:rgba(255,255,255,.45)}
   #bottomDock #battleToggleStack button.on .saKnob{
     transform:translate(14px,-50%)}
   #bottomDock #battleToggleStack button:active{transform:translateY(2px)}
   @media(max-width:760px){
-    #bottomDock #battleToggleStack{right:-4px;bottom:calc(100% + 8px);
+    #bottomDock #battleToggleStack{right:-4px;bottom:calc(100% + 16px);
       gap:4px;padding:5px;border-radius:14px}
     #bottomDock #battleToggleStack #neuralSlowAutoBtn,
     #bottomDock #battleToggleStack #manualAimHudBtn{
@@ -9043,3 +9043,53 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #dashBtn .dLabel{font-size:11.5px}
     #bottomDock #dashBtn .dCount{font-size:11px}
   }
+
+  /* 緩時自動開要發亮 (Black 2026-12-20): 控制區底色規則三個 ID
+     壓過舊的亮黃 .on 規則, 開著還是暗的。這條同特異性補回亮黃。 */
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn.on{
+    color:#0a0a0a;border-color:#fff7ae;
+    background:linear-gradient(180deg,#fffbe0 0%,#fff35c 35%,#fcee0a 65%,#e6cf00 100%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -5px 8px rgba(122,84,0,.45),
+      0 3px 0 #6b5600,0 6px 14px rgba(0,0,0,.55),
+      0 0 18px rgba(252,238,10,.95),0 0 34px rgba(252,238,10,.55)}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn.on .saLabel{color:#0a0a0a}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn.on .saState{color:#06333d}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn.on .saTrack{
+    background:rgba(0,90,100,.65);border-color:rgba(0,0,0,.45)}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn.on .saKnob{
+    background:radial-gradient(circle at 35% 30%,#ffffff,#7df3ff 75%);
+    box-shadow:0 0 10px rgba(0,229,238,.95),0 2px 4px rgba(0,0,0,.5)}
+
+
+  /* 織雨輔助空位發光 (Black 2026-12-20): 開織雨自動選卡時,
+     下方技能列的空位以織雨投影綠發光, 顯示輔助中。 */
+  #bottomDock .skillChip.empty.zhiyuAssist{
+    color:#b8ffe0;border:1.5px solid rgba(46,230,168,.85);
+    background:radial-gradient(circle at 50% 40%,rgba(46,230,168,.35),rgba(2,30,22,.85) 75%);
+    font-weight:900;text-shadow:0 0 8px rgba(46,230,168,.95);
+    box-shadow:0 0 12px rgba(46,230,168,.75),inset 0 0 10px rgba(46,230,168,.45);
+    animation:zhiyuAssistPulse 1.6s ease-in-out infinite}
+  @keyframes zhiyuAssistPulse{
+    0%,100%{box-shadow:0 0 8px rgba(46,230,168,.55),inset 0 0 8px rgba(46,230,168,.35)}
+    50%{box-shadow:0 0 16px rgba(46,230,168,.95),inset 0 0 12px rgba(46,230,168,.6)}}
+
+
+  /* 開關縮小 (Black 2026-12-20): 標籤縮短為「自動/緩時」,
+     膠囊整體再小一號, 少蓋戰場。 */
+  #bottomDock #battleToggleStack{gap:4px;padding:5px;border-radius:14px}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+  #bottomDock #battleToggleStack #manualAimHudBtn{
+    min-height:26px;padding:2px 7px;font-size:11.5px;gap:5px}
+  #bottomDock #battleToggleStack .saTrack{width:26px;height:16px}
+  #bottomDock #battleToggleStack .saKnob{width:11px;height:11px}
+  #bottomDock #battleToggleStack button.on .saKnob{transform:translate(10px,-50%)}
+  #bottomDock #battleToggleStack .saState{min-width:1.6em;font-size:10.5px}
+  @media(max-width:760px){
+    #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+    #bottomDock #battleToggleStack #manualAimHudBtn{
+      min-height:28px;padding:2px 7px;font-size:11px}
+    #bottomDock #battleToggleStack .saTrack{width:24px;height:15px}
+    #bottomDock #battleToggleStack .saKnob{width:10px;height:10px}
+    #bottomDock #battleToggleStack button.on .saKnob{transform:translate(9px,-50%)}
+  }
+

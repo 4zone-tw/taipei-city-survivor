@@ -107,10 +107,10 @@
     });
     var hud = $('manualAimHudBtn');
     if (hud){
-      hud.classList.toggle('on', manualAim);
-      hud.setAttribute('aria-pressed', manualAim ? 'true' : 'false');
+      hud.classList.toggle('on', !manualAim);
+      hud.setAttribute('aria-pressed', manualAim ? 'false' : 'true');
       var st = $('manualAimHudState');
-      if (st) st.textContent = manualAim ? 'ON' : 'OFF';
+      if (st) st.textContent = manualAim ? 'OFF' : 'ON';
     }
   }
   function setManualAim(on){
@@ -127,10 +127,10 @@
     var inRun = typeof G !== 'undefined' && G && G.state === 'playing';
     showToast(manualAim
       ? (inRun && G.tutorial
-        ? '手動攻擊：開 — 新手關卡維持自動瞄準，正式戰鬥立即生效'
-        : '手動攻擊：開' + (inRun ? ' — 立即生效' : '') +
-          '。電腦滑鼠瞄準、手機右搖桿瞄準開火')
-      : '手動攻擊：關' + (inRun ? ' — 立即生效' : '') +
+        ? '自動攻擊：關 — 新手關卡維持自動瞄準，正式戰鬥改手動'
+        : '自動攻擊：關' + (inRun ? ' — 立即生效' : '') +
+          '，改手動攻擊。電腦滑鼠瞄準、手機右搖桿瞄準開火')
+      : '自動攻擊：開' + (inRun ? ' — 立即生效' : '') +
         '，普攻自動瞄最近敵人');
     sfx('gem');
   }
@@ -6722,9 +6722,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      順序; 舊版混排陣列自動拆開, 各自保留原相對順序); 升級三選一
      出現時先比名次 (主動第1 vs 被動第2 → 主動), 同名次主動先。
      清單外的卡全在桌上
-     時織雨自己判斷 (職業偏好優先), 並在 toast 與結算標記「織雨
-     自行判斷」, 讓玩家事後看得出哪些決定不是自己排的。自動選卡
-     亮卡約 0.9 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
+     時先封鎖清單外技能、封鎖用完再刷新重抽、都沒有才織雨自己
+     判斷 (職業偏好優先), 並在 toast 與結算標記, 讓玩家事後看
+     得出哪些決定不是自己排的。自動選卡
+     亮卡約 1.5 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
      封鎖 = 取消這一次自動選, 決定權隨時拿得回來。主線與遞迴塔
      不受影響; 同意時刻的推薦/同步輔助邏輯不動。 */
   function ensureAutoPick(m){
@@ -6823,7 +6824,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '</b>（每具軀體各排一份）。主動與被動分開排：依想要的順序點技能加入' +
       '該類清單，再點一次移除。升級時桌上有清單裡的卡，先比名次' +
       '（主動第 1 贏被動第 2），同名次主動先。桌上全是清單外的卡時，' +
-      '織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 0.9 秒，' +
+      '織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 1.5 秒，' +
       '期間你自己點卡就取消這一次。</div>' +
       section('active', '主動') +
       section('passive', '被動') +
@@ -13040,7 +13041,7 @@ return ok;
       el = document.createElement('div'); el.id = 'rootAccessFrame'; el.setAttribute('aria-hidden','true');
       el.innerHTML = '<i class="rafCorner rafTL"></i><i class="rafCorner rafTR"></i><i class="rafCorner rafBL"></i><i class="rafCorner rafBR"></i>' +
         '<div class="rafTag">RAINNET // ROOT ACCESS<b>雨網最高權限 · 模擬程序</b></div>' +
-        '<div class="rafFoot">ROOT · P幣 ∞ · 777 已改寫</div><div class="rafRight">織雨授權 · SIMULATION</div>';
+        '<div class="rafFoot">ROOT · 無限資源 · 已改寫</div><div class="rafRight">織雨授權 · SIMULATION</div>';
       document.body.appendChild(el);
     }
     el.classList.toggle('on', !!meta.cheat);
@@ -26551,8 +26552,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var list = owned.filter(function(sk){ return sk.kind === kind; });
       var cells = list.slice(0, 5).map(skillTile);
       while (cells.length < 5)
-        cells.push('<span class="skillChip empty kind-' + kind +
-          '" title="尚未選' + cap + '技能">·</span>');
+        cells.push(autoPickActive()
+          ? '<span class="skillChip empty zhiyuAssist kind-' + kind +
+            '" title="織雨輔助中 — 升級照你的優先清單自動選卡">雨</span>'
+          : '<span class="skillChip empty kind-' + kind +
+            '" title="尚未選' + cap + '技能">·</span>');
       return '<div class="skillRowLine"><span class="skillRowCap ' + capCls +
         '">' + cap + '</span>' + cells.join('') + '</div>';
     }
@@ -26911,33 +26915,68 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           chooseSkill(pick.getAttribute('data-skill'));
         }, 900);
       } else if (autoPickActive()){
-        /* 織雨自動選卡 (舊網): 照玩家優先清單選, 亮卡 0.9 秒;
-           玩家先點卡/刷新/封鎖會把 G.autoPickToken 換掉取消這次 */
-        var _apRun = G, _apOffer = (G.levelOffer || []).join(',');
-        var _apToken = (_apRun.autoPickToken || 0) + 1;
-        _apRun.autoPickToken = _apToken;
-        var _apChoice = _apRun.autoPickChoice;
-        setTimeout(function(){
-          if (G !== _apRun || G.state !== 'levelup') return;
-          if (_apRun.autoPickToken !== _apToken) return; /* 玩家已接手 */
-          if ((G.levelOffer || []).join(',') !== _apOffer) return;
-          if (!_apChoice) return;
-          var sk = skillById(_apChoice.id); if (!sk) return;
-          if (!Array.isArray(G.autoPickLog)) G.autoPickLog = [];
-          G.autoPickLog.push({ id:sk.id, name:sk.name, kind:sk.kind,
-            byList:!!_apChoice.byList, rank:_apChoice.rank || 0 });
-          levelPickLockUntil = 0;
-          chooseSkill(sk.id);
-          /* 在 chooseSkill 之後顯示, 不被它的升級 toast 蓋掉 */
-          showToast(_apChoice.byList
-            ? '織雨照你的清單選了「' + sk.name + '」Lv.' + skillLv(sk.id) +
-              '（' + (sk.kind === 'active' ? '主動' : '被動') +
-              '優先第 ' + _apChoice.rank + '）。'
-            : '桌上沒有清單裡的卡 — 織雨自行判斷，選了「' + sk.name +
-              '」Lv.' + skillLv(sk.id) + '。', 'zhiyu');
-        }, 900);
+        scheduleAutoPick();
       }
     }
+  }
+  /* 織雨自動選卡排程: 亮卡 1.5 秒後照清單選; 清單外先封鎖、
+     再刷新、最後自行判斷 (Black 2026-12-20)。封鎖/刷新後重新
+     排程看新桌; 次數有限必定收尾。玩家先點卡/刷新/封鎖會換
+     token 取消這一次, 決定權隨時拿得回來。 */
+  function scheduleAutoPick(){
+    var _apRun = G, _apOffer = (G.levelOffer || []).join(',');
+    var _apToken = (_apRun.autoPickToken || 0) + 1;
+    _apRun.autoPickToken = _apToken;
+    var _apChoice = _apRun.autoPickChoice;
+    setTimeout(function(){
+      if (G !== _apRun || G.state !== 'levelup') return;
+      if (_apRun.autoPickToken !== _apToken) return; /* 玩家已接手 */
+      if ((G.levelOffer || []).join(',') !== _apOffer) return;
+      if (!_apChoice) return;
+      if (!_apChoice.byList && _apChoice.action === 'ban' &&
+          _apChoice.banId && (G.skillBans || 0) > 0){
+        var bs = skillById(_apChoice.banId); if (!bs) return;
+        if (!G.bannedSkills) G.bannedSkills = {};
+        G.bannedSkills[bs.id] = true;
+        G.skillBans--;
+        G.autoPickBanCount = (G.autoPickBanCount || 0) + 1;
+        sfx('gem'); triggerGlitch(false);
+        if (!renderLevelCards()){
+          $('levelOverlay').classList.remove('open','collapsed');
+          showToast('織雨封鎖了清單外的「' + bs.name + '」。', 'zhiyu');
+          return;
+        }
+        lockLevelPicks(300); updateRerollBtn();
+        showToast('清單外 — 織雨封鎖了「' + bs.name +
+          '」（本局封鎖剩 ' + G.skillBans + ' 次）。', 'zhiyu');
+        scheduleAutoPick();
+        return;
+      }
+      if (!_apChoice.byList && _apChoice.action === 'reroll' &&
+          (G.skillRerolls || 0) > 0){
+        if (!renderLevelCards()) return; /* 池空不扣次數 */
+        G.skillRerolls--;
+        G.autoPickRerollCount = (G.autoPickRerollCount || 0) + 1;
+        lockLevelPicks(500); sfx('gem'); triggerGlitch(false);
+        updateRerollBtn();
+        showToast('清單外 — 織雨刷新技能重抽（本局刷新剩 ' +
+          G.skillRerolls + ' 次）。', 'zhiyu');
+        scheduleAutoPick();
+        return;
+      }
+      var sk = skillById(_apChoice.id); if (!sk) return;
+      if (!Array.isArray(G.autoPickLog)) G.autoPickLog = [];
+      G.autoPickLog.push({ id:sk.id, name:sk.name, kind:sk.kind,
+        byList:!!_apChoice.byList, rank:_apChoice.rank || 0 });
+      levelPickLockUntil = 0;
+      chooseSkill(sk.id);
+      showToast(_apChoice.byList
+        ? '織雨照你的清單選了「' + sk.name + '」Lv.' + skillLv(sk.id) +
+          '（' + (sk.kind === 'active' ? '主動' : '被動') +
+          '優先第 ' + _apChoice.rank + '）。'
+        : '桌上沒有清單裡的卡，封鎖與刷新也用完 — 織雨自行判斷，選了「' +
+          sk.name + '」Lv.' + skillLv(sk.id) + '。', 'zhiyu');
+    }, 1500);
   }
   /* roll + render one offer of skill cards; false when nothing left
      to offer (heal + parts instead, overlay stays closed).
@@ -27027,7 +27066,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* 織雨自動選卡 (舊網): 先算好要選哪張並標在卡上, 玩家看得見 */
     G.autoPickChoice = autoPickActive() ? autoPickChoose(picks, cls.id) : null;
-    var autoPickId = G.autoPickChoice ? G.autoPickChoice.id : null;
+    /* 清單外處理順序 (Black 2026-12-20): 先封鎖清單外技能,
+       封鎖用完再刷新重抽, 都沒有才織雨自行判斷選一張。 */
+    if (G.autoPickChoice && !G.autoPickChoice.byList){
+      if ((G.skillBans || 0) > 0){
+        G.autoPickChoice.action = 'ban';
+        var _banT = picks.filter(function(x){
+          return cls.favored.indexOf(x.id) < 0; })[0] || picks[0];
+        G.autoPickChoice.banId = _banT ? _banT.id : null;
+      } else if ((G.skillRerolls || 0) > 0){
+        G.autoPickChoice.action = 'reroll';
+      } else G.autoPickChoice.action = 'pick';
+    }
+    var autoPickId = G.autoPickChoice
+      ? (G.autoPickChoice.action === 'ban' && G.autoPickChoice.banId
+        ? G.autoPickChoice.banId : G.autoPickChoice.id) : null;
     if (!picks.length){
       G.levelOffer = null;
       /* everything maxed: heal + parts instead of a dead choice */
@@ -27090,7 +27143,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ? '織雨照你的清單選這張 · ' +
               (G.autoPickChoice.kind === 'active' ? '主動' : '被動') +
               '優先第 ' + G.autoPickChoice.rank
-            : '清單外 · 織雨自行判斷選這張') + '</span>' : '') +
+            : (G.autoPickChoice.action === 'ban'
+              ? '清單外 · 織雨將封鎖這張'
+              : G.autoPickChoice.action === 'reroll'
+                ? '清單外 · 織雨將刷新技能重抽'
+                : '清單外 · 織雨自行判斷選這張')) + '</span>' : '') +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
         '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
         '<span class="tierTag">' + tierName + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
@@ -27810,7 +27867,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             (own.length
               ? ' · 自行判斷 ' + own.length + ' 次：' +
                 own.map(function(x){ return '「' + x.name + '」'; }).join('、')
-              : '') + '）。</div>';
+              : '') +
+            ((G.autoPickBanCount || 0)
+              ? ' · 封鎖清單外 ' + G.autoPickBanCount + ' 次' : '') +
+            ((G.autoPickRerollCount || 0)
+              ? ' · 刷新重抽 ' + G.autoPickRerollCount + ' 次' : '') +
+            '）。</div>';
         })() +
         lootHtml;
       $('bestLine').textContent = '最佳存活 ' + fmtTime(bestTime) + ' · 已出戰 ' + (meta.runs||0) +
