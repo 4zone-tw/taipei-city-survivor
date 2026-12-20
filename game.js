@@ -366,7 +366,7 @@
        loop flapped 標準<->華麗 on 60Hz phones, and every flap
        resized the canvas. The level is re-evaluated at the next
        run start (startRun), never mid-fight. */
-    if (fps < 50 && perf.level > 0 && sinceQ > 2000){
+    if (fps < 50 && perf.level > 0 && sinceQ > (fps < 42 ? 800 : 2000)){
       perf.upStreak = 0; perf.lastQChange = nowMs;
       /* severe dip (swarm + awakened fx): drop straight to 流暢 */
       applyQualityLevel(perf.level - (fps < 34 ? 2 : 1), true);
@@ -6801,10 +6801,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return m.autoPick;
   }
   function autoPickActive(){
-    /* cheat mode: auto-pick in every stage (tutorial excluded);
-       normal play: endless only, and only with the toggle on */
-    return !!(G && !G.tutorial && G.stage &&
-      (meta.cheat || (G.stage.id === 'endless' && ensureAutoPick(meta).on)));
+    /* Black 2026-12-20: toggle OFF = never auto-pick, no exceptions.
+       Toggle ON: cheat = every stage, normal play = endless only. */
+    return !!(G && !G.tutorial && G.stage && ensureAutoPick(meta).on &&
+      (meta.cheat || G.stage.id === 'endless'));
   }
   /* picks = 本次桌上的技能物件; 回傳 {id, byList, rank, kind} 或 null。
      主動/被動分開排: 先比各自名次, 同名次主動先。 */
@@ -21457,6 +21457,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* 生成素材特效 (Black 2026-12-20): 黑底圖加色混合疊在原特效上,
      素材未載入/失敗就只剩原特效, 不黑屏。震波等看不太出來的
      技能靠這層把範圍和命中感打出來。 */
+  /* v0.3.134 perf: generated textures are drawn far smaller than
+     their source size; cache a downscaled canvas once at load so
+     per-frame drawImage sampling stays cheap on mid phones. */
+  function scaledTexCanvas(img, maxDim){
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h || Math.max(w, h) <= maxDim) return img;
+    var k = maxDim / Math.max(w, h);
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * k));
+    cv.height = Math.max(1, Math.round(h * k));
+    var cc = cv.getContext('2d');
+    cc.imageSmoothingEnabled = true; cc.imageSmoothingQuality = 'high';
+    cc.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv;
+  }
   var fxTexCache = {};
   function fxTexImg(name){
     var c = fxTexCache[name];
@@ -21465,7 +21480,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var src = (typeof FX_TEX_SRC !== 'undefined') ? FX_TEX_SRC[name] : null;
     if (!src) return null;
     var img = new Image();
-    img.onload = function(){ c.img = img; c.ok = true; };
+    img.onload = function(){ c.img = scaledTexCanvas(img, 160); c.ok = true; };
     img.onerror = function(){ c.ok = false; };
     img.src = src;
     return null;
@@ -21473,6 +21488,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function imgFx(name, x, y, size, life, alpha, rot, grow){
     if (perf.level === 0 && Math.random() < 0.5) return;
     if (fxFull(2)) return;
+    /* v0.3.134 perf: additive full-colour image fx are the priciest
+       fx per pixel; cap how many stack at once (big signature fx
+       like nuke/berserk always get through). */
+    var imgCap = perf.frameMs > 26 ? 2 : perf.frameMs > 20 ? 4
+      : (perf.level === 0 ? 4 : perf.level === 1 ? 7 : 10);
+    if (size < 300){
+      var imgN = 0;
+      for (var ii = 0; ii < G.fx.length; ii++)
+        if (G.fx[ii].kind === 'imgfx') imgN++;
+      if (imgN >= imgCap) return;
+    }
     G.fx.push({ kind:'imgfx', name:name, x:x, y:y, r:size,
       life:life || 0.4, maxLife:life || 0.4, alpha:alpha == null ? 0.85 : alpha,
       rot:rot || 0, grow:grow == null ? 0.35 : grow, tier:2,
@@ -21487,7 +21513,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var src = (typeof UNIT_TEX_SRC !== 'undefined') ? UNIT_TEX_SRC[name] : null;
     if (!src) return null;
     var img = new Image();
-    img.onload = function(){ c.img = img; c.ok = true; };
+    img.onload = function(){ c.img = scaledTexCanvas(img, 128); c.ok = true; };
     img.onerror = function(){ c.ok = false; };
     img.src = src;
     return null;
@@ -28999,7 +29025,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var src = PROP_TEX_SRC[name];
     if (!src) return null;
     var img = new Image();
-    img.onload = function () { c.img = img; c.ok = true; };
+    img.onload = function () { c.img = scaledTexCanvas(img, 160); c.ok = true; };
     img.onerror = function () { c.ok = false; };
     img.src = src;
     return null;
@@ -29013,7 +29039,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!src) return null;
     var img = new Image();
     img.onload = function () {
-      try { c.pat = ctx.createPattern(img, 'repeat'); } catch (e) { c.pat = null; }
+      try { c.pat = ctx.createPattern(scaledTexCanvas(img, 256), 'repeat'); }
+      catch (e) { c.pat = null; }
     };
     img.onerror = function () { c.pat = null; };
     img.src = src;
@@ -30285,17 +30312,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        pop on and off — the EMA crosses each gate once, slowly */
     bgCrowdSmooth += ((G ? G.enemies.length : 0) - bgCrowdSmooth) * 0.03;
     var crowdBg = bgCrowdSmooth;
-    var bgDetail = perf.level >= 1 && crowdBg < 60;
-    ctx.fillStyle = th.base; ctx.fillRect(0, 0, W, H);
+    var bgDetail = perf.level >= 1 && crowdBg < 60 && perf.frameMs <= 20;
     /* 地面紋理素材平鋪為底 (Black 2026-12-20): 512 無縫, 依相機偏移;
        低畫質降級純色保流暢, 素材未載入/失敗退回原本畫法 */
     var mapPat = perf.level >= 1 ? mapTexPattern(themeId) : null;
     if (mapPat) {
-      ctx.save();
-      ctx.translate(-(((camX % 512) + 512) % 512), -(((camY % 512) + 512) % 512));
+      /* v0.3.134 perf: pattern is a 256px downscale scaled x2 back to
+         the 512 tile; setTransform offsets it so we fill only W x H.
+         The old code filled (W+512) x (H+512) — ~3.4x the screen on
+         a phone — plus a separate opaque base fill underneath. */
+      var ox = -(((camX % 512) + 512) % 512), oy = -(((camY % 512) + 512) % 512);
       ctx.fillStyle = mapPat;
-      ctx.fillRect(0, 0, W + 512, H + 512);
-      ctx.restore();
+      if (mapPat.setTransform && typeof DOMMatrix !== 'undefined') {
+        try { mapPat.setTransform(new DOMMatrix([2, 0, 0, 2, ox, oy])); }
+        catch (e) { mapPat.setTransform(null); }
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.save(); ctx.translate(ox, oy); ctx.scale(2, 2);
+        ctx.fillRect(0, 0, (W + 512) / 2, (H + 512) / 2);
+        ctx.restore();
+      }
+    } else {
+      ctx.fillStyle = th.base; ctx.fillRect(0, 0, W, H);
     }
     /* ---- ground: layout itself differs per map (v0.2.124) ----
        sanchong 5-tile street blocks; corp 6-tile plaza blocks;
@@ -35180,7 +35218,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
           (txNum ? 'px "Orbitron","Share Tech Mono",monospace'
                  : 'px "DotGothic16","Noto Sans TC",sans-serif');
-        if (txNum){
+        if (txNum && fxLoad < 2){
           var gOff = tx.crit ? 2.5 : 1.5;
           ctx.fillStyle = 'rgba(255,0,80,.75)';
           ctx.fillText(String(tx.val), tx.x - gOff, tx.y);
