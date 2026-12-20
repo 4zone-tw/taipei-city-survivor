@@ -2457,6 +2457,18 @@
   .deployHead .dhTitle b{color:var(--yel,#fcee0a)}
   .deployHead small{font-size:12.5px;color:#ffeeb0;letter-spacing:.06em;line-height:1.6}
   .stageGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+  .endingProgress{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(46,230,168,.45);border-radius:12px;background:rgba(4,24,18,.55)}
+  .endingProgress .epTitle{text-align:center;font-weight:700;letter-spacing:.08em;color:#dffcf1;margin-bottom:8px}
+  .endingProgress .epRow{display:flex;align-items:center;gap:6px}
+  .endingProgress .epSlot{flex:1;text-align:center}
+  .endingProgress .epBox{border:1.5px solid rgba(46,230,168,.5);border-radius:9px;padding:6px 0;font-weight:800;color:#9fd8c4;background:rgba(0,0,0,.35)}
+  .endingProgress .epSlot.done .epBox{background:#2ee6a8;color:#04241a;border-color:#2ee6a8;box-shadow:0 0 12px rgba(46,230,168,.55)}
+  .endingProgress .epSlot.next .epBox{color:#dffcf1;border-color:#2ee6a8;box-shadow:inset 0 0 0 1px rgba(46,230,168,.35)}
+  .endingProgress .epSlot.locked{opacity:.45}
+  .endingProgress .epLabel{font-size:12px;margin-top:4px;color:#cfe9de}
+  .endingProgress .epArrow{color:#2ee6a8;font-weight:800}
+  .endingProgress .epHint{text-align:center;font-size:12.5px;color:#9fd8c4;margin-top:8px}
+
   .stageCard{pointer-events:auto;cursor:pointer;text-align:left;font-family:inherit;color:#ececea;
     background:linear-gradient(170deg,rgba(16,20,24,.97),rgba(5,6,8,.97));
     border:2px solid rgba(255,255,255,.24);padding:11px 12px;min-height:44px;position:relative;

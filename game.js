@@ -10398,8 +10398,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     endless:'無盡模式', tower:'攻塔模式' };
   var STAGE_NUM = { sanchong:'1', corp:'2', blackwall:'3',
     endless:'∞', tower:'<svg viewBox="0 0 40 40" role="img" aria-label="遞迴塔同步塔"><g stroke-linecap="square" stroke-linejoin="miter"><path d="M26.5 6.9 A15.5 15.5 0 1 1 13.5 6.9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M28.6 33.4 L35.2 27.2 L34.6 34.2 Z" fill="currentColor"/><path d="M20 2.6 L24.4 9.6 L21.3 9.6 L21.3 15.4 L18.7 15.4 L18.7 9.6 L15.6 9.6 Z" fill="currentColor"/><path d="M16.4 16.2 L23.6 16.2 L24.5 19.2 L15.5 19.2 Z M14.9 20.8 L25.1 20.8 L26 23.8 L14 23.8 Z M13.4 25.4 L26.6 25.4 L27.5 28.4 L12.5 28.4 Z M11.9 30 L28.1 30 L29 33.2 L11 33.2 Z" fill="currentColor"/><path class="syncRingInner" d="M20 17.2 L20 32.2" fill="none" stroke-width="2"/><path class="syncCoreFill" d="M20 22.8 L21.8 24.6 L20 26.4 L18.2 24.6 Z"/></g></svg>' };
+
+  function renderEndingProgress(){
+    var el = $('endingProgress'); if (!el) return;
+    var cy = {};
+    try { cy = (ensureStory(meta).consent || {}).cycle || {}; } catch(e) {}
+    var done1 = ('sanchong' in cy), done2 = done1 && ('corp' in cy);
+    var slots = [
+      { n:'1', label:'三重', state: done1 ? 'done' : 'next' },
+      { n:'2', label:'園區', state: done2 ? 'done' : (done1 ? 'next' : 'locked') },
+      { n:'3', label:'數據牆', state: done2 ? 'next' : 'locked' }
+    ];
+    el.innerHTML = '<div class="epTitle">本輪結局進度</div><div class="epRow">' +
+      slots.map(function(sl,i){
+        return (i ? '<span class="epArrow" aria-hidden="true">›</span>' : '') +
+          '<div class="epSlot ' + sl.state + '"><div class="epBox">' + sl.n + '</div>' +
+          '<div class="epLabel">' + sl.label + '</div></div>';
+      }).join('') +
+      '</div><div class="epHint">照順序打完三關，才會決定這一輪的結局。</div>';
+  }
   function renderStageGrid(){
     var grid = $('stageGrid'); if (!grid) return;
+    renderEndingProgress();
     /* v0.2.132: 難度/開始/摘要/說明是 grid 內的常駐節點 (帶事件),
        重建卡片前先救回 deployPanel, 建完再塞回選中卡正下方 */
     var deployPanelEl = grid.parentElement;

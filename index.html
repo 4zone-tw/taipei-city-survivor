@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.147 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.148 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.143-1">
+<link rel="stylesheet" href="style.css?v=0.3.148-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.143-1';
+  var V = '0.3.148-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -526,7 +526,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.147 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.148 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -575,6 +575,7 @@ window.__tcsBootReady = false;
             <button class="rrDrop" id="resumeDropBtn" type="button">放棄上一局</button>
           </div>
         </div>
+        <div class="endingProgress" id="endingProgress" aria-label="本輪結局進度"></div>
         <div class="stageGrid" id="stageGrid" role="radiogroup" aria-label="選擇關卡"></div>
         <div class="stageDetail" id="stageDetail"></div>
         <div id="diffRow" aria-label="選擇難度"></div>
@@ -1346,8 +1347,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.147';
+  var GAME_VERSION = '0.3.148';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.148', date:'2026-12-20', title:'選關結局進度顯示', items:['選關畫面新增本輪結局進度三格，照順序完成主線三關的進度一目了然。'] },
     { version:'公開測試 v0.3.147', date:'2026-12-20', title:'結局收集方式校正', items:['結局改為一輪三關完成才結算，三種結局都可收集，已取得的不會覆蓋。'] },
     { version:'公開測試 v0.3.146', date:'2026-12-20', title:'織雨投影形象校正', items:['織雨連線投影改用原本的形象，同意時刻全屏顯示。','主線重刷時織雨仍會連線詢問，三種結局獎勵都可取得，已取得的不會覆蓋。'] },
     { version:'公開測試 v0.3.145', date:'2026-12-20', title:'織雨同意時刻全屏投影', items:['織雨提出同意的時刻改為全屏投影：訊號接入後她連線進來說話，文字逐字出現，伴隨故障色散與掃描線，說完才能選擇同意或不同意。'] },
