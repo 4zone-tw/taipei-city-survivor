@@ -11222,7 +11222,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           return '<div class="twMod"><b>◆ ' + d.name + '</b> — ' + d.desc + '</div>';
         }).join('') +
         '<button type="button" class="twRerollBtn" data-tower-reroll="1">重抽修飾（核心碎片 ' +
-        TOWER_REROLL_COST + ' · 目前 ' + meta.core.shards + '）</button></div>' +
+        TOWER_REROLL_COST + ' · 目前 ' + coreShardsLabel() + '）</button></div>' +
         '<button type="button" class="twEnterBtn" data-tower-enter="1">進入深層同步（第' + tw.floor +
         '樓 · 核心碎片 ' + twCost + '）</button>' +
         '<div class="twMeta">三關三難度全通開放 · 從<b>第1樓</b>逐樓攻、無上限 · ' +
@@ -11401,7 +11401,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     $('coreRes').innerHTML =
       '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b> · ' + streetBonusText() + '</span>' +
       '<span>' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b></span>' +
-      '<span>◆ 核心碎片（升核心用） <b>' + meta.core.shards + '</b></span>' +
+      '<span>◆ 核心碎片（升核心用） <b>' + coreShardsLabel() + '</b></span>' +
       '<span>核心總等級 <b>' + coreLvTotal + ' / ' + coreLvMax + '</b></span>' +
       '<span>' + coreLeftText + '</span>' +
       '<span>' + (nextNode
@@ -13437,6 +13437,8 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
   function partsLabel(){
     return meta.cheat ? '∞' : meta.parts;
   }
+  function coreShardsLabel(){ return meta.cheat ? '∞' : ((meta.core && meta.core.shards) || 0); }
+  function immortalShardsLabel(){ return meta.cheat ? '∞' : (meta.immortalShards || 0); }
   function guildTokensLabel(g){
     return meta.cheat ? '∞' : ((g || ensureGuild()).tokens || 0);
   }
@@ -16244,7 +16246,7 @@ return ok;
       ' · <span class="pfLab">街頭等級</span> <b>Lv.' + meta.streetLevel + '</b>' +
       ' · <span class="pfLab">軀體輸出</span> <b>' + bodyOutput() + '</b>' +
       ' · <span class="pfLab">P幣</span> <b>' + partsLabel() + '</b>' +
-      ' · <span class="pfLab">核心碎片</span> <b>' + meta.core.shards + '</b>' +
+      ' · <span class="pfLab">核心碎片</span> <b>' + coreShardsLabel() + '</b>' +
       '<span class="next"> · ' + (nextRank()
         ? '下一階「' + nextRank().name + '」：' + rankProgressText(nextRank())
         : '已達最高階級 · 階級達成過就永久') + '</span></div></div>' +
@@ -17869,9 +17871,9 @@ return ok;
     if ($('shardText')) $('shardText').textContent = '◆ 核心碎片 ' + meta.core.shards;
     if ($('walletParts')) $('walletParts').textContent = partsLabel();
     if ($('walletCoreShards')) $('walletCoreShards').textContent = meta.core.shards;
-    if ($('walletImmShards')) $('walletImmShards').textContent = meta.immortalShards || 0;
+    if ($('walletImmShards')) $('walletImmShards').textContent = immortalShardsLabel();
     if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + partsLabel();
-    if ($('equipImmShards')) $('equipImmShards').textContent = '○ 不朽碎片 ' + (meta.immortalShards || 0) + '/60';
+    if ($('equipImmShards')) $('equipImmShards').textContent = '○ 不朽碎片 ' + immortalShardsLabel() + (meta.cheat ? '' : '/60');
     if ($('walletTokens')) $('walletTokens').textContent = guildTokensLabel();
     renderProfile();
     if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
@@ -18311,7 +18313,7 @@ return ok;
       '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢・遞迴塔 78%／約 1/3 紫、加成上限 90%；舊網數據區菁英 35%／加成上限 45%、掉裝時 32% 紫稀有，鎮靜組舊網 10%・塔 15% 且不出傳說）' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
-      ' · <b>不朽碎片</b> ' + meta.immortalShards + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
+      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
   }
   /* v0.2.163 連續選賣 (Black): tick pieces one after another and
      dismantle the whole selection at once. Deliberate per-piece
@@ -19586,9 +19588,9 @@ return ok;
           '）— 先分解或整理背包再兌換，不朽碎片沒有扣除。');
         return;
       }
-      if (meta.immortalShards >= 60){
+      if (meta.cheat || meta.immortalShards >= 60){
         var parts2 = exBtn.getAttribute('data-exchange').split(':');
-        meta.immortalShards -= 60;
+        if (!meta.cheat) meta.immortalShards -= 60;
         var piece = makeGear(parts2[1], 'immortal', null, { setId:parts2[0], tier:5 });
         var exDrop = grantGear(piece);
         saveMeta();
