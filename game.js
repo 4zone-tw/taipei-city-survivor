@@ -23100,10 +23100,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         '（' + RARITIES[drop.gear.rarity].name + '）— 已直接入背包');
     } else if (Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
-    } else if (Math.random() < 0.0027){
-      /* 微型核彈掉率減半 (Black 2026-12-20): 資料回收 0.18% 不變,
-         核彈 0.18% -> 0.09%, Boss 必掉保留 */
-      G.pickups.push({ kind: Math.random()<2/3?'magnet':'bomb', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
+    } else if (Math.random() < 0.0018){
+      /* 資料回收掉率減半 (Black 2026-12-20): 資料回收 0.18% -> 0.09%,
+         微型核彈維持 0.09%, Boss 必掉保留 */
+      G.pickups.push({ kind: Math.random()<0.5?'magnet':'bomb', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
     }
     /* virus host death: spread to neighbours */
     if ((e.poisonT || 0) > 0){
