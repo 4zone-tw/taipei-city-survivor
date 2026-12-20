@@ -20475,7 +20475,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var hx = p.x + (hi ? rand(-120,120) : 0), hy = p.y + (hi ? rand(-90,90) : 0);
         G.hazards.push({ x:hx, y:hy, r:82, t:0.55, maxT:0.55,
           dmg:mirrorDmg(e, 0.62, lv) });
-        if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:e.x, y1:e.y-46, x2:hx, y2:hy,
+        pushBolt({ kind:'bolt', x1:e.x, y1:e.y-46, x2:hx, y2:hy,
           life:0.22, maxLife:0.22, seed:Math.random()*100, color:neg, tier:2 });
       }
       sfx('zap');
@@ -21509,6 +21509,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (G.fx.length >= cap + 8){ G.fx.shift(); return false; }
     return false;
+  }
+  /* 電弧主體穩定顯示 (Black 2026-12-20: 無盡一下有閃電一下沒有):
+     bolt 以前被 fxFull 擋在生成端, 怪多/降載 cap 縮到 16-24 時
+     整段電弧不生成 (傷害照打看不到)。主體豁免 fxFull 直接進清單,
+     只用電弧自身上限 (28 段) 汰換最舊電弧; 降載只減火花粒子,
+     不整段關電弧。 */
+  function pushBolt(fx){
+    var bolts = 0, oldestBolt = -1;
+    for (var i = 0; i < G.fx.length; i++)
+      if (G.fx[i].kind === 'bolt'){ bolts++; if (oldestBolt < 0) oldestBolt = i; }
+    if (bolts >= 28 && oldestBolt >= 0) G.fx.splice(oldestBolt, 1);
+    G.fx.push(fx);
   }
   function ringFx(x,y,r,color,width,opts){
     opts = opts || {};
@@ -23858,7 +23870,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         return false;
       });
       if (!next) break;
-      if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:from.x, y1:from.y-12, x2:next.x, y2:next.y-12,
+      pushBolt({ kind:'bolt', x1:from.x, y1:from.y-12, x2:next.x, y2:next.y-12,
         life:0.18, maxLife:0.18, seed:Math.random()*100, color:color||'#00c8d8', tier:2 });
       next.glitchT=0.3;
       if (slow) next.slowT = Math.max(next.slowT||0, slow); 
@@ -24298,7 +24310,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           }
           var hitSet = [], from = { x:p.x, y:p.y-26 }, cur = first;
           for (var j2=0;j2<jumps && cur;j2++){
-            if (!fxFull(hTier)) G.fx.push({ kind:'bolt', bw:true, x1:from.x, y1:from.y, x2:cur.x, y2:cur.y-8,
+            pushBolt({ kind:'bolt', bw:true, x1:from.x, y1:from.y, x2:cur.x, y2:cur.y-8,
               life:hTier>=3?0.34:0.24, maxLife:hTier>=3?0.34:0.24, seed:Math.random()*100,
               color:hCol, tier:hTier, color2:hCol2 });
             if (hLv>=3) sparkFx(cur.x,cur.y-12,rand(0,6.28),hCol,hTier>=3?9:6,
@@ -24783,7 +24795,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             puMark.puppetMarkPct = 0.08 + pu2Lv * 0.02; /* Lv1 +10% ... Lv5 +18% */
             puMark.slowT = Math.max(puMark.slowT || 0, 0.8);
             puMark.glitchT = Math.max(puMark.glitchT || 0, 0.35);
-            if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puMark.x, y2:puMark.y - 34,
+            pushBolt({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puMark.x, y2:puMark.y - 34,
               life:0.4, maxLife:0.4, seed:Math.random()*100, color:'#8a4dff', tier:3, color2:'#ff2e9e' });
             ringFx(puMark.x, puMark.y, 72, '#8a4dff', 6, { tier:2, color2:'#ff2e9e' });
             dmgText(puMark.x, puMark.y - 66, '傀儡標記 承傷 +' +
@@ -24794,7 +24806,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.timers.puppet = (skillEvo('puppet') ? 5.6 : 7) / fr;
           puTgt.puppetT = puppetTime(pu2Lv); puTgt.puppetLv = pu2Lv; puTgt.puppetAtk = 0.3;
           puTgt.state = ''; puTgt.burstLeft = 0;
-          if (!fxFull(2)) G.fx.push({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puTgt.x, y2:puTgt.y - 34,
+          pushBolt({ kind:'bolt', x1:p.x, y1:p.y - 30, x2:puTgt.x, y2:puTgt.y - 34,
             life:0.4, maxLife:0.4, seed:Math.random()*100, color:'#8a4dff', tier:3, color2:'#ff2e9e' });
           ringFx(puTgt.x, puTgt.y, 72, '#8a4dff', 6, { tier:2, color2:'#ff2e9e' });
           dmgText(puTgt.x, puTgt.y - 66, '傀儡協議', true, '#a87bff');
@@ -26201,7 +26213,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var fwEvoR = fwLvR >= 5;
             ringFx(eb.x,eb.y+10,38,'#00e65c',6,{ tier:fwEvoR?3:2, color2:fwEvoR?'#ff003c':'#065f2a' });
             sparkFx(eb.x,eb.y,ra,'#00ff41',9,{ tier:fwEvoR?3:2, color2:fwEvoR?'#ff003c':'#065f2a' });
-            if (!fxFull(2)) G.fx.push({kind:'bolt',x1:p.x,y1:p.y-34,x2:eb.x,y2:eb.y,
+            pushBolt({ kind:'bolt',x1:p.x,y1:p.y-34,x2:eb.x,y2:eb.y,
               life:0.2,maxLife:0.2,seed:Math.random()*100,color:'#00ff41',
               color2:'#ff003c',tier:fwEvoR?3:2});
             if (G.codeFx.length < 20) for (var fwcg = 0; fwcg < 3; fwcg++)
@@ -26218,7 +26230,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             sfx('reflect',1.1);
           } else if (p.cls.id==='netrunner'){
             glitchFx(eb.x,eb.y,'#00c8d8');
-            if (!fxFull(2)) G.fx.push({kind:'bolt',x1:p.x,y1:p.y-34,x2:eb.x,y2:eb.y,life:0.16,maxLife:0.16,
+            pushBolt({ kind:'bolt',x1:p.x,y1:p.y-34,x2:eb.x,y2:eb.y,life:0.16,maxLife:0.16,
               seed:Math.random()*100,color:'#00c8d8',tier:2});
             sfx('reflect',0.85); sfx('zap');
           } else {
@@ -26447,7 +26459,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        先裁最舊的低階特效，覺醒（tier3）最後才動。 */
     if (G.fx.length > fxCapEff() + 8){
       for (var fxi = 0; fxi < G.fx.length && G.fx.length > fxCapEff() + 8;)
-        if ((G.fx[fxi].tier || 1) < 3) G.fx.splice(fxi, 1); else fxi++;
+        if ((G.fx[fxi].tier || 1) < 3 && G.fx[fxi].kind !== 'bolt') G.fx.splice(fxi, 1); else fxi++;
       while (G.fx.length > fxCapEff() + 8) G.fx.shift();
     }
     while (G.parts.length > partCapEff()) releasePart(G.parts.shift());
