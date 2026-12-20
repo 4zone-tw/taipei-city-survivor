@@ -2629,6 +2629,11 @@
     box-shadow:0 0 14px rgba(252,238,10,.55);font-weight:900}
   .qualityRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
   .qualityRow.center{justify-content:center}
+  .pauseAudio{margin-top:14px;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .pauseAudioBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pauseVol{display:flex;align-items:center;gap:8px;color:#dffcff;font-size:12px;width:min(340px,86vw)}
+  .pauseVol input{flex:1;min-width:0;accent-color:#00e5ee}
+
   .qualityCap{font-size:12.5px;font-weight:900;letter-spacing:.14em;color:#ffeeb0}
   .qualityBtns{display:inline-flex;border:2px solid rgba(252,238,10,.55);background:rgba(0,0,0,.65)}
   .qualityBtns button{appearance:none;border:0;background:transparent;color:#dcdedd;cursor:pointer;

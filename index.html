@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.174 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.175 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.174-1">
+<link rel="stylesheet" href="style.css?v=0.3.175-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.174-1';
+  var V = '0.3.175-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -527,7 +527,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.174 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.175 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1065,6 +1065,15 @@ window.__tcsBootReady = false;
           <button type="button" data-quality="auto">自動</button><button type="button" data-quality="smooth">流暢</button><button type="button" data-quality="standard">標準</button><button type="button" data-quality="fancy">華麗</button>
         </span>
       </div>
+      <div class="pauseAudio" aria-label="音量">
+        <div class="pauseAudioBtns">
+          <button class="ghostBtn" id="pauseMusicBtn" type="button">音樂 開</button>
+          <button class="ghostBtn" id="pauseSoundBtn" type="button">音效 開</button>
+          <button class="ghostBtn" id="pauseMuteAllBtn" type="button">全部靜音</button>
+        </div>
+        <label class="pauseVol">音樂音量 <input type="range" class="musicVol" min="0" max="100" value="60" aria-label="音樂音量"><span class="volVal musicVolVal">60%</span></label>
+        <label class="pauseVol">音效音量 <input type="range" class="sfxVol" min="0" max="100" value="60" aria-label="音效音量"><span class="volVal sfxVolVal">60%</span></label>
+      </div>
       <p class="qualityNote">自動會依 FPS 調整特效與解析度，怪多技能多時優先保順暢；戰鬥中按 ▶▶ 或 F 切換 1x／1.5x／2x／3x 速度。</p>
     </div>
   </section>
@@ -1348,8 +1357,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.174';
+  var GAME_VERSION = '0.3.175';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.175', date:'2026-12-21', title:'暫停畫面音量設定更新', items:['戰鬥暫停畫面新增音樂、音效開關與音量調整。'] },
     { version:'公開測試 v0.3.174', date:'2026-12-21', title:'幫派支援冷卻顯示與戰鬥介面更新', items:['戰鬥畫面左側新增幫派支援技能冷卻顯示，就緒時亮起。','經驗與狀態條分段對比修正，顯示更清楚。'] },
     { version:'公開測試 v0.3.173', date:'2026-12-21', title:'戰鬥狀態條顯示修正', items:['經驗與狀態條分段位置固定，數值變化時不再位移。'] },
     { version:'公開測試 v0.3.172', date:'2026-12-21', title:'幫派支援提示版面修正', items:['幫派支援提示位置調整，戰鬥中不再遮擋下方介面。'] },

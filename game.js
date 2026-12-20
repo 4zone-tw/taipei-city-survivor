@@ -36876,6 +36876,9 @@ refreshTutorialUI();
     if ($('musicBtnFm')) $('musicBtnFm').textContent = mLabel;
     var allMuted = !audio.on && !audio.musicOn;
     if ($('muteAllBtnFm')) $('muteAllBtnFm').textContent = allMuted ? '取消靜音' : '全部靜音';
+    if ($('pauseSoundBtn')) $('pauseSoundBtn').textContent = sLabel;
+    if ($('pauseMusicBtn')) $('pauseMusicBtn').textContent = mLabel;
+    if ($('pauseMuteAllBtn')) $('pauseMuteAllBtn').textContent = allMuted ? '取消靜音' : '全部靜音';
   }
   function persistAudio(){
     meta.audio = { on:audio.on, musicOn:audio.musicOn, musicVol:audio.musicVol, sfxVol:audio.sfxVol };
@@ -38174,6 +38177,9 @@ skipped:false, seen:{} };
   if ($('soundBtnFm')) $('soundBtnFm').addEventListener('click',toggleSound);
   if ($('musicBtnFm')) $('musicBtnFm').addEventListener('click',toggleMusic);
   if ($('muteAllBtnFm')) $('muteAllBtnFm').addEventListener('click',toggleMuteAll);
+  if ($('pauseSoundBtn')) $('pauseSoundBtn').addEventListener('click',toggleSound);
+  if ($('pauseMusicBtn')) $('pauseMusicBtn').addEventListener('click',toggleMusic);
+  if ($('pauseMuteAllBtn')) $('pauseMuteAllBtn').addEventListener('click',toggleMuteAll);
   document.querySelectorAll('.musicVol').forEach(function(el){
     el.addEventListener('input',function(){ ensureAudio(); audio.musicVol = Number(el.value)/100; applyVolumes(); });
   });
