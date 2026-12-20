@@ -4581,7 +4581,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       c.fillStyle = bot; c.fillRect(0, 62, 96, 34);
       c.restore();
       if (passive){
-        c.save(); c.translate(48, 90.5); c.rotate(Math.PI / 4);
+        c.save(); c.translate(48, 87.2) /* v0.3.149 菱形標完整顯示不裁底 */; c.rotate(Math.PI / 4);
         c.fillStyle = '#000000'; c.fillRect(-5.4, -5.4, 10.8, 10.8);
         c.fillStyle = A; c.fillRect(-3.8, -3.8, 7.6, 7.6);
         c.restore();
