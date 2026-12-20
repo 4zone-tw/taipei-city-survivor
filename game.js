@@ -27166,6 +27166,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
       : Math.floor(p.neuralSlowCharge) + '/' + need));
     updateSkillDock();
+    updateGuildCdChip();
     /* v0.3.5 tower sync progress: vertical rail beside the left
        minimap (Black: the horizontal bar covered HUD text), shown
        until the guardian is out. Geometry mirrors drawTowerMinimap
@@ -27302,6 +27303,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       '<span class="skillDockMain">' + skillLine('active','主動','act') +
       skillLine('passive','被動','pas') + '</span>';
     syncZhiyuAssistBtn();
+    updateGuildCdChip();
     paintSkillIcons($('skillsRow'));
     skillTiles = Array.prototype.slice.call(
       $('skillsRow').querySelectorAll('[data-cd]'));
@@ -27479,6 +27481,49 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(guildSupportTimer);
     guildSupportTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+  }
+  /* 幫派支援技能 CD 圖示 (Black 2026-12-21): 左側幫派徽章格,
+     倒數與 tryGuildSupport 同一公式 (55-(Lv-1)*5, guildSupportAt 起算);
+     開局未觸發=就緒 (第一次不受冷卻限制, 與觸發邏輯一致)。
+     量化寫入 (秒數/1-40 掃描), 不每幀碰 DOM。 */
+  var guildCdCache = {};
+  var GUILD_EMBLEM_IDX = { sakura:16, deepnet:76, steelbeast:18 };
+  function updateGuildCdChip(){
+    var chip = $('guildCdChip'); if (!chip) return;
+    var g = (G && !G.tutorial && G.player) ? ensureGuild() : null;
+    if (!g || !g.id || !GUILDS[g.id]){
+      if (!chip.hidden) chip.hidden = true;
+      return;
+    }
+    if (chip.hidden) chip.hidden = false;
+    var guild = GUILDS[g.id], lv = guildSupportLv(g.id);
+    var cd = 55 - (lv - 1) * 5;
+    var at = G.player.guildSupportAt;
+    var remain = (at == null) ? 0 : Math.max(0, at + cd - G.t);
+    var ready = remain <= 0;
+    if (guildCdCache.gid !== g.id || guildCdCache.lv !== lv){
+      guildCdCache.gid = g.id; guildCdCache.lv = lv;
+      chip.style.setProperty('--gc', guild.color);
+      var src = guild.emblem || (window.__A || [])[GUILD_EMBLEM_IDX[g.id]];
+      var img = $('guildCdImg');
+      if (img && src && img.getAttribute('src') !== src) img.src = src;
+      chip.title = guild.name + '支援「' + GUILD_SUPPORT[g.id].name + '」Lv.' + lv;
+    }
+    var txt = ready ? '就緒' : Math.ceil(remain) + 's';
+    if (guildCdCache.txt !== txt){
+      guildCdCache.txt = txt;
+      var t = $('guildCdText'); if (t) t.textContent = txt;
+    }
+    var q = Math.round((ready ? 1 : clamp(1 - remain / cd, 0, 1)) * 40);
+    if (guildCdCache.q !== q){
+      guildCdCache.q = q;
+      chip.style.setProperty('--gcd', String(q / 40));
+    }
+    if (guildCdCache.ready !== ready){
+      guildCdCache.ready = ready;
+      chip.classList.toggle('ready', ready);
+      chip.classList.toggle('cooling', !ready);
+    }
   }
   function tryGuildSupport(reason){
     if (!G || G.state !== 'playing' || G.tutorial) return false;

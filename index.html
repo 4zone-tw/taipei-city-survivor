@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.173 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.174 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.173-1">
+<link rel="stylesheet" href="style.css?v=0.3.174-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.173-1';
+  var V = '0.3.174-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -411,6 +411,7 @@ window.__tcsBootReady = false;
         <ul id="runLootList"></ul>
       </div>
     </div>
+    <div id="guildCdChip" hidden title="幫派支援技能" aria-label="幫派支援技能冷卻"><img id="guildCdImg" alt=""><span id="guildCdText">就緒</span></div>
     <div id="bottomDock">
     <div id="skillsRow" aria-label="目前技能"></div>
     <button id="zhiyuAssistHudBtn" type="button" aria-pressed="false" aria-label="織雨輔助開關：開＝升級照優先清單自動選卡，關＝全部自己選，戰鬥中立即切換"><svg class="zyFace" viewBox="0 0 48 48" aria-hidden="true"><path class="zyHair" d="M24 3C13 3 7 12 7 24c0 9 2 16 5 21l3-14c-1-8 1-16 9-17 8 1 10 9 9 17l3 14c3-5 5-12 5-21C41 12 35 3 24 3z"/><ellipse class="zySkin" cx="24" cy="25" rx="10.5" ry="12"/><path class="zyBrow" d="M16.5 22.5c1.8-1.2 3.7-1.2 5.2 0M26.3 22.5c1.5-1.2 3.4-1.2 5.2 0"/><ellipse class="zyEye" cx="19.2" cy="26.5" rx="2.3" ry="3.4"/><ellipse class="zyEye" cx="28.8" cy="26.5" rx="2.3" ry="3.4"/><circle class="zyPupil" cx="19.2" cy="27.5" r=".8"/><circle class="zyPupil" cx="28.8" cy="27.5" r=".8"/><path class="zyMouth" d="M22 33h4"/><path class="zyStrand" d="M24 13c-1 4-1 7 0 10M17 15c-1.5 5-1.5 10 0 15M31 15c1.5 5 1.5 10 0 15"/><path class="zyRain" d="M10 8l-2 5M38 8l2 5M6 20l-2 5M42 20l2 5"/></svg><span class="saState" id="zhiyuAssistHudState">OFF</span></button>
@@ -526,7 +527,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.173 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.174 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1347,8 +1348,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.173';
+  var GAME_VERSION = '0.3.174';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.174', date:'2026-12-21', title:'幫派支援冷卻顯示與戰鬥介面更新', items:['戰鬥畫面左側新增幫派支援技能冷卻顯示，就緒時亮起。','經驗與狀態條分段對比修正，顯示更清楚。'] },
     { version:'公開測試 v0.3.173', date:'2026-12-21', title:'戰鬥狀態條顯示修正', items:['經驗與狀態條分段位置固定，數值變化時不再位移。'] },
     { version:'公開測試 v0.3.172', date:'2026-12-21', title:'幫派支援提示版面修正', items:['幫派支援提示位置調整，戰鬥中不再遮擋下方介面。'] },
     { version:'公開測試 v0.3.171', date:'2026-12-21', title:'幫派支援特效更新', items:['幫派支援特效停留時間延長，高速戰鬥中也更容易辨識。'] },
