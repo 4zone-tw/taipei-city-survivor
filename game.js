@@ -3437,6 +3437,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* one pass for every enemy warning, above player bullets/fx */
   function drawEnemyTelegraphs(c, t){
     if (!G) return;
+    if (G.rainZones) for (var rzi = 0; rzi < G.rainZones.length; rzi++){
+      var rz = G.rainZones[rzi];
+      c.save();
+      c.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + rzi);
+      c.fillStyle = '#39c2d7';
+      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, rz.r * 0.72, 0, 0, 6.2832); c.fill();
+      c.globalAlpha = 0.55; c.strokeStyle = '#39c2d7'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, rz.r * 0.72, 0, 0, 6.2832); c.stroke();
+      c.restore();
+    }
     for (var hi = 0; hi < G.hazards.length; hi++){
       var hz = G.hazards[hi];
       drawTeleDisc(c, hz.x, hz.y, hz.r, hz.r * 0.62,
@@ -10164,17 +10174,100 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
-      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×7.5</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+12</b>，血紅不朽全程每 3 分鐘判定 3%。' },
-    { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:240, diff:1.9, dmgMult:1.3, bossMult:1.75,
+      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×6.0</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+9</b>。' },
+    { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:360, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
-      desc:'<b>同步測試場，逐樓往上打，守門的是負片分身。</b><br>雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。<b>街頭 Lv.10 開放</b>，從<b>第1樓</b>開始逐樓往上攻、無上限。每樓擊殺推進<b>同步進度</b>，進度滿 <b>100%</b> 守門的負片分身登場，擊敗它通關解鎖上一樓；菁英會掉螢光綠<b>進度球</b>，撿到加一大格進度，樓層越高經驗倍率越高——它就是你：同職業、造型負片反色，用的技能是你這一局選的那套；越往上敵人越硬越痛，菁英帶詞綴，掉落與不朽機率也跟著漲。' }
+      desc:'<b>深層同步測試場，守門的是負片分身。</b><br>雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。<b>三關主線三種難度全部通關才開放</b>，進塔花<b>核心碎片</b>，整局<b>限時 6 分鐘</b>：擊殺推進<b>同步進度</b>，菁英掉螢光綠<b>進度球</b>，進度滿 <b>100%</b> 守門人登場，打快它早出；<b>逾時未殺守門人＝同步逾時失敗</b>，碎片不退、裝備不給。每局有<b>同步修飾</b>（進場前看得到，可花碎片重抽）。<b>塔內只有裝備、沒有 P幣與核心碎片</b>：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起強度跳升。' }
   ];
-  /* 遞迴塔 (P4): unlocks at street Lv.10 — NOT by clearing
-     nightmare (Black: 打完噩夢進度太久). Floors start at 第1樓,
-     each clear unlocks the next, no cap. Progress lives in
-     meta.stage.tower so saves / cheat snapshot carry it. */
-  var TOWER_UNLOCK_LV = 10;
+  /* 遞迴塔改版 (Black 2026-12-21): 深層同步就是遞迴塔本身, 取代
+     舊爬塔, 不是第二入口。整座塔鎖住: 三關主線 x 三難度全部通關
+     才開; 舊玩家樓層進度/造型/成就保留不沒收, 未全破進不去。
+     進塔花核心碎片, 整局限時 6 分鐘刷進度球叫王, 逾時未殺王 =
+     同步逾時失敗 (碎片不退、局內掉落照結算、裝備獎勵不給、可
+     立刻重打)。前五樓熱身 (舊塔 1-5 樓強度), 第六樓跳舊塔 10 樓
+     等效強度, 之後每樓 +1.5 樓等效。小怪不掉錢不掉裝備, 裝備
+     只有王掉; 塔內沒有 P幣與核心碎片。每局同步修飾 2 個
+     (第 10 樓起 3 個), 進場前看得到, 可花碎片重抽。紀錄最高樓
+     與最佳用時三軀體分開, 本機紀錄。 */
+  var TOWER_TIME_LIMIT = 360; /* 6:00 */
+  var TOWER_REROLL_COST = 5; /* 核心碎片/次 */
+  function towerClearProgress(m){
+    m = m || meta;
+    var n = 0, ds = (m.stage && m.stage.diffStars) || {};
+    ['sanchong','corp','blackwall'].forEach(function(id){
+      ['normal','hard','nightmare'].forEach(function(d){
+        if (ds[id] && ds[id][d] > 0) n++;
+      });
+    });
+    return n; /* /9 */
+  }
+  function towerAllCleared(m){ return towerClearProgress(m) >= 9; }
+  function towerEffFloor(f){
+    f = Math.max(1, f || 1);
+    if (f <= 5) return f;
+    return 10 + (f - 6) * 1.5;
+  }
+  function towerEntryCost(f){
+    f = Math.max(1, f || 1);
+    if (f <= 5) return 5;
+    return Math.min(50, 10 + (f - 6) * 2);
+  }
+  var TOWER_MODS = [
+    { id:'obedience', name:'服從測試', desc:'織雨推薦的卡必須照選，違抗則本局傷害 −15%' },
+    { id:'memory', name:'記憶缺口', desc:'隨機封鎖一個已學主動技能，每 60 秒換一個' },
+    { id:'negative', name:'負片增殖', desc:'守門人剩 50% 血時，召喚一具小負片分身' },
+    { id:'rain', name:'雨勢加劇', desc:'地面出現雨痕區：站雨裡移速 −20%、傷害 +10%' },
+    { id:'delay', name:'同步延遲', desc:'神經緩時充能減半，暴走生命燃燒 +30%' },
+    { id:'patrol', name:'鎮靜巡邏', desc:'暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒' },
+    { id:'overheat', name:'核心過熱', desc:'技能冷卻 −20%，但每放一次主動技能扣 1% 生命' }
+  ];
+  function towerModDef(id){
+    for (var i = 0; i < TOWER_MODS.length; i++)
+      if (TOWER_MODS[i].id === id) return TOWER_MODS[i];
+    return null;
+  }
+  function towerModCount(f){ return (f || 1) >= 10 ? 3 : 2; }
+  function rollTowerMods(f){
+    var pool = TOWER_MODS.map(function(x){ return x.id; }), out = [];
+    while (out.length < Math.min(towerModCount(f), pool.length)){
+      var i = Math.floor(Math.random() * pool.length);
+      out.push(pool.splice(i, 1)[0]);
+    }
+    return out;
+  }
+  /* 進場前預覽修飾: 選樓/重抽時定住, 進塔照這組打; 進塔後清掉,
+     下一局重新抽。換樓層重抽 (修飾數量隨樓層變)。 */
+  var towerPreview = null;
+  function ensureTowerPreview(f){
+    if (!towerPreview || towerPreview.floor !== f)
+      towerPreview = { floor:f, mods:rollTowerMods(f) };
+    return towerPreview.mods;
+  }
+  function towerHasMod(id){
+    return !!(typeof G !== 'undefined' && G && G.towerMods &&
+      G.towerMods.indexOf(id) >= 0);
+  }
+  function towerRecords(m){
+    var t = towerState(m);
+    if (!t.records || typeof t.records !== 'object') t.records = {};
+    ['samurai','netrunner','merc'].forEach(function(c){
+      var r = t.records[c];
+      if (!r || typeof r !== 'object') r = t.records[c] = {};
+      r.best = clamp(Math.floor(r.best) || 0, 0, 9999);
+      if (!r.times || typeof r.times !== 'object') r.times = {};
+    });
+    return t.records;
+  }
+  function inRainZone(){
+    if (typeof G === 'undefined' || !G || !G.rainZones || !G.player)
+      return false;
+    for (var i = 0; i < G.rainZones.length; i++){
+      var z = G.rainZones[i];
+      if (dist2(G.player.x, G.player.y, z.x, z.y) < z.r * z.r) return true;
+    }
+    return false;
+  }
   function towerState(m){
     m = m || meta;
     if (!m.stage || typeof m.stage !== 'object') m.stage = {};
@@ -10235,12 +10328,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     saveMeta();
     return true;
   }
+  /* ===== 農裝 B 目標分段 (Black 2026-12-21 確認數字照 B) =====
+     結算與拾取 P幣 x0.85、結算核心碎片 x0.80、核心深層碎片成本
+     x1.35 (基礎層不變)。首通/補星/塔首通是結算收入的一部分, 在
+     獎勵產生處就乘好, 選關預覽顯示 = 實領。固定贈禮 (社群/回饋/
+     教學/好感)、幫派代幣與每日任務、分解回收價、拉霸/骰子派彩、
+     兌換匯率 (不朽碎片 60、碎片換 P幣)、核心點數返回都不乘:
+     那些不是農裝收入, 是贈禮/回收/賭局/匯率/退款。里程碑獎勵照
+     面額, 不再乘。價格面 (黑市/洗練/強化) 不變, 強化無保底。 */
+  var FARM_PARTS_MULT = 0.85;
+  var FARM_SHARDS_MULT = 0.80;
+  var FARM_DEEP_SHARD_MULT = 1.35;
   function towerFirstBonus(floor){
     /* v0.2.6: tower first-clear no longer guarantees legendary —
        the only guaranteed legendary left is the mainline (噩夢首通)
        clear reward in firstClearBonus below. */
-    return { parts: 120 + floor * 60, shards: 6 + floor * 3,
-      gear: 'epic' };
+    /* 塔改版分工: 塔內只有裝備 — 首通不再給 P幣/核心碎片,
+       只給稀有裝備一件 (與王掉落分開)。 */
+    return { parts: 0, shards: 0, gear: 'epic' };
   }
   var selectedStage = 'sanchong';
   /* ===== stage difficulty tiers: each of the three stages has
@@ -10250,11 +10355,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      數據牆噩夢 is the endgame wall for farmed gear. ===== */
   var DIFFS = [
     { id:'normal', name:'普通', color:'#c9cbce', hp:1, dmg:1, boss:1, spd:1,
-      spawn:1, elite:1, loot:1, clearParts:1, shards:1, rarityBump:0, legChance:0 },
+      spawn:1, elite:1, loot:1, clearParts:1, shards:1, rarityBump:0, legChance:0, bossLegChance:0 },
     { id:'hard', name:'困難', color:'#fcee0a', hp:1.38, dmg:1.18, boss:1.30, spd:1.04,
-      spawn:1.18, elite:0.8, loot:1.6, clearParts:1.8, shards:1.9, rarityBump:1, legChance:0.06 },
+      spawn:1.18, elite:0.8, loot:1.6, clearParts:1.8, shards:1.9, rarityBump:1, legChance:0.06, bossLegChance:0.06 },
     { id:'nightmare', name:'噩夢', color:'#ff003c', hp:2.0, dmg:1.38, boss:1.7, spd:1.06,
-      spawn:1.28, elite:0.66, loot:2.4, clearParts:2.8, shards:3.1, rarityBump:1, legChance:0.15 }
+      spawn:1.28, elite:0.66, loot:2.4, clearParts:2.8, shards:3.1, rarityBump:1, legChance:0.12, bossLegChance:0.15 } /* 農裝B: 噩夢結算傳說 15%->12%; Boss 傳說維持 4%+15%/2=11.5% */
   ];
   function diffById(id){
     for (var i=0;i<DIFFS.length;i++) if (DIFFS[i].id===id) return DIFFS[i];
@@ -10283,15 +10388,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   /* first-clear bonus per stage x difficulty: the farming milestone */
   function firstClearBonus(stage, diff){
+    var raw;
     if (!stage.time || diff.id === 'normal')
-      return { parts: stage.time ? 60 + stageIndex(stage.id)*40 : 0,
+      raw = { parts: stage.time ? 60 + stageIndex(stage.id)*40 : 0,
         shards: stage.time ? 4 + stageIndex(stage.id)*2 : 0,
         gear: stage.time ? 'rare' : null };
-    if (diff.id === 'hard')
-      return { parts: 160 + stageIndex(stage.id)*90,
+    else if (diff.id === 'hard')
+      raw = { parts: 160 + stageIndex(stage.id)*90,
         shards: 9 + stageIndex(stage.id)*4, gear:'epic' };
-    return { parts: 340 + stageIndex(stage.id)*160,
-      shards: 16 + stageIndex(stage.id)*7, gear:'legendary' };
+    else
+      raw = { parts: 340 + stageIndex(stage.id)*160,
+        shards: 16 + stageIndex(stage.id)*7, gear:'legendary' };
+    /* 農裝B: 首通屬結算收入, 在此乘好 (補星由首通推導, 不重複乘) */
+    raw.parts = Math.round(raw.parts * FARM_PARTS_MULT);
+    raw.shards = Math.round(raw.shards * FARM_SHARDS_MULT);
+    return raw;
   }
   /* v0.2.121 首通星級獎勵 (Black: 首通就好 — one-time, first clear of
      each mainline stage x difficulty only; improving stars later pays
@@ -10346,6 +10457,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          floors must keep hurting, but slow growth avoids one-shots),
          loot / shards / immortal odds climb with depth */
       var f = towerState().floor;
+      var ef = towerEffFloor(f); /* 改版強度曲線: 1-5 熱身, 6 跳舊 10 樓, 之後 +1.5/樓 */
       /* v0.2.142 tower wall fix: x1.35/floor forever meant floor 17
          needed ~122x floor-1 HP — a 2473-score build and a 3436-score
          god build hit the SAME wall, farming better gear bought zero
@@ -10361,30 +10473,32 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          bodies' late-game gap closing so floors gate on play and
          build, not clear-speed drag. Guardian moves and the
          boss-fight time freeze are untouched. */
-      var hpM = Math.pow(1.35, Math.min(f - 1, 9)) *
-        Math.pow(1.18, Math.max(0, Math.min(f, 20) - 10)) *
-        Math.pow(1.12, Math.max(0, f - 20));
+      var hpM = Math.pow(1.35, Math.min(ef - 1, 9)) *
+        Math.pow(1.18, Math.max(0, Math.min(ef, 20) - 10)) *
+        Math.pow(1.12, Math.max(0, ef - 20));
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
-      out.dmgMult = f <= 9 ? 1.3 * Math.pow(1.12, f - 1)
-        : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, f - 9); /* v0.3.58: no cap, +3.5%/floor after 9 */
+      out.dmgMult = ef <= 9 ? 1.3 * Math.pow(1.12, ef - 1)
+        : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9); /* v0.3.58: no cap, +3.5%/floor after 9 */
       out.bossMult = 1.4 * hpM; /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
-      out.loot = Math.min(4.5, Math.round(2.3 * Math.pow(1.12, f - 1) * 100) / 100); /* v0.3.22 loot split: tower is gear, not money/core */
-      out.clearParts = Math.round(140 * Math.pow(1.16, f - 1));
-      out.shards = Math.round(12 * Math.pow(1.08, f - 1)); /* v0.3.22 loot split: core growth eased */
+      out.loot = 0; /* 改版分工定死: 塔內沒有 P幣與核心碎片, 只有裝備 */
+      out.clearParts = 0;
+      out.shards = 0;
+      out.effFloor = ef;
+      out.entryCost = towerEntryCost(f);
       out.clearRarity = 'epic';
       out.legChance = Math.min(0.32, 0.05 + 0.014 * (f - 1)); /* v0.2.157: F10 17.6%, F17 27.4% settlement legendary */
-      out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (f - 1));
-      out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (f - 1));
-      out.spdMult = Math.min(1.18, 1.03 + 0.01 * (f - 1));
+      out.spawnMult = Math.min(1.6, 1.12 + 0.03 * (ef - 1));
+      out.eliteMult = Math.max(0.55, 0.85 - 0.03 * (ef - 1));
+      out.spdMult = Math.min(1.18, 1.03 + 0.01 * (ef - 1));
       out.starKills = Math.round(500 * out.spawnMult);
       out.bossName = '你的負片分身';
       out.bossSub = '遞迴塔 第' + f + '樓守門人 · 照你的紀錄生成的分身 · 技能與你相同';
       out.immortalChance = Math.min(0.15, 0.03 + 0.005 * (f - 1)); /* v0.2.157: F10 7.5%, F17 11% */
-      out.xpMultTower = towerXpMult(f); /* v0.3.4 floor XP scaling */
-      out.progressNeed = towerProgressNeed(f);
-      out.targetLv = towerTargetLevel(f);
+      out.xpMultTower = towerXpMult(ef); /* v0.3.4 floor XP scaling, 照等效樓 */
+      out.progressNeed = towerProgressNeed(ef);
+      out.targetLv = towerTargetLevel(ef);
       return out;
     }
     if (!base.time){ out.diffId = null; out.diffName = ''; out.spawnMult = 1;
@@ -10395,10 +10509,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     out.dmgMult = base.dmgMult * d.dmg;
     out.bossMult = base.bossMult * d.boss;
     out.loot = Math.round(base.loot * d.loot * 100) / 100;
-    out.clearParts = Math.round(base.clearParts * d.clearParts);
-    out.shards = Math.round(base.shards * d.shards);
+    out.clearParts = Math.round(base.clearParts * d.clearParts * FARM_PARTS_MULT); /* 農裝B */
+    out.shards = Math.round(base.shards * d.shards * FARM_SHARDS_MULT); /* 農裝B */
     out.clearRarity = bumpRarity(base.clearRarity, d.rarityBump);
     out.legChance = d.legChance;
+    out.bossLegChance = d.bossLegChance || 0; /* 農裝B: Boss 傳說不跟結算一起降 */
     out.spawnMult = d.spawn; out.eliteMult = d.elite; out.spdMult = d.spd;
     out.starKills = Math.round(base.starKills * d.spawn);
     return out;
@@ -10413,7 +10528,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function stageUnlocked(id){
     if (meta && meta.cheat) return true; /* 預知未來: all stages open, progress untouched */
-    if (id === 'tower') return (meta.streetLevel || 1) >= TOWER_UNLOCK_LV;
+    if (id === 'tower') return towerAllCleared(meta); /* 改版: 三關三難度全通才開 */
     if (id === 'endless') return true;
     return stageIndex(id) < (meta.stage ? meta.stage.unlocked : 1);
   }
@@ -10543,10 +10658,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (nextLv <= node.baseMax) return node.unlock;
     return CORE_DEEP_GATE[node.tier][nextLv - node.baseMax - 1] || node.unlock;
   }
+  /* 農裝B: 深層 (lv >= baseMax, 即買入的等級超過基礎層) 碎片成本
+     x1.35 無條件進位; 基礎層不變。顯示/扣除/全滿還差/存檔 spent
+     上限全部走這支, 不會顯示一個價、扣另一個價。 */
+  function coreShardCost(node, lv){
+    var raw = CORE_COST[node.tier].shards[lv] || 0;
+    return lv >= node.baseMax ? Math.ceil(raw * FARM_DEEP_SHARD_MULT) : raw;
+  }
   function coreCost(node, lv){ /* cost to go lv -> lv+1 */
     var c = CORE_COST[node.tier];
     return { parts: cheatFree(c.parts[lv] || 0),
-             shards: cheatFree(c.shards[lv] || 0) };
+             shards: cheatFree(coreShardCost(node, lv)) };
   }
   /* pre-v0.2.4 price of the levels a save already holds, so migration
      can seed meta.core.spent and 點數返回 never refunds more than was
@@ -10645,7 +10767,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (['sanchong','corp','blackwall','endless','tower'].indexOf(m.stage.selected) < 0) m.stage.selected = 'sanchong';
     var selIdx = stageIndex(m.stage.selected);
     if (!m.cheat && ((selIdx < 3 && selIdx >= m.stage.unlocked) ||
-        (m.stage.selected === 'tower' && (Math.floor(m.streetLevel) || 1) < TOWER_UNLOCK_LV)))
+        (m.stage.selected === 'tower' && !towerAllCleared(m))))
       m.stage.selected = 'sanchong';
     if (!m.core || typeof m.core !== 'object') m.core = {};
     m.core.shards = Math.max(0, Math.floor(m.core.shards) || 0);
@@ -10664,7 +10786,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var cap = { parts:0, shards:0 };
       CORE_NODES.forEach(function(n){
         var lv = m.core.nodes[n.id], c = CORE_COST[n.tier];
-        for (var i=0;i<lv;i++){ cap.parts += c.parts[i] || 0; cap.shards += c.shards[i] || 0; }
+        for (var i=0;i<lv;i++){ cap.parts += c.parts[i] || 0; cap.shards += coreShardCost(n, i); }
       });
       m.core.spent = {
         parts: clamp(Math.floor(m.core.spent.parts) || 0, 0, cap.parts),
@@ -10677,6 +10799,135 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sanitizeStageCore(meta);
     selectedStage = meta.stage.selected;
   }
+  /* ===== 每週里程碑 (農裝B 目標分段, Black 2026-12-21) =====
+     週的定義: 以首次進入遊戲起算的第 1-4 週「目標段」, 不是自然
+     週重置、不是打卡; 過了該週不消失, 條件完成就能領, 第 4 週後
+     無新里程碑。存檔沒有建立時間欄位, 老玩家以首次載入本版的時
+     間起算 (startAt), 已達成的條件直接算完成、可領, 不重複領。
+     完成狀態蓋章入帳 (done), 之後分解裝備/洗掉進度也不會倒退;
+     預知未來不蓋章、不領取, 進度不洗進正常存檔。獎勵照面額。 */
+  var MILESTONES = [
+    { week:1, days:'第1–7天', reward:{ parts:3000, shards:100, immortal:0 } },
+    { week:2, days:'第8–14天', reward:{ parts:6000, shards:200, immortal:10 } },
+    { week:3, days:'第15–21天', reward:{ parts:10000, shards:300, immortal:15 } },
+    { week:4, days:'第22–30天', reward:{ parts:15000, shards:450, immortal:20 } }
+  ];
+  /* 深層門檻替代映射: 完成第 N 週里程碑, 可替代街頭等級門檻
+     <= MILESTONE_GATE_LV[N] 的深層等級 (與街頭等級二選一)。
+     第1週->Lv.14 / 第2週->Lv.20 / 第3週->Lv.27 / 第4週->Lv.38 (全開) */
+  var MILESTONE_GATE_LV = [0, 14, 20, 27, 38];
+  function milestoneGearCount(rarities){
+    return (meta.inventory || []).filter(function(g){
+      return rarities.indexOf(g.rarity) >= 0;
+    }).length;
+  }
+  function milestoneEnhSum(){
+    return SLOTS.reduce(function(sum, slot){ return sum + slotEnhLevel(slot.id); }, 0);
+  }
+  function milestoneEnhMax(){
+    return SLOTS.reduce(function(m, slot){ return Math.max(m, slotEnhLevel(slot.id)); }, 0);
+  }
+  function milestoneCoreTotal(){
+    return CORE_NODES.reduce(function(sum, n){ return sum + coreLv(n.id); }, 0);
+  }
+  function milestoneNightmareClears(){
+    var ds = (meta.stage && meta.stage.diffStars) || {};
+    return ['sanchong','corp','blackwall'].filter(function(id){
+      return ds[id] && (ds[id].nightmare || 0) > 0;
+    }).length;
+  }
+  /* 每週目標清單: 全部用存檔既有進度判定, 回傳 [標籤, 目前, 目標] */
+  function milestoneConds(week){
+    if (week === 1) return [
+      ['三關通關', mainlineClearedCount(), 3],
+      ['街頭等級', meta.streetLevel || 1, 10],
+      ['持有傳說以上裝備', milestoneGearCount(['legendary','immortal']), 2]
+    ];
+    if (week === 2) return [
+      ['三關噩夢通關', milestoneNightmareClears(), 3],
+      ['遞迴塔攻下樓層', towerState().best, 10],
+      ['任一部位強化', milestoneEnhMax(), 9]
+    ];
+    if (week === 3) return [
+      ['遞迴塔攻下樓層', towerState().best, 15],
+      ['核心總等級', milestoneCoreTotal(), 45],
+      ['五部位強化總和', milestoneEnhSum(), 40]
+    ];
+    return [
+      ['遞迴塔攻下樓層', towerState().best, 20],
+      ['持有不朽裝備', milestoneGearCount(['immortal']), 2],
+      ['五部位強化總和', milestoneEnhSum(), 50]
+    ];
+  }
+  function milestoneCondsMet(week){
+    return milestoneConds(week).every(function(c){ return c[1] >= c[2]; });
+  }
+  /* 回傳 true 表示本次新初始化 (呼叫端決定要不要存檔) */
+  function ensureMilestones(){
+    if (!meta.milestones || typeof meta.milestones !== 'object')
+      meta.milestones = { startAt:0, done:{}, claimed:{} };
+    var ms = meta.milestones, fresh = false;
+    if (!ms.done || typeof ms.done !== 'object') ms.done = {};
+    if (!ms.claimed || typeof ms.claimed !== 'object') ms.claimed = {};
+    if (!(Number(ms.startAt) > 0)){ ms.startAt = Date.now(); fresh = true; }
+    if (!meta.cheat){
+      MILESTONES.forEach(function(m){
+        if (!ms.done[m.week] && milestoneCondsMet(m.week)){
+          ms.done[m.week] = 1; fresh = true;
+        }
+      });
+    }
+    return fresh;
+  }
+  function milestoneDoneCount(){
+    ensureMilestones();
+    return MILESTONES.filter(function(m){ return meta.milestones.done[m.week]; }).length;
+  }
+  function milestoneClaimable(){
+    if (meta.cheat) return [];
+    ensureMilestones();
+    return MILESTONES.filter(function(m){
+      return meta.milestones.done[m.week] && !meta.milestones.claimed[m.week];
+    });
+  }
+  function claimMilestone(week){
+    if (meta.cheat) return null;
+    ensureMilestones();
+    var m = MILESTONES.filter(function(x){ return x.week === week; })[0];
+    if (!m || !meta.milestones.done[week] || meta.milestones.claimed[week])
+      return null;
+    meta.milestones.claimed[week] = 1;
+    meta.parts += m.reward.parts;
+    if (!meta.core) meta.core = { shards:0, nodes:{}, spent:{ parts:0, shards:0 } };
+    meta.core.shards += m.reward.shards;
+    if (m.reward.immortal){
+      ensureGearV2();
+      meta.immortalShards = (meta.immortalShards || 0) + m.reward.immortal;
+    }
+    saveMeta();
+    if (typeof refreshDots === 'function') refreshDots();
+    return m;
+  }
+  /* 深層門檻二選一: 街頭等級達標, 或完成對應週里程碑 */
+  function coreGateMilestoneWeek(gate){
+    for (var w = 1; w <= 4; w++)
+      if (gate <= MILESTONE_GATE_LV[w]) return w;
+    return 0;
+  }
+  function coreGateOpen(node, nextLv){
+    var gate = coreGateLv(node, nextLv);
+    if ((meta.streetLevel || 1) >= gate) return true;
+    if (gate <= node.unlock) return false; /* 基礎解鎖只看街頭等級 */
+    var w = coreGateMilestoneWeek(gate);
+    return !!w && milestoneDoneCount() >= w;
+  }
+  function milestoneDayInfo(){
+    ensureMilestones();
+    var day = Math.max(1, Math.floor((Date.now() - meta.milestones.startAt) / 86400000) + 1);
+    var week = day <= 7 ? 1 : day <= 14 ? 2 : day <= 21 ? 3 : 4;
+    return { day:day, week:week };
+  }
+
   function starHTML(n){
     var out = '';
     for (var i=1;i<=3;i++) out += '<span class="' + (i<=n?'':'off') + '">★</span>';
@@ -10740,13 +10991,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var tw = st.id === 'tower' ? towerState() : null;
       var foot = !un
         ? '<div class="stLock">✕ 未解鎖 — ' + (tw
-            ? '街頭 Lv.' + TOWER_UNLOCK_LV + ' 開啟（目前 Lv.' + meta.streetLevel + '）'
+            ? '三關主線三種難度全部通關才開放（目前 ' + towerClearProgress() + ' / 9）' +
+              (tw.best ? ' · 塔進度保留：最高攻下第' + tw.best + '樓' : '')
             : '先通關第 ' + stageIndex(st.id) + ' 關才開啟') + '</div>'
         : tw
           ? '<div class="stStars">' + (tw.best
               ? '最高攻下 第' + tw.best + '樓 · 已解鎖至第' + tw.unlocked + '樓'
               : '尚未攻下一樓 · 從第 1 樓開始') +
-            ' · 擊殺推進同步進度，滿 100% 分身登場，菁英掉進度球</div>'
+            ' · 限時 6 分鐘 · 裝備只有守門人掉</div>'
           : (st.time
             ? '<div class="stStars">' + starHTML(stars) +
               (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關'
@@ -10754,7 +11006,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               ' · 獎勵 P幣+' + effSt.clearParts +
               ' 碎片+' + effSt.shards + '</div>'
             : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
-              ' · 20:00 結算倍率封頂 ×7.5</div>');
+              ' · 20:00 結算倍率封頂 ×6.0</div>');
       var group = st.id === 'sanchong'
         ? '<div class="stageGroup">主線關卡<small>打倒 Boss 通關，解鎖下一關</small></div>'
         : st.id === 'endless'
@@ -10763,14 +11015,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var special = (st.id === 'endless' || st.id === 'tower');
       return group + '<button type="button" class="stageCard' + (tw?' towerCard':'') +
         (special?' special':'') + (sel?' selected':'') + '" data-stage="' + st.id + '"' +
-        (un ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
+        /* 塔鎖定時卡片可點: 看解鎖條件畫面, 進不去 */
+        ((un || tw) ? '' : ' disabled') + ' role="radio" aria-checked="' + (sel?'true':'false') + '">' +
         '<span class="stNum" aria-hidden="true">' + STAGE_NUM[st.id] + '</span>' +
         '<span class="stMain"><span class="stNameRow"><span class="stName">' + st.name +
         '</span><span class="stTag">' + STAGE_TAG[st.id] + '</span></span>' +
          '<span class="stGoal">' + STAGE_SHORT[st.id] +
         '<span class="stTerritory">' + (STAGE_TERRITORY[st.id] || '') + '</span></span>' +
         '<span class="stFoot">' + foot + '</span>' + badges + '</span>' +
-        '<span class="stPick">' + (!un ? '未解鎖' : sel ? (st.id === 'endless' ? '進入同步 ›' : st.id === 'tower' ? '選樓層 ↓' : '選難度 ↓') : (st.id === 'endless' ? '進入同步 ›' : '點選 ›')) + '</span></button>';
+        '<span class="stPick">' + (!un ? (tw ? '看解鎖條件 ›' : '未解鎖') : sel ? (st.id === 'endless' ? '進入同步 ›' : st.id === 'tower' ? '選樓層 ↓' : '選難度 ↓') : (st.id === 'endless' ? '進入同步 ›' : '點選 ›')) + '</span></button>';
     }).join('');
     var detail = $('stageDetail'), cur = stageById(selectedStage);
     if (detail) detail.innerHTML = ''; /* v0.3.26 Black: 刪中間重複又被收合切掉的關卡介紹敘述，卡片與目標列已寫 */
@@ -10796,6 +11049,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var st = stageById(selectedStage);
     if (st.id === 'tower'){
       var tw = towerState(), eff = runStage('tower'), fc = towerFirstBonus(tw.floor);
+      if (!stageUnlocked('tower')){
+        var tprog = towerClearProgress();
+        row.innerHTML = '<div class="towerPick">' +
+          '<div class="twHead"><span class="twTitle">遞迴塔 · <b>RECURSION</b></span></div>' +
+          '<div class="twMeta"><b>✕ 深層同步未開放</b><br>' +
+          '解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢<b>全部通關</b>（目前 <b>' +
+          tprog + ' / 9</b>）。<br>' +
+          (tw.best
+            ? '你的塔進度保留不沒收：最高攻下第' + tw.best + '樓、已解鎖至第' + tw.unlocked +
+              '樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。'
+            : '全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。') +
+          '</div></div>';
+        return;
+      }
+      var twMods = ensureTowerPreview(tw.floor);
+      var twCost = meta.cheat ? 0 : towerEntryCost(tw.floor);
+      var twRecs = towerRecords();
+      var twRecText = ['samurai','netrunner','merc'].map(function(c){
+        var r = twRecs[c];
+        var bt = r.best && r.times[r.best] ? '（第' + r.best + '樓最佳 ' + fmtTime(r.times[r.best]) + '）' : '';
+        return CLASSES[c].name + ' ' + (r.best ? '最高第' + r.best + '樓' + bt : '未攻下');
+      }).join(' · ');
       var twCap = meta.cheat ? 999 : tw.unlocked;
       row.innerHTML = '<div class="towerPick">' +
         '<div class="twHead"><span class="twTitle">遞迴塔 · <b>RECURSION</b></span>' +
@@ -10815,20 +11090,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             '<input id="twCheatFloor" type="number" inputmode="numeric" min="1" max="999" step="1" value="' + tw.floor + '" aria-label="遞迴塔樓層">' +
             '<span>樓</span><button type="button" class="twCheatGo" data-tower-go="1">前往</button></div>'
           : '') +
-        '<button type="button" class="twEnterBtn" data-tower-enter="1">進入同步紀錄（第' + tw.floor + '樓）</button>' +
-        '<div class="twMeta">街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 · 從<b>第1樓</b>開始逐樓攻、無上限 · ' +
-        '已解鎖至<b>第' + tw.unlocked + '樓</b>（預設停在最高可打樓層）· ' +
+        '<div class="twMods"><b>本局同步修飾</b>（' + twMods.length + ' 個）' +
+        twMods.map(function(id){
+          var d = towerModDef(id);
+          return '<div class="twMod"><b>◆ ' + d.name + '</b> — ' + d.desc + '</div>';
+        }).join('') +
+        '<button type="button" class="twRerollBtn" data-tower-reroll="1">重抽修飾（核心碎片 ' +
+        TOWER_REROLL_COST + ' · 目前 ' + meta.core.shards + '）</button></div>' +
+        '<button type="button" class="twEnterBtn" data-tower-enter="1">進入深層同步（第' + tw.floor +
+        '樓 · 核心碎片 ' + twCost + '）</button>' +
+        '<div class="twMeta">三關三難度全通開放 · 從<b>第1樓</b>逐樓攻、無上限 · ' +
+        '已解鎖至<b>第' + tw.unlocked + '樓</b> · ' +
         (tw.best ? '最高攻下<b>第' + tw.best + '樓</b>' : '尚未攻下一樓') + '<br>' +
-        '本樓：敵人血量 <b>×' + eff.diff.toFixed(2) + '</b> · 傷害 <b>×' + eff.dmgMult.toFixed(2) +
+        '整局<b>限時 6 分鐘</b>：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；' +
+        '逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。<br>' +
+        '本樓強度（等效第' + eff.effFloor + '樓）：敵人血量 <b>×' + eff.diff.toFixed(2) +
+        '</b> · 傷害 <b>×' + eff.dmgMult.toFixed(2) +
         '</b> · Boss <b>×' + eff.bossMult.toFixed(2) + '</b> · 數量 <b>×' + eff.spawnMult.toFixed(2) + '</b><br>' +
-        '掉落 ×' + eff.loot + ' · 通關 P幣 +' + eff.clearParts + ' · 核心碎片 +' + eff.shards +
-        ' · 保證' + RARITIES[eff.clearRarity].name + '裝（' + Math.round(eff.legChance*100) + '% 傳說）' +
-        ' · Boss 血紅不朽 ' + (eff.immortalChance*100).toFixed(1) + '%<br>' +
+        '<b>塔內只有裝備、沒有 P幣與核心碎片</b>：小怪不掉錢不掉裝備，裝備只有守門人掉 — ' +
+        '保證' + RARITIES[eff.clearRarity].name + '裝（傳說 ' +
+        Math.round((0.04 + eff.legChance / 2) * 100) + '%）· 血紅不朽 ' +
+        (eff.immortalChance*100).toFixed(1) + '%，機率隨樓層往上。<br>' +
         (tw.floor > tw.best
-          ? '<b>首通第' + tw.floor + '樓獎勵</b>：P幣 +' + fc.parts + ' · 核心碎片 +' + fc.shards +
-            ' · ' + RARITIES[fc.gear].name + '裝備 ×1，通關解鎖第' + (tw.floor+1) + '樓。'
-          : '這一樓已攻下 — 重打刷掉落，或往上攻第' + tw.unlocked + '樓。') +
-        '菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。</div></div>';
+          ? '<b>首通第' + tw.floor + '樓獎勵</b>：' + RARITIES[fc.gear].name +
+            '裝備 ×1，通關解鎖第' + (tw.floor+1) + '樓。'
+          : '這一樓已攻下 — 重打刷守門人掉落，或往上攻第' + tw.unlocked + '樓。') +
+        '<br>本機紀錄（三軀體分開）：' + twRecText +
+        '<br>菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。</div></div>';
       return;
     }
     if (!st.time){
@@ -10875,8 +11163,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { diff: base.diff * d.hp, dmgMult: base.dmgMult * d.dmg,
       bossMult: base.bossMult * d.boss,
       loot: Math.round(base.loot * d.loot * 100) / 100,
-      clearParts: Math.round(base.clearParts * d.clearParts),
-      shards: Math.round(base.shards * d.shards),
+      clearParts: Math.round(base.clearParts * d.clearParts * FARM_PARTS_MULT),
+      shards: Math.round(base.shards * d.shards * FARM_SHARDS_MULT),
       clearRarity: bumpRarity(base.clearRarity, d.rarityBump) };
   }
 
@@ -10930,14 +11218,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function syncDeploy(){
     var st = runStage(selectedStage), hint = $('deployFlowHint'), sub = $('deploySub');
     if (hint) hint.textContent = st.id === 'tower'
-      ? '選好樓層後，按「進入同步紀錄」'
+      ? (stageUnlocked('tower') ? '選好樓層與修飾後，按「進入深層同步」'
+         : '遞迴塔未開放 — 三關三難度全通才開')
       : st.time ? '選擇難度後進入同步紀錄'
       : '點舊網數據區卡片進入同步紀錄';
     var armT = armTypeOf(gearById(meta.equipped.arms));
     if (sub) sub.innerHTML = '<b>' + CLASSES[selectedClass].name + '</b> · ' + chosenStyle().name +
       (armT ? ' · ' + armT.name + '「' + armT.skill + '」' : '') + ' 出戰「' + st.name + '」— ' +
       (st.id === 'tower'
-        ? '目標 同步進度滿 <b>100%</b> 擊敗 <b>' + st.bossName + '</b> 攻下第' + st.floor +
+        ? '目標 <b>6 分鐘</b>內同步進度滿 <b>100%</b> 擊敗 <b>' + st.bossName + '</b> 攻下第' + st.floor +
           '樓，解鎖第' + (st.floor+1) + '樓'
         : st.time
         ? '目標 <b>' + fmtTime(st.time) + '</b> 擊敗 <b>' + st.bossName + '</b> 通關' +
@@ -10949,9 +11238,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ' · 傭兵階級 ' + currentRank().name + '</span>';
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
-      ? '遞迴塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
-        ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
-        (st.floor > towerState().best ? ' · 首通另有獎勵' : ' · 已攻下')
+      ? '遞迴塔 · 第' + st.floor + '樓 · 進塔核心碎片 ' +
+        (meta.cheat ? 0 : towerEntryCost(st.floor)) +
+        ' · 限時 6 分鐘 · 裝備只有守門人掉' +
+        (st.floor > towerState().best ? ' · 首通另有裝備' : ' · 已攻下')
       : st.time
       ? st.name + ' · ' + st.diffName + ' · 掉落 ×' + st.loot +
         ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
@@ -10974,13 +11264,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       for (var li = coreLv(n.id); li < n.max; li++){
         var cc = CORE_COST[n.tier];
         coreLeft.parts += cc.parts[li] || 0;
-        coreLeft.shards += cc.shards[li] || 0;
+        coreLeft.shards += coreShardCost(n, li); /* 農裝B 深層 x1.35 */
       }
     });
     var coreLeftText = coreLeft.shards > 0
       ? '核心進度：全滿還差 P幣 ' + coreLeft.parts.toLocaleString() + ' · 核心碎片 ' +
-        coreLeft.shards.toLocaleString() + ' <small>（碎片是瓶頸，每局約帶回 25–40，約 ' +
-        Math.ceil(coreLeft.shards / 40) + '–' + Math.ceil(coreLeft.shards / 25) + ' 局）</small>'
+        coreLeft.shards.toLocaleString() + ' <small>（碎片是瓶頸，每局約帶回 20–32，約 ' +
+        Math.ceil(coreLeft.shards / 32) + '–' + Math.ceil(coreLeft.shards / 20) + ' 局）</small>'
       : '核心已全滿 · 碎片可兌換 P幣（1 碎片 = 20 P幣） <button type="button" class="gearBtn" data-core-shard-exchange="1">兌換全部碎片</button>';
     $('coreRes').innerHTML =
       '<span>街頭等級 <b>Lv.' + meta.streetLevel + '</b> · ' + streetBonusText() + '</span>' +
@@ -10990,7 +11280,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '<span>' + coreLeftText + '</span>' +
       '<span>' + (nextNode
         ? '下一個節點：街頭 Lv.' + nextNode.unlock + ' 解鎖「' + nextNode.name + '」'
-        : '全部核心節點已解鎖 · 深層等級看各卡街頭門檻') + '</span>';
+        : '全部核心節點已解鎖 · 深層等級看各卡門檻（街頭等級或每週里程碑）') + '</span>';
     var groups = [];
     CORE_NODES.forEach(function(n){ if (groups.indexOf(n.group) < 0) groups.push(n.group); });
     var invested = coreInvested();
@@ -11008,7 +11298,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var lv = coreLv(n.id), unlocked = meta.streetLevel >= n.unlock, maxed = lv >= n.max;
         var cost = coreCost(n, lv);
         var gate = maxed ? 0 : coreGateLv(n, lv+1);
-        var gated = unlocked && !maxed && meta.streetLevel < gate;
+        var gated = unlocked && !maxed && !coreGateOpen(n, lv+1); /* 農裝B: 等級或里程碑 */
         var deepNext = !maxed && lv+1 > n.baseMax;
         var canPay = !gated && meta.parts >= cost.parts && meta.core.shards >= cost.shards;
         var pips = '';
@@ -11030,7 +11320,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           classCoreState +
           (deepNext && unlocked
             ? '<span class="coreNote">深層強化 Lv.' + (lv+1) + '：效果為基礎級的' + ((lv+1) > (n.tier==='attr'?10:5) ? '四分之一' : '一半') + '，費用陡升' +
-              (gated ? '，街頭 Lv.' + gate + ' 才開放' : '') + '。</span>' : '') +
+              (gated ? '，街頭 Lv.' + gate + ' 或完成第' + coreGateMilestoneWeek(gate) + '週里程碑才開放' : '') + '。</span>' : '') +
           (n.note ? '<span class="coreNote">' + n.note + '</span>' : '');
         var foot;
         if (!unlocked) foot = '<div class="coreCost">✕ 未解鎖 — 街頭聲望升到 <b>Lv.' + n.unlock + '</b> 解鎖</div>' +
@@ -11038,9 +11328,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         else if (maxed) foot = '<div class="coreCost">★ 已強化到上限</div>' +
           '<button type="button" class="gearBtn ghost coreBtn" disabled>已滿級</button>';
         else if (gated) foot = '<div class="coreCost">✕ 深層未開放 — 街頭聲望升到 <b>Lv.' + gate +
-            '</b> 才能升 Lv.' + (lv+1) + '（費用：P幣 ' + cost.parts +
+            '</b> 或完成<b>第' + coreGateMilestoneWeek(gate) + '週里程碑</b>（檔案頁）才能升 Lv.' + (lv+1) +
+            '（費用：P幣 ' + cost.parts +
             (cost.shards ? ' · 核心碎片 ' + cost.shards : '') + '）</div>' +
-          '<button type="button" class="gearBtn ghost coreBtn" disabled>街頭 Lv.' + gate + ' 解鎖</button>';
+          '<button type="button" class="gearBtn ghost coreBtn" disabled>深層未開放</button>';
         else foot = '<div class="coreCost">升級費用：<span class="' + (meta.parts>=cost.parts?'':'lack') + '">P幣 ' +
             cost.parts + '</span>' + (cost.shards
               ? ' · <span class="' + (meta.core.shards>=cost.shards?'':'lack') + '">核心碎片 ' + cost.shards + '</span>' : '') +
@@ -13178,6 +13469,12 @@ migrateMeta(parsed || bakParsed);
   ensureGearV2(); /* v0.2.0: immortal shards + codex, old gear stats untouched */
   ensureGuild(); /* older saves gain the guild system without losing progress */
   ensureStageCore(); /* older saves gain stages + core tree, progress kept */
+  /* 農裝B 每週里程碑: 老存檔無建立時間, 以首次載入本版起算;
+     新初始化/新完成才存檔, 不無條件覆寫 (未來版存檔不碰) */
+  /* 存檔延到 script 初始化完才做: saveMeta 的蓋章掃描用到後段才
+     定義的 RANKS/TITLES 等, boot 當下直接存會炸 (headless 實測) */
+  if (ensureMilestones() && !meta.cheat && saveRecovered !== 'future')
+    setTimeout(function(){ saveMeta(); }, 0);
   ensureStory(meta); /* 第一篇：龍 — 舊存檔補 story, 已通關直接解鎖 */
   pinCheatParts(); /* cheat left on last session: P幣 back to ∞ */
   if (meta.cheat) saveMeta(); /* persist pin + legacy balance backup */
@@ -14697,7 +14994,7 @@ return ok;
     CORE_NODES.forEach(function(n){
       var lv = coreLv(n.id); levels += lv;
       if (lv >= n.max || meta.streetLevel < n.unlock) return;
-      if (meta.streetLevel < coreGateLv(n, lv + 1)) return;
+      if (!coreGateOpen(n, lv + 1)) return; /* 農裝B 二選一 */
       var c = coreCost(n, lv);
       if (meta.parts >= c.parts && meta.core.shards >= c.shards) afford++;
     });
@@ -14774,7 +15071,7 @@ return ok;
       gear:false,
       core:false,
       blackmarket:false,
-      profile:achUnclaimed().length > 0,
+      profile:achUnclaimed().length > 0 || milestoneClaimable().length > 0,
       skin:false,
       settings:false
     };
@@ -15953,7 +16250,7 @@ return ok;
     }
     requestAnimationFrame(frame);
   }
-  var pfFoldState = { title:null, ach:null, story:false }; /* 稱號/成就摺疊, null=有新東西才自動展開 */
+  var pfFoldState = { title:null, ach:null, story:false, milestone:null }; /* 稱號/成就摺疊, null=有新東西才自動展開 */
   /* 成就領取帳本: 獎勵(稱號/頭貼/邊框/背景)達成即解鎖可用,
      領取是把已完成的成就逐項/一鍵收進檔案, 領完紅點才熄。
      只領已完成, 未完成的不會被一鍵帶走。預知未來不寫帳本。 */
@@ -16150,6 +16447,61 @@ return ok;
       ? '<button type="button" class="gearBtn pfClaimAll" data-ach-claim-all="1">' +
         '★ 一鍵確認收錄（' + achWait.length + ' 項已完成）</button>'
       : '';
+    /* 農裝B 每週里程碑: 檔案頁摺疊區, 與成就同類; 紅點只在完成未領時亮 */
+    ensureMilestones();
+    var msClaimable = milestoneClaimable();
+    var msDoneN = milestoneDoneCount();
+    var msDay = milestoneDayInfo();
+    var msOpen = pfFoldState.milestone != null ? pfFoldState.milestone
+      : msClaimable.length > 0;
+    var msCards = MILESTONES.map(function(m){
+      var done = !!meta.milestones.done[m.week];
+      var claimed = !!meta.milestones.claimed[m.week];
+      var conds = milestoneConds(m.week);
+      var pct = Math.round(conds.reduce(function(sum, c){
+        return sum + Math.min(1, c[1] / c[2]);
+      }, 0) / conds.length * 100);
+      var condHtml = conds.map(function(c){
+        var ok = c[1] >= c[2];
+        return '<div class="msCond' + (ok ? ' ok' : '') + '">' +
+          (ok ? '✓ ' : '○ ') + c[0] + ' <b>' +
+          Math.min(c[1], c[2]).toLocaleString() + ' / ' + c[2].toLocaleString() +
+          '</b></div>';
+      }).join('');
+      var rewardText = '獎勵：P幣 ' + m.reward.parts.toLocaleString() +
+        ' · 核心碎片 ' + m.reward.shards +
+        (m.reward.immortal ? ' · 不朽碎片 ' + m.reward.immortal : '');
+      var stateText = claimed ? '已領取' : done ? '已完成 · 待領取' : '進行中';
+      return '<div class="titleCard achCard' + (done ? ' unlocked' : ' locked') +
+        (done && !claimed ? ' redDot' : '') + '">' +
+        '<div class="tName">' + (done ? '★ ' : '') + '第' + m.week + '週里程碑' +
+        ' · ' + stateText + '</div>' +
+        '<div class="tCond">' + m.days + '目標段</div>' +
+        condHtml +
+        '<div class="tReward">' + rewardText + '</div>' +
+        '<div class="tBar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="tProg">進度 ' + pct + '%</div>' +
+        (done && !claimed && !meta.cheat
+          ? '<button type="button" class="gearBtn" data-ms-claim="' + m.week +
+            '">領取獎勵</button>'
+          : '<button type="button" class="gearBtn ghost" disabled>' +
+            (claimed ? '已領取' : meta.cheat && done ? '預知未來不領取' : '未完成') +
+            '</button>') +
+        '</div>';
+    }).join('');
+    var msFold = '<div class="pfFold' + (msOpen ? ' open' : '') + '">' +
+      '<button type="button" class="pfFoldHead' + (msClaimable.length ? ' redDot' : '') +
+      '" data-pf-fold="milestone" aria-expanded="' + (msOpen ? 'true' : 'false') + '">' +
+      '<span class="pfFoldName">每週里程碑</span>' +
+      '<span class="pfFoldMeta">已完成 <b>' + msDoneN + ' / 4</b>' +
+      (msClaimable.length ? ' · <b>' + msClaimable.length + ' 項待領取</b>'
+        : ' · 目前第' + msDay.day + '天 · 第' + msDay.week + '週目標段') +
+      '</span><span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
+      '<div class="pfFoldBody" data-pf-fold-body="milestone"' + (msOpen ? '' : ' hidden') + '>' +
+      '<p class="achSummary">以首次進入遊戲起算的目標分段，不是每日打卡；' +
+      '過了該週也不消失，條件完成就能領。老存檔以首次載入本版起算，' +
+      '已達成的條件直接算完成。完成里程碑也能替代核心深層的街頭等級門檻。</p>' +
+      '<div class="titleList">' + msCards + '</div></div></div>';
     panel.innerHTML =
       '<div class="pfPageHead"><span class="pfPageTitle">檔案</span>' +
       '<span class="pfPageSub">PROFILE · 頭貼 · 邊框 · 背景 · 改名 · 稱號 · 成就</span></div>' +
@@ -16180,7 +16532,7 @@ return ok;
       '<div class="pfStat"><b>' + (achStats.kills || 0).toLocaleString() + '</b><span>累積擊殺</span></div>' +
       '<div class="pfStat"><b>' + (achStats.clears || 0) + '</b><span>通關次數</span></div>' +
       '</div>' +
-      claimAllBtn +
+      claimAllBtn + msFold +
       (function(){
         var story = ensureStory(meta) || { cleared:{} };
         var unlocked = meta.cheat ? 3 : STORY_ORDER.filter(function(id){ return story.cleared[id]; }).length;
@@ -16337,6 +16689,18 @@ return ok;
     panel.querySelectorAll('[data-ach-claim]').forEach(function(b){
       b.addEventListener('click', function(){
         pfClaim([b.getAttribute('data-ach-claim')]);
+      });
+    });
+    panel.querySelectorAll('[data-ms-claim]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var got = claimMilestone(Number(b.getAttribute('data-ms-claim')));
+        if (!got) return;
+        ensureAudio(); sfx('levelup');
+        if (typeof showToast === 'function')
+          showToast('★ 第' + got.week + '週里程碑獎勵已入帳：P幣 +' +
+            got.reward.parts.toLocaleString() + ' · 核心碎片 +' + got.reward.shards +
+            (got.reward.immortal ? ' · 不朽碎片 +' + got.reward.immortal : ''));
+        renderProfile();
       });
     });
     panel.querySelectorAll('[data-title-card]').forEach(function(card){
@@ -19607,6 +19971,12 @@ return ok;
          guardian; 8:00 hard cap forces completion (anti-drag). */
       towerProg:0, towerProgNeed:stage.progressNeed || 1,
       towerBossReady:false, towerBossSpawned:false, towerWarned90:false, towerFreezeT:null,
+      /* 塔改版局內狀態: 修飾照進場前預覽那組, 限時 6 分鐘 */
+      towerMods: stage.id === 'tower'
+        ? ensureTowerPreview(stage.floor || 1).slice() : [],
+      towerLimit: TOWER_TIME_LIMIT, towerPaid:0, towerTimeout:false,
+      modObeyDmg:1, towerRecId:null, modSealedId:null, modSealAt:0,
+      rainZones:[], rainZoneAt:6, negativeSpawned:false,
       boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
       waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
@@ -19651,6 +20021,7 @@ return ok;
     }
     for (var i=0;i<36;i++) G.rain.push({ x:rand(0,2000), y:rand(0,1200), s:rand(520,860), l:rand(12,26) });
     buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
+    if (stage.id === 'tower') towerPreview = null; /* 本局修飾已定, 下一局重抽 */
     return G;
   }
 
@@ -19850,7 +20221,10 @@ return ok;
   document.addEventListener('visibilitychange', function(){
     if (document.hidden){ saveRunSnapshot(); saveMeta(); }
   });
-  function skillLv(id){ return (G && G.skills[id]) || 0; }
+  function skillLv(id){
+    if (G && G.modSealedId === id) return 0; /* 記憶缺口封鎖中 */
+    return (G && G.skills[id]) || 0;
+  }
   /* v0.3.18 血怒平衡版: max lv 70%hp +25% / 50% +45% / 30% +65% cap; per-level scale lv/5 */
   function bloodrageBonus(lv, hpRatio){
     if (!lv) return 0;
@@ -19860,7 +20234,9 @@ return ok;
   }
   function globalDmg(){
     var oc = skillLv('overclock');
-    var m = G.player.dmgMult * (G.consentRefuseDmg || 1) * (1 + (G.player.tri ? G.player.tri.atk * 0.022 : 0)); /* 拒絕接手：傷害+8% */
+    var m = G.player.dmgMult * (G.consentRefuseDmg || 1) * (G.modObeyDmg || 1) *
+      (inRainZone() ? 1.10 : 1) * /* 服從測試違抗 -15% / 雨痕區 +10% */
+      (1 + (G.player.tri ? G.player.tri.atk * 0.022 : 0)); /* 拒絕接手：傷害+8% */
     var brLv = skillLv('bloodrage');
     if (brLv) m *= 1 + bloodrageBonus(brLv, G.player.hp / Math.max(1, G.player.maxHp));
     var foLv = skillLv('fortress');
@@ -19891,7 +20267,8 @@ return ok;
     var brK = brLv ? bloodrageBonus(brLv, G.player.hp / Math.max(1, G.player.maxHp)) / 0.65 * 0.15 : 0; /* atk spd up to +15% at cap, scaled by level via bonus */
     /* v0.2.68 瞬獄核心: samurai attack speed — basic interval and
        skill cooldowns share fireRateMult, so every style eats it */
-    return (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
+    return (towerHasMod('overheat') ? 1.25 : 1) * /* 核心過熱: 冷卻 -20% */
+      (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
       (G.player.fortressT > 0 ? 1.7 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
@@ -19913,6 +20290,7 @@ return ok;
     if ((G.player.catSpeedT || 0) > 0) m *= 1.30; /* 虎斑貓: 清醒衝刺 +30% (v0.2.91) */
     if ((G.player.glideT || 0) > 0) m *= 1.25; /* 滑行腿: auto glide burst +25% */
     if ((G.player.guildBuffT || 0) > 0) m *= 1.18; /* 櫻落突襲移速 */
+    if (inRainZone()) m *= 0.80; /* 雨勢加劇: 站雨裡移速 -20% */
     return G.player.speed * m;
   }
   function magnetRadius(){
@@ -20636,7 +21014,9 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     var p = G.player, need = neuralSlowNeed();
     if (p.neuralSlowCd > 0) return; /* neural cooldown: no charge */
     var was = p.neuralSlowCharge >= need;
-    var eff = (p.neuralSlow > 0 ? 0 : 1) * ((G.aidenTakeoverT || 0) > 0 ? 1.6 : 1) * (p.gearNeuralSlowGain || 1) * /* 織雨同步輔助：緩時充能加快 */
+    var eff = (p.neuralSlow > 0 ? 0 : 1) * ((G.aidenTakeoverT || 0) > 0 ? 1.6 : 1) *
+      (towerHasMod('delay') ? 0.5 : 1) * /* 同步延遲: 緩時充能減半 */
+      (p.gearNeuralSlowGain || 1) * /* 織雨同步輔助：緩時充能加快 */
       (hasFx('set5_netrunner') ? 1 + 0.15 * clamp(p.rewriteLeft || 0, 0, 3) : 1); /* v0.3.15 改寫預支充能 */
     p.neuralSlowCharge = clamp(p.neuralSlowCharge + n * eff, 0, need);
     if (G.tutorial && (G.tutorial.phase === 'move' || G.tutorial.phase === 'skill'))
@@ -20769,8 +21149,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!G.enemies[i].dead && G.enemies[i].type === 'sedative') aliveMt++;
     var huntT = scaleT(G.t); /* v0.3.14: tower boss fight freezes hunt size too */
     var teams = huntT >= 480 ? 3 : (huntT >= 240 ? 2 : 1);
+    if (towerHasMod('patrol')) teams *= 2; /* 鎮靜巡邏: 鎮靜組加倍 */
     var want = teams * 4;
-    var cap = huntT >= OVERDRIVE_AT ? 14 : 12;
+    var cap = towerHasMod('patrol') ? 16 : (huntT >= OVERDRIVE_AT ? 14 : 12);
     /* whole teams only: a partial team never drops */
     var squad = Math.min(want, Math.floor(Math.max(0, cap - aliveMt) / 4) * 4);
     if (squad <= 0){
@@ -21581,7 +21962,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (spawnedElite.affixName
           ? '詞綴「' + spawnedElite.affixName + '」：' + spawnedElite.affixDesc + '。'
           : '') +
-        '血厚攻高，有專屬技能：衝鋒／砸地／散射，看紅色預警閃避，打倒它有裝備', 'elite');
+        '血厚攻高，有專屬技能：衝鋒／砸地／散射，看紅色預警閃避' +
+        (G.stage.id === 'tower' ? '，打倒掉進度球' :
+         G.stage.time ? '，打倒它有裝備' : ''), 'elite');
       /* packed street: skip the fullscreen glitch layer on elite
          arrival, keep banner + shake + ring (v0.2.161) */
       if (crowdLoad() >= 2) addShake(5);
@@ -21591,14 +21974,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ringFx(spawnedElite.x, spawnedElite.y, 190, '#ff2e9e', 7);
       dmgText(spawnedElite.x, spawnedElite.y - 96, '▲ 菁英', true, '#ff2e9e');
     }
-    /* v0.3.4 tower: progress full (or 8:00 anti-drag cap) summons the
-       guardian, but never mid level-up pick — the build finishes
-       choosing first, then the mirror arrives with that same build. */
-    if (G.stage.id === 'tower' && !G.towerBossSpawned && t >= 480 &&
-        !G.towerBossReady){
-      G.towerProg = G.towerProgNeed; G.towerBossReady = true;
-      showToast('同步強制完成 — 守門人登場');
-    }
+    /* 塔改版: 進度滿才叫王, 打快王早出; 6 分鐘逾時未殺王失敗
+       (舊 8:00 強制出王已移除)。出王不在選卡中途打斷。 */
     if ((t >= G.bossAt ||
          (G.stage.id === 'tower' && G.towerBossReady && !G.towerBossSpawned &&
           G.levelQueue <= 0 && G.state === 'playing')) &&
@@ -23468,7 +23845,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }});
     }
     if (e.elite || e.type==='boss' || e.type==='sedative'){ G.eliteKills = (G.eliteKills || 0) + 1; tryGuildSupport('elite'); }
-    if (e.type==='sedative') G.sedativeKills = (G.sedativeKills || 0) + 1;
+    if (e.type==='sedative'){
+      G.sedativeKills = (G.sedativeKills || 0) + 1;
+      if (towerHasMod('patrol') && !G.cleared){
+        G.towerLimit = (G.towerLimit || TOWER_TIME_LIMIT) + 3;
+        dmgText(e.x, e.y - e.r - 52, '鎮靜巡邏 +3 秒', true, '#39ff6a');
+      }
+    }
     if (e.berserkHunt) G.huntAlive = Math.max(0, (G.huntAlive || 1) - 1);
     G.streak++; G.streakAt = G.t;
     if (G.streak > G.bestStreak) G.bestStreak = G.streak;
@@ -23673,11 +24056,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         : (isEndless ? 0.35 : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68)));
       var eliteEpicChance = (isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2);
       var dropCap = isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85);
-      var gearDrops = e.type==='boss' ||
-        Math.random() < Math.min(dropCap,
-          eliteDropChance + (p.gearDropRate||0)/100);
+      /* 分工定死 (Black 2026-12-21): 無盡完全沒裝備; 塔小怪
+         (菁英/鎮靜組/小負片) 不掉裝備不掉錢, 裝備只有王掉;
+         主線三關照舊。 */
+      var gearDrops = !isEndless && !e.miniMirror &&
+        (isTower ? e.type === 'boss'
+         : (e.type==='boss' ||
+            Math.random() < Math.min(dropCap,
+              eliteDropChance + (p.gearDropRate||0)/100)));
       var drop = gearDrops ? addGearDrop(e.type==='boss'
-        ? (Math.random() < 0.04 + ((G.stage && G.stage.legChance) || 0)*0.5
+        ? (Math.random() < 0.04 + ((G.stage && (G.stage.bossLegChance != null
+            ? G.stage.bossLegChance : G.stage.legChance)) || 0)*0.5
             ? 'legendary' : 'epic')
         : (Math.random()<eliteEpicChance ? 'epic' : 'rare')) : null;
       /* gear + parts land on the street as glowing pickups; walk close and
@@ -23697,9 +24086,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         immortalDropFx(e.x - 44, e.y - 8);
         sfx('immortalDrop');
       }
-      G.pickups.push({ kind:'parts', x:e.x+44, y:e.y+24, t:0, vx:90, vy:-70,
-        amount:Math.round((e.type==='boss' ? 100 : ((isEndless && e.type==='sedative') ? 140 : (drop ? 32 : 48))) *
-          (1 + (p.gearPartsGain||0)/100)) });
+      if (!isTower && !e.miniMirror)
+        G.pickups.push({ kind:'parts', x:e.x+44, y:e.y+24, t:0, vx:90, vy:-70,
+          amount:Math.round((e.type==='boss' ? 100 : ((isEndless && e.type==='sedative') ? 140 : (drop ? 32 : 48))) *
+            (1 + (p.gearPartsGain||0)/100) * FARM_PARTS_MULT) }); /* 農裝B 拾取 x0.85; 塔內不掉錢 */
       if (drop){
         var drCol = RARITIES[drop.gear.rarity].color;
         burst(e.x, e.y - 16, drCol, drop.gear.rarity === 'legendary' ? 26 : 16, 320, 0.6, 5);
@@ -25780,6 +26170,62 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        first one), so weapons/targeting query that grid; it is rebuilt
        once per step, after enemies move, before bullets */
     G.t += dt;
+    /* 塔改版限時: 6 分鐘未殺守門人 = 同步逾時失敗。碎片不退、
+       局內掉落照結算 (塔內小怪本來就不掉裝備/錢), 裝備獎勵不給。 */
+    if (G.stage && G.stage.id === 'tower' && !G.cleared &&
+        G.state === 'playing' && !G.player.dead &&
+        G.t >= (G.towerLimit || TOWER_TIME_LIMIT)){
+      G.towerTimeout = true;
+      showBanner('同步逾時', '同步未完成。它記下了你慢下來的地方。', 'resultLose');
+      sfx('defeat');
+      endRun(false, false, 'towerTimeout');
+      return;
+    }
+    if (G.stage && G.stage.id === 'tower' && G.state === 'playing'){
+      /* 記憶缺口: 每 60 秒換封一個已學主動技能 */
+      if (towerHasMod('memory')){
+        G.modSealAt = (G.modSealAt || 0) - dt;
+        if (G.modSealAt <= 0){
+          G.modSealAt = 60;
+          var learned = Object.keys(G.skills).filter(function(id){
+            var sk = skillById(id);
+            return sk && sk.kind === 'active' && (G.skills[id] || 0) > 0 &&
+              id !== G.modSealedId;
+          });
+          G.modSealedId = learned.length
+            ? learned[Math.floor(Math.random() * learned.length)] : null;
+          if (G.modSealedId)
+            showToast('記憶缺口 — 「' + skillById(G.modSealedId).name +
+              '」被封鎖 60 秒');
+        }
+      }
+      /* 雨勢加劇: 雨痕區在玩家附近生成, 同屏上限 3, 不加敵人密度 */
+      if (towerHasMod('rain')){
+        G.rainZones = (G.rainZones || []).filter(function(z){
+          return G.t < z.until; });
+        G.rainZoneAt = (G.rainZoneAt || 0) - dt;
+        if (G.rainZoneAt <= 0){
+          G.rainZoneAt = 12;
+          if (G.rainZones.length < 3)
+            G.rainZones.push({ x:p.x + rand(-260, 260),
+              y:p.y + rand(-200, 200), r:175, until:G.t + 14 });
+        }
+      }
+      /* 負片增殖: 守門人 50% 血召喚小負片 (不掉裝備/錢) */
+      if (towerHasMod('negative') && !G.negativeSpawned &&
+          G.boss && !G.boss.dead && G.boss.hp <= G.boss.maxHp * 0.5){
+        G.negativeSpawned = true;
+        var mini = spawnEnemy('boss', false,
+          { x:G.boss.x + 150, y:G.boss.y + 60 });
+        mini.miniMirror = true;
+        mini.hp = mini.maxHp = Math.round(G.boss.maxHp * 0.18);
+        mini.dmg = (mini.dmg || 10) * 0.6;
+        mini.r = Math.max(16, (mini.r || 24) * 0.72);
+        setupMirrorBoss(mini);
+        showBanner('負片增殖', '守門人分出了一具小負片分身 — 先清它，還是硬打本體？', 'boss');
+        ringFx(mini.x, mini.y, 150, '#ff003c', 6);
+      }
+    }
     if ((G.aidenTakeoverT || 0) > 0) G.aidenTakeoverT = Math.max(0, G.aidenTakeoverT - dt);
     if (G.t - G.streakAt > 3.5){ G.streak = 0; G.streakTierIdx = -1; }
     /* Neural Slowtime: player time stays real, enemy time drops to ~15% —
@@ -25864,22 +26310,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
-    /* immortal source 2: 舊網數據區 every 3 minutes survived —
-       flat 3% all run (v0.3.22 loot split; tower is gear home) */
-    if (!G.stage.time && G.t >= (G.deepAt || 180)){
-      G.deepAt = G.t + 180;
-      if (Math.random() < 0.03){
-        var deepImm = rollImmortalPiece();
-        var deepDrop = grantGear(deepImm); recordRunLoot(deepDrop);
-        showBanner('○ 舊網數據區回應', '血紅不朽「' + deepImm.name + '」（完整度 ' +
-          gearQualityPct(deepImm) + '%）' +
-          (deepDrop.autoParts ? '背包已滿，自動分解轉P幣 +' + deepDrop.autoParts +
-              (deepDrop.autoShards ? ' · 不朽碎片 +' + deepDrop.autoShards : '')
-            : '已進背包'));
-        immortalDropFx(p.x, p.y - 10);
-        sfx('immortalDrop');
-      }
-    }
+    /* 分工定死: 無盡完全沒裝備 — 舊「每 3 分鐘 3% 血紅不朽」
+       已移除, 不朽只剩主線噩夢 Boss 與遞迴塔守門人。 */
     /* 遞迴塔召喚詞綴菁英: periodic adds, capped so the street stays readable */
     for (var afi = 0; afi < G.enemies.length; afi++){
       var afe = G.enemies[afi];
@@ -26203,7 +26635,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.berserk > 0 && !p.dead){
       p.berserk -= dt;
       p.psych = clamp(p.berserk / berserkTime() * 100, 0, 100); /* bar burns down */
-      p.hp -= p.maxHp * berserkDrainPct() * ((G.aidenTakeoverT || 0) > 0 ? 0.5 : 1) * dt; /* 織雨同步輔助：燃燒減半 */ /* the transform eats the body; inhibitor slows the burn */
+      p.hp -= p.maxHp * berserkDrainPct() * ((G.aidenTakeoverT || 0) > 0 ? 0.5 : 1) *
+        (towerHasMod('delay') ? 1.3 : 1) * dt; /* 同步延遲: 暴走燃燒 +30% */ /* the transform eats the body; inhibitor slows the burn */
       if (Math.random() < 0.5)
         trailParticle(p.x + rand(-14,14), p.y - rand(6,46),
           edgeFx && Math.random() < 0.3 ? edgeFx.ghost
@@ -26273,7 +26706,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         Math.random() < 0.5 ? '#8a94a2' : '#39ff6a');
 
     if (!p.dead) updateSpawning(eDt); /* v0.2.142: no new spawns over a corpse */
-    if (!p.dead) updateWeapons(dt);
+    if (!p.dead && towerHasMod('overheat')){
+      /* 核心過熱: 主動技能 timer 重置 = 放了一次, 扣 1% 生命
+         (刀環是持續型不算施放; 不扣到死, 留 1 HP) */
+      var timersBefore = Object.assign({}, G.timers);
+      updateWeapons(dt);
+      var casts = 0;
+      Object.keys(G.timers).forEach(function(k){
+        if (k === 'katana' || k === 'katanaWind') return;
+        if (G.timers[k] > (timersBefore[k] || 0) + 0.3) casts++;
+      });
+      if (casts > 0 && p.hp > 1)
+        p.hp = Math.max(1, p.hp - p.maxHp * 0.01 * casts);
+    } else if (!p.dead) updateWeapons(dt);
 
     for (var dfi = G.dropFx.length - 1; dfi >= 0; dfi--){
       G.dropFx[dfi].t -= dt;
@@ -27089,7 +27534,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (G.pickups[evi].kind !== 'bomb' && G.pickups[evi].kind !== 'towerOrb'){ evictIdx = evi; break; }
       var evicted = G.pickups[evictIdx];
       if (evicted.kind === 'parts') G.runParts += evicted.amount || 0;
-      else if (evicted.kind === 'bomb') G.runParts += 50;
+      else if (evicted.kind === 'bomb') G.runParts += Math.round(50 * FARM_PARTS_MULT);
       else if (evicted.kind === 'towerOrb') addTowerProgress(evicted.amount || 0);
       G.pickups.splice(evictIdx,1);
     }
@@ -27369,10 +27814,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('armLabel',G.arm.def.name+' · '+G.arm.def.skill+(G.arm.rec?' ★':''));
       hudText('armText',G.arm.charge>0?'蓄力中':(G.arm.cd<=0.05?'就緒':G.arm.cd.toFixed(1)+'s'));
     } else armRow.hidden=true;
-    hudText('timer', fmtTime(G.t));
+    if (G.stage && G.stage.id === 'tower'){
+      var remain = Math.max(0, (G.towerLimit || TOWER_TIME_LIMIT) - G.t);
+      hudText('timer', '剩餘 ' + fmtTime(remain));
+      var timerEl = hudEl('timer');
+      if (timerEl) timerEl.classList.toggle('towerLow', remain <= 60 && !G.cleared);
+    } else hudText('timer', fmtTime(G.t));
     hudText('mapNamePlate', G.stage ? (G.stage.id === 'tower'
       ? G.stage.name + ' · ' + (G.stage.floor || 1) + '樓' : G.stage.name) : '');
-    hudText('waveLabel', phaseLabel(G.t));
+    hudText('waveLabel', phaseLabel(G.t) +
+      (G.stage && G.stage.id === 'tower' && G.towerMods && G.towerMods.length
+        ? ' · ' + G.towerMods.map(function(id){
+            return towerModDef(id).name; }).join('·') : ''));
     hudText('lvText', String(p.level));
     hudText('killText', String(G.kills));
     hudText('runPartsText', '+' + runPartsEarned());
@@ -28090,6 +28543,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var zrec = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
       zhiyuRecId = zrec ? zrec.id : null;
       G.consentRecId = zhiyuRecId;
+    }
+    /* 服從測試: 每一次選卡都有織雨推薦, 違抗本局傷害 -15% */
+    if (!G.tutorial && towerHasMod('obedience')){
+      var orec = picks.filter(function(x){
+        return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
+      zhiyuRecId = orec ? orec.id : null;
+      G.towerRecId = zhiyuRecId;
     } else if (!G.tutorial && (G.aidenTakeoverT || 0) > 0){
       /* 同步輔助自動選卡用同一套推薦邏輯（職業偏好卡），不選第一張 */
       var zrec2 = picks.filter(function(x){ return cls.favored.indexOf(x.id) >= 0; })[0] || picks[0];
@@ -28116,8 +28576,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.levelOffer = null;
       /* everything maxed: heal + parts instead of a dead choice */
       applyPlayerHeal(G.player.maxHp - G.player.hp, true, true); /* berserk: almost no healing, same gate */
-      G.runParts += 15;
-      showToast(G.player.berserk > 0 ? '義體全滿 — 暴走中幾乎無法回血，P幣 +15' : '義體全滿 — 生命全回復，P幣 +15');
+      if (G.stage.id !== 'tower') /* 塔內不給錢 */
+        G.runParts += Math.round(15 * FARM_PARTS_MULT); /* 農裝B: 15 -> 13 */
+      showToast(G.stage.id === 'tower'
+        ? '義體全滿 — 生命全回復（塔內不給 P幣）'
+        : (G.player.berserk > 0 ? '義體全滿 — 暴走中幾乎無法回血，P幣 +13' : '義體全滿 — 生命全回復，P幣 +13'));
       G.levelQueue = 0; G.state = 'playing';
       return false;
     }
@@ -28300,7 +28763,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var s = skillById(id), p = G.player;
     var wasEvo = skillEvo(id);
-    G.skills[id] = skillLv(id) + 1;
+    G.skills[id] = (G.skills[id] || 0) + 1; /* 原始等級: 封鎖中選到不洗掉 */
+    if (towerHasMod('obedience') && G.towerRecId){
+      if (id !== G.towerRecId && (G.modObeyDmg || 1) >= 1){
+        G.modObeyDmg = 0.85;
+        setTimeout(function(){ if (G) showToast(
+          '服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。'); }, 350);
+      }
+      G.towerRecId = null;
+    }
     /* 同意時刻1 結算: 選推薦=同意（回血+護盾），選別張=自己選（核心碎片） */
     if (!G.consentRecDone && G.consentRecId){
       G.consentRecDone = true;
@@ -28397,20 +28868,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      reads this so the number on screen is the number you take home. */
   /* v0.2.82 舊網數據區成長掉落: the settlement P幣 multiplier grows
      with depth — x1.15 until 5:00, then linear growth every minute
-     to a x7.5 cap at 20:00 (held after). Short runs stay poor;
-     a 20-minute run out-earns 數據牆噩夢 per minute, making the deep
-     run the fastest money path. Street XP keeps the base loot. */
+     to a x6.0 cap at 20:00 (held after; 農裝B: was x7.5). Short runs
+     stay poor; a 20-minute run still out-earns 數據牆噩夢 per minute.
+     Street XP keeps the base loot. */
   function endlessLootMult(minutes){
     if (minutes <= 5) return 1.15;
-    return Math.min(7.5, 1.15 + (minutes - 5) * (7.5 - 1.15) / 15);
+    return Math.min(6.0, 1.15 + (minutes - 5) * (6.0 - 1.15) / 15);
   }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
+    if (stage.id === 'tower') return 0; /* 塔內沒有 P幣 */
     var lootMult = stage.time ? stage.loot : endlessLootMult(minutes);
+    var coinMult = 1 + coreEff('coinCore')*5/100;
+    /* 農裝B: 結算 P幣 x0.85。通關 clearParts 已在 runStage 乘好
+       (選關預覽 = 實領), 這裡只再吃鍍金核心加成, 不重複乘。 */
     return G.runParts + Math.round(
       (Math.round((G.kills*0.28 + minutes*12) * lootMult) +
-      (meta.streetLevel>=2?10:0) + (G.cleared ? stage.clearParts : 0)) *
-      (1 + coreEff('coinCore')*5/100));
+      (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT) +
+      (G.cleared ? Math.round(stage.clearParts * coinMult) : 0);
   }
   function settle(){
     if (G.tutorial){
@@ -28436,14 +28911,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var coreEliteKills = !stage.time
       ? Math.max(0, (G.eliteKills||0) - (G.sedativeKills||0))
       : (G.eliteKills||0); /* v0.3.22: endless sedative kills pay P幣, not core shards */
-    var shards = Math.floor(minutes*2.5) + coreEliteKills*2 + (G.bossKills||0)*6 +
-      (G.cleared ? stage.shards : 0);
+    var shards = Math.floor(minutes*2.5) + coreEliteKills*2 + (G.bossKills||0)*6;
     /* v0.2.82: 舊網數據區 past 10:00 pays bonus core shards per minute
        survived (pro-rated), on top of the time/elite/boss shards.
-       v0.3.22 loot split: +12/min past 10:00, endless is the core home. */
-    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 12);
-    shards = Math.floor(shards * (1 + coreDeepLv('coinCore')*0.02)); /* 鍍金深層碎片 */
+       v0.3.22 loot split: +12/min past 10:00, endless is the core home.
+       農裝B: +12 -> +9/min, 結算碎片整體 x0.80 (含自己選技能的碎片,
+       併入總額乘, 不逐顆 floor 掉)。通關 stage.shards 已在
+       runStage 乘好 x0.80, 這裡只再吃鍍金深層加成。 */
+    if (!stage.time && minutes > 10) shards += Math.floor((minutes - 10) * 9);
     shards += (G.consentShardBonus || 0); /* 自己選技能的核心碎片 */
+    var shardDeepMult = 1 + coreDeepLv('coinCore')*0.02; /* 鍍金深層碎片 */
+    shards = Math.floor(shards * shardDeepMult * FARM_SHARDS_MULT) +
+      (G.cleared ? Math.floor(stage.shards * shardDeepMult) : 0);
+    if (stage.id === 'tower'){
+      /* 分工定死: 塔結算不給 P幣/核心碎片/街頭聲望, 只有裝備與紀錄。
+         自己選技能的碎片在塔內也不入帳 (碎片主場是舊網)。 */
+      parts = 0; shards = 0; streetXp = 0;
+    }
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
     if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
@@ -28463,6 +28947,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       tws.best = Math.max(tws.best, fl);
       tws.unlocked = Math.max(tws.unlocked, fl + 1);
       if (towerClear.first) firstClear = towerFirstBonus(fl);
+      /* 本機紀錄三軀體分開: 最高樓 + 每樓最佳用時 (預知未來不寫) */
+      if (!meta.cheat){
+        var recs = towerRecords(), rc = recs[G.player.cls.id];
+        if (rc){
+          rc.best = Math.max(rc.best, fl);
+          var prevT = rc.times[fl];
+          if (!prevT || G.t < prevT) rc.times[fl] = Math.round(G.t * 10) / 10;
+          towerClear.recordBest = rc.best;
+          towerClear.recordTime = rc.times[fl];
+          towerClear.newRecord = !prevT || G.t <= prevT;
+        }
+      }
     } else if (G.cleared && stage.time){
       var sIdx = stageIndex(stage.id);
       var diffId = stage.diffId || 'normal';
@@ -28501,7 +28997,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        time, so short runs farmed gear faster than playing. Clear the
        stage or survive 3 minutes for the settlement piece (5+ minutes
        floors it at rare, as before). */
-    if (G.cleared || minutes >= 3){
+    /* 結算裝備件: 主線專屬。無盡完全沒裝備; 塔裝備只有王掉
+       (+首通件), 逾時/死亡不給結算裝備。 */
+    if (stage.time && stage.id !== 'tower' && (G.cleared || minutes >= 3)){
       /* v0.2.157: 舊網數據區 past 10:00 settlement gear joins the late
          ladder — epic floor with a legendary roll that grows from
          12% at 10:00 to 24% at 20:00. */
@@ -28521,10 +29019,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         clearMin = starBonus.gearUp;
       loot.push(addGearDrop(clearMin));
     }
-    if (G.cleared || (!stage.time && minutes >= 10) ||
-        (minutes >= 5 && Math.random() < 0.6))
-      loot.push(addGearDrop((G.cleared && ((G.stars||0)>=3 || stage.diffId === 'nightmare' ||
-        stage.id === 'tower')) || (!stage.time && minutes >= 10) ? 'epic' : null));
+    if (stage.time && stage.id !== 'tower' &&
+        (G.cleared || (minutes >= 5 && Math.random() < 0.6)))
+      loot.push(addGearDrop((G.cleared && ((G.stars||0)>=3 ||
+        stage.diffId === 'nightmare')) ? 'epic' : null));
     if (firstClear){
       parts += firstClear.parts;
       shards += firstClear.shards;
@@ -28547,7 +29045,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       meta.streetXp -= streetXpNext(meta.streetLevel);
       meta.streetLevel++;
     }
-    if (G.t > bestTime) bestTime = G.t;
+    if (!stage.time && G.t > bestTime) bestTime = G.t; /* 最佳存活只記舊網 */
     /* guild: contribution + daily task progress accumulate at settlement */
     var guildResult = null, gg = ensureGuild();
     if (gg.id){
@@ -28595,8 +29093,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
     showBanner('勝利',
       '通關「' + G.stage.name + ' · ' + G.stage.diffName + '」' +
-      (noStars ? ' — 守門人擊墜，帶著P幣與核心碎片回家強化'
-               : ' · ' + G.stars + ' 星 — 終點 Boss 擊墜'), 'resultWin');
+      (G.stage.id === 'tower'
+        ? ' — 守門人擊墜，用時 ' + fmtTime(G.t) + '，裝備已入背包'
+        : noStars ? ' — 守門人擊墜'
+        : ' · ' + G.stars + ' 星 — 終點 Boss 擊墜'), 'resultWin');
     sfx('victory'); triggerGlitch(true); addShake(9);
     G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 260, '#fcee0a', 10);
@@ -28618,6 +29118,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function gameOver(){ endRun(false); }
   function endRun(cleared, retreated, reason){
     var updateSettle = reason === 'update';
+    var towerTimeout = reason === 'towerTimeout';
     if (G.state==='over') return;
     clearRunSnapshot(); /* settled runs never resume */
     G.state = 'over';
@@ -28626,6 +29127,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* cleared already played the victory fanfare at the banner;
        retreat/update stays a neutral mark, never the defeat fall */
     if (cleared){ }
+    else if (towerTimeout){ sfx('defeat'); }
     else if (retreated){ sfx('mark'); }
     else if (updateSettle){ }
     else { showBanner('敗北', '訊號中斷 — 這一局到此為止', 'resultLose');
@@ -28709,6 +29211,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var noStars = stage.id === 'tower' || stage.id === 'endless';
         starsEl.hidden = noStars;
         if (!noStars) starsEl.innerHTML = starHTML(result.stars);
+      } else if (towerTimeout){
+        $('overKicker').textContent = 'SYNC TIMEOUT // ' + stage.no;
+        $('overTitle').textContent = '同步逾時 — 第' + (stage.floor || 1) + '樓';
+        $('overQuote').textContent =
+          '同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；' +
+          '局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。';
+        starsEl.hidden = true;
       } else if (stage.time){
         $('overKicker').textContent = 'SIGNAL LOST // ' + stage.no;
         $('overTitle').textContent = '挑戰失敗';
@@ -28754,9 +29263,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (nextStage) nextBtn.textContent = '▶ 下一關「' + nextStage.name + '」';
       else if (cleared && stage.id === 'tower')
         nextBtn.textContent = '▶ 攻上第' + ((stage.floor || 1) + 1) + '樓';
-      $('restartBtn2').textContent = cleared
-        ? (stage.id === 'tower' ? '▶ 再打這一樓（刷掉落）' : '▶ 再打一次（刷星與碎片）')
-        : '▶ 再來一局';
+      $('restartBtn2').textContent = stage.id === 'tower'
+        ? (cleared ? '▶ 再打這一樓（刷守門人掉落）'
+           : '▶ 立刻重打第' + (stage.floor || 1) + '樓')
+        : cleared ? '▶ 再打一次（刷星與碎片）' : '▶ 再來一局';
       /* v0.2.145 新手前三局 B方案: settlement names ONE next step and
          the big confirm button goes straight there; extra doors
          (restart/feedback) hide until run 3 is done */
@@ -28839,11 +29349,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 fmtTime(stage.time) + ' 擊敗 ' + stage.bossName) +
             '</div>' +
             (result.firstClear
-              ? '<div><b>★ 首通獎勵</b>：P幣 +' + result.firstClear.parts +
-                ' · 核心碎片 +' + result.firstClear.shards + '（已含在下方總額）' +
-                (result.firstClear.gear
-                  ? ' · ' + RARITIES[result.firstClear.gear].name + '裝備 ×1（見下方掉落）' : '') +
-                '</div>' : '') +
+              ? (stage.id === 'tower'
+                 ? '<div><b>★ 首通第' + (stage.floor || 1) + '樓</b>：' +
+                   RARITIES[result.firstClear.gear].name +
+                   '裝備 ×1（見下方掉落）· 已解鎖第' + ((stage.floor || 1) + 1) + '樓</div>'
+                 : '<div><b>★ 首通獎勵</b>：P幣 +' + result.firstClear.parts +
+                   ' · 核心碎片 +' + result.firstClear.shards + '（已含在下方總額）' +
+                   (result.firstClear.gear
+                     ? ' · ' + RARITIES[result.firstClear.gear].name + '裝備 ×1（見下方掉落）' : '') +
+                   '</div>')
+              : '') +
+            (stage.id === 'tower'
+              ? '<div>深層同步第' + (stage.floor || 1) + '樓 · 用時 <b>' +
+                fmtTime(G.t) + '</b> / 限時 ' + fmtTime(G.towerLimit || TOWER_TIME_LIMIT) +
+                ' · 修飾：' + (G.towerMods || []).map(function(id){
+                    return towerModDef(id).name; }).join('、') +
+                (result.towerClear && result.towerClear.recordTime
+                  ? ' · ' + G.player.cls.name + '本樓最佳 <b>' +
+                    fmtTime(result.towerClear.recordTime) + '</b>' +
+                    (result.towerClear.newRecord ? '（新紀錄）' : '')
+                  : '') + '</div>'
+              : '') +
             (function(){
               /* v0.2.160 補星補差額: settlement states what star pay
                  was banked this run (first clear or back-pay gap)
@@ -28890,8 +29416,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             return lines.length ? '<br>' + lines.join('<br>') : '';
           })()
           : '（街頭 Lv.' + meta.streetLevel + '）') + '</div>' +
-        '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
-        '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>' +
+        (stage.id === 'tower'
+          ? '<div>塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>' +
+            (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
+          : '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
+            '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>') +
         (function(){
           var bi = (G.bestStreakTierIdx == null ? streakTierIdxOf(G.bestStreak) : G.bestStreakTierIdx);
           if (bi < 0) return '<div>連殺稱號 <b>—</b> · 連殺 5 起跳 KILL 板，下一場把數字打出來</div>';
@@ -36908,10 +37437,25 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     tutRunPending = false;
     if (!isTutorial && !stageUnlocked(selectedStage)){
       showToast(selectedStage === 'tower'
-        ? '遞迴塔街頭 Lv.' + TOWER_UNLOCK_LV + ' 開放 — 目前 Lv.' + meta.streetLevel +
-          '，先把街頭等級打上去'
+        ? '遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ' +
+          towerClearProgress() + ' / 9）'
         : '這一關還沒解鎖 — 先通關前一關');
       return;
+    }
+    /* 塔改版進塔成本: 核心碎片, 進場當下扣, 逾時/死亡不退。
+       故事 intro 取消不扣 (扣在 beginRun); 續局不重扣 (resume
+       不走這裡); 重打/攻上樓是新的一局, 照扣。 */
+    var towerPaid = 0;
+    if (!isTutorial && selectedStage === 'tower' && !meta.cheat){
+      towerPaid = towerEntryCost(towerState().floor);
+      if (meta.core.shards < towerPaid){
+        showToast('核心碎片不足 — 進塔第' + towerState().floor + '樓需要 ' +
+          towerPaid + '，目前 ' + meta.core.shards + '（舊網數據區刷碎片）');
+        showOverlay('startOverlay'); showMenuPage('game'); renderStageGrid();
+        return;
+      }
+      meta.core.shards -= towerPaid;
+      saveMeta();
     }
     /* a fresh run must never be yanked by a pending update countdown;
        the update script cancels it and re-checks for a new version */
@@ -36929,6 +37473,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       tutMark('replayRun'); /* replayed run started: advance the card */
     clearRunSnapshot(); /* fresh run replaces any saved run */
     newGame(selectedClass, isTutorial);
+    if (G && G.stage && G.stage.id === 'tower') G.towerPaid = towerPaid;
     showOverlay(null);
     $('hud').classList.remove('hidden');
     $('classChip').textContent=CLASSES[selectedClass].name+' · '+chosenStyle().name;
@@ -36943,12 +37488,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       tutGuideShow('move');
     } else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
       (G.stage.id === 'tower'
-        ? '擊殺推進同步進度，滿 100% ' + G.stage.bossName + '登場，擊敗它通關；菁英掉進度球' +
-          ' · 掉落 ×' + G.stage.loot
+        ? '限時 6 分鐘 — 擊殺推進同步進度，滿 100% ' + G.stage.bossName +
+          '登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：' +
+          (G.towerMods || []).map(function(id){ return towerModDef(id).name; }).join('、')
         : G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
-        : '舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×7.5') +
+        : '舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.0') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       ((G.boostsUsed && G.boostsUsed.length) ? ' · 增益：' + G.boostsUsed.map(function(b){ return BOOST_NAMES[b]; }).join('、')
         : (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '')) +
@@ -37592,7 +38138,7 @@ skipped:false, seen:{} };
       ((m.profile && m.profile.title && titleById(m.profile.title))
         ? '「' + titleById(m.profile.title).name + '」' : '') + '<br>' +
       '關卡解鎖 <b>' + (m.cheat ? '全解鎖（預知未來）' : ((m.stage && m.stage.unlocked) || 1) + ' / 3') + '</b> · 遞迴塔 <b>' +
-      (towerState(m).best ? '最高第' + towerState(m).best + '樓' : '未攻下（Lv.10 開放）') +
+      (towerState(m).best ? '最高第' + towerState(m).best + '樓' : '未攻下（三關三難度全通開放）') +
       '</b> · 核心碎片 <b>' + ((m.core && m.core.shards) || 0) + '</b> · 核心節點總等級 <b>' +
       CORE_NODES.reduce(function(sum,n){ return sum + ((m.core && m.core.nodes && m.core.nodes[n.id])||0); }, 0) + '</b>';
   }
@@ -37698,10 +38244,31 @@ skipped:false, seen:{} };
     if (id === 'endless') startRun(); /* 無難度，點選即進終端 */
   });
   $('diffRow').addEventListener('click',function(ev){
+    var twReroll = ev.target.closest ? ev.target.closest('[data-tower-reroll]') : null;
+    if (twReroll){
+      ensureAudio();
+      if (!meta.cheat && meta.core.shards < TOWER_REROLL_COST){
+        showToast('核心碎片不足 — 重抽修飾需要 ' + TOWER_REROLL_COST +
+          '，目前 ' + meta.core.shards + '（舊網數據區刷碎片）');
+        return;
+      }
+      if (!meta.cheat) meta.core.shards -= TOWER_REROLL_COST;
+      towerPreview = { floor:towerState().floor,
+        mods:rollTowerMods(towerState().floor) };
+      saveMeta(); sfx('gem');
+      renderStageGrid();
+      return;
+    }
     var twEnter = ev.target.closest ? ev.target.closest('[data-tower-enter]') : null;
     if (twEnter){
       ensureAudio(); sfx('gem');
-      startRun(); /* 選好樓層後按「進入同步紀錄」才進終端 */
+      var twCost2 = meta.cheat ? 0 : towerEntryCost(towerState().floor);
+      if (meta.core.shards < twCost2){
+        showToast('核心碎片不足 — 進塔第' + towerState().floor + '樓需要 ' +
+          twCost2 + '，目前 ' + meta.core.shards + '（舊網數據區刷碎片）');
+        return;
+      }
+      startRun(); /* 選好樓層後按「進入深層同步」才進終端 */
       return;
     }
     var twGo = ev.target.closest ? ev.target.closest('[data-tower-go]') : null;
@@ -37835,9 +38402,10 @@ skipped:false, seen:{} };
     var node = coreNode(btn.getAttribute('data-core-up')); if (!node) return;
     var lv = coreLv(node.id), cost = coreCost(node, lv);
     if (meta.streetLevel < node.unlock || lv >= node.max) return;
-    if (meta.streetLevel < coreGateLv(node, lv+1)){
+    if (!coreGateOpen(node, lv+1)){
       renderCore('深層強化未開放：「' + node.name + '」Lv.' + (lv+1) +
-        ' 需要街頭 Lv.' + coreGateLv(node, lv+1) + '（目前 Lv.' + meta.streetLevel + '）。');
+        ' 需要街頭 Lv.' + coreGateLv(node, lv+1) + '（目前 Lv.' + meta.streetLevel +
+        '）或完成第' + coreGateMilestoneWeek(coreGateLv(node, lv+1)) + '週里程碑（檔案頁）。');
       return;
     }
     if (meta.parts < cost.parts || meta.core.shards < cost.shards){
@@ -39219,6 +39787,16 @@ Object.assign(I18N, {
   I18N_PATTERNS.unshift([/刪除「/g, 'Delete \u201c'], [/下午/g, 'PM '], [/上午/g, 'AM ']);
   I18N_PATTERNS.unshift([/槽一/g, 'Slot 1'], [/槽二/g, 'Slot 2'], [/槽三/g, 'Slot 3'], [/熱身/g, 'Warm-up'], [/· 普通 /g, '· Normal ']);
   Object.assign(I18N, {"戰鬥表現調整":"Combat Presentation Adjustment","武器持握動作恢復先前表現。":"Weapon-holding animation has been restored to its previous presentation.","戰鬥表現與英文更新":"Combat Presentation and English Update","三個軀體改為雙手持握武器，揮砍與開槍時雙手跟著武器動作。":"All three bodies now hold their weapons with both hands, following swings and shots.","傷害數字顯示門檻下調，前期普攻傷害也看得見。":"The damage-number display threshold is lowered, so early basic-attack damage is visible.","英文介面補齊：系統、設定、成就、黑市、核心與幫派等畫面完整英譯。":"English interface completed across systems, settings, achievements, black market, core and guild screens.","數據牆邊界與遞迴塔的戰鬥音樂互換。":"Battle music for the Blackwall Boundary and the Recursive Tower has been swapped."});
+  /* 塔改版 EN (Black 2026-12-21) */
+  Object.assign(I18N, {"服從測試": "Obedience Test", "記憶缺口": "Memory Gap", "負片增殖": "Negative Proliferation", "雨勢加劇": "Heavier Rain", "同步延遲": "Sync Delay", "鎮靜巡邏": "Sedation Patrol", "核心過熱": "Core Overheat", "織雨推薦的卡必須照選，違抗則本局傷害 −15%": "You must take the card Zhiyu recommends; defying it cuts your damage by 15% this run", "隨機封鎖一個已學主動技能，每 60 秒換一個": "One learned active skill is sealed at random, rotating every 60 seconds", "守門人剩 50% 血時，召喚一具小負片分身": "At 50% HP the gatekeeper summons a small negative-image double", "地面出現雨痕區：站雨裡移速 −20%、傷害 +10%": "Rain-marked zones appear: standing in the rain, move speed −20%, damage +10%", "神經緩時充能減半，暴走生命燃燒 +30%": "Neural Slowtime charge is halved; berserk HP burn +30%", "暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒": "Berserk draws double the Sedation Squad; killing one refunds 3 seconds", "技能冷卻 −20%，但每放一次主動技能扣 1% 生命": "Skill cooldowns −20%, but each active skill cast costs 1% HP", "本局同步修飾": "Sync Modifiers This Run", "重抽修飾（核心碎片 ": "Reroll modifiers (Core Shards ", "目前 ": "currently ", "進入深層同步（第": "Enter Deep Sync (Floor ", "樓 · 核心碎片 ": " · Core Shards ", "個）": " )", "✕ 深層同步未開放": "✕ Deep Sync Locked", "解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢": "Unlock: clear all three main stages (Sanchong Streets / RainNet Campus / Data Wall Boundary) on Normal, Hard and Nightmare", "全部通關": "all cleared", "你的塔進度保留不沒收：最高攻下第": "Your tower progress is kept, never confiscated: highest floor cleared ", "樓、已解鎖至第": " , unlocked up to Floor ", "樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。": "; skins and achievements stay. Clear all three stages on all difficulties to come back and climb.", "全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。": "After the full clear you start at Floor 1: entry costs Core Shards, 6-minute limit, gear drops only from the gatekeeper.", "三關主線三種難度全部通關才開放（目前 ": "Opens after clearing all 3 stages on all 3 difficulties (currently ", "） · 塔進度保留：最高攻下第": ") · Tower progress kept: highest floor ", "看解鎖條件 ›": "View unlock ›", "限時 6 分鐘 · 裝備只有守門人掉": "6-minute limit · gear only from the gatekeeper", "三關三難度全通開放 · 從": "Open after the full clear · from ", "第1樓": "Floor 1", "逐樓攻、無上限 · ": "climb floor by floor, no cap · ", "已解鎖至": "Unlocked up to ", "最高攻下": "Highest cleared ", "尚未攻下一樓": "No floor cleared yet", "整局": "whole run ", "限時 6 分鐘": "6-minute limit", "：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；": ": kills advance Sync Progress, Elites drop progress orbs, full progress summons the gatekeeper; ", "逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。": "failing to kill it in time is a Sync Timeout — entry shards are not refunded, no gear reward, retry immediately.", "本樓強度（等效第": "This floor's strength (effective Floor ", "樓）：敵人血量 ": " ): enemy HP ", "傷害 ": "damage ", "數量 ": "qty ", "塔內只有裝備、沒有 P幣與核心碎片": "Gear only inside the tower — no P-Coins, no Core Shards", "：小怪不掉錢不掉裝備，裝備只有守門人掉 — ": ": mobs drop no money and no gear; gear drops only from the gatekeeper — ", "保證": "Guaranteed ", "裝（傳說 ": " gear (Legendary ", "血紅不朽 ": "blood-red Immortal ", "，機率隨樓層往上。": ", odds rise with the floor.", "首通第": "First clear of Floor ", "樓獎勵：": " reward: ", "裝備 ×1，通關解鎖第": " gear ×1, clearing unlocks Floor ", "這一樓已攻下 — 重打刷守門人掉落，或往上攻第": "This floor is cleared — refarm the gatekeeper, or push to Floor ", "本機紀錄（三軀體分開）：": "Local records (per body): ", "最高第": "best Floor ", "樓最佳 ": " best ", "未攻下": "not cleared", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — read the banner. The gatekeeper is your negative-image double, copying this run's build.", "選好樓層與修飾後，按「進入深層同步」": "Pick a floor and modifiers, then press Enter Deep Sync", "遞迴塔未開放 — 三關三難度全通才開": "Tower locked — clear all 3 stages on all 3 difficulties", "目標 ": "Goal ", "6 分鐘": "6 minutes", "內同步進度滿 ": " fill Sync Progress to ", "攻下第": "clear Floor ", "樓，解鎖第": " , unlock Floor ", "進塔核心碎片 ": "entry Core Shards ", "首通另有裝備": "first-clear gear bonus", "已攻下": "cleared", "核心碎片不足 — 重抽修飾需要 ": "Not enough Core Shards — rerolling modifiers costs ", "，目前 ": ", you have ", "（舊網數據區刷碎片）": " (farm shards in the Old Net Data Zone)", "核心碎片不足 — 進塔第": "Not enough Core Shards — entering Floor ", "樓需要 ": " costs ", "遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ": "Tower locked — clear all 3 stages on all 3 difficulties (currently ", "限時 6 分鐘 — 擊殺推進同步進度，滿 100% ": "6-minute limit — kills advance Sync Progress; at 100% ", "登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：": " appears; fail to kill it in time and the sync times out. Elites drop progress orbs · Modifiers: ", "剩餘 ": "Left ", "同步逾時": "Sync Timeout", "同步未完成。它記下了你慢下來的地方。": "Sync incomplete. It noted where you slowed down.", "被封鎖 60 秒": " is sealed for 60 seconds", "記憶缺口 — 「": "Memory Gap — “", "守門人分出了一具小負片分身 — 先清它，還是硬打本體？": "The gatekeeper split off a small negative double — clear it first, or burn the body?", "打倒掉進度球": "kill it for a progress orb", "服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。": "Obedience Test — you defied the recommendation. Damage −15% this run. It noted that.", "鎮靜巡邏 +3 秒": "Sedation Patrol +3s", "義體全滿 — 生命全回復（塔內不給 P幣）": "Cyberware maxed — HP fully restored (no P-Coins inside the tower)", "守門人擊墜，用時 ": "Gatekeeper down in ", "，裝備已入背包": ", gear banked", "同步逾時 — 第": "Sync Timeout — Floor ", "同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；": "Sync incomplete. It noted where you slowed down. Entry shards are not refunded and no gear reward is given; ", "局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。": "in-run drops settle as usual. Retry this floor right away — farm progress orbs, fight faster, and the gatekeeper comes out sooner.", "▶ 再打這一樓（刷守門人掉落）": "▶ Refarm this floor (gatekeeper drops)", "▶ 立刻重打第": "▶ Retry Floor ", "樓": "", "★ 首通第": "★ First clear Floor ", "裝備 ×1（見下方掉落）· 已解鎖第": " gear ×1 (see drops below) · Floor ", "深層同步第": "Deep Sync Floor ", "樓 · 用時 ": " · time ", " / 限時 ": " / limit ", " · 修飾：": " · Modifiers: ", "本樓最佳 ": "best on this floor ", "（新紀錄）": " (new record)", "塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 ": "No P-Coins or Core Shards inside the tower — entry cost this run: Core Shards ", "未攻下（三關三難度全通開放）": "not cleared (opens after the full clear)", "通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。": "Clearing a stage unlocks the next; the Old Net Data Zone is endless — P-Coins and Core Shards only, no gear. The Recursion Tower opens after clearing all three main stages on all three difficulties: entry costs Core Shards, 6-minute limit, sync modifiers every run, gear drops only from the gatekeeper, and there are no P-Coins or Core Shards inside.", "完全不掉裝備": "drops no gear at all", "（裝備去主線三關與遞迴塔）": "(gear lives in the three main stages and the Recursion Tower)", "深層同步測試場，守門的是負片分身。": "A deep-sync testing ground; a negative-image double guards the gate.", "三關主線三種難度全部通關才開放": "Opens only after clearing all three main stages on all three difficulties", "進塔花": "entry costs ", "核心碎片": "Core Shards", "擊殺推進": "kills advance ", "同步進度": "Sync Progress", "菁英掉螢光綠": "Elites drop fluorescent-green ", "進度球": "progress orbs", "進度滿 ": "at full progress ", "守門人登場，打快它早出；": "the gatekeeper appears — fight faster, it comes sooner; ", "逾時未殺守門人＝同步逾時失敗": "failing to kill it in time is a Sync Timeout", "，碎片不退、裝備不給。": ", shards not refunded, no gear given.", "每局有": "Every run has ", "同步修飾": "sync modifiers", "（進場前看得到，可花碎片重抽）。": "(visible before entry, rerollable for shards).", "：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起強度跳升。": ": mobs drop no money and no gear; gear drops only from the gatekeeper, Legendary/Immortal odds rising with the floor. Floors 1–5 are a warm-up; strength jumps from Floor 6.", "雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。": "RainNet Group syncs consciousness into a tower — each floor's gatekeeper is generated from your records."});
+  I18N_PATTERNS.unshift([/等效第\s*([\d.]+)\s*樓/g, 'effective Floor $1']);
+  Object.assign(I18N, {"一個已學": " learned ", "每 60s換一個": "rotating every 60s", "引來的": " draws ", "加倍": " doubled", "回Time 3s": "refunds 3s of time", "進入深層同步": "Enter Deep Sync", "首通": "First clear ", "最高第": "highest Floor ", "樓最佳": " best "});
+  Object.assign(I18N, {"本樓強度": "This floor's strength"});
+  /* v0.3.188 公告 EN */
+  Object.assign(I18N, {"農裝節奏與遞迴塔改版": "Farming Pace and Recursion Tower Rework", "農裝節奏調整：結算與拾取 P幣、核心碎片收入下修，舊網數據區結算倍率封頂 ×6.0，10 分鐘後核心碎片每分鐘 +9。": "Farming pace adjusted: settlement and pickup P-Coin and Core Shard income lowered; Old Net Data Zone settlement multiplier now caps at ×6.0, and Core Shards after 10:00 are +9 per minute.", "噩夢結算傳說裝備機率調整為 12%；核心深層等級碎片成本提高，基礎層不變。": "Nightmare settlement Legendary gear chance is now 12%; deep Core levels cost more shards, base tier unchanged.", "新增每週里程碑（檔案頁）：第 1–4 週目標段，完成條件領取 P幣、核心碎片與不朽碎片；過期不消失。深層核心門檻可用街頭等級或完成對應週里程碑開放。": "New Weekly Milestones (Profile page): Week 1–4 target segments; complete the conditions to claim P-Coins, Core Shards and Immortal Shards. They never expire. Deep Core gates can open by Street Level or by completing the matching weekly milestone.", "遞迴塔改版「深層同步」：三關主線三種難度全部通關才開放，舊塔進度、造型與成就保留。": "Recursion Tower rework, “Deep Sync”: it opens only after clearing all three main stages on all three difficulties; existing tower progress, skins and achievements are kept.", "進塔消耗核心碎片，整局限時 6 分鐘，刷同步進度叫出守門人；逾時未擊殺為同步逾時失敗，碎片不退、裝備獎勵不給，可立刻重打。": "Entering the tower costs Core Shards. Each run is limited to 6 minutes — fill Sync Progress to summon the gatekeeper; failing to kill it in time is a Sync Timeout: shards are not refunded, no gear reward, and you can retry immediately.", "每局有同步修飾（第 10 樓起 3 個），進場前可查看並花核心碎片重抽。前五樓熱身，第六樓起強度跳升。": "Every run has sync modifiers (3 from Floor 10), visible before entry and rerollable for Core Shards. Floors 1–5 are a warm-up; strength jumps from Floor 6.", "掉落分工定版：舊網數據區只刷 P幣與核心碎片、不掉裝備；遞迴塔只有裝備、沒有 P幣與核心碎片，小怪不掉錢不掉裝備，裝備只有守門人掉。": "Drop roles finalized: the Old Net Data Zone farms only P-Coins and Core Shards, with no gear drops; the Recursion Tower has gear only — no P-Coins or Core Shards — mobs drop no money and no gear, and gear drops only from the gatekeeper.", "遞迴塔紀錄改為三具軀體分開計算最高樓與最佳用時（本機紀錄）。": "Tower records now track highest floor and best clear time separately for the three bodies (local records)."});
+  /* 農裝B 每週里程碑 + 封頂/碎片數字變更 (EN) */
+  I18N_PATTERNS.unshift([/第\s*(\d+)\s*–\s*(\d+)\s*天/g, 'Days $1–$2'], [/完成第\s*(\d+)\s*週里程碑/g, 'complete the Week $1 milestone'], [/第\s*(\d+)\s*週里程碑/g, 'Week $1 Milestone'], [/目前第\s*(\d+)\s*天/g, 'Day $1 so far'], [/第\s*(\d+)\s*週目標段/g, 'Week $1 target segment'], [/第\s*(\d+)\s*週/g, 'Week $1'], [/第\s*(\d+)\s*天/g, 'Day $1']);
+  Object.assign(I18N, {"<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 <b>×6.0</b>，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 <b>+9</b>，血紅不朽全程每 3 分鐘判定 3%。": "<b>Salvage still-readable records from the ruins of the Old Net.</b><br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; gear drops are scarce (farm gear in the Recursive Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00, rapid scaling ramps up gradually</b> (phased in from 9:00–11:00 instead of spiking instantly; after that, HP ×1.15 and damage ×1.09 per minute, steepening further after 20:00). The settlement P-Coin multiplier caps at <b>×6.0</b> at 20:00 — staying after cashing out is about proving yourself; after 10:00, Core Shards gain <b>+9</b> per minute, and Blood-Red Immortal rolls 3% every 3 minutes for the whole run.", "舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率 5:00 後每分鐘成長、20:00 封頂 ×6.0": "Old Net Data Zone — Aiden Smith appears at 5:00, then another every 3 minutes; the P-Coin multiplier grows every minute after 5:00, capped at ×6.0 at 20:00", "· 20:00 結算倍率封頂 ×6.0": "· Settlement multiplier caps at ×6.0 at 20:00", "義體全滿 — 暴走中幾乎無法回血，P幣 +13": "All Cyberware maxed — healing is almost impossible during Berserk, P-Coins +13", "義體全滿 — 生命全回復，P幣 +13": "All Cyberware maxed — HP fully restored, P-Coins +13", "每週里程碑": "Weekly Milestones", "已完成": "Completed", "街頭聲望升到": "raise Street Level to", "或完成": "or complete", "或complete": "or complete", "檔案頁": "Profile page", "里程碑": "Milestone", "已完成 · 待領取": "Complete · Unclaimed", "進行中": "In Progress", "目標段": " target segment", "三關通關": "Clear all 3 stages", "三關噩夢通關": "Clear all 3 stages on Nightmare", "街頭等級": "Street Level", "持有傳說以上裝備": "Legendary+ gear owned", "持有不朽裝備": "Immortal gear owned", "遞迴塔攻下樓層": "Recursive Tower floors cleared", "任一部位強化": "Best slot enhancement", "核心總等級": "Total Core levels", "五部位強化總和": "Total slot enhancement (5 slots)", "領取獎勵": "Claim Reward", "未完成": "Incomplete", "預知未來不領取": "Not claimable in Future Sight", "項待領取": " unclaimed", "以首次進入遊戲起算的目標分段，不是每日打卡；過了該週也不消失，條件完成就能領。老存檔以首次載入本版起算，已達成的條件直接算完成。完成里程碑也能替代核心深層的街頭等級門檻。": "Target segments counted from your first time entering the game — not a daily check-in. They never expire after their week; finish the conditions to claim. Older saves count from first loading this version, and conditions already met count as complete. Completing a milestone can also substitute for the Street Level gate on deep Core levels.", "或完成": "or complete ", "週里程碑才開放": " milestone to unlock", "週里程碑（檔案頁）才能升": " milestone (Profile page) to reach", "週里程碑（檔案頁）。": " milestone (Profile page).", "深層等級看各卡門檻（街頭等級或每週里程碑）": "deep levels follow each card's gate (Street Level or Weekly Milestone)", "碎片是瓶頸，每局約帶回 20–32，約": "shards are the bottleneck, about 20–32 per run, roughly", "週里程碑獎勵已入帳：P幣": " milestone reward banked: P-Coins"});
   var I18N_KEYS = Object.keys(I18N).filter(function(k){ return k.length>1 && !I18N_EXACT_ONLY[k]; }).sort(function(a,b){ return b.length - a.length; });
   var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
   var trCache = {}, trCacheN = 0;
@@ -40367,7 +40945,7 @@ guide.innerHTML =
 '<details><summary>黑市 — 高價裝備、賭骰與拉霸</summary>' +
 '<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
 '<details><summary>遞迴塔與舊網數據區 — 後期挑戰</summary>' +
-'<p>通關關卡解鎖下一關；舊網數據區是無盡模式。遞迴塔街頭 Lv.10 開放，一層一層往上打，獎勵照樓層計算。</p></details>' +
+'<p>通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。</p></details>' +
 '<details><summary>神經崩壞與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +

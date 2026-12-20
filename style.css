@@ -2557,6 +2557,12 @@
     min-width:104px;text-align:center;letter-spacing:.06em}
   .towerPick .twMeta{margin-top:7px;font-size:12.5px;line-height:1.75;color:#ffd3dc}
   .towerPick .twMeta b{color:#fff}
+  .towerPick .twMods{margin-top:9px;border:1px solid rgba(255,64,96,.45);background:rgba(255,0,60,.08);padding:9px 11px;font-size:13px;line-height:1.7;color:#ffd3dc}
+  .towerPick .twMods>b{color:#fff;letter-spacing:.08em}
+  .towerPick .twMod b{color:#ff8098}
+  .towerPick .twRerollBtn{pointer-events:auto;cursor:pointer;margin-top:7px;min-height:40px;padding:7px 14px;font-size:13px;font-weight:800;color:#ffd3dc;background:rgba(24,2,8,.9);border:1.5px solid rgba(255,64,96,.7);border-radius:9px}
+  .towerPick .twRerollBtn:active{transform:translateY(1px)}
+  #timer.towerLow{color:#ff4060;font-weight:900}
   @media (max-width:760px){
     .stageGrid{grid-template-columns:repeat(2,1fr)}
     .stageCard.towerCard{grid-column:span 2}
@@ -2849,6 +2855,10 @@
   .achCard .tReward{font-size:12px;color:#7df9ff;margin-top:2px;line-height:1.55}
   .achCard .tDesc{font-size:15px;font-weight:900;letter-spacing:.14em;line-height:1.6;color:#ff5a68;margin-top:6px}
   .achCard.unlocked .tProg{color:var(--yel,#fcee0a);font-weight:700}
+  .msCond{font-size:12.5px;line-height:1.65;color:#8a94a2;margin-top:1px}
+  .msCond.ok{color:#7dff6a}
+  .msCond b{color:#cfd6dd;font-variant-numeric:tabular-nums}
+  .msCond.ok b{color:#7dff6a}
   .wtypeTag{display:inline-block;padding:1px 7px;border:1px solid #00c8d8;color:#a8e6ee;
     font-size:11px;letter-spacing:.08em;margin-left:6px;vertical-align:1px}
   .wtypeTag.classWeapon{border-color:var(--yel,#fcee0a);color:#141002;background:var(--yel,#fcee0a);font-weight:900}
