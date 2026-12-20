@@ -4523,19 +4523,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* 同色系技能圖示微差表 (Black 2026-12-20): 紅系10/橙系4/
      青綠系11/藍紫系5/白灰3, 逐組拉開明暗與色相, 邊框樣式輪替 */
   var SKILL_ICON_TUNE = {
-    hack:[1.05,-8,1.5,0], rift:[1.15,0,1.55,1], lifesteal:[0.98,-14,1.45,2],
-    critup:[1.32,6,1.6,3], heart:[1.25,10,1.55,1], bloodrage:[1.08,-4,1.6,3],
-    executioner:[1.38,14,1.6,2], twinScythe:[1.28,8,1.55,0],
-    pulse:[1.18,16,1.6,1], power:[1.3,18,1.55,2],
-    katana:[1.25,6,1.55,0], turret:[1.15,-6,1.5,1], quake:[1.05,-12,1.45,2],
-    fortress:[1.2,10,1.5,3],
-    virus:[1.3,8,1.6,0], firewall:[1.12,-6,1.5,1], inhibitor:[1.22,14,1.55,2],
-    rapidfire:[1.38,-14,1.6,3], shadow:[1.3,-8,1.55,0], swarm:[1.15,8,1.5,1],
-    cyclone:[1.22,16,1.55,2], xplearn:[1.1,-16,1.5,3], speed:[1.35,4,1.6,1],
-    regen:[1.18,12,1.5,0], coolant:[1.1,0,1.35,2],
-    smart:[1.25,-8,1.55,0], shield:[1.15,8,1.5,1], overclock:[1.35,16,1.6,2],
-    puppet:[1.15,-12,1.55,3], range:[1.28,6,1.55,1],
-    iaido:[1.15,0,1.3,0], backup:[1.25,-10,1.45,1], thorns:[1.2,10,1.4,2]
+    /* [亮度, 色相微移, 飽和, 邊框樣式, 邊框色=舊程式圖示原定色] */
+    katana:[1.25,6,1.55,0,'#ffb01a'], hack:[1.15,-6,1.55,1,'#ff1744'],
+    twinScythe:[1.25,130,1.55,0,'#ff2e88'], smart:[1.25,-4,1.55,0,'#4d7bff'],
+    pulse:[1.2,10,1.6,1,'#ff2e9e'], iaido:[1.2,0,1.35,0,'#ffffff'],
+    shadow:[1.2,42,1.45,0,'#00e5ee'], cyclone:[1.25,0,1.55,2,'#14c8a0'],
+    virus:[1.3,6,1.6,0,'#39ff6a'], puppet:[1.2,-8,1.55,3,'#8a4dff'],
+    swarm:[1.2,8,1.5,1,'#00c8d8'], rift:[1.15,0,1.55,1,'#e0123a'],
+    turret:[1.2,18,1.55,1,'#ff7a1a'], quake:[1.15,4,1.5,2,'#c1442e'],
+    lifesteal:[1.05,-10,1.5,2,'#e0123a'], critup:[1.3,6,1.6,3,'#ff1744'],
+    xplearn:[1.15,-8,1.5,3,'#00d8a8'], speed:[1.25,62,1.5,1,'#2ee6a8'],
+    shield:[1.2,6,1.5,1,'#2e8bff'], firewall:[1.2,118,1.55,1,'#39ff6a'],
+    heart:[1.25,8,1.55,1,'#ff2e63'], range:[1.2,138,1.5,1,'#8a5cff'],
+    overclock:[1.3,10,1.55,2,'#4da3ff'], power:[1.25,12,1.55,2,'#ff4a1f'],
+    regen:[1.2,8,1.5,0,'#37e08b'], bloodrage:[1.1,-4,1.6,3,'#e0123a'],
+    fortress:[1.2,6,1.5,3,'#d9a420'], coolant:[1.15,0,1.4,2,'#a8ecf7'],
+    backup:[1.25,-6,1.5,1,'#ffffff'], thorns:[1.1,62,1.25,2,'#8a94a2'],
+    executioner:[1.3,10,1.6,2,'#ff1744'], inhibitor:[1.22,10,1.55,2,'#39ff6a'],
+    rapidfire:[1.3,-10,1.6,3,'#39ff6a']
   };
   function drawSkillGlyph(c, id, evo){
     var def = SKILL_GLYPH[id]; if (!def) return false;
@@ -4553,27 +4558,27 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var tune = SKILL_ICON_TUNE[id] || [1.22, 0, 1.55, 0];
       c.filter = 'brightness(' + tune[0] + ') saturate(' + tune[2] +
         ') contrast(1.14) hue-rotate(' + tune[1] + 'deg)';
+      /* 無底盤無邊框 (Black 2026-12-20 裁決): 素材只留符號透明底
+         並已置中, 直接全幅繪製; 立體漸層以 source-atop 只上符號 */
       c.drawImage(texImg0, 1, 1, 94, 94);
       c.filter = 'none';
-      c.save(); c.lineJoin = 'miter';
-      c.beginPath();
-      for (var bi = 0; bi < 8; bi++){
-        var ba = Math.PI / 8 + bi * Math.PI / 4;
-        var bx = 48 + Math.cos(ba) * 44.6, by = 48 + Math.sin(ba) * 44.6;
-        if (bi === 0) c.moveTo(bx, by); else c.lineTo(bx, by);
-      }
-      c.closePath();
-      if (tune[3] === 1) c.setLineDash([10, 6]);
-      else if (tune[3] === 2) c.setLineDash([3.2, 5.2]);
-      c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 5; c.stroke();
-      c.strokeStyle = M; c.lineWidth = 3; c.stroke();
-      c.setLineDash([]);
-      if (tune[3] === 3){
-        c.fillStyle = M;
-        c.beginPath(); c.moveTo(8, 8); c.lineTo(24, 8); c.lineTo(8, 24);
-        c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 1.6; c.stroke();
-      }
+      c.save();
+      c.globalCompositeOperation = 'source-atop';
+      var lg3 = c.createLinearGradient(8, 4, 78, 94);
+      lg3.addColorStop(0, 'rgba(255,255,255,.30)');
+      lg3.addColorStop(.34, 'rgba(255,255,255,.06)');
+      lg3.addColorStop(.58, 'rgba(0,0,0,0)');
+      lg3.addColorStop(1, 'rgba(0,0,0,.42)');
+      c.fillStyle = lg3; c.fillRect(0, 0, 96, 96);
+      var sheen = c.createLinearGradient(0, 0, 96, 96);
+      sheen.addColorStop(.18, 'rgba(255,255,255,0)');
+      sheen.addColorStop(.30, 'rgba(255,255,255,.16)');
+      sheen.addColorStop(.42, 'rgba(255,255,255,0)');
+      c.fillStyle = sheen; c.fillRect(0, 0, 96, 96);
+      var bot = c.createLinearGradient(0, 62, 0, 96);
+      bot.addColorStop(0, 'rgba(0,0,0,0)');
+      bot.addColorStop(1, 'rgba(0,0,0,.38)');
+      c.fillStyle = bot; c.fillRect(0, 62, 96, 34);
       c.restore();
       if (passive){
         c.save(); c.translate(48, 90.5); c.rotate(Math.PI / 4);
@@ -6869,6 +6874,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Toggle ON: cheat = every stage, normal play = endless only. */
     return !!(G && !G.tutorial && G.stage && ensureAutoPick(meta).on &&
       (meta.cheat || G.stage.id === 'endless'));
+  }
+  /* 戰鬥畫面織雨輔助開關 (Black 2026-12-20): Dock 技能列旁,
+     與選關面板同一狀態 meta.autoPick.on, 戰鬥中立即切換;
+     關=完全不自動選, 空位「雨」發光跟隨 */
+  function syncZhiyuAssistBtn(){
+    var b = $('zhiyuAssistHudBtn'); if (!b) return;
+    var on = ensureAutoPick(meta).on;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var st = $('zhiyuAssistHudState'); if (st) st.textContent = on ? 'ON' : 'OFF';
+  }
+  function setAutoPickOn(on, quiet){
+    var ap = ensureAutoPick(meta);
+    ap.on = !!on; saveMeta();
+    syncZhiyuAssistBtn(); renderAutoPickPanel();
+    if (G && G.player) renderSkillsRow();
+    if (!quiet) showToast(ap.on
+      ? '織雨輔助：開 — 升級照你的優先清單自動選卡。'
+      : '織雨輔助：關 — 升級全部自己選。', 'zhiyu');
   }
   /* picks = 本次桌上的技能物件; 回傳 {id, byList, rank, kind} 或 null。
      主動/被動分開排: 先比各自名次, 同名次主動先。 */
@@ -26790,6 +26814,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       '<span class="skillDockMain">' + basics + '</span>' +
       '<span class="skillDockMain">' + skillLine('active','主動','act') +
       skillLine('passive','被動','pas') + '</span>';
+    syncZhiyuAssistBtn();
     paintSkillIcons($('skillsRow'));
     skillTiles = Array.prototype.slice.call(
       $('skillsRow').querySelectorAll('[data-cd]'));
@@ -29048,7 +29073,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   };
   /* 召喚單位生成素材 (Black 2026-12-20): 砲塔/無人機, 載入失敗退回原畫法 */
   var UNIT_TEX_SRC = {
-    turret: (window.__A||[])[168],
+    turret: (window.__A||[])[135],
     turretHeavy: (window.__A||[])[169],
     drone: (window.__A||[])[170],
     patrol: (window.__A||[])[171],
@@ -29056,39 +29081,39 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* 技能圖示八角晶片版 (Black 2026-12-20 定版參照): 33 技能, 128px webp
      去背; 載入失敗退回程式 glyph, 裝備圖示不在此批 */
   var SKILL_ICON_TEX_SRC = {
-    katana: (window.__A||[])[135],
-    hack: (window.__A||[])[136],
-    twinScythe: (window.__A||[])[137],
-    smart: (window.__A||[])[138],
-    pulse: (window.__A||[])[139],
-    lifesteal: (window.__A||[])[140],
-    critup: (window.__A||[])[141],
-    xplearn: (window.__A||[])[142],
-    speed: (window.__A||[])[143],
-    shield: (window.__A||[])[144],
-    firewall: (window.__A||[])[145],
-    heart: (window.__A||[])[146],
-    range: (window.__A||[])[147],
-    overclock: (window.__A||[])[148],
-    power: (window.__A||[])[149],
-    regen: (window.__A||[])[150],
-    iaido: (window.__A||[])[151],
-    shadow: (window.__A||[])[152],
-    cyclone: (window.__A||[])[153],
-    virus: (window.__A||[])[154],
-    puppet: (window.__A||[])[155],
-    swarm: (window.__A||[])[156],
-    rift: (window.__A||[])[157],
-    turret: (window.__A||[])[158],
-    quake: (window.__A||[])[159],
-    bloodrage: (window.__A||[])[160],
-    fortress: (window.__A||[])[161],
-    coolant: (window.__A||[])[162],
-    backup: (window.__A||[])[163],
-    thorns: (window.__A||[])[164],
-    executioner: (window.__A||[])[165],
-    inhibitor: (window.__A||[])[166],
-    rapidfire: (window.__A||[])[167],
+    katana: (window.__A||[])[172],
+    hack: (window.__A||[])[173],
+    twinScythe: (window.__A||[])[174],
+    smart: (window.__A||[])[175],
+    pulse: (window.__A||[])[176],
+    lifesteal: (window.__A||[])[177],
+    critup: (window.__A||[])[205],
+    xplearn: (window.__A||[])[179],
+    speed: (window.__A||[])[180],
+    shield: (window.__A||[])[206],
+    firewall: (window.__A||[])[182],
+    heart: (window.__A||[])[183],
+    range: (window.__A||[])[184],
+    overclock: (window.__A||[])[185],
+    power: (window.__A||[])[186],
+    regen: (window.__A||[])[187],
+    iaido: (window.__A||[])[188],
+    shadow: (window.__A||[])[189],
+    cyclone: (window.__A||[])[190],
+    virus: (window.__A||[])[191],
+    puppet: (window.__A||[])[192],
+    swarm: (window.__A||[])[193],
+    rift: (window.__A||[])[194],
+    turret: (window.__A||[])[195],
+    quake: (window.__A||[])[196],
+    bloodrage: (window.__A||[])[197],
+    fortress: (window.__A||[])[198],
+    coolant: (window.__A||[])[199],
+    backup: (window.__A||[])[200],
+    thorns: (window.__A||[])[201],
+    executioner: (window.__A||[])[202],
+    inhibitor: (window.__A||[])[203],
+    rapidfire: (window.__A||[])[204],
   };
   var skillIconTexCache = {};
   function skillIconTexImg(id){
@@ -36788,11 +36813,7 @@ skipped:false, seen:{} };
   /* 織雨自動選卡設定面板 (選關頁) */
   $('autoPickToggle').addEventListener('click',function(){
     ensureAudio(); sfx('gem');
-    var ap = ensureAutoPick(meta);
-    ap.on = !ap.on; saveMeta(); renderAutoPickPanel();
-    showToast(ap.on
-      ? '織雨自動選卡：開 — 只在舊網數據區，升級照你的優先清單選。'
-      : '織雨自動選卡：關 — 升級全部自己選。', 'zhiyu');
+    setAutoPickOn(!ensureAutoPick(meta).on);
   });
   $('autoPickEditBtn').addEventListener('click',function(){
     ensureAudio(); sfx('gem');
@@ -37372,6 +37393,11 @@ skipped:false, seen:{} };
     ev.stopPropagation(); ensureAudio();
     setManualAim(!manualAim);
   });
+  $('zhiyuAssistHudBtn').addEventListener('click',function(ev){
+    ev.stopPropagation(); ensureAudio(); sfx('gem');
+    setAutoPickOn(!ensureAutoPick(meta).on);
+  });
+  syncZhiyuAssistBtn();
   document.querySelectorAll('.overheadHpBtn').forEach(function(b){
     b.addEventListener('click',function(){ ensureAudio(); setOverheadHp(!overheadHp); });
   });

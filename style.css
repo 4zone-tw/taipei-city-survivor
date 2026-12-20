@@ -9146,3 +9146,42 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #bottomDock #skillsRow .skillChip .lv{font-size:8.5px}
   }
 
+  /* 織雨輔助開關 (Black 2026-12-20): Dock 技能列旁膠囊,
+     同攻擊/緩時樣式, 開亮織雨綠、關暗 */
+  #bottomDock #zhiyuAssistHudBtn{flex:none;align-self:center;pointer-events:auto;
+    cursor:pointer;touch-action:manipulation;display:flex;align-items:center;
+    justify-content:space-between;gap:5px;min-height:28px;padding:2px 7px;
+    font-size:11.5px;font-weight:900;letter-spacing:.04em;white-space:nowrap;
+    color:#dffaff;border:2px solid rgba(46,230,168,.5);border-radius:999px;
+    background:linear-gradient(180deg,#123845,#04141c 70%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.6),
+      0 3px 0 #02141a,0 6px 12px rgba(0,0,0,.5)}
+  #bottomDock #zhiyuAssistHudBtn .saLabel{flex:none}
+  #bottomDock #zhiyuAssistHudBtn .saTrack{flex:none;position:relative;width:26px;
+    height:16px;border-radius:999px;background:rgba(0,20,28,.85);
+    border:1px solid rgba(160,240,250,.4);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,255,255,.25)}
+  #bottomDock #zhiyuAssistHudBtn .saKnob{position:absolute;left:2px;top:50%;
+    width:11px;height:11px;border-radius:50%;transform:translateY(-50%);
+    transition:transform .15s ease-out;
+    background:radial-gradient(circle at 35% 30%,#ffffff,#9fd8e2 70%);
+    box-shadow:0 2px 4px rgba(0,0,0,.6)}
+  #bottomDock #zhiyuAssistHudBtn .saState{flex:none;min-width:1.6em;
+    font-size:10.5px;color:#9fd8e2}
+  #bottomDock #zhiyuAssistHudBtn.on{color:#04140d;border-color:#b8ffe0;
+    background:linear-gradient(180deg,#5ff2c0,#12b981 72%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -5px 8px rgba(0,70,45,.55),
+      0 3px 0 #06402a,0 6px 14px rgba(0,0,0,.55),
+      0 0 18px rgba(46,230,168,.95),0 0 34px rgba(46,230,168,.55)}
+  #bottomDock #zhiyuAssistHudBtn.on .saState{color:#06351f}
+  #bottomDock #zhiyuAssistHudBtn.on .saTrack{background:rgba(0,60,40,.55);
+    border-color:rgba(255,255,255,.45)}
+  #bottomDock #zhiyuAssistHudBtn.on .saKnob{transform:translate(10px,-50%)}
+  #bottomDock #zhiyuAssistHudBtn:active{transform:translateY(2px)}
+  @media(max-width:760px){
+    #bottomDock #zhiyuAssistHudBtn{min-height:30px;padding:2px 6px;font-size:11px;gap:4px}
+    #bottomDock #zhiyuAssistHudBtn .saTrack{width:24px;height:15px}
+    #bottomDock #zhiyuAssistHudBtn .saKnob{width:10px;height:10px}
+    #bottomDock #zhiyuAssistHudBtn.on .saKnob{transform:translate(9px,-50%)}
+  }
+
