@@ -9663,8 +9663,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .coreGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
     /* 造型: 一列四張填滿右半 */
     .skinGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
-    /* 軀體: 肖像縮高, 數值條進首屏 */
-    .classCard canvas{height:118px}
+    /* 軀體: 肖像等比縮小(只壓高度會把320x348橫向拉扁), 數值條進首屏 */
+    .classCard canvas{width:min(168px,98%);height:auto;aspect-ratio:320/348}
     .classCard p{font-size:12.5px;line-height:1.55}
     /* 戰鬥 HUD 桌機比例 */
     .hudCol.left{width:min(380px,34vw);font-size:15px}
