@@ -136,7 +136,7 @@
   }
   var perf = { speed:1, quality:'auto', level:1,
     partCap:110, textCap:8, fxCap:38, rainN:12, dprCap:1, spawn:0.6,
-    frameMs:16.7, checkAcc:0, upStreak:0 };
+    frameMs:16.7, checkAcc:0, upStreak:0, loadState:0, loadStateAt:0 };
   /* crowd load tier, independent of the quality setting (manual 華麗
      included): 0 = normal, 1 = packed street, 2 = swarm / frame time
      already slipping. Particle & fx caps, spawn counts and awakened-fx
@@ -153,20 +153,20 @@
   function crowdLoad(){
     var n = (typeof G !== 'undefined' && G) ? G.enemies.length : 0;
     var load = n >= 48 ? 2 : (n >= 30 ? 1 : 0);
-    if (perf.frameMs > 20) load = 2;
-    else if (perf.frameMs > 17.5 && load < 1) load = 1;
+    if (perf.loadState >= 2) load = 2;
+    else if (perf.loadState >= 1 && load < 1) load = 1;
     return load;
   }
   function partCapEff(){
     /* v0.3.20 B: frame time slipping (>20ms) presses one more tier */
-    var cap = perf.frameMs > 20 ? Math.min(perf.partCap, 48)
+    var cap = perf.loadState >= 2 ? Math.min(perf.partCap, 48)
       : (crowdLoad() >= 2 ? Math.min(perf.partCap, 70)
       : (crowdLoad() === 1 ? Math.min(perf.partCap, 100) : perf.partCap));
     if (inTower()) cap = Math.floor(cap * towerCapK());
     return cap;
   }
   function fxCapEff(){
-    var cap = perf.frameMs > 20 ? Math.min(perf.fxCap, 16)
+    var cap = perf.loadState >= 2 ? Math.min(perf.fxCap, 16)
       : (crowdLoad() >= 2 ? Math.min(perf.fxCap, 24)
       : (crowdLoad() === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap));
     if (inTower()) cap = Math.max(10, Math.floor(cap * towerCapK()));
@@ -177,7 +177,7 @@
        slipping frame; elite/boss/sedative keep full detail */
     return !e.elite && e.type !== 'boss' && e.type !== 'sedative' &&
       !e.mirror && ((typeof G !== 'undefined' && G && G.enemies.length >= 36) ||
-      perf.frameMs > 20);
+      perf.loadState >= 2);
   }
   var suppressHud = false; /* substeps of a sped-up frame update HUD once */
   function applyQualityLevel(lv, announce){
@@ -350,6 +350,24 @@
   function trackFps(rawDt){
     if (rawDt <= 0) return;
     perf.frameMs += (rawDt * 1000 - perf.frameMs) * 0.06;
+    /* v0.3.135 (Black: 無盡華麗畫質一直閃): visual load gates used
+       raw frameMs thresholds (bgDetail/rain/LOD at >20ms), so in
+       endless fancy quality frameMs hovering at the threshold
+       toggled whole visual layers on/off every few frames.
+       loadState is the same signal with hysteresis (enter heavy
+       >21ms, leave <17.5ms) plus a 1.2s minimum dwell, so a layer
+       can change at most once per 1.2s and never strobe. */
+    var nowL = performance.now();
+    if (nowL - (perf.loadStateAt || 0) > 1200){
+      var wantL = perf.loadState;
+      if (perf.frameMs > 21) wantL = 2;
+      else if (perf.frameMs > 18.5 && wantL < 1) wantL = 1;
+      else if (perf.frameMs < 16) wantL = 0;
+      else if (perf.frameMs < 17.5 && wantL > 1) wantL = 1;
+      if (wantL !== perf.loadState){
+        perf.loadState = wantL; perf.loadStateAt = nowL;
+      }
+    }
     if (perf.quality !== 'auto' || !G || G.t < 2) return;
     perf.checkAcc += rawDt;
     if (perf.checkAcc < 0.5) return;
@@ -21491,7 +21509,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.3.134 perf: additive full-colour image fx are the priciest
        fx per pixel; cap how many stack at once (big signature fx
        like nuke/berserk always get through). */
-    var imgCap = perf.frameMs > 26 ? 2 : perf.frameMs > 20 ? 4
+    var imgCap = perf.loadState >= 2 ? 4
       : (perf.level === 0 ? 4 : perf.level === 1 ? 7 : 10);
     if (size < 300){
       var imgN = 0;
@@ -28526,7 +28544,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var eGlitch = 0.55;
     if (e.elite || e.type === 'boss' || e.type === 'sedative') eGlitch = 0.85;
     if ((crowd > 24 || perf.level === 0) && !e.elite && e.type !== 'boss')
-      eGlitch = (crowd >= 36 || perf.frameMs > 20) ? 0 : 0.22;
+      eGlitch = (crowd >= 36 || perf.loadState >= 2) ? 0 : 0.22;
     /* slow-time freeze glitch: full RGB split only when the street is
        thin enough to afford 3 stamps per enemy */
     if (p.neuralSlow > 0 && (crowd <= 36 || e.elite || e.type === 'boss'))
@@ -28954,10 +28972,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   };
   /* 召喚單位生成素材 (Black 2026-12-20): 砲塔/無人機, 載入失敗退回原畫法 */
   var UNIT_TEX_SRC = {
-    turret: (window.__A||[])[126],
-    turretHeavy: (window.__A||[])[127],
-    drone: (window.__A||[])[128],
-    patrol: (window.__A||[])[129],
+    turret: (window.__A||[])[168],
+    turretHeavy: (window.__A||[])[169],
+    drone: (window.__A||[])[170],
+    patrol: (window.__A||[])[171],
   };
   /* 技能圖示八角晶片版 (Black 2026-12-20 定版參照): 33 技能, 128px webp
      去背; 載入失敗退回程式 glyph, 裝備圖示不在此批 */
@@ -29862,7 +29880,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var paImg = unitTexImg('patrol');
     if (paImg){
       ctx.globalAlpha = 0.95;
-      var paS = 72;
+      var paS = 48; /* 配合角色比例 */
       ctx.drawImage(paImg, dx - paS / 2, dy - paS / 2, paS, paS * paImg.height / paImg.width);
       ctx.restore();
       return;
@@ -30312,7 +30330,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        pop on and off — the EMA crosses each gate once, slowly */
     bgCrowdSmooth += ((G ? G.enemies.length : 0) - bgCrowdSmooth) * 0.03;
     var crowdBg = bgCrowdSmooth;
-    var bgDetail = perf.level >= 1 && crowdBg < 60 && perf.frameMs <= 20;
+    var bgDetail = perf.level >= 1 && crowdBg < 60 && perf.loadState < 2;
     /* 地面紋理素材平鋪為底 (Black 2026-12-20): 512 無縫, 依相機偏移;
        低畫質降級純色保流暢, 素材未載入/失敗退回原本畫法 */
     var mapPat = perf.level >= 1 ? mapTexPattern(themeId) : null;
@@ -31351,7 +31369,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : rainData ? 17 : rainTheme === 'corp' ? 9 : 11;
     var drops = G ? G.rain : null;
     if (drops) {
-      var rainN = perf.frameMs > 20 ? 0 : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
+      var rainN = perf.loadState >= 2 ? 0 : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
       for (var i = 0; i < rainN; i++)
         ctx.fillRect(pxSnap(drops[i].x), pxSnap(drops[i].y), rainW, rainH);
     } else {
@@ -31449,7 +31467,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (gemDetail)
           pxEllipse(ctx, g.x, g.y + 5, cw * 0.78 + Math.sin(t*4+(g.seed||0))*1.5,
             cw * 0.26, edge, 3, 0.8, 20);
-        if (G.gems.length <= (perf.frameMs > 20 ? 24 : 60)){
+        if (G.gems.length <= (perf.loadState >= 2 ? 24 : 60)){
           ctx.save();
           for (var ds=0; ds<3; ds++){
             var dxo=(ds-1)*cw*0.34, ph=((t*0.9+(g.seed||0)*0.37+ds*0.33)%1);
@@ -31864,15 +31882,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         var tuImg = unitTexImg(skillEvo('turret') ? 'turretHeavy' : 'turret');
         if (tuImg){
-          /* 生成素材砲塔 (Black 2026-12-20): 砲管原圖朝右上約 -45 度,
-             旋轉跟隨瞄準; 後座沿瞄準反方向位移再回彈 */
+          /* 生成素材砲塔俯視版 (Black 2026-12-20): 砲管原圖朝上,
+             旋轉跟隨瞄準; 後座沿瞄準反方向位移再回彈。尺寸配合
+             角色比例 (戰鬥小人約 64px): 砲塔寬 64、重型 72,
+             不壓過角色。 */
           ctx.save();
           ctx.globalAlpha = deployK;
-          var tuRec = (tu2.recoil || 0) * 7;
+          var tuRec = (tu2.recoil || 0) * 5;
           ctx.translate(tu2.x - Math.cos(tu2.ang) * tuRec,
-            tu2.y - 16 - Math.sin(tu2.ang) * tuRec + (1 - deployK) * -14);
-          ctx.rotate(tu2.ang + Math.PI / 4);
-          var tuS = 96;
+            tu2.y - 6 - Math.sin(tu2.ang) * tuRec + (1 - deployK) * -14);
+          ctx.rotate(tu2.ang + Math.PI / 2);
+          var tuS = skillEvo('turret') ? 72 : 64;
           ctx.drawImage(tuImg, -tuS / 2, -tuS / 2, tuS, tuS * tuImg.height / tuImg.width);
           ctx.restore();
         } else {
@@ -32033,7 +32053,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.save();
             ctx.translate(dp.x, dp.y + Math.sin(t * 9 + dri * 2) * 2 + drKick * 3);
             ctx.rotate(Math.sin(t * 3 + dri * 2.1) * 0.06 - drKick * 0.16);
-            var drS = 58;
+            var drS = 44; /* 配合角色比例: 無人機約角色 0.7 倍寬 */
             ctx.drawImage(drImg, -drS / 2, -drS / 2, drS, drS * drImg.height / drImg.width);
             ctx.restore();
             continue;
