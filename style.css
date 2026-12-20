@@ -1891,7 +1891,7 @@
   #hint{right:112px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:330px}
   #banner{top:24%}
   @media(max-width:900px){#bossWrap{width:min(430px,34vw)}.hudCol.left{width:34vw}.hudCol.right{width:38vw}
-    .hudCol.right .mainStats{grid-template-columns:repeat(2,auto)}#classChip{display:none}}
+    .hudCol.right .mainStats{grid-template-columns:repeat(2,auto)}#hudTop #classChip{display:none}}
   @media(max-width:640px){
     #scanFx{opacity:.24}
     #hudTop{top:calc(17px + env(safe-area-inset-top,0px));left:8px;right:8px;gap:7px;flex-wrap:nowrap}
@@ -9398,3 +9398,121 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #cards .card .awakenLine{display:-webkit-box;-webkit-line-clamp:1;
       -webkit-box-orient:vertical;overflow:hidden}
   }
+
+  /* ===== 本地樣本 2026-12-20 全螢幕/沒全螢幕選卡同屏 + 戰鬥UI條精緻化 (停本地未推) =====
+     選卡: panel 鎖 100dvh flex 直排, 卡片 grid-auto-rows 均分剩餘高度,
+     全螢幕(932)與沒全螢幕(瀏覽器列吃掉高度 ~700-800)四張都同屏完整不捲;
+     資訊優先序: 數值格 > 說明(2行→1行) > 覺醒(1行) > 特效預覽(矮屏先收) */
+  @media(max-width:760px){
+    #levelOverlay{padding:6px}
+    #levelOverlay .panel{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);
+      display:flex;flex-direction:column;overflow:hidden;
+      padding:32px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+    #levelOverlay .levelHead{flex:0 0 auto;margin-bottom:5px}
+    #levelCollapseBtn{top:4px;right:8px;min-height:26px;padding:2px 10px;font-size:12px}
+    #cards{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr);gap:6px}
+    #cards .cardWrap{min-height:0}
+    #cards .card{height:100%;min-height:0;overflow:hidden;align-content:start}
+    #cards .card .awakenLine,#cards .card .fxPreview{display:-webkit-box;
+      -webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  }
+  @media(max-width:760px) and (max-height:860px){
+    #levelOverlay .panel{padding-top:30px}
+    #cards.n4 .card p{-webkit-line-clamp:1}
+    #cards.n4 .card .fxPreview{display:none!important}
+    #cards.n4 .card .glyphBig{width:32px;height:32px}
+    #cards.n4 .card h3{font-size:16px}
+  }
+  @media(max-width:760px) and (max-height:720px){
+    #levelOverlay .levelHead h2{font-size:18px}
+    #levelOverlay #levelSub{display:none}
+    #levelOverlay .rerollBtn{min-height:34px!important;font-size:13px}
+    #levelOverlay #banNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #cards .card{padding:6px 9px;grid-template-columns:30px minmax(0,1fr)}
+    #cards .card .glyphBig{width:30px;height:30px}
+    #cards .card h3{font-size:16px}
+    #cards .card p,#cards.n4 .card p{-webkit-line-clamp:1;font-size:12px}
+    #cards .card .fxPreview{display:none!important}
+    #cards .card .deltaLine>span{font-size:10.5px;padding:1px 6px}
+  }
+  /* 戰鬥UI條/面板精緻化: EXP/血/護盾/崩壞/緩時/Boss 條改平滑漸層+光澤,
+     左上狀態面板與右上計時/chip 收緊不切邊不重疊, Dock/Boss 面板玻璃底 */
+  #xpWrap{height:16px;background:rgba(2,8,12,.88);
+    border-bottom:1px solid rgba(46,230,168,.55);box-shadow:0 2px 10px rgba(0,0,0,.45)}
+  #xpBar{background:linear-gradient(90deg,#00c8d8,#2ee6a8 70%,#b8ffe0);
+    box-shadow:0 0 12px rgba(46,230,168,.75),inset 0 1px 0 rgba(255,255,255,.55)}
+  #xpText{line-height:16px;font-size:10.5px;right:10px;color:#eafff5;
+    text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}
+  #hudTop .hudCol.left{background:linear-gradient(165deg,rgba(10,16,24,.88),rgba(4,8,14,.82))!important;
+    border:1px solid rgba(120,200,220,.35);border-radius:10px;
+    padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+  #hudTop .bar{height:9px;border-radius:5px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+  #hudTop .bar.shieldBar,#hudTop .bar.psych,#hudTop .bar.neuralSlow{height:7px}
+  #hpFill{background:linear-gradient(90deg,#12b84a,#39ff6a 75%,#b8ffc9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(57,255,106,.55)}
+  #shieldFill{background:linear-gradient(90deg,#1a6fd4,#39c2d7 80%,#c9f4ff);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(57,194,215,.55)}
+  #psychFill{background:linear-gradient(90deg,#7a0a24,#ff003c 70%,#ff7a9e);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 8px rgba(255,0,60,.55)}
+  #neuralSlowFill{background:linear-gradient(90deg,#00c8d8,#7df3ff 60%,#fcee0a);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(252,238,10,.5)}
+  #hudTop .barLabel{font-size:11px;letter-spacing:.04em}
+  #hudTop .barLabel .val{font-size:12px}
+  #hudTop .timerTop{gap:6px}
+  #fsBtnHud{width:38px;height:38px;border-radius:9px;
+    background:rgba(6,12,18,.85);border:1px solid rgba(252,238,10,.55)}
+  #timer{font-size:25px;padding:3px 12px 5px;border-radius:9px;
+    background:rgba(6,12,18,.85);border:1px solid rgba(252,238,10,.55);
+    box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  #waveLabel{font-size:11.5px;line-height:1.35;text-align:right;
+    background:rgba(6,12,18,.72);border-radius:7px;padding:3px 8px;
+    border:1px solid rgba(255,255,255,.14)}
+  #hudTop .statChips{gap:5px}
+  #hudTop .chip{min-height:24px;padding:2px 9px;font-size:11.5px;border-radius:999px;
+    background:rgba(6,12,18,.85)!important;border:1px solid rgba(255,255,255,.22);
+    display:inline-flex;align-items:center}
+  #hudTop .hudBtns .iconBtn{min-height:32px;border-radius:8px;
+    background:rgba(6,12,18,.85);border:1px solid rgba(255,255,255,.22)}
+  #mapNamePlate{border-radius:8px;align-self:stretch;display:flex;align-items:center}
+  #bossWrap{background:linear-gradient(180deg,rgba(20,6,10,.88),rgba(8,4,8,.82));
+    border:1px solid rgba(255,0,60,.45);border-radius:10px;padding:7px 12px 9px;
+    box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #bossBar{height:12px;border-radius:6px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
+  #bossFill{background:linear-gradient(90deg,#c4002e,#ff1744 65%,#ff8a5c);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 10px rgba(255,23,68,.6)}
+  #bottomDock{background:linear-gradient(180deg,rgba(10,16,24,.9),rgba(4,8,14,.88));
+    border:1px solid rgba(120,200,220,.32);border-radius:14px;
+    box-shadow:0 -4px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+  #toast{border-radius:999px;border:1px solid rgba(46,230,168,.5);
+    background:rgba(4,14,12,.92);box-shadow:0 4px 16px rgba(0,0,0,.55)}
+  @media(max-width:760px){
+    #hudTop .mainStats .chip.streetChip{display:none}
+    #hudTop #classChip{display:none}
+    #fsBtnHud{min-height:38px;min-width:38px;width:38px}
+    #timer{min-height:38px;display:flex;align-items:center}
+  }
+  @media(max-width:760px){
+    #cards.n4 .card .fxPreview{display:none!important}
+    #cards:has(.zhiyuRec,.tutRec,.autoPickRec){padding-top:20px}
+  }
+  @media(max-width:760px){
+    #cards.n4 .card p{-webkit-line-clamp:1}
+    #cards .card.zhiyuRec,#cards .card.tutRec,#cards .card.autoPickRec{padding-top:20px}
+  }
+  /* 織雨推薦徽章裁切修 (Black 2026-12-20): 四張同屏 card overflow:hidden
+     把 top:-16px 徽章上半截裁掉; 推薦卡改 overflow:visible,
+     #cards padding-top 20px 已留徽章空間, 內容量測同屏完整不溢出 */
+  @media(max-width:760px){
+    #cards .card.zhiyuRec,#cards .card.tutRec,#cards .card.autoPickRec{overflow:visible}
+    #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{z-index:6}
+  }
+  @media(max-width:760px){
+    #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{
+      top:-13px;font-size:13.5px;padding:3px 13px}
+  }
+
+
+
