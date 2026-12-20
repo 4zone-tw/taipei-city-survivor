@@ -28792,7 +28792,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
     var sheetKey = e.mirror ? ('hero-' + e.mCls) : ENEMY_SHEET[e.type];
-    var humanForm = e.type === 'boss' && !!e.humanForm &&
+    /* 人形小人登場時機 (Black 2026-12-20): 無盡 = 9:00 後登場的
+       下一隻 (spawn 旗標); 第三關數據牆 = 裝甲第三階段當場換人形 */
+    var humanForm = e.type === 'boss' &&
+      (!!e.humanForm || (G.stage && G.stage.id === 'blackwall' && e.phase >= 3)) &&
       (sheetReady('boss-human') || !!cutoutImgs.aidenHuman);
     if (humanForm && sheetReady('boss-human')) sheetKey = 'boss-human';
     var useSheet = !!(sheetKey && sheetReady(sheetKey));
