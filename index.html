@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.122 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.123 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -72,12 +72,12 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.122-1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
+<link rel="stylesheet" href="style.css?v=0.3.123-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.122-1';
+  var V = '0.3.123-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -88,7 +88,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 73, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 92, 93, 94, 95, 96, 97, 98];
+  var assetIdx = [2, 66, 3, 100, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 73, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 28, 29, 37, 69, 65, 67, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 92, 93, 94, 95, 96, 97, 98];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -522,7 +522,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.122 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.123 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -715,7 +715,7 @@ window.__tcsBootReady = false;
           <span class="weapon">刀客 · 專屬武器：武士刀（四種軀體類型）</span>
           <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速，四種軀體類型共用。</span></p>
           <div class="statBars">
-            <div>攻擊<i style="--v:86%"></i></div><div>速度<i style="--v:84%"></i></div><div>生存<i style="--v:58%"></i></div>
+            <div>攻擊<i style="--v:86%"></i><b>86</b></div><div>速度<i style="--v:84%"></i><b>84</b></div><div>生存<i style="--v:58%"></i><b>58</b></div>
           </div>
         </button>
         <button class="classCard" type="button" data-class="netrunner" style="--cc:#00c8d8" role="radio" aria-checked="false">
@@ -725,7 +725,7 @@ window.__tcsBootReady = false;
           <span class="weapon">駭客 · 專屬武器：智能衝鋒槍（四種軀體類型）</span>
           <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命 120（仍是三職最低，靠遠程與升級速度補）；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快），緩時期間全傷害 +25%。職業核心「數據牆」加普攻貫穿，四種軀體類型共用。</span></p>
           <div class="statBars">
-            <div>攻擊<i style="--v:74%"></i></div><div>速度<i style="--v:68%"></i></div><div>生存<i style="--v:48%"></i></div>
+            <div>攻擊<i style="--v:74%"></i><b>74</b></div><div>速度<i style="--v:68%"></i><b>68</b></div><div>生存<i style="--v:48%"></i><b>48</b></div>
           </div>
         </button>
         <button class="classCard" type="button" data-class="merc" style="--cc:#ff003c" role="radio" aria-checked="false">
@@ -735,7 +735,7 @@ window.__tcsBootReady = false;
           <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：散彈槍（四種軀體類型）</span>
           <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。</span></p>
           <div class="statBars">
-            <div>攻擊<i style="--v:78%"></i></div><div>速度<i style="--v:52%"></i></div><div>生存<i style="--v:88%"></i></div>
+            <div>攻擊<i style="--v:78%"></i><b>78</b></div><div>速度<i style="--v:52%"></i><b>52</b></div><div>生存<i style="--v:88%"></i><b>88</b></div>
           </div>
         </button>
       </div>
@@ -1327,8 +1327,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.122';
+  var GAME_VERSION = '0.3.123';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.123', date:'2026-12-20', title:'介面整理與修正', items:['全遊戲介面整理：字級與按鈕大小統一、假狀態條縮小、第一次來說明改收合、新手引導只在首頁出現、返回與語言按鈕固定位置。','首頁選單圖示換成精緻圖示，電台跑馬燈不再被裁切；電腦版選關與診所版面加寬利用。','修正買了看不到的幫派結算稱號（幫派頁與檔案頁都看得到）、街頭解鎖清單補齊到 Lv.38、傳奇傭兵門檻文案改為總評分 560。','傭兵階級顯示下一階進度；成就領取改名確認收錄且只留一顆一鍵；好感滿格後送禮免費互動；核心全滿後碎片可兌換 P幣；圖鑑集滿有榮譽顯示。','刀客八方向頭髮分邊修正，轉向不再左右跳色；移除暴走紅眼大頭貼（已裝備者自動換回雨網集團）。'] },
     { version:'公開測試 v0.3.122', date:'2026-12-19', title:'同意時刻', items:['三重街區第一次升級新增「織雨推薦」技能卡：選推薦卡回復生命並補滿護盾，選其他卡結算多一塊核心碎片。','雨網園區第一次暴走，織雨會提出同步輔助三十秒：接受後暴走燃燒減半、緩時充能加快、升級自動選卡；拒絕則本局傷害提高。','數據牆邊界 Boss 最終階段新增同意選擇：同意後 Boss 變弱，結尾台詞會依你的選擇改變。','舊網數據區與遞迴塔第一次進入也會遇到上述選擇。'] },
     { version:'公開測試 v0.3.121', date:'2026-12-19', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.120', date:'2026-12-19', title:'劇情漫畫', items:['第一篇〈龍〉劇情漫畫上線：進關前顯示漫畫格與一句旁白，通關解鎖下一格，未解鎖的格子先不露出。','個人檔案「第一篇：龍」新增主視覺封面與六格漫畫牆，點圖可放大左右切換。','主畫面、個人檔案、軀體與造型分頁的音樂音量統一，切換頁面不再忽大忽小。'] },
@@ -2995,7 +2996,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   function src(i){ var f=window.__COMIC[i]; return f?f():''; }
   function paint(stage){
     var c=window.__COMIC_STAGE[stage]; if(!c) return;
-    var img=document.getElementById('storyComicImg'); if(img) img.src=src(c[0]);
+    var img=document.getElementById('storyComicImg'); if(img){ var _lk=!cheatOn()&&!unlockedSet()[c[0]]; img.style.display=_lk?'none':''; img.src=_lk?'':src(c[0]); var _ph=document.getElementById('storyComicLocked'); if(_lk&&!_ph){_ph=document.createElement('div');_ph.id='storyComicLocked';_ph.className='comicLocked';_ph.textContent='?';img.parentNode.insertBefore(_ph,img);} if(_ph) _ph.style.display=_lk?'flex':'none'; }
     var cap=document.getElementById('storyComicCap'); if(cap) cap.textContent=c[1];
     var no=document.getElementById('storyComicNo'); if(no) no.textContent='劇情 '+c[0]+' / 6';
     var dots=document.getElementById('storyDots');
@@ -3148,6 +3149,22 @@ img[data-ci]{cursor:zoom-in}
 #comicLightbox .clbNo{color:#fcee0a;font-weight:900;letter-spacing:.1em}
 #comicLightbox .clbHint{color:#8ab;font-size:12px;margin-top:8px}</style>
 
+<script>
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-core-shard-exchange]');
+  if(!b) return;
+  try{
+    var k='nc-survivor-meta-v1', a=localStorage.getItem(k+'-active-slot');
+    var key=(!a||a==='1')?k:k+'-slot'+a;
+    var m=JSON.parse(localStorage.getItem(key)||'{}');
+    if(!m.core||!(m.core.shards>0)) return;
+    var n=Math.floor(m.core.shards); m.core.shards=0; m.parts=(m.parts||0)+n*20;
+    localStorage.setItem(key,JSON.stringify(m));
+    b.textContent='已兌換 '+n+' 碎片 → '+(n*20)+' P幣，重整後生效';
+    b.disabled=true;
+  }catch(err){}
+});
+</script>
 <script>
 if ('serviceWorker' in navigator) {
   var hadController = !!navigator.serviceWorker.controller;

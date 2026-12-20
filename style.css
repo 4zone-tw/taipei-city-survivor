@@ -206,7 +206,7 @@
   @media (max-width:760px){ .walletGrid { grid-template-columns:repeat(2,1fr); } }
   .walletCell { border:1px solid rgba(255,255,255,.16); border-top:3px solid var(--wc); padding:8px; background:rgba(0,0,0,.35); min-width:0; }
   .walletCell .wName { font-weight:900; letter-spacing:.06em; color:var(--wc); font-size:13px; }
-  .walletCell .wAmt { font-family:"DotGothic16",monospace; font-size:18px; color:#fff; margin:2px 0; }
+  .walletCell .wAmt { font-family:"Noto Sans TC",monospace; font-size:18px; color:#fff; margin:2px 0; }
   .walletCell .wUse { font-size:11.5px; line-height:1.65; color:#cfd6dd; }
   .walletCell .wGet { font-size:11px; line-height:1.6; color:#8fa3b0; }
   .walletNote { margin-top:8px; font-size:11.5px; line-height:1.7; color:#ffeeb0; }
@@ -722,13 +722,13 @@
   .bar.hpBar.hurtPop { animation:hpHurtPop .32s ease-out; }
   @keyframes hpHurtPop { 0% { transform:scale(1.14); filter:brightness(2.1) saturate(2); }
     100% { transform:scale(1); filter:none; } }
-  h1.title { font-family: "DotGothic16","Noto Sans TC",sans-serif; animation: none;
+  h1.title { font-family: "Noto Sans TC","Noto Sans TC",sans-serif; animation: none;
     text-shadow: 4px 4px 0 rgba(255,0,60,.55), -3px 0 0 rgba(0,229,255,.35); }
   h1.title .pink { text-shadow: 4px 4px 0 rgba(90,6,52,.9); }
   .kicker, #timer, .barLabel .val, .chip b, .streetLv b, .statBox .num, .card .lvTag, .skillChip .lv {
-    font-family: "DotGothic16","Share Tech Mono",monospace; }
+    font-family: "Noto Sans TC","Share Tech Mono",monospace; }
   #timer { text-shadow: 3px 3px 0 rgba(0,90,55,.85); }
-  #banner h2 { font-family: "DotGothic16","Noto Sans TC",sans-serif; text-shadow: 4px 4px 0 rgba(120,0,45,.85); }
+  #banner h2 { font-family: "Noto Sans TC","Noto Sans TC",sans-serif; text-shadow: 4px 4px 0 rgba(120,0,45,.85); }
   #banner p { text-shadow: 2px 2px 0 #000; }
   .bar, .chip, .iconBtn, .bigBtn, .ghostBtn, .streetPanel, .classCard, .legend, .gearCard,
   .card, .statBox, .bonusLine, .settleBox, #toast, .skillChip, #bossBar, .streetBar {
@@ -767,7 +767,7 @@
   #joyBase { border-radius: 0; }
   #joyKnob { border-radius: 0; background: #00c8d8; box-shadow: 3px 3px 0 rgba(0,0,0,.6); }
   .legend .dot { box-shadow: 0 0 0 2px #e02040; }
-  .equipHead h2, .levelHead h2, .centerPanel h2 { font-family: "DotGothic16","Noto Sans TC",sans-serif;
+  .equipHead h2, .levelHead h2, .centerPanel h2 { font-family: "Noto Sans TC","Noto Sans TC",sans-serif;
     text-shadow: 4px 4px 0 rgba(90,6,52,.8); }
   .volRow { display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; align-items:center; }
   .volRow.center { justify-content:center; }
@@ -775,7 +775,7 @@
     border:2px solid rgba(200,204,210,.45); padding:7px 12px; font-size:13px; font-weight:700;
     letter-spacing:.12em; color:#dcdedd; box-shadow:3px 3px 0 rgba(0,0,0,.6); }
   .volCtl input[type="range"] { width:132px; height:28px; accent-color:#00c8d8; cursor:pointer; }
-  .volCtl .volVal { font-family:"DotGothic16",monospace; color:#fff; min-width:34px; text-align:right; }
+  .volCtl .volVal { font-family:"Noto Sans TC",monospace; color:#fff; min-width:34px; text-align:right; }
   @media (max-width:640px) {
     .iconBtn { font-size: 11px; padding: 6px 6px; min-width: 0; }
     .card .glyphBig { width: 56px; height: 56px; }
@@ -803,7 +803,7 @@
     background:repeating-linear-gradient(45deg,var(--yel) 0 18px,#0a0a0a 18px 36px); }
   .secHead { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:22px 0 10px;
     font-size:17px; font-weight:900; letter-spacing:.2em; color:#fff; }
-  .secHead span, .secNum { font-family:"DotGothic16",monospace; color:#0a0a0a; background:var(--yel);
+  .secHead span, .secNum { font-family:"Noto Sans TC",monospace; color:#0a0a0a; background:var(--yel);
     padding:2px 8px; letter-spacing:.08em; box-shadow:3px 3px 0 rgba(0,0,0,.65); margin-right:2px; }
   .secHead small { font-size:12px; font-weight:700; letter-spacing:.1em; color:#a8abb2; }
   .classHead { margin-top:24px; }
@@ -872,7 +872,7 @@
     color:#0a0a0a; background:var(--tier); padding:3px 9px; margin-bottom:9px;
     border:2px solid #000; box-shadow:3px 3px 0 rgba(0,0,0,.6); }
   .deltaLine { display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }
-  .deltaLine span { font-family:"DotGothic16",monospace; font-size:12.5px; color:#fff;
+  .deltaLine span { font-family:"Noto Sans TC",monospace; font-size:12.5px; color:#fff;
     background:rgba(0,0,0,.65); border:1px solid var(--tier); padding:3px 8px; }
   .deltaLine b { color:var(--tier); }
 
@@ -890,7 +890,7 @@
   .statChips { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
   .statChip { font-size:12px; font-weight:700; color:#dcdedd; background:rgba(0,0,0,.6);
     border:1px solid rgba(200,204,210,.5); padding:2px 8px; }
-  .statChip b { color:var(--yel); font-family:"DotGothic16",monospace; }
+  .statChip b { color:var(--yel); font-family:"Noto Sans TC",monospace; }
   .equipSection > h3 { color:var(--yel); border-left:6px solid var(--yel); padding-left:10px; }
   .unlockList li { border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.5); padding:8px 12px; }
   .unlockList .done { border-color:rgba(200,204,210,.6); }
@@ -903,7 +903,7 @@
     border:2px solid var(--yel); background:linear-gradient(90deg, rgba(40,36,2,.9), rgba(8,8,2,.9));
     padding:12px 20px; box-shadow:0 0 28px rgba(252,238,10,.3), 6px 6px 0 rgba(0,0,0,.7); }
   .rankBox .rankCap { font-size:12px; font-weight:900; letter-spacing:.34em; color:#ffeeb0; }
-  .rankBox b { font-family:"DotGothic16",monospace; font-size:58px; line-height:1; color:var(--yel);
+  .rankBox b { font-family:"Noto Sans TC",monospace; font-size:58px; line-height:1; color:var(--yel);
     text-shadow:4px 4px 0 rgba(122,92,0,.9), 0 0 26px rgba(252,238,10,.6); }
   .rankBox #rankTitle { font-size:16px; font-weight:900; letter-spacing:.22em; color:#fff; }
   .settleBox { max-width:560px; }
@@ -1010,7 +1010,7 @@
   .slotTile .stIcon { width:44px; height:44px; display:block; margin:5px 0; image-rendering:pixelated; }
   .slotTile .stName { font-size:13.5px; font-weight:900; line-height:1.35; color:#fff; overflow-wrap:anywhere; }
   .slotTile .stMeta { font-size:11.5px; color:#c9cbce; margin-top:3px; line-height:1.55; }
-  .slotTile .stScore { font-family:"DotGothic16",monospace; color:var(--yel); }
+  .slotTile .stScore { font-family:"Noto Sans TC",monospace; color:var(--yel); }
   .slotTile.empty { border:2px dashed rgba(255,255,255,.38); background:rgba(10,12,14,.88);
     color:rgba(220,255,235,.62); box-shadow:none; }
   .slotTile.empty .stName { color:#ff8fa8; font-size:16px; letter-spacing:.16em; }
@@ -1039,7 +1039,7 @@
     background:linear-gradient(170deg, rgba(34,30,4,.95), rgba(10,10,2,.95));
     padding:11px; box-shadow:4px 4px 0 rgba(0,0,0,.6); }
   .scoreTile .scCap { font-size:11px; font-weight:900; letter-spacing:.26em; color:#ffeeb0; }
-  .scoreTile .scNum { font-family:"DotGothic16",monospace; font-size:40px; line-height:1.1; color:var(--yel);
+  .scoreTile .scNum { font-family:"Noto Sans TC",monospace; font-size:40px; line-height:1.1; color:var(--yel);
     text-shadow:3px 3px 0 rgba(122,92,0,.9); }
   .scoreTile .scMeta { font-size:12px; color:#fff6cf; line-height:1.75; }
   .bodyOutputBar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0;padding:12px 16px 12px 20px;border:1px solid rgba(0,200,216,.55);background:repeating-linear-gradient(0deg,rgba(0,200,216,.045) 0 1px,transparent 1px 4px),linear-gradient(105deg,rgba(4,18,28,.96),rgba(6,8,18,.94) 55%,rgba(20,16,2,.94));box-shadow:inset 4px 0 0 var(--yel,#fcee0a),inset 0 0 24px rgba(0,200,216,.08),0 0 0 2px rgba(0,0,0,.8),5px 5px 0 rgba(0,0,0,.55)}
@@ -1061,13 +1061,13 @@
   .statRow.changed { background:rgba(252,238,10,.09); padding-left:8px; padding-right:8px; }
   .statRow .srTop { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
   .statRow .srName { font-weight:900; letter-spacing:.12em; font-size:14px; color:#fff; }
-  .statRow .srVal { font-family:"DotGothic16",monospace; font-size:21px; color:#fff; }
+  .statRow .srVal { font-family:"Noto Sans TC",monospace; font-size:21px; color:#fff; }
   .statRow .srVal small { font-size:12px; color:#b8bcc2; }
   .statBar { height:7px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); margin:5px 0; }
   .statBar i { display:block; height:100%; transition:width .45s ease-out;
     background:repeating-linear-gradient(90deg,#00c8d8 0 7px,#008a9a 7px 14px); }
   .statRow .srContrib { font-size:11.5px; color:rgba(200,255,225,.74); line-height:1.65; }
-  .deltaChip { font-family:"DotGothic16",monospace; font-size:13px; padding:1px 7px;
+  .deltaChip { font-family:"Noto Sans TC",monospace; font-size:13px; padding:1px 7px;
     border:1px solid; margin-left:8px; display:inline-block; vertical-align:2px;
     animation:deltaPop 1.8s ease-out forwards; }
   .deltaChip.up { color:#062830; background:#00c8d8; border-color:#062830; }
@@ -1085,7 +1085,7 @@
     background:rgba(0,0,0,.55); border:2px solid rgba(200,204,210,.55);
     box-shadow:3px 3px 0 rgba(0,0,0,.65); }
   .filterChip.on { background:var(--yel); color:#0a0a0a; border-color:#000; }
-  .filterChip .fcCount { font-family:"DotGothic16",monospace; }
+  .filterChip .fcCount { font-family:"Noto Sans TC",monospace; }
   .compareNote { font-size:12.5px; color:#c9cbce; line-height:1.75; margin:0 0 11px; }
   .compareNote .up { color:#00c8d8; font-weight:900; }
   .compareNote .down { color:#ff5c7a; font-weight:900; }
@@ -1101,8 +1101,8 @@
   .recTag.mid { background:var(--yel); color:#0a0a0a; }
   .cmpRow { display:grid; grid-template-columns:82px 1fr auto; gap:8px; align-items:center;
     font-size:12.5px; padding:4px 0; border-top:1px dashed rgba(255,255,255,.13); color:#ececea; }
-  .cmpRow .cmpVals { font-family:"DotGothic16",monospace; color:#c9cbce; }
-  .cmpDelta { font-family:"DotGothic16",monospace; font-weight:900; min-width:66px; text-align:right; }
+  .cmpRow .cmpVals { font-family:"Noto Sans TC",monospace; color:#c9cbce; }
+  .cmpDelta { font-family:"Noto Sans TC",monospace; font-weight:900; min-width:66px; text-align:right; }
   .cmpDelta.up { color:#00c8d8; }
   .cmpDelta.down { color:#ff5c7a; }
   .cmpDelta.same { color:rgba(220,255,235,.45); }
@@ -1113,7 +1113,7 @@
   /* v0.2.51 score split: base (cyan) + enhancement (yellow) = total,
      so a stronger fresh drop never reads as weaker just because the
      worn piece carries more upgrade levels */
-  .scoreSplit { font-family:"DotGothic16",monospace; }
+  .scoreSplit { font-family:"Noto Sans TC",monospace; }
   .scoreSplit .ssBase { color:#00e5ee; font-weight:900; }
   .scoreSplit .ssEnh { color:#fcee0a; font-weight:900; }
   .scoreSplit .ssTotal { color:#fff; font-weight:900; }
@@ -1122,7 +1122,7 @@
     font-weight:700; line-height:1.65; }
   .scoreWarn b { color:#00e5ee; }
   .invCell .cellScoreSplit { display:block; text-align:center;
-    font-family:"DotGothic16",monospace; font-size:10px; line-height:1.45;
+    font-family:"Noto Sans TC",monospace; font-size:10px; line-height:1.45;
     color:#c9cbce; overflow-wrap:anywhere; }
   .slotTile .scoreSplit { font-size:10.5px; }
   .invCell .cellScoreSplit .ssBase { color:#00e5ee; font-weight:900; }
@@ -1165,7 +1165,7 @@
   .guildHome .ghMain { flex:1; min-width:200px; }
   .guildHome .ghTitle { font-weight:900; letter-spacing:.16em; color:#fff; font-size:16px; }
   .guildHome .ghMeta { font-size:12.5px; color:#ffb3c8; line-height:1.7; margin-top:2px; }
-  .guildHome .ghMeta b { color:var(--yel); font-family:"DotGothic16",monospace; }
+  .guildHome .ghMeta b { color:var(--yel); font-family:"Noto Sans TC",monospace; }
   .tokenChip { font-size:13px; font-weight:900; letter-spacing:.12em; color:#0a0a0a;
     background:#39c2d7; padding:7px 12px; white-space:nowrap; border:2px solid #000;
     box-shadow:3px 3px 0 rgba(0,0,0,.65); }
@@ -1176,7 +1176,7 @@
   .gangCard.mine { border-color:var(--gc); box-shadow:0 0 0 2px var(--gc), 0 0 26px rgba(255,255,255,.14), 5px 5px 0 rgba(0,0,0,.7); }
   .gangCard .gangBadge { width:76px; height:76px; image-rendering:pixelated; display:block;
     border:2px solid var(--gc); background:#0a0f14; box-shadow:4px 4px 0 rgba(0,0,0,.65); }
-  .gangCard .gangEn { font-family:"DotGothic16",monospace; font-size:11px; letter-spacing:.3em; color:var(--gc); margin-top:11px; }
+  .gangCard .gangEn { font-family:"Noto Sans TC",monospace; font-size:11px; letter-spacing:.3em; color:var(--gc); margin-top:11px; }
   .gangCard h3 { margin:3px 0 6px; font-size:25px; font-weight:900; letter-spacing:.1em; color:#fff; }
   .gangCard .motto { font-size:13.5px; line-height:1.7; color:#ececea; font-weight:700; }
   .gangCard .creed { font-size:12.5px; line-height:1.75; color:#a8abb2; margin-top:7px; }
@@ -1213,7 +1213,7 @@
   .taskRow .tBar { height:8px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); margin-top:7px; }
   .taskRow .tBar i { display:block; height:100%;
     background:repeating-linear-gradient(90deg,#00c8d8 0 7px,#008a9a 7px 14px); }
-  .taskRow .tProg { font-family:"DotGothic16",monospace; color:#fcee0a; font-size:14px; white-space:nowrap; }
+  .taskRow .tProg { font-family:"Noto Sans TC",monospace; color:#fcee0a; font-size:14px; white-space:nowrap; }
   .taskRow .tReward { font-size:12.5px; font-weight:900; color:#ffeeb0; white-space:nowrap; }
   .memberGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
   .memberCard { border:2px solid rgba(255,255,255,.18); background:linear-gradient(165deg, rgba(13,18,24,.97), rgba(5,7,11,.97));
@@ -1228,7 +1228,7 @@
   .affBar { flex:1; height:9px; background:rgba(255,255,255,.1); border:1px solid rgba(255,0,60,.55); }
   .affBar i { display:block; height:100%;
     background:repeating-linear-gradient(90deg,#ff003c 0 7px,#c2187a 7px 14px); transition:width .4s; }
-  .affRow .affNum { font-family:"DotGothic16",monospace; color:#fff; }
+  .affRow .affNum { font-family:"Noto Sans TC",monospace; color:#fff; }
   .memberCard .mBtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:11px; }
   .memberCard .mLine { margin-top:10px; font-size:13px; line-height:1.75; color:#fff6cf;
     border-left:5px solid var(--gc,#ff003c); background:rgba(0,0,0,.5); padding:8px 11px; display:none; }
@@ -1241,7 +1241,7 @@
   .shopCard h4 { margin:10px 0 5px; font-size:17px; font-weight:900; letter-spacing:.06em; color:#fff; }
   .shopCard p { margin:0; font-size:12.5px; line-height:1.7; color:#a8abb2; }
   .shopCard .sFoot { display:flex; align-items:center; justify-content:space-between; gap:9px; margin-top:12px; flex-wrap:wrap; }
-  .shopCard .sPrice { font-family:"DotGothic16",monospace; color:#39c2d7; font-size:16px; }
+  .shopCard .sPrice { font-family:"Noto Sans TC",monospace; color:#39c2d7; font-size:16px; }
   .guildNote { font-size:12.5px; color:#a8abb2; line-height:1.8; margin-top:10px; }
   .guildNote b { color:var(--yel); }
   .boostTag { display:inline-block; font-size:12px; font-weight:900; letter-spacing:.1em;
@@ -1259,8 +1259,8 @@
   .invLegend .lgItem { display:inline-flex; align-items:center; gap:6px; border:2px solid var(--rc);
     background:rgba(0,0,0,.6); padding:3px 9px; color:#fff; }
   .invLegend .lgItem i { width:11px; height:11px; background:var(--rc); display:block; }
-  .invLegend .lgItem b { font-family:"DotGothic16",monospace; color:var(--rc); }
-  .invLegend .lgCap2 { margin-left:auto; font-family:"DotGothic16",monospace; color:#ffeeb0;
+  .invLegend .lgItem b { font-family:"Noto Sans TC",monospace; color:var(--rc); }
+  .invLegend .lgCap2 { margin-left:auto; font-family:"Noto Sans TC",monospace; color:#ffeeb0;
     border:2px solid rgba(252,238,10,.55); background:rgba(0,0,0,.6); padding:3px 10px; }
   .invToolbar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:11px; }
   .invToolGroup { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
@@ -1271,7 +1271,7 @@
     box-shadow:3px 3px 0 rgba(0,0,0,.65); }
   .sortChip.on { background:var(--yel); color:#0a0a0a; border-color:#000; }
   .bulkBtn { border-color:rgba(255,92,122,.65); color:#ffd3dc; }
-  .bulkBtn .fcCount { font-family:"DotGothic16",monospace; }
+  .bulkBtn .fcCount { font-family:"Noto Sans TC",monospace; }
   .bulkBtn.armed { background:#d81b4c; color:#fff; border-color:#fff;
     box-shadow:0 0 18px rgba(216,27,76,.7), 3px 3px 0 rgba(0,0,0,.65); }
   .bulkBtn:disabled { opacity:.38; cursor:default; }
@@ -1316,9 +1316,9 @@
     min-height:17px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
     overflow:hidden; overflow-wrap:anywhere; }
   .invCell .cellMeta { display:flex; justify-content:space-between; align-items:center; gap:4px;
-    font-family:"DotGothic16",monospace; font-size:12px; color:#c9cbce; }
+    font-family:"Noto Sans TC",monospace; font-size:12px; color:#c9cbce; }
   .invCell .cellMeta .cmScore { color:var(--yel); }
-  .invCell .cellDelta { font-family:"DotGothic16",monospace; font-size:12.5px; font-weight:900;
+  .invCell .cellDelta { font-family:"Noto Sans TC",monospace; font-size:12.5px; font-weight:900;
     padding:2px 4px; border:2px solid #000; letter-spacing:.04em; white-space:nowrap; }
   .invCell .cellDelta.up { background:#00c8d8; color:#062830; }
   .invCell .cellDelta.down { background:#d81b4c; color:#fff; }
@@ -1335,7 +1335,7 @@
       rgba(8,11,15,.92);
     background-size:auto, 14px 14px, auto;
     box-shadow:inset 0 0 0 2px rgba(0,0,0,.6); display:grid; place-items:center; }
-  .invCell.emptySlot .emptyMark { font-family:"DotGothic16",monospace; font-size:15px;
+  .invCell.emptySlot .emptyMark { font-family:"Noto Sans TC",monospace; font-size:15px;
     letter-spacing:.34em; color:rgba(220,255,235,.28); padding-left:5px; }
   #invSection.sheetOpen { padding-bottom:380px; }
 
@@ -1360,7 +1360,7 @@
   .detailName { margin:7px 0 2px; font-size:clamp(21px,4.6vw,30px); font-weight:900;
     letter-spacing:.05em; color:#fff; line-height:1.25; overflow-wrap:anywhere; }
   .detailSub { font-size:13px; color:#c9cbce; line-height:1.75; }
-  .detailSub b { font-family:"DotGothic16",monospace; color:var(--yel); font-size:16px; }
+  .detailSub b { font-family:"Noto Sans TC",monospace; color:var(--yel); font-size:16px; }
   .detailClose { flex:0 0 auto; width:46px; height:46px; cursor:pointer; font-family:inherit;
     font-size:19px; font-weight:900; color:#fff; background:rgba(0,0,0,.6);
     border:2px solid rgba(255,255,255,.5); box-shadow:3px 3px 0 rgba(0,0,0,.65); }
@@ -2467,7 +2467,7 @@
   .stageCard.selected::after{content:"出戰目標";position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:900;
     letter-spacing:.14em;color:#0a0a0a;background:var(--yel,#fcee0a);padding:2px 7px}
   .stageCard:disabled{cursor:default;opacity:.48;filter:grayscale(.6)}
-  .stageCard .stNo{font-family:"DotGothic16",monospace;font-size:11px;letter-spacing:.24em;color:#00c8d8}
+  .stageCard .stNo{font-family:"Noto Sans TC",monospace;font-size:11px;letter-spacing:.24em;color:#00c8d8}
   .stageCard h3{margin:3px 0 4px;font-size:19px;font-weight:900;letter-spacing:.08em;color:#fff}
   .stageCard .stGoal{font-size:12px;line-height:1.65;color:#d8d9da}
   .stageCard .stGoal b{color:var(--yel,#fcee0a)}
@@ -2524,7 +2524,7 @@
   .coreRes{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
   .coreRes span{border:2px solid rgba(252,238,10,.6);background:rgba(0,0,0,.65);padding:7px 13px;
     font-size:13.5px;font-weight:900;letter-spacing:.08em;color:#ffeeb0}
-  .coreRes span b{color:#fff;font-family:"DotGothic16",monospace;font-size:16px}
+  .coreRes span b{color:#fff;font-family:"Noto Sans TC",monospace;font-size:16px}
   .starLine{font-size:30px;letter-spacing:.34em;color:var(--yel,#fcee0a);text-shadow:0 0 20px rgba(252,238,10,.55);line-height:1.3}
   .starLine .off{color:rgba(255,255,255,.25);text-shadow:none}
   /* 遞迴塔: tower mark on the card + floor picker */
@@ -2540,7 +2540,7 @@
   .towerPick .twBtn{pointer-events:auto;cursor:pointer;min-width:48px;min-height:48px;font-size:19px;font-weight:900;
     font-family:inherit;color:#fff;background:rgba(60,4,18,.9);border:2px solid #ff003c;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
   .towerPick .twBtn:disabled{cursor:default;opacity:.35}
-  .towerPick .twFloor{font-family:"DotGothic16",monospace;font-size:24px;font-weight:900;color:#ff4060;
+  .towerPick .twFloor{font-family:"Noto Sans TC",monospace;font-size:24px;font-weight:900;color:#ff4060;
     min-width:104px;text-align:center;letter-spacing:.06em}
   .towerPick .twMeta{margin-top:7px;font-size:12.5px;line-height:1.75;color:#ffd3dc}
   .towerPick .twMeta b{color:#fff}
@@ -2583,13 +2583,13 @@
   /* ===== backpack identity: main stat / quality / lock / new / pips ===== */
   .invCell .cellMain{font-size:10.5px;font-weight:900;color:#fff;letter-spacing:0;
     background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);padding:2px 1px;white-space:nowrap;overflow:hidden}
-  .invCell .qTag{font-family:"DotGothic16",monospace;font-weight:900;padding:0 4px;border:1px solid #000}
+  .invCell .qTag{font-family:"Noto Sans TC",monospace;font-weight:900;padding:0 4px;border:1px solid #000}
   .invCell .qTag.qS{background:var(--yel,#fcee0a);color:#0a0a0a}
   .invCell .qTag.qA{background:#00c8d8;color:#062830}
   .invCell .qTag.qB{background:#8a8f96;color:#0a0a0a}
   .invCell .qTag.qC{background:#3a3f45;color:#d7dee6}
   .invCell .cellMain b{color:var(--rc)}
-  .qBadge{position:absolute;left:5px;bottom:44px;z-index:2;font-family:"DotGothic16",monospace;
+  .qBadge{position:absolute;left:5px;bottom:44px;z-index:2;font-family:"Noto Sans TC",monospace;
     font-size:11px;font-weight:900;padding:1px 5px;border:2px solid #000;background:#3a3f45;color:#d7dee6}
   .qBadge.qS{background:var(--yel,#fcee0a);color:#0a0a0a;box-shadow:0 0 10px rgba(252,238,10,.8)}
   .qBadge.qA{background:#00c8d8;color:#062830}
@@ -2650,7 +2650,7 @@
   #dashBtn .bolt{width:21px;height:21px;display:block}
   #dashBtn .bolt path{fill:#5d747e}
   #dashBtn .dLabel{font-size:12.5px;font-weight:900;letter-spacing:.18em;line-height:1.25;margin-left:.18em}
-  #dashBtn .dCount{font-family:"DotGothic16",monospace;font-size:13px;font-weight:900;
+  #dashBtn .dCount{font-family:"Noto Sans TC",monospace;font-size:13px;font-weight:900;
     letter-spacing:.06em;line-height:1.2;color:#7d949e}
   #dashBtn.charging{filter:saturate(.55) brightness(.82)}
   #dashBtn.ready .core{color:#0a0a0a;border-color:#fff;
@@ -3830,7 +3830,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .bmOdd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;
     border:2px solid var(--rc);background:rgba(10,2,18,.72);padding:6px 9px;
     font-size:12.5px;font-weight:900;letter-spacing:.08em;color:#fff;min-width:0}
-  .bmOdd b{font-family:"DotGothic16",monospace;font-size:14.5px;color:var(--rc);white-space:nowrap}
+  .bmOdd b{font-family:"Noto Sans TC",monospace;font-size:14.5px;color:var(--rc);white-space:nowrap}
   .bmOdd.legendary{box-shadow:0 0 12px rgba(252,238,10,.35),inset 0 0 10px rgba(252,238,10,.14)}
   @media (max-width:560px){.bmOdds{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .bmBar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:4px}
@@ -3852,7 +3852,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .bmSide{text-align:center;min-width:0}
   .bmSideCap{font-size:11.5px;font-weight:900;letter-spacing:.24em;color:#9d8fb0;margin-bottom:8px}
   .bmSideCap b{display:block;font-size:15px;letter-spacing:.1em;color:#fff;margin-top:3px;min-height:20px}
-  .bmVs{font-family:"DotGothic16",monospace;font-size:19px;color:#ff2e9e;
+  .bmVs{font-family:"Noto Sans TC",monospace;font-size:19px;color:#ff2e9e;
     text-shadow:0 0 12px rgba(255,46,158,.8)}
   .bmDice{display:flex;gap:7px;justify-content:center;flex-wrap:nowrap;width:100%;max-width:262px;margin-inline:auto}
   .bmDie{flex:1 1 0;min-width:0;aspect-ratio:1;position:relative;
@@ -3878,7 +3878,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     font-weight:900;letter-spacing:.12em;color:#ffd7ee}
   .bmSide.dealerSide .bmHandDetail{color:#d3a6ff}
   .bmSideCap b{font-size:19px}
-  .bmDieNum{position:absolute;right:3px;bottom:1px;font-family:"DotGothic16",monospace;
+  .bmDieNum{position:absolute;right:3px;bottom:1px;font-family:"Noto Sans TC",monospace;
     font-style:normal;font-size:11px;line-height:1;color:rgba(255,215,238,.85);
     text-shadow:0 0 6px rgba(255,46,158,.9)}
   .bmDie.dealer .bmDieNum{color:rgba(227,205,255,.9);text-shadow:0 0 6px rgba(178,107,255,.9)}
@@ -3891,7 +3891,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border-color:rgba(255,122,196,.75)}
   .bmDie.covered.dealer{border-color:rgba(211,166,255,.75)}
   .bmDie.covered::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;
-    font-family:"DotGothic16",monospace;font-size:22px;color:#ff7ac4;
+    font-family:"Noto Sans TC",monospace;font-size:22px;color:#ff7ac4;
     text-shadow:0 0 12px rgba(255,46,158,.95)}
   .bmDie.covered.dealer::after{color:#d3a6ff;text-shadow:0 0 12px rgba(178,107,255,.95)}
   .bmDie.reveal{animation:bmReveal .3s ease-out}
@@ -3939,8 +3939,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     padding:3px 9px;border:2px solid #000;background:#ff2e9e;color:#14030d}
   .bmDealTag.lose{background:#b26bff}
   .bmPriceRow{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:11px}
-  .bmPrice{font-family:"DotGothic16",monospace;font-size:21px;color:#ff7ac4}
-  .bmPriceWas{font-family:"DotGothic16",monospace;font-size:14px;color:#8d7fa3;text-decoration:line-through}
+  .bmPrice{font-family:"Noto Sans TC",monospace;font-size:21px;color:#ff7ac4}
+  .bmPriceWas{font-family:"Noto Sans TC",monospace;font-size:14px;color:#8d7fa3;text-decoration:line-through}
   .bmBtns{display:flex;gap:8px;margin-top:10px}
   .bmBtns button{flex:1;font:inherit;font-weight:900;letter-spacing:.08em;cursor:pointer;
     min-height:44px;padding:9px 6px;border:2px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.6)}
@@ -4040,7 +4040,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     margin-top:10px;padding:7px 12px;border:2px solid rgba(255,122,196,.55);
     background:rgba(10,2,18,.72);font-size:13px;font-weight:900;
     letter-spacing:.22em;color:#c9a8d8}
-  .slotNet .netVal{font-family:"DotGothic16",monospace;font-size:22px;
+  .slotNet .netVal{font-family:"Noto Sans TC",monospace;font-size:22px;
     letter-spacing:.04em;color:#e9d5ff;white-space:nowrap}
   .slotNet .netVal b{font-weight:400}
   .slotNet .netVal b.plus{color:#9dff2e;text-shadow:0 0 12px rgba(157,255,46,.7)}
@@ -4056,7 +4056,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     padding:5px 12px;border:2px solid rgba(255,230,0,.75);
     background:rgba(10,2,18,.78);box-shadow:0 0 14px rgba(255,230,0,.28),3px 3px 0 rgba(0,0,0,.6);
     font-size:13px;font-weight:900;letter-spacing:.22em;color:#c9a8d8}
-  .slotBalanceTop .balVal{font-family:"DotGothic16",monospace;font-size:26px;line-height:1.1;
+  .slotBalanceTop .balVal{font-family:"Noto Sans TC",monospace;font-size:26px;line-height:1.1;
     letter-spacing:.04em;color:#ffe600;text-shadow:0 0 12px rgba(255,230,0,.65);white-space:nowrap}
   .slotBalanceTop .balVal b{font-weight:400}
   .slotReels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;position:relative}
@@ -4066,7 +4066,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:linear-gradient(180deg,#05010c,#16042a 22%,#22063e 50%,#16042a 78%,#05010c);
     border:2px solid rgba(255,122,196,.75);
     box-shadow:inset 0 14px 18px rgba(0,0,0,.85),inset 0 -14px 18px rgba(0,0,0,.85),3px 3px 0 rgba(0,0,0,.6)}
-  .slotReel .slotSym{font-family:"DotGothic16","Noto Sans TC",sans-serif;font-size:64px;line-height:1;
+  .slotReel .slotSym{font-family:"Noto Sans TC","Noto Sans TC",sans-serif;font-size:64px;line-height:1;
     color:var(--sc,#fff);text-shadow:0 0 18px var(--sc,#fff),0 0 42px var(--sc,#fff)}
   /* classic BAR plaque: ivory bar, dark letters, pink neon edge */
   .slotReel .slotSym.barSym{font-family:"Share Tech Mono",monospace;font-size:34px;font-weight:900;
@@ -4154,13 +4154,13 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     overflow:hidden;color:var(--sc,#fff)}
   .slotPay .payIco svg{width:100%;height:100%;max-width:24px;max-height:24px;display:block;
     filter:drop-shadow(0 0 5px var(--sc,#fff))}
-  .slotPay .payIco.paySeven{font-family:"DotGothic16",monospace;font-size:21px;line-height:1;
+  .slotPay .payIco.paySeven{font-family:"Noto Sans TC",monospace;font-size:21px;line-height:1;
     color:#ffe600;text-shadow:0 0 9px rgba(255,230,0,.9)}
   .slotPay .payIco.payBar{width:auto;height:auto;font-family:"Share Tech Mono",monospace;
     font-size:11px;font-weight:900;letter-spacing:.08em;color:#1a0a14;
     background:linear-gradient(180deg,#fff8e6,#f3dfae);padding:2px 5px 2px 7px;
     border:1.5px solid #ff2e9e}
-  .slotPay b{font-family:"DotGothic16",monospace;font-size:16px;color:#ffe600;white-space:nowrap}
+  .slotPay b{font-family:"Noto Sans TC",monospace;font-size:16px;color:#ffe600;white-space:nowrap}
   .slotPay .slotPay777{border-color:#ffe600;color:#fff;box-shadow:0 0 14px rgba(255,230,0,.4),inset 0 0 12px rgba(255,230,0,.16)}
   .slotPay .slotPayBar{border-color:#f3dfae;color:#fff;box-shadow:0 0 12px rgba(255,46,158,.45),inset 0 0 12px rgba(243,223,174,.14)}
   .slotPay .slotPay77{border-color:rgba(255,230,0,.75);color:#fff}
@@ -4174,7 +4174,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .slotBetBtn{font:inherit;font-weight:900;cursor:pointer;min-width:52px;min-height:46px;padding:8px 10px;
     color:#ffd7ee;background:rgba(255,46,158,.12);border:2px solid rgba(255,46,158,.7);
     box-shadow:3px 3px 0 rgba(0,0,0,.6)}
-  .slotBetBtn b{font-family:"DotGothic16",monospace;font-size:16px;display:block;line-height:1.15}
+  .slotBetBtn b{font-family:"Noto Sans TC",monospace;font-size:16px;display:block;line-height:1.15}
   .slotBetBtn small{font-size:10px;letter-spacing:.14em;color:#ff9fd2}
   .slotBetBtn.on{background:#ff2e9e;color:#14030d;border-color:#ffd7ee;box-shadow:0 0 16px rgba(255,46,158,.75),3px 3px 0 rgba(0,0,0,.6)}
   .slotBetBtn.on small{color:#4d0a30}
@@ -4242,7 +4242,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border-color:#fff8c9;box-shadow:0 0 18px rgba(255,230,0,.55)}
   .bmTab.on small{color:#5c4a00}
   .bmTab:active{transform:translate(2px,2px)}
-  .bmTab .bmTab777{font-family:"DotGothic16",monospace;color:#ffe600;letter-spacing:.08em}
+  .bmTab .bmTab777{font-family:"Noto Sans TC",monospace;color:#ffe600;letter-spacing:.08em}
   .bmTab.on .bmTab777{color:#b3005e}
   #blackMarketOverlay[data-bm-tab="slot"] .bmHero,
   #blackMarketOverlay[data-bm-tab="slot"] .bmGrid,
@@ -4310,7 +4310,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* bulbs chase + win meter / streak */
   .slotBulbs i.on.cyan{background:#7df9ff;box-shadow:0 0 10px #7df9ff,0 0 18px rgba(125,249,255,.7)}
   .slotNet{flex-wrap:wrap}
-  .slotNet .winVal{font-family:"DotGothic16",monospace;font-size:22px;color:#ffe600;
+  .slotNet .winVal{font-family:"Noto Sans TC",monospace;font-size:22px;color:#ffe600;
     text-shadow:0 0 12px rgba(255,230,0,.75);white-space:nowrap}
   .slotNet .slotStreak{font-size:12.5px;letter-spacing:.14em;color:#9d8fb0;white-space:nowrap}
   .slotNet .slotStreak.hot{color:#ffb02e;text-shadow:0 0 12px rgba(255,176,46,.85)}
@@ -4325,7 +4325,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     color:#ffe600;text-shadow:0 0 26px rgba(255,230,0,.95),4px 4px 0 #b3005e,-2px -2px 0 rgba(0,0,0,.6);
     animation:slotBannerPulse .4s ease-in-out infinite alternate}
   @keyframes slotBannerPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
-  .slotWinBanner .bannerAmt{font-family:"DotGothic16",monospace;font-size:clamp(24px,6vw,38px);
+  .slotWinBanner .bannerAmt{font-family:"Noto Sans TC",monospace;font-size:clamp(24px,6vw,38px);
     color:#fff;text-shadow:0 0 18px rgba(255,46,158,.95),3px 3px 0 rgba(0,0,0,.7)}
   .slotCoins{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
   .slotCoin{position:absolute;top:-36px;width:26px;height:26px;border-radius:50%;
@@ -4494,7 +4494,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border:1.5px solid rgba(255,255,255,.55);transition:background .15s}
   #neuralSlowAutoBtn .saKnob{position:absolute;top:2px;left:2px;width:18px;height:18px;
     border-radius:50%;background:#d7f6fb;transition:transform .15s,background .15s}
-  #neuralSlowAutoBtn .saState{font-family:"DotGothic16",monospace;font-size:14.5px;
+  #neuralSlowAutoBtn .saState{font-family:"Noto Sans TC",monospace;font-size:14.5px;
     letter-spacing:.06em;color:#bfeef5;min-width:1.2em;text-align:left}
   #neuralSlowAutoBtn.on{color:#0a0a0a;background:linear-gradient(180deg,#fff35c,var(--yel,#fcee0a) 60%,#e6cf00);
     border-color:#000;box-shadow:0 0 16px rgba(252,238,10,.55),0 4px 14px rgba(0,0,0,.5)}
@@ -4582,7 +4582,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #dashBtn .ringTicksInner{fill:none;stroke:rgba(252,238,10,.4);stroke-width:1.8;
     stroke-dasharray:2 6.7}
   #dashBtn .dPct{position:absolute;top:1px;right:3px;z-index:2;
-    font-family:"DotGothic16",monospace;font-size:12px;font-weight:900;
+    font-family:"Noto Sans TC",monospace;font-size:12px;font-weight:900;
     letter-spacing:.04em;color:#7df3ff;text-shadow:0 0 6px rgba(0,229,238,.9),0 1px 2px #000}
   #dashBtn.ready .dPct{color:#fcee0a;text-shadow:0 0 8px rgba(252,238,10,.95),0 1px 2px #000}
   @media(max-width:640px){
@@ -5600,7 +5600,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      Right edge at icon height — the NEW badge's spot, and the two
      never coexist (tab only on the worn piece, NEW only unworn). */
   .enhCorner{position:absolute;right:0;top:52px;z-index:3;pointer-events:none;
-    font-family:"DotGothic16",monospace;font-size:10.5px;font-weight:900;
+    font-family:"Noto Sans TC",monospace;font-size:10.5px;font-weight:900;
     letter-spacing:.02em;line-height:1.25;padding:1px 5px;
     background:#00ff66;color:#000;border:2px solid #000;
     box-shadow:-2px 2px 0 rgba(0,0,0,.65),0 0 12px rgba(0,255,102,.8)}
@@ -7167,7 +7167,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .stageGrid:has(.stageCard.selected) .stageCard:not(.selected):not(:disabled){
     opacity:1;filter:none}
   .stageCard .stNum{flex:none;width:40px;height:40px;display:grid;
-    place-items:center;font-family:"DotGothic16",monospace;font-size:20px;font-weight:900;
+    place-items:center;font-family:"Noto Sans TC",monospace;font-size:20px;font-weight:900;
     color:#dffaff;background:rgba(2,18,24,.92);border:1.5px solid rgba(0,229,238,.75);
     box-shadow:inset 0 0 12px rgba(0,229,238,.18),0 0 10px rgba(0,229,238,.18)}
   .stageCard[data-stage="tower"] .stNum{color:#fcee0a;border-color:rgba(252,238,10,.8)}
@@ -7339,9 +7339,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     letter-spacing:.14em;color:#9fb4c4}
   .uselessPreview .upName{flex:1 1 auto;min-width:0;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-  .uselessPreview .upMeta{flex:none;font-family:"DotGothic16",monospace;
+  .uselessPreview .upMeta{flex:none;font-family:"Noto Sans TC",monospace;
     font-size:12px;color:#c9cbce}
-  .uselessPreview .upParts{flex:none;font-family:"DotGothic16",monospace;
+  .uselessPreview .upParts{flex:none;font-family:"Noto Sans TC",monospace;
     font-size:12.5px;color:#ffeeb0}
   .uselessPreview .upWhy{flex:1 1 100%;font-size:11.5px;line-height:1.5;color:#b9c4cc}
   .uselessPreview .upKept{margin-top:6px;font-size:12px;line-height:1.6;color:#9beaff}
@@ -7400,7 +7400,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     font-size:10px;font-weight:900;letter-spacing:.1em;color:#0a0a0a;
     background:#fcee0a;border:1px solid #000}
   .invCell .pickValue{display:block;text-align:center;margin-top:2px;
-    font-family:"DotGothic16",monospace;font-size:11.5px;font-weight:900;
+    font-family:"Noto Sans TC",monospace;font-size:11.5px;font-weight:900;
     color:#ffeeb0;letter-spacing:.04em}
   #equipOverlay .invCell.pickBlocked{opacity:.5;filter:saturate(.35)}
   #invPickBar{display:none}
@@ -7417,7 +7417,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .pickBarInfo{flex:1 1 150px;font-size:14px;font-weight:900;color:#ffd3dc;
     letter-spacing:.04em;line-height:1.5}
   .pickBarInfo b{color:#fff}
-  .pickBarInfo .pbParts{font-family:"DotGothic16",monospace;color:#ffeeb0}
+  .pickBarInfo .pbParts{font-family:"Noto Sans TC",monospace;color:#ffeeb0}
   .pickBar .bulkBtn{min-height:48px;padding:9px 14px;font-size:14px}
   .pickBar .pickSellBtn{background:#d81b4c;color:#fff;border-color:#fff}
   .pickBar .pickSellBtn:disabled{background:rgba(0,0,0,.55);color:#ffd3dc;
@@ -7477,7 +7477,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
      階級與圖示下方刻度上）。圖示尺寸再放大一級。 */
   .detailIconCol{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch}
   .detailLvBar{margin-top:6px;padding:3px 4px;text-align:center;
-    font-family:"DotGothic16",monospace;font-size:13px;font-weight:900;
+    font-family:"Noto Sans TC",monospace;font-size:13px;font-weight:900;
     letter-spacing:.06em;line-height:1.3;color:#8dffb8;
     background:#050807;border:2px solid rgba(255,255,255,.35);
     box-shadow:3px 3px 0 rgba(0,0,0,.6)}
@@ -8634,7 +8634,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
  padding:7px 8px 7px 11px;border:1px solid rgba(0,229,238,.8);border-left:4px solid #fcee0a;background:linear-gradient(90deg,rgba(6,24,34,.96),rgba(3,10,16,.92));color:#dffcff;
  box-shadow:0 0 18px rgba(0,229,238,.28),inset 0 0 18px rgba(0,229,238,.08);cursor:pointer;font:inherit}
 #fmRadio .fmName{font-weight:900;letter-spacing:.12em;color:#fff;white-space:nowrap}
-#fmRadio .fmFreq{color:#fcee0a;font-family:"DotGothic16",monospace;white-space:nowrap}
+#fmRadio .fmFreq{color:#fcee0a;font-family:"Noto Sans TC",monospace;white-space:nowrap}
 #fmRadio .fmEq{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
 #fmRadio .fmEq i{display:block;width:3px;background:#00e5ee;animation:fmEq .7s ease-in-out infinite alternate}
 #fmRadio .fmEq i:nth-child(1){height:6px}#fmRadio .fmEq i:nth-child(2){height:12px;animation-delay:.18s}
@@ -8679,12 +8679,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
  background:repeating-linear-gradient(90deg,rgba(125,255,106,.9) 0 1px,transparent 1px 9px),linear-gradient(90deg,transparent,#7dff6a 18%,transparent 19%,#7dff6a 42%,transparent 43%,#fcee0a 68%,transparent 69%)}
 #fmRadio .fmFreq{color:#7dff6a;text-shadow:0 0 8px rgba(125,255,106,.8)}
 #fmRadio .fmEq i{background:#7dff6a;box-shadow:0 0 6px rgba(125,255,106,.8)}
-#fmRadio .fmNow{font-family:"DotGothic16",monospace;letter-spacing:.04em}
+#fmRadio .fmNow{font-family:"Noto Sans TC",monospace;letter-spacing:.04em}
 #fmRadio .fmChevron{border-radius:0;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
 #fmRadio .fmPanel{border-radius:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
  background:repeating-linear-gradient(0deg,rgba(125,255,106,.045) 0 1px,transparent 1px 3px),rgba(2,10,10,.98)}
 #fmRadio .fmPanel::before{content:"88 ─── 96 ─── 104.20 ─── 108  ▂▄▆█ SIGNAL";display:block;margin:-2px 0 10px;color:#7dff6a;
- font-family:"DotGothic16",monospace;font-size:11px;letter-spacing:.14em;text-shadow:0 0 7px rgba(125,255,106,.7);
+ font-family:"Noto Sans TC",monospace;font-size:11px;letter-spacing:.14em;text-shadow:0 0 7px rgba(125,255,106,.7);
  border-bottom:1px dashed rgba(125,255,106,.45);padding-bottom:7px}
 #fmRadio .fmBtn,#fmRadio .fmTrack{border-radius:0}
 #fmRadio .fmTrack.on{box-shadow:inset 4px 0 0 #7dff6a,0 0 12px rgba(125,255,106,.18)}
@@ -8792,3 +8792,93 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
   #streakChip{transform:translateX(0) rotate(-3deg)}
   #streakChip.show{transform:translateX(0) rotate(-3deg)}
+
+  /* ===== v0.3.123 UI 全修：字級五級 / 材質統一 / 觸控目標 =====
+     五級字級：--fs-cap 11 / --fs-body 13 / --fs-lead 15 / --fs-h 18 / --fs-title clamp
+     材質：深色終端機卡（#0b0f14 底 + 1px 冷灰邊 + 切角 6px），勢力色只留邊框/標籤 */
+  :root{--fs-cap:11px;--fs-body:13px;--fs-lead:15px;--fs-h:18px;
+    --card-bg:rgba(11,15,20,.94);--card-line:#39434f;--card-radius:6px}
+  /* 假狀態條縮成一行小字，不佔首屏 */
+  .netStrip{font-size:10px!important;padding:3px 8px!important;min-height:0!important;
+    letter-spacing:.06em;opacity:.75;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .netStrip .warnTxt{display:none}
+  /* 第一次來說明：收合記憶已存在，版面再壓扁 */
+  .sysHint{padding:7px 10px;margin:8px 0 2px;box-shadow:none}
+  .sysHint p{font-size:12.5px;line-height:1.55}
+  .sysHint button{min-height:40px}
+  /* 返回 / 語言固定觸控目標 */
+  #menuBack,#langQuick{min-height:44px;min-width:44px}
+  .foldBtn{min-height:40px;padding:8px 14px;font-size:12.5px}
+  .gearBtn,.ghostBtn,.utilBtn,.fmBtn,.scBtn{min-height:40px}
+  /* 卡片材質統一（勢力色保留在邊框與標籤） */
+  .stageCard,.classCard,.skinCard,.coreCard,.equipSection,.gangCard,.memberCard,
+  .titleCard,.taskRow,.bmCard,.codexCell,.invCell,.slotTile,.walletCell,.pfStat{
+    background:var(--card-bg);border-radius:var(--card-radius);
+    box-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .skinCard.on .scBtn{background:var(--yel,#fcee0a);color:#0a0a0a}
+  .skinCard.locked canvas{filter:brightness(0) saturate(0);opacity:.55}
+  /* 英文裝飾字退後 */
+  .clsEn,.gangEn,.coverEn,.titleEn,.kicker,.secHead small,.dhTitle small{
+    font-size:var(--fs-cap);opacity:.6;letter-spacing:.18em}
+  .titleEn{font-size:clamp(12px,2vw,16px)}
+  /* 正文下限 */
+  .nodeSub,.scDesc,.scCond,.coreNote,.guildNote,.bmRules,.clinicNote,.walletNote,
+  .stageDetail,.deployHint,.subtitle,.controls,.legend{font-size:max(var(--fs-body),12.5px);line-height:1.65}
+  .pfStat span,.cxMeta,.stTerritory,.twMeta{font-size:var(--fs-cap)}
+  /* 封面標語對比 + 進入提示像按鈕 */
+  .coverTag{text-shadow:0 2px 0 #000,0 0 22px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.9)}
+  .coverPrompt .coverTag span{color:#ff8095}
+  /* 首頁節點 SVG 圖示 */
+  .nodePortal svg{width:26px;height:26px;display:block;margin:auto}
+  .menuNode.primary .nodePortal svg{width:30px;height:30px}
+  /* 電台跑馬燈不裁切 */
+  #fmRadio .fmNow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  #fmRadio .fmBar{min-height:44px}
+  /* 選關未解鎖漫畫框縮小，不佔卡片一半 */
+  .stageComicLocked,.stageComicThumb{max-height:64px;width:auto;aspect-ratio:16/9;object-fit:cover}
+  .stGoal{word-break:keep-all;overflow-wrap:anywhere}
+  /* 軀體卡：等高、圖放大、數值條帶數字 */
+  .classGrid{align-items:stretch}
+  .classCard{display:flex;flex-direction:column}
+  .classCard .statBars{margin-top:auto}
+  .statBars div{grid-template-columns:34px 1fr 30px}
+  .statBars b{font-size:12px;text-align:right;color:#fff}
+  /* 裝備紙娃娃放大、留白收斂 */
+  .dollCenter canvas{width:min(300px,96%)}
+  /* 黑市機率表不擠一行 */
+  .bmOdds,.slotOdds{flex-wrap:wrap;gap:6px}
+  .bmOdds>*{flex:1 1 30%;font-size:12px}
+  /* 設定分段標題層級 */
+  .scCard>h3,.equipSection>h3{font-size:var(--fs-h);letter-spacing:.06em}
+  /* 檔案成就小字下限 */
+  .titleCard,.achSummary{font-size:12.5px;line-height:1.6}
+  /* 捲動底部留白 + 指示 */
+  .overlay,.equipPanel,.centerPanel,#startOverlay .panel{
+    padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));
+    scrollbar-width:thin;scrollbar-color:#fcee0a rgba(255,255,255,.08)}
+  /* 電腦版寬度利用：首頁/選關/診所加寬置中 */
+  @media(min-width:900px){
+    #startOverlay .panel.wide.homePage{width:min(980px,96vw)}
+    #startOverlay .panel.wide:not(.homePage){width:min(1180px,96vw)}
+    .clinicMain{margin:0 auto;max-width:860px;width:100%}
+    .stageGrid{grid-template-columns:repeat(3,1fr)}
+    #equipOverlay .panel,#equipOverlay .equipPanel{font-size:14px}
+  }
+  @media(max-width:640px){
+    .netStrip .sig{display:none}
+    .classCard canvas{width:min(240px,80%)}
+    .skinCard canvas{width:140px;height:140px}
+    .memberCard .mAvatar,.memberCard canvas{width:72px;height:72px}
+  }
+
+  /* v0.3.123 screenshot fixes */
+  .statBars{display:grid!important;gap:6px;width:100%}
+  .statBars div{display:grid!important;grid-template-columns:36px 1fr 32px;align-items:center;gap:8px}
+  .statBars i{display:block;min-width:60px;height:7px}
+  .stageComicLocked{height:64px!important;min-height:64px!important;display:flex;align-items:center;justify-content:center;font-size:28px}
+  .stageComicThumb{height:64px!important;object-fit:cover}
+  .nodeSub{white-space:normal;overflow:visible;text-overflow:clip}
+  .menuNode{height:auto;min-height:64px}
+  #coreRes small{font-size:11px;opacity:.72}
+  #fmRadio .fmNow{flex:1 1 auto}
+  .statBars{grid-template-columns:1fr!important}
