@@ -9622,3 +9622,51 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
 
   @media(max-width:760px){#cards.n4{padding-bottom:0}}
+
+  /* ===== 電腦版整體 UI (Black 2026-12-20 核准修整體, 停本地) =====
+     手機長捲版面原封搬上電腦是主因: 面板加寬用橫向空間分欄,
+     選關首屏壓縮讓難度/特殊模式進首屏, HUD 放大到桌機比例。
+     只動 min-width:900px, 手機版面不變。 */
+  @media(min-width:900px){
+    /* 面板加寬: 980 -> 1240, 內容分欄後捲長大減 */
+    #startOverlay .panel.wide:not(.homePage){width:min(1240px,97vw)}
+    .equipPanel{width:min(1240px,97vw)}
+    /* 選關首屏: 結局進度壓成一列, 場景圖縮高, 卡片收緊 */
+    .endingProgress{display:flex;align-items:center;gap:14px;padding:7px 14px;margin:6px 0 2px}
+    .endingProgress .epTitle{margin:0;white-space:nowrap}
+    .endingProgress .epRow{flex:1}
+    .endingProgress .epBox{padding:3px 0}
+    .endingProgress .epLabel{margin-top:1px;font-size:11px}
+    .endingProgress .epHint{margin:0;white-space:nowrap;font-size:12px}
+    .stageScene{height:72px}
+    .stageCard{padding:8px 11px;min-height:0}
+    .stageCard .stName{font-size:18px}
+    .stageCard .stGoal{font-size:12.5px;line-height:1.4}
+    .stageGroup{margin-top:2px;font-size:14px}
+    .deployPanel{margin-top:8px;padding:12px 14px}
+    .deployHint{margin-bottom:6px}
+    /* 裝備: 已裝備左欄、背包右欄並排, 圖鑑整列 */
+    #equipOverlay .equipPanel{display:grid;grid-template-columns:400px minmax(0,1fr);
+      column-gap:16px;align-items:start}
+    #equipOverlay .equipHead,#equipOverlay .equipMsg,
+    #equipOverlay .bodyOutputBar{grid-column:1/-1}
+    #equipOverlay .wornSection{grid-column:1;grid-row:4;position:sticky;top:0}
+    #equipOverlay #invSection{grid-column:2;grid-row:4}
+    #equipOverlay #codexSection{grid-column:1/-1}
+    .invGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    /* 核心: 節點三欄 */
+    .coreGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    /* 造型: 一列四張填滿右半 */
+    .skinGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    /* 軀體: 肖像縮高, 數值條進首屏 */
+    .classCard canvas{height:118px}
+    .classCard p{font-size:12.5px;line-height:1.55}
+    /* 戰鬥 HUD 桌機比例 */
+    .hudCol.left{width:min(380px,34vw);font-size:15px}
+    .hudCol.right{font-size:15px}
+    #bottomDock{width:min(980px,94vw)}
+  }
+  @media(min-width:900px) and (max-height:800px){
+    .stageScene{height:56px}
+    .endingProgress .epHint{display:none}
+  }

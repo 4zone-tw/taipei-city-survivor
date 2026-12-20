@@ -10479,7 +10479,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* Black 2026-12-20: 三關固定同一排/同一區塊, 難度區不插進
        stageGrid 手風琴 (插在選中卡後會把第三關推下去、難度卡右切);
        難度/摘要/說明固定排在 stageGrid 正下方同一區塊。 */
-    var mainAnchor = grid.querySelector('.stageCard[data-stage="blackwall"]');
+    /* Black 2026-12-20: 遞迴塔紅區/舊網說明在特殊模式卡下方,
+       不插主線與特殊模式中間; 主線難度固定第三關下方 */
+    var mainAnchor = (selectedStage === 'tower' || selectedStage === 'endless')
+      ? grid.querySelector('.stageCard[data-stage="tower"]')
+      : grid.querySelector('.stageCard[data-stage="blackwall"]');
     var anchor2 = mainAnchor;
     ['stageDetail','diffRow','deploySub','deployFlowHint'].forEach(function(id){
       var el = $(id); if (!el) return;
