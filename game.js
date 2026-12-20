@@ -10107,6 +10107,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     endless:'<b>無終點</b>一直打 · 活越久賺越多',
     tower:'<b>一層一層往上打</b>自己的分身'
   };
+  /* 任務派任 (Black 2026-12-20): 主角身世不動, 出任務的身分是傭兵。
+     每關在出戰列寫明這趟是誰派的、還是自己選的 — 被派與自選的差別
+     就是這部作品的主題, 不寫成單純的關卡選單。 */
+  var STAGE_MISSION = {
+    sanchong:'雨網以自由承諾放行 — 確認裂縫，活著把紀錄帶回來',
+    corp:'無派任 — 自己闖園區，查自由承諾是真是假',
+    blackwall:'無派任 — 到牆邊，決定由誰作主',
+    endless:'打撈委託 — 回收被刪除的記憶紀錄，活越久報酬越高',
+    tower:'同步測試 — 守門的是照你紀錄生成的負片分身，逐樓拆掉'
+  };
   var STAGE_TAG = { sanchong:'第 1 關', corp:'第 2 關', blackwall:'第 3 關',
     endless:'無盡模式', tower:'攻塔模式' };
   var STAGE_NUM = { sanchong:'1', corp:'2', blackwall:'3',
@@ -10327,7 +10337,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
           (st.diffId === 'hard' ? '，解鎖本關噩夢' : '')
         : '舊網數據區生存，刷 P幣與核心碎片，9:00 起急速強化漸進爬升') +
-      '';
+      '<br><span class="deployMission">任務派任：' + STAGE_MISSION[st.id] +
+      ' · 傭兵階級 ' + currentRank().name + '</span>';
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
       ? '遞迴塔 · 第' + st.floor + '樓 · 掉落 ×' + st.loot +
@@ -11023,7 +11034,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ' · 刷新費當日遞增、封頂 8,000 P幣' +
       (bmNewcomerMult() < 1 ? ' · 新客五折中（街頭 Lv.6 後恢復原價，預留貨品同時開放）' : '');
     var seed = bm.date.split('-').join('') * 1 + bm.refreshCount + soldCount;
-    $('bmLine').textContent = BM_LINES[Math.abs(seed) % BM_LINES.length];
+    /* 世界對傭兵階級有反應: 妮彩看階級說話, 高階不再是隨機台詞 */
+    var bmRankIdx = RANKS.indexOf(currentRank());
+    $('bmLine').textContent = bmRankIdx >= 5
+      ? '「傳奇傭兵也來我這裡買裝備。價格照舊，面子不打折。」'
+      : bmRankIdx >= 3
+      ? '「' + currentRank().name + '。你的階級，櫃檯這邊看得見。」'
+      : bmRankIdx >= 2
+      ? '「臺北城傭兵。接任務的人，裝備不能輸。」'
+      : BM_LINES[Math.abs(seed) % BM_LINES.length];
     grid.innerHTML = bm.items.map(function(item, idx){
       var g = item.gear, r = RARITIES[g.rarity];
       var finalPrice = bmFinalPrice(item);
@@ -12224,7 +12243,8 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
       core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } },
       skins:{ samurai:'default', seen:{} }, story:{ introSeen:{}, cleared:{}, zhiyuSeen:{} },
-      leg:{ samurai:'spring', netrunner:'spring', merc:'spring' } };
+      leg:{ samurai:'spring', netrunner:'spring', merc:'spring' }, titlesUnlocked:{},
+      rankBest:0, achUnlocked:{}, cosmeticsUnlocked:{} };
   }
   var meta = defaultMeta(), bestTime = 0;
   /* 金手指 P幣無限: whenever cheat is on, P幣 is pinned to an
@@ -12438,6 +12458,11 @@ meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
 meta.saveVer = Math.max(Number(meta.saveVer) || 0, SAVE_VER);
 meta.saveSlot = activeSlot;
 meta.lastSavedAt = Date.now();
+/* 稱號達成過就永久: stamp every currently-met title into the ledger
+   on every save, so a reversible condition (傳說件數/總評分/P幣)
+   met at any saved moment is never lost when it later drops.
+   Cheat saves stamp nothing (virtual unlock only). */
+if (!meta.cheat && typeof stampPermanentRecords === 'function') stampPermanentRecords();
 var str;
 try { str = JSON.stringify(meta); } catch(e) { return false; }
 writeBackup(false);
@@ -13056,10 +13081,32 @@ return ok;
     return meta.streetLevel >= r.lv && legendaryOwned() >= r.legend &&
       totalGearScore() >= r.score;
   }
+  /* 傭兵階級達成過就永久 (Black 2026-12-20): 階級是出任務的身分,
+     不是當下裝備的即時評分 — 分解傳說、換弱裝都不掉階。
+     meta.rankBest 記歷史最高階; 舊存檔第一次蓋章只建帳本不跳晉升,
+     之後真的晉升才留 rankPromotionPending 給結算顯示。金手指不蓋章。 */
+  var rankPromotionPending = null;
+  function rankBestIdx(){
+    var n = Math.floor(meta.rankBest);
+    if (!(n >= 0)) n = 0;
+    return clamp(n, 0, RANKS.length - 1);
+  }
+  function instantRankIdx(){
+    var idx = 0;
+    RANKS.forEach(function(r, i){ if (rankMet(r)) idx = i; });
+    return idx;
+  }
+  function stampRankBest(){
+    if (meta.cheat) return;
+    var hadLedger = typeof meta.rankBest === 'number';
+    var idx = instantRankIdx();
+    if (idx > rankBestIdx()){
+      meta.rankBest = idx;
+      if (hadLedger) rankPromotionPending = RANKS[idx].name;
+    } else if (!hadLedger) meta.rankBest = rankBestIdx();
+  }
   function currentRank(){
-    var cur = RANKS[0];
-    RANKS.forEach(function(r){ if (rankMet(r)) cur = r; });
-    return cur;
+    return RANKS[Math.max(rankBestIdx(), instantRankIdx())];
   }
   function nextRank(){
     var cur = currentRank(), i = RANKS.indexOf(cur);
@@ -13442,11 +13489,29 @@ return ok;
     for (var i = 0; i < AVATAR_BGS.length; i++) if (AVATAR_BGS[i].id === id) return AVATAR_BGS[i];
     return AVATAR_BGS[0];
   }
-  function cosmeticUnlocked(item){
+  /* 頭貼/邊框/背景達成過就永久 (Black 2026-12-20): 與稱號同一原則,
+     花掉 P幣、分解傳說都不再鎖回去。帳本以 kind:id 分開記,
+     同 id 不同類 (如 legend) 不互通。金手指只虛擬全開、不蓋章。 */
+  function ensureCosmeticsUnlocked(){
+    if (!meta.cosmeticsUnlocked || typeof meta.cosmeticsUnlocked !== 'object' ||
+        Array.isArray(meta.cosmeticsUnlocked))
+      meta.cosmeticsUnlocked = {};
+    return meta.cosmeticsUnlocked;
+  }
+  function cosmeticUnlocked(item, kind){
     if (!item || !item.prog) return true;
     if (meta.cheat) return true; /* 金手指: every avatar / frame / bg open (virtual, progress untouched) */
+    var led = ensureCosmeticsUnlocked(), key = (kind || 'cos') + ':' + item.id;
+    if (led[key]) return true;
     var pr = item.prog();
-    return pr[0] >= pr[1];
+    if (pr[0] >= pr[1]){ led[key] = 1; return true; }
+    return false;
+  }
+  function stampCosmeticsUnlocked(){
+    if (meta.cheat) return;
+    AVATARS.forEach(function(a){ if (a.prog) cosmeticUnlocked(a, 'avatar'); });
+    AVATAR_FRAMES.forEach(function(f){ cosmeticUnlocked(f, 'frame'); });
+    AVATAR_BGS.forEach(function(b){ cosmeticUnlocked(b, 'bg'); });
   }
   function ensureProfile(){
     if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
@@ -13464,9 +13529,9 @@ return ok;
     if (pf.title && !titleUnlocked(titleById(pf.title))) pf.title = null;
     var av = AVATARS.filter(function(a){ return a.id === pf.avatar; })[0];
     if (av && ((av.title && !titleUnlocked(titleById(av.title))) ||
-        (av.prog && !cosmeticUnlocked(av)))) pf.avatar = 'rainnet';
-    if (!cosmeticUnlocked(frameById(pf.frame))) pf.frame = 'neon';
-    if (!cosmeticUnlocked(bgById(pf.bg))) pf.bg = 'void';
+        (av.prog && !cosmeticUnlocked(av, 'avatar')))) pf.avatar = 'rainnet';
+    if (!cosmeticUnlocked(frameById(pf.frame), 'frame')) pf.frame = 'neon';
+    if (!cosmeticUnlocked(bgById(pf.bg), 'bg')) pf.bg = 'void';
     pf.frame = frameById(pf.frame).id;
     pf.bg = bgById(pf.bg).id;
     ensureSkins();
@@ -13809,21 +13874,21 @@ return ok;
   function dotUnlockedKeys(){
     var profile = [], skin = [];
     achievementList().forEach(function(a){
-      if (a.prog[0] >= a.prog[1]) profile.push('ach:' + a.name);
+      if (achEarned(a)) profile.push('ach:' + a.name);
     });
     TITLES.forEach(function(t){
       if (titleUnlocked(t)) profile.push('title:' + t.id);
     });
     AVATARS.forEach(function(a){
       var locked = (a.title && !titleUnlocked(titleById(a.title))) ||
-        (a.prog && !cosmeticUnlocked(a));
+        (a.prog && !cosmeticUnlocked(a, 'avatar'));
       if (!locked) profile.push('avatar:' + a.id);
     });
     AVATAR_FRAMES.forEach(function(f){
-      if (cosmeticUnlocked(f)) profile.push('frame:' + f.id);
+      if (cosmeticUnlocked(f, 'frame')) profile.push('frame:' + f.id);
     });
     AVATAR_BGS.forEach(function(b){
-      if (cosmeticUnlocked(b)) profile.push('bg:' + b.id);
+      if (cosmeticUnlocked(b, 'bg')) profile.push('bg:' + b.id);
     });
     SKINS.forEach(function(def){
       if (skinUnlocked(def)) skin.push('skin:' + def.id);
@@ -14008,14 +14073,42 @@ return ok;
     for (var i = 0; i < TITLES.length; i++) if (TITLES[i].id === id) return TITLES[i];
     return null;
   }
+  /* 稱號達成過就永久 (Black 2026-12-20): first time a title's
+     condition is met it is stamped into meta.titlesUnlocked and
+     never re-locks — decomposing legendaries, swapping to weaker
+     gear or spending P幣 cannot take it back. Cheat mode opens
+     every title virtually and stamps nothing, so cheat progress
+     cannot wash into the normal save. Stamping only mutates the
+     ledger here; persistence rides the next saveMeta(), whose
+     sweep stamps everything currently met (never save from here:
+     import validation swaps meta temporarily). */
+  function ensureTitlesUnlocked(){
+    if (!meta.titlesUnlocked || typeof meta.titlesUnlocked !== 'object' ||
+        Array.isArray(meta.titlesUnlocked))
+      meta.titlesUnlocked = {};
+    return meta.titlesUnlocked;
+  }
+  function stampTitlesUnlocked(){
+    if (meta.cheat || typeof TITLES === 'undefined' || !Array.isArray(TITLES)) return;
+    var led = ensureTitlesUnlocked();
+    TITLES.forEach(function(t){
+      if (led[t.id]) return;
+      var pr = t.prog();
+      if (pr[0] >= pr[1]) led[t.id] = 1;
+    });
+    /* 巴玖成就 7->9 次: 已領取玩家稱號不沒收 */
+    if (meta.achClaimed && meta.achClaimed['與你的相遇']) led.catMet = 1;
+  }
   function titleUnlocked(t){
     if (!t) return false;
-    if (meta.cheat) return true;
-    /* 巴玖成就 7->9 次: 已領取玩家稱號不沒收 */
+    if (meta.cheat) return true; /* 金手指: every title open (virtual, progress untouched) */
+    var led = ensureTitlesUnlocked();
+    if (led[t.id]) return true;
     if (t.id === 'catMet' && meta.achClaimed &&
-        meta.achClaimed['與你的相遇']) return true; /* 金手指: every title open (virtual, progress untouched) */
+        meta.achClaimed['與你的相遇']){ led.catMet = 1; return true; }
     var pr = t.prog();
-    return pr[0] >= pr[1];
+    if (pr[0] >= pr[1]){ led[t.id] = 1; return true; }
+    return false;
   }
   function equippedTitle(){
     ensureProfile();
@@ -14896,10 +14989,14 @@ return ok;
     bar.innerHTML = avatarCanvas(pf.avatar, 96) +
       '<div class="pfMain"><div class="pfName">' + escHtml(pf.name) +
       (t ? '<span class="pfTitle">「' + t.name + '」</span>' : '') + '</div>' +
-      '<div class="pfRank"><span class="pfLab">街頭等級</span> <b>Lv.' + meta.streetLevel + '</b>' +
+      '<div class="pfRank"><span class="pfLab">傭兵階級</span> <b>' + currentRank().name + '</b>' +
+      ' · <span class="pfLab">街頭等級</span> <b>Lv.' + meta.streetLevel + '</b>' +
       ' · <span class="pfLab">軀體輸出</span> <b>' + bodyOutput() + '</b>' +
       ' · <span class="pfLab">P幣</span> <b>' + partsLabel() + '</b>' +
-      ' · <span class="pfLab">核心碎片</span> <b>' + meta.core.shards + '</b></div></div>' +
+      ' · <span class="pfLab">核心碎片</span> <b>' + meta.core.shards + '</b>' +
+      '<span class="next"> · ' + (nextRank()
+        ? '下一階「' + nextRank().name + '」：' + rankProgressText(nextRank())
+        : '已達最高階級 · 階級達成過就永久') + '</span></div></div>' +
       '<div class="pfBtnRow">' +
       '<button class="homeSaveBtn" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
@@ -15055,11 +15152,40 @@ return ok;
       meta.achClaimed = {};
     return meta.achClaimed;
   }
+  /* 成就達成過就永久 (Black 2026-12-20): 可逆條件 (持有 P幣/傳說件數/
+     總評分) 達成當下寫入 meta.achUnlocked, 之後條件掉下去紅點不消失、
+     仍可確認收錄。已收錄的本來就在 achClaimed 帳本。金手指不蓋章。 */
+  function ensureAchUnlocked(){
+    if (!meta.achUnlocked || typeof meta.achUnlocked !== 'object' ||
+        Array.isArray(meta.achUnlocked))
+      meta.achUnlocked = {};
+    return meta.achUnlocked;
+  }
+  function achEarned(a){
+    if (meta.cheat) return true;
+    var led = ensureAchUnlocked();
+    if (led[a.name] || ensureAchClaimed()[a.name]){ led[a.name] = 1; return true; }
+    if (a.prog[0] >= a.prog[1]){ led[a.name] = 1; return true; }
+    return false;
+  }
+  function stampAchUnlocked(){
+    if (meta.cheat) return;
+    achievementList().forEach(function(a){ achEarned(a); });
+  }
+  /* 永久紀錄總蓋章: saveMeta 存檔前掃一次, 稱號/階級/成就/外觀
+     當下達成的全部入帳。金手指存檔不蓋章, 進度洗不進正常存檔。 */
+  function stampPermanentRecords(){
+    if (meta.cheat) return;
+    if (typeof stampTitlesUnlocked === 'function') stampTitlesUnlocked();
+    if (typeof stampRankBest === 'function') stampRankBest();
+    if (typeof stampAchUnlocked === 'function') stampAchUnlocked();
+    if (typeof stampCosmeticsUnlocked === 'function') stampCosmeticsUnlocked();
+  }
   function achUnclaimed(){
     if (meta.cheat) return [];
     var claimed = ensureAchClaimed();
     return achievementList().filter(function(a){
-      return a.prog[0] >= a.prog[1] && !claimed[a.name];
+      return achEarned(a) && !claimed[a.name];
     });
   }
   function renderProfilePanel(){
@@ -15071,7 +15197,7 @@ return ok;
     var typedName = $('pfNameInput') ? $('pfNameInput').value : null;
     var avatars = AVATARS.map(function(a){
       var locked = (a.title && !titleUnlocked(titleById(a.title))) ||
-        (a.prog && !cosmeticUnlocked(a));
+        (a.prog && !cosmeticUnlocked(a, 'avatar'));
       var lockWhy = a.title
         ? '解鎖稱號「' + titleById(a.title).name + '」後可用'
         : '成就解鎖：' + a.cond;
@@ -15097,7 +15223,7 @@ return ok;
     }).join('');
     function cosmeticGrid(list, curId, attr){
       return list.map(function(it){
-        var locked = !cosmeticUnlocked(it);
+        var locked = !cosmeticUnlocked(it, attr === 'data-pframe-pick' ? 'frame' : 'bg');
         var pr = it.prog ? it.prog() : null;
         var dotKey = (attr === 'data-pframe-pick' ? 'frame:' : 'bg:') + it.id;
         return '<button type="button" class="avatarBtn' + (curId === it.id ? ' on' : '') +
@@ -15127,7 +15253,7 @@ return ok;
     var titles = TITLES.map(function(t){
       var pr = t.prog(), unlocked = titleUnlocked(t), equipped = pf.title === t.id;
       var pct = unlocked ? 100 : Math.min(100, Math.round(pr[0] / pr[1] * 100));
-      var shown = meta.cheat ? pr[1] : Math.min(pr[0], pr[1]);
+      var shown = (meta.cheat || unlocked) ? pr[1] : Math.min(pr[0], pr[1]);
       return '<div class="titleCard' + (unlocked ? ' unlocked' : ' locked') +
         (equipped ? ' equipped' : '') +
         (dotPageNew.profile['title:' + t.id] ? ' redDot' : '') +
@@ -15149,8 +15275,7 @@ return ok;
       a._i = i;
       /* 金手指: the unlock ledger reads fully open too, matching the
          avatars / titles / frames / backgrounds it grants */
-      a._done = !!meta.cheat || a.prog[0] >= a.prog[1] ||
-        (a.name === '與你的相遇' && !!ensureAchClaimed()[a.name]);
+      a._done = achEarned(a);
       a._claimed = !!meta.cheat || !!ensureAchClaimed()[a.name];
       a._pct = a._done ? 100 : Math.min(100, Math.round(a.prog[0] / a.prog[1] * 100));
       return a;
@@ -15177,7 +15302,7 @@ return ok;
         '<div class="tReward">獎勵：' + a.reward + '</div>' +
         '<div class="tBar"><i style="width:' + a._pct + '%"></i></div>' +
         '<div class="tProg">進度 ' +
-        (meta.cheat ? a.prog[1] : Math.min(a.prog[0], a.prog[1])).toLocaleString() +
+        (a._done ? a.prog[1] : Math.min(a.prog[0], a.prog[1])).toLocaleString() +
         ' / ' + a.prog[1].toLocaleString() + (a._done ? ' · 已達成' : '') + '</div>' +
         (a._done && !a._claimed
           ? '<button type="button" class="gearBtn" data-ach-claim="' +
@@ -15222,7 +15347,7 @@ return ok;
       '<div class="pfPrevMain"><div class="pfPrevName">' + escHtml(pf.name) +
       (equippedT ? '<span class="pfTitle">「' + equippedT.name + '」</span>' : '') + '</div>' +
       '<div class="pfPrevSub">傭兵階級 <b>' + rank.name + '</b> · 街頭 Lv.' + meta.streetLevel +
-      (nextRank() ? '<br>下一階「' + nextRank().name + '」：' + rankProgressText(nextRank()) : '<br>已達最高階級') +
+      (nextRank() ? '<br>下一階「' + nextRank().name + '」：' + rankProgressText(nextRank()) + '（階級達成過就永久）' : '<br>已達最高階級 · 達成過就永久') +
       (curAvatar ? '<br>目前頭貼：' + curAvatar.name : '') +
       ((meta.guild && meta.guild.id && meta.guild.cosmetics && meta.guild.cosmetics.title) ? '<br>幫派結算稱號：' + guildCosmeticTitle(meta.guild.id) : '') +
       '</div></div></div>' +
@@ -15497,7 +15622,7 @@ return ok;
     return '<div class="settleProfile">' + avatarCanvas(pf.avatar, 64) +
       '<div><div class="spName">' + escHtml(pf.name) +
       (t ? ' <span style="color:var(--yel,#fcee0a);font-size:13px">「' + t.name + '」</span>' : '') +
-      '</div><div class="spSub">軀體輸出 <b>' + bodyOutput() + '</b> · P幣 <b>' +
+      '</div><div class="spSub">傭兵階級 <b>' + currentRank().name + '</b> · 軀體輸出 <b>' + bodyOutput() + '</b> · P幣 <b>' +
       partsLabel() + '</b> · 核心碎片 <b>' + meta.core.shards + '</b></div></div></div>';
   }
   function equippedCount(){
@@ -27396,6 +27521,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
       $('settleBox').innerHTML = nbLine + settleProfileHTML() +
+        (function(){
+          if (!rankPromotionPending) return '';
+          var promoted = rankPromotionPending; rankPromotionPending = null;
+          return '<div><b>★ 傭兵階級晉升「' + promoted +
+            '」</b> — 達成過就永久，換裝或分解裝備不會掉階。</div>';
+        })() +
         (updateSettle
           ? '<div><b>更新結算</b> — 存活 <b>' + fmtTime(G.t) + '</b>，本局收益全數結算如下</div>'
           : retreated

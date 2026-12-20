@@ -2486,6 +2486,7 @@
   .resumeRunPanel .rrDrop{min-height:52px;padding:0 16px;font-family:inherit;font-size:14px;font-weight:900;letter-spacing:.1em;color:#ff8fa8;background:rgba(20,4,10,.9);border:2px solid rgba(255,143,168,.65);cursor:pointer}
   .deploySub{margin-top:10px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.1em;color:#ffeeb0;line-height:1.7}
   .deploySub b{color:#fff}
+  .deploySub .deployMission{color:#8fd8e2;font-size:12px;letter-spacing:.06em}
   .shardChip{background:#00c8d8!important}
   .immShardChip{background:#c8102e!important;color:#fff!important;border:0;cursor:pointer;font-family:inherit}
   .coreGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
