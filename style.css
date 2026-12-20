@@ -6039,6 +6039,14 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .rcRow.rcUp{background:rgba(57,255,106,.10)} .rcRow.rcDown{background:rgba(255,92,122,.10)}
   .rcRow.rcNew{background:rgba(0,229,238,.14)} .rcRow.rcGone{opacity:.65}
   .rcRow.rcLock{border-left:4px solid #ff2e9e}
+  /* v0.3.180 fixed affix row: rarity colour + 固定 tag */
+  .fixedAffixRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0;padding:6px 8px;border:1px solid var(--rc);border-left:4px solid var(--rc);background:rgba(0,0,0,.38)}
+  .fixedAffixTag{display:inline-block;padding:1px 7px;color:#0a0a0c;font-size:11px;font-weight:900;letter-spacing:.14em}
+  .fixedAffixName{font-weight:900}
+  .fixedAffixNote{color:#9aa3ad;font-size:11.5px}
+  .rollRow.fixedRoll{border-left:4px solid var(--rc);padding-left:6px}
+  .rollRow.fixedRoll .rollBar i{background:var(--rc)}
+  .rcRow.rcFixed{border-left:4px solid var(--rc)}
   .rcTag{font-size:11px;font-weight:900;padding:1px 6px;border:1px solid currentColor;white-space:nowrap}
   .upgradeFx.reroll .fxRing{border-color:#ff2e9e;outline:2px solid rgba(0,229,238,.8);
     outline-offset:5px;box-shadow:0 0 34px rgba(255,46,158,.9),0 0 60px rgba(0,229,238,.4)}
