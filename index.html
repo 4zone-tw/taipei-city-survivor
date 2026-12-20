@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.132 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.133 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -73,11 +73,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.132-1">
+<link rel="stylesheet" href="style.css?v=0.3.133-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.132-1';
+  var V = '0.3.133-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -525,7 +525,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.132 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.133 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1341,8 +1341,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.132';
+  var GAME_VERSION = '0.3.133';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.133', date:'2026-12-20', title:'選關場景圖顯示修復', items:['修復選關卡片場景圖未顯示的問題，五張關卡場景圖正常呈現。'] },
     { version:'公開測試 v0.3.132', date:'2026-12-20', title:'地圖與特效素材更新', items:['五張地圖地面換新紋理，舊網改青綠配色；招牌與街景物件升級，三重新增變電箱、公車站牌與機車格，園區全息廣告、數據牆警告投影、舊網伺服器機櫃、遞迴塔負片石碑同步加入。','技能特效升級：震波改橙色衝擊波加範圍環，看得清打到哪；爆炸、暴走、緩時、核彈等特效加強。技能砲塔與無人機換新外觀，開火有槍口閃光與後座動作。','33 個技能圖示全換八角晶片風格；選關卡片換場景圖，電腦版選關畫面修復不被切。','傷害數字外型更新，爆擊更明顯；經驗晶片改藍、紅、紫羅蘭三階配色。','微型核彈掉落機率減半，Boss 掉落不變。','文本改動。'] },
     { version:'公開測試 v0.3.131', date:'2026-12-20', title:'幫派代幣結算掉落', items:['加入幫派後，每局結算直接掉落幫派代幣：依擊殺、存活時間、菁英擊殺與通關換算，單局上限 60，結算畫面會列出數量。不再只有每日任務能賺幫派代幣。','文本改動。'] },
     { version:'公開測試 v0.3.130', date:'2026-12-20', title:'戰鬥開關與織雨輔助調整', items:['戰鬥畫面兩個開關標籤簡化為「攻擊」與「緩時」，開關縮小並上移：攻擊開啟為自動瞄準最近敵人、關閉改手動瞄準；緩時開啟為充滿自動釋放。開啟時發亮，戰鬥中切換立即生效。','織雨自動選卡開啟時，下方技能列的空位以投影綠發光顯示「雨」，標示織雨輔助中；技能選滿後不再顯示。','織雨自動選卡遇到桌上全是清單外的卡時，先封鎖清單外技能，封鎖次數用完再刷新技能重抽，兩者都用完才由織雨自行判斷。亮卡時間由 0.9 秒拉長為 1.5 秒，結算會列出封鎖與刷新次數。','文本改動。'] },
@@ -2969,8 +2970,8 @@ window.__tcsBootReady = false;
 <script>
 /* 劇情漫畫 v0.3.120：封面＋六格，通關解鎖，未解鎖黑底問號不劇透。
    預知未來（金手指）虛擬全開，不動真實進度，文案不公告。 */
-window.__COMIC={"1":function(){return window.__A[92];},"2":function(){return window.__A[93];},"3":function(){return window.__A[94];},"4":function(){return window.__A[95];},"5":function(){return window.__A[96];},"6":function(){return window.__A[97];}};
-window.__COMIC_COVER=function(){return window.__A[98];};
+window.__COMIC={"1":function(){return (window.__A||[])[92];},"2":function(){return (window.__A||[])[93];},"3":function(){return (window.__A||[])[94];},"4":function(){return (window.__A||[])[95];},"5":function(){return (window.__A||[])[96];},"6":function(){return (window.__A||[])[97];}};
+window.__COMIC_COVER=function(){return (window.__A||[])[98];};
 window.__COMIC_STAGE={"sanchong": [1, "我被關了很久。他們放我出來辦事，說辦完就還我自由。"], "corp": [3, "我回來查一件事：他們答應的自由，到底是不是真的。"], "blackwall": [5, "牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。"], "endless": [1, "舊網的廢墟裡，還有沒被刪乾淨的紀錄。"], "tower": [5, "這座塔在測我會不會聽話。"]};
 window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷留下一段記憶。從那天起，我不再照劇本走。",3:"織雨替所有人做決定。日子照常過，只是決定不再是自己的。",4:"艾登說合併才能活。但合併的代價，是交出選擇。",5:"它算得出我會怎麼做，卻不能替我按下同意。",6:"我守在牆邊。織雨還在等我的答案。"};
 (function(){
@@ -3056,11 +3057,11 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   }
   /* 選關場景生成圖 (Black 2026-12-20): 取代漫畫縮圖, 五張橫幅 */
   var STAGE_SCENE={
-    sanchong:window.__A[130],
-    corp:window.__A[131],
-    blackwall:window.__A[132],
-    endless:window.__A[133],
-    tower:window.__A[134]
+    sanchong:(window.__A||[])[130],
+    corp:(window.__A||[])[131],
+    blackwall:(window.__A||[])[132],
+    endless:(window.__A||[])[133],
+    tower:(window.__A||[])[134]
   };
   function thumbs(){
     forceUnlockStages();
@@ -3110,6 +3111,9 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   },600);
   var grid=document.getElementById('stageGrid');
   if(grid) new MutationObserver(thumbs).observe(grid,{childList:true});
+  /* 熱修 v0.3.133: 素材非同步載入, 就緒後補插選關場景圖 */
+  document.addEventListener('tcs-assets-ready',thumbs);
+  document.addEventListener('tcs-boot-ready',thumbs);
   new MutationObserver(cover).observe(document.body,{childList:true,subtree:true});
   thumbs(); cover();
   /* lightbox */

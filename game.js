@@ -38,9 +38,9 @@
     var bg = document.getElementById('homeBg');
     if (!bg) return;
     if (bg.complete && bg.naturalWidth === 0)
-      loadAssetImg(bg, window.__A[2]); /* already failed: retry chain */
+      loadAssetImg(bg, (window.__A||[])[2]); /* already failed: retry chain */
     else if (!bg.complete)
-      loadAssetImg(bg, window.__A[2], true); /* arm fallback, keep loading */
+      loadAssetImg(bg, (window.__A||[])[2], true); /* arm fallback, keep loading */
   })();
 
   /* ================= setup ================= */
@@ -5367,19 +5367,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   window.__A[100],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   (window.__A||[])[100],   0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', window.__A[5], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', (window.__A||[])[5], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
       [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
       [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
-  loadSheet('hero-merc',      window.__A[6],      0.9375, 0.9625,
+  loadSheet('hero-merc',      (window.__A||[])[6],      0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
       [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
@@ -5392,10 +5392,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      brute (Rainnet security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
-  loadSheet('enemy-punk',   window.__A[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-katana', window.__A[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-hacker', window.__A[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-heavy',  window.__A[10],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-punk',   (window.__A||[])[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-katana', (window.__A||[])[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-hacker', (window.__A||[])[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy',  (window.__A||[])[10],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* Rainnet security wears the heavy sheet as-is: share the sliced frames
      instead of downloading/decoding/slicing the same file twice */
   SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
@@ -5404,10 +5404,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      missile pods, oversized mech right arm; frames follow the same
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
-  loadSheet('boss-heavy',   window.__A[11],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-heavy',   (window.__A||[])[11],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-sedative', window.__A[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color){
     var k = idx + '|' + color;
@@ -6036,9 +6036,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      grip = hand anchor as a fraction of the bitmap, w = width in the
      same 100-unit local space the vector art used */
   var HOLO_WEAPONS = {
-    samurai:   { src:window.__A[13],  grip:[0.30,0.52], w:152, img:null, ready:false },
-    netrunner: { src:window.__A[14],     grip:[0.42,0.62], w:126, img:null, ready:false },
-    merc:      { src:window.__A[15], grip:[0.445,0.66], w:142, img:null, ready:false }
+    samurai:   { src:(window.__A||[])[13],  grip:[0.30,0.52], w:152, img:null, ready:false },
+    netrunner: { src:(window.__A||[])[14],     grip:[0.42,0.62], w:126, img:null, ready:false },
+    merc:      { src:(window.__A||[])[15], grip:[0.445,0.66], w:142, img:null, ready:false }
   };
   Object.keys(HOLO_WEAPONS).forEach(function(k){
     var hw = HOLO_WEAPONS[k], im = new Image();
@@ -9493,84 +9493,84 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= guild: original NPC gangs (single-player) ================= */
   var GUILDS = {
     sakura: {
-      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#fcee0a', badge:'sakura', emblem:window.__A[16],
+      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#fcee0a', badge:'sakura', emblem:(window.__A||[])[16],
       motto:'刀出鞘之前，先想好要為誰收刀。',
       creed:'雨夜巷口的刀手結社。不收保護費，只收「說到做到」的人。花瓣落地的速度，就是他們出手的速度——近身、乾淨、不留第二刀的機會。站在雨網集團與舊網之間，守的是三重街區地盤與義氣，不讓雨網把街頭收編成園區——這條街是我們的。',
       bonusText:function(lv){ return '近戰系加成：全傷害 <b>+' + (6 + (lv-1)*2) + '%</b> · 暴擊率 <b>+' + (3 + (lv-1)) + '%</b> · 移速 <b>+' + (3 + (lv-1)) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'sakura_rin', avatar:window.__A[77], name:'凜', role:'會長 · 一刀流', hair:'#1e202e', hairStyle:'long', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'sakura_rin', avatar:(window.__A||[])[77], name:'凜', role:'會長 · 一刀流', hair:'#1e202e', hairStyle:'long', skin:'#e8b48c', accent:'#fcee0a',
           bio:'長髮總是遮著半張臉，刀鞘上纏著褪色的櫻色繩。沒人看過她出第二刀。',
           lines:['你身上的殺氣比昨天乾淨。很好，刀要收得住，才配出鞘。','雨夜的街道最誠實——滑倒的人，藉口也站不住。','想學我的步法？先學會在出手前閉嘴。'],
           giftLine:'……櫻餅？我收下了。今晚的巷口，我替你留一盞燈。' },
-        { id:'sakura_ken', avatar:window.__A[78], name:'阿健', role:'副手 · 巷戰教官', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#fcee0a',
+        { id:'sakura_ken', avatar:(window.__A||[])[78], name:'阿健', role:'副手 · 巷戰教官', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#fcee0a',
           bio:'退役的地下拳手，改拿短刀後脾氣反而變好。負責把新人打到站得起來。',
           lines:['站姿！你剛才那局最後三十秒，腳步全亂了。','打不贏就跑，跑不掉就拼，拼不過——記得喊我名字。','肌肉會騙人，傷疤不會。'],
           giftLine:'哈！這我喜歡。走，我教你一招巷子裡用的。' },
-        { id:'sakura_yuki', avatar:window.__A[79], name:'雪乃', role:'情報 · 檳榔攤眼線', hair:'#e6eef5', hairStyle:'bob', skin:'#f0c8a8', accent:'#00c8d8',
+        { id:'sakura_yuki', avatar:(window.__A||[])[79], name:'雪乃', role:'情報 · 檳榔攤眼線', hair:'#e6eef5', hairStyle:'bob', skin:'#f0c8a8', accent:'#00c8d8',
           bio:'白天在檳榔攤上班，晚上整條街的消息都經過她的耳朵。笑起來最危險。',
           lines:['聽說雨網集團的人最近在三重晃。你出門小心點，我可不想少個聊天對象。','消息有價，信任無價。你在我這裡，兩樣都存了不少。','別跟凜說我偷喝她的酒。'],
           giftLine:'哎呀，懂我。這份人情我記在帳本第一頁。' },
-        { id:'sakura_old', avatar:window.__A[80], name:'老刀', role:'元老 · 磨刀師', hair:'#8a94a2', hairStyle:'bald', skin:'#c98f6d', accent:'#00c8d8',
+        { id:'sakura_old', avatar:(window.__A||[])[80], name:'老刀', role:'元老 · 磨刀師', hair:'#8a94a2', hairStyle:'bald', skin:'#c98f6d', accent:'#00c8d8',
           bio:'磨了四十年刀，眼睛比刀還利。新人的刀，他看一眼就知道主人是什麼貨色。',
           lines:['刀鈍了是小事，心鈍了才是大事。','你這把刀的缺口……昨晚砍了不該砍的東西吧。','慢慢來。櫻花也不是一天開的。'],
           giftLine:'嗯。有心。你的刀，下次我免費幫你磨。' },
-        { id:'sakura_cheng', avatar:window.__A[81], name:'阿澄', role:'接應 · 夜市藏身點', hair:'#2a1a2e', hairStyle:'bob', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'sakura_cheng', avatar:(window.__A||[])[81], name:'阿澄', role:'接應 · 夜市藏身點', hair:'#2a1a2e', hairStyle:'bob', skin:'#e8b48c', accent:'#fcee0a',
           bio:'夜市收攤後才出現的接應人。招牌燈閃三下，是她確認安全的訊號。',
           lines:['招牌燈閃三下，就是我到了。沒閃，別靠近。','夜市的人情比刀快。誰欠誰，我都記得。','雨再大，攤子總要收。活著的人先回家。'],
           giftLine:'謝啦。今晚收攤後，後巷那盞燈我替你留著。' }
       ]
     },
     deepnet: {
-      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:window.__A[76],
+      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:(window.__A||[])[76],
       motto:'肉身是終端，靈魂是訊號。',
       creed:'藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、數據牆之後的東西。他們認定舊網才是自由，目標是瓦解雨網；方法危險，連自己人都知道代價。',
       bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + fmtNum((8 + (lv-1)*2)*1.2) + '%</b>（崩壞值累積加快）（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'deep_mother', avatar:window.__A[82], name:'機母', role:'教主 · 牆外聽訊者', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
+        { id:'deep_mother', avatar:(window.__A||[])[82], name:'機母', role:'教主 · 牆外聽訊者', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
           bio:'沒人知道她的真名，聲音永遠帶著一點合成器的尾音。她說數據牆那邊，有東西在回應。',
           lines:['你的訊號越來越清晰了，孩子。數據牆那邊……也有人注意到你了。','不要害怕崩壞值。那是肉身在抗議，而我們，終將離開肉身。','今晚的封包很乾淨。像雨後的街道。'],
           giftLine:'供品收到了。願你的訊號永不中斷。' },
-        { id:'deep_zero', avatar:window.__A[83], name:'零號', role:'首席駭客', hair:'#00c8d8', hairStyle:'mohawk', skin:'#e8b48c', accent:'#00c8d8',
+        { id:'deep_zero', avatar:(window.__A||[])[83], name:'零號', role:'首席駭客', hair:'#00c8d8', hairStyle:'mohawk', skin:'#e8b48c', accent:'#00c8d8',
           bio:'十六歲破解了雨網集團的門禁系統，從此被通緝，也從此有了家。講話像打字，快且沒標點。',
           lines:['你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你。','經驗值這種東西，就是別人用命換來的資料。活人的戰鬥紀錄、被刪者的殘響，晶片分不出來——你也分不出來。撿好，別浪費。','噓。我在聽一台無人機的自言自語。'],
           giftLine:'哦哦這個型號！你怎麼知道我缺這個？好感度加爆。' },
-        { id:'deep_mira', avatar:window.__A[84], name:'米拉', role:'神經醫師', hair:'#7a2a5a', hairStyle:'bob', skin:'#f0c8a8', accent:'#fcee0a',
+        { id:'deep_mira', avatar:(window.__A||[])[84], name:'米拉', role:'神經醫師', hair:'#7a2a5a', hairStyle:'bob', skin:'#f0c8a8', accent:'#fcee0a',
           bio:'專門處理義體排斥與崩壞前兆。她的診所沒有招牌，只有一個永遠亮著的綠色十字。',
           lines:['手伸出來。嗯，神經傳導又快了——但你的睡眠還是跟垃圾一樣。','暴走不是詛咒，是警報。聽懂警報的人，活得比較久。','下次滿格之前，先想想你想保護什麼。'],
           giftLine:'謝謝。這個正好能用在下一個躺上手術台的笨蛋身上。' },
-        { id:'deep_echo', avatar:window.__A[85], name:'回聲', role:'傳教士 · 街頭廣播', hair:'#1e202e', hairStyle:'long', skin:'#c98f6d', accent:'#fcee0a',
+        { id:'deep_echo', avatar:(window.__A||[])[85], name:'回聲', role:'傳教士 · 街頭廣播', hair:'#1e202e', hairStyle:'long', skin:'#c98f6d', accent:'#fcee0a',
           bio:'每天凌晨在天橋下用改裝喇叭播報「深網福音」。路人當他瘋子，教團當他是活的備份。',
           lines:['聽見了嗎？城市的心跳是 142 BPM，跟你的戰鬥一樣。','我把你的名字編進了今晚的廣播。訊號會替你記住。','肉身會倒下，頻率不會。'],
           giftLine:'這份心意，我會編成一段旋律，今晚播給整條街聽。' },
-        { id:'deep_bainao', avatar:window.__A[86], name:'白噪', role:'檔案員 · 舊網錄音', hair:'#dfe8ee', hairStyle:'long', skin:'#f0c8a8', accent:'#2ee6e6',
+        { id:'deep_bainao', avatar:(window.__A||[])[86], name:'白噪', role:'檔案員 · 舊網錄音', hair:'#dfe8ee', hairStyle:'long', skin:'#f0c8a8', accent:'#2ee6e6',
           bio:'收藏被織雨刪除的舊廣播與街頭錄音。她說雜訊裡，藏著沒被整理過的人。',
           lines:['這段錄音裡有舊廣播的雜訊和收攤的鐵捲門聲。織雨說它沒有價值。','我不修掉雜訊。雜訊也是證據。','你聽，牆那邊不是空白，是太多聲音疊在一起。'],
           giftLine:'我會把這份心意存進檔案。編號就用今天的雨。' }
       ]
     },
     steelbeast: {
-      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:window.__A[18],
+      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:(window.__A||[])[18],
       motto:'先站得住，才有資格談夢想。',
       creed:'健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。他們替雨網做髒活換生存，也怕有一天織雨不再需要人類傭兵——先活下去，再談自由。',
       bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (20 + (lv-1)*8) + '</b> · 護盾 <b>+' + (12 + (lv-1)*4) + '</b> · 減傷 <b>+' + (2.5 + (lv-1)*0.6).toFixed(1) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'beast_boss', avatar:window.__A[87], name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
+        { id:'beast_boss', avatar:(window.__A||[])[87], name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
           bio:'兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外。',
           lines:['吃飽了沒？沒吃飽不准上街。蛋白質就是彈藥。','你又瘦了。走，我請你吃滷肉飯，加兩顆蛋。','站我後面。這句話我對自己人說了一輩子。'],
           giftLine:'哈哈！好兄弟！今晚健身房，我親自幫你補重量。' },
-        { id:'beast_ada', avatar:window.__A[88], name:'阿達', role:'改裝師 · 義體工匠', hair:'#e08a2e', hairStyle:'spike', skin:'#dfa87e', accent:'#00c8d8',
+        { id:'beast_ada', avatar:(window.__A||[])[88], name:'阿達', role:'改裝師 · 義體工匠', hair:'#e08a2e', hairStyle:'spike', skin:'#dfa87e', accent:'#00c8d8',
           bio:'修車廠長大的天才，什麼義體到他手裡都能多擠出 10% 性能。嘴巴比電鑽還吵。',
           lines:['你的護甲接縫有問題，我三分鐘幫你焊好——別動，火花不長眼。','裝備不是穿好看的，是穿來活命的。記住。','下次撿到好裝備先給我看，我給你友情價。'],
           giftLine:'哇靠這P幣！你從哪弄的？不管了，今晚加班幫你改裝。' },
-        { id:'beast_mei', avatar:window.__A[89], name:'小美', role:'隊醫 · 兼舉重冠軍', hair:'#c2187a', hairStyle:'mohawk', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'beast_mei', avatar:(window.__A||[])[89], name:'小美', role:'隊醫 · 兼舉重冠軍', hair:'#c2187a', hairStyle:'mohawk', skin:'#e8b48c', accent:'#fcee0a',
           bio:'能單手把傷員扛回來的隊醫。她的急救包比別人的武器箱還重，笑容比急救包還亮。',
           lines:['傷口我看了，死不了。下次記得，帥氣地倒下不如醜陋地活著。','你的心跳很穩。穩的人，路走得遠。','來，這罐營養劑喝掉，不准皺眉。'],
           giftLine:'謝啦！你這樣我會想把最好的急救包留給你。' },
-        { id:'beast_stone', avatar:window.__A[90], name:'石頭', role:'守門人 · 夜班警衛', hair:'#3a424c', hairStyle:'hood', skin:'#c98f6d', accent:'#00c8d8',
+        { id:'beast_stone', avatar:(window.__A||[])[90], name:'石頭', role:'守門人 · 夜班警衛', hair:'#3a424c', hairStyle:'hood', skin:'#c98f6d', accent:'#00c8d8',
           bio:'話最少的人，守了據點大門十年。據說他睡著的時候，耳朵還醒著。',
           lines:['……回來了就好。','門我看著。你去打你的仗。','（他點了點頭。這在石頭的語言裡，是一篇演講。）'],
           giftLine:'……（他把禮物收進胸前口袋，拍了兩下。）' },
-        { id:'beast_pao', avatar:window.__A[91], name:'阿炮', role:'駕駛 · 裝甲車重火力', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#ff5a1f',
+        { id:'beast_pao', avatar:(window.__A||[])[91], name:'阿炮', role:'駕駛 · 裝甲車重火力', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#ff5a1f',
           bio:'裝甲車駕駛兼重火力。她的規矩只有一條：車門關上之前，不丟下任何人。',
           lines:['上車先繫安全帶。打仗可以拚，死在路上太蠢。','引擎聲大一點沒關係，怕的是車上少一個人。','撤退不是輸，是把人帶回來再打。'],
           giftLine:'好東西！放副駕。今晚我親自載你繞街一圈。' }
@@ -11673,7 +11673,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var z = slotPickFace(noSeven.filter(function(v){ return v !== x && v !== y; }));
     return slotShuffle3([x, y, z]);
   }
-  var SLOT777_GIRL = window.__A[73];
+  var SLOT777_GIRL = (window.__A||[])[73];
   var slot777LineTimer = null;
   function slot777Show(payout){
     var ov = $('slot777Overlay'); if (!ov) return;
@@ -13739,7 +13739,7 @@ return ok;
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
       avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
-      portrait:window.__A[36],
+      portrait:(window.__A||[])[36],
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
               tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
@@ -13758,7 +13758,7 @@ return ok;
       cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
       avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
-      portrait:window.__A[68],
+      portrait:(window.__A||[])[68],
       /* combat sheet bake mode (sheetSkinFrame): short silver bob
          cut from the long-hair frames + black-white suit, pastel trim */
       sheet:{ mode:'moonrunner' },
@@ -13772,7 +13772,7 @@ return ok;
       cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; },
       avatar:'corpMerc', avatarFrame:'circuit', avatarBg:'void',
-      portrait:window.__A[74],
+      portrait:(window.__A||[])[74],
       sheet:{ mode:'corpmerc' },
       /* 黑色殘影: same spec as 月球武士/白月行者 (movement
          afterimage chain + trail particles + own chest mark +
@@ -14324,9 +14324,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:window.__A[19],
-    netrunner:window.__A[20],
-    merc:window.__A[21]
+    samurai:(window.__A||[])[19],
+    netrunner:(window.__A||[])[20],
+    merc:(window.__A||[])[21]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -14340,7 +14340,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, window.__A[22]);
+    im.decoding = 'async'; loadAssetImg(im, (window.__A||[])[22]);
   })();
   (function(){
     var im = new Image();
@@ -14352,7 +14352,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, window.__A[3], false, 'low'); });
+    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, (window.__A||[])[3], false, 'low'); });
   })();
   /* 去背版大頭貼 (v0.1.13): same approved pixels with the black
      backdrop + HUD rings removed (watershed cutout, neon outline and
@@ -14360,36 +14360,36 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
-    zhiyu:window.__A[99],
-    rainnet:window.__A[75],
-    samurai:window.__A[23],
-    netrunner:window.__A[24],
-    merc:window.__A[25],
-    nicai:window.__A[26],
-    medic:window.__A[27],
+    zhiyu:(window.__A||[])[99],
+    rainnet:(window.__A||[])[75],
+    samurai:(window.__A||[])[23],
+    netrunner:(window.__A||[])[24],
+    merc:(window.__A||[])[25],
+    nicai:(window.__A||[])[26],
+    medic:(window.__A||[])[27],
     /* 艾登・史密斯 full-body cutout portrait (v0.2.48): avatar head
        crop + any large boss art share these exact pixels */
-    boss:window.__A[28],
+    boss:(window.__A||[])[28],
     /* 銜尾蛇大頭像 (v0.2.50): Black 核准的危險版 A——側面咬尾吞噬
        自己、尖牙外露、電子綠加黃；無文字去背單體，環心透明讓
        選的頭像背景透出來 */
-    ouroboros:window.__A[29],
+    ouroboros:(window.__A||[])[29],
     /* 月球武士去背大頭貼 (v0.2.84): same re-dressed portrait with
        the black backdrop + HUD rings removed, so the moon
        background shows around the character instead of an
        opaque black square */
-    edgeSamurai:window.__A[37],
-    moonRunner:window.__A[69],
+    edgeSamurai:(window.__A||[])[37],
+    moonRunner:(window.__A||[])[69],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
-    bajiu:window.__A[65],
+    bajiu:(window.__A||[])[65],
     /* 普蘿米大頭貼 (v0.2.94): full-body cutout of the clinic sprite,
        same proportion as the other character avatars */
-    promi:window.__A[67],
+    promi:(window.__A||[])[67],
     /* 龍大頭貼 (v0.2.98): same cutout table + eager load as the
        rest — it used to load alone through the warm queue and
        the tile could sit on the loading glyph indefinitely */
-    dragon:window.__A[22]
+    dragon:(window.__A||[])[22]
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -14422,28 +14422,28 @@ return ok;
      AVATAR_BGS above); only the artwork was redrawn. Repaint every
      avatar canvas when each plate lands. */
   var AVATAR_BG_PLATES = {
-    void:window.__A[40], skyline:window.__A[41],
-    rain:window.__A[42], sakura:window.__A[43],
-    deepnet:window.__A[44],
-    blackwall:window.__A[45],
-    legend:window.__A[46], dawn:window.__A[47],
-    legend25:window.__A[48], moon:window.__A[38]
+    void:(window.__A||[])[40], skyline:(window.__A||[])[41],
+    rain:(window.__A||[])[42], sakura:(window.__A||[])[43],
+    deepnet:(window.__A||[])[44],
+    blackwall:(window.__A||[])[45],
+    legend:(window.__A||[])[46], dawn:(window.__A||[])[47],
+    legend25:(window.__A||[])[48], moon:(window.__A||[])[38]
   };
   var AVATAR_FRAME_PLATES = {
-    neon:window.__A[49], chrome:window.__A[50],
-    sakura:window.__A[51],
-    circuit:window.__A[52],
-    berserk:window.__A[53],
-    gold:window.__A[54],
-    blackwall:window.__A[55],
-    street:window.__A[56],
-    punk:window.__A[57], hunter:window.__A[58],
-    slow:window.__A[59], rich:window.__A[60],
-    collector:window.__A[61],
-    legend:window.__A[62],
-    legend21:window.__A[63],
-    recursion:window.__A[64],
-    moonSamurai:window.__A[39]
+    neon:(window.__A||[])[49], chrome:(window.__A||[])[50],
+    sakura:(window.__A||[])[51],
+    circuit:(window.__A||[])[52],
+    berserk:(window.__A||[])[53],
+    gold:(window.__A||[])[54],
+    blackwall:(window.__A||[])[55],
+    street:(window.__A||[])[56],
+    punk:(window.__A||[])[57], hunter:(window.__A||[])[58],
+    slow:(window.__A||[])[59], rich:(window.__A||[])[60],
+    collector:(window.__A||[])[61],
+    legend:(window.__A||[])[62],
+    legend21:(window.__A||[])[63],
+    recursion:(window.__A||[])[64],
+    moonSamurai:(window.__A||[])[39]
   };
   var avatarBgImgs = {}, avatarFrameImgs = {};
   (function(){
@@ -19473,7 +19473,7 @@ return ok;
   /* 巴玖 sprite (v0.2.166, Black 核准灰虎斑瘦版): photo-based
      pixel sprites replace the vector cat; walk/groom/happy. */
   var BAJIU_SPRITES = {};
-  [['walk',window.__A[70]],['groom',window.__A[71]],['happy',window.__A[72]]].forEach(function(pair){
+  [['walk',(window.__A||[])[70]],['groom',(window.__A||[])[71]],['happy',(window.__A||[])[72]]].forEach(function(pair){
     var im = new Image(); im.src = pair[1]; BAJIU_SPRITES[pair[0]] = im;
   });
   function drawCatNpc(c, t){
@@ -22914,10 +22914,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      rescueDenied (came, checked, refused); together they are the
      squad's 出動次數 and drive the rescue titles/achievements. */
   var RESCUE_ART = {};
-  [['craft',window.__A[30]],
-   ['medic1',window.__A[31]],
-   ['medic2',window.__A[32]],
-   ['sedCraft',window.__A[33]]].forEach(function(pair){
+  [['craft',(window.__A||[])[30]],
+   ['medic1',(window.__A||[])[31]],
+   ['medic2',(window.__A||[])[32]],
+   ['sedCraft',(window.__A||[])[33]]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
     im.decoding = 'async';
@@ -28890,85 +28890,85 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   /* 地圖地面紋理素材 (Black 2026-12-20): 五張 512 無縫平鋪 webp,
      維持原地圖樣子與配色, 只升級質感; 載入失敗自動退回程式畫法 */
   var MAP_TEX_SRC = {
-    sanchong: window.__A[101],
-    corp: window.__A[102],
-    blackwall: window.__A[103],
-    endless: window.__A[104],
-    tower: window.__A[105],
+    sanchong: (window.__A||[])[101],
+    corp: (window.__A||[])[102],
+    blackwall: (window.__A||[])[103],
+    endless: (window.__A||[])[104],
+    tower: (window.__A||[])[105],
   };
   /* 場景物件新素材 (Black 2026-12-20): 維持原樣子升級質感,
      載入失敗退回像素 sprite / 不畫 */
   var PROP_TEX_SRC = {
-    stall: window.__A[106],
-    shop: window.__A[107],
-    pole: window.__A[108],
-    vending: window.__A[109],
-    trash: window.__A[110],
-    transformer: window.__A[111],
-    busstop: window.__A[112],
-    scooters: window.__A[113],
-    warnproj: window.__A[114],
-    serverrack: window.__A[115],
-    stele: window.__A[116],
+    stall: (window.__A||[])[106],
+    shop: (window.__A||[])[107],
+    pole: (window.__A||[])[108],
+    vending: (window.__A||[])[109],
+    trash: (window.__A||[])[110],
+    transformer: (window.__A||[])[111],
+    busstop: (window.__A||[])[112],
+    scooters: (window.__A||[])[113],
+    warnproj: (window.__A||[])[114],
+    serverrack: (window.__A||[])[115],
+    stele: (window.__A||[])[116],
   };
   var PROP_TEX_META = { stall:[24,15], shop:[26,14], pole:[18,22], vending:[14,20], trash:[21,8],
     transformer:[24,18], busstop:[16,24], scooters:[40,16], warnproj:[28,24], serverrack:[24,26], stele:[20,28] };
   /* 技能特效生成素材 (Black 2026-12-20): 黑底加色混合繪製,
      載入失敗退回原程式特效 */
   var FX_TEX_SRC = {
-    arc: window.__A[117],
-    xarc: window.__A[118],
-    blast: window.__A[119],
-    shatter: window.__A[120],
-    berserk: window.__A[121],
-    slow: window.__A[122],
-    heal: window.__A[123],
-    shield: window.__A[124],
-    nuke: window.__A[125],
+    arc: (window.__A||[])[117],
+    xarc: (window.__A||[])[118],
+    blast: (window.__A||[])[119],
+    shatter: (window.__A||[])[120],
+    berserk: (window.__A||[])[121],
+    slow: (window.__A||[])[122],
+    heal: (window.__A||[])[123],
+    shield: (window.__A||[])[124],
+    nuke: (window.__A||[])[125],
   };
   /* 召喚單位生成素材 (Black 2026-12-20): 砲塔/無人機, 載入失敗退回原畫法 */
   var UNIT_TEX_SRC = {
-    turret: window.__A[126],
-    turretHeavy: window.__A[127],
-    drone: window.__A[128],
-    patrol: window.__A[129],
+    turret: (window.__A||[])[126],
+    turretHeavy: (window.__A||[])[127],
+    drone: (window.__A||[])[128],
+    patrol: (window.__A||[])[129],
   };
   /* 技能圖示八角晶片版 (Black 2026-12-20 定版參照): 33 技能, 128px webp
      去背; 載入失敗退回程式 glyph, 裝備圖示不在此批 */
   var SKILL_ICON_TEX_SRC = {
-    katana: window.__A[135],
-    hack: window.__A[136],
-    twinScythe: window.__A[137],
-    smart: window.__A[138],
-    pulse: window.__A[139],
-    lifesteal: window.__A[140],
-    critup: window.__A[141],
-    xplearn: window.__A[142],
-    speed: window.__A[143],
-    shield: window.__A[144],
-    firewall: window.__A[145],
-    heart: window.__A[146],
-    range: window.__A[147],
-    overclock: window.__A[148],
-    power: window.__A[149],
-    regen: window.__A[150],
-    iaido: window.__A[151],
-    shadow: window.__A[152],
-    cyclone: window.__A[153],
-    virus: window.__A[154],
-    puppet: window.__A[155],
-    swarm: window.__A[156],
-    rift: window.__A[157],
-    turret: window.__A[158],
-    quake: window.__A[159],
-    bloodrage: window.__A[160],
-    fortress: window.__A[161],
-    coolant: window.__A[162],
-    backup: window.__A[163],
-    thorns: window.__A[164],
-    executioner: window.__A[165],
-    inhibitor: window.__A[166],
-    rapidfire: window.__A[167],
+    katana: (window.__A||[])[135],
+    hack: (window.__A||[])[136],
+    twinScythe: (window.__A||[])[137],
+    smart: (window.__A||[])[138],
+    pulse: (window.__A||[])[139],
+    lifesteal: (window.__A||[])[140],
+    critup: (window.__A||[])[141],
+    xplearn: (window.__A||[])[142],
+    speed: (window.__A||[])[143],
+    shield: (window.__A||[])[144],
+    firewall: (window.__A||[])[145],
+    heart: (window.__A||[])[146],
+    range: (window.__A||[])[147],
+    overclock: (window.__A||[])[148],
+    power: (window.__A||[])[149],
+    regen: (window.__A||[])[150],
+    iaido: (window.__A||[])[151],
+    shadow: (window.__A||[])[152],
+    cyclone: (window.__A||[])[153],
+    virus: (window.__A||[])[154],
+    puppet: (window.__A||[])[155],
+    swarm: (window.__A||[])[156],
+    rift: (window.__A||[])[157],
+    turret: (window.__A||[])[158],
+    quake: (window.__A||[])[159],
+    bloodrage: (window.__A||[])[160],
+    fortress: (window.__A||[])[161],
+    coolant: (window.__A||[])[162],
+    backup: (window.__A||[])[163],
+    thorns: (window.__A||[])[164],
+    executioner: (window.__A||[])[165],
+    inhibitor: (window.__A||[])[166],
+    rapidfire: (window.__A||[])[167],
   };
   var skillIconTexCache = {};
   function skillIconTexImg(id){
