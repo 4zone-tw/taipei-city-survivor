@@ -4520,6 +4520,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     armHeavyFist:['#ff7a1a','#ececea','a'], armCannon:['#ff2e88','#ffffff','a']
   };
   var skillGlyphCache = {};
+  /* 同色系技能圖示微差表 (Black 2026-12-20): 紅系10/橙系4/
+     青綠系11/藍紫系5/白灰3, 逐組拉開明暗與色相, 邊框樣式輪替 */
+  var SKILL_ICON_TUNE = {
+    hack:[1.05,-8,1.5,0], rift:[1.15,0,1.55,1], lifesteal:[0.98,-14,1.45,2],
+    critup:[1.32,6,1.6,3], heart:[1.25,10,1.55,1], bloodrage:[1.08,-4,1.6,3],
+    executioner:[1.38,14,1.6,2], twinScythe:[1.28,8,1.55,0],
+    pulse:[1.18,16,1.6,1], power:[1.3,18,1.55,2],
+    katana:[1.25,6,1.55,0], turret:[1.15,-6,1.5,1], quake:[1.05,-12,1.45,2],
+    fortress:[1.2,10,1.5,3],
+    virus:[1.3,8,1.6,0], firewall:[1.12,-6,1.5,1], inhibitor:[1.22,14,1.55,2],
+    rapidfire:[1.38,-14,1.6,3], shadow:[1.3,-8,1.55,0], swarm:[1.15,8,1.5,1],
+    cyclone:[1.22,16,1.55,2], xplearn:[1.1,-16,1.5,3], speed:[1.35,4,1.6,1],
+    regen:[1.18,12,1.5,0], coolant:[1.1,0,1.35,2],
+    smart:[1.25,-8,1.55,0], shield:[1.15,8,1.5,1], overclock:[1.35,16,1.6,2],
+    puppet:[1.15,-12,1.55,3], range:[1.28,6,1.55,1],
+    iaido:[1.15,0,1.3,0], backup:[1.25,-10,1.45,1], thorns:[1.2,10,1.4,2]
+  };
   function drawSkillGlyph(c, id, evo){
     var def = SKILL_GLYPH[id]; if (!def) return false;
     var M = def[0], A = def[1], passive = def[2] === 'p', W = '#ffffff';
@@ -4528,7 +4545,36 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var texImg0 = (typeof skillIconTexImg === 'function') ? skillIconTexImg(id) : null;
     if (texImg0){
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      /* 小尺寸顏色分辨 (Black 2026-12-20): 不改技能主色,
+         同色系逐顆用明暗/色相微差拉開 (深紅 vs 亮紅橙等),
+         邊框用主色、同色系以實線/虛線/點線/角標區分;
+         整體提亮飽和, 深色底盤不洗白。
+         tune = [亮度, 色相微移deg, 飽和, 邊框樣式0實1虛2點3角標] */
+      var tune = SKILL_ICON_TUNE[id] || [1.22, 0, 1.55, 0];
+      c.filter = 'brightness(' + tune[0] + ') saturate(' + tune[2] +
+        ') contrast(1.14) hue-rotate(' + tune[1] + 'deg)';
       c.drawImage(texImg0, 1, 1, 94, 94);
+      c.filter = 'none';
+      c.save(); c.lineJoin = 'miter';
+      c.beginPath();
+      for (var bi = 0; bi < 8; bi++){
+        var ba = Math.PI / 8 + bi * Math.PI / 4;
+        var bx = 48 + Math.cos(ba) * 44.6, by = 48 + Math.sin(ba) * 44.6;
+        if (bi === 0) c.moveTo(bx, by); else c.lineTo(bx, by);
+      }
+      c.closePath();
+      if (tune[3] === 1) c.setLineDash([10, 6]);
+      else if (tune[3] === 2) c.setLineDash([3.2, 5.2]);
+      c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 5; c.stroke();
+      c.strokeStyle = M; c.lineWidth = 3; c.stroke();
+      c.setLineDash([]);
+      if (tune[3] === 3){
+        c.fillStyle = M;
+        c.beginPath(); c.moveTo(8, 8); c.lineTo(24, 8); c.lineTo(8, 24);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 1.6; c.stroke();
+      }
+      c.restore();
       if (passive){
         c.save(); c.translate(48, 90.5); c.rotate(Math.PI / 4);
         c.fillStyle = '#000000'; c.fillRect(-5.4, -5.4, 10.8, 10.8);
