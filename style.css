@@ -8896,7 +8896,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 .stTerritory{display:block;margin-top:3px;color:#9beaff;font-size:11.5px;letter-spacing:.06em}
 .guildSettleLine{display:flex;align-items:center;gap:9px;margin-top:6px;padding:7px 9px;border-left:3px solid var(--gc,#fcee0a);background:rgba(255,255,255,.045);text-align:left}
 .guildSettleLine img{width:42px;height:42px;object-fit:contain;flex:0 0 auto}
-#guildSupportFx{position:fixed;left:14px;bottom:96px;z-index:74;display:flex;align-items:center;gap:9px;max-width:min(360px,calc(100vw - 28px));
+#guildSupportFx{position:fixed;left:14px;bottom:calc(128px + env(safe-area-inset-bottom,0px));z-index:74;display:flex;align-items:center;gap:9px;max-width:min(360px,calc(100vw - 28px));
  padding:8px 11px 8px 8px;border:1px solid var(--gc,#fcee0a);background:rgba(3,7,12,.9);color:#fff;
  opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #guildSupportFx.show{opacity:1;transform:none}
@@ -9382,8 +9382,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     #levelOverlay #banNote{text-align:center;margin-top:8px}
     #levelOverlay .cards{grid-template-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
     #levelOverlay .card{width:100%;box-sizing:border-box;min-width:0}
-    #guildSupportFx{left:12px;right:auto;bottom:calc(104px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box}
-    #guildSupportFx img{width:48px;height:48px}
+    #guildSupportFx{left:12px;right:auto;bottom:calc(160px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box}
+    #guildSupportFx img{width:40px;height:40px}
     #guildSupportFx>div{min-width:0}
     #guildSupportFx span{display:block;overflow-wrap:anywhere}
   }
