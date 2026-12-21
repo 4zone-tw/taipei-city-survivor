@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.239 */
+/* TCS_BUILD v0.3.240 */
 
 (function () {
   'use strict';
@@ -7151,11 +7151,35 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function setAutoPickOn(on, quiet){
     var ap = ensureAutoPick(meta);
-    ap.on = !!on; saveMeta();
+    var wasOn = ap.on;
+    ap.on = !!on;
+    /* 織雨之眼大頭貼 (Black 2026-12-22): 在舊網數據區開啟自動選卡
+       才解鎖; 更新前已開啟的不算 — 計數欄位是本版新增, 舊存檔
+       沒有這個欄位, 必須在無盡脈絡實際由關轉開一次才計入。
+       無盡脈絡 = 無盡戰鬥中按 HUD 開關, 或選關頁選著舊網數據區
+       時開啟。預知未來不計 (虛擬全開、不蓋章的同一原則)。 */
+    var zhiyuEyeNew = false;
+    if (!wasOn && ap.on && !meta.cheat){
+      var inRun = (typeof G !== 'undefined' && G && G.state !== 'over' && G.stage);
+      var endlessCtx = inRun
+        ? (!G.tutorial && G.stage.id === 'endless')
+        : (typeof selectedStage !== 'undefined' && selectedStage === 'endless');
+      if (endlessCtx){
+        if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
+        var prev = Math.max(0, Math.floor(meta.stats.endlessAutoPickOn) || 0);
+        meta.stats.endlessAutoPickOn = prev + 1;
+        zhiyuEyeNew = prev === 0;
+        if (zhiyuEyeNew && typeof stampCosmeticsUnlocked === 'function')
+          stampCosmeticsUnlocked();
+      }
+    }
+    saveMeta();
     if (!quiet) zhiyuToggleSfx(ap.on);
     syncZhiyuAssistBtn(); renderAutoPickPanel();
     if (G && G.player) renderSkillsRow();
-    if (!quiet) showToast(ap.on
+    if (!quiet) showToast(zhiyuEyeNew
+      ? '織雨輔助：開 — 升級照你的優先清單自動選卡。新頭貼「織雨之眼」已解鎖，到檔案頁換上。'
+      : ap.on
       ? '織雨輔助：開 — 升級照你的優先清單自動選卡。'
       : '織雨輔助：關 — 升級全部自己選。', 'zhiyu');
   }
@@ -15198,6 +15222,8 @@ return ok;
     { id:'boss',      name:'艾登・史密斯（裝甲模式）', title:'gangbane' },
     { id:'aidenHuman', name:'艾登・史密斯', title:'gangbane' },
     { id:'zhiyu',     name:'織雨' },
+    { id:'zhiyuEye',  name:'織雨之眼', cond:'在舊網數據區開啟織雨輔助（自動選卡）1 次',
+      prog:function(){ return [(meta.stats && meta.stats.endlessAutoPickOn) || 0, 1]; } },
     { id:'nicai',     name:'妮彩',     cond:'持有 P幣 1,000',
       prog:function(){ return [meta.parts || 0, 1000]; } },
     { id:'promi',     name:'普蘿米' },
@@ -15615,7 +15641,7 @@ return ok;
   }
   function ensureProfile(){
     if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
-    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow','legendaryGot','rescued','rescueDenied','catMet','slot777'].forEach(function(k){
+    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow','legendaryGot','rescued','rescueDenied','catMet','slot777','endlessAutoPickOn'].forEach(function(k){
       meta.stats[k] = Math.max(0, Math.floor(meta.stats[k]) || 0);
     });
     if (!meta.profile || typeof meta.profile !== 'object') meta.profile = {};
@@ -16481,7 +16507,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -17050,7 +17076,61 @@ return ok;
        the head. */
     var m = W * 0.105, iw = W - m * 2;
     var drew = false;
-    if (id === 'ouroboros' && cutoutImgs.ouroboros){
+    if (id === 'zhiyuEye'){
+      /* 織雨之眼 (Black 2026-12-22): 織雨懸浮球的雨網核符號 —
+         中央程序核 (六角 + 菱形), 上下是雨、左右連著城市節點,
+         雙軸對稱、核正落圓心。程式繪製與懸浮球同一符號,
+         不另加素材; 底盤深綠半透明, 讓選的背景透一點出來。 */
+      var cx = W / 2, cy = W / 2, R = iw * 0.47;
+      var grn = '#2ee6a8', grnHi = '#baffd2';
+      c.save();
+      c.beginPath(); c.arc(cx, cy, R, 0, 6.2832);
+      c.fillStyle = 'rgba(2,14,8,.88)'; c.fill();
+      c.shadowColor = grn; c.shadowBlur = W * 0.03;
+      c.strokeStyle = grn; c.lineWidth = Math.max(1.5, W * 0.012);
+      c.stroke();
+      c.shadowBlur = W * 0.02;
+      /* 節點莖: 左右水平、上下成對垂直 */
+      c.strokeStyle = grn; c.lineWidth = Math.max(1.5, W * 0.014);
+      c.beginPath();
+      c.moveTo(cx - R * 0.42, cy); c.lineTo(cx - R * 0.76, cy);
+      c.moveTo(cx + R * 0.42, cy); c.lineTo(cx + R * 0.76, cy);
+      [-0.27, 0.27].forEach(function(fx){
+        c.moveTo(cx + R * fx, cy - R * 0.34);
+        c.lineTo(cx + R * fx, cy - R * 0.66);
+        c.moveTo(cx + R * fx, cy + R * 0.34);
+        c.lineTo(cx + R * fx, cy + R * 0.66);
+      });
+      c.stroke();
+      /* 六角程序核 */
+      c.beginPath();
+      for (var hi = 0; hi < 6; hi++){
+        var ha = hi * Math.PI / 3;
+        var hx = cx + Math.cos(ha) * R * 0.44;
+        var hy = cy + Math.sin(ha) * R * 0.44;
+        if (hi === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+      }
+      c.closePath();
+      c.fillStyle = 'rgba(2,20,12,.92)'; c.fill();
+      c.strokeStyle = grn; c.lineWidth = Math.max(2, W * 0.034);
+      c.lineJoin = 'round'; c.stroke();
+      /* 核心菱形 + 六節點菱形 */
+      function eyeDiamond(dx, dy, dr, fill){
+        c.beginPath();
+        c.moveTo(dx, dy - dr); c.lineTo(dx + dr, dy);
+        c.lineTo(dx, dy + dr); c.lineTo(dx - dr, dy);
+        c.closePath(); c.fillStyle = fill; c.fill();
+      }
+      eyeDiamond(cx, cy, R * 0.17, grnHi);
+      eyeDiamond(cx - R * 0.82, cy, R * 0.085, grn);
+      eyeDiamond(cx + R * 0.82, cy, R * 0.085, grn);
+      [-0.27, 0.27].forEach(function(fx){
+        eyeDiamond(cx + R * fx, cy - R * 0.73, R * 0.085, grn);
+        eyeDiamond(cx + R * fx, cy + R * 0.73, R * 0.085, grn);
+      });
+      c.restore();
+      drew = true;
+    } else if (id === 'ouroboros' && cutoutImgs.ouroboros){
       /* 銜尾蛇大頭像: approved dangerous-A cutout (v0.2.50), square
          art drawn whole in the inset; ring centre is transparent so
          the chosen background shows through */
@@ -41474,6 +41554,7 @@ Object.assign(I18N, {
     " 結算重置 · 上榜前 100 名測試季紀念框": " settlement reset · top 100 on the board earn the Test Season Commemorative Frame"
   });
   Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","雲端備份即時化":"Faster Cloud Backup","綁定雲存檔後，進度變更約 5 秒內自動備份到雲端；關閉遊戲或切到背景時也會立即嘗試備份，不再等一分鐘。回到遊戲畫面時會自動檢查其他裝置的新進度。兩台進度分歧時仍由你選擇，不會自動覆蓋。":"After binding cloud save, progress changes back up to the cloud within about 5 seconds; closing the game or switching to the background also tries to back up immediately instead of waiting a minute. Returning to the game automatically checks for newer progress from other devices. If two devices diverge, you still choose; nothing is overwritten automatically.","裝備頁效能優化":"Gear Page Performance","強化裝備與裝備頁操作改順：背包評分與圖鑑改為快取更新，連續強化不再卡頓。裝備數值、強化費用與成功率不變。":"Enhancing gear and using the gear page are smoother: backpack scores and the codex now update from cache, so repeated enhancement no longer stutters. Gear stats, enhancement costs and success rates are unchanged.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal.","後期升級調整":"Late-Run Level-Up Adjustment","局內三圍成長至 Lv.60 為止，Lv.61 起不再繼續提升；義體全滿後升級只自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣）。":"In-run stat growth stops at Lv.60 and no longer increases from Lv.61; once Cyberware is maxed, level-ups only restore 3% max HP and grant +13 P-Coins (none inside the Recursion Tower).","義體全滿後升級不再跳出選卡，改為自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣），戰鬥不中斷。":"Once your Cyberware is maxed, level-ups no longer pop up a card choice; instead they automatically restore 3% of max HP and grant +13 P-Coins (no P-Coins inside the Recursion Tower), without interrupting combat.","局內三圍輪流成長於 Lv.61 起遞減：Lv.61–120 為一半、Lv.121–180 為四分之一、Lv.181 起為八分之一；Lv.60 以前不變。":"The rotating in-run stat growth diminishes from Lv.61: half at Lv.61–120, a quarter at Lv.121–180, and an eighth from Lv.181; Lv.60 and below are unchanged.","義體全滿 — 升級自動回復最大生命 3%，不再跳選卡":"Cyberware maxed — level-ups now auto-restore 3% max HP with no card pop-up","塔排行榜同層排名修正":"Tower Leaderboard Tie-Break Fix","遞迴塔排行榜同樓層時，先達成者排前面，達成時間精確到毫秒；舊紀錄視為較早達成。":"On the Recursive Tower leaderboard, players on the same floor are ranked by who reached it first, precise to the millisecond; older records count as reached earlier.","手機選卡標籤修正":"Mobile Skill-Card Tag Fix","手機升級選卡時，技能用途標籤不再被右上角封鎖按鈕蓋住；電腦版畫面不變。":"On mobile level-up cards, the skill purpose tag is no longer covered by the Ban button in the top-right corner; the desktop layout is unchanged.","雲端備份調整":"Cloud Backup Adjustment","雲端備份只同步遊戲進度；裝置上的個人設定不會跟著存檔搬到其他裝置，換裝置遊玩時以該裝置自己的設定為準。":"Cloud backup syncs game progress only; personal settings on a device do not travel with the save to other devices — each device uses its own settings.","雲端同步數值修正":"Cloud Sync Value Fix","修正雲端下載或切換存檔槽時，街頭等級與 P幣可能被重複計算的問題；下載與切換後，數值以該份存檔為準，不再疊加。":"Fixed street level and P-coins possibly being counted twice when downloading a cloud save or switching save slots; after a download or switch, values now match that save exactly with no double-counting.","即時同步修正":"Live Sync Fix","修復部分收藏解鎖與幫派成員好感進度在遊戲開啟期間未即時同步、可能被舊進度覆蓋的問題。":"Fixed some collection unlocks and guild member affinity progress not syncing live while the game is open, where they could be overwritten by older progress."});
+  Object.assign(I18N, {"織雨之眼":"Eye of Zhiyu","在舊網數據區開啟織雨輔助（自動選卡）1 次":"Turn on Zhiyu Assist (auto card-pick) once in the Old Net Data Zone","新大頭貼上架":"New Avatar","新增大頭貼「織雨之眼」：在舊網數據區開啟織雨輔助（自動選卡）即可解鎖；更新前已開啟的不計入，需在舊網數據區重新開啟一次。解鎖後到檔案頁更換。":"New avatar \u201cEye of Zhiyu\u201d: turn on Zhiyu Assist (auto card-pick) in the Old Net Data Zone to unlock it. Having it already on before this update does not count — turn it on once more inside the Old Net Data Zone. Equip it from your profile page.","織雨輔助：開 — 升級照你的優先清單自動選卡。新頭貼「織雨之眼」已解鎖，到檔案頁換上。":"Zhiyu Assist: ON — level-ups auto-pick by your priority list. New avatar \u201cEye of Zhiyu\u201d unlocked; equip it from your profile page."});
   Object.assign(I18N, {"服從測試": "Obedience Test", "記憶缺口": "Memory Gap", "負片增殖": "Negative Proliferation", "雨勢加劇": "Heavier Rain", "同步延遲": "Sync Delay", "鎮靜巡邏": "Sedation Patrol", "核心過熱": "Core Overheat", "織雨推薦的卡必須照選，違抗則本局傷害 −15%": "You must take the card Zhiyu recommends; defying it cuts your damage by 15% this run", "隨機封鎖一個已學主動技能，每 60 秒換一個": "One learned active skill is sealed at random, rotating every 60 seconds", "守門人剩 50% 血時，召喚一具小負片分身": "At 50% HP the gatekeeper summons a small negative-image double", "地面出現雨痕區：站雨裡移速 −20%、傷害 +10%": "Rain-marked zones appear: standing in the rain, move speed −20%, damage +10%", "神經緩時充能減半，暴走生命燃燒 +30%": "Neural Slowtime charge is halved; berserk HP burn +30%", "暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒": "Berserk draws double the Sedation Squad; killing one refunds 3 seconds", "技能冷卻 −20%，但每放一次主動技能扣 1% 生命": "Skill cooldowns −20%, but each active skill cast costs 1% HP", "本局同步修飾": "Sync Modifiers This Run", "重抽修飾（核心碎片 ": "Reroll modifiers (Core Shards ", "目前 ": "currently ", "進入深層同步（第": "Enter Deep Sync (Floor ", "樓 · 核心碎片 ": " · Core Shards ", "個）": " )", "✕ 深層同步未開放": "✕ Deep Sync Locked", "解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢": "Unlock: clear all three main stages (Sanchong Streets / RainNet Campus / Data Wall Boundary) on Normal, Hard and Nightmare", "全部通關": "all cleared", "你的塔進度保留不沒收：最高攻下第": "Your tower progress is kept, never confiscated: highest floor cleared ", "樓、已解鎖至第": " , unlocked up to Floor ", "樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。": "; skins and achievements stay. Clear all three stages on all difficulties to come back and climb.", "全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。": "After the full clear you start at Floor 1: entry costs Core Shards, 6-minute limit, gear drops only from the gatekeeper.", "三關主線三種難度全部通關才開放（目前 ": "Opens after clearing all 3 stages on all 3 difficulties (currently ", "） · 塔進度保留：最高攻下第": ") · Tower progress kept: highest floor ", "看解鎖條件 ›": "View unlock ›", "限時 6 分鐘 · 裝備只有守門人掉": "6-minute limit · gear only from the gatekeeper", "三關三難度全通開放 · 從": "Open after the full clear · from ", "第1樓": "Floor 1", "逐樓攻、塔頂第101樓 · ": "climb floor by floor, top floor 101 · ", "已解鎖至": "Unlocked up to ", "最高攻下": "Highest cleared ", "尚未攻下一樓": "No floor cleared yet", "整局": "whole run ", "限時 6 分鐘": "6-minute limit", "：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；": ": kills advance Sync Progress, Elites drop progress orbs, full progress summons the gatekeeper; ", "逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。": "failing to kill it in time is a Sync Timeout — entry shards are not refunded, no gear reward, retry immediately.", "本樓強度（等效第": "This floor's strength (effective Floor ", "樓）：敵人血量 ": " ): enemy HP ", "傷害 ": "damage ", "數量 ": "qty ", "塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片": "Fastest gear and Street reputation inside the tower — no P-Coins, no Core Shards", "：小怪不掉錢不掉裝備，裝備只有守門人掉 — ": ": mobs drop no money and no gear; gear drops only from the gatekeeper — ", "保證": "Guaranteed ", "裝（傳說 ": " gear (Legendary ", "血紅不朽 ": "blood-red Immortal ", "，機率隨樓層往上。": ", odds rise with the floor.", "首通第": "First clear of Floor ", "樓獎勵：": " reward: ", "裝備 ×1，通關解鎖第": " gear ×1, clearing unlocks Floor ", "這一樓已攻下 — 重打刷守門人掉落，或往上攻第": "This floor is cleared — refarm the gatekeeper, or push to Floor ", "本機紀錄（三軀體分開）：": "Local records (per body): ", "最高第": "best Floor ", "樓最佳 ": " best ", "未攻下": "not cleared", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — read the banner. The gatekeeper is your negative-image double, copying this run's build.", "選好樓層與修飾後，按「進入深層同步」": "Pick a floor and modifiers, then press Enter Deep Sync", "遞迴塔未開放 — 三關三難度全通才開": "Tower locked — clear all 3 stages on all 3 difficulties", "目標 ": "Goal ", "6 分鐘": "6 minutes", "內同步進度滿 ": " fill Sync Progress to ", "攻下第": "clear Floor ", "樓，解鎖第": " , unlock Floor ", "進塔核心碎片 ": "entry Core Shards ", "首通另有裝備": "first-clear gear bonus", "已攻下": "cleared", "核心碎片不足 — 重抽修飾需要 ": "Not enough Core Shards — rerolling modifiers costs ", "，目前 ": ", you have ", "（舊網數據區刷碎片）": " (farm shards in the Old Net Data Zone)", "核心碎片不足 — 進塔第": "Not enough Core Shards — entering Floor ", "樓需要 ": " costs ", "遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ": "Tower locked — clear all 3 stages on all 3 difficulties (currently ", "限時 6 分鐘 — 擊殺推進同步進度，滿 100% ": "6-minute limit — kills advance Sync Progress; at 100% ", "登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：": " appears; fail to kill it in time and the sync times out. Elites drop progress orbs · Modifiers: ", "剩餘 ": "Left ", "同步逾時": "Sync Timeout", "同步未完成。它記下了你慢下來的地方。": "Sync incomplete. It noted where you slowed down.", "被封鎖 60 秒": " is sealed for 60 seconds", "記憶缺口 — 「": "Memory Gap — “", "守門人分出了一具小負片分身 — 先清它，還是硬打本體？": "The gatekeeper split off a small negative double — clear it first, or burn the body?", "打倒掉進度球": "kill it for a progress orb", "服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。": "Obedience Test — you defied the recommendation. Damage −15% this run. It noted that.", "鎮靜巡邏 +3 秒": "Sedation Patrol +3s", "義體全滿 — 生命全回復（塔內不給 P幣）": "Cyberware maxed — HP fully restored (no P-Coins inside the tower)", "守門人擊墜，用時 ": "Gatekeeper down in ", "，裝備已入背包": ", gear banked", "同步逾時 — 第": "Sync Timeout — Floor ", "同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；": "Sync incomplete. It noted where you slowed down. Entry shards are not refunded and no gear reward is given; ", "局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。": "in-run drops settle as usual. Retry this floor right away — farm progress orbs, fight faster, and the gatekeeper comes out sooner.", "▶ 再打這一樓（刷守門人掉落）": "▶ Refarm this floor (gatekeeper drops)", "▶ 立刻重打第": "▶ Retry Floor ", "樓": "", "★ 首通第": "★ First clear Floor ", "裝備 ×1（見下方掉落）· 已解鎖第": " gear ×1 (see drops below) · Floor ", "深層同步第": "Deep Sync Floor ", "樓 · 用時 ": " · time ", " / 限時 ": " / limit ", " · 修飾：": " · Modifiers: ", "本樓最佳 ": "best on this floor ", "（新紀錄）": " (new record)", "塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 ": "No P-Coins or Core Shards inside the tower — entry cost this run: Core Shards ", "未攻下（三關三難度全通開放）": "not cleared (opens after the full clear)", "通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。": "Clearing a stage unlocks the next; the Old Net Data Zone is endless — P-Coins and Core Shards only, no gear. The Recursion Tower opens after clearing all three main stages on all three difficulties: entry costs Core Shards, 6-minute limit, sync modifiers every run, gear drops only from the gatekeeper, and there are no P-Coins or Core Shards inside.", "完全不掉裝備": "drops no gear at all", "（裝備去主線三關與遞迴塔）": "(gear lives in the three main stages and the Recursion Tower)", "深層同步測試場，守門的是負片分身。": "A deep-sync testing ground; a negative-image double guards the gate.", "三關主線三種難度全部通關才開放": "Opens only after clearing all three main stages on all three difficulties", "進塔花": "entry costs ", "核心碎片": "Core Shards", "擊殺推進": "kills advance ", "同步進度": "Sync Progress", "菁英掉螢光綠": "Elites drop fluorescent-green ", "進度球": "progress orbs", "進度滿 ": "at full progress ", "守門人登場，打快它早出；": "the gatekeeper appears — fight faster, it comes sooner; ", "逾時未殺守門人＝同步逾時失敗": "failing to kill it in time is a Sync Timeout", "，碎片不退、裝備不給。": ", shards not refunded, no gear given.", "每局有": "Every run has ", "同步修飾": "sync modifiers", "（進場前看得到，可花碎片重抽）。": "(visible before entry, rerollable for shards).", "：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。": ": mobs drop no money and no gear; gear drops only from the gatekeeper, Legendary/Immortal odds rising with the floor. Floors 1–5 are a warm-up; Deep Sync begins on Floor 6 and strength ramps up floor by floor.", "雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。": "RainNet Group syncs consciousness into a tower — each floor's gatekeeper is generated from your records."});
   I18N_PATTERNS.unshift([/等效第\s*([\d.]+)\s*樓/g, 'effective Floor $1']);
   Object.assign(I18N, {"一個已學": " learned ", "每 60s換一個": "rotating every 60s", "引來的": " draws ", "加倍": " doubled", "回Time 3s": "refunds 3s of time", "進入深層同步": "Enter Deep Sync", "首通": "First clear ", "最高第": "highest Floor ", "樓最佳": " best "});
