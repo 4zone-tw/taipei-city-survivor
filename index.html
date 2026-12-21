@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.194 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.195 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.194-1">
+<link rel="stylesheet" href="style.css?v=0.3.195-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.194-1';
+  var V = '0.3.195-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 100, 5, 6, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 73, 216, 217, 218, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 213, 212, 29, 37, 69, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 100, 5, 6, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 73, 216, 217, 218, 36, 68, 74, 19, 20, 21, 22, 99, 75, 23, 24, 25, 26, 27, 213, 212, 29, 37, 69, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 70, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -531,7 +531,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.194 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.195 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -598,7 +598,7 @@ window.__tcsBootReady = false;
           <div class="autoPickBody" id="autoPickBody" hidden></div>
         </div>
       </div>
-      <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會黃、深網教團青、鋼獸幫橘、雨網保安冰白、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、雨網保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（舊網數據區保留）；街頭 Lv.10 開放「遞迴塔」——意識同步進塔裡，一層一層打照你的紀錄生成的分身，從第1樓開始逐樓往上攻、無上限，每樓擊殺推進同步進度，滿了守門的是你自己的負片分身——造型反色、技能跟你這一局選的一模一樣，打贏它解鎖上一樓，菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），越往上掉落與血紅不朽機率越高；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。新帳號不會被額外加壓；普通難度另有裝備壓力：裝備總評分 250 起，敵人血量、傷害與密度在前 6 分鐘提前拉高、Boss 血量也跟著漲，滿裝回普通關前段不再放空（困難／噩夢／遞迴塔／舊網數據區不套用）。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／幽靈協議走位、駭客病毒蔓延／傀儡協議／數據牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：崩壞值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿），充滿後開啟緩時（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒）；緩時期間擊殺不充能，結束後神經冷卻依職業——刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒（不充能、不能再開），不能無縫常駐——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點，包含經驗、金幣、技能刷新（核心每局最多重抽三次升級選卡，街頭 Lv.4 另 +1 次）與幸運核心（影響拉霸、骰子與掉落）。</p>
+      <p class="subtitle">像素雨夜，鐵皮屋簷、檳榔攤、濕柏油。選一個身分進場——<span class="line">一直移動，普攻自動朝最近的敵人出手</span>，把整條街清掉。你是全場唯一腳下透明科技光圈（職業色分段弧＋掃描光＋方向箭頭）＋頭頂職業色三角標記；敵人依幫派不同外框顏色（混混萊姆綠、夜櫻會黃、深網教團青、鋼獸幫橘、雨網保安冰白、無人機紫、鎮靜組綠），腳下紅環＝敵人，特效也不會蓋住你。臺北城各幫派會輪番壓上：夜櫻會突進、深網教團遠射、鋼獸幫砸地、雨網保安三連發；關卡有終點：撐到目標時間、擊敗終點 Boss 就通關解鎖下一關（舊網數據區保留）；街頭 Lv.10 開放「遞迴塔」——意識同步進塔裡，一層一層打照你的紀錄生成的分身，從第1樓開始逐樓往上攻、塔頂第101樓，每樓擊殺推進同步進度，滿了守門的是你自己的負片分身——造型反色、技能跟你這一局選的一模一樣，打贏它解鎖上一樓，菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），越往上掉落與血紅不朽機率越高；5 分鐘後敵人血量、傷害與密度陡升，8 分鐘後敵人傷害再陡升一截，別戀戰。新帳號不會被額外加壓；普通難度另有裝備壓力：裝備總評分 250 起，敵人血量、傷害與密度在前 6 分鐘提前拉高、Boss 血量也跟著漲，滿裝回普通關前段不再放空（困難／噩夢／遞迴塔／舊網數據區不套用）。菁英與 Boss 明顯變強：菁英有衝鋒／砸地／散射專屬技能，艾登・史密斯有飛彈齊射紅圈、衝鋒預警、扇形彈幕，還會開神經緩時突進連斬，全部看預警走位閃。技能配裝主動 5＋被動 5：刀客斷線居合／幽靈協議走位、駭客病毒蔓延／傀儡協議／數據牆裂縫控場、重裝鎮街炮塔／裂街震波站點，每個技能特效形狀顏色都不同；每次升級三圍（攻擊／生命／速度）輪流小增。義體越強，腦子越燙：崩壞值慢慢累積、滿格變身暴走（暴走充能裝備與核心可加快累積）。神經緩時是小招：靠擊殺充能（刀客 56 名／重裝 60 名／駭客 60 名充滿，菁英 +5、Boss 直接充滿），充滿後開啟緩時（刀客 1.6 秒／重裝 2 秒／駭客 1.6 秒）；緩時期間擊殺不充能，結束後神經冷卻依職業——刀客 0.5 秒／重裝 1 秒／駭客 1.5 秒（不充能、不能再開），不能無縫常駐——敵人與敵彈降至約 15% 速度、幾乎凝固，你維持高速穿梭。每局帶回的P幣與核心碎片，用來升級局外「核心強化」——街頭聲望每升一級，解鎖新的核心節點，包含經驗、金幣、技能刷新（核心每局最多重抽三次升級選卡，街頭 Lv.4 另 +1 次）與幸運核心（影響拉霸、骰子與掉落）。</p>
       <div class="hazard" aria-hidden="true"></div>
       <div class="secHead"><span>01</span>街頭等級<small>局外養成 · 每局結算累積</small></div>
       <div class="streetPanel" aria-label="街頭等級">
@@ -956,18 +956,33 @@ window.__tcsBootReady = false;
         </div>
       </div>
       <div class="slotMachine" id="slotMachine" aria-label="妮彩拉霸">
-        <div class="slotBulbs" id="slotBulbs" aria-hidden="true"></div>
-        <div class="slotHead">
-          <div class="slotTitle">妮彩拉霸<span>NICAI SLOTS</span></div>
-          <div class="slotBalanceTop" aria-label="持有 P幣"><span>持有</span><span class="balVal"><b id="slotBalance">0</b> P幣</span></div>
+        <div class="slotSign">
+          <img class="slotLayerImg" src="" alt="" aria-hidden="true" decoding="async"><script>(function(el,i){function set(){if(window.__A&&window.__A[i])el.src=window.__A[i];}if(window.__A&&window.__A[i])set();else document.addEventListener("tcs-assets-ready",set);})(document.currentScript.previousElementSibling,222);</script>
+          <div class="slotHead">
+            <div class="slotTitle">妮彩拉霸<span>BLACK MARKET</span></div>
+          </div>
         </div>
-        <div class="slotCabinet">
-          <div class="slotReels" id="slotReels" role="img" aria-label="拉霸轉輪：7、7、7"></div>
-          <button type="button" class="slotLever" id="slotLever" aria-label="拉桿：拉下開始／停下一格">
-            <span class="leverSlot" aria-hidden="true"></span>
-            <span class="leverArm" aria-hidden="true"></span>
-            <span class="leverBall" aria-hidden="true"></span>
-            <span class="leverCap" aria-hidden="true">拉桿</span>
+        <div class="slotTickerWrap">
+          <img class="slotLayerImg" src="" alt="" aria-hidden="true" decoding="async"><script>(function(el,i){function set(){if(window.__A&&window.__A[i])el.src=window.__A[i];}if(window.__A&&window.__A[i])set();else document.addEventListener("tcs-assets-ready",set);})(document.currentScript.previousElementSibling,223);</script>
+          <div class="slotTicker" id="slotTicker" aria-hidden="true">今晚由我包場，輸了你請客～</div>
+        </div>
+        <div class="slotStage">
+          <div class="slotCabinet">
+            <img class="slotLayerImg" src="" alt="" aria-hidden="true" decoding="async"><script>(function(el,i){function set(){if(window.__A&&window.__A[i])el.src=window.__A[i];}if(window.__A&&window.__A[i])set();else document.addEventListener("tcs-assets-ready",set);})(document.currentScript.previousElementSibling,224);</script>
+            <div class="slotMeterRow" aria-hidden="true">
+              <span class="slotBalanceTop" aria-label="持有 P幣"><span>餘額</span><span class="balVal"><b id="slotBalance">0</b></span></span>
+              <span class="slotJackpotMeter">777×420</span>
+              <span class="slotWinMeter"><span>WIN</span><span class="winVal" id="slotWin">0</span></span>
+            </div>
+            <div class="slotReels" id="slotReels" role="img" aria-label="拉霸轉輪：7、7、7"></div>
+          </div>
+          <button type="button" class="slotStandee" id="slotStandee" aria-label="立牌：尚未解鎖">
+            <img class="slotLayerImg" src="" alt="" aria-hidden="true" decoding="async"><script>(function(el,i){function set(){if(window.__A&&window.__A[i])el.src=window.__A[i];}if(window.__A&&window.__A[i])set();else document.addEventListener("tcs-assets-ready",set);})(document.currentScript.previousElementSibling,225);</script>
+            <span class="standeeGlow" aria-hidden="true"></span>
+            <img class="standeeImg locked" id="slotStandeeImg" alt="" decoding="async">
+            <span class="standeeName" id="slotStandeeName">？？？</span>
+            <span class="standeeDots" id="slotStandeeDots" aria-hidden="true"></span>
+            <span class="standeeHint" id="slotStandeeHint">777 解鎖她</span>
           </button>
         </div>
         <div class="slotCoins" id="slotCoins" aria-hidden="true"></div>
@@ -975,6 +990,8 @@ window.__tcsBootReady = false;
           <div class="bannerTier" id="slotBannerTier">BIG WIN</div>
           <div class="bannerAmt" id="slotBannerAmt">+0</div>
         </div>
+        <div class="slotDeck">
+          <img class="slotLayerImg deckImg" src="" alt="" aria-hidden="true" decoding="async"><script>(function(el,i){function set(){if(window.__A&&window.__A[i])el.src=window.__A[i];}if(window.__A&&window.__A[i])set();else document.addEventListener("tcs-assets-ready",set);})(document.currentScript.previousElementSibling,226);</script>
         <div class="slotStops" id="slotStops" role="group" aria-label="逐格停輪"></div>
         <div class="slotControls">
           <div class="slotBets" id="slotBets" role="group" aria-label="押注金額">
@@ -982,7 +999,7 @@ window.__tcsBootReady = false;
           </div>
           <button class="slotSpinBtn" id="slotSpinBtn" type="button">SPIN</button>
         </div>
-        <div class="slotNet"><span class="slotMeter"><span>本次盈虧</span><span class="netVal"><b id="slotNet">0</b> P幣</span></span><span class="slotMeter"><span>WIN</span><span class="winVal" id="slotWin">0</span></span><span class="slotStreak" id="slotStreak"></span></div>
+        <div class="slotNet"><span class="slotMeter"><span>本次盈虧</span><span class="netVal"><b id="slotNet">0</b> P幣</span></span><span class="slotStreak" id="slotStreak"></span></div>
         <div class="slotResult" id="slotResult" role="status">「純賭P幣。777四百二十倍——敢不敢拉？」</div>
         <div class="slotMode" role="group" aria-label="停輪方式">
           <span class="slotModeCap">停輪方式</span>
@@ -990,6 +1007,7 @@ window.__tcsBootReady = false;
           <button type="button" class="slotModeBtn" id="slotModeAuto" aria-pressed="false">自動停<small>自己轉到停</small></button>
           <button type="button" class="slotModeBtn" id="slotAutoSpinBtn" aria-pressed="false">連拉<small>自動停＋自動下一把</small></button>
           <span class="slotModeHint" id="slotModeHint">三格都不會自己停，按三次、每格時機你決定。</span>
+        </div>
         </div>
         <div class="slotPay" id="slotPay" aria-label="拉霸賠率表">
           <span class="slotPay777">777 大獎 <b>×420</b></span>
@@ -1005,7 +1023,7 @@ window.__tcsBootReady = false;
           <span>一般兩同 <b>×3</b></span>
           <span>單7 <b>×2</b></span>
         </div>
-        <div class="slotNote">拉桿、SPIN、空白鍵都能開轉／停格。停輪方式手動／自動二選一（連拉是自動停的延伸），轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。開「連拉」會自動停＋自動下一把，P幣不夠、切走分頁，或拉到 777 大獎就停。</div>
+        <div class="slotNote">SPIN、空白鍵都能開轉／停格。停輪方式手動／自動二選一（連拉是自動停的延伸），轉動中也能切換：手動停——按 SPIN 後三格都不會自己停，點轉輪本身、按 STOP、按鍵盤 1／2／3，或連按主按鈕由左到右逐格停，按三次、每格時機你決定；自動停——三格由左到右自己轉到停，想提早停一樣可以按。倍率含押注：三同依圖示分級（獨角獸 ×60、銜尾蛇 ×50、武士刀 ×40、晶片 ×35、骰子 ×30、P幣 ×25），兩同是任意兩個位置——77 ×20、BAR ×10、一般符號 ×3。單7（只有一個 7 且不成對）也賠 ×2——中獎就是真的贏，不再只是退回押注。押多少、贏多少，買定離手。開「連拉」會自動停＋自動下一把，P幣不夠、切走分頁，或拉到 777 大獎就停。</div>
         <div class="slotNote">大額押注隨街頭等級解鎖：100 要 Lv.5、500 要 Lv.8、1,000 要 Lv.11。</div>
       </div>
       <div class="equipMsg" id="bmMsg" role="status"></div>
@@ -1361,8 +1379,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.194';
+  var GAME_VERSION = '0.3.195';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.195', date:'2026-12-21', title:'妮彩拉霸機台更新', items:['妮彩拉霸機台重做：粉紅霓虹招牌與燈泡跑馬燈、妮彩台詞條輪播，轉輪與按鈕間距放大，機台就是主舞台。','機台右側新增立牌燈箱：777 大獎隱藏獎勵未解鎖前是黑影剪影，解鎖後真人站上立牌；解鎖多位後點立牌可切換。','拉霸演出與聲音加強：轉輪加速殘影與機械循環聲、停格重擊、聽牌煽動聲、中獎金框粒子與派彩聲、777 全屏閃光與大獎樂。機率與賠率不變。','遞迴塔後段強度曲線壓平：13 樓（含）以前不變，14–20 樓敵人血量每樓約 ×1.06、21 樓起每樓約 ×1.015，武器 Lv.20 滿裝目標可爬至約 40 樓，塔頂 101 樓。20 樓後敵人傷害成長同步放緩。','武器 Lv.13–20 每級屬性成長由約 ×1.145 提高至 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）；成功率、費用與倒退規則不變。舊網訊號加壓同步上調，武器 Lv.20 時 20:00 敵人血量加壓約 ×2.2，武器 Lv.12 以下曲線不變。'] },
     { version:'公開測試 v0.3.194', date:'2026-12-21', title:'武器強化上限開放至 Lv.20', items:['武器欄強化上限由 Lv.12 開放至 Lv.20，其他四欄維持 Lv.12。Lv.12→20 成功率 11% 降至 4.5%，費用 10 萬至 46 萬 P幣（失敗照扣）；失敗 95% 保持、5% 倒退 1 級，不會爆裝，Lv.12 為保底不會再往下掉。每升一級武器屬性約 ×1.145，Lv.20 屬性倍率約 ×13.65（Lv.12 約 ×4.62）。強化按鈕會直接顯示成功率、費用與失敗規則。','舊網數據區：舊網訊號隨武器同步強度爬升。武器超過 Lv.12 後，12:00 起敵人血量、15:00 起傷害依武器等級同步加壓（Lv.20 吃滿），20:00 後牆更陡；15:00 後包圍圈更密、菁英成對出現、遠程比例提高。武器 Lv.12 以下曲線不變。核心碎片 20:00 後時間加成停發，菁英／Boss 碎片照給；結算 P幣倍率 ×6.0 封頂不變。'] },
     { version:'公開測試 v0.3.193', date:'2026-12-21', title:'幫派圖騰光環更新', items:['幫派商店「幫派色光環」（800 幫派代幣）升級為圖騰版：夜櫻會櫻粉花瓣環、深網教團紫色刻痕環加前方單眼、鋼獸幫紅色六角環加爪痕。未購買維持入幫原有幫派色細環，買了才變圖騰版。'] },
     { version:'公開測試 v0.3.192', date:'2026-12-21', title:'每週任務上線', items:['每週任務取代每週里程碑（檔案頁）：每週一凌晨 4:20 重置。通關任意主線 5 次領 P幣 10,000、舊網數據區累計存活 30 分鐘領核心碎片 140、擊殺 5,000 領 P幣 10,000、擊敗遞迴塔守門人 3 次領核心碎片 140（尚未開放遞迴塔時改為通關噩夢難度主線 2 次）；四項全清再加碼不朽碎片 60。一週總計 P幣 20,000、核心碎片 280、不朽碎片 60。','舊里程碑已完成未領的獎勵自動入帳，已領取的不受影響；已用里程碑開放的核心深層門檻保留不變。','檔案頁外觀選擇（頭貼／邊框／背景）可收起，收起狀態會記住，下次進來維持。'] },
@@ -2434,7 +2453,7 @@ window.__tcsBootReady = false;
       '駭客不朽神經件「牆外回聲・神經網」效果確認保留：經驗 +25%、升級三選一變四選一，穿上就常駐——這是套裝效果，不是錯誤。'
     ]},
     { version:'CBT v0.2.2', date:'2026-12-13', items:[
-      '數據牆深層塔開放：台灣101八節塔身被數據牆吞成深層塔，街頭 Lv.10 就能進——不用先打完噩夢，進度不用拖那麼久。從第1樓開始逐樓往上攻、無上限，每樓 4:00 擊敗守門型「艾登・史密斯・101守門型」通關，解鎖上一樓；選關畫面可切換已解鎖的樓層重打刷掉落，結算畫面直接攻上新樓。塔的形象就是101：選關卡片有101塔身標誌，戰鬥背景整座101剪影立在街後，塔底標著你正在打第幾樓。',
+      '數據牆深層塔開放：台灣101八節塔身被數據牆吞成深層塔，街頭 Lv.10 就能進——不用先打完噩夢，進度不用拖那麼久。從第1樓開始逐樓往上攻、塔頂第101樓，每樓 4:00 擊敗守門型「艾登・史密斯・101守門型」通關，解鎖上一樓；選關畫面可切換已解鎖的樓層重打刷掉落，結算畫面直接攻上新樓。塔的形象就是101：選關卡片有101塔身標誌，戰鬥背景整座101剪影立在街後，塔底標著你正在打第幾樓。',
       '越往上越硬：每上一樓敵人血量 ×1.35、傷害 ×1.12（傷害有軟上限，深樓拚的是輸出不是被秒）、數量與菁英頻率跟著漲；菁英帶隨機詞綴——加速／狂暴／巨化／分裂（死後碎成三隻）／召喚（定期叫小怪），出現時橫幅會寫明。回報也跟著漲：掉落倍率、通關P幣與核心碎片逐樓上升，詞綴等級直接 T4 起跳（第3樓起 T5），Boss 暗金不朽掉率第1樓 2%、每樓 +0.4% 上限 10%。每樓首通另有獎勵（第5樓起首通保證金傳說）。滿裝割草留在舊關卡，塔是給神裝的新牆。'
     ]},
     { version:'CBT v0.2.1', date:'2026-12-13', items:[

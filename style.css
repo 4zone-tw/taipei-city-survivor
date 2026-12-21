@@ -4358,6 +4358,212 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     animation:slotCoinFall linear forwards}
   @keyframes slotCoinFall{0%{transform:translateY(0) rotateY(0)}
     100%{transform:translateY(560px) rotateY(720deg)}}
+  /* ===== v0.3.195 SLOT CABINET REWORK (Black: H版正面完整機台) =====
+     Neon signboard + bulbs, Nicai ticker line, standee lightbox on
+     the right (locked = black silhouette, 777 unlocks the gothic
+     girls, tap to swap). Background kept simple on purpose — the
+     reels are the subject. Buttons get real breathing room. */
+  #blackMarketOverlay[data-bm-tab="slot"] .slotMachine{max-width:840px}
+  .slotMachine{border:3px solid #ff2e9e;border-radius:16px;padding:16px 18px 18px;
+    background:linear-gradient(180deg,#170826,#0c0418 60%,#120622);
+    box-shadow:0 0 30px rgba(255,46,158,.30),inset 0 0 0 2px rgba(0,0,0,.7),inset 0 0 44px rgba(255,46,158,.08)}
+  .slotSign{border:2px solid rgba(255,122,196,.85);border-radius:12px;padding:10px 14px 12px;
+    background:linear-gradient(180deg,#1d0530,#10031f);
+    box-shadow:inset 0 0 26px rgba(255,46,158,.20),0 0 18px rgba(255,46,158,.25)}
+  .slotSign .slotBulbs{margin-bottom:6px}
+  .slotBulbs i{width:11px;height:11px}
+  .slotTitle{font-size:clamp(30px,6vw,44px);letter-spacing:.18em;color:#fff;
+    text-shadow:0 0 6px #ff2e9e,0 0 18px #ff2e9e,0 0 38px rgba(255,46,158,.85),3px 3px 0 rgba(90,6,52,.9)}
+  .slotTitle span{display:inline-block;vertical-align:middle;margin-left:12px;padding:3px 10px 3px 14px;
+    border:2px solid #22d3ee;border-radius:999px;color:#7df9ff;font-size:11px;letter-spacing:.3em;
+    text-shadow:0 0 10px rgba(34,211,238,.9);box-shadow:0 0 14px rgba(34,211,238,.45),inset 0 0 10px rgba(34,211,238,.25)}
+  .slotTicker{margin-top:10px;text-align:center;font-size:clamp(15px,3.4vw,19px);font-weight:900;
+    letter-spacing:.1em;color:#ffd7ee;padding:8px 10px;border:2px solid rgba(255,46,158,.65);border-radius:8px;
+    background:rgba(20,2,16,.75);text-shadow:0 0 12px rgba(255,46,158,.9);
+    transition:opacity .35s}
+  .slotTicker.fade{opacity:0}
+  .slotStage{display:flex;gap:16px;align-items:stretch;margin-top:16px}
+  .slotStage .slotCabinet{flex:1;min-width:0;margin-top:0;gap:14px}
+  .slotReels{gap:12px}
+  .slotReel{height:168px;border-radius:10px;border-width:3px;
+    background:linear-gradient(180deg,#0a0218,#2a0a44 50%,#0a0218)}
+  .slotReel .slotSym svg{width:108px;height:108px}
+  .slotReel .slotSym{font-size:84px}
+  .slotReel.spinning .slotSym{filter:blur(3.5px) brightness(1.4)}
+  .slotReel.anticipation .slotSym{filter:blur(1.2px) brightness(1.55)}
+  .slotMachine.winGlow{box-shadow:0 0 44px rgba(255,230,0,.75),inset 0 0 0 2px rgba(255,230,0,.8),inset 0 0 54px rgba(255,230,0,.22)}
+  .slotLever{width:52px}
+  .slotLever .leverBall{width:40px;height:40px;margin-left:-20px;
+    background:radial-gradient(circle at 34% 30%,#fff3a6,#ffe600 52%,#c79a00);
+    box-shadow:0 0 20px rgba(255,230,0,.85),inset 0 -5px 9px rgba(0,0,0,.45)}
+  .slotLever .leverArm{height:96px}
+  .slotLever.pulled .leverBall{transform:translateY(76px)}
+  /* standee lightbox */
+  .slotStandee{flex:none;width:138px;position:relative;cursor:pointer;font:inherit;
+    border:3px solid rgba(255,122,196,.9);border-radius:12px;overflow:hidden;padding:0;
+    background:linear-gradient(180deg,#ff8ac6,#ff2e9e 55%,#c2187a);
+    box-shadow:0 0 22px rgba(255,46,158,.55),inset 0 0 30px rgba(255,255,255,.25);
+    display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent}
+  .slotStandee:active{transform:translateY(2px)}
+  .standeeGlow{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.5),transparent 62%)}
+  .standeeImg{position:relative;flex:1;min-height:0;width:100%;object-fit:contain;object-position:bottom;
+    image-rendering:pixelated;padding-top:8px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  .standeeImg.locked{filter:brightness(0) drop-shadow(0 0 7px rgba(255,215,238,.95)) drop-shadow(0 0 18px rgba(255,46,158,.8));opacity:.92}
+  .standeeName{position:relative;font-size:14px;font-weight:900;letter-spacing:.22em;color:#fff;
+    text-shadow:0 0 10px rgba(179,0,94,.95),2px 2px 0 rgba(90,6,52,.8);margin-top:2px}
+  .standeeDots{position:relative;display:flex;gap:7px;margin:5px 0 2px}
+  .standeeDots i{width:9px;height:9px;border-radius:50%;background:rgba(20,3,13,.55);
+    border:1.5px solid rgba(255,255,255,.75)}
+  .standeeDots i.on{background:#ffe600;box-shadow:0 0 9px #ffe600}
+  .standeeDots i.cur{outline:2px solid #fff;outline-offset:1px}
+  .standeeHint{position:relative;font-size:10.5px;font-weight:900;letter-spacing:.14em;color:#ffe3f2;
+    padding-bottom:8px;text-shadow:0 1px 6px rgba(90,6,52,.9)}
+  .slotStandee.reveal .standeeImg{animation:standeeReveal .9s cubic-bezier(.16,1.4,.36,1)}
+  @keyframes standeeReveal{0%{filter:brightness(0) drop-shadow(0 0 18px #fff);transform:scale(.94)}
+    45%{filter:brightness(2.4) drop-shadow(0 0 26px #ffe600)}
+    100%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transform:scale(1)}}
+  /* controls: breathing room first (Black: 按鈕別太擠) */
+  .slotStops{gap:14px;margin-top:18px;margin-right:0}
+  .slotStopBtn{min-height:58px;border-radius:10px}
+  .slotControls{gap:16px;margin-top:16px;grid-template-columns:minmax(0,1fr) minmax(200px,32%)}
+  .slotBets{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:stretch}
+  .slotBetsCap{grid-column:1/-1}
+  .slotBetBtn{min-width:0;min-height:54px;border-radius:10px;padding:8px 4px}
+  .slotBetBtn b{font-size:18px}
+  .slotSpinBtn{min-height:72px;border-radius:14px;font-size:clamp(22px,4vw,28px)}
+  .slotNet{margin-top:16px;border-radius:10px;padding:10px 14px}
+  .slotResult{margin-top:14px}
+  .slotMode{gap:12px;margin-top:16px}
+  .slotModeBtn{flex:1 1 0;min-height:56px;border-radius:10px;padding:10px 8px 10px 12px}
+  .slotModeHint{flex:1 1 100%}
+  .slotSpark{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:7;
+    background:#ffe600;box-shadow:0 0 10px #ffe600,0 0 20px rgba(255,46,158,.8);
+    animation:slotSparkFly .85s ease-out forwards}
+  @keyframes slotSparkFly{0%{transform:translate(0,0) scale(1);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .slotMachine.jackpotFlash::after{content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
+    background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.95),rgba(255,230,0,.55) 45%,transparent 75%);
+    animation:slotJackpotFlash 1.1s ease-out forwards}
+  @keyframes slotJackpotFlash{0%{opacity:1}100%{opacity:0}}
+  @media (max-width:640px){
+    .slotMachine{padding:12px 12px 14px}
+    .slotStage{gap:10px;margin-top:12px}
+    .slotStage .slotCabinet{gap:8px}
+    .slotReels{gap:8px}
+    .slotReel{height:128px}
+    .slotReel .slotSym svg{width:76px;height:76px}
+    .slotReel .slotSym{font-size:60px}
+    .slotReel .slotSym.barSym{font-size:24px}
+    .slotLever{width:40px}
+    .slotLever .leverBall{width:32px;height:32px;margin-left:-16px}
+    .slotLever .leverArm{height:72px}
+    .slotLever.pulled .leverBall{transform:translateY(54px)}
+    .slotStandee{width:92px}
+    .standeeName{font-size:12px}
+    .standeeHint{font-size:9.5px}
+    .slotStops{gap:10px;margin-top:14px}
+    .slotControls{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+    .slotSpinBtn{order:-1;min-height:64px}
+    .slotBets{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .slotBetBtn{min-height:52px;flex:none}
+    .slotMode{gap:10px}
+    .slotModeBtn{flex:1 1 0;padding:10px 4px 10px 8px;font-size:13.5px}
+    .slotBalanceTop{flex:1 1 100%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slotStandee.reveal .standeeImg,.slotSpark,.slotMachine.jackpotFlash::after{animation:none}
+    .slotTicker{transition:none}
+  }
+  /* ===== v0.3.195 CUT-LAYER CABINET (Black 退回程式拼質感) =====
+     Generated blank cabinet (H版參照) sliced into sign / ticker /
+     reel frame / standee lightbox / button deck layers; DOM text,
+     reels and the 15 buttons sit on top. No lever — buttons only. */
+  .slotMachine{border:2px solid rgba(255,46,158,.55);padding:10px 10px 14px;
+    background:radial-gradient(120% 90% at 50% 0%,#1b0626,#050208 70%)}
+  .slotLayerImg{position:absolute;inset:0;width:100%;height:100%;
+    object-fit:fill;pointer-events:none;user-select:none}
+  .slotSign{position:relative;border:0;background:none;box-shadow:none;
+    aspect-ratio:830/300;padding:0;display:flex;align-items:center;justify-content:center}
+  .slotSign .slotHead{position:relative;z-index:2;text-align:center;padding:0 12%}
+  .slotTitle{font-size:clamp(38px,9vw,64px);line-height:1.05}
+  .slotTitle span{display:block;width:max-content;margin:8px auto 0}
+  .slotTickerWrap{position:relative;aspect-ratio:750/86;margin-top:6px;
+    display:flex;align-items:center;justify-content:center}
+  .slotTicker{position:relative;z-index:2;margin:0;border:0;background:none;
+    box-shadow:none;padding:0 8%;font-size:clamp(14px,3.8vw,20px);white-space:nowrap}
+  .slotStage{gap:10px;margin-top:8px;align-items:stretch}
+  .slotStage .slotCabinet{position:relative;aspect-ratio:790/470;gap:0}
+  .slotMeterRow{position:absolute;z-index:2;top:3.5%;left:7%;right:7%;height:13%;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    font-family:'Share Tech Mono',monospace}
+  .slotBalanceTop{display:flex;flex-direction:column;align-items:center;gap:0;
+    background:none;border:0;padding:0;min-width:18%}
+  .slotBalanceTop>span:first-child{font-size:11px;color:#7df9ff;letter-spacing:.3em}
+  .slotBalanceTop .balVal{font-size:clamp(15px,4vw,24px);color:#7df9ff;
+    text-shadow:0 0 10px rgba(34,211,238,.9)}
+  .slotJackpotMeter{font-size:clamp(20px,5.6vw,36px);font-weight:900;color:#ffe600;
+    letter-spacing:.08em;text-shadow:0 0 14px rgba(255,230,0,.85)}
+  .slotWinMeter{display:flex;flex-direction:column;align-items:center;min-width:16%;
+    color:#ff7ac4;font-weight:900}
+  .slotWinMeter .winVal{font-size:clamp(15px,4vw,24px);color:#ffd7ee;
+    text-shadow:0 0 10px rgba(255,46,158,.9)}
+  .slotCabinet .slotReels{position:absolute;z-index:2;left:8.5%;right:8.5%;
+    top:33%;bottom:8%;display:grid;grid-template-columns:repeat(3,1fr);gap:4.5%}
+  .slotCabinet .slotReel{height:auto;border:0;background:transparent;box-shadow:none}
+  .slotReel .slotSym{color:#1a0b2e}
+  .slotStandee{width:19%;min-width:88px;border:0;background:none;box-shadow:none;
+    border-radius:10px;padding:16% 2% 6%}
+  .standeeImg{padding-top:0}
+  .standeeName{color:#7a0047;text-shadow:0 0 8px rgba(255,255,255,.9)}
+  .standeeHint{color:#7a0047;text-shadow:0 0 8px rgba(255,255,255,.9);padding-bottom:2px}
+  .slotDeck{position:relative;margin-top:10px;padding:20px 16px 16px;border-radius:12px;overflow:hidden}
+  .slotDeck .deckImg{object-fit:cover}
+  .slotDeck>*:not(.deckImg){position:relative;z-index:2}
+  .slotDeck .slotStops{margin-top:0}
+  .slotStopBtn{background:linear-gradient(180deg,#ff5a5a,#c21807);color:#fff;
+    border:2px solid rgba(255,255,255,.35);border-bottom:5px solid #6d0d02;
+    box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+  .slotStopBtn:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px}
+  .slotBetBtn{border:2px solid rgba(255,255,255,.3);border-bottom:5px solid rgba(0,0,0,.55);
+    color:#16041f;box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.65)}
+  .slotBetBtn:nth-of-type(1){background:linear-gradient(180deg,#ffb3d9,#ff5fa8)}
+  .slotBetBtn:nth-of-type(2){background:linear-gradient(180deg,#a5f3fc,#22b8ee)}
+  .slotBetBtn:nth-of-type(3){background:linear-gradient(180deg,#ffb3d9,#ff5fa8)}
+  .slotBetBtn:nth-of-type(4){background:linear-gradient(180deg,#a5f3fc,#22b8ee)}
+  .slotBetBtn:nth-of-type(5){background:linear-gradient(180deg,#ffb3d9,#ff5fa8)}
+  .slotBetBtn:nth-of-type(6){background:linear-gradient(180deg,#a5f3fc,#22b8ee)}
+  .slotBetBtn:nth-of-type(7){background:linear-gradient(180deg,#ffe98a,#ffb300)}
+  .slotBetBtn.on{outline:3px solid #fff;outline-offset:1px;filter:brightness(1.12)}
+  .slotBetBtn:disabled{filter:grayscale(.55) brightness(.75)}
+  .slotSpinBtn{background:radial-gradient(circle at 50% 32%,#ffd7ee,#ff2e9e 62%,#c2187a);
+    color:#fff;border:3px solid rgba(255,255,255,.55);border-bottom:7px solid #6d0d3f;
+    border-radius:999px;text-shadow:0 2px 8px rgba(90,6,52,.8);
+    box-shadow:0 6px 18px rgba(255,46,158,.5),inset 0 2px 0 rgba(255,255,255,.7)}
+  .slotSpinBtn:active{transform:translateY(4px);border-bottom-width:3px}
+  .slotModeBtn{border-bottom:5px solid rgba(0,0,0,.55);color:#16041f;font-weight:900}
+  #slotModeManual{background:linear-gradient(180deg,#ffb3d9,#ff5fa8)}
+  #slotModeAuto{background:linear-gradient(180deg,#a5f3fc,#22b8ee)}
+  #slotAutoSpinBtn{background:linear-gradient(180deg,#ffe98a,#ffb300)}
+  .slotModeBtn.on{outline:3px solid #fff;outline-offset:1px}
+  .slotNet,.slotResult{background:rgba(5,2,12,.72)}
+  @media (max-width:640px){
+    .slotMachine{padding:8px 8px 12px}
+    .slotTitle{font-size:clamp(34px,10.5vw,44px)}
+    .slotStandee{min-width:80px;width:21%}
+    .slotDeck{padding:16px 10px 12px}
+    .slotCabinet .slotReel .slotSym svg{width:62px;height:62px}
+    .slotCabinet .slotReel .slotSym{font-size:52px}
+  }
+  /* stage height fixed so reels fill the cabinet, standee matches */
+  .slotStage{height:252px}
+  .slotStage .slotCabinet{align-items:stretch}
+  .slotStage .slotReels{height:100%;grid-template-rows:minmax(0,1fr)}
+  .slotStage .slotReel{height:auto;min-height:0}
+  .slotStops{width:100%}
+  @media (max-width:640px){ .slotStage{height:252px}
+    .slotStage .slotReel .slotSym svg{width:56px;height:56px}
+    .slotStage .slotReel .slotSym{font-size:50px} }
   /* idle attract pulse + sticky control deck */
   .slotSpinBtn:not(:disabled){animation:slotSpinAttract 1.1s ease-in-out infinite alternate}
   @keyframes slotSpinAttract{from{filter:brightness(1)}to{filter:brightness(1.22)}}
@@ -9853,3 +10059,74 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
      fee and failure rule as visible sub-lines, so it grows taller */
   .slotUpBtn .upSub{display:block;font-size:11px;line-height:1.4;font-weight:700;opacity:.92}
   #equipOverlay .slotWrap .slotUpBtn{height:auto!important;min-height:66px}
+
+  /* v0.3.195 cut-layer final overrides (after legacy slot CSS) */
+  .slotCabinet .slotReels{height:auto;grid-template-rows:minmax(0,1fr)}
+  .slotCabinet .slotReel{height:auto;min-height:0;display:grid;place-items:center;
+    background:transparent;border:0;box-shadow:none}
+  .slotCabinet .slotReel.win{background:rgba(255,230,0,.18)}
+  .slotCabinet .slotReel.spinning{background:transparent}
+  .slotMeterRow{left:6%;right:6%}
+  .slotBalanceTop .balVal{font-size:clamp(13px,3.4vw,20px);white-space:nowrap}
+  .slotJackpotMeter{font-size:clamp(18px,5vw,32px);white-space:nowrap}
+  .slotStandee{padding-bottom:12%}
+  .standeeHint{position:relative;z-index:2}
+  .slotDeck .deckImg{filter:brightness(1.35) saturate(1.1)}
+  .slotStopBtn:disabled{opacity:.82}
+  @media (max-width:640px){
+    .slotCabinet .slotReel .slotSym{font-size:54px}
+    .slotCabinet .slotReel .slotSym svg{width:58px;height:58px}
+  }
+
+  .slotStandee .standeeImg{transform:scale(1.55);transform-origin:50% 100%}
+  .slotStandee.reveal .standeeImg{animation:standeeReveal .9s cubic-bezier(.16,1.4,.36,1)}
+  .standeeName{white-space:nowrap;letter-spacing:.06em;font-size:12px}
+  .standeeHint{white-space:nowrap}
+
+  /* v0.3.195 slot fix (Black): text/button alignment, unified bet
+     colour, neon-tube totem reel symbols, standee aligned in box */
+  .slotTitle,.slotTicker{text-align:center}
+  .slotTicker{letter-spacing:.04em;text-indent:.04em}
+  .slotMeterRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    top:4.5%;left:7.5%;right:7.5%;height:12%}
+  .slotBalanceTop{align-items:flex-start;text-align:left;justify-self:start}
+  .slotBalanceTop>span:first-child{letter-spacing:.3em;text-indent:.3em;line-height:1.25}
+  .slotJackpotMeter{justify-self:center;text-align:center;letter-spacing:.06em;text-indent:.06em;line-height:1.1}
+  .slotWinMeter{align-items:flex-end;text-align:right;justify-self:end;line-height:1.25}
+  .slotWinMeter>span:first-child{letter-spacing:.22em;text-indent:.22em}
+  .slotReel .slotSym svg,.slotGhost svg,.slotPay .payIco svg{
+    filter:drop-shadow(0 0 5px var(--sc,#fff)) drop-shadow(0 0 12px var(--sc,#fff))}
+  .slotStops,.slotBets,.slotMode{align-items:stretch}
+  .slotStopBtn,.slotBetBtn,.slotModeBtn,.slotSpinBtn{display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center}
+  .slotStopBtn{letter-spacing:.26em;text-indent:.26em}
+  .slotStopBtn small{letter-spacing:.3em;text-indent:.3em;text-align:center}
+  .slotBetsCap{text-align:left;letter-spacing:.22em}
+  .slotBetBtn,.slotBetBtn:nth-of-type(1),.slotBetBtn:nth-of-type(2),
+  .slotBetBtn:nth-of-type(3),.slotBetBtn:nth-of-type(4),.slotBetBtn:nth-of-type(5),
+  .slotBetBtn:nth-of-type(6),.slotBetBtn:nth-of-type(7){
+    background:linear-gradient(180deg,#ffb3d9,#ff5fa8)}
+  .slotBetBtn b{text-align:center;line-height:1.15}
+  .slotBetBtn small{letter-spacing:.14em;text-indent:.14em;text-align:center}
+  .slotBetBtn.on{outline:3px solid #fff;outline-offset:1px;
+    background:linear-gradient(180deg,#ffd7ee,#ff2e9e);color:#fff}
+  .slotBetBtn.on small{color:#ffe3f2}
+  .slotSpinBtn{letter-spacing:.16em;text-indent:.16em}
+  .slotModeBtn{letter-spacing:.14em;text-indent:.14em}
+  .slotModeBtn small{letter-spacing:.18em;text-indent:.18em;text-align:center}
+  .slotModeCap,.slotModeHint{text-align:left}
+  .slotPay>span{align-items:center;text-align:center;justify-content:center}
+  /* standee: silhouette/girl centred inside the lightbox, feet above
+     the name row, nothing clipped by the box top */
+  .slotStandee{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:10% 2% 8%;overflow:hidden}
+  .slotStandee .standeeImg{transform:scale(1.22);transform-origin:50% 36%;flex:1;min-height:0;width:100%;
+    object-fit:contain;object-position:50% 100%}
+  .standeeName,.standeeHint{text-align:center;align-self:center;position:relative;z-index:3}
+  .standeeDots{justify-content:center;align-self:center}
+
+  .standeeHint{margin-top:3px;padding:2px 4px;max-width:100%;box-sizing:border-box;letter-spacing:.02em;border-radius:999px;
+    background:rgba(255,255,255,.55);line-height:1.5}
+  .standeeHint.switchable{background:#ff2e9e;color:#fff;font-size:10.5px;
+    box-shadow:0 0 12px rgba(255,46,158,.85);animation:standeeHintPulse 1s ease-in-out infinite alternate}
+  @keyframes standeeHintPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
