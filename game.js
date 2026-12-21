@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.233 */
+/* TCS_BUILD v0.3.234 */
 
 (function () {
   'use strict';
@@ -14573,17 +14573,24 @@ return ok;
   /* cheat gear = the real blood-red immortal sets at their strongest:
      generated through makeGear for the same names and piece effects as
      dropped pieces, then every base roll pinned to its maximum and the
-     affixes replaced with one fixed strongest five on every piece:
-     傷害 / 暴擊率 / 吸血 / 攻速 / 減傷, all at maximum value
-     (完整度 100% 完美), with slot enhancement Lv.12. Signature affixes
-     plus a random fifth line are for normal drops, not cheat gear. */
-  var CHEAT_AFFIX_KEYS = ['atk','crit','lifesteal','atkSpd','armor'];
+     affixes replaced with the maximum-damage five on every piece:
+     傷害 / 暴擊率 / 暴擊傷害 / 攻速 / 菁英傷害, all at maximum value
+     (完整度 100% 完美), with slot enhancement Lv.12. The innate fixed
+     affix is likewise pinned to 吸血 at maximum instead of makeGear's
+     random draw (Black 2026-12-22: 固定換吸血,續航優先於暴走充能),
+     so no survival line (減傷 / 生命 / 護盾 / 閃避) survives anywhere
+     on the set. Signature
+     affixes plus a random fifth line are for normal drops, not this. */
+  var CHEAT_AFFIX_KEYS = ['atk','crit','critDmg','atkSpd','eliteDmg'];
+  var CHEAT_FIXED_AFFIX_KEY = 'lifesteal';
   function cheatGearSet(clsId){
     return SLOTS.map(function(slot){
       var g = makeGear(slot.id, 'immortal', null, { setId:clsId, tier:5 });
       g.affixes = CHEAT_AFFIX_KEYS.map(function(k){
         return rollAffixValue(affixByKey(k), 5, RARITIES.immortal.mult * 0.62);
       });
+      g.fixedAffix = rollAffixValue(affixByKey(CHEAT_FIXED_AFFIX_KEY), 5,
+        RARITIES.immortal.mult * 0.62);
       var stats = {};
       Object.keys(g.rolls).forEach(function(k){
         g.rolls[k].pct = 1;
@@ -14615,7 +14622,8 @@ return ok;
     var pc = IMMORTAL_SETS[clsId] && IMMORTAL_SETS[clsId].pieces[slotId];
     if (!(g && pc && g.rarity === 'immortal' && g.setId === clsId &&
         (g.baseName === pc.name || g.name === pc.name) &&
-        validFixedAffix(g) && g.fixedAffix.pct === 1 &&
+        validFixedAffix(g) && g.fixedAffix.k === CHEAT_FIXED_AFFIX_KEY &&
+        g.fixedAffix.pct === 1 &&
         g.q === 1 && Array.isArray(g.affixes) &&
         g.affixes.length === CHEAT_AFFIX_KEYS.length)) return false;
     return CHEAT_AFFIX_KEYS.every(function(k, i){
@@ -14821,9 +14829,12 @@ return ok;
   /* 織雨 full_gear: grant the same perfect immortal sets (ids zhiyu-*,
      distinct from cheat-* so cheat snapshot logic never eats them),
      equip current class, slot enhancement to max (weapon +20, others
-     +12). Idempotent: existing zhiyu pieces are kept, missing ones
-     filled. Permanent until restore_original; turning the module off
-     does not strip gear already granted. */
+     +12). Idempotent: current zhiyu pieces are kept, missing ones
+     filled, and stale ones (older affix line-up) are replaced in
+     place so an already-granted set picks up the max-damage affixes
+     the next time the module is on. Permanent until
+     restore_original; turning the module off does not strip gear
+     already granted. */
   function applyZhiyuFullGear(){
     if (!zhiyuMod('full_gear') || meta.cheat || !Array.isArray(meta.inventory))
       return false;
@@ -14831,8 +14842,12 @@ return ok;
     ['samurai','netrunner','merc'].forEach(function(clsId){
       cheatGearSet(clsId).forEach(function(g){
         g.id = 'zhiyu-' + clsId + '-' + g.slot;
-        if (!gearById(g.id)){
+        var old = gearById(g.id);
+        if (!old){
           meta.inventory.push(g); registerCodex(g); changed = true;
+        } else if (!isCurrentCheatPiece(old, clsId, g.slot)){
+          meta.inventory[meta.inventory.indexOf(old)] = g;
+          registerCodex(g); changed = true;
         }
         if (clsId === selectedClass && meta.equipped[g.slot] !== g.id){
           meta.equipped[g.slot] = g.id; changed = true;
