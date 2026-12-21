@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.216 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.219 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,11 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.216';
+  var GAME_VERSION = '0.3.219';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.219', date:'2026-12-21', title:'提示與排行榜入口調整', items:['手機版菁英出現提示比照 Boss 提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的菁英。電腦版不變。','排行榜入口移到首頁黑市右邊，黑市入口縮小並排，舊網存活與遞迴塔樓層雙榜在主選單一眼可見。'] },
+    { version:'公開測試 v0.3.218', date:'2026-12-21', title:'閃光與殘影表現調整', items:['後期全屏白閃改為邊緣光暈，爆炸與技能的白色核心亮度壓縮、色彩飽和保留，畫面不再整片閃白。','神經緩時、暴走與移動殘影改為青綠到紫紅的漸層拖尾，殘影使用當前造型的剪影；特殊造型的殘影同級加強並帶造型記號。'] },
+    { version:'公開測試 v0.3.217', date:'2026-12-21', title:'手機版 Boss 提示修正', items:['手機版 Boss 出現提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的 Boss；Boss 出場後短暫延遲接觸與技能攻擊，給玩家反應時間。電腦版不變。'] },
     { version:'公開測試 v0.3.216', date:'2026-12-21', title:'Boss 傷害與技能頻率加強', items:['舊網數據區 Boss 傷害再加五成（10:00–15:00 依武器等級爬升，Lv.20 於 20:00 約為原本 2 倍），技能冷卻再縮短兩成；遞迴塔守門人第 6 樓起傷害再加五成（第 30 樓約為原本 2.4 倍），技能冷卻再縮短兩成。前五樓、10:00 前、武器 Lv.12 以下與主線 Boss 不變。'] },
     { version:'公開測試 v0.3.215', date:'2026-12-21', title:'Boss 血量王級檔次', items:['舊網數據區 Boss 血量改為同時間最硬菁英的 5 倍（10:00–15:00 依武器等級爬升，Lv.20 於 15:00 起吃滿，武器 Lv.12 以下與 10:00 前不變）；遞迴塔守門人第 6 樓起血量改為同樓最硬菁英的 5 倍。前五樓與主線 Boss 不變。'] },
     { version:'公開測試 v0.3.214', date:'2026-12-21', title:'Boss 王級體型與血量', items:['舊網數據區 10:00 後 Boss 體型與血量大幅提升，15:00 起血量進入王級檔次，明顯高於菁英，頂裝擊殺約 30 秒；出場衝擊波與閃光加強。遞迴塔守門人第 6 樓起體型放大、血量隨樓層大幅提升。前五樓、10:00 前與主線 Boss 不變。'] },
@@ -3520,6 +3523,38 @@ img[data-ci]{cursor:zoom-in}
     .slotBets{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .slotBetBtn{min-height:52px}
     .slotBetBtn b{font-size:17px}
+  }
+
+  /* v0.3.217 mobile-only Boss banner: smaller, translucent, above
+     centre so the entering Boss stays visible (desktop unchanged) */
+  @media(max-width:640px){
+    #banner.warnBoss,#banner.warnElite{top:23%;padding:10px 8px 8px;
+      background:linear-gradient(90deg,transparent,rgba(24,2,8,.40) 14%,
+        rgba(46,4,14,.48) 50%,rgba(24,2,8,.40) 86%,transparent)}
+    #banner.warnBoss::before,#banner.warnBoss::after,
+    #banner.warnElite::before,#banner.warnElite::after{height:6px;opacity:.75}
+    #banner.warnBoss h2,#banner.warnElite h2{font-size:24px;letter-spacing:.06em}
+    #banner.warnBoss p,#banner.warnElite p{font-size:11px;letter-spacing:.04em;margin-top:3px;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+      overflow:hidden;max-height:2.8em;line-height:1.4}
+  }
+  /* v0.3.219 black-market node shrinks, leaderboard on its right */
+  .bmLbRow{display:flex;gap:10px;grid-column:span 2;align-items:stretch;min-width:0}
+  .bmLbRow .menuNode{width:auto;flex:1 1 0;transform:none!important;
+    margin-left:0;margin-right:0;min-width:0}
+  .bmLbRow .menuNode:hover{transform:scale(1.03)!important}
+  .bmLbRow .menuNode[data-node="blackmarket"]{border-color:rgba(255,46,158,.8);
+    box-shadow:0 0 16px rgba(255,46,158,.3)}
+  .bmLbRow .menuNode[data-node="blackmarket"] .nodeLabel{color:#ffd7ee}
+  .bmLbRow .menuNode[data-node="blackmarket"] .nodePortal{color:#ff2e9e}
+  .bmLbRow .lbNode{border-color:rgba(46,230,168,.8);
+    box-shadow:0 0 16px rgba(46,230,168,.3)}
+  .bmLbRow .lbNode .nodeLabel{color:#d2ffef}
+  .bmLbRow .lbNode .nodePortal{color:#2ee6a8}
+  @media(max-width:640px){
+    .bmLbRow{gap:7px}
+    .bmLbRow .menuNode{gap:8px;padding-left:10px;padding-right:10px}
+    .bmLbRow .nodeSub{font-size:10.5px}
   }
 </style>
 
