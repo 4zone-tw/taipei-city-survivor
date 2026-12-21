@@ -2185,6 +2185,27 @@
   .scRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .scRow button{flex:1 1 150px;min-height:48px}
   .scMainBtn{font-size:15px}
+  /* v0.3.200: Google G badge on bind button; dot clears arrow */
+  .cloudBindBtn{display:inline-flex;align-items:center;
+    justify-content:center;gap:10px;text-decoration:none}
+  .cloudBindBtn .gLogo{width:20px;height:20px;flex:none;
+    background:#fff;border-radius:50%;padding:3px;
+    box-sizing:content-box;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+  .homeSaveBtn.redDot{padding-right:36px}
+  /* v0.3.200 同步框: fluorescent-green breathing pulse */
+  canvas.pfAvatar[data-pframe="cloudlink"],
+  .avatarBtn canvas[data-pframe="cloudlink"],
+  .settleProfile canvas[data-pframe="cloudlink"]{
+    border-color:#39ff6a !important;
+    animation:cloudFramePulse 1.6s ease-in-out infinite}
+  @keyframes cloudFramePulse{
+    0%,100%{box-shadow:0 0 0 2px rgba(57,255,106,.55),
+      0 0 8px 1px rgba(57,255,106,.45);filter:brightness(1)}
+    50%{box-shadow:0 0 0 3px rgba(57,255,106,.95),
+      0 0 15px 3px rgba(57,255,106,.75);filter:brightness(1.16)}}
+  @media (prefers-reduced-motion:reduce){
+    canvas.pfAvatar[data-pframe="cloudlink"],
+    .avatarBtn canvas[data-pframe="cloudlink"]{animation:none}}
   .scDangerBtn{background:linear-gradient(90deg,#fcee0a,#ff8a3d);color:#1a0d00}
   .scLabel{display:block;font-size:11.5px;font-weight:900;letter-spacing:.14em;
     color:var(--acid);margin:12px 0 5px}

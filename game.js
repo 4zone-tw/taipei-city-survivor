@@ -15459,7 +15459,11 @@ return ok;
       blackmarket:false,
       profile:achUnclaimed().length > 0 || weeklyClaimable().length > 0,
       skin:false,
-      settings:false
+      /* v0.3.200 Black: cloud-bind entrance dot until bound
+         (sync frame reward waiting); itch cannot bind in-page
+         and its local meta never flips, so no dot there */
+      settings:!meta.cloudBound &&
+        !/itch\.(io|zone)/.test(window.location.hostname || '')
     };
   }
   function setDot(el, on){
@@ -16005,7 +16009,7 @@ return ok;
       blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
       hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
       collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a',
-      recursion:'#ff4060', moonSamurai:'#39ff6a', cloudlink:'#2ee6a8' };
+      recursion:'#ff4060', moonSamurai:'#39ff6a', cloudlink:'#39ff6a' };
     var col = cols[frameId] || accent;
     /* drawn plate first (v0.2.87: every frame, transparent centre
        so the portrait + background show through); the geometry
@@ -16019,6 +16023,58 @@ return ok;
       c.strokeRect(c.lineWidth/2, c.lineWidth/2, W-c.lineWidth, W-c.lineWidth);
       c.strokeStyle = '#39ff6a'; c.lineWidth = Math.max(1.5, W*0.016);
       c.strokeRect(W*0.07, W*0.07, W*0.86, W*0.86);
+      return;
+    }
+    if (frameId === 'cloudlink'){
+      /* 同步框 (v0.3.200 Black): fluorescent-green pulse frame —
+         glowing double border, corner brackets, twin sync arrows
+         on top, ECG sync-pulse waveform along the bottom. The
+         breathing glow itself is CSS (cloudFramePulse) on the
+         canvas element, so it pulses on every avatar surface. */
+      var fg = '#39ff6a', mint = '#baffd2';
+      c.save();
+      c.shadowColor = fg; c.shadowBlur = W * 0.04;
+      c.strokeStyle = fg; c.lineWidth = Math.max(3, W * 0.05);
+      c.strokeRect(c.lineWidth/2, c.lineWidth/2,
+        W - c.lineWidth, W - c.lineWidth);
+      c.shadowBlur = W * 0.035;
+      c.strokeStyle = mint; c.lineWidth = Math.max(1.5, W * 0.015);
+      c.strokeRect(W * 0.078, W * 0.078, W * 0.844, W * 0.844);
+      c.restore();
+      brackets('#00ff85', 0.2);
+      /* twin sync arrows, top centre */
+      c.save();
+      c.shadowColor = fg; c.shadowBlur = W * 0.04;
+      c.strokeStyle = mint; c.lineWidth = Math.max(2, W * 0.028);
+      c.lineCap = 'round';
+      c.beginPath(); c.arc(W/2, W * 0.052, W * 0.05, 0.5, 2.7); c.stroke();
+      c.beginPath(); c.arc(W/2, W * 0.052, W * 0.05, 3.64, 5.84); c.stroke();
+      c.fillStyle = fg;
+      [[W/2 + W*0.048, W*0.03, 1], [W/2 - W*0.048, W*0.074, -1]]
+        .forEach(function(p){
+          c.beginPath();
+          c.moveTo(p[0] + p[2] * W * 0.026, p[1]);
+          c.lineTo(p[0] - p[2] * W * 0.012, p[1] - W * 0.024);
+          c.lineTo(p[0] - p[2] * W * 0.012, p[1] + W * 0.024);
+          c.closePath(); c.fill();
+        });
+      /* sync-pulse waveform, bottom strip */
+      c.strokeStyle = fg; c.lineWidth = Math.max(2, W * 0.024);
+      c.lineJoin = 'round';
+      c.beginPath();
+      var wy = W * 0.952;
+      c.moveTo(W * 0.24, wy); c.lineTo(W * 0.4, wy);
+      c.lineTo(W * 0.45, W * 0.918); c.lineTo(W * 0.5, W * 0.982);
+      c.lineTo(W * 0.55, wy); c.lineTo(W * 0.76, wy);
+      c.stroke();
+      c.restore();
+      /* corner nodes */
+      [[0.07,0.07],[0.93,0.07],[0.07,0.93],[0.93,0.93]].forEach(function(p){
+        c.fillStyle = mint;
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.024, 0, 6.2832); c.fill();
+        c.fillStyle = '#04140a';
+        c.beginPath(); c.arc(W*p[0], W*p[1], W*0.011, 0, 6.2832); c.fill();
+      });
       return;
     }
     c.strokeStyle = col; c.lineWidth = Math.max(3, W*0.045);
@@ -16496,7 +16552,11 @@ return ok;
         ? '下一階「' + nextRank().name + '」：' + rankProgressText(nextRank())
         : '已達最高階級 · 階級達成過就永久') + '</span></div></div>' +
       '<div class="pfBtnRow">' +
-      '<button class="homeSaveBtn" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
+      '<button class="homeSaveBtn' +
+      (!meta.cloudBound &&
+       !/itch\.(io|zone)/.test(window.location.hostname || '')
+        ? ' redDot' : '') +
+      '" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
       '，街頭等級 ' + meta.streetLevel + '">' +
       '<span class="hsCap">人格備份</span>' +
@@ -40427,6 +40487,9 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "雲端存檔綁定提醒": "Cloud Save Binding Reminder",
+    "雲端存檔綁定入口新增紅點提醒：尚未綁定 Google 帳號時，首頁「人格備份」、設定入口與綁定按鈕會亮紅點，綁定按鈕加上 Google 標誌；綁定完成後紅點消失。": "A red-dot reminder now marks the cloud save binding entry: until a Google account is bound, Persona Backup on the home screen, the Settings entry and the bind button show a red dot, and the bind button carries the Google logo. The dots clear once binding is complete.",
+    "專屬頭像框「同步框」改為螢光綠光脈衝邊框：雙層螢光綠框、同步箭頭與脈衝波形，邊框會呼吸發光。": "The exclusive Sync Frame is now a fluorescent-green pulse frame: double neon-green border, sync arrows and a pulse waveform, breathing with light.",
     "雲端存檔上線": "Cloud Save Is Live",
     "新增選用雲端存檔：到「人格備份」綁定 Google 帳號，三份人格備份同步到雲端，換手機、換電腦都能接續進度；綁定送專屬頭像框「同步框」。": "Optional cloud save is here: bind a Google account in Persona Backup to sync all three persona backups to the cloud and continue on another phone or computer. Binding grants the exclusive Sync Frame avatar frame.",
     "不綁定不受影響，進度照常存在本機。兩台裝置都玩過同一槽時，同步前會請你選擇要用哪一份，不會自動覆蓋。": "Not binding changes nothing; progress stays on this device as before. If two devices played the same slot, you choose which copy to keep before syncing — nothing is overwritten automatically.",
@@ -42765,6 +42828,9 @@ initSocialGift();
     meta.cloudBound = 1;
     ensureCosmeticsUnlocked()['frame:cloudlink'] = 1;
     saveMeta();
+    /* v0.3.200: binding done, entrance red dots clear at once */
+    if (typeof refreshDots === 'function') refreshDots();
+    if (typeof renderProfile === 'function') renderProfile();
     showToast('★ 綁定完成 — 已解鎖專屬頭像框「同步框」，到個人檔案換上');
   }
   function cloudLocalSlot(n){
@@ -43004,6 +43070,8 @@ initSocialGift();
       cloudUploadSlot(n).catch(function(){ cloudCheck(false); });
     });
   }
+  /* official multicolor Google "G" mark (v0.3.200) */
+  var CLOUD_G_LOGO = '<svg class="gLogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.658-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001 6.19 5.238 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.658-.389-3.917z"/></svg>';
   function cloudMaskEmail(email){
     if (!email) return '';
     var p = email.split('@');
@@ -43024,17 +43092,21 @@ initSocialGift();
     if (cloudIsItch()){
       html += '<p class="scNote">itch 版無法在頁面內登入 Google，' +
         '請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。</p>' +
-        '<div class="scRow"><a class="gearBtn scMainBtn" target="_blank" ' +
-        'rel="noopener noreferrer" href="https://4zone-tw.github.io/' +
-        'taipei-city-survivor/">到正式站綁定雲存檔</a></div>';
+        '<div class="scRow"><a class="gearBtn scMainBtn cloudBindBtn" ' +
+        'target="_blank" rel="noopener noreferrer" ' +
+        'href="https://4zone-tw.github.io/taipei-city-survivor/">' +
+        CLOUD_G_LOGO + '<span>到正式站綁定雲存檔</span></a></div>';
     } else if (!cloudConfigReady(cfg)){
       html += '<p class="scNote">⚠ firebaseConfig 尚未填入（缺 apiKey／appId），' +
         '綁定暫時停用。把主控台 config 填進程式或 localStorage ' +
         '「tcs-firebase-config」後重新整理。</p>';
     } else if (!cloudUser){
-      html += '<div class="scRow"><button class="gearBtn scMainBtn" ' +
+      html += '<div class="scRow"><button ' +
+        'class="gearBtn scMainBtn cloudBindBtn' +
+        (meta.cloudBound ? '' : ' redDot') + '" ' +
         'id="cloudBindBtn" type="button"' + (cloudBusy ? ' disabled' : '') +
-        '>綁定 Google 帳號（送同步框）</button></div>';
+        '>' + CLOUD_G_LOGO +
+        '<span>綁定 Google 帳號（送同步框）</span></button></div>';
     } else {
       html += '<p class="scNote">已綁定：' +
         escHtml(cloudMaskEmail(cloudUser.email || '')) + '</p>' +
