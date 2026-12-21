@@ -11435,6 +11435,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* effective numbers for an arbitrary stage+difficulty (preview) */
   function runStageFor(base, d){
     var lad = ladderFor(base.id, d.id);
+    /* v0.3.203: tower/endless are not on the nine-step ladder (own
+       curves) — fall back to base values instead of null.hp crash
+       in renderStageGrid. */
+    if (!lad) lad = { hp:base.diff, dmg:base.dmgMult, boss:base.bossMult };
     return { diff: lad.hp, dmgMult: lad.dmg,
       bossMult: lad.boss,
       loot: Math.round(base.loot * d.loot * 100) / 100,
@@ -12097,11 +12101,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function bmPriceFor(gear){
     /* v0.3.99: epic+ priced by completeness inside fixed ranges
        (epic 4,000-7,000 / legendary 18,000-30,000 / immortal
-       60,000-90,000) — the better the roll, the more it costs.
+       200,000-300,000 since v0.3.203) — better roll, more it costs.
        Common/rare keep the early-game score pricing. */
     var score = baseGearScore(gear), raw, lo, hi; /* price the piece, not the slot */
     var q = clamp(typeof gear.q === 'number' ? gear.q : 0.5, 0, 1);
-    if (gear.rarity === 'immortal'){ lo = 60000; hi = 90000; raw = lo + clamp((q-0.75)/0.25,0,1)*(hi-lo); }
+    if (gear.rarity === 'immortal'){ lo = 200000; hi = 300000; /* v0.3.203 Black: 60-90k -> 200-300k */ raw = lo + clamp((q-0.75)/0.25,0,1)*(hi-lo); }
     else if (gear.rarity === 'legendary'){ lo = 18000; hi = 30000; raw = lo + clamp((q-0.65)/0.35,0,1)*(hi-lo); }
     else if (gear.rarity === 'epic'){ lo = 4000; hi = 7000; raw = lo + clamp((q-0.55)/0.45,0,1)*(hi-lo); }
     else if (gear.rarity === 'rare'){ raw = 520 + score*4; lo = 550; hi = 1150; }
@@ -14507,7 +14511,7 @@ return ok;
     el.onclick=function(e){if(e.target.classList.contains('racClose')){clearTimeout(rootAccessCardTimer);el.classList.remove('show');}};
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(rootAccessCardTimer);
-    rootAccessCardTimer = setTimeout(function(){ el.classList.remove('show'); }, off ? 3000 : 6500);
+    rootAccessCardTimer = off ? setTimeout(function(){ el.classList.remove('show'); }, 3000) : null; /* ON card stays until closed so the prompt cannot be missed */
   }
   function syncUnicornBtn(){
     var btn = $('unicornBtn'); if (!btn) return;
@@ -14551,11 +14555,12 @@ return ok;
     meta.profile.avatar = 'rainnet'; meta.profile.rainnetDefault = 1;
     invSelectedId = null; bulkArm = null;
     saveMeta();
-    syncClassSelection();
-    updateStreetUI();
+    /* prompt first: glow + card must show even if a UI refresh throws
+       on an unusual save (both hints were missed that way) */
     syncUnicornBtn();
-    renderStageGrid(); /* preview fix: cheat on -> main stages re-render unlocked */
     showRootAccessCard(false);
+    try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
+    syncUnicornBtn();
     showToast('預知未來模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12）已入背包（當前職業已裝備，總評分 ' +
       totalScoreSplitText() + '），街頭 Lv.' + meta.streetLevel +
       '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與預知未來期間的進度不保留）。不是每個人都能成神。');
@@ -14580,11 +14585,10 @@ return ok;
         selectedClass = meta.selectedClass;
       invSelectedId = null; bulkArm = null;
       saveMeta();
-      syncClassSelection();
-      updateStreetUI();
       syncUnicornBtn();
-      renderStageGrid(); /* preview fix: cheat off -> locks restored */
       showRootAccessCard(true);
+      try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
+      syncUnicornBtn();
       showToast('預知未來模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）');
       return;
     }
@@ -14609,11 +14613,10 @@ return ok;
     ensureProfile(); /* cheat-only avatar / frame / bg / title falls back */
     invSelectedId = null; bulkArm = null;
     saveMeta();
-    syncClassSelection();
-    updateStreetUI();
     syncUnicornBtn();
-    renderStageGrid(); /* preview fix: cheat off -> locks restored */
     showRootAccessCard(true);
+    try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
+    syncUnicornBtn();
     showToast('預知未來模式取消 — 已移除預知未來裝備（此存檔開啟預知未來時尚無快照，核心與街頭等級保留現況）');
   }
   (function bindUnicorn(){
@@ -40702,7 +40705,7 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
-    "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
+    "修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。": "Fixed a stage-select error reading Recursive Tower card strength that could interrupt screen updates.", "黑市不朽裝備價格調整": "Black Market Immortal Gear Price Adjustment", "黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。": "Blood-Red Immortal gear in the black market now costs 200,000-300,000 P-Coin, up from 60,000-90,000, scaled by completeness. Listing odds, quality floors, and dice discount rules are unchanged; pieces already on the shelf or reserved keep their old price, and newly stocked pieces after a restock use the new price.", "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
     "妮彩拉霸新增高額注碼 5,000（街頭 Lv.14 解鎖）與 10,000 P幣（街頭 Lv.17 解鎖），機率與賠率不變；黑市刷新費當日封頂由 8,000 提高至 50,000 P幣，前段刷新費用不變。": "Nicai Slots adds high bets of 5,000 (Street Lv.14) and 10,000 P-Coin (Street Lv.17); odds and payouts unchanged. The black-market restock fee daily cap rises from 8,000 to 50,000 P-Coin; early restocks cost the same.",
     "修正拉霸停格後離開可退注、黑市骰子動畫中重整可重擲的問題：結果在決定當下結算。": "Fixed leaving mid-slot-spin after stopping a reel refunding the stake, and refreshing during the black-market dice animation allowing a re-roll: results now settle when decided.",
     "修正遞迴塔修飾「記憶缺口」封鎖技能可再學新主動或升到 Lv.6、「核心過熱」把數據牆防壁計時誤算成施放、「負片增殖」小分身額外掉核彈與不朽判定、「雨勢加劇」判定範圍與畫面不一致。": "Fixed Recursive Tower modifiers: Memory Gap sealed skills could allow a 6th active or Lv.6, Core Overheat counted Firewall timers as casts, Negative Proliferation's mini double dropped an extra nuke and rolled Immortal, and Heavy Rain's zone hit area did not match its drawing.",
