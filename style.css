@@ -10145,4 +10145,11 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .slotReel.spinning .slotSym svg,.slotReel.spinning .slotGhost svg{filter:none}
   .slotReel.spinning .slotGhost{animation:none;opacity:.4}
   .slotReel.anticipation .slotSym{filter:none}
+  /* v0.3.196 standee enlarge (Black desktop: girl too small) */
+  .slotStandee .standeeImg{transform:translateY(-7%) scale(3.0);transform-origin:50% 58%}
+  @media (max-width:640px){.slotStandee .standeeImg{transform:translateY(-4%) scale(1.45);transform-origin:50% 56%}}
+  /* v0.3.197 memory-gap sealed skill: gray + slash + countdown */
+  .skillChip.sealed{filter:grayscale(1);opacity:.55;position:relative}
+  .skillChip.sealed::after{content:'';position:absolute;left:2px;right:2px;top:50%;height:2px;background:#ff1744;transform:rotate(-18deg);pointer-events:none}
+  .skillChip.sealed .lv{color:#ff8a80}
 
