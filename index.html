@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.205 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.206 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.205-1">
+<link rel="stylesheet" href="style.css?v=0.3.206-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.205-1';
+  var V = '0.3.206-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -96,6 +96,36 @@ window.__tcsBootReady = false;
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
+  var lastProgress = Date.now();
+  /* v0.3.206: a genuine stall (no chunk finished for 30s, or game.js
+     failed every retry) usually means a hung SW fetch or a poisoned
+     cache entry. Recover once per version+session: drop Cache Storage
+     and the SW registration, then reload. localStorage saves are never
+     touched. A second stall shows the manual buttons instead of looping. */
+  function autoRecover(reason){
+    var guard = 'tcs-boot-recover-' + V;
+    try {
+      if (sessionStorage.getItem(guard)) return false;
+      sessionStorage.setItem(guard, reason);
+    } catch (e) { return false; }
+    slow = true;
+    hint('載入卡住，正在自動修復並重新載入（不刪存檔）…', false);
+    var reload = function(){ window.location.reload(); };
+    var jobs = [];
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister(); }));
+      }).catch(function(){}));
+    }
+    Promise.all(jobs).then(reload, reload);
+    setTimeout(reload, 4000);
+    return true;
+  }
   function el(id){ return document.getElementById(id); }
   function hint(text, retry){
     var box = el('bootLoad'); if (!box) return;
@@ -114,11 +144,19 @@ window.__tcsBootReady = false;
     c.onclick = function(){
       c.disabled = true; c.textContent = '清除中…';
       var doneClear = function(){ window.location.reload(); };
+      var jobs = [];
       if (window.caches && caches.keys) {
-        caches.keys().then(function(keys){
+        jobs.push(caches.keys().then(function(keys){
           return Promise.all(keys.map(function(k){ return caches.delete(k); }));
-        }).then(doneClear, doneClear);
-      } else doneClear();
+        }).catch(function(){}));
+      }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+          return Promise.all(rs.map(function(r){ return r.unregister(); }));
+        }).catch(function(){}));
+      }
+      Promise.all(jobs).then(doneClear, doneClear);
+      setTimeout(doneClear, 4000);
       /* localStorage (人格備份/存檔) is never touched here. */
     };
     box.appendChild(c);
@@ -142,16 +180,19 @@ window.__tcsBootReady = false;
       document.head.appendChild(sc);
     });
   }
-  /* Retry up to 3 attempts; retries carry &r= so the SW bypasses a
-     possibly poisoned cache entry and goes to the network. */
+  /* Retry once; the retry carries &r= so the SW bypasses a possibly
+     poisoned cache entry. Timeouts are generous (v0.3.206): 12s with six
+     parallel chunks timed out healthy slow downloads, and each retry
+     duplicated the same large chunk against itself. */
   function load(url){
     var attempt = 0;
+    var timeoutMs = url.indexOf('game.js') === 0 ? 40000 : 25000;
     function go(){
       attempt++;
       var u = attempt === 1 ? url : url + '&r=' + attempt;
-      return loadOnce(u, 12000).then(function(ok){
+      return loadOnce(u, timeoutMs).then(function(ok){
         if (ok) return true;
-        if (attempt < 3) return go();
+        if (attempt < 2) return go();
         failed.push(url);
         return false;
       });
@@ -169,7 +210,7 @@ window.__tcsBootReady = false;
             load(url).then(function(ok){
               active--;
               if (onEach) onEach(url, ok);
-              if (progress) { done++; hint('載入中 ' + done + ' / ' + total, false); }
+              if (progress) { done++; lastProgress = Date.now(); hint('載入中 ' + done + ' / ' + total, false); }
               next();
             });
           })(urls[i++]);
@@ -184,6 +225,16 @@ window.__tcsBootReady = false;
       hint('載入較久，網路可能不穩。可以繼續等，或重新載入。', true);
     }
   }, 9000);
+  var stallTimer = setInterval(function(){
+    if (window.__tcsBootReady) { clearInterval(stallTimer); return; }
+    if (Date.now() - lastProgress > 30000) {
+      clearInterval(stallTimer);
+      if (!autoRecover('stall')) {
+        slow = true;
+        hint('載入卡住，請按清除快取重新載入（不刪存檔）。', true);
+      }
+    }
+  }, 5000);
   function start(){
     hint('載入中…', false);
     var pick = window.__tcsCoverPick;
@@ -195,7 +246,7 @@ window.__tcsBootReady = false;
     ).map(function(i){ return 'assets/a' + i + '.js?v=' + AV; });
     queue.push('assets/core.js?v=' + AV);
     var coverUrl = 'assets/a' + first + '.js?v=' + AV;
-    pool(queue, 6, true, function(url, ok){
+    pool(queue, 4, true, function(url, ok){
       if (url === coverUrl && ok && pick && window.__A && window.__A[first]) {
         pick.src = window.__A[first];
         document.dispatchEvent(new Event('tcs-cover-ready'));
@@ -209,8 +260,14 @@ window.__tcsBootReady = false;
       hint('載入中…', false);
       return load('game.js?v=' + V);
     }).then(function(ok){
-      if (!ok) { slow = true; hint('遊戲載入失敗，請重新載入。', true); return; }
+      if (!ok) {
+        if (!autoRecover('gamejs')) {
+          slow = true; hint('遊戲載入失敗，請重新載入。', true);
+        }
+        return;
+      }
       clearTimeout(watchdog);
+      clearInterval(stallTimer);
       slow = false;
       window.__tcsBootReady = true;
       window.__tcsBootFailed = failed;
@@ -531,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.205 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.206 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1379,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.205';
+  var GAME_VERSION = '0.3.206';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.206', date:'2026-12-21', title:'載入穩定性修正', items:['修正安裝版與慢網路下可能反覆卡在載入的問題：素材快取寫入不再中途遺失，之後開啟直接讀快取；網路卡住時自動改讀已下載的版本，不再無限等待。','載入長時間完全沒有進度時會自動修復快取並重新載入一次，存檔不受影響。'] },
     { version:'公開測試 v0.3.205', date:'2026-12-21', title:'雲端存檔自動讀取修正', items:['修正換裝置登入後選擇雲端存檔可能卡在處理中、進度沒有套用的問題。登入綁定後直接讀取雲端：本機未玩過的槽或雲端明顯較新時自動下載套用，只有兩台都玩過同一槽且進度分歧時才需要手動選擇。'] },
     { version:'公開測試 v0.3.204', date:'2026-12-21', title:'雲端存檔綁定修正', items:['修正刪除人格槽後重新開始、再綁定 Google 雲端存檔可能出現綁定失敗的問題；空槽與新槽的同步摘要與存檔讀取加強保護，本機與雲端進度不受影響。'] },
     { version:'公開測試 v0.3.203', date:'2026-12-21', title:'黑市不朽裝備價格調整', items:['黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。','修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。'] },
