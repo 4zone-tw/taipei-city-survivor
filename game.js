@@ -13802,7 +13802,14 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } },
       skins:{ samurai:'default', seen:{} }, story:{ introSeen:{}, cleared:{}, zhiyuSeen:{} },
       leg:{ samurai:'spring', netrunner:'spring', merc:'spring' }, titlesUnlocked:{},
-      rankBest:0, achUnlocked:{}, cosmeticsUnlocked:{} };
+      rankBest:0, achUnlocked:{}, cosmeticsUnlocked:{},
+      /* v0.3.204: fresh/deleted slots must carry stats+profile from
+         birth; achievement/stamp paths read meta.stats.kills directly
+         and a stats-less fresh slot crashed cloud binding. */
+      stats:{ kills:0, eliteKills:0, bossKills:0, clears:0, berserk:0,
+        neuralSlow:0, legendaryGot:0, rescued:0, rescueDenied:0,
+        catMet:0, slot777:0 },
+      profile:{ name:'無名傭兵', avatar:'rainnet', rainnetDefault:1 } };
   }
   var meta = defaultMeta(), bestTime = 0;
   /* 預知未來 P幣無限: whenever cheat is on, P幣 is pinned to an
@@ -14041,6 +14048,7 @@ meta.lastSavedAt = Date.now();
    on every save, so a reversible condition (傳說件數/總評分/P幣)
    met at any saved moment is never lost when it later drops.
    Cheat saves stamp nothing (virtual unlock only). */
+if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
 if (!meta.cheat && typeof stampPermanentRecords === 'function') stampPermanentRecords();
 var str;
 try { str = JSON.stringify(meta); } catch(e) { return false; }
@@ -14953,6 +14961,7 @@ return ok;
      share conditions, so each milestone appears once with all of
      its rewards). Progress reads the same lifetime stats. ===== */
   function achievementList(){
+    if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
     var st = meta.stats || {};
     var blackwallClear = (meta.stage && meta.stage.stars &&
       meta.stage.stars.blackwall) ? 1 : 0;
@@ -38755,6 +38764,11 @@ refreshTutorialUI();
         typeof parsed.equipped !== 'object') return null;
     if (parsed.inventory.length > 200) return null;
     var m = Object.assign(defaultMeta(), parsed); ensureStory(m);
+    if (!m.stats || typeof m.stats !== 'object') m.stats = {};
+    ['kills','eliteKills','bossKills','clears','berserk','neuralSlow',
+     'legendaryGot','rescued','rescueDenied','catMet','slot777']
+      .forEach(function(k){
+        m.stats[k] = Math.max(0, Math.floor(m.stats[k]) || 0); });
     /* v0.2.149: imported/old saves without the stamp are veterans */
     m.newbieGate = parsed.newbieGate === undefined ? false : !!parsed.newbieGate;
     m.streetLevel = Math.max(1, Math.min(999, Math.floor(m.streetLevel) || 1));
@@ -39016,6 +39030,7 @@ skipped:false, seen:{} };
     autoPlanCache = { sig:'', plan:null }; autoUndoMap = null;
     restoreSettings(); /* imported speed + quality preference */
     refreshCheatGear(); /* imported cheat gear -> current immortal sets */
+    ensureProfile(); /* v0.3.204: stats/profile exist before save stamps */
     saveMeta();
     syncUnicornBtn();
     updateStreetUI();
@@ -40705,7 +40720,7 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
-    "修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。": "Fixed a stage-select error reading Recursive Tower card strength that could interrupt screen updates.", "黑市不朽裝備價格調整": "Black Market Immortal Gear Price Adjustment", "黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。": "Blood-Red Immortal gear in the black market now costs 200,000-300,000 P-Coin, up from 60,000-90,000, scaled by completeness. Listing odds, quality floors, and dice discount rules are unchanged; pieces already on the shelf or reserved keep their old price, and newly stocked pieces after a restock use the new price.", "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
+    "修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。": "Fixed a stage-select error reading Recursive Tower card strength that could interrupt screen updates.", "黑市不朽裝備價格調整": "Black Market Immortal Gear Price Adjustment", "雲端存檔綁定修正": "Cloud Save Binding Fix", "修正刪除人格槽後重新開始、再綁定 Google 雲端存檔可能出現綁定失敗的問題；空槽與新槽的同步摘要與存檔讀取加強保護，本機與雲端進度不受影響。": "Fixed a possible Google cloud-save binding failure after deleting a persona slot and starting over; sync summaries and save reading for empty and fresh slots are now guarded, with local and cloud progress unaffected.", "黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。": "Blood-Red Immortal gear in the black market now costs 200,000-300,000 P-Coin, up from 60,000-90,000, scaled by completeness. Listing odds, quality floors, and dice discount rules are unchanged; pieces already on the shelf or reserved keep their old price, and newly stocked pieces after a restock use the new price.", "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
     "妮彩拉霸新增高額注碼 5,000（街頭 Lv.14 解鎖）與 10,000 P幣（街頭 Lv.17 解鎖），機率與賠率不變；黑市刷新費當日封頂由 8,000 提高至 50,000 P幣，前段刷新費用不變。": "Nicai Slots adds high bets of 5,000 (Street Lv.14) and 10,000 P-Coin (Street Lv.17); odds and payouts unchanged. The black-market restock fee daily cap rises from 8,000 to 50,000 P-Coin; early restocks cost the same.",
     "修正拉霸停格後離開可退注、黑市骰子動畫中重整可重擲的問題：結果在決定當下結算。": "Fixed leaving mid-slot-spin after stopping a reel refunding the stake, and refreshing during the black-market dice animation allowing a re-roll: results now settle when decided.",
     "修正遞迴塔修飾「記憶缺口」封鎖技能可再學新主動或升到 Lv.6、「核心過熱」把數據牆防壁計時誤算成施放、「負片增殖」小分身額外掉核彈與不朽判定、「雨勢加劇」判定範圍與畫面不一致。": "Fixed Recursive Tower modifiers: Memory Gap sealed skills could allow a 6th active or Lv.6, Core Overheat counted Firewall timers as casts, Negative Proliferation's mini double dropped an extra nuke and rolled Immortal, and Heavy Rain's zone hit area did not match its drawing.",
@@ -42014,7 +42029,7 @@ fmtSaveTime(st.at) + '</span>'
 '</span>' : '';
 return '街頭等級 <b>Lv.' + (Math.floor(m.streetLevel) || 1) +
 '</b> · P幣 <b>' + (m.cheat ? '∞（預知未來）' : (Math.floor(m.parts) || 0)) +
-'</b> · 裝備數 <b>' + m.inventory.length + '</b> · 出戰局數 <b>' +
+'</b> · 裝備數 <b>' + (Array.isArray(m.inventory) ? m.inventory.length : 0) + '</b> · 出戰局數 <b>' +
 (Math.floor(m.runs) || 0) + '</b><br><span class="slotWhen">最後保存：' +
 fmtSaveTime(m.lastSavedAt) + '</span>' + backupLine;
 }
@@ -42953,7 +42968,7 @@ initSocialGift();
       (m.streetLevel || 1) > 1));
   }
   function cloudSummaryOf(m){
-    if (!m) return { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
+    if (!m || typeof m !== 'object') return { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
       lastSavedAt:0 };
     return {
       name: slotPlayerName(m),
@@ -43056,6 +43071,7 @@ initSocialGift();
     if (meta.cloudBound) return;
     meta.cloudBound = 1;
     ensureCosmeticsUnlocked()['frame:cloudlink'] = 1;
+    ensureProfile(); /* v0.3.204 fresh slot: stats before stamp */
     saveMeta();
     /* v0.3.200: binding done, entrance red dots clear at once */
     if (typeof refreshDots === 'function') refreshDots();
