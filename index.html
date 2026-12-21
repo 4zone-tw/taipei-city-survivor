@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.207 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.214 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.207-1">
+<link rel="stylesheet" href="style.css?v=0.3.209-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.207-1';
+  var V = '0.3.209-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.207 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.216 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,17 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.207';
+  var GAME_VERSION = '0.3.216';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.216', date:'2026-12-21', title:'Boss 傷害與技能頻率加強', items:['舊網數據區 Boss 傷害再加五成（10:00–15:00 依武器等級爬升，Lv.20 於 20:00 約為原本 2 倍），技能冷卻再縮短兩成；遞迴塔守門人第 6 樓起傷害再加五成（第 30 樓約為原本 2.4 倍），技能冷卻再縮短兩成。前五樓、10:00 前、武器 Lv.12 以下與主線 Boss 不變。'] },
+    { version:'公開測試 v0.3.215', date:'2026-12-21', title:'Boss 血量王級檔次', items:['舊網數據區 Boss 血量改為同時間最硬菁英的 5 倍（10:00–15:00 依武器等級爬升，Lv.20 於 15:00 起吃滿，武器 Lv.12 以下與 10:00 前不變）；遞迴塔守門人第 6 樓起血量改為同樓最硬菁英的 5 倍。前五樓與主線 Boss 不變。'] },
+    { version:'公開測試 v0.3.214', date:'2026-12-21', title:'Boss 王級體型與血量', items:['舊網數據區 10:00 後 Boss 體型與血量大幅提升，15:00 起血量進入王級檔次，明顯高於菁英，頂裝擊殺約 30 秒；出場衝擊波與閃光加強。遞迴塔守門人第 6 樓起體型放大、血量隨樓層大幅提升。前五樓、10:00 前與主線 Boss 不變。'] },
+    { version:'公開測試 v0.3.213', date:'2026-12-21', title:'後段 Boss 與守門人加強', items:['舊網數據區 10:00 後 Boss 血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.06、傷害每分鐘約 ×1.03，移速與技能頻率小幅提升，20:00 後再陡一截；傷害加壓刻意保守，不讓 Boss 變成更早的牆。遞迴塔守門人第 6 樓起隨樓層額外加強血量、傷害、移速與技能頻率，前五樓與主線 Boss 不變。'] },
+    { version:'公開測試 v0.3.212', date:'2026-12-21', title:'舊網菁英與鎮靜組加壓', items:['舊網數據區 10:00 後，菁英與鎮靜組的血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.08、傷害每分鐘約 ×1.04，20:00 後再陡一截。10:00 前與武器 Lv.12 以下不變，一般敵人與 Boss 不變。'] },
+    { version:'公開測試 v0.3.211', date:'2026-12-21', title:'賽季排行榜上線', items:['首頁新增排行榜：舊網數據區存活時間與遞迴塔最高樓層雙榜，每份人格備份各一筆、顯示前 100 名，未綁定也可看榜。','綁定 Google 帳號後，本季打出的成績自動上榜，顯示遊戲內名稱；排行榜每兩週一季、賽季結束重置。','賽季結算時，任一榜前十名依名次獲得賽季頭像框（冠軍、亞軍、季軍、十強分階），下次登入自動補發到個人檔案。'] },
+    { version:'公開測試 v0.3.210', date:'2026-12-21', title:'拉霸大獎結算修正', items:['修正拉霸大獎結算後立刻關閉或更新遊戲時，獎勵與成就可能沒有入帳的問題；已拉到大獎但未入帳的存檔會自動補發。'] },
+    { version:'公開測試 v0.3.209', date:'2026-12-21', title:'更新下載修正', items:['修正按更新後卡在載入畫面的問題：新版會先在背景下載完成才切換，舊版在下載期間照常可玩，不再刪掉舊快取後才開始下載。'] },
+    { version:'公開測試 v0.3.208', date:'2026-12-21', title:'武器強化難度調整', items:['武器 Lv.12→13 至 Lv.19→20 強化費用提高為三倍（Lv.12→13 為 5,190 P幣，逐級上升至 Lv.19→20 為 32,727 P幣），成功率維持原值（11% 逐級降至 4.5%）。失敗改為 90% 保持、10% 倒退 1 級，+12 保底不變，既有強化等級保留。'] },
     { version:'公開測試 v0.3.207', date:'2026-12-21', title:'結算裝備顯示簡化', items:['結算畫面打到的裝備改為只顯示圖示與名稱，稀有度以名稱與圖示顏色表示；屬性與換裝比較到裝備頁查看。'] },
     { version:'公開測試 v0.3.206', date:'2026-12-21', title:'載入穩定性修正', items:['修正安裝版與慢網路下可能反覆卡在載入的問題：素材快取寫入不再中途遺失，之後開啟直接讀快取；網路卡住時自動改讀已下載的版本，不再無限等待。','載入長時間完全沒有進度時會自動修復快取並重新載入一次，存檔不受影響。'] },
     { version:'公開測試 v0.3.205', date:'2026-12-21', title:'雲端存檔自動讀取修正', items:['修正換裝置登入後選擇雲端存檔可能卡在處理中、進度沒有套用的問題。登入綁定後直接讀取雲端：本機未玩過的槽或雲端明顯較新時自動下載套用，只有兩台都玩過同一槽且進度分歧時才需要手動選擇。'] },
@@ -2767,9 +2776,36 @@ window.__tcsBootReady = false;
   }
   function doReload(){
     stopCountdown();
-    if (reloadLabel) reloadLabel.textContent = '重整中…';
     if (reloadBtn) reloadBtn.disabled = true;
-    window.location.reload();
+    /* v0.3.209: never bare-reload into an update. The new SW precaches
+       index/game.js/style.css during install and only then activates
+       (deleting the old cache). Reloading before that finished left
+       players on the cover re-downloading ~3.6MB with no fallback
+       cache (friend report 2026-12-21: every update press stuck on
+       loading). Wait for the installing/waiting worker to activate,
+       capped at 30s so a slow network still proceeds to the boot
+       loader instead of hanging on the button. */
+    if (!updateFound || !('serviceWorker' in navigator) ||
+        !navigator.serviceWorker.getRegistration) {
+      if (reloadLabel) reloadLabel.textContent = '重整中…';
+      window.location.reload();
+      return;
+    }
+    if (reloadLabel) reloadLabel.textContent = '新版下載中…';
+    if (bannerReload) { bannerReload.disabled = true; bannerReload.textContent = '下載中…'; }
+    var reloaded = false;
+    function go(){ if (!reloaded) { reloaded = true; window.location.reload(); } }
+    setTimeout(go, 30000);
+    navigator.serviceWorker.getRegistration().then(function(reg){
+      if (!reg) { go(); return; }
+      return reg.update().catch(function(){}).then(function(){
+        var worker = reg.installing || reg.waiting;
+        if (!worker) { go(); return; }
+        worker.addEventListener('statechange', function(){
+          if (worker.state === 'activated' || worker.state === 'redundant') go();
+        });
+      });
+    }).catch(go);
   }
   function hideBanner(){
     if (banner) { banner.classList.remove('on'); banner.setAttribute('aria-hidden','true'); }

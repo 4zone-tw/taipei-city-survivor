@@ -16,7 +16,7 @@
    - Only ok responses are cached. &r= (boot retry) bypasses cache match.
    - Activate migration is failure-tolerant and time-boxed; it can never
      block clients.claim. localStorage saves are never touched. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.207-v612';
+var CACHE = 'taipei-survivor-obt-v0.3.216-v621';
 var ASSET_CACHE = 'taipei-survivor-assets-1';
 var ASSET_RE = /(^|\/)assets\/(a\d+|core|bgmv[3456]\d+_\d+)\.js$/;
 var VERSIONED_RE = /(^|\/)(game\.js|style\.css)$/;
@@ -32,7 +32,45 @@ function putKeptAlive(e, cacheName, key, res){
     return c.put(key, copy);
   }).catch(function(){}));
 }
-self.addEventListener('install', function(e){ self.skipWaiting(); });
+/* v0.3.209 update-press fix: install precaches the new shell
+   (index + game.js + style.css, ~3.6MB) and validates build markers
+   BEFORE skipWaiting. Previously skipWaiting+claim+activate deleted
+   the old version cache immediately, so pressing update bare-reloaded
+   into a cover screen that had to re-download everything with no
+   fallback — slow networks sat on 載入較久 every update. If precache
+   fails or the CDN still serves the previous build (marker mismatch),
+   install fails and the OLD SW keeps serving the playable old build;
+   the next update check retries. localStorage saves never touched. */
+function precacheShell(){
+  var m = /-v(\d+\.\d+\.\d+)-v\d+$/.exec(CACHE);
+  var ver = m ? m[1] : '';
+  var urls = ['./index.html', './game.js?v=' + ver + '-1',
+              './style.css?v=' + ver + '-1', './assets/version.json'];
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(urls.map(function(u){
+      return fetch(u, {cache:'reload'}).then(function(res){
+        if (!res || !res.ok) throw new Error('precache ' + u);
+        var check = (u.indexOf('index') >= 0)
+          ? res.clone().text().then(function(t){
+              if (t.indexOf('v' + ver) < 0) throw new Error('stale index');
+            })
+          : (u.indexOf('game.js') >= 0)
+          ? res.clone().text().then(function(t){
+              if (t.indexOf('TCS_BUILD v' + ver) < 0) throw new Error('stale game.js');
+            })
+          : Promise.resolve();
+        return check.then(function(){ return c.put(u, res); });
+      });
+    })).then(function(){
+      return c.match('./index.html').then(function(hit){
+        if (hit) return c.put('./', hit);
+      });
+    });
+  });
+}
+self.addEventListener('install', function(e){
+  e.waitUntil(precacheShell().then(function(){ return self.skipWaiting(); }));
+});
 self.addEventListener('activate', function(e){
   var work = caches.keys().then(function(keys){
     var old = keys.filter(function(k){ return k !== CACHE && k !== ASSET_CACHE; });
