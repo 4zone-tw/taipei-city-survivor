@@ -5579,6 +5579,40 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sh.tints[k] = cv;
     return cv;
   }
+  /* v0.3.218 gradient afterimage: silhouette baked from the CURRENT
+     skin frame (not the default figure), filled with a vertical
+     teal->violet->magenta gradient that shifts hue as the ghost
+     ages (phase 0 fresh .. 1 old, bucketed for cache). Skin ghosts
+     pass their own palette stops so a special skin is at least as
+     rich as the plain slow-time ghost, never plainer. */
+  function sheetGradTint(sh, idx, skinId, stops, phase){
+    var bucket = Math.max(0, Math.min(4, Math.round(phase * 4)));
+    var k = 'grad|' + idx + '|' + (skinId || 'default') + '|' +
+            stops.join(',') + '|' + bucket;
+    if (!sh.tints) sh.tints = {};
+    if (sh.tints[k]) return sh.tints[k];
+    var src = skinId ? sheetSkinFrame(sh, idx, skinId) : sh.frames[idx];
+    var cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    var c = cv.getContext('2d');
+    c.drawImage(src, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    var f = bucket / 4;
+    function mix(a, b, t){
+      var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+      var r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
+      var g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
+      var bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
+      return 'rgb(' + r + ',' + g + ',' + bl + ')';
+    }
+    var top = f < 0.5 ? mix(stops[0], stops[1], f * 2) : mix(stops[1], stops[2], (f - 0.5) * 2);
+    var bot = f < 0.5 ? mix(stops[1], stops[2], f * 2) : stops[2];
+    var gr = c.createLinearGradient(0, 0, 0, cv.height);
+    gr.addColorStop(0, top); gr.addColorStop(0.55, stops[1]); gr.addColorStop(1, bot);
+    c.fillStyle = gr; c.fillRect(0, 0, cv.width, cv.height);
+    sh.tints[k] = cv;
+    return cv;
+  }
   /* Boss form dye (v0.3.25, Black approved): whole-figure recolour
      baked per frame, luminance ramp keeps shading/detail — street
      yellow-black, mk2 ice-white, datawall red/cyan split by slice
@@ -6023,11 +6057,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -6036,7 +6070,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
-    var src = opts.tint ? sheetTint(sh, idx, opts.tint)
+    var src = opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0)
+      : opts.tint ? sheetTint(sh, idx, opts.tint)
       : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.negative ? sheetNegative(sh, idx, opts.skin)
       : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin) : sh.frames[idx])));
@@ -22940,6 +22975,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.boss.slamAt = G.boss.bossForm === 'street' ? 3.6 : 5;
       G.boss.neuralSlowAt = G.boss.bossForm === 'datawall' ? 6 : 9;
       if (G.stage.id === 'tower') setupMirrorBoss(G.boss);
+      /* v0.3.217 mobile-only entrance grace: banner no longer hides
+         the Boss, and contact/skill attacks wait ~1.6s so the player
+         can react (desktop unchanged) */
+      if (window.innerWidth <= 640){
+        G.boss.entranceGraceT = 1.6;
+        if (G.boss.mirror){
+          G.boss.mBasicAt = Math.max(G.boss.mBasicAt || 0, 2.2);
+          G.boss.mCastGate = Math.max(G.boss.mCastGate || 0, 2.2);
+          (G.boss.mSkills || []).forEach(function(ms){ ms.at += 0.8; });
+        }
+      }
       showBanner(G.stage.bossName,
         (STORY[G.stage.id] ? '「' + STORY[G.stage.id].boss + '」 · ' : '') + (G.boss.mirror
           ? G.stage.bossSub + ' — 它用的是你的技能：' + mirrorSkillNames(G.boss) +
@@ -23144,8 +23190,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         x:e.x + rand(-e.r, e.r) * 0.8, y:e.y - e.r * 0.7 + rand(-16, 12),
         vx:sideS * rand(140, big ? 520 : 400), vy:rand(-70, 40),
         life:life, maxLife:life,
-        color: i % 5 === 4 ? '#00e5ee' : (i % 5 === 3 ? '#ff2e9e'
-          : (i % 4 === 2 ? '#ffffff' : col)),
+        color: i % 5 === 4 ? '#00e5ee' : (i % 5 === 3 ? '#ff2e9e' : col),
         size:rand(4, big ? 10 : 8), grav:60,
         kind:'shard', floorY:null, bounce:0, settled:false }));
     }
@@ -23160,8 +23205,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         x:e.x + rand(-e.r, e.r) * 0.85, y:e.y - e.r * rand(0.1, 1.3),
         vx:rand(-120, 120), vy:rand(-190, -40),
         life:dLife, maxLife:dLife,
-        color: di % 6 === 5 ? '#00e5ee' : (di % 6 === 4 ? '#ff2e9e'
-          : (di % 3 === 2 ? '#ffffff' : col)),
+        color: di % 6 === 5 ? '#00e5ee' : (di % 6 === 4 ? '#ff2e9e' : col),
         size:rand(4, big ? 11 : 8.5), grav:-150,
         kind:'data', floorY:null, bounce:0, settled:false }));
     }
@@ -23745,7 +23789,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var f = i / steps, f2 = (i + 1) / steps;
         var taper = Math.pow(Math.sin((f + f2) / 2 * Math.PI), 0.7);
         if (taper < 0.05) continue;
-        c.globalAlpha = alpha * (pass ? 0.55 + taper * 0.45 : 0.3);
+        c.globalAlpha = alpha * (pass ? 0.42 + taper * 0.34 : 0.3); /* v0.3.218 white-core peak compressed */
         c.strokeStyle = pass && taper > 0.72 ? '#ffffff' : color;
         c.lineWidth = Math.max(0.7, width * taper * (pass ? 0.45 : 1.15));
         c.beginPath();
@@ -23817,7 +23861,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var eh = hash2(seed + e * 13.1 + ei2 * 4.3, ei2 * 1.7);
         if (eh < 0.22) continue;
         c.globalAlpha = fade * (0.34 - e * 0.09) * (0.45 + eh * 0.55);
-        c.strokeStyle = ei2 % 4 === 0 ? '#ffffff'
+        c.strokeStyle = ei2 % 4 === 0 ? (fx.color2 || fx.color)
           : (e % 2 ? (fx.color2 || fx.color) : fx.color);
         c.lineWidth = Math.max(1, (fx.width || 4) * (0.42 - e * 0.1) * (0.6 + eh * 0.7));
         c.beginPath();
@@ -23842,7 +23886,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           c.lineWidth = (fx.width || 4) * 1.7;
         } else {
           c.globalAlpha = fade * (0.55 + h * 0.45);
-          c.strokeStyle = i % 3 === 0 ? '#ffffff'
+          c.strokeStyle = i % 3 === 0 ? (fx.color2 || fx.color)
             : (i % 3 === 1 ? fx.color : (fx.color2 || fx.color));
           c.lineWidth = Math.max(1.4, (fx.width || 4) * 0.55);
         }
@@ -23857,7 +23901,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var ta = seed * 2 + k / ticks * 6.2832 + pr * 0.35;
       var rIn = rr * (0.93 + h2 * 0.05), rOut = rr * (1.04 + h2 * 0.1) + pr * 12;
       c.globalAlpha = fade * (0.4 + h2 * 0.55);
-      c.strokeStyle = k % 3 === 0 ? '#ffffff' : fx.color;
+      c.strokeStyle = k % 3 === 0 ? (fx.color2 || fx.color) : fx.color;
       c.lineWidth = h2 > 0.6 ? 2.4 : 1.4;
       /* tick shears tangentially as it leaves the rim: claw mark,
          not a radial spoke */
@@ -23900,12 +23944,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     c.globalCompositeOperation = 'lighter';
     /* flash core: coloured shell, white heart, both die fast */
     var coreR = fx.r * (0.3 + 0.7 * ease);
-    c.globalAlpha = 0.26 * Math.pow(fade, 1.4);
+    c.globalAlpha = 0.36 * Math.pow(fade, 1.4);
     c.fillStyle = fx.color;
     c.beginPath(); c.ellipse(fx.x, cy, coreR, coreR * sq, 0, 0, 6.2832); c.fill();
-    c.globalAlpha = 0.6 * Math.pow(fade, 1.8);
+    /* v0.3.218 peak compression: white heart shrunk + dimmed,
+       colour shell carries the blast instead of a white flash */
+    c.globalAlpha = 0.26 * Math.pow(fade, 1.8);
     c.fillStyle = '#ffffff';
-    c.beginPath(); c.ellipse(fx.x, cy, coreR * 0.52, coreR * sq * 0.52, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(fx.x, cy, coreR * 0.34, coreR * sq * 0.34, 0, 0, 6.2832); c.fill();
     /* needle spokes: thin tapered rays, seeded lengths */
     var spokes = load >= 2 ? 8 : (fx.tier >= 3 ? 16 : 12);
     for (var i = 0; i < spokes; i++){
@@ -23916,7 +23962,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var px = -Math.sin(a), py = Math.cos(a) * sq;
       var tx = fx.x + Math.cos(a) * len, ty = cy + Math.sin(a) * len * sq;
       c.globalAlpha = fade * (0.5 + h * 0.5);
-      c.fillStyle = i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? fx.color : (fx.color2 || fx.color));
+      c.fillStyle = i % 3 === 0 ? (fx.color2 || fx.color) : (i % 3 === 1 ? fx.color : (fx.color2 || fx.color));
       c.beginPath();
       c.moveTo(fx.x + px * wid, cy + py * wid);
       c.lineTo(tx, ty);
@@ -27542,7 +27588,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                     (p.neuralSlow > 0 && (p.dashTime > 0 || p.moving)) ||
                     (p.berserk > 0 && (p.dashTime > 0 || p.moving)) ||
                     (skillLv('speed')>=5 && p.dashTime > 0) ||
-                    (edgeFx && p.moving); /* 造型殘影跟著跑 (各自記號) */
+                    p.moving; /* v0.3.218 移動殘影全員有, 緩時/暴走更密更亮, 造型同級+記號 */
     /* lunge/dash ghosts spawn by DISTANCE travelled (every ~13px), so
        the chain is continuous at any speed instead of time-spaced gaps;
        ambient neuralSlow/berserk ghosts stay time-spaced */
@@ -27554,19 +27600,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (trailDue){
       var edgeAmbient = edgeFx && p.neuralSlow <= 0 && p.berserk <= 0 &&
                         p.dashTime <= 0 && p.lungeT <= 0;
-      p.trailAt = edgeAmbient ? 0.115 : 0.068;
+      p.trailAt = (p.neuralSlow > 0 || p.berserk > 0) ? 0.05 : (edgeAmbient ? 0.09 : 0.085);
       p.trailX = p.x; p.trailY = p.y;
       var tKind = p.neuralSlow > 0 ? 'neuralSlow' : (p.berserk > 0 ? 'berserk'
                   : (edgeFx ? 'edge' : 'speed'));
-      var tLife = p.dashTime > 0 ? 0.6 : ((p.lungeT > 0 || p.springT > 0) ? 0.4
-                  : (edgeAmbient ? 0.36 : 0.52));
+      var tLife = p.dashTime > 0 ? 0.65 : ((p.lungeT > 0 || p.springT > 0) ? 0.45
+                  : (p.neuralSlow > 0 ? 0.7 : (p.berserk > 0 ? 0.6 : 0.42)));
       p.trail.push({ x:p.x, y:p.y + 4 - (p.springZ || 0), face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
         walk:p.walkPhase, kind:tKind,
         ang:p.dashTime > 0 ? Math.atan2(p.dashDy, p.dashDx) :
               (p.lungeT > 0 ? Math.atan2(p.lungeDy, p.lungeDx) :
               (p.springT > 0 ? Math.atan2(p.springDy, p.springDx) : p.moveAng)),
         s:p.berserk > 0 ? 1.38 : 1.2 });
-      var trailCap = crowdLoad() >= 2 ? 10 : 18;
+      var trailCap = crowdLoad() >= 2 ? 12 : 22;
       while (p.trail.length > trailCap) p.trail.shift();
     }
     for (var ti=p.trail.length-1; ti>=0; ti--){
@@ -27748,6 +27794,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if ((e.puppetT || 0) > 0) e.puppetT -= eDt;
       e.hitCd = Math.max(0, e.hitCd-eDt);
       e.touchCd = Math.max(0, e.touchCd-eDt);
+      if ((e.entranceGraceT || 0) > 0) e.entranceGraceT -= eDt;
       e.atkCd = Math.max(0, (e.atkCd||0)-eDt);
       e.slowT = Math.max(0, (e.slowT||0)-eDt);
       if ((e.poisonT||0)>0 || (e.burnT||0)>0){
@@ -28220,7 +28267,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (Math.abs(e.kx)+Math.abs(e.ky)>190 && Math.random()<0.8)
         trailParticle(e.x+rand(-7,7),e.y+rand(-8,6),isMech(e)?'#ffb74d':'#c2183a');
       e.kx*=Math.pow(0.004,eDt); e.ky*=Math.pow(0.004,eDt);
-      if (d<e.r+p.r && e.touchCd<=0 && p.hurtCd<=0 && (e.puppetT || 0) <= 0){
+      if (d<e.r+p.r && e.touchCd<=0 && p.hurtCd<=0 && (e.puppetT || 0) <= 0 && (e.entranceGraceT || 0) <= 0){
         /* contact i-frames: long early so a surround cannot melt you
            before the first upgrade; merc (beginner) keeps the longest */
         var earlyK = G.t<90 ? 1 - G.t/90 : 0;
@@ -29118,8 +29165,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
       });
     }
-    var dur = kind === 'boss' ? 3000
-      : kind === 'elite' ? 2400
+    var dur = kind === 'boss' ? (window.innerWidth <= 640 ? 1700 : 3000)
+      : kind === 'elite' ? (window.innerWidth <= 640 ? 1700 : 2400)
       : (kind === 'resultWin' || kind === 'resultLose')
         ? (REDUCED ? 1500 : 2300) : 1900;
     clearTimeout(bannerTimer);
@@ -36042,24 +36089,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (heroArtReady()){
             var gh = 64 * (tr.s||1.2) / 1.2;
             var gFrame = tr.dir != null ? tr.dir : dirIndex(tr.ang || 0);
+            /* v0.3.218 gradient afterimage: fresh ghost teal-green,
+               ageing through violet to magenta-red; silhouette is
+               the CURRENT skin frame. Special skins use their own
+               palette as gradient stops (月球武士 silver-green/yellow,
+               白月行者 ice-blue/pink, 黑石傭兵 black/grey) plus their
+               chest mark below — at least as rich as plain slow-time,
+               never plainer. Berserk shifts the stops hot. */
+            var gradStops = tr.kind === 'berserk'
+              ? ['#ff2e6e', '#ff1744', '#ffb01a']
+              : (edgeFxD ? [edgeFxD.ghost, '#7a5cff', edgeFxD.trail]
+                         : ['#2ee6a8', '#7a5cff', '#ff2e6e']);
+            if (edgeFxD && edgeFxD.mark === 'blackstone')
+              gradStops = ['#8a929e', '#4a505c', '#17171d'];
+            var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
                 {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id)});
             }
-            if (tr.kind === 'berserk') {
-              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.5,'#ff1744');
-              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*(edgeFxD?0.58:0.5),
-                edgeFxD ? edgeFxD.trail : '#fcee0a');
-              if (edgeFxD && crowdLoad() < 2)
-                ghost(tr.x,tr.y,trAlpha*0.24,edgeFxD.ghost);
-            } else if (edgeFxD) {
-              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.56,edgeFxD.ghost);
-              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.44,edgeFxD.ghostCore);
-              if (crowdLoad() < 2) ghost(tr.x,tr.y,trAlpha*0.26,edgeFxD.ghostPale);
-            } else {
-              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.56,'#00c8d8');
-              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.42,'#ff2e88');
-              if (crowdLoad() < 2) ghost(tr.x,tr.y,trAlpha*0.26,'#ececea');
+            function gradGhost(gx, gy, ga){
+              drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
+                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),
+                 grad:gradStops, gradPhase:gradPhase});
+            }
+            var ghostBoost = (tr.kind === 'neuralSlow' || tr.kind === 'berserk') ? 1 : 0.62;
+            gradGhost(tr.x, tr.y, trAlpha * 0.62 * ghostBoost);
+            if (crowdLoad() < 2){
+              ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.34*ghostBoost,gradStops[0]);
+              ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.3*ghostBoost,gradStops[2]);
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
               drawSkinMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
@@ -36091,13 +36148,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else {
             drawCharacter(ctx, p.cls.id, { x:tr.x + perpX * split, y:tr.y + perpY * split,
               s:gScale, face:tr.face, walk:tr.walk, moving:true, atk:0, t:t,
-              alpha:trAlpha * 0.56, ghost:edgeFxD ? edgeFxD.ghost : '#00c8d8' });
+              alpha:trAlpha * 0.56, ghost:edgeFxD ? edgeFxD.ghost : '#2ee6a8' });
             drawCharacter(ctx, p.cls.id, { x:tr.x - perpX * split, y:tr.y - perpY * split,
               s:gScale, face:tr.face, walk:tr.walk, moving:true, atk:0, t:t,
-              alpha:trAlpha * 0.42, ghost:edgeFxD ? edgeFxD.ghostCore : '#ff2e88' });
+              alpha:trAlpha * 0.42, ghost:edgeFxD ? edgeFxD.trail : '#ff2e6e' });
             drawCharacter(ctx, p.cls.id, { x:tr.x, y:tr.y, s:gScale, face:tr.face,
               walk:tr.walk, moving:true, atk:0, t:t,
-              alpha:trAlpha * 0.26, ghost:edgeFxD ? edgeFxD.ghostPale : '#ececea' });
+              alpha:trAlpha * 0.34, ghost:'#7a5cff' });
             if (edgeFxD) drawSkinMark(tr.x, tr.y - 26, 0.9, trAlpha * 0.85);
             /* glitch bars slicing through the ghost */
             ctx.save();
@@ -37586,8 +37643,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var gw = (14 + hash2(fx.seed, gli) * 42) * (1 - pr * 0.35);
             var gx2 = fx.x - gw / 2 + (hash2(gli, fx.seed) - 0.5) * 36;
             var gy3 = fx.y - 34 + gli * 8.5 + (hash2(fx.seed + gli, gli) - 0.5) * 6;
-            var gCol = gli % 3 === 2 ? (fx.color2 || '#ffffff')
-              : (gli % 2 ? fx.color : '#ffffff');
+            var gCol = gli % 3 === 2 ? (fx.color2 || fx.color)
+              : fx.color;
             /* RGB-split fringe */
             if (fxLoad < 2){
               ctx.globalAlpha = (1 - pr) * 0.4;
@@ -37644,8 +37701,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               pxSnap(dsy), dW * (0.5 + hash2(dsr * 3, pr) * 0.5), 2.5);
           }
           /* the scan line itself */
-          ctx.globalAlpha = (1 - pr * 0.6) * 0.95;
-          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = (1 - pr * 0.6) * 0.55;
+          ctx.fillStyle = fx.color2;
           ctx.fillRect(pxSnap(fx.x - dW * 0.62), pxSnap(scanY) - 1.5,
             dW * 1.24, 3);
           ctx.globalAlpha = (1 - pr * 0.6) * 0.7;
@@ -37779,15 +37836,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (fxLoad >= 1){
             ctx.fillStyle = pt.color;
             ctx.fillRect(pxSnap(pt.x - swd / 2), pxSnap(pt.y - 2), swd, 4);
+            ctx.globalAlpha = pa * 0.45;
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(pxSnap(pt.x - swd / 4), pxSnap(pt.y - 1), swd / 2, 2);
+            ctx.globalAlpha = pa * 0.92;
           } else {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.fillStyle = pt.color;
             ctx.fillRect(pxSnap(pt.x - swd / 2), pxSnap(pt.y - 2), swd, 4);
+            ctx.globalAlpha = pa * 0.45;
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(pxSnap(pt.x - swd / 4), pxSnap(pt.y - 1), swd / 2, 2);
+            ctx.globalAlpha = pa * 0.92;
             ctx.restore();
           }
           continue;
@@ -37873,7 +37934,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     ctx.restore();
     drawRain(t);
     drawTowerMinimap(t);
-    var flashQ = (G && G.flash > 0) ? Math.round(clamp(G.flash, 0, 0.18) * 50) : 0;
+    var flashQ = (G && G.flash > 0) ? Math.round(clamp(G.flash, 0, 0.55) * 50) : 0; /* v0.3.218 edge glow, centre stays clear */
     if (perf.flashQ !== flashQ){ perf.flashQ = flashQ;
       $('flashFx').style.opacity = String(flashQ / 50); }
   }
@@ -40771,7 +40832,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"雨網最高權限 · 模擬程序": "RainNet Root Access · Simulation Program", "ROOT · 無限資源 · 已改寫": "ROOT · Unlimited Resources · Rewritten", "權限已收回": "Access Revoked", "模擬程序結束": "Simulation ended", "雨網最高權限": "RainNet Root Access", "模擬程序運行中 · 織雨授權": "Simulation running · Zhiyu authorized", "先把前面的局打完，一步一步來": "finish the earlier runs first, one step at a time", "穿裝、強化、分解": "Wear, enhance, scrap"});
   Object.assign(I18N, {"一層一層往上打": "Fight floor by floor", "自己的分身": " against your own double"});
   Object.assign(I18N, {"每局一次": "Once per run", "一次": "once"});
-  Object.assign(I18N, {"賽季排行榜上線":"Season Leaderboards","首頁新增排行榜：舊網數據區存活時間與遞迴塔最高樓層雙榜，每份人格備份各一筆、顯示前 100 名，未綁定也可看榜。":"A leaderboard is now on the home screen: Old Net survival time and Recursive Tower highest floor, one entry per persona backup, top 100 shown. Anyone can view it.","綁定 Google 帳號後，本季打出的成績自動上榜，顯示遊戲內名稱；排行榜每兩週一季、賽季結束重置。":"After binding a Google account, scores earned this season are posted automatically under your in-game name. Seasons run two weeks, then reset.","賽季結算時，任一榜前十名依名次獲得賽季頭像框（冠軍、亞軍、季軍、十強分階），下次登入自動補發到個人檔案。":"At season end, the top 10 on either board earn a tiered season avatar frame (champion, runner-up, third, top 10), granted on next login.","排行榜":"Leaderboard","舊網存活":"Old Net Survival","遞迴塔樓層":"Tower Floor","賽季冠軍框":"Season Champion Frame","賽季亞軍框":"Season Runner-Up Frame","賽季季軍框":"Season Third-Place Frame","賽季十強框":"Season Top-10 Frame","賽季排行榜第 1 名":"Finish #1 on a season leaderboard","賽季排行榜第 2 名":"Finish #2 on a season leaderboard","賽季排行榜第 3 名":"Finish #3 on a season leaderboard","賽季排行榜前十名":"Finish in a season leaderboard top 10","重新整理":"Refresh","綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。":"Bind a Google account to post this season's scores; anyone can view the board.","尚無上榜紀錄":"No entries yet","讀取排行榜失敗，顯示上次快取":"Could not load the leaderboard; showing the last cached board","樓":"F","Boss 傷害與技能頻率加強":"Boss Damage and Skill Frequency Up","舊網數據區 Boss 傷害再加五成（10:00–15:00 依武器等級爬升，Lv.20 於 20:00 約為原本 2 倍），技能冷卻再縮短兩成；遞迴塔守門人第 6 樓起傷害再加五成（第 30 樓約為原本 2.4 倍），技能冷卻再縮短兩成。前五樓、10:00 前、武器 Lv.12 以下與主線 Boss 不變。":"Old Net Boss damage is up a further 50% (ramping 10:00-15:00 with weapon level, about 2x base at 20:00 with a Lv.20 weapon), with skill cooldowns a further 20% shorter. From Tower floor 6, gatekeeper damage is up a further 50% (about 2.4x base at floor 30), with skill cooldowns a further 20% shorter. Floors 1-5, pre-10:00, weapon Lv.12 or below and mainline Bosses are unchanged.","Boss 血量王級檔次":"Boss King-Tier HP","舊網數據區 Boss 血量改為同時間最硬菁英的 5 倍（10:00–15:00 依武器等級爬升，Lv.20 於 15:00 起吃滿，武器 Lv.12 以下與 10:00 前不變）；遞迴塔守門人第 6 樓起血量改為同樓最硬菁英的 5 倍。前五樓與主線 Boss 不變。":"Old Net Boss HP is now 5x the toughest elite at the same moment (ramping 10:00-15:00 with weapon level, full from 15:00 at Lv.20; unchanged before 10:00 and at weapon Lv.12 or below). From Tower floor 6, the gatekeeper has 5x the HP of the toughest elite on the same floor. Floors 1-5 and mainline Bosses are unchanged.","Boss 王級體型與血量":"Boss King-Tier Size and HP","舊網數據區 10:00 後 Boss 體型與血量大幅提升，15:00 起血量進入王級檔次，明顯高於菁英，頂裝擊殺約 30 秒；出場衝擊波與閃光加強。遞迴塔守門人第 6 樓起體型放大、血量隨樓層大幅提升。前五樓、10:00 前與主線 Boss 不變。":"Past 10:00 in the Old Net, the Boss grows much larger with king-tier HP from 15:00, clearly above elites, taking about 30 seconds to kill at top gear; its entrance shockwave and flash are stronger. From Tower floor 6 the gatekeeper is larger with much more HP per floor. Floors 1-5, pre-10:00 and mainline Bosses are unchanged.","後段 Boss 與守門人加強":"Late Boss and Gatekeeper Strengthened","舊網數據區 10:00 後 Boss 血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.06、傷害每分鐘約 ×1.03，移速與技能頻率小幅提升，20:00 後再陡一截；傷害加壓刻意保守，不讓 Boss 變成更早的牆。遞迴塔守門人第 6 樓起隨樓層額外加強血量、傷害、移速與技能頻率，前五樓與主線 Boss 不變。":"Past 10:00 in the Old Net Data Zone, the Boss gains extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.06 per minute and damage about ×1.03 per minute, with slightly higher speed and skill frequency, steepening further past 20:00; damage pressure is deliberately moderate so the Boss does not become an earlier wall. From Recursion Tower floor 6, the gatekeeper gains extra HP, damage, speed and skill frequency with depth; the first five floors and mainline Bosses are unchanged.","舊網菁英與鎮靜組加壓":"Old Net Elites and Sedation Squad Pressure","舊網數據區 10:00 後，菁英與鎮靜組的血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.08、傷害每分鐘約 ×1.04，20:00 後再陡一截。10:00 前與武器 Lv.12 以下不變，一般敵人與 Boss 不變。":"Past 10:00 in the Old Net Data Zone, elites and the Sedation Squad gain extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.08 per minute and damage about ×1.04 per minute, steepening further past 20:00. Before 10:00 and at weapon Lv.12 or below nothing changes; regular enemies and Bosses are unchanged."});
+  Object.assign(I18N, {"賽季排行榜上線":"Season Leaderboards","首頁新增排行榜：舊網數據區存活時間與遞迴塔最高樓層雙榜，每份人格備份各一筆、顯示前 100 名，未綁定也可看榜。":"A leaderboard is now on the home screen: Old Net survival time and Recursive Tower highest floor, one entry per persona backup, top 100 shown. Anyone can view it.","綁定 Google 帳號後，本季打出的成績自動上榜，顯示遊戲內名稱；排行榜每兩週一季、賽季結束重置。":"After binding a Google account, scores earned this season are posted automatically under your in-game name. Seasons run two weeks, then reset.","賽季結算時，任一榜前十名依名次獲得賽季頭像框（冠軍、亞軍、季軍、十強分階），下次登入自動補發到個人檔案。":"At season end, the top 10 on either board earn a tiered season avatar frame (champion, runner-up, third, top 10), granted on next login.","排行榜":"Leaderboard","舊網存活":"Old Net Survival","遞迴塔樓層":"Tower Floor","賽季冠軍框":"Season Champion Frame","賽季亞軍框":"Season Runner-Up Frame","賽季季軍框":"Season Third-Place Frame","賽季十強框":"Season Top-10 Frame","賽季排行榜第 1 名":"Finish #1 on a season leaderboard","賽季排行榜第 2 名":"Finish #2 on a season leaderboard","賽季排行榜第 3 名":"Finish #3 on a season leaderboard","賽季排行榜前十名":"Finish in a season leaderboard top 10","重新整理":"Refresh","綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。":"Bind a Google account to post this season's scores; anyone can view the board.","尚無上榜紀錄":"No entries yet","讀取排行榜失敗，顯示上次快取":"Could not load the leaderboard; showing the last cached board","樓":"F","提示與排行榜入口調整":"Warnings and Leaderboard Entry","手機版菁英出現提示比照 Boss 提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的菁英。電腦版不變。":"On mobile, the elite warning banner now matches the Boss banner: smaller, translucent, clear of the screen centre and shown for less time, so it no longer hides the entering elite. Desktop is unchanged.","排行榜入口移到首頁黑市右邊，黑市入口縮小並排，舊網存活與遞迴塔樓層雙榜在主選單一眼可見。":"The Leaderboard entry now sits beside the Black Market on the home menu, the Black Market entry shrunk to share the row, with the Old Net survival and Tower floor boards in plain sight.","舊網存活 · 遞迴塔樓層":"Old Net survival · Tower floor","閃光與殘影表現調整":"Flash and Afterimage Tuning","後期全屏白閃改為邊緣光暈，爆炸與技能的白色核心亮度壓縮、色彩飽和保留，畫面不再整片閃白。":"Late-game fullscreen white flashes are now an edge glow; explosion and skill white cores are peak-compressed with saturation kept, so the screen no longer whites out.","神經緩時、暴走與移動殘影改為青綠到紫紅的漸層拖尾，殘影使用當前造型的剪影；特殊造型的殘影同級加強並帶造型記號。":"Neural Slow-Time, berserk and movement afterimages are now teal-to-magenta gradient trails using your current skin silhouette; special skins get equally strong afterimages with their own marks.","手機版 Boss 提示修正":"Mobile Boss Warning Fix","手機版 Boss 出現提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的 Boss；Boss 出場後短暫延遲接觸與技能攻擊，給玩家反應時間。電腦版不變。":"On mobile, the Boss warning banner is smaller, translucent, clear of the screen centre and shown for less time, so it no longer hides the entering Boss; Boss contact and skill attacks are briefly delayed on entry to give you time to react. Desktop is unchanged.","Boss 傷害與技能頻率加強":"Boss Damage and Skill Frequency Up","舊網數據區 Boss 傷害再加五成（10:00–15:00 依武器等級爬升，Lv.20 於 20:00 約為原本 2 倍），技能冷卻再縮短兩成；遞迴塔守門人第 6 樓起傷害再加五成（第 30 樓約為原本 2.4 倍），技能冷卻再縮短兩成。前五樓、10:00 前、武器 Lv.12 以下與主線 Boss 不變。":"Old Net Boss damage is up a further 50% (ramping 10:00-15:00 with weapon level, about 2x base at 20:00 with a Lv.20 weapon), with skill cooldowns a further 20% shorter. From Tower floor 6, gatekeeper damage is up a further 50% (about 2.4x base at floor 30), with skill cooldowns a further 20% shorter. Floors 1-5, pre-10:00, weapon Lv.12 or below and mainline Bosses are unchanged.","Boss 血量王級檔次":"Boss King-Tier HP","舊網數據區 Boss 血量改為同時間最硬菁英的 5 倍（10:00–15:00 依武器等級爬升，Lv.20 於 15:00 起吃滿，武器 Lv.12 以下與 10:00 前不變）；遞迴塔守門人第 6 樓起血量改為同樓最硬菁英的 5 倍。前五樓與主線 Boss 不變。":"Old Net Boss HP is now 5x the toughest elite at the same moment (ramping 10:00-15:00 with weapon level, full from 15:00 at Lv.20; unchanged before 10:00 and at weapon Lv.12 or below). From Tower floor 6, the gatekeeper has 5x the HP of the toughest elite on the same floor. Floors 1-5 and mainline Bosses are unchanged.","Boss 王級體型與血量":"Boss King-Tier Size and HP","舊網數據區 10:00 後 Boss 體型與血量大幅提升，15:00 起血量進入王級檔次，明顯高於菁英，頂裝擊殺約 30 秒；出場衝擊波與閃光加強。遞迴塔守門人第 6 樓起體型放大、血量隨樓層大幅提升。前五樓、10:00 前與主線 Boss 不變。":"Past 10:00 in the Old Net, the Boss grows much larger with king-tier HP from 15:00, clearly above elites, taking about 30 seconds to kill at top gear; its entrance shockwave and flash are stronger. From Tower floor 6 the gatekeeper is larger with much more HP per floor. Floors 1-5, pre-10:00 and mainline Bosses are unchanged.","後段 Boss 與守門人加強":"Late Boss and Gatekeeper Strengthened","舊網數據區 10:00 後 Boss 血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.06、傷害每分鐘約 ×1.03，移速與技能頻率小幅提升，20:00 後再陡一截；傷害加壓刻意保守，不讓 Boss 變成更早的牆。遞迴塔守門人第 6 樓起隨樓層額外加強血量、傷害、移速與技能頻率，前五樓與主線 Boss 不變。":"Past 10:00 in the Old Net Data Zone, the Boss gains extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.06 per minute and damage about ×1.03 per minute, with slightly higher speed and skill frequency, steepening further past 20:00; damage pressure is deliberately moderate so the Boss does not become an earlier wall. From Recursion Tower floor 6, the gatekeeper gains extra HP, damage, speed and skill frequency with depth; the first five floors and mainline Bosses are unchanged.","舊網菁英與鎮靜組加壓":"Old Net Elites and Sedation Squad Pressure","舊網數據區 10:00 後，菁英與鎮靜組的血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.08、傷害每分鐘約 ×1.04，20:00 後再陡一截。10:00 前與武器 Lv.12 以下不變，一般敵人與 Boss 不變。":"Past 10:00 in the Old Net Data Zone, elites and the Sedation Squad gain extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.08 per minute and damage about ×1.04 per minute, steepening further past 20:00. Before 10:00 and at weapon Lv.12 or below nothing changes; regular enemies and Bosses are unchanged."});
   var I18N_EXACT_ONLY = {}; ["件換", "作者", "使其", "來自", "出身", "刪除", "原價", "各有", "同步", "已在", "已聊", "帶著", "應對", "抑制", "拖出", "換上", "揮出", "散彈", "方式", "普通", "東西", "槽一", "槽三", "槽二", "比的", "深網", "無（", "留給", "目前", "目標", "纏著", "缺「", "缺：", "聲望", "舊網", "落在", "行者", "街頭", "裝上", "貼上", "跳）", "身上", "迸出", "送你", "透出", "還缺", "還要", "都靠", "配合", "量少", "開啟", "雨網"].forEach(function(k){ I18N_EXACT_ONLY[k]=1; });
   ["九折", "四折", "金剛", "背景", "疾風", "狂暴", "秒", "警告", "警用", "刀", "夢", "七折", "一折", "轉輪", "螳螂", "彈簧", "學者", "喵", "屠街", "郵局", "酒店", "傭", "電", "五折", "停", "錨定", "依", "順手", "發", "診所", "宮廟", "鎮", "猫", "八折", "夜", "巨化", "上頭", "茶", "往上", "郵", "三重", "龍", "好", "分裂", "支援", "組長", "臺", "裝", "滑行", "熱身", "敗北", "網咖", "遞迴", "歡唱", "網", "一半", "六折", "重拳", "公園", "菁", "麺", "園區", "失控", "勝利", "藥局", "補血"].forEach(function(k){ I18N_EXACT_ONLY[k]=1; });
   var I18N_PATTERNS = [
@@ -43855,12 +43916,26 @@ initSocialGift();
     lbOnLogin();
   }
   function initLeaderboard(){
-    var row = document.querySelector('.homeUtilRow');
-    if (!row || $('lbBtn')) return;
-    var btn = document.createElement('button');
-    btn.className = 'utilBtn'; btn.id = 'lbBtn'; btn.type = 'button';
-    btn.innerHTML = '<span>排行榜</span>';
-    row.appendChild(btn);
+    if ($('lbOverlay')) return;
+    /* v0.3.219 (Black): black-market node shrinks, leaderboard
+       entry sits on its right in the same row */
+    var bmNode = document.querySelector('.menuNode[data-node="blackmarket"]');
+    if (bmNode && bmNode.parentNode){
+      var row = document.createElement('div');
+      row.className = 'bmLbRow';
+      bmNode.parentNode.insertBefore(row, bmNode);
+      row.appendChild(bmNode);
+      var lbNode = document.createElement('button');
+      lbNode.type = 'button'; lbNode.id = 'lbBtn';
+      lbNode.className = 'menuNode lbNode';
+      lbNode.setAttribute('aria-haspopup', 'dialog');
+      lbNode.innerHTML = '<span class="nodePortal"><span class="nodeRipple"></span>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M10 18h4l.7 3H9.3z"/></svg></span>' +
+        '<span><span class="nodeLabel">排行榜</span>' +
+        '<span class="nodeSub">舊網存活 · 遞迴塔樓層</span></span>';
+      lbNode.addEventListener('click', function(){ ensureAudio(); lbOpen(false); });
+      row.appendChild(lbNode);
+    }
     var ov = document.createElement('div');
     ov.id = 'lbOverlay'; ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '排行榜');
@@ -43876,7 +43951,6 @@ initSocialGift();
       '<p class="lbNote">綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。</p>' +
       '</div>';
     document.body.appendChild(ov);
-    btn.addEventListener('click', function(){ lbOpen(false); });
     $('lbCloseBtn').addEventListener('click', function(){
       ov.classList.remove('open');
     });
