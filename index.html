@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.219 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.220 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.219';
+  var GAME_VERSION = '0.3.220';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.220', date:'2026-12-21', title:'排行榜測試季標示', items:['排行榜目前為測試季，入口與榜單頁加上「測試季」標籤；正式第一季尚未開始，測試季成績與結算方式可能調整。'] },
     { version:'公開測試 v0.3.219', date:'2026-12-21', title:'提示與排行榜入口調整', items:['手機版菁英出現提示比照 Boss 提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的菁英。電腦版不變。','排行榜入口移到首頁黑市右邊，黑市入口縮小並排，舊網存活與遞迴塔樓層雙榜在主選單一眼可見。'] },
     { version:'公開測試 v0.3.218', date:'2026-12-21', title:'閃光與殘影表現調整', items:['後期全屏白閃改為邊緣光暈，爆炸與技能的白色核心亮度壓縮、色彩飽和保留，畫面不再整片閃白。','神經緩時、暴走與移動殘影改為青綠到紫紅的漸層拖尾，殘影使用當前造型的剪影；特殊造型的殘影同級加強並帶造型記號。'] },
     { version:'公開測試 v0.3.217', date:'2026-12-21', title:'手機版 Boss 提示修正', items:['手機版 Boss 出現提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的 Boss；Boss 出場後短暫延遲接觸與技能攻擊，給玩家反應時間。電腦版不變。'] },
@@ -3551,6 +3552,10 @@ img[data-ci]{cursor:zoom-in}
     box-shadow:0 0 16px rgba(46,230,168,.3)}
   .bmLbRow .lbNode .nodeLabel{color:#d2ffef}
   .bmLbRow .lbNode .nodePortal{color:#2ee6a8}
+  .lbTestTag{font-style:normal;font-size:10px;letter-spacing:.14em;
+    color:#0a0a0a;background:#2ee6a8;padding:1px 6px;border-radius:999px;
+    vertical-align:2px;white-space:nowrap}
+  .lbHead .lbTestTag{font-size:11px}
   @media(max-width:640px){
     .bmLbRow{gap:7px}
     .bmLbRow .menuNode{gap:8px;padding-left:10px;padding-right:10px}
