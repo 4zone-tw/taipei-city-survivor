@@ -10219,3 +10219,26 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .skillChip.sealed::after{content:'';position:absolute;left:2px;right:2px;top:50%;height:2px;background:#ff1744;transform:rotate(-18deg);pointer-events:none}
   .skillChip.sealed .lv{color:#ff8a80}
 
+  /* v0.3.235 手機選卡標籤修正 (Black 真機: 用途標籤被封鎖鈕蓋住):
+     三/四張同屏時名稱+三標籤太寬, 綠色用途標籤鑽到右上封鎖鈕底下
+     (390px 量測重疊 29px)。只收手機版圖示欄/名稱/標籤/封鎖鈕尺寸,
+     390 與 360 寬、六字技能名都留間距; 電腦版規則不動。 */
+  @media(max-width:760px){
+    #cards:is(.n3,.n4) .card{grid-template-columns:30px auto auto minmax(0,1fr);column-gap:5px}
+    #cards:is(.n3,.n4) .card .glyphBig{width:30px;height:30px}
+    #cards:is(.n3,.n4) .card h3{font-size:16px}
+    #cards:is(.n3,.n4) .card .tagRow{gap:4px}
+    #cards:is(.n3,.n4) .card .tagRow>span{padding:1px 5px;font-size:10.5px;letter-spacing:0}
+    #levelOverlay .purposeTag{font-size:10.5px;padding:2px 6px;letter-spacing:0}
+    #cards:is(.n3,.n4) .banBtn{min-height:28px;padding:3px 6px;font-size:11px}
+  }
+  @media(max-width:380px){
+    #cards:is(.n3,.n4) .card{grid-template-columns:28px auto auto minmax(0,1fr);column-gap:4px}
+    #cards:is(.n3,.n4) .card .glyphBig{width:28px;height:28px}
+    #cards:is(.n3,.n4) .card h3{font-size:15px}
+    #cards:is(.n3,.n4) .card .tagRow{gap:3px}
+    #cards:is(.n3,.n4) .card .tagRow>span{padding:1px 4px;font-size:10px}
+    #levelOverlay .purposeTag{font-size:10px;padding:2px 5px}
+    #cards:is(.n3,.n4) .banBtn{padding:2px 5px;font-size:10.5px}
+  }
+
