@@ -40720,7 +40720,7 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
-    "修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。": "Fixed a stage-select error reading Recursive Tower card strength that could interrupt screen updates.", "黑市不朽裝備價格調整": "Black Market Immortal Gear Price Adjustment", "雲端存檔綁定修正": "Cloud Save Binding Fix", "修正刪除人格槽後重新開始、再綁定 Google 雲端存檔可能出現綁定失敗的問題；空槽與新槽的同步摘要與存檔讀取加強保護，本機與雲端進度不受影響。": "Fixed a possible Google cloud-save binding failure after deleting a persona slot and starting over; sync summaries and save reading for empty and fresh slots are now guarded, with local and cloud progress unaffected.", "黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。": "Blood-Red Immortal gear in the black market now costs 200,000-300,000 P-Coin, up from 60,000-90,000, scaled by completeness. Listing odds, quality floors, and dice discount rules are unchanged; pieces already on the shelf or reserved keep their old price, and newly stocked pieces after a restock use the new price.", "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
+    "修正選關畫面遞迴塔卡片強度讀取錯誤可能中斷畫面更新的問題。": "Fixed a stage-select error reading Recursive Tower card strength that could interrupt screen updates.", "黑市不朽裝備價格調整": "Black Market Immortal Gear Price Adjustment", "雲端存檔綁定修正": "Cloud Save Binding Fix", "雲端存檔自動讀取修正": "Cloud Save Auto-Load Fix", "修正換裝置登入後選擇雲端存檔可能卡在處理中、進度沒有套用的問題。登入綁定後直接讀取雲端：本機未玩過的槽或雲端明顯較新時自動下載套用，只有兩台都玩過同一槽且進度分歧時才需要手動選擇。": "Fixed choosing a cloud save after signing in on another device possibly sticking on processing without applying progress. After binding, cloud progress loads directly: unplayed local slots or a clearly newer cloud copy download and apply automatically; manual choice is only needed when both devices played the same slot and progress diverged.", "修正刪除人格槽後重新開始、再綁定 Google 雲端存檔可能出現綁定失敗的問題；空槽與新槽的同步摘要與存檔讀取加強保護，本機與雲端進度不受影響。": "Fixed a possible Google cloud-save binding failure after deleting a persona slot and starting over; sync summaries and save reading for empty and fresh slots are now guarded, with local and cloud progress unaffected.", "黑市血紅不朽裝備價格由 60,000–90,000 P幣提高至 200,000–300,000 P幣，依完整度浮動；上架機率、品質下限與賭骰折扣規則不變，現有貨架與預留貨品維持原價，刷新後新上架貨品適用新價。": "Blood-Red Immortal gear in the black market now costs 200,000-300,000 P-Coin, up from 60,000-90,000, scaled by completeness. Listing odds, quality floors, and dice discount rules are unchanged; pieces already on the shelf or reserved keep their old price, and newly stocked pieces after a restock use the new price.", "平衡與系統修正": "Balance and System Fixes", "街頭聲望結算調整：擊殺聲望改為分段遞減（前 3,000 殺照舊，之後逐步遞減），新手場次不受影響；聲望分工改為遞迴塔最快（未通關結算減半）、舊網數據區隨深度爬升次之，兩者越深聲望效率越高、與主線差距越大；主線三關照普通、困難、噩夢九格樓梯逐級拉開且低於兩者；街頭素質 Lv.38 後成長減半，Lv.38 後升級需求逐級陡升，既有等級與解鎖保留。": "Street reputation settlement adjusted: kill reputation now diminishes in tiers (first 3,000 kills unchanged, then tapering) and newcomer runs are unaffected; reputation now divides by home — fastest in the Recursion Tower (halved if not cleared), next in the Old Net Data Zone climbing with depth — both pull further ahead of mainline the deeper you go; mainline forms a nine-step Normal/Hard/Nightmare staircase below both; Street Conditioning growth halves after Lv.38 and the reputation needed per level steepens level by level after Lv.38, with existing levels and unlocks kept.", "主線怪物強度改為九格樓梯：普通三關、困難三關、噩夢三關逐級變強，三重困難強於數據牆普通；三重普通強度不變。舊網數據區深處與遞迴塔深層的怪物強度高於主線最高格，越深差距越大。": "Mainline monster strength is now a nine-step staircase: the three Normal stages, then the three Hard stages, then the three Nightmare stages, each step stronger — Sanchong on Hard is stronger than the Data Wall on Normal; Sanchong on Normal is unchanged. Deep in the Old Net Data Zone and the Recursion Tower, monsters are stronger than the top mainline step, and the gap widens the deeper you go.",
     "妮彩拉霸新增高額注碼 5,000（街頭 Lv.14 解鎖）與 10,000 P幣（街頭 Lv.17 解鎖），機率與賠率不變；黑市刷新費當日封頂由 8,000 提高至 50,000 P幣，前段刷新費用不變。": "Nicai Slots adds high bets of 5,000 (Street Lv.14) and 10,000 P-Coin (Street Lv.17); odds and payouts unchanged. The black-market restock fee daily cap rises from 8,000 to 50,000 P-Coin; early restocks cost the same.",
     "修正拉霸停格後離開可退注、黑市骰子動畫中重整可重擲的問題：結果在決定當下結算。": "Fixed leaving mid-slot-spin after stopping a reel refunding the stake, and refreshing during the black-market dice animation allowing a re-roll: results now settle when decided.",
     "修正遞迴塔修飾「記憶缺口」封鎖技能可再學新主動或升到 Lv.6、「核心過熱」把數據牆防壁計時誤算成施放、「負片增殖」小分身額外掉核彈與不朽判定、「雨勢加劇」判定範圍與畫面不一致。": "Fixed Recursive Tower modifiers: Memory Gap sealed skills could allow a 6th active or Lv.6, Core Overheat counted Firewall timers as casts, Negative Proliferation's mini double dropped an extra nuke and rolled Immortal, and Heavy Rain's zone hit area did not match its drawing.",
@@ -40738,7 +40738,7 @@ Object.assign(I18N, {
     "itch 版請到正式站綁定與同步。": "On itch, please bind and sync on the official site.",
     "雲端存檔": "Cloud Save",
     "綁定 Google 帳號送專屬頭像框「同步框」": "Bind a Google account to get the exclusive Sync Frame",
-    "雲存檔是選用的，不綁定也能玩，進度存在這台裝置。綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。兩台裝置都玩過同一槽時，同步前會請你自己選要用哪一份，不會自動覆蓋。": "Cloud save is optional; you can play without binding and progress stays on this device. After binding, your three persona backups sync to Google Firebase so you can continue on another device. Only the game save itself is stored; your email, name and avatar are not stored in the database. If two devices played the same slot, you choose which copy to keep before syncing — nothing is overwritten automatically.",
+    "雲存檔是選用的，不綁定也能玩，進度存在這台裝置。綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。登入後會直接讀取雲端進度：這台還沒玩過的槽、或雲端明顯較新時自動下載套用；只有兩台都玩過同一槽且進度分歧時，才會請你自己選要用哪一份，不會自動覆蓋。": "Cloud save is optional; you can play without binding and progress stays on this device. After binding, your three persona backups sync to Google Firebase so you can continue on another device. Only the game save itself is stored; your email, name and avatar are not stored in the database. After signing in, cloud progress loads directly: unplayed slots on this device, or a clearly newer cloud copy, download and apply automatically; manual choice is only needed when both devices played the same slot and progress diverged — nothing is overwritten automatically.",
     "itch 版無法在頁面內登入 Google，請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。": "The itch version cannot sign in to Google inside the page. Please bind and sync on the official site (itch and official-site local saves are separate).",
     "到正式站綁定雲存檔": "Bind cloud save on the official site",
     "綁定 Google 帳號（送同步框）": "Bind Google account (get the Sync Frame)",
@@ -43140,7 +43140,9 @@ initSocialGift();
     try { parsed = JSON.parse(doc.payload); } catch(e) { parsed = null; }
     if (!parsed || (Number(parsed.saveVer) || 0) > SAVE_VER)
       return Promise.reject(new Error('cloud-version'));
-    var m = sanitizeImportedMeta(parsed);
+    var m = null;
+    try { m = sanitizeImportedMeta(parsed); }
+    catch(e) { return Promise.reject(new Error('cloud-shape')); }
     if (!m) return Promise.reject(new Error('cloud-shape'));
     /* 覆蓋本機前：舊本機份留進該槽 rolling backup */
     try {
@@ -43148,10 +43150,41 @@ initSocialGift();
       if (oldRaw) window.localStorage.setItem(slotBackupKey(n), oldRaw);
     } catch(e) {}
     if (n === activeSlot){
-      var prefs = keepPrefs();
-      applyImportedMeta(m);
-      applyPrefs(prefs); /* 設定屬裝置偏好，不跟雲端走 */
-      saveMeta();
+      /* keepPrefs/applyPrefs live in the save-slot scope and are NOT
+         reachable here — calling them threw ReferenceError and the
+         download never applied (Black PC Lv.1 vs cloud Lv.68). */
+      var prefs = { settings: meta.settings
+          ? JSON.parse(JSON.stringify(meta.settings)) : {},
+        radio: meta.radio ? JSON.parse(JSON.stringify(meta.radio)) : null,
+        audio:{ on:audio.on, musicOn:audio.musicOn,
+          musicVol:audio.musicVol, sfxVol:audio.sfxVol } };
+      prefs.settings.lang = LANG;
+      /* v0.3.205: persist FIRST, refresh UI after. A UI refresh throw
+         used to abort the download before saveMeta, leaving the local
+         Lv.1 slot in place and the status stuck on 處理中. */
+      m.settings = prefs.settings;
+      if (prefs.radio) m.radio = prefs.radio;
+      m.audio = prefs.audio;
+      m.saveSlot = n;
+      try { window.localStorage.setItem(slotKey(n), JSON.stringify(m)); }
+      catch(e) { return Promise.reject(new Error('local-write')); }
+      try { applyImportedMeta(m);
+        meta.settings = prefs.settings;
+        if (prefs.radio) meta.radio = prefs.radio;
+        meta.audio = prefs.audio;
+        audio.on = prefs.audio.on; audio.musicOn = prefs.audio.musicOn;
+        audio.musicVol = prefs.audio.musicVol;
+        audio.sfxVol = prefs.audio.sfxVol;
+        if (typeof restoreSettings === 'function') restoreSettings();
+        if (typeof syncSoundButtons === 'function') syncSoundButtons();
+        if (typeof applyVolumes === 'function') applyVolumes();
+        saveMeta(); }
+      catch(e) {
+        meta = m; bestTime = meta.bestTime || 0;
+        selectedClass = meta.selectedClass;
+        try { saveMeta(); } catch(e2) {}
+        try { syncSlotPanel(); updateStreetUI(); } catch(e3) {}
+      }
     } else {
       m.saveSlot = n;
       try { window.localStorage.setItem(slotKey(n), JSON.stringify(m)); }
@@ -43189,9 +43222,20 @@ initSocialGift();
         } else if (act === 'upload'){
           chain = chain.then(function(){ return cloudUploadSlot(n); })
             .then(function(){ notes.push(saveSlotName(n) + '已上傳'); });
-        } else if (act === 'download'){
+        } else if (act === 'download' || act === 'first-download' ||
+            (act === 'conflict' && cloud && !local.progress) ||
+            (act === 'conflict' && cloud && cloud.summary && local.meta &&
+             (cloud.summary.lastSavedAt || 0) > (local.meta.lastSavedAt || 0) + 3600000 &&
+             (cloud.summary.runs || 0) >= (local.meta.runs || 0) &&
+             (cloud.summary.streetLevel || 1) >= (local.meta.streetLevel || 1))){
+          /* v0.3.205: login reads cloud directly — unplayed/new local
+             slot or a clearly newer cloud copy downloads automatically;
+             only two progressed, divergent copies ask the player. */
           chain = chain.then(function(){ return cloudDownloadSlot(n); })
             .then(function(){ notes.push(saveSlotName(n) + '已下載'); });
+        } else if (act === 'first-upload'){
+          chain = chain.then(function(){ return cloudUploadSlot(n); })
+            .then(function(){ notes.push(saveSlotName(n) + '已上傳'); });
         } else if (act !== 'empty'){
           cloudPending[n] = act;
         }
@@ -43243,17 +43287,17 @@ initSocialGift();
   function cloudResolve(n, choice){
     if (cloudBusy || !cloudUser) return;
     cloudBusy = true; cloudRender('處理' + saveSlotName(n) + '…');
-    var job;
-    if (choice === 'local'){
-      var cloud = cloudDocs[n];
-      job = cloudUploadSlot(n, { prev:true,
-        forceRev: cloud ? (cloud.revision || 0) + 1 : 1 });
-    } else if (choice === 'cloud'){
-      job = cloudDownloadSlot(n);
-    } else {
+    var job = Promise.resolve().then(function(){
+      if (choice === 'local'){
+        var cloud = cloudDocs[n];
+        return cloudUploadSlot(n, { prev:true,
+          forceRev: cloud ? (cloud.revision || 0) + 1 : 1 });
+      } else if (choice === 'cloud'){
+        return cloudDownloadSlot(n);
+      }
       delete cloudPending[n];
-      job = Promise.resolve();
-    }
+      return null;
+    });
     job.then(function(){
       cloudBusy = false;
       cloudStatusMsg = saveSlotName(n) + '已處理';
@@ -43333,7 +43377,7 @@ initSocialGift();
       '<p class="scNote">雲存檔是選用的，不綁定也能玩，進度存在這台裝置。' +
       '綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。' +
       '只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。' +
-      '兩台裝置都玩過同一槽時，同步前會請你自己選要用哪一份，不會自動覆蓋。</p>';
+      '登入後會直接讀取雲端進度：這台還沒玩過的槽、或雲端明顯較新時自動下載套用；只有兩台都玩過同一槽且進度分歧時，才會請你自己選要用哪一份，不會自動覆蓋。</p>';
     if (cloudIsItch()){
       html += '<p class="scNote">itch 版無法在頁面內登入 Google，' +
         '請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。</p>' +
