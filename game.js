@@ -14780,7 +14780,9 @@ return ok;
     { id:'recursion', name:'遞迴框', cond:'遞迴塔攻下第 5 樓',
       prog:function(){ return [towerBestFloor(), 5]; } },
     { id:'moonSamurai', name:'月球武士框', cond:'遞迴塔攻下第 10 樓',
-      prog:function(){ return [towerBestFloor(), 10]; } }
+      prog:function(){ return [towerBestFloor(), 10]; } },
+    { id:'cloudlink', name:'同步框', cond:'綁定 Google 雲存檔',
+      prog:function(){ return [meta.cloudBound ? 1 : 0, 1]; } }
   ];
   var AVATAR_BGS = [
     { id:'void',     name:'暗夜底' },
@@ -16003,7 +16005,7 @@ return ok;
       blackwall:'#ff1744', street:'#8ee63a', punk:'#ff2e9e',
       hunter:'#ff7a1a', slow:'#7df9ff', rich:'#39ff6a',
       collector:'#b388ff', legend:'#ffffff', legend21:'#fcee0a',
-      recursion:'#ff4060', moonSamurai:'#39ff6a' };
+      recursion:'#ff4060', moonSamurai:'#39ff6a', cloudlink:'#2ee6a8' };
     var col = cols[frameId] || accent;
     /* drawn plate first (v0.2.87: every frame, transparent centre
        so the portrait + background show through); the geometry
@@ -16744,7 +16746,10 @@ return ok;
           '</span></button>';
       }).join('');
     }
-    var frames = cosmeticGrid(AVATAR_FRAMES, pf.frame, 'data-pframe-pick');
+    var frames = cosmeticGrid(AVATAR_FRAMES.filter(function(f){
+      return f.id !== 'cloudlink' || meta.cloudBound ||
+        (typeof cloudTestEnabled === 'function' && cloudTestEnabled());
+    }), pf.frame, 'data-pframe-pick');
     var bgs = cosmeticGrid(AVATAR_BGS, pf.bg, 'data-pbg-pick');
     var titles = TITLES.map(function(t){
       var pr = t.prog(), unlocked = titleUnlocked(t), equipped = pf.title === t.id;
@@ -40422,6 +40427,7 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "系統穩定性調整": "System Stability Update",
     "拉霸立牌與雨痕區表現調整": "Slot Standee and Rain Zone Presentation Update",
     "妮彩拉霸表現調整": "Nicai Slots Presentation Update",
     "拉霸錶頭餘額、777×420 與 WIN 不再重疊，停輪方式小字對比加強。": "The slots meter balance, 777×420 and WIN no longer overlap, and stop-mode sublabels are easier to read.",
@@ -42580,6 +42586,535 @@ initSocialGift();
     { childList:true, subtree:true, characterData:true }); translateAll(); }
   syncLangBtns();
 
+  /* ===== 雲端存檔第一期（隱藏測試，2026-12-21 Black 裁決）=====
+     Google 綁定 + Firestore 三槽同步，綁定送專屬頭像框「同步框」。
+     隱藏方式：網址加 ?cloud=1 才顯示面板（?cloud=0 關閉），
+     一般玩家看不到入口、不載 SDK。停本地未公開。
+     原則（方案報告）：本機存檔永遠是主體；永不靜默覆蓋分歧
+     存檔；itch iframe 內不登入、引導正式站；衝突逐槽由玩家選，
+     覆蓋前留 prev 備份；revision 樂觀鎖不用裝置時間判勝負。 */
+  var CLOUD_TEST_KEY = 'tcs-cloud-test';
+  var CLOUD_BASE_KEY = META_KEY + '-cloud-base';
+  var CLOUD_CONFIG_OVERRIDE_KEY = 'tcs-firebase-config';
+  /* Firebase 專案 taipei-city-survivor（Black 已開專案）。
+     firebaseConfig 已填入（2026-12-21，授權網域已加）；
+     測試時也可先用 localStorage 'tcs-firebase-config' JSON 覆寫。
+     config 是公開識別資訊不是密鑰，防線是 Firestore 安全規則。 */
+  var CLOUD_FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCL7FNgPmG22_9mZzG2aAjEOhbJVXGEk8w',
+    authDomain: 'taipei-city-survivor.firebaseapp.com',
+    projectId: 'taipei-city-survivor',
+    storageBucket: 'taipei-city-survivor.firebasestorage.app',
+    messagingSenderId: '925777526972',
+    appId: '1:925777526972:web:958125f348b7c4e87a10b9'
+  };
+  function cloudTestEnabled(){
+    try {
+      var q = window.location.search || '';
+      if (/[?&]cloud=1\b/.test(q))
+        window.localStorage.setItem(CLOUD_TEST_KEY, '1');
+      if (/[?&]cloud=0\b/.test(q))
+        window.localStorage.removeItem(CLOUD_TEST_KEY);
+      return window.localStorage.getItem(CLOUD_TEST_KEY) === '1';
+    } catch(e) { return false; }
+  }
+  function cloudConfig(){
+    var cfg = {}, k;
+    for (k in CLOUD_FIREBASE_CONFIG) cfg[k] = CLOUD_FIREBASE_CONFIG[k];
+    try {
+      var raw = window.localStorage.getItem(CLOUD_CONFIG_OVERRIDE_KEY);
+      if (raw){
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object')
+          for (k in o) if (typeof o[k] === 'string') cfg[k] = o[k];
+      }
+    } catch(e) {}
+    return cfg;
+  }
+  function cloudConfigReady(cfg){
+    return !!(cfg.apiKey && cfg.appId && cfg.projectId && cfg.authDomain);
+  }
+  function cloudIsItch(){
+    return /itch\.(io|zone)/.test(window.location.hostname || '');
+  }
+  /* 指紋：去掉 lastSavedAt 再雜湊，否則每次存檔都算有變 */
+  function cloudFingerprint(raw){
+    if (!raw) return '';
+    try {
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object'){
+        delete o.lastSavedAt;
+        var stripped = JSON.stringify(o);
+        return fnv1a(stripped) + ':' + stripped.length;
+      }
+    } catch(e) {}
+    return fnv1a(raw) + ':' + raw.length;
+  }
+  function cloudHasProgress(m){
+    return !!(m && ((m.runs || 0) > 0 || (m.bestTime || 0) > 0 ||
+      (m.streetLevel || 1) > 1));
+  }
+  function cloudSummaryOf(m){
+    if (!m) return { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
+      lastSavedAt:0 };
+    return {
+      name: slotPlayerName(m),
+      streetLevel: Math.max(1, Math.floor(m.streetLevel) || 1),
+      runs: Math.max(0, Math.floor(m.runs) || 0),
+      bestTime: Math.max(0, Math.floor(m.bestTime) || 0),
+      lastSavedAt: Math.max(0, Math.floor(m.lastSavedAt) || 0)
+    };
+  }
+  function cloudSummaryText(s, deviceLabel){
+    if (!s) return '（無資料）';
+    return '「' + escHtml(s.name || '無名傭兵') + '」街頭 Lv.' +
+      (s.streetLevel || 1) + ' · 出戰 ' + (s.runs || 0) + ' 局 · 最佳 ' +
+      Math.floor((s.bestTime || 0) / 60) + ':' +
+      ('0' + Math.floor((s.bestTime || 0) % 60)).slice(-2) +
+      '<br>最後保存：' + fmtSaveTime(s.lastSavedAt || 0) +
+      (deviceLabel ? ' · ' + escHtml(deviceLabel) : '');
+  }
+  /* 純判定（可單測）：回傳 synced|upload|download|conflict|empty|
+     first-upload|first-download。first-* = 首次綁定要玩家確認，
+     conflict = 兩邊都改過要逐槽選，永不自動覆蓋。 */
+  function cloudDecide(local, cloud, base){
+    var hasLocal = !!(local && local.progress);
+    var hasCloud = !!cloud;
+    if (!hasLocal && !hasCloud) return 'empty';
+    if (hasLocal && hasCloud && local.fp && cloud.fingerprint &&
+        local.fp === cloud.fingerprint) return 'synced';
+    if (!base || !base.rev){
+      if (hasLocal && !hasCloud) return 'first-upload';
+      if (!hasLocal && hasCloud) return 'first-download';
+      return 'conflict';
+    }
+    var localChanged = !hasLocal || local.fp !== base.fp;
+    var cloudChanged = !hasCloud || cloud.revision !== base.rev;
+    if (!localChanged && !cloudChanged) return 'synced';
+    if (localChanged && !cloudChanged)
+      return hasLocal ? 'upload' : 'conflict'; /* 本機被刪不自動刪雲端 */
+    if (!localChanged && cloudChanged)
+      return hasCloud ? 'download' : 'conflict'; /* 雲端被刪不自動刪本機 */
+    return 'conflict';
+  }
+  var cloudUser = null, cloudDb = null, cloudAuth = null;
+  var cloudDocs = {}, cloudPending = {}, cloudBusy = false;
+  var cloudStatusMsg = '', cloudDeleteArm = false;
+  function cloudLoadBase(uid){
+    try {
+      var o = JSON.parse(window.localStorage.getItem(CLOUD_BASE_KEY) || 'null');
+      if (o && o.uid === uid && o.slots) return o;
+    } catch(e) {}
+    return { uid:uid, slots:{} };
+  }
+  function cloudSaveBase(base){
+    try { window.localStorage.setItem(CLOUD_BASE_KEY, JSON.stringify(base)); }
+    catch(e) {}
+  }
+  function cloudDeviceLabel(){
+    var ua = navigator.userAgent || '';
+    if (/Android/.test(ua)) return 'Android';
+    if (/iPhone|iPad/.test(ua)) return 'iOS';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Macintosh/.test(ua)) return 'Mac';
+    return 'Web';
+  }
+  function cloudLoadSdk(){
+    if (window.firebase && window.firebase.auth && window.firebase.firestore)
+      return Promise.resolve();
+    var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    function script(src){
+      return new Promise(function(res, rej){
+        var s = document.createElement('script');
+        s.src = src; s.onload = res;
+        s.onerror = function(){ rej(new Error('sdk-load')); };
+        document.head.appendChild(s);
+      });
+    }
+    return script(base + 'firebase-app-compat.js')
+      .then(function(){ return script(base + 'firebase-auth-compat.js'); })
+      .then(function(){ return script(base + 'firebase-firestore-compat.js'); });
+  }
+  function cloudInit(){
+    var cfg = cloudConfig();
+    if (!cloudConfigReady(cfg))
+      return Promise.reject(new Error('config-missing'));
+    return cloudLoadSdk().then(function(){
+      if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
+      cloudAuth = window.firebase.auth();
+      cloudDb = window.firebase.firestore();
+      return new Promise(function(res){
+        var un = cloudAuth.onAuthStateChanged(function(u){
+          un(); cloudUser = u || null; res(cloudUser);
+        });
+      });
+    });
+  }
+  function cloudDocRef(n, prev){
+    return cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('saves').doc('slot' + n + (prev ? '_prev' : ''));
+  }
+  function cloudGrantFrame(){
+    if (meta.cloudBound) return;
+    meta.cloudBound = 1;
+    ensureCosmeticsUnlocked()['frame:cloudlink'] = 1;
+    saveMeta();
+    showToast('★ 綁定完成 — 已解鎖專屬頭像框「同步框」，到個人檔案換上');
+  }
+  function cloudLocalSlot(n){
+    if (n === activeSlot) saveMeta();
+    var raw = null;
+    try { raw = window.localStorage.getItem(slotKey(n)); } catch(e) {}
+    var m = null;
+    if (raw){ try { m = JSON.parse(raw); } catch(e) { m = null; } }
+    if (!validMetaShape(m)) m = null;
+    return { raw:raw, meta:m, progress:cloudHasProgress(m),
+      fp:cloudFingerprint(raw) };
+  }
+  function cloudUploadSlot(n, opts){
+    opts = opts || {};
+    var local = cloudLocalSlot(n);
+    if (!local.raw || !local.meta)
+      return Promise.reject(new Error('local-empty'));
+    if (local.raw.length > 800000)
+      return Promise.reject(new Error('too-large'));
+    var base = cloudLoadBase(cloudUser.uid);
+    var baseSlot = base.slots[n] || {};
+    var nextRev = opts.forceRev || ((baseSlot.rev || 0) + 1);
+    var write = function(){
+      return cloudDocRef(n).set({
+        payload: local.raw,
+        revision: nextRev,
+        fingerprint: local.fp,
+        updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+        summary: cloudSummaryOf(local.meta),
+        saveVer: Math.max(Number(local.meta.saveVer) || 0, SAVE_VER),
+        deviceLabel: cloudDeviceLabel()
+      }).then(function(){
+        base.slots[n] = { rev:nextRev, fp:local.fp };
+        cloudSaveBase(base);
+        cloudDocs[n] = { revision:nextRev, fingerprint:local.fp,
+          summary:cloudSummaryOf(local.meta),
+          deviceLabel:cloudDeviceLabel() };
+        delete cloudPending[n];
+      });
+    };
+    if (opts.prev && cloudDocs[n] && cloudDocs[n].payload){
+      /* 衝突選本機：被覆蓋的雲端份先複製到 slotN_prev */
+      var old = cloudDocs[n];
+      return cloudDocRef(n, true).get().then(function(snap){
+        var prevRev = snap.exists ? ((snap.data().revision || 0) + 1) : 1;
+        return cloudDocRef(n, true).set({
+          payload: old.payload, revision: prevRev,
+          fingerprint: old.fingerprint || '',
+          updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+          summary: old.summary || cloudSummaryOf(null),
+          saveVer: old.saveVer || SAVE_VER,
+          deviceLabel: old.deviceLabel || ''
+        });
+      }).then(write);
+    }
+    return write();
+  }
+  function cloudDownloadSlot(n){
+    var doc = cloudDocs[n];
+    if (!doc || !doc.payload) return Promise.reject(new Error('cloud-empty'));
+    var parsed = null;
+    try { parsed = JSON.parse(doc.payload); } catch(e) { parsed = null; }
+    if (!parsed || (Number(parsed.saveVer) || 0) > SAVE_VER)
+      return Promise.reject(new Error('cloud-version'));
+    var m = sanitizeImportedMeta(parsed);
+    if (!m) return Promise.reject(new Error('cloud-shape'));
+    /* 覆蓋本機前：舊本機份留進該槽 rolling backup */
+    try {
+      var oldRaw = window.localStorage.getItem(slotKey(n));
+      if (oldRaw) window.localStorage.setItem(slotBackupKey(n), oldRaw);
+    } catch(e) {}
+    if (n === activeSlot){
+      var prefs = keepPrefs();
+      applyImportedMeta(m);
+      applyPrefs(prefs); /* 設定屬裝置偏好，不跟雲端走 */
+      saveMeta();
+    } else {
+      m.saveSlot = n;
+      try { window.localStorage.setItem(slotKey(n), JSON.stringify(m)); }
+      catch(e) { return Promise.reject(new Error('local-write')); }
+      syncSlotPanel();
+    }
+    var base = cloudLoadBase(cloudUser.uid);
+    base.slots[n] = { rev:doc.revision || 0,
+      fp:cloudLocalSlot(n).fp };
+    cloudSaveBase(base);
+    delete cloudPending[n];
+    return Promise.resolve();
+  }
+  function cloudCheck(manual){
+    if (!cloudUser || cloudBusy) return Promise.resolve();
+    cloudBusy = true; cloudRender('同步檢查中…');
+    var base = cloudLoadBase(cloudUser.uid);
+    var jobs = [1, 2, 3].map(function(n){
+      return cloudDocRef(n).get().then(function(snap){
+        cloudDocs[n] = snap.exists ? snap.data() : null;
+      });
+    });
+    return Promise.all(jobs).then(function(){
+      var chain = Promise.resolve(), notes = [];
+      [1, 2, 3].forEach(function(n){
+        var local = cloudLocalSlot(n);
+        var cloud = cloudDocs[n];
+        var act = cloudDecide(
+          { progress:local.progress, fp:local.fp },
+          cloud ? { revision:cloud.revision, fingerprint:cloud.fingerprint }
+                : null,
+          base.slots[n]);
+        if (act === 'synced' && cloud){
+          base.slots[n] = { rev:cloud.revision, fp:local.fp };
+        } else if (act === 'upload'){
+          chain = chain.then(function(){ return cloudUploadSlot(n); })
+            .then(function(){ notes.push(saveSlotName(n) + '已上傳'); });
+        } else if (act === 'download'){
+          chain = chain.then(function(){ return cloudDownloadSlot(n); })
+            .then(function(){ notes.push(saveSlotName(n) + '已下載'); });
+        } else if (act !== 'empty'){
+          cloudPending[n] = act;
+        }
+      });
+      cloudSaveBase(base);
+      return chain.then(function(){
+        var pend = Object.keys(cloudPending).length;
+        cloudStatusMsg = pend
+          ? '有 ' + pend + ' 槽需要你選擇（下方逐槽選，不會自動覆蓋）'
+          : '已同步 · ' + new Date().toLocaleTimeString('zh-TW') +
+            (notes.length ? '（' + notes.join('、') + '）' : '');
+      });
+    }).catch(function(err){
+      cloudStatusMsg = '同步失敗（' + cloudErrText(err) +
+        '）— 本機進度不受影響，稍後再按立即同步';
+    }).then(function(){ cloudBusy = false; cloudRender(); });
+  }
+  function cloudErrText(err){
+    var c = (err && (err.code || err.message)) || 'unknown';
+    if (c === 'config-missing') return 'firebaseConfig 尚未填入';
+    if (c === 'sdk-load') return 'SDK 載入失敗，檢查網路';
+    if (c === 'auth/popup-blocked') return '彈出視窗被擋，請允許彈出視窗或改用 Chrome 開啟';
+    if (c === 'auth/popup-closed-by-user') return '登入視窗已關閉';
+    if (c === 'auth/unauthorized-domain') return '此網域未加入 Firebase 已授權網域';
+    if (c === 'permission-denied') return '被安全規則擋下（可能另一台裝置剛同步過，再按立即同步）';
+    if (c === 'too-large') return '存檔超過 800KB 上限，請先用備份檔';
+    if (c === 'cloud-version') return '雲端存檔來自較新版本，先更新遊戲';
+    return c;
+  }
+  function cloudBind(){
+    if (cloudBusy) return;
+    cloudBusy = true; cloudRender('開啟 Google 登入…');
+    cloudInit().then(function(){
+      if (cloudUser) return cloudUser;
+      var provider = new window.firebase.auth.GoogleAuthProvider();
+      return cloudAuth.signInWithPopup(provider)
+        .then(function(r){ cloudUser = r.user; return cloudUser; });
+    }).then(function(){
+      cloudBusy = false;
+      cloudGrantFrame();
+      cloudRender('已綁定，檢查同步…');
+      return cloudCheck(true);
+    }).catch(function(err){
+      cloudBusy = false;
+      cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
+      cloudRender();
+    });
+  }
+  function cloudResolve(n, choice){
+    if (cloudBusy || !cloudUser) return;
+    cloudBusy = true; cloudRender('處理' + saveSlotName(n) + '…');
+    var job;
+    if (choice === 'local'){
+      var cloud = cloudDocs[n];
+      job = cloudUploadSlot(n, { prev:true,
+        forceRev: cloud ? (cloud.revision || 0) + 1 : 1 });
+    } else if (choice === 'cloud'){
+      job = cloudDownloadSlot(n);
+    } else {
+      delete cloudPending[n];
+      job = Promise.resolve();
+    }
+    job.then(function(){
+      cloudBusy = false;
+      cloudStatusMsg = saveSlotName(n) + '已處理';
+      return cloudCheck(true);
+    }).catch(function(err){
+      cloudBusy = false;
+      cloudStatusMsg = '處理失敗：' + cloudErrText(err);
+      cloudRender();
+    });
+  }
+  function cloudDeleteAll(){
+    if (!cloudUser || cloudBusy) return;
+    if (!cloudDeleteArm){
+      cloudDeleteArm = true;
+      cloudStatusMsg = '再按一次「刪除雲端存檔與綁定」就會刪掉雲端三槽與綁定（本機進度不動，同步框保留）';
+      cloudRender();
+      setTimeout(function(){ cloudDeleteArm = false; cloudRender(); }, 8000);
+      return;
+    }
+    cloudDeleteArm = false; cloudBusy = true; cloudRender('刪除中…');
+    var jobs = [];
+    [1, 2, 3].forEach(function(n){
+      jobs.push(cloudDocRef(n).delete());
+      jobs.push(cloudDocRef(n, true).delete());
+    });
+    Promise.all(jobs).then(function(){
+      return cloudUser.delete();
+    }).catch(function(err){
+      if (err && err.code === 'auth/requires-recent-login'){
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        return cloudUser.reauthenticateWithPopup(provider)
+          .then(function(){ return cloudUser.delete(); });
+      }
+      throw err;
+    }).then(function(){
+      try { window.localStorage.removeItem(CLOUD_BASE_KEY); } catch(e) {}
+      cloudUser = null; cloudDocs = {}; cloudPending = {};
+      cloudBusy = false;
+      cloudStatusMsg = '雲端存檔與綁定已刪除，本機進度保留';
+      cloudRender();
+    }).catch(function(err){
+      cloudBusy = false;
+      cloudStatusMsg = '刪除失敗：' + cloudErrText(err);
+      cloudRender();
+    });
+  }
+  /* 自動上傳：只比本機指紋與 base，不讀雲端（省額度）；
+     戰鬥中不上傳；被規則擋下 = 另一台先寫了，轉衝突檢查 */
+  function cloudAutoUpload(){
+    if (!cloudUser || cloudBusy) return;
+    if (typeof G !== 'undefined' && G && G.state === 'playing') return;
+    if (Object.keys(cloudPending).length) return;
+    var base = cloudLoadBase(cloudUser.uid);
+    [1, 2, 3].forEach(function(n){
+      var b = base.slots[n];
+      if (!b || !b.rev) return;
+      var local = cloudLocalSlot(n);
+      if (!local.progress || local.fp === b.fp) return;
+      cloudUploadSlot(n).catch(function(){ cloudCheck(false); });
+    });
+  }
+  function cloudMaskEmail(email){
+    if (!email) return '';
+    var p = email.split('@');
+    return (p[0].length > 2 ? p[0].slice(0, 2) + '***' : '***') +
+      (p[1] ? '@' + p[1] : '');
+  }
+  function cloudRender(msg){
+    var box = $('cloudSaveBox');
+    if (!box) return;
+    if (msg) cloudStatusMsg = msg;
+    var cfg = cloudConfig();
+    var html = '<div class="scHead"><span class="scTitle">雲端存檔（隱藏測試）</span>' +
+      '<span class="scSub">綁定 Google 帳號送專屬頭像框「同步框」</span></div>' +
+      '<p class="scNote">雲存檔是選用的，不綁定也能玩，進度存在這台裝置。' +
+      '綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。' +
+      '只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。' +
+      '兩台裝置都玩過同一槽時，同步前會請你自己選要用哪一份，不會自動覆蓋。</p>';
+    if (cloudIsItch()){
+      html += '<p class="scNote">itch 版無法在頁面內登入 Google，' +
+        '請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。</p>' +
+        '<div class="scRow"><a class="gearBtn scMainBtn" target="_blank" ' +
+        'rel="noopener noreferrer" href="https://4zone-tw.github.io/' +
+        'taipei-city-survivor/?cloud=1">到正式站綁定雲存檔</a></div>';
+    } else if (!cloudConfigReady(cfg)){
+      html += '<p class="scNote">⚠ firebaseConfig 尚未填入（缺 apiKey／appId），' +
+        '綁定暫時停用。把主控台 config 填進程式或 localStorage ' +
+        '「tcs-firebase-config」後重新整理。</p>';
+    } else if (!cloudUser){
+      html += '<div class="scRow"><button class="gearBtn scMainBtn" ' +
+        'id="cloudBindBtn" type="button"' + (cloudBusy ? ' disabled' : '') +
+        '>綁定 Google 帳號（送同步框）</button></div>';
+    } else {
+      html += '<p class="scNote">已綁定：' +
+        escHtml(cloudMaskEmail(cloudUser.email || '')) + '</p>' +
+        '<div class="scRow">' +
+        '<button class="gearBtn scMainBtn" id="cloudSyncBtn" type="button"' +
+        (cloudBusy ? ' disabled' : '') + '>立即同步</button>' +
+        '<button class="ghostBtn" id="cloudLogoutBtn" type="button">登出</button>' +
+        '<button class="ghostBtn" id="cloudDeleteBtn" type="button">' +
+        (cloudDeleteArm ? '確定刪除雲端存檔與綁定？' : '刪除雲端存檔與綁定…') +
+        '</button></div>';
+    }
+    if (cloudStatusMsg)
+      html += '<div class="scMsg" role="status">' +
+        escHtml(cloudStatusMsg) + '</div>';
+    [1, 2, 3].forEach(function(n){
+      if (!cloudPending[n]) return;
+      var local = cloudLocalSlot(n);
+      var cloud = cloudDocs[n];
+      html += '<div class="slotCard"><div class="slotHead">' +
+        '<span class="slotName">' + saveSlotName(n) + ' 需要選擇</span></div>' +
+        '<div class="slotSummary">這台裝置：' +
+        (local.meta ? cloudSummaryText(cloudSummaryOf(local.meta))
+                    : '尚未建立進度') +
+        '<br>雲端：' +
+        (cloud ? cloudSummaryText(cloud.summary, cloud.deviceLabel)
+               : '（雲端沒有這槽）') +
+        '<br>被覆蓋的那份會保留一份備份，可還原。</div>' +
+        '<div class="scRow">' +
+        (local.meta ? '<button class="gearBtn" type="button" ' +
+          'data-cloud-resolve="local" data-slot="' + n + '">用這台的（覆蓋雲端）</button>' : '') +
+        (cloud ? '<button class="gearBtn" type="button" ' +
+          'data-cloud-resolve="cloud" data-slot="' + n + '">用雲端的（覆蓋這台）</button>' : '') +
+        '<button class="ghostBtn" type="button" ' +
+        'data-cloud-resolve="later" data-slot="' + n + '">先不選，稍後再說</button>' +
+        '</div></div>';
+    });
+    box.innerHTML = html;
+    var bind = $('cloudBindBtn');
+    if (bind) bind.addEventListener('click', function(){
+      ensureAudio(); sfx('gem'); cloudBind();
+    });
+    var sync = $('cloudSyncBtn');
+    if (sync) sync.addEventListener('click', function(){
+      ensureAudio(); sfx('gem'); cloudCheck(true);
+    });
+    var out = $('cloudLogoutBtn');
+    if (out) out.addEventListener('click', function(){
+      if (cloudAuth) cloudAuth.signOut();
+      cloudUser = null; cloudPending = {};
+      cloudStatusMsg = '已登出，本機與雲端存檔都保留';
+      cloudRender();
+    });
+    var del = $('cloudDeleteBtn');
+    if (del) del.addEventListener('click', cloudDeleteAll);
+    box.querySelectorAll('[data-cloud-resolve]').forEach(function(b){
+      b.addEventListener('click', function(){
+        cloudResolve(Number(b.getAttribute('data-slot')),
+          b.getAttribute('data-cloud-resolve'));
+      });
+    });
+  }
+  function initCloudSave(){
+    if (!cloudTestEnabled()) return;
+    var panel = document.querySelector('.saveCodePanel');
+    if (!panel || $('cloudSaveBox')) return;
+    var box = document.createElement('div');
+    box.id = 'cloudSaveBox';
+    box.className = 'cloudSaveBox';
+    panel.insertBefore(box, panel.firstChild);
+    cloudRender();
+    /* 已綁定過的裝置：面板出現才載 SDK 恢復登入狀態 */
+    if (cloudConfigReady(cloudConfig()) && !cloudIsItch()){
+      cloudInit().then(function(){
+        if (cloudUser){ cloudGrantFrame(); cloudCheck(false); }
+        else cloudRender();
+      }).catch(function(){ cloudRender(); });
+    }
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'hidden') cloudAutoUpload();
+    });
+    setInterval(cloudAutoUpload, 60000);
+    window.__tcsCloud = { decide:cloudDecide, check:cloudCheck,
+      fingerprint:cloudFingerprint };
+  }
+
+  initCloudSave();
   updateStreetUI();
   syncClassSelection();
   syncSoundButtons();
