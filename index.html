@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.214 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.221 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.209-1">
+<link rel="stylesheet" href="style.css?v=0.3.221-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.209-1';
+  var V = '0.3.221-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.220 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.221 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.220';
+  var GAME_VERSION = '0.3.221';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.221', date:'2026-12-21', title:'更新套用修正', items:['修正舊裝置更新後仍載入舊版程式的問題：版號已更新但排行榜入口等新內容未套用的裝置，按更新或重新開啟後將正確套用新版。排行榜入口在首頁黑市右邊（綠色，測試季）。'] },
     { version:'公開測試 v0.3.220', date:'2026-12-21', title:'排行榜測試季標示', items:['排行榜目前為測試季，入口與榜單頁加上「測試季」標籤；正式第一季尚未開始，測試季成績與結算方式可能調整。'] },
     { version:'公開測試 v0.3.219', date:'2026-12-21', title:'提示與排行榜入口調整', items:['手機版菁英出現提示比照 Boss 提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的菁英。電腦版不變。','排行榜入口移到首頁黑市右邊，黑市入口縮小並排，舊網存活與遞迴塔樓層雙榜在主選單一眼可見。'] },
     { version:'公開測試 v0.3.218', date:'2026-12-21', title:'閃光與殘影表現調整', items:['後期全屏白閃改為邊緣光暈，爆炸與技能的白色核心亮度壓縮、色彩飽和保留，畫面不再整片閃白。','神經緩時、暴走與移動殘影改為青綠到紫紅的漸層拖尾，殘影使用當前造型的剪影；特殊造型的殘影同級加強並帶造型記號。'] },
