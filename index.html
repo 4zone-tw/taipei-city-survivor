@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.223 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.225 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.223-1">
+<link rel="stylesheet" href="style.css?v=0.3.225-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.223-1';
+  var V = '0.3.225-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.223 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.225 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,10 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.223';
+  var GAME_VERSION = '0.3.225';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.225', date:'2026-12-21', title:'新手綁定提示與測試季紀念框', items:['新玩家第一次進入時新增雲存檔綁定提示，可跳過直接遊玩，之後不再顯示；綁定入口仍在首頁「人格備份」。','排行榜測試季獎勵照常發放：測試季任一榜上榜（前 100 名），結算後獲得頭像框「測試季紀念框」，不算正式賽季；正式第一季尚未開始。'] },
+    { version:'公開測試 v0.3.224', date:'2026-12-21', title:'服從測試標示修正', items:['遞迴塔服從測試修飾的推薦徽章改標示「服從測試·織雨推薦」，與一般織雨推薦區分。'] },
     { version:'公開測試 v0.3.223', date:'2026-12-21', title:'黑市入口圖示修正', items:['修正首頁黑市入口圖示與底色同色看不見的問題，粉色底配深色圖示。'] },
     { version:'公開測試 v0.3.222', date:'2026-12-21', title:'遞迴塔左側顯示修正', items:['遞迴塔左側樓層顯示與同步進度條在守門人登場後不再消失，整場保持顯示。'] },
     { version:'公開測試 v0.3.221', date:'2026-12-21', title:'更新套用修正', items:['修正舊裝置更新後仍載入舊版程式的問題：版號已更新但排行榜入口等新內容未套用的裝置，按更新或重新開啟後將正確套用新版。排行榜入口在首頁黑市右邊（綠色，測試季）。'] },
