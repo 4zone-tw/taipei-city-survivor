@@ -6599,6 +6599,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @keyframes tutHeart{0%,100%{opacity:.12}18%{opacity:.95}36%{opacity:.3}52%{opacity:.8}}
   /* level-up, simplified for the tutorial: icon + name + one line,
      recommended card ringed with a bouncing star badge */
+  /* v0.3.226 beginner clarity: first 3 runs, purpose first */
+  #levelOverlay.beginnerLevel .fxPreview,#levelOverlay.beginnerLevel .keyHint,#levelOverlay.beginnerLevel .tierTag,#levelOverlay.beginnerLevel #banNote,#levelOverlay.beginnerLevel .rerollBtn,#levelOverlay.beginnerLevel #cards .card .awakenLine:not(.ready){display:none!important}
+  #levelOverlay.beginnerLevel .deltaLine span:nth-child(n+3){display:none}
+  #levelOverlay .purposeTag{font-size:12px;font-weight:900;letter-spacing:.08em;color:#0a0a0a;background:#39ff6a;padding:2px 8px;border-radius:99px}
+  #newbieGuide{font-size:16px;font-weight:900;line-height:1.55}
   #levelOverlay.tutLevel .deltaLine,#levelOverlay.tutLevel .awakenLine,
   #levelOverlay.tutLevel .fxPreview,#levelOverlay.tutLevel .keyHint,
   #levelOverlay.tutLevel #rerollBtn{display:none!important}
