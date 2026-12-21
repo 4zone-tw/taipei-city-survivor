@@ -16748,7 +16748,7 @@ return ok;
     }
     var frames = cosmeticGrid(AVATAR_FRAMES.filter(function(f){
       return f.id !== 'cloudlink' || meta.cloudBound ||
-        (typeof cloudTestEnabled === 'function' && cloudTestEnabled());
+        (typeof cloudSaveEnabled === 'function' && cloudSaveEnabled());
     }), pf.frame, 'data-pframe-pick');
     var bgs = cosmeticGrid(AVATAR_BGS, pf.bg, 'data-pbg-pick');
     var titles = TITLES.map(function(t){
@@ -40427,6 +40427,21 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "雲端存檔上線": "Cloud Save Is Live",
+    "新增選用雲端存檔：到「人格備份」綁定 Google 帳號，三份人格備份同步到雲端，換手機、換電腦都能接續進度；綁定送專屬頭像框「同步框」。": "Optional cloud save is here: bind a Google account in Persona Backup to sync all three persona backups to the cloud and continue on another phone or computer. Binding grants the exclusive Sync Frame avatar frame.",
+    "不綁定不受影響，進度照常存在本機。兩台裝置都玩過同一槽時，同步前會請你選擇要用哪一份，不會自動覆蓋。": "Not binding changes nothing; progress stays on this device as before. If two devices played the same slot, you choose which copy to keep before syncing — nothing is overwritten automatically.",
+    "itch 版請到正式站綁定與同步。": "On itch, please bind and sync on the official site.",
+    "雲端存檔": "Cloud Save",
+    "綁定 Google 帳號送專屬頭像框「同步框」": "Bind a Google account to get the exclusive Sync Frame",
+    "雲存檔是選用的，不綁定也能玩，進度存在這台裝置。綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。兩台裝置都玩過同一槽時，同步前會請你自己選要用哪一份，不會自動覆蓋。": "Cloud save is optional; you can play without binding and progress stays on this device. After binding, your three persona backups sync to Google Firebase so you can continue on another device. Only the game save itself is stored; your email, name and avatar are not stored in the database. If two devices played the same slot, you choose which copy to keep before syncing — nothing is overwritten automatically.",
+    "itch 版無法在頁面內登入 Google，請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。": "The itch version cannot sign in to Google inside the page. Please bind and sync on the official site (itch and official-site local saves are separate).",
+    "到正式站綁定雲存檔": "Bind cloud save on the official site",
+    "綁定 Google 帳號（送同步框）": "Bind Google account (get the Sync Frame)",
+    "立即同步": "Sync now",
+    "刪除雲端存檔與綁定…": "Delete cloud save and binding…",
+    "確定刪除雲端存檔與綁定？": "Really delete cloud save and binding?",
+    "同步框": "Sync Frame",
+    "綁定 Google 雲存檔": "Bind Google cloud save",
     "系統穩定性調整": "System Stability Update",
     "拉霸立牌與雨痕區表現調整": "Slot Standee and Rain Zone Presentation Update",
     "妮彩拉霸表現調整": "Nicai Slots Presentation Update",
@@ -42586,10 +42601,10 @@ initSocialGift();
     { childList:true, subtree:true, characterData:true }); translateAll(); }
   syncLangBtns();
 
-  /* ===== 雲端存檔第一期（隱藏測試，2026-12-21 Black 裁決）=====
+  /* ===== 雲端存檔（公開，2026-12-21 Black 裁決公開按鈕直接上）=====
      Google 綁定 + Firestore 三槽同步，綁定送專屬頭像框「同步框」。
-     隱藏方式：網址加 ?cloud=1 才顯示面板（?cloud=0 關閉），
-     一般玩家看不到入口、不載 SDK。停本地未公開。
+     入口在「人格備份」面板頂部，所有玩家可見；SDK 只在按綁定
+     或已綁定裝置恢復登入時延遲載入，不拖慢遊戲啟動。
      原則（方案報告）：本機存檔永遠是主體；永不靜默覆蓋分歧
      存檔；itch iframe 內不登入、引導正式站；衝突逐槽由玩家選，
      覆蓋前留 prev 備份；revision 樂觀鎖不用裝置時間判勝負。 */
@@ -42608,16 +42623,7 @@ initSocialGift();
     messagingSenderId: '925777526972',
     appId: '1:925777526972:web:958125f348b7c4e87a10b9'
   };
-  function cloudTestEnabled(){
-    try {
-      var q = window.location.search || '';
-      if (/[?&]cloud=1\b/.test(q))
-        window.localStorage.setItem(CLOUD_TEST_KEY, '1');
-      if (/[?&]cloud=0\b/.test(q))
-        window.localStorage.removeItem(CLOUD_TEST_KEY);
-      return window.localStorage.getItem(CLOUD_TEST_KEY) === '1';
-    } catch(e) { return false; }
-  }
+  function cloudSaveEnabled(){ return true; }
   function cloudConfig(){
     var cfg = {}, k;
     for (k in CLOUD_FIREBASE_CONFIG) cfg[k] = CLOUD_FIREBASE_CONFIG[k];
@@ -43009,7 +43015,7 @@ initSocialGift();
     if (!box) return;
     if (msg) cloudStatusMsg = msg;
     var cfg = cloudConfig();
-    var html = '<div class="scHead"><span class="scTitle">雲端存檔（隱藏測試）</span>' +
+    var html = '<div class="scHead"><span class="scTitle">雲端存檔</span>' +
       '<span class="scSub">綁定 Google 帳號送專屬頭像框「同步框」</span></div>' +
       '<p class="scNote">雲存檔是選用的，不綁定也能玩，進度存在這台裝置。' +
       '綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。' +
@@ -43020,7 +43026,7 @@ initSocialGift();
         '請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。</p>' +
         '<div class="scRow"><a class="gearBtn scMainBtn" target="_blank" ' +
         'rel="noopener noreferrer" href="https://4zone-tw.github.io/' +
-        'taipei-city-survivor/?cloud=1">到正式站綁定雲存檔</a></div>';
+        'taipei-city-survivor/">到正式站綁定雲存檔</a></div>';
     } else if (!cloudConfigReady(cfg)){
       html += '<p class="scNote">⚠ firebaseConfig 尚未填入（缺 apiKey／appId），' +
         '綁定暫時停用。把主控台 config 填進程式或 localStorage ' +
@@ -43091,7 +43097,7 @@ initSocialGift();
     });
   }
   function initCloudSave(){
-    if (!cloudTestEnabled()) return;
+    if (!cloudSaveEnabled()) return;
     var panel = document.querySelector('.saveCodePanel');
     if (!panel || $('cloudSaveBox')) return;
     var box = document.createElement('div');
@@ -43099,8 +43105,8 @@ initSocialGift();
     box.className = 'cloudSaveBox';
     panel.insertBefore(box, panel.firstChild);
     cloudRender();
-    /* 已綁定過的裝置：面板出現才載 SDK 恢復登入狀態 */
-    if (cloudConfigReady(cloudConfig()) && !cloudIsItch()){
+    /* 已綁定過的裝置才載 SDK 恢復登入；未綁定等按綁定才載 */
+    if (meta.cloudBound && cloudConfigReady(cloudConfig()) && !cloudIsItch()){
       cloudInit().then(function(){
         if (cloudUser){ cloudGrantFrame(); cloudCheck(false); }
         else cloudRender();
