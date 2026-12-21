@@ -1,44 +1,74 @@
-/* 臺北城倖存者 service worker — cache policy (v0.3.54 boot fix):
-   Immutable art/music chunks (assets/a*.js, core.js, bgm*.js) live in a
-   STABLE asset cache under a normalized URL (query stripped), so a new
-   game version never forces a full ~7MB re-download. On activate, asset
-   entries from old version caches are migrated before those caches are
-   deleted. Everything else — index.html, style.css, game.js,
-   assets/version.json, icons — is network-first with cache:'no-cache';
-   cache is offline fallback only. Only ok responses are ever cached
-   (a propagation-window 404 must not poison the cache). A request with
-   &r= (boot-loader retry) bypasses the cache match. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.205-v610';
+/* 臺北城倖存者 service worker — cache policy (v0.3.206 PWA load fix):
+   Root cause of repeated installed-PWA loading stalls: (1) cache.put was
+   fire-and-forget, so Chrome could kill the SW before large asset chunks
+   finished writing — the stable asset cache never filled and every launch
+   re-downloaded megabytes; (2) navigation/index/game.js were network-first
+   with NO timeout, so one hung fetch (Pages propagation, weak signal)
+   froze loading forever despite a usable cache.
+   Policy now:
+   - Immutable art/music chunks (assets/a*.js, core.js, bgm*.js): stable
+     asset cache, query stripped. Puts are kept alive with waitUntil.
+   - Versioned game.js/style.css (?v=...): cache-first exact URL (the URL
+     changes every version, so a hit is always the right build).
+   - Navigation/index.html and assets/version.json: network raced against
+     a timeout; a slow network falls back to cache while the fetch still
+     completes in the background and refreshes the cache.
+   - Only ok responses are cached. &r= (boot retry) bypasses cache match.
+   - Activate migration is failure-tolerant and time-boxed; it can never
+     block clients.claim. localStorage saves are never touched. © 2026 4ZONE */
+var CACHE = 'taipei-survivor-obt-v0.3.206-v611';
 var ASSET_CACHE = 'taipei-survivor-assets-1';
 var ASSET_RE = /(^|\/)assets\/(a\d+|core|bgmv[3456]\d+_\d+)\.js$/;
+var VERSIONED_RE = /(^|\/)(game\.js|style\.css)$/;
 function assetKey(url){
   var u = new URL(url);
   u.search = '';
   return u.href;
 }
+function putKeptAlive(e, cacheName, key, res){
+  if (!res || !res.ok) return;
+  var copy = res.clone();
+  e.waitUntil(caches.open(cacheName).then(function(c){
+    return c.put(key, copy);
+  }).catch(function(){}));
+}
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
-  e.waitUntil(caches.keys().then(function(keys){
+  var work = caches.keys().then(function(keys){
     var old = keys.filter(function(k){ return k !== CACHE && k !== ASSET_CACHE; });
+    if (!old.length) return null;
     return caches.open(ASSET_CACHE).then(function(ac){
-      /* migrate asset chunks out of old version caches first */
+      /* migrate asset chunks out of old version caches first; skip entries
+         the stable cache already has, tolerate per-entry failures */
       return Promise.all(old.map(function(k){
         return caches.open(k).then(function(c){
           return c.keys().then(function(reqs){
             return Promise.all(reqs.filter(function(r){
               return ASSET_RE.test(new URL(r.url).pathname);
             }).map(function(r){
-              return c.match(r).then(function(res){
-                if (res && res.ok) return ac.put(assetKey(r.url), res);
-              });
+              var key = assetKey(r.url);
+              return ac.match(key).then(function(have){
+                if (have) return null;
+                return c.match(r).then(function(res){
+                  if (res && res.ok) return ac.put(key, res);
+                  return null;
+                });
+              }).catch(function(){ return null; });
             }));
           });
-        });
+        }).catch(function(){ return null; });
       }));
     }).then(function(){
-      return Promise.all(old.map(function(k){ return caches.delete(k); }));
+      return Promise.all(old.map(function(k){
+        return caches.delete(k).catch(function(){ return false; });
+      }));
     });
-  }).then(function(){ return self.clients.claim(); }));
+  }).catch(function(){ return null; });
+  /* migration must never hold activation hostage */
+  var timed = Promise.race([work, new Promise(function(res){
+    setTimeout(res, 5000);
+  })]);
+  e.waitUntil(timed.then(function(){ return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function(e){
   if (e.request.method !== 'GET') return;
@@ -51,29 +81,53 @@ self.addEventListener('fetch', function(e){
       (bypass ? Promise.resolve(null)
               : caches.match(key, {cacheName: ASSET_CACHE})
                   .then(function(hit){
-                    /* fall back to any legacy cache entry, any query */
                     return hit || caches.match(e.request, {ignoreSearch: true});
                   })
       ).then(function(hit){
         if (hit) return hit;
         return fetch(e.request).then(function(res){
-          if (res.ok) {
-            var copy = res.clone();
-            caches.open(ASSET_CACHE).then(function(c){ c.put(key, copy); });
-          }
+          putKeptAlive(e, ASSET_CACHE, key, res);
           return res;
         });
       })
     );
     return;
   }
+  if (VERSIONED_RE.test(url.pathname) && url.search){
+    /* immutable per-version URL: cache-first, no revalidation hang */
+    e.respondWith(
+      caches.match(e.request).then(function(hit){
+        if (hit) return hit;
+        return fetch(e.request).then(function(res){
+          putKeptAlive(e, CACHE, e.request, res);
+          return res;
+        });
+      })
+    );
+    return;
+  }
+  /* navigation / index / version.json / icons: network with timeout,
+     cache fallback; the fetch keeps running and refreshes the cache */
+  var isNav = e.request.mode === 'navigate' ||
+    /(^|\/)(index\.html)?$/.test(url.pathname);
+  var timeoutMs = isNav ? 3000 : 2500;
+  var net = fetch(e.request, {cache:'no-cache'}).then(function(res){
+    putKeptAlive(e, CACHE, e.request, res);
+    return res;
+  });
+  e.waitUntil(net.catch(function(){ return null; }));
   e.respondWith(
-    fetch(e.request, {cache:'no-cache'}).then(function(res){
-      if (res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
-      }
-      return res;
+    Promise.race([
+      net,
+      new Promise(function(res){ setTimeout(function(){ res(null); }, timeoutMs); })
+    ]).then(function(res){
+      if (res) return res;
+      return caches.match(e.request, {ignoreSearch: isNav}).then(function(hit){
+        if (hit) return hit;
+        return net.then(function(r){ return r; }, function(){
+          return caches.match('./index.html');
+        });
+      });
     }).catch(function(){
       return caches.match(e.request).then(function(hit){
         return hit || caches.match('./index.html');
