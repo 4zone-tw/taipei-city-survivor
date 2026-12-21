@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.227 */
+/* TCS_BUILD v0.3.229 */
 
 (function () {
   'use strict';
@@ -6977,6 +6977,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      亮卡約 1.5 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
      封鎖 = 取消這一次自動選, 決定權隨時拿得回來。主線與遞迴塔
      不受影響; 同意時刻的推薦/同步輔助邏輯不動。 */
+  /* 織雨程序模組 (Black 2026-12-22): external program writes
+     meta.zhiyuProgram.modules.<id>=true; game only reads. No in-game
+     entry, no announcement. Any module on during a run marks the run
+     (G.zhiyuRun) and that run never enters the leaderboard. */
+  function zhiyuMod(id){
+    var z = (typeof meta !== 'undefined' && meta) ? meta.zhiyuProgram : null;
+    return !!(z && z.modules && typeof z.modules === 'object' &&
+      z.modules[id] === true);
+  }
+  function zhiyuAnyMod(){
+    return zhiyuMod('infinite_resource') || zhiyuMod('auto_pick') ||
+      zhiyuMod('auto_move') || zhiyuMod('auto_slowtime') ||
+      zhiyuMod('full_gear') || zhiyuMod('unlock_stages');
+  }
   function ensureAutoPick(m){
     m = m || meta;
     if (!m.autoPick || typeof m.autoPick !== 'object' || Array.isArray(m.autoPick))
@@ -7006,7 +7020,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* Black 2026-12-20: toggle OFF = never auto-pick, no exceptions.
        Toggle ON: cheat = every stage, normal play = endless only. */
     return !!(G && !G.tutorial && G.stage && ensureAutoPick(meta).on &&
-      (meta.cheat || G.stage.id === 'endless'));
+      (meta.cheat || zhiyuMod('auto_pick') || G.stage.id === 'endless'));
   }
   /* 戰鬥畫面織雨輔助開關 (Black 2026-12-20): Dock 技能列旁,
      與選關面板同一狀態 meta.autoPick.on, 戰鬥中立即切換;
@@ -7014,7 +7028,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function syncZhiyuAssistBtn(){
     var b = $('zhiyuAssistHudBtn'); if (!b) return;
     /* Black 2026-12-20: 一般模式只有無盡顯示生效; 預知未來模式每關都顯示都生效 */
-    var show = !!(G && !G.tutorial && G.stage && (meta.cheat || G.stage.id === 'endless'));
+    var show = !!(G && !G.tutorial && G.stage && (meta.cheat || zhiyuMod('auto_pick') || G.stage.id === 'endless'));
     b.style.display = show ? '' : 'none';
     var on = ensureAutoPick(meta).on;
     b.classList.toggle('on', on);
@@ -10525,7 +10539,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function diffUnlocked(stageId, diffId){
     if (stageId === 'tower') return stageUnlocked('tower'); /* floors, not tiers */
-    if (meta && meta.cheat) return true; /* 預知未來: every stage + difficulty open */
+    if (meta && (meta.cheat || zhiyuMod('unlock_stages'))) return true; /* every stage + difficulty open (virtual) */
     var i = diffIndex(diffId);
     if (i === 0) return stageUnlocked(stageId);
     return diffStars(stageId, DIFFS[i-1].id) > 0;
@@ -10705,7 +10719,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return 0;
   }
   function stageUnlocked(id){
-    if (meta && meta.cheat) return true; /* 預知未來: all stages open, progress untouched */
+    if (meta && (meta.cheat || zhiyuMod('unlock_stages'))) return true; /* all stages open, progress untouched */
     if (id === 'tower') return towerAllCleared(meta); /* 改版: 三關三難度全通才開 */
     if (id === 'endless') return true;
     return stageIndex(id) < (meta.stage ? meta.stage.unlocked : 1);
@@ -11368,25 +11382,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return;
       }
       var twMods = ensureTowerPreview(tw.floor);
-      var twCost = meta.cheat ? 0 : towerEntryCost(tw.floor);
+      var twCost = (meta.cheat || zhiyuMod('infinite_resource')) ? 0 : towerEntryCost(tw.floor);
       var twRecs = towerRecords();
       var twRecText = ['samurai','netrunner','merc'].map(function(c){
         var r = twRecs[c];
         var bt = r.best && r.times[r.best] ? '（第' + r.best + '樓最佳 ' + fmtTime(r.times[r.best]) + '）' : '';
         return CLASSES[c].name + ' ' + (r.best ? '最高第' + r.best + '樓' + bt : '未攻下');
       }).join(' · ');
-      var twCap = meta.cheat ? 101 : tw.unlocked;
+      var twCap = (meta.cheat || zhiyuMod('unlock_stages')) ? 101 : tw.unlocked;
       row.innerHTML = '<div class="towerPick">' +
         '<div class="twHead"><span class="twTitle">遞迴塔 · <b>RECURSION</b></span>' +
         '<span class="twStep">' +
-        (meta.cheat ? '<button type="button" class="twBtn twBtn10" data-tower="-10"' +
+        ((meta.cheat || zhiyuMod('unlock_stages')) ? '<button type="button" class="twBtn twBtn10" data-tower="-10"' +
           (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下十層">-10</button>' : '') +
         '<button type="button" class="twBtn" data-tower="-1"' +
           (tw.floor <= 1 ? ' disabled' : '') + ' aria-label="往下一層">‹</button>' +
         '<span class="twFloor">第' + tw.floor + '樓</span>' +
         '<button type="button" class="twBtn" data-tower="1"' +
           (tw.floor >= twCap ? ' disabled' : '') + ' aria-label="往上一層">›</button>' +
-        (meta.cheat ? '<button type="button" class="twBtn twBtn10" data-tower="10"' +
+        ((meta.cheat || zhiyuMod('unlock_stages')) ? '<button type="button" class="twBtn twBtn10" data-tower="10"' +
           (tw.floor >= twCap ? ' disabled' : '') + ' aria-label="往上十層">+10</button>' : '') +
         '</span></div>' +
         (meta.cheat
@@ -11554,7 +11568,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var goal = $('deployGoal');
     if (goal) goal.textContent = st.id === 'tower'
       ? '遞迴塔 · 第' + st.floor + '樓 · 進塔核心碎片 ' +
-        (meta.cheat ? 0 : towerEntryCost(st.floor)) +
+        ((meta.cheat || zhiyuMod('infinite_resource')) ? 0 : towerEntryCost(st.floor)) +
         ' · 限時 6 分鐘 · 裝備只有守門人掉' +
         (st.floor > towerState().best ? ' · 首通另有裝備' : ' · 已攻下')
       : st.time
@@ -13429,7 +13443,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           '</small></button>';
       }).join('');
     var spinBtn = $('slotSpinBtn');
-    var afford = meta.cheat || meta.parts >= slotBet;
+    var afford = meta.cheat || zhiyuMod('infinite_resource') || meta.parts >= slotBet;
     /* while spinning the main button stays live as a sequential STOP:
        each press stops the leftmost reel still turning */
     spinBtn.disabled = bmRolling || (!slotSpinning && !afford);
@@ -13442,7 +13456,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     netEl.textContent = (slotNet > 0 ? '+' : '') + slotNet;
     netEl.className = slotNet > 0 ? 'plus' : (slotNet < 0 ? 'minus' : '');
     var balEl = $('slotBalance');
-    if (balEl) balEl.textContent = meta.cheat ? '∞'
+    if (balEl) balEl.textContent = (meta.cheat || zhiyuMod('infinite_resource')) ? '∞'
       : Number(meta.parts || 0).toLocaleString('en-US');
   }
   /* Manual / auto stop (v0.1.18 manual, v0.1.19 choice): SPIN starts
@@ -13499,7 +13513,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (bmRolling) return;
     if (slotAutoSpinTimer){ clearTimeout(slotAutoSpinTimer); slotAutoSpinTimer = null; }
     var bet = slotBet;
-    if (!meta.cheat && meta.parts < bet){
+    if (!meta.cheat && !zhiyuMod('infinite_resource') && meta.parts < bet){
       $('slotResult').innerHTML = '<span class="lose">P幣不足：押 ' + bet +
         '，你只有 ' + meta.parts + '。先打一局帶錢回來。</span>';
       return;
@@ -13733,7 +13747,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotSetAutoSpin(false);
       result.innerHTML += ' <span class="win">連拉停止：777 大獎，停下來看它。</span>';
     } else if (slotAutoSpin){
-      var affordNext = meta.cheat || meta.parts >= slotBet;
+      var affordNext = meta.cheat || zhiyuMod('infinite_resource') || meta.parts >= slotBet;
       if (!affordNext){
         slotSetAutoSpin(false);
         result.innerHTML += ' <span class="lose">連拉停止：P幣不夠下一把。</span>';
@@ -13898,12 +13912,12 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
     meta.parts = CHEAT_PARTS;
   }
   function partsLabel(){
-    return meta.cheat ? '∞' : meta.parts;
+    return (meta.cheat || zhiyuMod('infinite_resource')) ? '∞' : meta.parts;
   }
-  function coreShardsLabel(){ return meta.cheat ? '∞' : ((meta.core && meta.core.shards) || 0); }
-  function immortalShardsLabel(){ return meta.cheat ? '∞' : (meta.immortalShards || 0); }
+  function coreShardsLabel(){ return (meta.cheat || zhiyuMod('infinite_resource')) ? '∞' : ((meta.core && meta.core.shards) || 0); }
+  function immortalShardsLabel(){ return (meta.cheat || zhiyuMod('infinite_resource')) ? '∞' : (meta.immortalShards || 0); }
   function guildTokensLabel(g){
-    return meta.cheat ? '∞' : ((g || ensureGuild()).tokens || 0);
+    return (meta.cheat || zhiyuMod('infinite_resource')) ? '∞' : ((g || ensureGuild()).tokens || 0);
   }
   /* 預知未來所有花費0: every cost function routes through here, so
      prices display as 0 and nothing is deducted while cheat is on
@@ -13913,7 +13927,8 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
      payback) also reads 0 while cheat is on, so free upgrades
      cannot be cashed back out. */
   function cheatFree(amount){
-    return (typeof meta !== 'undefined' && meta && meta.cheat) ? 0 : amount;
+    return (typeof meta !== 'undefined' && meta &&
+      (meta.cheat || zhiyuMod('infinite_resource'))) ? 0 : amount;
   }
 /* v0.2.30 save safety: versioned saves + last-good backup slot.
 A corrupt main save never silently resets progress: the raw bytes
@@ -14106,6 +14121,7 @@ lastBackupAt = now;
 } catch(e) {}
 }
 function saveMeta(){
+if (typeof zhiyuLiveSync === 'function') zhiyuLiveSync(true);
 if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
 pinCheatParts();
 meta.bestTime = Math.max(meta.bestTime||0, bestTime||0);
@@ -14135,6 +14151,9 @@ showToast('▲ 存檔寫入失敗 — 瀏覽器儲存空間可能已滿或被封
 }
 }
 if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
+/* own save is the new external baseline — never re-merge it as a delta */
+if (typeof zhiyuLiveSnap === 'function' && zhiyuLiveReady)
+  zhiyuLiveLast = zhiyuLiveSnap(meta);
 return ok;
 }
   /* v0.2.1: gear picked up mid-fight used to JSON-stringify the
@@ -14718,6 +14737,157 @@ return ok;
   })();
   if (refreshCheatGear())
     showToast('預知未來裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · 五部位強化 Lv.12），當前職業已裝備');
+  /* 織雨 full_gear: grant the same perfect immortal sets (ids zhiyu-*,
+     distinct from cheat-* so cheat snapshot logic never eats them),
+     equip current class, slot enhancement to max (weapon +20, others
+     +12). Idempotent: existing zhiyu pieces are kept, missing ones
+     filled. Permanent until restore_original; turning the module off
+     does not strip gear already granted. */
+  function applyZhiyuFullGear(){
+    if (!zhiyuMod('full_gear') || meta.cheat || !Array.isArray(meta.inventory))
+      return false;
+    var changed = false;
+    ['samurai','netrunner','merc'].forEach(function(clsId){
+      cheatGearSet(clsId).forEach(function(g){
+        g.id = 'zhiyu-' + clsId + '-' + g.slot;
+        if (!gearById(g.id)){
+          meta.inventory.push(g); registerCodex(g); changed = true;
+        }
+        if (clsId === selectedClass && meta.equipped[g.slot] !== g.id){
+          meta.equipped[g.slot] = g.id; changed = true;
+        }
+      });
+    });
+    SLOTS.forEach(function(slot){
+      var mx = upgradeMaxLv(slot.id);
+      if (slotEnhLevel(slot.id) < mx){ setSlotEnhLevel(slot.id, mx); changed = true; }
+    });
+    if (changed){ scoreMemo = {}; saveMeta(); }
+    return changed;
+  }
+  applyZhiyuFullGear();
+
+  /* 織雨即時同步 (Black 2026-12-22): the external Zhiyu program
+     (hidden page / APK floating panel) writes the save in storage
+     while the game is open — even mid-battle. Poll + storage event
+     merge ONLY the fields Zhiyu owns into the live meta, so toggling
+     auto_move/auto_pick/auto_slowtime/infinite/unlock takes over
+     within ~0.35s without restarting, and add_money/level_up/
+     unlock_all/unlock_skills land live too. Money/level merge by
+     DELTA vs the last external snapshot (never overwrites progress
+     earned in the current run); unlock ledgers merge by UNION.
+     saveMeta() runs this first, so a game save cannot clobber an
+     external change that landed just before it. */
+  var zhiyuLiveReady = false, zhiyuLiveBusy = false, zhiyuLiveLast = null;
+  function zhiyuLiveSnap(m){
+    if (!m || typeof m !== 'object') return null;
+    function keys(o){ return (o && typeof o === 'object' && !Array.isArray(o))
+      ? Object.keys(o).sort() : []; }
+    return {
+      parts: (typeof m.parts === 'number' && isFinite(m.parts)) ? m.parts : null,
+      streetLevel: (typeof m.streetLevel === 'number' && isFinite(m.streetLevel))
+        ? m.streetLevel : null,
+      streetXp: (typeof m.streetXp === 'number' && isFinite(m.streetXp))
+        ? m.streetXp : null,
+      newbieGate: m.newbieGate === true,
+      autoPickOn: !!(m.autoPick && m.autoPick.on === true),
+      prog: JSON.stringify(m.zhiyuProgram || null),
+      titles: keys(m.titlesUnlocked), cosmetics: keys(m.cosmeticsUnlocked),
+      ach: keys(m.achUnlocked),
+      seen: keys(m.skins && m.skins.seen),
+      neuralSlow: (m.stats && typeof m.stats.neuralSlow === 'number')
+        ? m.stats.neuralSlow : 0,
+      towerBest: (m.stage && m.stage.tower &&
+        typeof m.stage.tower.best === 'number') ? m.stage.tower.best : 0
+    };
+  }
+  function zhiyuLiveSig(sn){ return sn ? JSON.stringify(sn) : ''; }
+  function zhiyuLiveSync(fromSave){
+    if (!zhiyuLiveReady || zhiyuLiveBusy) return false;
+    var raw = null;
+    try { raw = window.localStorage.getItem(slotKey(activeSlot)); } catch(e) {}
+    if (!raw) return false;
+    var ext = null;
+    try { ext = JSON.parse(raw); } catch(e) { return false; }
+    var sn = zhiyuLiveSnap(ext);
+    if (!sn) return false;
+    if (zhiyuLiveSig(sn) === zhiyuLiveSig(zhiyuLiveLast)) return false;
+    var last = zhiyuLiveLast || sn;
+    zhiyuLiveBusy = true;
+    try {
+      /* switches: replace wholesale (auto_move etc. read zhiyuMod
+         every frame, so this is the instant takeover) */
+      meta.zhiyuProgram = (ext.zhiyuProgram &&
+        typeof ext.zhiyuProgram === 'object' &&
+        !Array.isArray(ext.zhiyuProgram)) ? ext.zhiyuProgram : meta.zhiyuProgram;
+      ensureAutoPick(meta).on = sn.autoPickOn;
+      /* money / level by delta */
+      if (sn.parts !== null && last.parts !== null && sn.parts !== last.parts)
+        meta.parts = Math.max(0, Math.min(999999998,
+          Math.floor(meta.parts || 0) + (sn.parts - last.parts)));
+      if (sn.streetLevel !== null && last.streetLevel !== null &&
+          sn.streetLevel !== last.streetLevel){
+        meta.streetLevel = Math.max(1, Math.min(999,
+          Math.floor(meta.streetLevel || 1) +
+          (sn.streetLevel - last.streetLevel)));
+        if (sn.streetXp !== null) meta.streetXp = sn.streetXp;
+      }
+      if (sn.newbieGate !== last.newbieGate) meta.newbieGate = sn.newbieGate;
+      /* unlock ledgers by union */
+      [['titlesUnlocked', sn.titles], ['cosmeticsUnlocked', sn.cosmetics],
+       ['achUnlocked', sn.ach]].forEach(function(pair){
+        if (!meta[pair[0]] || typeof meta[pair[0]] !== 'object' ||
+            Array.isArray(meta[pair[0]])) meta[pair[0]] = {};
+        pair[1].forEach(function(k){ meta[pair[0]][k] = 1; });
+      });
+      if (!meta.skins || typeof meta.skins !== 'object') meta.skins = {};
+      if (!meta.skins.seen || typeof meta.skins.seen !== 'object')
+        meta.skins.seen = {};
+      sn.seen.forEach(function(k){ meta.skins.seen[k] = true; });
+      if (!meta.stats || typeof meta.stats !== 'object') meta.stats = {};
+      if (sn.neuralSlow > (meta.stats.neuralSlow || 0))
+        meta.stats.neuralSlow = sn.neuralSlow;
+      if (sn.towerBest > 0){
+        if (!meta.stage || typeof meta.stage !== 'object') meta.stage = {};
+        if (!meta.stage.tower || typeof meta.stage.tower !== 'object')
+          meta.stage.tower = {};
+        if (sn.towerBest > (meta.stage.tower.best || 0))
+          meta.stage.tower.best = sn.towerBest;
+      }
+      if (typeof G !== 'undefined' && G && zhiyuAnyMod()) G.zhiyuRun = true;
+      if (zhiyuMod('auto_slowtime')) neuralSlowAuto = true;
+      applyZhiyuFullGear(); /* grants + equips live if just switched on */
+      syncZhiyuAssistBtn();
+      if (typeof syncNeuralSlowModeBtns === 'function')
+        syncNeuralSlowModeBtns();
+      if (typeof renderStageGrid === 'function' &&
+          !(typeof G !== 'undefined' && G && G.state === 'playing')){
+        try { renderStageGrid(); } catch(e) {}
+      }
+      /* persist merged state; snapshot AFTER merge so our own save
+         is not re-read as another external delta */
+      if (!fromSave) saveMeta();
+      zhiyuLiveLast = zhiyuLiveSnap(meta);
+      return true;
+    } catch(e) {
+      return false;
+    } finally {
+      zhiyuLiveBusy = false;
+    }
+  }
+  (function installZhiyuLiveSync(){
+    zhiyuLiveLast = zhiyuLiveSnap(meta);
+    zhiyuLiveReady = true;
+    setInterval(function(){ zhiyuLiveSync(false); }, 350);
+    window.addEventListener('storage', function(ev){
+      if (!ev || !ev.key || ev.key === slotKey(activeSlot))
+        zhiyuLiveSync(false);
+    });
+    window.addEventListener('focus', function(){ zhiyuLiveSync(false); });
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) zhiyuLiveSync(false);
+    });
+  })();
 
   /* ================= profile / mercenary rank / titles =================
      Endgame goal: collect top gear -> become 傳奇傭兵. Rank is driven by
@@ -18489,7 +18659,7 @@ return ok;
     if ($('walletCoreShards')) $('walletCoreShards').textContent = meta.core.shards;
     if ($('walletImmShards')) $('walletImmShards').textContent = immortalShardsLabel();
     if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + partsLabel();
-    if ($('equipImmShards')) $('equipImmShards').textContent = '○ 不朽碎片 ' + immortalShardsLabel() + (meta.cheat ? '' : '/60');
+    if ($('equipImmShards')) $('equipImmShards').textContent = '○ 不朽碎片 ' + immortalShardsLabel() + ((meta.cheat || zhiyuMod('infinite_resource')) ? '' : '/60');
     if ($('walletTokens')) $('walletTokens').textContent = guildTokensLabel();
     renderProfile();
     if (typeof syncFeedbackGiftUI === 'function') syncFeedbackGiftUI();
@@ -20217,9 +20387,9 @@ return ok;
           '）— 先分解或整理背包再兌換，不朽碎片沒有扣除。');
         return;
       }
-      if (meta.cheat || meta.immortalShards >= 60){
+      if (meta.cheat || zhiyuMod('infinite_resource') || meta.immortalShards >= 60){
         var parts2 = exBtn.getAttribute('data-exchange').split(':');
-        if (!meta.cheat) meta.immortalShards -= 60;
+        if (!meta.cheat && !zhiyuMod('infinite_resource')) meta.immortalShards -= 60;
         var piece = makeGear(parts2[1], 'immortal', null, { setId:parts2[0], tier:5 });
         var exDrop = grantGear(piece);
         saveMeta();
@@ -20906,7 +21076,7 @@ return ok;
       towerLimit: TOWER_TIME_LIMIT, towerPaid:0, towerTimeout:false,
       modObeyDmg:1, towerRecId:null, modSealedId:null, modSealAt:0,
       rainZones:[], rainZoneAt:6, negativeSpawned:false,
-      boss:null, bossCount:0, bossKills:0,
+      boss:null, bossCount:0, bossKills:0, zhiyuRun: zhiyuAnyMod(),
       bossFinal:false, cleared:false, stars:0, stage:stage,
       waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
       demoAt:tutorial ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
@@ -21111,7 +21281,7 @@ return ok;
     G.state = 'playing';
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
     ensureAudio(); stopNeuralSlowHum(); resetJoy(true);
-    perf.speed = 1; neuralSlowAuto = false;
+    perf.speed = 1; neuralSlowAuto = zhiyuMod('auto_slowtime');
     syncSpeedBtn(); syncNeuralSlowModeBtns();
     syncClassSelection(true);
     showOverlay(null);
@@ -27274,7 +27444,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.neuralSlow > 0) startNeuralSlowHum(); /* no-op while already humming */
     /* auto slow-time: full charge releases itself (waits out dash/lunge
        and level-up/pause because update only runs while playing) */
-    if (neuralSlowAuto && G.state === 'playing' && p.neuralSlow <= 0 &&
+    if ((neuralSlowAuto || zhiyuMod('auto_slowtime')) && G.state === 'playing' && p.neuralSlow <= 0 &&
         p.neuralSlowCd <= 0 &&
         p.dashTime <= 0 && p.lungeT <= 0 && neuralSlowReady()) tryDash();
     var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
@@ -27344,6 +27514,55 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (keys['arrowup']||keys['w']) my -= 1;
     if (keys['arrowdown']||keys['s']) my += 1;
     if (joy.active && (Math.abs(joy.dx)>0.08 || Math.abs(joy.dy)>0.08)){ mx = joy.dx; my = joy.dy; }
+    /* 織雨 auto_move: dodge steering only while the player gives no
+       input — any key/stick input that frame wins outright. Repulsion
+       from nearby enemies + incoming enemy bullets (perpendicular
+       sidestep), weak pull toward XP/pickups (never bombs), and a
+       slow orbit drift so a clear field still kites instead of
+       standing in the spawn ring. */
+    if (!mx && !my && !G.tutorial && zhiyuMod('auto_move') &&
+        !p.dead && (p.rescueDownT || 0) <= 0){
+      var zx = 0, zy = 0, zi, zdx, zdy, zd2, zd, zw;
+      for (zi = 0; zi < G.enemies.length; zi++){
+        var ze = G.enemies[zi];
+        if (ze.dead || (ze.puppetT || 0) > 0) continue;
+        zdx = p.x - ze.x; zdy = p.y - ze.y; zd2 = zdx*zdx + zdy*zdy;
+        var zr = 300 + (ze.r || 20);
+        if (zd2 < zr*zr && zd2 > 1){
+          zd = Math.sqrt(zd2); zw = (1 - zd / zr);
+          zx += zdx / zd * zw * zw * 3.2; zy += zdy / zd * zw * zw * 3.2;
+        }
+      }
+      for (zi = 0; zi < G.ebullets.length; zi++){
+        var zb = G.ebullets[zi];
+        zdx = p.x - zb.x; zdy = p.y - zb.y; zd2 = zdx*zdx + zdy*zdy;
+        if (zd2 < 220*220 && zd2 > 1){
+          zd = Math.sqrt(zd2);
+          var zbv = Math.sqrt(zb.vx*zb.vx + zb.vy*zb.vy) || 1;
+          var zside = (zdx * zb.vy - zdy * zb.vx) >= 0 ? 1 : -1;
+          zw = (1 - zd / 220) * 2.4;
+          zx += (-zb.vy / zbv) * zside * zw; zy += (zb.vx / zbv) * zside * zw;
+        }
+      }
+      var zbest = null, zbestD = 460*460;
+      for (zi = 0; zi < G.gems.length; zi++){
+        zd2 = dist2(p.x, p.y, G.gems[zi].x, G.gems[zi].y);
+        if (zd2 < zbestD){ zbestD = zd2; zbest = G.gems[zi]; }
+      }
+      for (zi = 0; zi < G.pickups.length; zi++){
+        if (G.pickups[zi].kind === 'bomb') continue;
+        zd2 = dist2(p.x, p.y, G.pickups[zi].x, G.pickups[zi].y);
+        if (zd2 < zbestD){ zbestD = zd2; zbest = G.pickups[zi]; }
+      }
+      if (zbest && zbestD > 60*60){
+        zd = Math.sqrt(zbestD);
+        zx += (zbest.x - p.x) / zd * 0.55; zy += (zbest.y - p.y) / zd * 0.55;
+      }
+      var zang = (G.t || 0) * 0.35;
+      zx += Math.cos(zang) * 0.35; zy += Math.sin(zang) * 0.35;
+      var zl = Math.sqrt(zx*zx + zy*zy);
+      if (zl > 0.05){ mx = zx / zl; my = zy / zl; }
+    }
     if ((p.mPuppetT || 0) > 0){ mx = -mx; my = -my; } /* 分身的傀儡協議: controls inverted */
     var ml = Math.sqrt(mx*mx+my*my);
     var inputMoving = ml > 0.05;
@@ -30220,6 +30439,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (STORY[stage.id]){
           var _story = ensureStory(meta);
           if (_story && !_story.zhiyuSeen[stage.id]){ _storyQ += '\n' + STORY[stage.id].sys; _story.zhiyuSeen[stage.id] = 1; saveMeta(); }
+        }
+        if (stage.id === 'blackwall' && G.consentFinalDone){
+          _storyQ = (_storyQ ? _storyQ + '\n' : '') + '你還有多少自己的選擇？';
         }
         if (G.endingUnlocked){
           var _endName = { consent:'頭像「龍」· 稱號「龍」',
@@ -38563,7 +38785,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        故事 intro 取消不扣 (扣在 beginRun); 續局不重扣 (resume
        不走這裡); 重打/攻上樓是新的一局, 照扣。 */
     var towerPaid = 0;
-    if (!isTutorial && selectedStage === 'tower' && !meta.cheat){
+    if (!isTutorial && selectedStage === 'tower' && !meta.cheat && !zhiyuMod('infinite_resource')){
       towerPaid = towerEntryCost(towerState().floor);
       if (meta.core.shards < towerPaid){
         showToast('核心碎片不足 — 進塔第' + towerState().floor + '樓需要 ' +
@@ -38584,7 +38806,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (perf.quality === 'auto')
       applyQualityLevel(window.innerWidth < 760 ? 1 : 2, false);
     /* every run starts clean: speed 1x, auto slow-time OFF */
-    perf.speed = 1; neuralSlowAuto = false;
+    perf.speed = 1; neuralSlowAuto = zhiyuMod('auto_slowtime');
     syncSpeedBtn(); syncNeuralSlowModeBtns();
     if (tutActive() && tutState().replay && !tutSeen('replayRun'))
       tutMark('replayRun'); /* replayed run started: advance the card */
@@ -39370,12 +39592,12 @@ skipped:false, seen:{} };
     var twReroll = ev.target.closest ? ev.target.closest('[data-tower-reroll]') : null;
     if (twReroll){
       ensureAudio();
-      if (!meta.cheat && meta.core.shards < TOWER_REROLL_COST){
+      if (!meta.cheat && !zhiyuMod('infinite_resource') && meta.core.shards < TOWER_REROLL_COST){
         showToast('核心碎片不足 — 重抽修飾需要 ' + TOWER_REROLL_COST +
           '，目前 ' + meta.core.shards + '（舊網數據區刷碎片）');
         return;
       }
-      if (!meta.cheat) meta.core.shards -= TOWER_REROLL_COST;
+      if (!meta.cheat && !zhiyuMod('infinite_resource')) meta.core.shards -= TOWER_REROLL_COST;
       towerPreview = { floor:towerState().floor,
         mods:rollTowerMods(towerState().floor) };
       saveMeta(); sfx('gem');
@@ -39385,7 +39607,7 @@ skipped:false, seen:{} };
     var twEnter = ev.target.closest ? ev.target.closest('[data-tower-enter]') : null;
     if (twEnter){
       ensureAudio(); sfx('gem');
-      var twCost2 = meta.cheat ? 0 : towerEntryCost(towerState().floor);
+      var twCost2 = (meta.cheat || zhiyuMod('infinite_resource')) ? 0 : towerEntryCost(towerState().floor);
       if (meta.core.shards < twCost2){
         showToast('核心碎片不足 — 進塔第' + towerState().floor + '樓需要 ' +
           twCost2 + '，目前 ' + meta.core.shards + '（舊網數據區刷碎片）');
@@ -39410,7 +39632,7 @@ skipped:false, seen:{} };
     if (twBtn && !twBtn.disabled){
       ensureAudio(); sfx('gem');
       var tws2 = towerState();
-      tws2.floor = clamp(tws2.floor + Number(twBtn.getAttribute('data-tower')), 1, meta.cheat ? 101 : tws2.unlocked);
+      tws2.floor = clamp(tws2.floor + Number(twBtn.getAttribute('data-tower')), 1, (meta.cheat || zhiyuMod('unlock_stages')) ? 101 : tws2.unlocked);
       saveMeta();
       renderStageGrid();
       return;
@@ -40931,7 +41153,7 @@ Object.assign(I18N, {
     "」，到個人檔案換上": "\u201d. Equip it in your profile",
     " 結算重置 · 上榜前 100 名測試季紀念框": " settlement reset · top 100 on the board earn the Test Season Commemorative Frame"
   });
-  Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal."});
+  Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal."});
   Object.assign(I18N, {"服從測試": "Obedience Test", "記憶缺口": "Memory Gap", "負片增殖": "Negative Proliferation", "雨勢加劇": "Heavier Rain", "同步延遲": "Sync Delay", "鎮靜巡邏": "Sedation Patrol", "核心過熱": "Core Overheat", "織雨推薦的卡必須照選，違抗則本局傷害 −15%": "You must take the card Zhiyu recommends; defying it cuts your damage by 15% this run", "隨機封鎖一個已學主動技能，每 60 秒換一個": "One learned active skill is sealed at random, rotating every 60 seconds", "守門人剩 50% 血時，召喚一具小負片分身": "At 50% HP the gatekeeper summons a small negative-image double", "地面出現雨痕區：站雨裡移速 −20%、傷害 +10%": "Rain-marked zones appear: standing in the rain, move speed −20%, damage +10%", "神經緩時充能減半，暴走生命燃燒 +30%": "Neural Slowtime charge is halved; berserk HP burn +30%", "暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒": "Berserk draws double the Sedation Squad; killing one refunds 3 seconds", "技能冷卻 −20%，但每放一次主動技能扣 1% 生命": "Skill cooldowns −20%, but each active skill cast costs 1% HP", "本局同步修飾": "Sync Modifiers This Run", "重抽修飾（核心碎片 ": "Reroll modifiers (Core Shards ", "目前 ": "currently ", "進入深層同步（第": "Enter Deep Sync (Floor ", "樓 · 核心碎片 ": " · Core Shards ", "個）": " )", "✕ 深層同步未開放": "✕ Deep Sync Locked", "解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢": "Unlock: clear all three main stages (Sanchong Streets / RainNet Campus / Data Wall Boundary) on Normal, Hard and Nightmare", "全部通關": "all cleared", "你的塔進度保留不沒收：最高攻下第": "Your tower progress is kept, never confiscated: highest floor cleared ", "樓、已解鎖至第": " , unlocked up to Floor ", "樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。": "; skins and achievements stay. Clear all three stages on all difficulties to come back and climb.", "全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。": "After the full clear you start at Floor 1: entry costs Core Shards, 6-minute limit, gear drops only from the gatekeeper.", "三關主線三種難度全部通關才開放（目前 ": "Opens after clearing all 3 stages on all 3 difficulties (currently ", "） · 塔進度保留：最高攻下第": ") · Tower progress kept: highest floor ", "看解鎖條件 ›": "View unlock ›", "限時 6 分鐘 · 裝備只有守門人掉": "6-minute limit · gear only from the gatekeeper", "三關三難度全通開放 · 從": "Open after the full clear · from ", "第1樓": "Floor 1", "逐樓攻、塔頂第101樓 · ": "climb floor by floor, top floor 101 · ", "已解鎖至": "Unlocked up to ", "最高攻下": "Highest cleared ", "尚未攻下一樓": "No floor cleared yet", "整局": "whole run ", "限時 6 分鐘": "6-minute limit", "：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；": ": kills advance Sync Progress, Elites drop progress orbs, full progress summons the gatekeeper; ", "逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。": "failing to kill it in time is a Sync Timeout — entry shards are not refunded, no gear reward, retry immediately.", "本樓強度（等效第": "This floor's strength (effective Floor ", "樓）：敵人血量 ": " ): enemy HP ", "傷害 ": "damage ", "數量 ": "qty ", "塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片": "Fastest gear and Street reputation inside the tower — no P-Coins, no Core Shards", "：小怪不掉錢不掉裝備，裝備只有守門人掉 — ": ": mobs drop no money and no gear; gear drops only from the gatekeeper — ", "保證": "Guaranteed ", "裝（傳說 ": " gear (Legendary ", "血紅不朽 ": "blood-red Immortal ", "，機率隨樓層往上。": ", odds rise with the floor.", "首通第": "First clear of Floor ", "樓獎勵：": " reward: ", "裝備 ×1，通關解鎖第": " gear ×1, clearing unlocks Floor ", "這一樓已攻下 — 重打刷守門人掉落，或往上攻第": "This floor is cleared — refarm the gatekeeper, or push to Floor ", "本機紀錄（三軀體分開）：": "Local records (per body): ", "最高第": "best Floor ", "樓最佳 ": " best ", "未攻下": "not cleared", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — read the banner. The gatekeeper is your negative-image double, copying this run's build.", "選好樓層與修飾後，按「進入深層同步」": "Pick a floor and modifiers, then press Enter Deep Sync", "遞迴塔未開放 — 三關三難度全通才開": "Tower locked — clear all 3 stages on all 3 difficulties", "目標 ": "Goal ", "6 分鐘": "6 minutes", "內同步進度滿 ": " fill Sync Progress to ", "攻下第": "clear Floor ", "樓，解鎖第": " , unlock Floor ", "進塔核心碎片 ": "entry Core Shards ", "首通另有裝備": "first-clear gear bonus", "已攻下": "cleared", "核心碎片不足 — 重抽修飾需要 ": "Not enough Core Shards — rerolling modifiers costs ", "，目前 ": ", you have ", "（舊網數據區刷碎片）": " (farm shards in the Old Net Data Zone)", "核心碎片不足 — 進塔第": "Not enough Core Shards — entering Floor ", "樓需要 ": " costs ", "遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ": "Tower locked — clear all 3 stages on all 3 difficulties (currently ", "限時 6 分鐘 — 擊殺推進同步進度，滿 100% ": "6-minute limit — kills advance Sync Progress; at 100% ", "登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：": " appears; fail to kill it in time and the sync times out. Elites drop progress orbs · Modifiers: ", "剩餘 ": "Left ", "同步逾時": "Sync Timeout", "同步未完成。它記下了你慢下來的地方。": "Sync incomplete. It noted where you slowed down.", "被封鎖 60 秒": " is sealed for 60 seconds", "記憶缺口 — 「": "Memory Gap — “", "守門人分出了一具小負片分身 — 先清它，還是硬打本體？": "The gatekeeper split off a small negative double — clear it first, or burn the body?", "打倒掉進度球": "kill it for a progress orb", "服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。": "Obedience Test — you defied the recommendation. Damage −15% this run. It noted that.", "鎮靜巡邏 +3 秒": "Sedation Patrol +3s", "義體全滿 — 生命全回復（塔內不給 P幣）": "Cyberware maxed — HP fully restored (no P-Coins inside the tower)", "守門人擊墜，用時 ": "Gatekeeper down in ", "，裝備已入背包": ", gear banked", "同步逾時 — 第": "Sync Timeout — Floor ", "同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；": "Sync incomplete. It noted where you slowed down. Entry shards are not refunded and no gear reward is given; ", "局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。": "in-run drops settle as usual. Retry this floor right away — farm progress orbs, fight faster, and the gatekeeper comes out sooner.", "▶ 再打這一樓（刷守門人掉落）": "▶ Refarm this floor (gatekeeper drops)", "▶ 立刻重打第": "▶ Retry Floor ", "樓": "", "★ 首通第": "★ First clear Floor ", "裝備 ×1（見下方掉落）· 已解鎖第": " gear ×1 (see drops below) · Floor ", "深層同步第": "Deep Sync Floor ", "樓 · 用時 ": " · time ", " / 限時 ": " / limit ", " · 修飾：": " · Modifiers: ", "本樓最佳 ": "best on this floor ", "（新紀錄）": " (new record)", "塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 ": "No P-Coins or Core Shards inside the tower — entry cost this run: Core Shards ", "未攻下（三關三難度全通開放）": "not cleared (opens after the full clear)", "通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。": "Clearing a stage unlocks the next; the Old Net Data Zone is endless — P-Coins and Core Shards only, no gear. The Recursion Tower opens after clearing all three main stages on all three difficulties: entry costs Core Shards, 6-minute limit, sync modifiers every run, gear drops only from the gatekeeper, and there are no P-Coins or Core Shards inside.", "完全不掉裝備": "drops no gear at all", "（裝備去主線三關與遞迴塔）": "(gear lives in the three main stages and the Recursion Tower)", "深層同步測試場，守門的是負片分身。": "A deep-sync testing ground; a negative-image double guards the gate.", "三關主線三種難度全部通關才開放": "Opens only after clearing all three main stages on all three difficulties", "進塔花": "entry costs ", "核心碎片": "Core Shards", "擊殺推進": "kills advance ", "同步進度": "Sync Progress", "菁英掉螢光綠": "Elites drop fluorescent-green ", "進度球": "progress orbs", "進度滿 ": "at full progress ", "守門人登場，打快它早出；": "the gatekeeper appears — fight faster, it comes sooner; ", "逾時未殺守門人＝同步逾時失敗": "failing to kill it in time is a Sync Timeout", "，碎片不退、裝備不給。": ", shards not refunded, no gear given.", "每局有": "Every run has ", "同步修飾": "sync modifiers", "（進場前看得到，可花碎片重抽）。": "(visible before entry, rerollable for shards).", "：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。": ": mobs drop no money and no gear; gear drops only from the gatekeeper, Legendary/Immortal odds rising with the floor. Floors 1–5 are a warm-up; Deep Sync begins on Floor 6 and strength ramps up floor by floor.", "雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。": "RainNet Group syncs consciousness into a tower — each floor's gatekeeper is generated from your records."});
   I18N_PATTERNS.unshift([/等效第\s*([\d.]+)\s*樓/g, 'effective Floor $1']);
   Object.assign(I18N, {"一個已學": " learned ", "每 60s換一個": "rotating every 60s", "引來的": " draws ", "加倍": " doubled", "回Time 3s": "refunds 3s of time", "進入深層同步": "Enter Deep Sync", "首通": "First clear ", "最高第": "highest Floor ", "樓最佳": " best "});
@@ -43860,7 +44082,7 @@ initSocialGift();
   }
   function lbDocId(){ return cloudUser ? cloudUser.uid + '_' + activeSlot : ''; }
   function lbRecordRun(stage){
-    if (meta.cheat || !stage) return; /* 預知未來成績不上榜 */
+    if (meta.cheat || (G && G.zhiyuRun) || zhiyuAnyMod() || !stage) return; /* assisted runs never rank */
     var lb = lbEnsure(), improved = false;
     if (stage.id === 'endless'){
       var sec = Math.floor(G.t || 0);
@@ -43873,7 +44095,7 @@ initSocialGift();
   }
   function lbSubmit(){
     var lb = lbEnsure();
-    if (meta.cheat || (!lb.endless && !lb.tower)) return Promise.resolve();
+    if (meta.cheat || zhiyuAnyMod() || (!lb.endless && !lb.tower)) return Promise.resolve();
     if (!meta.cloudBound || cloudIsItch()) return Promise.resolve();
     var go = function(){
       if (!cloudUser || !cloudDb) return;
