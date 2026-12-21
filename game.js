@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.229 */
+/* TCS_BUILD v0.3.230 */
 
 (function () {
   'use strict';
@@ -14152,8 +14152,10 @@ showToast('▲ 存檔寫入失敗 — 瀏覽器儲存空間可能已滿或被封
 }
 if (typeof syncSaveMetaLine === 'function') syncSaveMetaLine();
 /* own save is the new external baseline — never re-merge it as a delta */
-if (typeof zhiyuLiveSnap === 'function' && zhiyuLiveReady)
+if (typeof zhiyuLiveSnap === 'function' && zhiyuLiveReady){
   zhiyuLiveLast = zhiyuLiveSnap(meta);
+  zhiyuLiveLastRaw = str; /* v0.3.230: own save is not an external change — skip re-parsing it on the next save/poll */
+}
 return ok;
 }
   /* v0.2.1: gear picked up mid-fight used to JSON-stringify the
@@ -14168,7 +14170,23 @@ return ok;
       }, 1200);
     } else saveMeta();
   }
-  function gearById(id){ for (var i=0;i<meta.inventory.length;i++) if (meta.inventory[i].id===id) return meta.inventory[i]; return null; }
+  /* v0.3.230 裝備頁效能 (Black: 強化裝備卡): gearById was a linear
+     scan called thousands of times per equip-page render (every
+     score/total/compare lookup). Index by id, rebuilt only when the
+     inventory array identity or length changes (all mutations are
+     push/filter, verified); first match wins, same as the scan. */
+  var gearIndexCache = { inv:null, len:-1, map:null };
+  function gearById(id){
+    if (!id) return null;
+    var inv = meta.inventory;
+    if (gearIndexCache.inv !== inv || gearIndexCache.len !== inv.length){
+      var map = {};
+      for (var i=0;i<inv.length;i++)
+        if (!(inv[i].id in map)) map[inv[i].id] = inv[i];
+      gearIndexCache = { inv:inv, len:inv.length, map:map };
+    }
+    return gearIndexCache.map[id] || null;
+  }
   /* upgrade growth: +18% per level, milestone jumps at Lv.5 (+10%)
      and Lv.10 (+25%) so pushing a piece to the cap is a real goal.
      Half-point steps keep every single upgrade visible on screen.
@@ -14302,6 +14320,7 @@ return ok;
   /* ---------- equipment clarity: score, comparison, loadout overview ---------- */
   function statUnit(k){ return statUnitOf(k); }
   var scoreMemo = {};
+  var scoreMemoCount = 0; /* v0.3.230: counting keys via Object.keys on every score call was its own hot spot; external scoreMemo={} resets only make this clear sooner, never stale */
   /* base stats: the piece itself, before enhancement — comparisons
      use these so a fresh drop can be judged against worn gear
      without the worn piece's upgrade levels hiding its quality */
@@ -14363,7 +14382,31 @@ return ok;
     });
     return b;
   }
+  /* v0.3.230: scoreFactors() recomputed the whole worn aggregate on
+     EVERY piece score (sort comparator + every backpack cell), so
+     one enhance click paid it thousands of times. Cache keyed by
+     exactly what the aggregate reads: class/style, worn ids, their
+     reroll counts and slot enhancement levels. Override previews
+     (wash candidate) bypass the cache. */
+  var scoreFactorsCache = { sig:'', f:null };
   function scoreFactors(overrideSlot, overrideGear){
+    if (!overrideSlot && !overrideGear){
+      var sig = selectedClass + '|' + chosenStyle().id + '|' +
+        SLOTS.map(function(slot){
+          var g = gearById(meta.equipped[slot.id]);
+          return slot.id + ':' + (g ? g.id + '@' + (g.rerolls || 0) : '-') +
+            ':' + slotEnhLevel(slot.id);
+        }).join('|');
+      if (scoreFactorsCache.sig === sig && scoreFactorsCache.f)
+        return scoreFactorsCache.f;
+      var cf = scoreFactorsCompute(null, null);
+      cf._sig = scoreFactorSig(cf);
+      scoreFactorsCache = { sig:sig, f:cf };
+      return cf;
+    }
+    return scoreFactorsCompute(overrideSlot, overrideGear);
+  }
+  function scoreFactorsCompute(overrideSlot, overrideGear){
     var raw = rawGearTotals(overrideSlot, overrideGear), f = {};
     Object.keys(STAT_CAP).forEach(function(k){
       var v = raw[k] || 0;
@@ -14383,14 +14426,23 @@ return ok;
     var memoKey = g.id + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
       '|' + chosenStyle().id + /* v0.2.143: same-style +12 in the score, so a style switch must not read a stale memo */
       '|' + (g.rerolls || 0) + /* v0.2.142: reroll changes stats under the same id */
-      '|' + scoreFactorSig(factors); /* allfix: folded score depends on the worn aggregate */
-    if (Object.keys(scoreMemo).length > 900) scoreMemo = {}; /* long sessions: rerolls mint keys forever */
+      '|' + (factors._sig || scoreFactorSig(factors)); /* allfix: folded score depends on the worn aggregate */
     if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
+    if (++scoreMemoCount > 900){ scoreMemo = {}; scoreMemoCount = 0; } /* long sessions: rerolls mint keys forever */
     return scoreMemo[memoKey] = gearScoreOf(g, effectiveStats(g), factors);
   }
   function baseGearScore(g){
     if (!g) return 0;
-    return gearScoreOf(g, baseStats(g), scoreFactors());
+    /* v0.3.230: memoised like gearScore — the sort comparator and
+       every backpack cell ask for the same base scores repeatedly
+       within one render. */
+    var factors = scoreFactors();
+    var memoKey = 'b|' + g.id + '|' + selectedClass + '|' +
+      chosenStyle().id + '|' + (g.rerolls || 0) + '|' +
+      (factors._sig || scoreFactorSig(factors));
+    if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
+    if (++scoreMemoCount > 900){ scoreMemo = {}; scoreMemoCount = 0; }
+    return scoreMemo[memoKey] = gearScoreOf(g, baseStats(g), factors);
   }
   function totalGearScore(){
     var s = 0;
@@ -14779,6 +14831,7 @@ return ok;
      saveMeta() runs this first, so a game save cannot clobber an
      external change that landed just before it. */
   var zhiyuLiveReady = false, zhiyuLiveBusy = false, zhiyuLiveLast = null;
+  var zhiyuLiveLastRaw = null; /* v0.3.230: unchanged save string skips the full JSON.parse every 350ms poll */
   function zhiyuLiveSnap(m){
     if (!m || typeof m !== 'object') return null;
     function keys(o){ return (o && typeof o === 'object' && !Array.isArray(o))
@@ -14806,7 +14859,8 @@ return ok;
     if (!zhiyuLiveReady || zhiyuLiveBusy) return false;
     var raw = null;
     try { raw = window.localStorage.getItem(slotKey(activeSlot)); } catch(e) {}
-    if (!raw) return false;
+    if (!raw || raw === zhiyuLiveLastRaw) return false;
+    zhiyuLiveLastRaw = raw;
     var ext = null;
     try { ext = JSON.parse(raw); } catch(e) { return false; }
     var sn = zhiyuLiveSnap(ext);
@@ -15927,13 +15981,13 @@ return ok;
     }
     refreshDots();
   }
-  function dotMarkAfford(kind){
+  function dotMarkAfford(kind, noSave){
     if (meta.cheat) return;
     var d = ensureDots();
     if (kind === 'core') d.coreSig = coreAffordSig();
     else if (kind === 'enh') d.enhSig = enhAffordSig();
     else if (kind === 'bm') d.bmSeen = guildToday();
-    saveMeta();
+    if (!noSave) saveMeta(); /* v0.3.230: enhance path just saved; the sig rides the next save */
     refreshDots();
   }
   /* 04:20 rollover while the page stays open: reset dailies, restock,
@@ -18242,7 +18296,7 @@ return ok;
       ? '街頭解鎖已全部完成（Lv.38 核心全滿門檻）'
       : '下一個解鎖：Lv.' + nextLv + ' — ' + streetUnlocksAt(nextLv).join('；');
   }
-  function renderLoadout(){
+  function renderLoadout(light){
     renderBodyOutputBars();
     var doll = $('equipDoll');
     if (doll){
@@ -18254,13 +18308,16 @@ return ok;
       if (wm) wm.textContent = '完整度 ' + equippedCount() + ' / 5 · 軀體輸出 ' + bodyOutput() + '（' + bodyOutputSplitText() + '）' +
         ' · 強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、掉級最低到 Lv.6，拚 Lv.6 失敗保持 Lv.5；無保底，單部位 Lv.5→12 期望約 8 萬 P幣、光 Lv.11→12 約 6.8 萬；武器欄上限 Lv.20，Lv.12→20 成功率 11%→4.5%、失敗90%保持／10%倒退1級不爆裝、+12保底，期望約 1,227 萬 P幣）· 點欄位篩選背包';
     }
-    renderLegPick();
+    /* v0.3.230 light (enhance): leg/weapon picks, street unlocks and
+       portraits cannot change from enhancing — the deferred full
+       render refreshes them anyway */
+    if (!light) renderLegPick();
     var totals = $('charTotals');
     if (totals) totals.innerHTML = totalsHTML();
-    renderUnlocks();
+    if (!light) renderUnlocks();
     drawDollCanvases();
-    if (typeof drawPortraits === 'function') drawPortraits();
-    if (typeof renderWeaponPick === 'function') renderWeaponPick();
+    if (!light && typeof drawPortraits === 'function') drawPortraits();
+    if (!light && typeof renderWeaponPick === 'function') renderWeaponPick();
   }
   function bindSkinPicks(el){
     el.querySelectorAll('[data-skin-pick]').forEach(function(b){
@@ -18751,19 +18808,23 @@ return ok;
     return '<div class="invCell emptySlot" aria-hidden="true"><span class="emptyMark">空</span></div>';
   }
   function sortInventory(list){
+    /* v0.3.230: base scores precomputed once per piece instead of
+       inside the comparator (which re-asked them O(n log n) times) */
+    var base = {};
+    list.forEach(function(g){ base[g.id] = baseGearScore(g); });
     return list.slice().sort(function(x, y){
       var ex = meta.equipped[x.slot] === x.id ? 1 : 0, ey = meta.equipped[y.slot] === y.id ? 1 : 0;
       if (ey !== ex) return ey - ex;                 /* worn pieces first, always findable */
       if (invSort === 'score')
-        return (baseGearScore(y) - baseGearScore(x)) || (RARITY_ORDER[y.rarity] - RARITY_ORDER[x.rarity]);
+        return (base[y.id] - base[x.id]) || (RARITY_ORDER[y.rarity] - RARITY_ORDER[x.rarity]);
       if (invSort === 'level')
-        return (slotEnhLevel(y.slot) - slotEnhLevel(x.slot)) || (baseGearScore(y) - baseGearScore(x));
+        return (slotEnhLevel(y.slot) - slotEnhLevel(x.slot)) || (base[y.id] - base[x.id]);
       if (invSort === 'quality')
-        return ((y.q || 0) - (x.q || 0)) || (baseGearScore(y) - baseGearScore(x));
+        return ((y.q || 0) - (x.q || 0)) || (base[y.id] - base[x.id]);
       if (invSort === 'new')
-        return ((y.t || 0) - (x.t || 0)) || (baseGearScore(y) - baseGearScore(x));
+        return ((y.t || 0) - (x.t || 0)) || (base[y.id] - base[x.id]);
       return (RARITY_ORDER[y.rarity] - RARITY_ORDER[x.rarity]) ||
-        (baseGearScore(y) - baseGearScore(x));
+        (base[y.id] - base[x.id]);
     });
   }
   /* v0.2.147 一鍵分解沒用的 (Black: 一鍵換最好、一鍵分解沒用、
@@ -19336,9 +19397,17 @@ return ok;
     }
     return html + '</div>';
   }
+  var codexRenderSig = '';
   function renderCodex(){
     var el = $('codexBody'); if (!el) return;
     ensureGearV2();
+    /* v0.3.230: the codex grid does not change when enhancing /
+       sorting / filtering — skip the innerHTML rebuild unless the
+       collection, shards or bag size actually changed */
+    var sig = meta.immortalShards + '|' + (meta.cheat ? 1 : 0) + '|' +
+      meta.inventory.length + '|' + JSON.stringify(meta.codex || {});
+    if (sig === codexRenderSig && el.innerHTML) return;
+    codexRenderSig = sig;
     var shards = meta.immortalShards;
     /* v0.2.68: collected = lit, uncollected = dark. meta.codex is
        the ever-owned record, so dismantling a piece never un-lights
@@ -19611,12 +19680,38 @@ return ok;
       c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false');
     });
   }
-  function renderEquip(msg){
+  function renderEquip(msg, light){
     var keepOvScroll = $('equipOverlay') ? $('equipOverlay').scrollTop : 0;
-    updateStreetUI();           /* also re-renders doll + totals, consuming pendingDeltas */
+    /* v0.3.230 light path (enhance clicks): only P幣 labels + doll/
+       totals can change, so skip updateStreetUI's profile / stage
+       grid / skill-icon repaints that made rapid enhancing stutter.
+       Full renderEquip() unchanged for every other action. */
+    if (light){
+      if ($('equipParts')) $('equipParts').textContent = 'P幣 ' + partsLabel();
+      if ($('partsText')) $('partsText').textContent = 'P幣 ' + partsLabel();
+      if ($('walletParts')) $('walletParts').textContent = partsLabel();
+      renderLoadout(true);      /* doll + totals, consuming pendingDeltas */
+    } else updateStreetUI();    /* also re-renders doll + totals, consuming pendingDeltas */
     pendingDeltas = null;
     pendingSlotFlash = null;
     $('equipMsg').textContent = msg || '';
+    if (light){
+      /* v0.3.230: backpack grid / detail / codex numbers only shift
+         slightly per enhance; rebuilding ~90 cells + canvases on
+         every tap was the stutter. Coalesce into one full render
+         shortly after the taps pause — final numbers always land. */
+      if ($('equipOverlay').classList.contains('open') &&
+          typeof dotMarkAfford === 'function') dotMarkAfford('enh', true);
+      else if (typeof refreshDots === 'function') refreshDots();
+      if (keepOvScroll && $('equipOverlay')) $('equipOverlay').scrollTop = keepOvScroll;
+      clearTimeout(renderEquip._defer);
+      renderEquip._defer = setTimeout(function(){
+        if ($('equipOverlay') && $('equipOverlay').classList.contains('open'))
+          renderEquip(msg);
+      }, 160);
+      return;
+    }
+    clearTimeout(renderEquip._defer);
     if (invSelectedId && !gearById(invSelectedId)){ invSelectedId = null; invDetailMsg = ''; }
     if (invSelectedId && invFilter !== 'all' &&
         gearById(invSelectedId).slot !== invFilter){ invSelectedId = null; invDetailMsg = ''; }
@@ -20124,7 +20219,7 @@ return ok;
       pendingSlotFlash = upSlot;
       upMsg += ' ' + deltaSummaryText(upDiff) + ' · 總評分 ' +
         upScoreBefore + ' → ' + totalScoreSplitText() + '。';
-      saveMeta(); renderEquip(upMsg);
+      saveMeta(); renderEquip(upMsg, true); /* v0.3.230 light: enhance only */
       if (typeof sfx === 'function')
         sfx(upFails ? 'hurt' : (upEnd >= 10 && !upFails) ? 'evo' : 'level');
       return;
@@ -41153,7 +41248,7 @@ Object.assign(I18N, {
     "」，到個人檔案換上": "\u201d. Equip it in your profile",
     " 結算重置 · 上榜前 100 名測試季紀念框": " settlement reset · top 100 on the board earn the Test Season Commemorative Frame"
   });
-  Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal."});
+  Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","裝備頁效能優化":"Gear Page Performance","強化裝備與裝備頁操作改順：背包評分與圖鑑改為快取更新，連續強化不再卡頓。裝備數值、強化費用與成功率不變。":"Enhancing gear and using the gear page are smoother: backpack scores and the codex now update from cache, so repeated enhancement no longer stutters. Gear stats, enhancement costs and success rates are unchanged.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal."});
   Object.assign(I18N, {"服從測試": "Obedience Test", "記憶缺口": "Memory Gap", "負片增殖": "Negative Proliferation", "雨勢加劇": "Heavier Rain", "同步延遲": "Sync Delay", "鎮靜巡邏": "Sedation Patrol", "核心過熱": "Core Overheat", "織雨推薦的卡必須照選，違抗則本局傷害 −15%": "You must take the card Zhiyu recommends; defying it cuts your damage by 15% this run", "隨機封鎖一個已學主動技能，每 60 秒換一個": "One learned active skill is sealed at random, rotating every 60 seconds", "守門人剩 50% 血時，召喚一具小負片分身": "At 50% HP the gatekeeper summons a small negative-image double", "地面出現雨痕區：站雨裡移速 −20%、傷害 +10%": "Rain-marked zones appear: standing in the rain, move speed −20%, damage +10%", "神經緩時充能減半，暴走生命燃燒 +30%": "Neural Slowtime charge is halved; berserk HP burn +30%", "暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒": "Berserk draws double the Sedation Squad; killing one refunds 3 seconds", "技能冷卻 −20%，但每放一次主動技能扣 1% 生命": "Skill cooldowns −20%, but each active skill cast costs 1% HP", "本局同步修飾": "Sync Modifiers This Run", "重抽修飾（核心碎片 ": "Reroll modifiers (Core Shards ", "目前 ": "currently ", "進入深層同步（第": "Enter Deep Sync (Floor ", "樓 · 核心碎片 ": " · Core Shards ", "個）": " )", "✕ 深層同步未開放": "✕ Deep Sync Locked", "解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢": "Unlock: clear all three main stages (Sanchong Streets / RainNet Campus / Data Wall Boundary) on Normal, Hard and Nightmare", "全部通關": "all cleared", "你的塔進度保留不沒收：最高攻下第": "Your tower progress is kept, never confiscated: highest floor cleared ", "樓、已解鎖至第": " , unlocked up to Floor ", "樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。": "; skins and achievements stay. Clear all three stages on all difficulties to come back and climb.", "全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。": "After the full clear you start at Floor 1: entry costs Core Shards, 6-minute limit, gear drops only from the gatekeeper.", "三關主線三種難度全部通關才開放（目前 ": "Opens after clearing all 3 stages on all 3 difficulties (currently ", "） · 塔進度保留：最高攻下第": ") · Tower progress kept: highest floor ", "看解鎖條件 ›": "View unlock ›", "限時 6 分鐘 · 裝備只有守門人掉": "6-minute limit · gear only from the gatekeeper", "三關三難度全通開放 · 從": "Open after the full clear · from ", "第1樓": "Floor 1", "逐樓攻、塔頂第101樓 · ": "climb floor by floor, top floor 101 · ", "已解鎖至": "Unlocked up to ", "最高攻下": "Highest cleared ", "尚未攻下一樓": "No floor cleared yet", "整局": "whole run ", "限時 6 分鐘": "6-minute limit", "：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；": ": kills advance Sync Progress, Elites drop progress orbs, full progress summons the gatekeeper; ", "逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。": "failing to kill it in time is a Sync Timeout — entry shards are not refunded, no gear reward, retry immediately.", "本樓強度（等效第": "This floor's strength (effective Floor ", "樓）：敵人血量 ": " ): enemy HP ", "傷害 ": "damage ", "數量 ": "qty ", "塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片": "Fastest gear and Street reputation inside the tower — no P-Coins, no Core Shards", "：小怪不掉錢不掉裝備，裝備只有守門人掉 — ": ": mobs drop no money and no gear; gear drops only from the gatekeeper — ", "保證": "Guaranteed ", "裝（傳說 ": " gear (Legendary ", "血紅不朽 ": "blood-red Immortal ", "，機率隨樓層往上。": ", odds rise with the floor.", "首通第": "First clear of Floor ", "樓獎勵：": " reward: ", "裝備 ×1，通關解鎖第": " gear ×1, clearing unlocks Floor ", "這一樓已攻下 — 重打刷守門人掉落，或往上攻第": "This floor is cleared — refarm the gatekeeper, or push to Floor ", "本機紀錄（三軀體分開）：": "Local records (per body): ", "最高第": "best Floor ", "樓最佳 ": " best ", "未攻下": "not cleared", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — read the banner. The gatekeeper is your negative-image double, copying this run's build.", "選好樓層與修飾後，按「進入深層同步」": "Pick a floor and modifiers, then press Enter Deep Sync", "遞迴塔未開放 — 三關三難度全通才開": "Tower locked — clear all 3 stages on all 3 difficulties", "目標 ": "Goal ", "6 分鐘": "6 minutes", "內同步進度滿 ": " fill Sync Progress to ", "攻下第": "clear Floor ", "樓，解鎖第": " , unlock Floor ", "進塔核心碎片 ": "entry Core Shards ", "首通另有裝備": "first-clear gear bonus", "已攻下": "cleared", "核心碎片不足 — 重抽修飾需要 ": "Not enough Core Shards — rerolling modifiers costs ", "，目前 ": ", you have ", "（舊網數據區刷碎片）": " (farm shards in the Old Net Data Zone)", "核心碎片不足 — 進塔第": "Not enough Core Shards — entering Floor ", "樓需要 ": " costs ", "遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ": "Tower locked — clear all 3 stages on all 3 difficulties (currently ", "限時 6 分鐘 — 擊殺推進同步進度，滿 100% ": "6-minute limit — kills advance Sync Progress; at 100% ", "登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：": " appears; fail to kill it in time and the sync times out. Elites drop progress orbs · Modifiers: ", "剩餘 ": "Left ", "同步逾時": "Sync Timeout", "同步未完成。它記下了你慢下來的地方。": "Sync incomplete. It noted where you slowed down.", "被封鎖 60 秒": " is sealed for 60 seconds", "記憶缺口 — 「": "Memory Gap — “", "守門人分出了一具小負片分身 — 先清它，還是硬打本體？": "The gatekeeper split off a small negative double — clear it first, or burn the body?", "打倒掉進度球": "kill it for a progress orb", "服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。": "Obedience Test — you defied the recommendation. Damage −15% this run. It noted that.", "鎮靜巡邏 +3 秒": "Sedation Patrol +3s", "義體全滿 — 生命全回復（塔內不給 P幣）": "Cyberware maxed — HP fully restored (no P-Coins inside the tower)", "守門人擊墜，用時 ": "Gatekeeper down in ", "，裝備已入背包": ", gear banked", "同步逾時 — 第": "Sync Timeout — Floor ", "同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；": "Sync incomplete. It noted where you slowed down. Entry shards are not refunded and no gear reward is given; ", "局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。": "in-run drops settle as usual. Retry this floor right away — farm progress orbs, fight faster, and the gatekeeper comes out sooner.", "▶ 再打這一樓（刷守門人掉落）": "▶ Refarm this floor (gatekeeper drops)", "▶ 立刻重打第": "▶ Retry Floor ", "樓": "", "★ 首通第": "★ First clear Floor ", "裝備 ×1（見下方掉落）· 已解鎖第": " gear ×1 (see drops below) · Floor ", "深層同步第": "Deep Sync Floor ", "樓 · 用時 ": " · time ", " / 限時 ": " / limit ", " · 修飾：": " · Modifiers: ", "本樓最佳 ": "best on this floor ", "（新紀錄）": " (new record)", "塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 ": "No P-Coins or Core Shards inside the tower — entry cost this run: Core Shards ", "未攻下（三關三難度全通開放）": "not cleared (opens after the full clear)", "通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。": "Clearing a stage unlocks the next; the Old Net Data Zone is endless — P-Coins and Core Shards only, no gear. The Recursion Tower opens after clearing all three main stages on all three difficulties: entry costs Core Shards, 6-minute limit, sync modifiers every run, gear drops only from the gatekeeper, and there are no P-Coins or Core Shards inside.", "完全不掉裝備": "drops no gear at all", "（裝備去主線三關與遞迴塔）": "(gear lives in the three main stages and the Recursion Tower)", "深層同步測試場，守門的是負片分身。": "A deep-sync testing ground; a negative-image double guards the gate.", "三關主線三種難度全部通關才開放": "Opens only after clearing all three main stages on all three difficulties", "進塔花": "entry costs ", "核心碎片": "Core Shards", "擊殺推進": "kills advance ", "同步進度": "Sync Progress", "菁英掉螢光綠": "Elites drop fluorescent-green ", "進度球": "progress orbs", "進度滿 ": "at full progress ", "守門人登場，打快它早出；": "the gatekeeper appears — fight faster, it comes sooner; ", "逾時未殺守門人＝同步逾時失敗": "failing to kill it in time is a Sync Timeout", "，碎片不退、裝備不給。": ", shards not refunded, no gear given.", "每局有": "Every run has ", "同步修飾": "sync modifiers", "（進場前看得到，可花碎片重抽）。": "(visible before entry, rerollable for shards).", "：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。": ": mobs drop no money and no gear; gear drops only from the gatekeeper, Legendary/Immortal odds rising with the floor. Floors 1–5 are a warm-up; Deep Sync begins on Floor 6 and strength ramps up floor by floor.", "雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。": "RainNet Group syncs consciousness into a tower — each floor's gatekeeper is generated from your records."});
   I18N_PATTERNS.unshift([/等效第\s*([\d.]+)\s*樓/g, 'effective Floor $1']);
   Object.assign(I18N, {"一個已學": " learned ", "每 60s換一個": "rotating every 60s", "引來的": " draws ", "加倍": " doubled", "回Time 3s": "refunds 3s of time", "進入深層同步": "Enter Deep Sync", "首通": "First clear ", "最高第": "highest Floor ", "樓最佳": " best "});
