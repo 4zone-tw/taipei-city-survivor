@@ -10130,3 +10130,19 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .standeeHint.switchable{background:#ff2e9e;color:#fff;font-size:10.5px;
     box-shadow:0 0 12px rgba(255,46,158,.85);animation:standeeHintPulse 1s ease-in-out infinite alternate}
   @keyframes standeeHintPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
+  /* v0.3.196 slot fixes (Black device): meter no overlap, mode sublabel
+     contrast, spin perf (no blur/drop-shadow repaint while spinning) */
+  .slotMeterRow{grid-template-columns:minmax(0,1.25fr) auto minmax(0,.75fr);gap:4px}
+  .slotBalanceTop{min-width:0;overflow:hidden}
+  .slotBalanceTop .balVal{font-size:clamp(12px,3.2vw,18px);letter-spacing:0}
+  .slotJackpotMeter{font-size:clamp(16px,4.4vw,28px)}
+  .slotWinMeter{min-width:0}
+  .slotWinMeter .winVal{font-size:clamp(12px,3.2vw,18px)}
+  .slotModeBtn small{color:#2a0a1e;font-weight:900;font-size:11px;opacity:1;
+    text-shadow:0 1px 0 rgba(255,255,255,.55)}
+  #slotModeAuto small,#slotAutoSpinBtn small{color:#10222e}
+  .slotReel.spinning .slotSym{filter:none;will-change:transform}
+  .slotReel.spinning .slotSym svg,.slotReel.spinning .slotGhost svg{filter:none}
+  .slotReel.spinning .slotGhost{animation:none;opacity:.4}
+  .slotReel.anticipation .slotSym{filter:none}
+

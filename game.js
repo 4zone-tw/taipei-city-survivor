@@ -12621,6 +12621,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   var SLOT777_GIRLS = [{src:(window.__A||[])[73],line:'「機率沒有選你，是我選的。今晚，你是我的了。」'},{src:(window.__A||[])[216],line:'「噓。別告訴機器，你今晚看見了誰。」'},{src:(window.__A||[])[217],line:'「玫瑰會凋謝，大獎不會。收下吧。」'},{src:(window.__A||[])[218],line:'「嘿，777。下一把，還敢不敢？」'}];
   var slot777LineTimer = null;
+  var slot777Pending = false;
   function slot777Show(payout){
     var ov = $('slot777Overlay'); if (!ov) return;
     var gState = slotGirlsState();
@@ -12814,7 +12815,27 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     '右邊那位？拉到 777，她就站出來。',
     '機率寫在下面，運氣不在我手上。',
     '連輸別瞪我，瞪機器。',
-    '手氣這種東西，拉了才知道。'
+    '手氣這種東西，拉了才知道。',
+    '靠近一點，機器不會咬人，我會。',
+    '你盯著轉輪的樣子，比盯著我還認真。',
+    '今晚的燈，只為敢拉的人亮。',
+    '輸了別走，贏了更別走。',
+    '我的笑很貴，777 免費送你看。',
+    '手放上來，心跳我都聽得到。',
+    '慾望寫在臉上的人，最好騙——也最容易贏。',
+    '別裝鎮定，你的眼睛在發光。',
+    '拉下去，今晚就不一樣了。',
+    '我不保證你贏，我保證你忘不了。',
+    '黑市沒有打折，只有膽量。',
+    '雨網的錢，在我這裡轉一圈就變你的。',
+    '這台機器吃 P幣，吐慾望。',
+    '價格我定，命運你拉。',
+    '櫃檯後面的事，別問，拉就對了。',
+    '客人分兩種：拉過的，和還在看的。',
+    '我的貨架賣裝備，這台賣夢。',
+    '在這裡，運氣也是商品，限量。',
+    '贏要衝，輸更要衝。',
+    '給凱茲一罐啤酒。'
   ];
   var slotTickerIdx = 0, slotTickerTimer = null;
   function slotTickerStart(){
@@ -13238,6 +13259,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
   }
   function slotSpin(){
+    if (slot777Pending) return; /* jackpot show playing: click does not skip the reveal */
     if (slotSpinning){ slotStopNext(); return; }
     if (bmRolling) return;
     if (slotAutoSpinTimer){ clearTimeout(slotAutoSpinTimer); slotAutoSpinTimer = null; }
@@ -13299,7 +13321,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return st ? 'stopped'
           : 'spinning canStop' + (slotRun.anticipation === i ? ' anticipation' : '');
       }), true); /* fast tick: centre symbols only */
-    }, fast ? 70 : 50);
+    }, fast ? 70 : 64);
     if (!fast) sfx('dash', 0.8);
     slotBuzz(12);
     slotPaintReels(['spinning canStop', 'spinning canStop', 'spinning canStop']);
@@ -13383,7 +13405,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.stats.slot777 = (meta.stats.slot777 || 0) + 1;
     }
     saveMeta();
-    if (outcome.kind === 'jackpot') slot777Show(payout);
+    if (outcome.kind === 'jackpot'){ slot777Pending = true; setTimeout(function(){ slot777Pending = false; slot777Show(payout); }, REDUCED ? 300 : 2600); } /* v0.3.196: 777 show first, girl appears after; clicks cannot skip */
     var classes = [0,1,2].map(function(i){
       return outcome.win.indexOf(i) >= 0 ? 'win stopped' : (outcome.mult > 0 ? 'dim stopped' : 'stopped');
     });
@@ -40327,6 +40349,26 @@ Object.assign(I18N, {
     "機率寫在下面，運氣不在我手上。": "Odds are printed below; luck is not in my hands.",
     "連輸別瞪我，瞪機器。": "On a losing streak? Glare at the machine, not me.",
     "手氣這種東西，拉了才知道。": "Luck is something you only learn by pulling.",
+    "靠近一點，機器不會咬人，我會。": "Come closer. The machine won't bite — I might.",
+    "你盯著轉輪的樣子，比盯著我還認真。": "You stare at the reels harder than you stare at me.",
+    "今晚的燈，只為敢拉的人亮。": "Tonight's lights only shine for those who dare to pull.",
+    "輸了別走，贏了更別走。": "Lose and don't leave. Win and definitely don't leave.",
+    "我的笑很貴，777 免費送你看。": "My smile is expensive. Hit 777 and it's free.",
+    "手放上來，心跳我都聽得到。": "Put your hand on it — I can hear your heartbeat.",
+    "慾望寫在臉上的人，最好騙——也最容易贏。": "People with desire written on their faces are easiest to fool — and likeliest to win.",
+    "別裝鎮定，你的眼睛在發光。": "Stop pretending to be calm. Your eyes are glowing.",
+    "拉下去，今晚就不一樣了。": "Pull it, and tonight changes.",
+    "我不保證你贏，我保證你忘不了。": "I don't promise you'll win. I promise you won't forget.",
+    "黑市沒有打折，只有膽量。": "No discounts in the black market — only nerve.",
+    "雨網的錢，在我這裡轉一圈就變你的。": "RainNet's money takes one spin here and becomes yours.",
+    "這台機器吃 P幣，吐慾望。": "This machine eats P-Coins and spits out desire.",
+    "價格我定，命運你拉。": "I set the price. You pull fate.",
+    "櫃檯後面的事，別問，拉就對了。": "What happens behind the counter? Don't ask. Just pull.",
+    "客人分兩種：拉過的，和還在看的。": "Two kinds of customers: those who pulled, and those still watching.",
+    "我的貨架賣裝備，這台賣夢。": "My shelves sell gear. This machine sells dreams.",
+    "在這裡，運氣也是商品，限量。": "Here, luck is merchandise too — limited stock.",
+    "贏要衝，輸更要衝。": "Winning? Push harder. Losing? Push even harder.",
+    "給凱茲一罐啤酒。": "Give Katz a can of beer.",
     "黑髮哥特": "Black-Hair Gothic",
     "銀髮雙馬尾": "Silver Twin-Tails",
     "深紅波浪": "Deep-Red Waves",
@@ -40335,6 +40377,10 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "妮彩拉霸表現調整": "Nicai Slots Presentation Update",
+    "拉霸錶頭餘額、777×420 與 WIN 不再重疊，停輪方式小字對比加強。": "The slots meter balance, 777×420 and WIN no longer overlap, and stop-mode sublabels are easier to read.",
+    "轉輪轉動效能優化，777 大獎先完整演出、哥特女孩再亮相。": "Reel spinning performance is improved; the 777 jackpot show plays in full before the gothic girl appears.",
+    "妮彩拉霸台詞新增 20 句輪播。": "20 new Nicai slot lines join the ticker rotation.",
     "妮彩拉霸機台更新": "Nicai Slots Cabinet Update",
     "妮彩拉霸機台重做：粉紅霓虹招牌與燈泡跑馬燈、妮彩台詞條輪播，轉輪與按鈕間距放大，機台就是主舞台。": "The Nicai Slots cabinet is rebuilt: pink neon signboard with chasing bulbs, a rotating Nicai line ticker, and roomier reels and buttons — the machine is the stage.",
     "機台右側新增立牌燈箱：777 大獎隱藏獎勵未解鎖前是黑影剪影，解鎖後真人站上立牌；解鎖多位後點立牌可切換。": "A standee lightbox now stands on the cabinet's right: the 777 jackpot hidden reward is a black silhouette until unlocked, then she stands there in person. Unlock several and tap the lightbox to swap.",

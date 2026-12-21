@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.195 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.196 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.195-1">
+<link rel="stylesheet" href="style.css?v=0.3.196-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.195-1';
+  var V = '0.3.196-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -531,7 +531,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.195 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.196 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1379,8 +1379,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.195';
+  var GAME_VERSION = '0.3.196';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.196', date:'2026-12-21', title:'妮彩拉霸表現調整', items:['拉霸錶頭餘額、777×420 與 WIN 不再重疊，停輪方式小字對比加強。','轉輪轉動效能優化，777 大獎先完整演出、哥特女孩再亮相。','妮彩拉霸台詞新增 20 句輪播。'] },
     { version:'公開測試 v0.3.195', date:'2026-12-21', title:'妮彩拉霸機台更新', items:['妮彩拉霸機台重做：粉紅霓虹招牌與燈泡跑馬燈、妮彩台詞條輪播，轉輪與按鈕間距放大，機台就是主舞台。','機台右側新增立牌燈箱：777 大獎隱藏獎勵未解鎖前是黑影剪影，解鎖後真人站上立牌；解鎖多位後點立牌可切換。','拉霸演出與聲音加強：轉輪加速殘影與機械循環聲、停格重擊、聽牌煽動聲、中獎金框粒子與派彩聲、777 全屏閃光與大獎樂。機率與賠率不變。','遞迴塔後段強度曲線壓平：13 樓（含）以前不變，14–20 樓敵人血量每樓約 ×1.06、21 樓起每樓約 ×1.015，武器 Lv.20 滿裝目標可爬至約 40 樓，塔頂 101 樓。20 樓後敵人傷害成長同步放緩。','武器 Lv.13–20 每級屬性成長由約 ×1.145 提高至 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）；成功率、費用與倒退規則不變。舊網訊號加壓同步上調，武器 Lv.20 時 20:00 敵人血量加壓約 ×2.2，武器 Lv.12 以下曲線不變。'] },
     { version:'公開測試 v0.3.194', date:'2026-12-21', title:'武器強化上限開放至 Lv.20', items:['武器欄強化上限由 Lv.12 開放至 Lv.20，其他四欄維持 Lv.12。Lv.12→20 成功率 11% 降至 4.5%，費用 10 萬至 46 萬 P幣（失敗照扣）；失敗 95% 保持、5% 倒退 1 級，不會爆裝，Lv.12 為保底不會再往下掉。每升一級武器屬性約 ×1.145，Lv.20 屬性倍率約 ×13.65（Lv.12 約 ×4.62）。強化按鈕會直接顯示成功率、費用與失敗規則。','舊網數據區：舊網訊號隨武器同步強度爬升。武器超過 Lv.12 後，12:00 起敵人血量、15:00 起傷害依武器等級同步加壓（Lv.20 吃滿），20:00 後牆更陡；15:00 後包圍圈更密、菁英成對出現、遠程比例提高。武器 Lv.12 以下曲線不變。核心碎片 20:00 後時間加成停發，菁英／Boss 碎片照給；結算 P幣倍率 ×6.0 封頂不變。'] },
     { version:'公開測試 v0.3.193', date:'2026-12-21', title:'幫派圖騰光環更新', items:['幫派商店「幫派色光環」（800 幫派代幣）升級為圖騰版：夜櫻會櫻粉花瓣環、深網教團紫色刻痕環加前方單眼、鋼獸幫紅色六角環加爪痕。未購買維持入幫原有幫派色細環，買了才變圖騰版。'] },
