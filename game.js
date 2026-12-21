@@ -17900,10 +17900,11 @@ return ok;
      1->2 13 P幣 ... 9->10 221, 10->11 675 (x2.5 surcharge),
      11->12 1,136 (x3.5). Success odds unchanged from v0.2.51. */
   var UPGRADE_COST_SURCHARGE = { 10:2.5, 11:3.5 };
-  /* v0.3.194 weapon Lv.12->13 .. 19->20 fees (P幣, kept on failure):
-     100k / 125k / 160k / 200k / 250k / 310k / 380k / 460k. */
-  var WEAPON_UPGRADE_COST = { 12:100000, 13:125000, 14:160000, 15:200000,
-    16:250000, 17:310000, 18:380000, 19:460000 };
+  /* v0.3.201 weapon Lv.12->13 .. 19->20 fees (Black A staircase:
+     continue the pre-+12 fee ladder, surcharge x4.5..x11.5; kept on
+     failure): 1730 / 2472 / 3377 / 4462 / 5743 / 7233 / 8950 / 10909. */
+  var WEAPON_UPGRADE_COST = { 12:1730, 13:2472, 14:3377, 15:4462,
+    16:5743, 17:7233, 18:8950, 19:10909 };
   function upgradeCostRaw(lv, slotId){ /* cost lv -> lv+1, no cheat pricing */
     if (slotId === 'weapon' && WEAPON_UPGRADE_COST[lv] != null)
       return WEAPON_UPGRADE_COST[lv];
@@ -40487,6 +40488,8 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "武器強化費用調整": "Weapon Enhancement Fee Adjustment",
+    "武器 Lv.12→13 至 Lv.19→20 強化費用改為延續 Lv.12 前的金額樓梯：Lv.12→13 為 1,730 P幣，之後逐級上升至 Lv.19→20 為 10,909 P幣。成功率與失敗倒退規則不變。": "Weapon enhancement fees from Lv.12\u219213 to Lv.19\u219220 now continue the fee ladder from before Lv.12: Lv.12\u219213 costs 1,730 P-Coins, rising step by step to 10,909 P-Coins at Lv.19\u219220. Success rates and failure rules are unchanged.",
     "雲端存檔綁定提醒": "Cloud Save Binding Reminder",
     "雲端存檔綁定入口新增紅點提醒：尚未綁定 Google 帳號時，首頁「人格備份」、設定入口與綁定按鈕會亮紅點，綁定按鈕加上 Google 標誌；綁定完成後紅點消失。": "A red-dot reminder now marks the cloud save binding entry: until a Google account is bound, Persona Backup on the home screen, the Settings entry and the bind button show a red dot, and the bind button carries the Google logo. The dots clear once binding is complete.",
     "專屬頭像框「同步框」改為螢光綠光脈衝邊框：雙層螢光綠框、同步箭頭與脈衝波形，邊框會呼吸發光。": "The exclusive Sync Frame is now a fluorescent-green pulse frame: double neon-green border, sync arrows and a pulse waveform, breathing with light.",
