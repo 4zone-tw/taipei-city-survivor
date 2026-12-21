@@ -3434,19 +3434,58 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (prog > 0.84 && Math.sin(t * 46) > 0)
       pxEllipse(c, x, y, rx, ry, '#ffe2e8', 3.5, 0.45, 7);
   }
+  /* 雨勢加劇雨痕區 (Black 2026-12-21): ground layer under enemies,
+     smaller + faint + rain streaks/ripples so it reads as rain, not a
+     solid blue disc covering the fight. */
+  function drawRainZones(c, t){
+    if (!G || !G.rainZones) return;
+    for (var rzi = 0; rzi < G.rainZones.length; rzi++){
+      var rz = G.rainZones[rzi], ry = rz.r * 0.68;
+      var fade = clamp((rz.until - G.t) / 1.2, 0, 1);
+      c.save();
+      /* faint wet ground, barely a tint */
+      c.globalAlpha = (0.055 + 0.015 * Math.sin(t * 2.2 + rzi * 2)) * fade;
+      c.fillStyle = '#39c2d7';
+      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, ry, 0, 0, 6.2832); c.fill();
+      /* clip everything else to the ellipse */
+      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, ry, 0, 0, 6.2832); c.clip();
+      /* falling rain streaks, deterministic per zone */
+      c.strokeStyle = '#9fe8f5'; c.lineWidth = 1.4; c.lineCap = 'round';
+      for (var ri = 0; ri < 30; ri++){
+        var hx = hash2(rz.x * 0.01 + ri * 3.7, rz.y * 0.01 + rzi * 11);
+        var hy = hash2(ri * 5.3 + rzi * 7, rz.x * 0.013);
+        var fall = (hy + t * (0.55 + hx * 0.35)) % 1;
+        var sx = rz.x + (hx * 2 - 1) * rz.r * 0.92 - fall * 14;
+        var sy = rz.y + (fall * 2 - 1) * ry * 0.92;
+        c.globalAlpha = 0.34 * fade * Math.sin(fall * 3.1416);
+        c.beginPath(); c.moveTo(sx + 4, sy - 11); c.lineTo(sx, sy); c.stroke();
+      }
+      /* ground ripples where rain lands */
+      c.strokeStyle = '#6fd8ea'; c.lineWidth = 1.2;
+      for (var rj = 0; rj < 9; rj++){
+        var px = hash2(rj * 9.1 + rzi * 3, rz.y * 0.017);
+        var py = hash2(rz.x * 0.019, rj * 4.7 + rzi);
+        var ph = (py + t * 0.45) % 1;
+        c.globalAlpha = 0.30 * fade * (1 - ph);
+        c.beginPath();
+        c.ellipse(rz.x + (px * 2 - 1) * rz.r * 0.8,
+          rz.y + (py * 2 - 1) * ry * 0.75,
+          3 + ph * 13, (3 + ph * 13) * 0.42, 0, 0, 6.2832);
+        c.stroke();
+      }
+      c.restore();
+      /* dashed rim: boundary readable, not a solid ring */
+      c.save();
+      c.globalAlpha = 0.38 * fade;
+      c.strokeStyle = '#39c2d7'; c.lineWidth = 1.6;
+      c.setLineDash([10, 8]); c.lineDashOffset = -t * 14;
+      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, ry, 0, 0, 6.2832); c.stroke();
+      c.restore();
+    }
+  }
   /* one pass for every enemy warning, above player bullets/fx */
   function drawEnemyTelegraphs(c, t){
     if (!G) return;
-    if (G.rainZones) for (var rzi = 0; rzi < G.rainZones.length; rzi++){
-      var rz = G.rainZones[rzi];
-      c.save();
-      c.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + rzi);
-      c.fillStyle = '#39c2d7';
-      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, rz.r * 0.72, 0, 0, 6.2832); c.fill();
-      c.globalAlpha = 0.55; c.strokeStyle = '#39c2d7'; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(rz.x, rz.y, rz.r, rz.r * 0.72, 0, 0, 6.2832); c.stroke();
-      c.restore();
-    }
     for (var hi = 0; hi < G.hazards.length; hi++){
       var hz = G.hazards[hi];
       drawTeleDisc(c, hz.x, hz.y, hz.r, hz.r * 0.62,
@@ -26675,8 +26714,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (G.rainZoneAt <= 0){
           G.rainZoneAt = 12;
           if (G.rainZones.length < 3)
-            G.rainZones.push({ x:p.x + rand(-260, 260),
-              y:p.y + rand(-200, 200), r:175, until:G.t + 14 });
+            G.rainZones.push({ x:p.x + rand(-200, 200),
+              y:p.y + rand(-150, 150), r:128, until:G.t + 14 });
         }
       }
       /* 負片增殖: 守門人 50% 血召喚小負片 (不掉裝備/錢) */
@@ -28429,7 +28468,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     function tile(o){
       return '<span class="skillChip' + (o.major ? ' major ' + o.major : '') +
         (o.evo ? ' evolved' : (o.tier2 ? ' tier2' : '')) +
-        (o.kind ? ' kind-' + o.kind : '') + '" data-cd="' + o.cd +
+        (o.kind ? ' kind-' + o.kind : '') + (o.sealed ? ' sealed' : '') + '" data-cd="' + o.cd + '" data-lv="' + o.lv +
         '" style="--cdCol:' + o.col + ';border-color:' + o.col +
         '" title="' + o.name + '"><span class="cdRing"></span>' +
         '<span class="glyph">' + skillIcon(o.icon, o.evo) + '</span>' +
@@ -28445,15 +28484,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.arm) basics += tile({ cd:'arm', icon:G.arm.def.icon,
       col:G.arm.def.color, name:G.arm.def.name + ' · ' + G.arm.def.skill +
       (G.arm.rec ? ' ★推薦' : ''), lv:'自動' });
-    var owned = SKILLS.filter(function(sk){ return skillLv(sk.id) > 0; });
+    var owned = SKILLS.filter(function(sk){ return (G.skills[sk.id] || 0) > 0; }); /* v0.3.197 sealed skill stays in dock, grayed */
     function skillTile(sk){
-      var lv = skillLv(sk.id), evo = skillEvo(sk.id);
-      return tile({ cd:sk.id, icon:sk.id, kind:sk.kind, evo:evo,
+      var lv = (G.skills[sk.id] || 0), evo = skillEvo(sk.id);
+      var sealed = G.modSealedId === sk.id;
+      return tile({ cd:sk.id, icon:sk.id, kind:sk.kind, evo:evo, sealed:sealed,
         tier2:lv >= 3, col:evo ? '#fcee0a'
           : (sk.kind === 'active' ? 'rgba(255,0,60,.85)' : 'rgba(0,200,216,.85)'),
         name:(evo ? sk.evoName : sk.name) +
-          (sk.kind === 'active' ? '（主動）' : '（被動）'),
-        lv:evo ? '★' : 'Lv.' + lv });
+          (sealed ? '（記憶缺口封鎖中）' : (sk.kind === 'active' ? '（主動）' : '（被動）')),
+        lv:sealed ? '封鎖' : (evo ? '★' : 'Lv.' + lv) });
     }
     function skillLine(kind, cap, capCls){
       var list = owned.filter(function(sk){ return sk.kind === kind; });
@@ -28505,6 +28545,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       } else if (id === 'basic'){
         frac = p.atkAnim > 0 ? clamp(1 - p.atkAnim / (p.atkDur || 0.26), 0, 1) : 1;
       } else frac = skillCdFrac(id);
+      var sealedNow = !!(G.modSealedId && id === G.modSealedId);
+      if (el._sealed !== sealedNow){ el._sealed = sealedNow; el.classList.toggle('sealed', sealedNow); if (!sealedNow) lvTxt = el.getAttribute('data-lv'); }
+      if (sealedNow) lvTxt = Math.max(0, Math.ceil(G.modSealAt || 0)) + 's';
       var q = Math.round(frac * 40);
       if (el._cdQ !== q){ el._cdQ = q; el.style.setProperty('--cd', String(q / 40)); }
       if (lvTxt != null && el._lvTxt !== lvTxt){
@@ -36771,6 +36814,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         drawHurtDirection();
       }
+      /* rain zones on the ground, under enemies/hero */
+      drawRainZones(ctx, t);
       /* enemies first, hero always on top of the crowd — never buried */
       if (G.cat) drawCatNpc(ctx, t);
       for (var ei = 0; ei < drawList.length; ei++) drawEnemy(ctx, drawList[ei], G.enemyT || 0);
@@ -40377,6 +40422,7 @@ Object.assign(I18N, {
     "點我換人": "Tap to swap",
     "換人": "Swap",
     "已解鎖": "Unlocked",
+    "拉霸立牌與雨痕區表現調整": "Slot Standee and Rain Zone Presentation Update",
     "妮彩拉霸表現調整": "Nicai Slots Presentation Update",
     "拉霸錶頭餘額、777×420 與 WIN 不再重疊，停輪方式小字對比加強。": "The slots meter balance, 777×420 and WIN no longer overlap, and stop-mode sublabels are easier to read.",
     "轉輪轉動效能優化，777 大獎先完整演出、哥特女孩再亮相。": "Reel spinning performance is improved; the 777 jackpot show plays in full before the gothic girl appears.",
