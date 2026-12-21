@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.225 */
+/* TCS_BUILD v0.3.226 */
 
 (function () {
   'use strict';
@@ -17251,7 +17251,7 @@ return ok;
         var h = '<div class="pfFold' + (open ? ' open' : '') + '">' +
           '<button type="button" class="pfFoldHead" data-pf-fold="story" aria-expanded="' + (open?'true':'false') + '">' +
           '<span class="pfFoldName">第一篇：龍</span>' +
-          '<span class="pfFoldMeta">已解鎖 <b>' + unlocked + ' / 3</b>' + (meta.cheat ? '（預知未來）' : ' · 通關主線後在這裡讀故事') + '</span>' +
+          '<span class="pfFoldMeta">已解鎖 <b>' + unlocked + ' / 3</b>' + (meta.cheat ? '（預知未來）' : '') + '</span>' +
           '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
           '<div class="pfFoldBody" data-pf-fold-body="story"' + (open?'':' hidden') + '>';
         STORY_ORDER.forEach(function(id){
@@ -17297,8 +17297,7 @@ return ok;
       '" data-pf-fold="title" aria-expanded="' + (titleOpen ? 'true' : 'false') + '">' +
       '<span class="pfFoldName">稱號</span>' +
       '<span class="pfFoldMeta">' +
-      (equippedT ? '裝備中「<b>' + equippedT.name + '</b>」 · ' : '尚未裝備 · ') +
-      '點開選一個裝備，獲得小額加成</span>' +
+      (equippedT ? '裝備中「<b>' + equippedT.name + '</b>」' : '尚未裝備') + '</span>' +
       '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
       '<div class="pfFoldBody" data-pf-fold-body="title"' + (titleOpen ? '' : ' hidden') + '>' +
       '<div class="titleList">' + titles + '</div></div></div>' +
@@ -17307,7 +17306,7 @@ return ok;
       '" data-pf-fold="ach" aria-expanded="' + (achOpen ? 'true' : 'false') + '">' +
       '<span class="pfFoldName">成就</span>' +
       '<span class="pfFoldMeta">已達成 <b>' + achDone + ' / ' + achs.length + '</b>' +
-      (achWait.length ? ' · <b>' + achWait.length + ' 項待收錄</b>' : ' · 待領取的排最前') +
+      (achWait.length ? ' · <b>' + achWait.length + ' 項待收錄</b>' : '') +
       '</span><span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
       '<div class="pfFoldBody" data-pf-fold-body="ach"' + (achOpen ? '' : ' hidden') + '>' +
       '<p class="achSummary">出戰 <b>' + (meta.runs || 0) + '</b> 局 · 累積擊殺 <b>' +
@@ -29396,12 +29395,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     dmgText(G.player.x, G.player.y - 92, 'LEVEL UP!', true, '#fcee0a');
     $('levelTitle').textContent = G.tutorial ? '選一個技能' : '等級 ' + G.player.level;
     $('levelOverlay').classList.toggle('tutLevel', !!G.tutorial);
+    var beginnerLevel = !G.tutorial && !meta.cheat && (meta.runs || 0) < 3;
+    $('levelOverlay').classList.toggle('beginnerLevel', beginnerLevel);
     $('levelSub').textContent = G.tutorial
       ? '點 ★推薦 那張就好'
-      : ((tutActive() && !tutSeen('levelup'))
-? (tutMark('levelup'), '升級了！三選一裝上義體（紅標主動＝攻擊技能、青標被動＝強化），選一個就繼續戰鬥。')
-: '') + '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
-      ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
+      : beginnerLevel
+        ? '選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5'
+        : '三圍輪流：' + (G.player.lastTri || '攻擊 +2.2%') +
+          ' · 配裝 主動 ' + ownedCount('active') + '/5 · 被動 ' + ownedCount('passive') + '/5 — 再選一項義體';
     $('levelOverlay').classList.remove('collapsed');
     if (renderLevelCards(reuseOffer)){ $('levelOverlay').classList.add('open'); lockLevelPicks(((G.aidenTakeoverT || 0) > 0 && !G.tutorial) ? 950 : 500);
       /* 織雨同步輔助：升級自動選卡（推薦/偏好卡），玩家看著它選 */
@@ -29640,6 +29641,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             '＋本被動 ' + Math.min(next,3) + '/3，搭檔 5 即覺醒</span>';
         }
       }
+      var purpose = ({katana:'清怪',hack:'清怪',twinScythe:'清怪',smart:'打王',pulse:'清怪',iaido:'清怪',shadow:'打王',cyclone:'清怪',virus:'清怪',puppet:'控場',swarm:'清怪',rift:'控場',turret:'清怪',quake:'清怪',lifesteal:'保命',critup:'打王',xplearn:'成長',speed:'機動',shield:'保命',firewall:'保命',heart:'保命',range:'強化',overclock:'強化',power:'強化',regen:'保命',bloodrage:'暴走',fortress:'保命',coolant:'強化',backup:'保命',thorns:'保命',executioner:'打王',inhibitor:'暴走',rapidfire:'強化'})[s.id] || (s.kind === 'active' ? '清怪' : '強化');
       var banBtn = (!G.tutorial && (G.skillBans || 0) > 0)
         ? '<button type="button" class="banBtn" data-ban="' + s.id +
           '" aria-label="封鎖「' + s.name + '」，本局不再出現">✕ 封鎖</button>' : '';
@@ -29662,7 +29664,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 : '清單外 · 織雨選這張')) + '</span>' : '') +
         '<span class="glyphBig">' + skillIcon(s.id, willEvo) + '</span>' +
         '<span class="cardBody"><span class="tagRow"><span class="kindTag ' + s.kind + '">' + (s.kind === 'active' ? '主動' : '被動') + '</span>' +
-        '<span class="tierTag">' + tierName + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
+        '<span class="tierTag">' + tierName + '</span><span class="purposeTag">' + purpose + '</span></span><h3>' + (willEvo ? s.evoName : s.name) + '</h3>' +
         '<span class="lvTag">' + (willEvo ? s.name + ' Lv.5 ' + (s.kind === 'active' ? '覺醒形態' : '滿階形態')
           : (cur ? 'Lv.' + cur + ' → Lv.' + next : '新技能 Lv.1')) + '</span>' +
         '<p>' + descText + '</p>' +
@@ -40927,6 +40929,7 @@ Object.assign(I18N, {
     "」，到個人檔案換上": "\u201d. Equip it in your profile",
     " 結算重置 · 上榜前 100 名測試季紀念框": " settlement reset · top 100 on the board earn the Test Season Commemorative Frame"
   });
+  Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market."});
   Object.assign(I18N, {"服從測試": "Obedience Test", "記憶缺口": "Memory Gap", "負片增殖": "Negative Proliferation", "雨勢加劇": "Heavier Rain", "同步延遲": "Sync Delay", "鎮靜巡邏": "Sedation Patrol", "核心過熱": "Core Overheat", "織雨推薦的卡必須照選，違抗則本局傷害 −15%": "You must take the card Zhiyu recommends; defying it cuts your damage by 15% this run", "隨機封鎖一個已學主動技能，每 60 秒換一個": "One learned active skill is sealed at random, rotating every 60 seconds", "守門人剩 50% 血時，召喚一具小負片分身": "At 50% HP the gatekeeper summons a small negative-image double", "地面出現雨痕區：站雨裡移速 −20%、傷害 +10%": "Rain-marked zones appear: standing in the rain, move speed −20%, damage +10%", "神經緩時充能減半，暴走生命燃燒 +30%": "Neural Slowtime charge is halved; berserk HP burn +30%", "暴走引來的鎮靜組加倍，擊殺鎮靜組回時間 3 秒": "Berserk draws double the Sedation Squad; killing one refunds 3 seconds", "技能冷卻 −20%，但每放一次主動技能扣 1% 生命": "Skill cooldowns −20%, but each active skill cast costs 1% HP", "本局同步修飾": "Sync Modifiers This Run", "重抽修飾（核心碎片 ": "Reroll modifiers (Core Shards ", "目前 ": "currently ", "進入深層同步（第": "Enter Deep Sync (Floor ", "樓 · 核心碎片 ": " · Core Shards ", "個）": " )", "✕ 深層同步未開放": "✕ Deep Sync Locked", "解鎖條件：三關主線（三重街區／雨網園區／數據牆邊界）的普通、困難、噩夢": "Unlock: clear all three main stages (Sanchong Streets / RainNet Campus / Data Wall Boundary) on Normal, Hard and Nightmare", "全部通關": "all cleared", "你的塔進度保留不沒收：最高攻下第": "Your tower progress is kept, never confiscated: highest floor cleared ", "樓、已解鎖至第": " , unlocked up to Floor ", "樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。": "; skins and achievements stay. Clear all three stages on all difficulties to come back and climb.", "全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。": "After the full clear you start at Floor 1: entry costs Core Shards, 6-minute limit, gear drops only from the gatekeeper.", "三關主線三種難度全部通關才開放（目前 ": "Opens after clearing all 3 stages on all 3 difficulties (currently ", "） · 塔進度保留：最高攻下第": ") · Tower progress kept: highest floor ", "看解鎖條件 ›": "View unlock ›", "限時 6 分鐘 · 裝備只有守門人掉": "6-minute limit · gear only from the gatekeeper", "三關三難度全通開放 · 從": "Open after the full clear · from ", "第1樓": "Floor 1", "逐樓攻、塔頂第101樓 · ": "climb floor by floor, top floor 101 · ", "已解鎖至": "Unlocked up to ", "最高攻下": "Highest cleared ", "尚未攻下一樓": "No floor cleared yet", "整局": "whole run ", "限時 6 分鐘": "6-minute limit", "：擊殺推進同步進度、菁英掉進度球，進度滿守門人登場；": ": kills advance Sync Progress, Elites drop progress orbs, full progress summons the gatekeeper; ", "逾時未殺守門人＝同步逾時失敗，進塔碎片不退、裝備獎勵不給，可立刻重打。": "failing to kill it in time is a Sync Timeout — entry shards are not refunded, no gear reward, retry immediately.", "本樓強度（等效第": "This floor's strength (effective Floor ", "樓）：敵人血量 ": " ): enemy HP ", "傷害 ": "damage ", "數量 ": "qty ", "塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片": "Fastest gear and Street reputation inside the tower — no P-Coins, no Core Shards", "：小怪不掉錢不掉裝備，裝備只有守門人掉 — ": ": mobs drop no money and no gear; gear drops only from the gatekeeper — ", "保證": "Guaranteed ", "裝（傳說 ": " gear (Legendary ", "血紅不朽 ": "blood-red Immortal ", "，機率隨樓層往上。": ", odds rise with the floor.", "首通第": "First clear of Floor ", "樓獎勵：": " reward: ", "裝備 ×1，通關解鎖第": " gear ×1, clearing unlocks Floor ", "這一樓已攻下 — 重打刷守門人掉落，或往上攻第": "This floor is cleared — refarm the gatekeeper, or push to Floor ", "本機紀錄（三軀體分開）：": "Local records (per body): ", "最高第": "best Floor ", "樓最佳 ": " best ", "未攻下": "not cleared", "菁英帶隨機詞綴（加速／狂暴／巨化／分裂／召喚），看橫幅辨識。守門王是你的負片分身，技能照抄你這一局的配裝。": "Elites carry random affixes (Haste / Frenzy / Giant / Split / Summon) — read the banner. The gatekeeper is your negative-image double, copying this run's build.", "選好樓層與修飾後，按「進入深層同步」": "Pick a floor and modifiers, then press Enter Deep Sync", "遞迴塔未開放 — 三關三難度全通才開": "Tower locked — clear all 3 stages on all 3 difficulties", "目標 ": "Goal ", "6 分鐘": "6 minutes", "內同步進度滿 ": " fill Sync Progress to ", "攻下第": "clear Floor ", "樓，解鎖第": " , unlock Floor ", "進塔核心碎片 ": "entry Core Shards ", "首通另有裝備": "first-clear gear bonus", "已攻下": "cleared", "核心碎片不足 — 重抽修飾需要 ": "Not enough Core Shards — rerolling modifiers costs ", "，目前 ": ", you have ", "（舊網數據區刷碎片）": " (farm shards in the Old Net Data Zone)", "核心碎片不足 — 進塔第": "Not enough Core Shards — entering Floor ", "樓需要 ": " costs ", "遞迴塔未開放 — 三關主線三種難度全部通關才開（目前 ": "Tower locked — clear all 3 stages on all 3 difficulties (currently ", "限時 6 分鐘 — 擊殺推進同步進度，滿 100% ": "6-minute limit — kills advance Sync Progress; at 100% ", "登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：": " appears; fail to kill it in time and the sync times out. Elites drop progress orbs · Modifiers: ", "剩餘 ": "Left ", "同步逾時": "Sync Timeout", "同步未完成。它記下了你慢下來的地方。": "Sync incomplete. It noted where you slowed down.", "被封鎖 60 秒": " is sealed for 60 seconds", "記憶缺口 — 「": "Memory Gap — “", "守門人分出了一具小負片分身 — 先清它，還是硬打本體？": "The gatekeeper split off a small negative double — clear it first, or burn the body?", "打倒掉進度球": "kill it for a progress orb", "服從測試 — 你違抗了推薦。本局傷害 −15%。它記下了。": "Obedience Test — you defied the recommendation. Damage −15% this run. It noted that.", "鎮靜巡邏 +3 秒": "Sedation Patrol +3s", "義體全滿 — 生命全回復（塔內不給 P幣）": "Cyberware maxed — HP fully restored (no P-Coins inside the tower)", "守門人擊墜，用時 ": "Gatekeeper down in ", "，裝備已入背包": ", gear banked", "同步逾時 — 第": "Sync Timeout — Floor ", "同步未完成。它記下了你慢下來的地方。進塔的核心碎片不退、裝備獎勵不給；": "Sync incomplete. It noted where you slowed down. Entry shards are not refunded and no gear reward is given; ", "局內掉落照結算。可以立刻重打這一樓 — 刷進度球，打快一點，守門人會早一點出來。": "in-run drops settle as usual. Retry this floor right away — farm progress orbs, fight faster, and the gatekeeper comes out sooner.", "▶ 再打這一樓（刷守門人掉落）": "▶ Refarm this floor (gatekeeper drops)", "▶ 立刻重打第": "▶ Retry Floor ", "樓": "", "★ 首通第": "★ First clear Floor ", "裝備 ×1（見下方掉落）· 已解鎖第": " gear ×1 (see drops below) · Floor ", "深層同步第": "Deep Sync Floor ", "樓 · 用時 ": " · time ", " / 限時 ": " / limit ", " · 修飾：": " · Modifiers: ", "本樓最佳 ": "best on this floor ", "（新紀錄）": " (new record)", "塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 ": "No P-Coins or Core Shards inside the tower — entry cost this run: Core Shards ", "未攻下（三關三難度全通開放）": "not cleared (opens after the full clear)", "通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。": "Clearing a stage unlocks the next; the Old Net Data Zone is endless — P-Coins and Core Shards only, no gear. The Recursion Tower opens after clearing all three main stages on all three difficulties: entry costs Core Shards, 6-minute limit, sync modifiers every run, gear drops only from the gatekeeper, and there are no P-Coins or Core Shards inside.", "完全不掉裝備": "drops no gear at all", "（裝備去主線三關與遞迴塔）": "(gear lives in the three main stages and the Recursion Tower)", "深層同步測試場，守門的是負片分身。": "A deep-sync testing ground; a negative-image double guards the gate.", "三關主線三種難度全部通關才開放": "Opens only after clearing all three main stages on all three difficulties", "進塔花": "entry costs ", "核心碎片": "Core Shards", "擊殺推進": "kills advance ", "同步進度": "Sync Progress", "菁英掉螢光綠": "Elites drop fluorescent-green ", "進度球": "progress orbs", "進度滿 ": "at full progress ", "守門人登場，打快它早出；": "the gatekeeper appears — fight faster, it comes sooner; ", "逾時未殺守門人＝同步逾時失敗": "failing to kill it in time is a Sync Timeout", "，碎片不退、裝備不給。": ", shards not refunded, no gear given.", "每局有": "Every run has ", "同步修飾": "sync modifiers", "（進場前看得到，可花碎片重抽）。": "(visible before entry, rerollable for shards).", "：小怪不掉錢不掉裝備，裝備只有守門人掉，傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。": ": mobs drop no money and no gear; gear drops only from the gatekeeper, Legendary/Immortal odds rising with the floor. Floors 1–5 are a warm-up; Deep Sync begins on Floor 6 and strength ramps up floor by floor.", "雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。": "RainNet Group syncs consciousness into a tower — each floor's gatekeeper is generated from your records."});
   I18N_PATTERNS.unshift([/等效第\s*([\d.]+)\s*樓/g, 'effective Floor $1']);
   Object.assign(I18N, {"一個已學": " learned ", "每 60s換一個": "rotating every 60s", "引來的": " draws ", "加倍": " doubled", "回Time 3s": "refunds 3s of time", "進入深層同步": "Enter Deep Sync", "首通": "First clear ", "最高第": "highest Floor ", "樓最佳": " best "});
@@ -41334,11 +41337,11 @@ Object.assign(I18N, {
     var r = meta.runs || 0, guide = meta.newbieGuide || {};
     var banner = $('newbieGuide'), pulsePage = null, text = '';
     if (newbieGateActive()){
-      if (r === 0){ text = '第一局：點「開始遊戲」出戰。打完回來，這裡會一步一步帶你變強。'; pulsePage = 'game'; }
-      else if (r === 1 && !guide.gear){ text = '第 1 局完成。下一步只有一件事：點「裝備」換上新裝備。'; pulsePage = 'gear'; }
-      else if (r === 1){ text = '裝備換好了。下一步：出戰第 2 局，核心強化也解鎖了。'; pulsePage = 'game'; }
-      else if (r === 2 && !guide.core){ text = '第 2 局完成。下一步：點「核心強化」把自己變強。'; pulsePage = 'core'; }
-      else { text = '下一步：出戰第 3 局，目標是通關下一關。打完幫派／黑市全部解鎖。'; pulsePage = 'game'; }
+      if (r === 0){ text = '下一步：點「開始遊戲」打第一局。'; pulsePage = 'game'; }
+      else if (r === 1 && !guide.gear){ text = '下一步：點「裝備」，換上更強的裝備。'; pulsePage = 'gear'; }
+      else if (r === 1){ text = '下一步：打第 2 局。核心強化已解鎖。'; pulsePage = 'game'; }
+      else if (r === 2 && !guide.core){ text = '下一步：點「核心強化」，升級永久加成。'; pulsePage = 'core'; }
+      else { text = '下一步：打第 3 局。打完解鎖幫派與黑市。'; pulsePage = 'game'; }
     }
     if (banner){
       var menuEl = $('nodeMenu');
