@@ -4552,7 +4552,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .slotTickerWrap{position:relative;aspect-ratio:750/86;margin-top:6px;
     display:flex;align-items:center;justify-content:center}
   .slotTicker{position:relative;z-index:2;margin:0;border:0;background:none;
-    box-shadow:none;padding:0 8%;font-size:clamp(14px,3.8vw,20px);white-space:nowrap}
+    box-shadow:none;padding:0 8%;font-size:clamp(14px,3.8vw,20px);white-space:normal;line-height:1.25;max-width:96%}
   .slotStage{gap:10px;margin-top:8px;align-items:stretch}
   .slotStage .slotCabinet{position:relative;aspect-ratio:790/470;gap:0}
   .slotMeterRow{position:absolute;z-index:2;top:3.5%;left:7%;right:7%;height:13%;
@@ -9127,8 +9127,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .homePage .nodeSub{color:#a9bfd2}
 
 /* v0.3.108 4ZONE FM + guild presence/support + black-flash execute */
-#fmRadio{margin:2px 0 4px auto;width:min(320px,94%);text-align:left;position:relative;z-index:5}
-#fmRadio .fmBar{display:flex;align-items:center;gap:8px;margin-left:auto;width:100%;max-width:100%;min-height:46px;
+/* v0.3.242 local (Black 2026-12-22): player sits IN the home column,
+   same left/right edges as the menu below — was a 320px bar floated
+   right over the background, song name crushed to ~40px by Open. */
+#fmRadio{margin:8px 0 6px;width:100%;text-align:left;position:relative;z-index:5}
+#fmRadio .fmBar{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;min-height:46px;
  padding:7px 8px 7px 11px;border:1px solid rgba(0,229,238,.8);border-left:4px solid #fcee0a;background:linear-gradient(90deg,rgba(6,24,34,.96),rgba(3,10,16,.92));color:#dffcff;
  box-shadow:0 0 18px rgba(0,229,238,.28),inset 0 0 18px rgba(0,229,238,.08);cursor:pointer;font:inherit}
 #fmRadio .fmName{font-weight:900;letter-spacing:.12em;color:#fff;white-space:nowrap}
@@ -9146,7 +9149,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 #fmRadio .fmChevron{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:52px;height:32px;padding:0 8px;background:#fcee0a;color:#05070a;font-size:12px;font-weight:900;letter-spacing:.08em;box-shadow:0 0 12px rgba(252,238,10,.45);transition:transform .18s}
 #fmRadio .fmChevron b{font-size:15px;margin-left:3px;transition:transform .18s}
 #fmRadio.open .fmChevron b{transform:rotate(180deg)}
-#fmRadio .fmPanel{display:none;margin-top:6px;padding:12px;border:1px solid rgba(0,229,238,.75);border-top:3px solid #fcee0a;
+#fmRadio .fmPanel{display:none;width:100%;margin-top:6px;padding:12px;border:1px solid rgba(0,229,238,.75);border-top:3px solid #fcee0a;
  background:repeating-linear-gradient(0deg,rgba(0,229,238,.035) 0 1px,transparent 1px 4px),rgba(3,8,14,.97);box-shadow:0 14px 38px rgba(0,0,0,.65),0 0 20px rgba(0,229,238,.18)}
 #fmRadio.open .fmPanel{display:block}
 #fmRadio .fmControls{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:9px}
@@ -9156,19 +9159,22 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 #fmRadio .fmVol{display:flex;align-items:center;gap:8px;color:#dffcff;font-size:12px;margin-bottom:9px}
 #fmRadio .fmVol input{flex:1;min-width:0;accent-color:#00e5ee}
 #fmRadio .fmAudioBtns{display:flex;gap:6px;margin-bottom:9px}
-#fmRadio .fmAudioBtn{flex:1;min-height:38px;padding:6px 4px;font-size:12.5px}
+#fmRadio .fmAudioBtn{flex:1;height:38px;min-height:38px;padding:6px 4px;font-size:12.5px}
 #banner.resultWin h2{font-size:clamp(44px,11vw,84px);color:#fcee0a;
  text-shadow:4px 4px 0 rgba(0,90,40,.9),-3px 0 0 rgba(0,229,238,.65),0 0 36px rgba(252,238,10,.55)}
 #banner.resultLose h2{font-size:clamp(44px,11vw,84px);color:#ff1744;
  text-shadow:4px 4px 0 rgba(40,0,10,.95),-3px 0 0 rgba(0,229,238,.5),0 0 36px rgba(255,23,68,.6)}
-#fmRadio .fmList{display:grid;gap:5px}
+/* panel never stretches the page: playlist scrolls inside a capped
+   list, rows/buttons keep fixed heights (Black 2026-12-22) */
+#fmRadio .fmList{display:grid;gap:5px;max-height:238px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 #fmRadio .fmTrack{display:flex;justify-content:space-between;gap:10px;width:100%;padding:7px 9px;
- min-height:42px;align-items:center;border:1px solid rgba(155,234,255,.35);background:rgba(255,255,255,.045);color:#dffcff;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+ height:42px;min-height:42px;flex:none;align-items:center;border:1px solid rgba(155,234,255,.35);background:rgba(255,255,255,.045);color:#dffcff;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+#fmRadio .fmTrack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #fmRadio .fmTrack.on{border-color:#fcee0a;background:rgba(252,238,10,.1);color:#fff}
 #fmRadio .fmTrack small{color:#7fb8c9;white-space:nowrap}
 .panel.wide:not(.homePage) #guildHome{display:none}
 .panel.wide.beginnerFocus.homePage:not(.showAllSystems) #guildHome{display:none}
-@media(max-width:640px){#fmRadio{width:min(340px,98%)}#fmRadio .fmBar{width:min(308px,96%);padding:7px 7px 7px 10px;font-size:12.5px}}
+@media(max-width:640px){#fmRadio{width:100%}#fmRadio .fmBar{width:100%;padding:7px 7px 7px 10px;font-size:12.5px}#fmRadio .fmList{max-height:200px}}
 
 /* v0.3.111 old-net player: dial-up modem / cassette terminal, sharp not rounded */
 #fmRadio .fmBar{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
@@ -10153,6 +10159,48 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
      colour, neon-tube totem reel symbols, standee aligned in box */
   .slotTitle,.slotTicker{text-align:center}
   .slotTicker{letter-spacing:.04em;text-indent:.04em}
+  .slotBalanceCenter{align-items:center;text-align:center;justify-self:center}
+  .slotBalanceCenter .balVal{font-size:clamp(18px,5vw,30px)}
+  /* slot alive (2026-12-22): standee reacts, cabinet breathes,
+     spoken lines pop in. Transform/filter only; reduced-motion off. */
+  .slotMachine{animation:slotBreathe 3.4s ease-in-out infinite alternate}
+  @keyframes slotBreathe{from{box-shadow:0 0 14px rgba(255,46,158,.22)}
+    to{box-shadow:0 0 30px rgba(255,46,158,.48),0 0 46px rgba(0,229,255,.16)}}
+  .slotReel .slotSym img.slotSymImg{display:block;width:74px;height:74px;
+    object-fit:contain;pointer-events:none;
+    filter:drop-shadow(0 0 6px var(--sc,#fff)) drop-shadow(0 0 16px var(--sc,#fff))}
+  .slotGhost img.slotSymImg{width:100%;height:100%;object-fit:contain;display:block}
+  .payIco img.slotSymImg{width:24px;height:24px;object-fit:contain;display:block;
+    filter:drop-shadow(0 0 4px var(--sc,#fff))}
+  .slotReel.spinning .slotSym img.slotSymImg{filter:none}
+  /* knock easter egg (2026-12-22): tapping the cabinet body */
+  .slotMachine.knockHit{animation:slotKnock .2s ease-out}
+  @keyframes slotKnock{0%{transform:translate(0,0)}
+    25%{transform:translate(1.5px,2px) rotate(.12deg);
+      box-shadow:0 0 40px rgba(255,46,158,.85),0 0 60px rgba(0,229,255,.35)}
+    55%{transform:translate(-1px,0)}
+    100%{transform:translate(0,0)}}
+  @media (prefers-reduced-motion: reduce){
+    .slotMachine.knockHit{animation:none}
+  }
+  .slotStandee .standeeImg{transition:filter .45s}
+  .slotStandee.moodWatch .standeeImg{animation:standeeWatch 1.6s ease-in-out infinite alternate}
+  @keyframes standeeWatch{from{filter:brightness(1.02) drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+    to{filter:brightness(1.16) drop-shadow(0 0 14px rgba(255,46,158,.55))}}
+  .slotStandee.moodBeckon .standeeImg{animation:standeeBeckon 1.15s ease-in-out infinite}
+  @keyframes standeeBeckon{0%,100%{transform:scale(1.55) rotate(0deg)}
+    50%{transform:scale(1.58) rotate(-1.6deg)}}
+  .slotStandee.moodGlow .standeeImg{animation:standeeGlow .8s ease-in-out infinite alternate}
+  @keyframes standeeGlow{from{filter:brightness(1.12) drop-shadow(0 0 10px rgba(255,230,0,.55))}
+    to{filter:brightness(1.3) drop-shadow(0 0 22px rgba(255,230,0,.9))}}
+  .slotTicker.talk{animation:slotTalkPop .38s cubic-bezier(.16,1.4,.36,1)}
+  @keyframes slotTalkPop{from{transform:scale(.94);opacity:.35}to{transform:scale(1);opacity:1}}
+  #slotSpinBtn:active:not(:disabled){transform:scale(.96)}
+  @media (prefers-reduced-motion: reduce){
+    .slotMachine,.slotStandee.moodWatch .standeeImg,
+    .slotStandee.moodBeckon .standeeImg,.slotStandee.moodGlow .standeeImg,
+    .slotTicker.talk{animation:none}
+  }
   .slotMeterRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
     top:4.5%;left:7.5%;right:7.5%;height:12%}
   .slotBalanceTop{align-items:flex-start;text-align:left;justify-self:start}
