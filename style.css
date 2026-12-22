@@ -10242,3 +10242,61 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #cards:is(.n3,.n4) .banBtn{padding:2px 5px;font-size:10.5px}
   }
 
+
+  /* ===== local accumulation UI fixes (tower 41-50 + full UI audit) ===== */
+  /* guild support popup sits below overlays (cards/settlement), above HUD */
+  #guildSupportFx{z-index:9}
+  /* boss/elite banner: keep the slam, clear HUD columns and tower rail */
+  #banner.warnBoss,#banner.warnElite{left:calc(50% + 22px);right:auto;
+    width:min(920px,calc(100vw - 68px));box-sizing:border-box;
+    transform:translateX(-50%)}
+  #banner.warnBoss.show,#banner.warnElite.show{
+    animation:warnSlamC .34s cubic-bezier(.16,1.6,.3,1)}
+  @keyframes warnSlamC{0%{transform:translateX(-50%) scale(1.35);filter:brightness(2.2)}
+    60%{transform:translateX(-50%) scale(.97)}
+    100%{transform:translateX(-50%) scale(1);filter:none}}
+  /* settlement: sticky actions opaque; box no longer scrolls internally */
+  #overOverlay .btnRow{background:rgba(5,7,11,.97);
+    border-top:1px solid rgba(252,238,10,.35);margin-top:12px}
+  #overOverlay{scroll-padding-bottom:140px}
+  /* first-time hint replaces the folded intro it repeats */
+  .sysHintOn .foldableText,.sysHintOn .foldBtn{display:none}
+  .saveCodePanel.settingsHidden{display:none}
+  .settingsSaveEntry{width:100%;margin:12px 0 4px;text-align:left}
+  /* EN home title must not clip */
+  html[lang="en"] h1.title{font-size:clamp(27px,8.2vw,54px);letter-spacing:0;
+    white-space:normal;text-align:center}
+  /* wallet delete button text wraps instead of truncating */
+  .scDelBtn,.saveDelBtn{white-space:normal;line-height:1.45}
+  html[lang="en"] .pfDoorLabel{font-size:11px;letter-spacing:0;
+    white-space:normal;text-align:center;justify-content:center}
+  .classCard .selBadge,.classCard .pickedBadge{z-index:3}
+  @media (max-width:760px){
+    #banner.warnBoss,#banner.warnElite{top:calc(196px + env(safe-area-inset-top,0px));
+      left:calc(50% + 20px);width:calc(100vw - 56px);padding:12px 8px 10px}
+    #banner.warnBoss h2{font-size:30px}
+    #banner.warnElite h2{font-size:26px}
+    #banner.warnBoss p,#banner.warnElite p{font-size:12px;line-height:1.5;letter-spacing:.04em}
+    /* HUD bar labels: value never clipped by the panel edge */
+    .barLabel{letter-spacing:0}
+    .barLabel>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .barLabel .val{flex:none;font-size:11px}
+    /* level-up cards: name row, tag row, then text; ban button reserved */
+    #levelOverlay #cards:is(.n3,.n4) .card{grid-template-columns:30px minmax(0,1fr) 60px;
+      grid-template-rows:auto auto auto auto auto auto;row-gap:3px}
+    #levelOverlay #cards:is(.n3,.n4) .card .glyphBig{grid-column:1;grid-row:1/span 2}
+    #levelOverlay #cards:is(.n3,.n4) .card h3{grid-column:2;grid-row:1;min-width:0;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #levelOverlay #cards:is(.n3,.n4) .card .tagRow{grid-column:2;grid-row:2;min-width:0;flex-wrap:nowrap}
+    #levelOverlay #cards:is(.n3,.n4) .card .tagRow>span{flex:none;white-space:nowrap}
+    #levelOverlay #cards:is(.n3,.n4) .card .lvTag{grid-column:3;grid-row:2;justify-self:end;align-self:center}
+    #levelOverlay #cards:is(.n3,.n4) .card p{grid-column:1/-1;grid-row:3;line-height:1.45}
+    #levelOverlay #cards:is(.n3,.n4) .card .deltaLine{grid-column:1/-1;grid-row:4}
+    #levelOverlay #cards:is(.n3,.n4) .card .awakenLine{grid-column:1/-1;grid-row:5}
+    #levelOverlay #cards:is(.n3,.n4) .card .fxPreview{grid-column:1/-1;grid-row:6}
+    #levelOverlay #cards:is(.n3,.n4) .card .keyHint{display:none}
+    #levelOverlay .levelHead p{display:none}
+  }
+  @media (max-width:640px){
+    #overOverlay .settleBox{max-height:none;overflow:visible}
+  }
