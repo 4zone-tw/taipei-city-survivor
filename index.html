@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.243 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.244 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.243-1">
+<link rel="stylesheet" href="style.css?v=0.3.244-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.243-1';
+  var V = '0.3.244-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.243 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.244 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.243';
+  var GAME_VERSION = '0.3.244';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.244', date:'2026-12-22', title:'刀客造型修復與文本改動', items:['修正刀客原造型與月球武士轉向時頭髮左右顏色錯亂、背面脖子黑黃線反向的問題。','文本改動。'] },
     { version:'公開測試 v0.3.243', date:'2026-12-22', title:'黑市拉霸符號顯示修正', items:['修正黑市拉霸轉輪符號超出格子、被裁切的問題。'] },
     { version:'公開測試 v0.3.242', date:'2026-12-22', title:'介面修復與黑市拉霸更新', items:['修正選取軀體後流派武器未即時同步顯示的問題。','修正 4ZONE FM 播放器位置與展開面板顯示。','黑市拉霸更新：妮彩台詞增加，轉輪符號重做，剩餘金額改顯示於機台上方。','文本改動。'] },
     { version:'公開測試 v0.3.241', date:'2026-12-22', title:'英文補齊與介面整理', items:['英文版補齊劇情、牆字與新功能介面文字。','介面整理：戰鬥、選卡、結算與設定顯示修正，裝備與設定顯示簡化。','特效表現調整：神經緩時殘影與刀光。','文本改動。'] },
@@ -2154,8 +2155,8 @@ window.__tcsBootReady = false;
 '介面整理：主選單與幫派頁拉開間距、按鈕對齊同一網格等寬等高，手機上不再擠成一團；更新公告的 NEW 標籤也不再蓋住文字。',
 '幫派一鍵修正：「一鍵領獎」只領已經完成的任務獎勵，未完成的任務不會被直接完成；對話不是任務，「一鍵對話」維持直接聊完領好感。'
     ]},
-    { version:'CBT v0.2.94', date:'2026-12-15', title:'無牌診所開張籌備中', items:[
-'主選單新增「無牌診所」入口，就在幫派旁邊。義體醫生普蘿米已經在裡面等著：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂。目前暫停營業、開張籌備中，先進去跟她打個招呼——她說神不救人，她救，但今天不營業。',
+    { version:'CBT v0.2.94', date:'2026-12-15', title:'無牌診所暫停營業', items:[
+'主選單新增「無牌診所」入口，就在幫派旁邊。義體醫生普蘿米已經在裡面等著：粉色頭髮、白袍、機械左臂，放大鏡眼鏡推在頭頂。目前暫停營業，原因沒有紀錄、診所燈還亮著，先進去跟她打個招呼——她說神不救人，她救，但今天不營業。',
 '新增頭貼「普蘿米」：全身小人去背，跟其他角色頭貼同等比例，檔案頁直接可選，不用解鎖。'
     ]},
     { version:'CBT v0.2.93', date:'2026-12-15', title:'紅點提醒與每日 4:20 重置', items:[
@@ -2227,11 +2228,11 @@ window.__tcsBootReady = false;
     ]},
     { version:'CBT v0.2.78', date:'2026-12-14', items:[
 '遞迴塔分身王平衡：第一樓血量下修約三成（25,480 → 17,150），往上每樓 ×1.35 的爬升不變——入口樓先打得贏，牆在上面。',
-'分身的續航有上限了：再生、吸血、護盾再生共用一份「備份完整度」，整場最多回相當於 14% 血量，用完就不再回；再生速度下修、吸血改為每 0.8 秒最多觸發一次、護盾上限與再生速度下修、被打後要 3.5 秒沒挨打才開始回盾。高樓層不會再出現打多少回多少、永遠打不死的分身。',
+'分身的續航有上限了：再生、吸血、護盾再生共用一份「模擬完整度」，整場最多回相當於 14% 血量，用完就不再回；再生速度下修、吸血改為每 0.8 秒最多觸發一次、護盾上限與再生速度下修、被打後要 3.5 秒沒挨打才開始回盾。高樓層不會再出現打多少回多少、永遠打不死的分身。',
 '病毒與傀儡協議改為可閃：不再無條件命中——分身蓄勢時鎖定你站的位置，病毒在原地開花、傀儡線往原地抓，紅圈出現後離開圈子就完全落空（會顯示「病毒落空／傀儡線落空」），站著貪輸出才會中招。'
     ]},
     { version:'CBT v0.2.77', date:'2026-12-14', items:[
-'遞迴塔守門王改成你自己的分身：不再是艾登・史密斯，而是你的上一份備份——同職業、同造型，但整個人是負片反色（黃變藍、青變紅、黑衣變白），頭頂血條掛你的名字。',
+'遞迴塔守門王改成你自己的分身：不再是艾登・史密斯，而是織雨照你的紀錄模擬的你——同職業、同造型，但整個人是負片反色（黃變藍、青變紅、黑衣變白），頭頂血條掛你的名字。',
 '分身用的技能跟你一模一樣：登場時快照你這一局選的配裝，你的主動技能它全部會放回來打你（千刃輪盤的劍氣環繞它、斷線居合沿線斬過來、智能蜂刺追蹤你、傀儡協議反轉你的操作……），每次施放都有蓄勢預警＋技能名，先看再閃。普攻也照你的職業：刀客揮刀、駭客三連發、重裝散彈。',
 '被動也照抄：護盾會擋你的傷害並再生、再生／吸血讓它回血、荊棘近身反傷、不動如山減傷、血怒殘血更痛、氮冷讓它技能轉更快、數據牆防壁光環燙人。你的配裝越強，分身越強——進塔前先想清楚要帶什麼打自己。',
 '分身三階段：第二階段技能冷卻縮短並開始開神經緩時突進連斬（跟你一樣），最終階段負片暴走、移速傷害提升但會燒自己的血。打倒它照舊攻下該樓、解鎖上一樓，掉落與獎勵不變。'
