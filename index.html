@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.242 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.243 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.242-1">
+<link rel="stylesheet" href="style.css?v=0.3.243-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.242-1';
+  var V = '0.3.243-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.242 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.243 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.242';
+  var GAME_VERSION = '0.3.243';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.243', date:'2026-12-22', title:'黑市拉霸符號顯示修正', items:['修正黑市拉霸轉輪符號超出格子、被裁切的問題。'] },
     { version:'公開測試 v0.3.242', date:'2026-12-22', title:'介面修復與黑市拉霸更新', items:['修正選取軀體後流派武器未即時同步顯示的問題。','修正 4ZONE FM 播放器位置與展開面板顯示。','黑市拉霸更新：妮彩台詞增加，轉輪符號重做，剩餘金額改顯示於機台上方。','文本改動。'] },
     { version:'公開測試 v0.3.241', date:'2026-12-22', title:'英文補齊與介面整理', items:['英文版補齊劇情、牆字與新功能介面文字。','介面整理：戰鬥、選卡、結算與設定顯示修正，裝備與設定顯示簡化。','特效表現調整：神經緩時殘影與刀光。','文本改動。'] },
     { version:'公開測試 v0.3.240', date:'2026-12-22', title:'新大頭貼上架', items:['新增大頭貼「織雨之眼」：在舊網數據區開啟織雨輔助（自動選卡）即可解鎖；更新前已開啟的不計入，需在舊網數據區重新開啟一次。解鎖後到檔案頁更換。'] },

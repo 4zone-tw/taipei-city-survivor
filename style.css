@@ -10166,9 +10166,10 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .slotMachine{animation:slotBreathe 3.4s ease-in-out infinite alternate}
   @keyframes slotBreathe{from{box-shadow:0 0 14px rgba(255,46,158,.22)}
     to{box-shadow:0 0 30px rgba(255,46,158,.48),0 0 46px rgba(0,229,255,.16)}}
-  .slotReel .slotSym img.slotSymImg{display:block;width:74px;height:74px;
+  .slotReel .slotSym{width:100%;display:grid;place-items:center;padding:3px;box-sizing:border-box}
+  .slotReel .slotSym img.slotSymImg{display:block;width:min(84px,100%);height:auto;aspect-ratio:1;
     object-fit:contain;pointer-events:none;
-    filter:drop-shadow(0 0 6px var(--sc,#fff)) drop-shadow(0 0 16px var(--sc,#fff))}
+    filter:drop-shadow(0 0 4px var(--sc,#fff))}
   .slotGhost img.slotSymImg{width:100%;height:100%;object-fit:contain;display:block}
   .payIco img.slotSymImg{width:24px;height:24px;object-fit:contain;display:block;
     filter:drop-shadow(0 0 4px var(--sc,#fff))}
