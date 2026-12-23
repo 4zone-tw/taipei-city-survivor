@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.248 */
+/* TCS_BUILD v0.3.249 */
 
 (function () {
   'use strict';
@@ -41056,7 +41056,14 @@ skipped:false, seen:{} };
               (G.player.dead || ts - (perf.updateErrAt || ts) > 1800)){
             perf.updateErrStreak = 0; perf.updateErrAt = 0;
             if (G.pending) G.pending.length = 0;
-            gameOver();
+            if (G.player.dead) gameOver();
+            else {
+              /* a live run is never settled by an error: snapshot +
+                 pause, player resumes or retreats by choice */
+              saveRunSnapshot(); saveMeta();
+              pauseGame();
+              showToast('訊號異常，已暫停並保存這一局');
+            }
           }
           break;
         }
@@ -41092,7 +41099,12 @@ skipped:false, seen:{} };
           if (G && G.state === 'playing' &&
               ts - (perf.drawErrAt || ts) > 2500){
             perf.drawErrStreak = 0; perf.drawErrAt = 0;
-            gameOver();
+            if (G.player && G.player.dead) gameOver();
+            else {
+              saveRunSnapshot(); saveMeta();
+              pauseGame();
+              showToast('訊號異常，已暫停並保存這一局');
+            }
           }
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -41779,6 +41791,7 @@ Object.assign(I18N, {
   });
   Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","雲端備份即時化":"Faster Cloud Backup","綁定雲存檔後，進度變更約 5 秒內自動備份到雲端；關閉遊戲或切到背景時也會立即嘗試備份，不再等一分鐘。回到遊戲畫面時會自動檢查其他裝置的新進度。兩台進度分歧時仍由你選擇，不會自動覆蓋。":"After binding cloud save, progress changes back up to the cloud within about 5 seconds; closing the game or switching to the background also tries to back up immediately instead of waiting a minute. Returning to the game automatically checks for newer progress from other devices. If two devices diverge, you still choose; nothing is overwritten automatically.","裝備頁效能優化":"Gear Page Performance","強化裝備與裝備頁操作改順：背包評分與圖鑑改為快取更新，連續強化不再卡頓。裝備數值、強化費用與成功率不變。":"Enhancing gear and using the gear page are smoother: backpack scores and the codex now update from cache, so repeated enhancement no longer stutters. Gear stats, enhancement costs and success rates are unchanged.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal.","後期升級調整":"Late-Run Level-Up Adjustment","局內三圍成長至 Lv.60 為止，Lv.61 起不再繼續提升；義體全滿後升級只自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣）。":"In-run stat growth stops at Lv.60 and no longer increases from Lv.61; once Cyberware is maxed, level-ups only restore 3% max HP and grant +13 P-Coins (none inside the Recursion Tower).","義體全滿後升級不再跳出選卡，改為自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣），戰鬥不中斷。":"Once your Cyberware is maxed, level-ups no longer pop up a card choice; instead they automatically restore 3% of max HP and grant +13 P-Coins (no P-Coins inside the Recursion Tower), without interrupting combat.","局內三圍輪流成長於 Lv.61 起遞減：Lv.61–120 為一半、Lv.121–180 為四分之一、Lv.181 起為八分之一；Lv.60 以前不變。":"The rotating in-run stat growth diminishes from Lv.61: half at Lv.61–120, a quarter at Lv.121–180, and an eighth from Lv.181; Lv.60 and below are unchanged.","義體全滿 — 升級自動回復最大生命 3%，不再跳選卡":"Cyberware maxed — level-ups now auto-restore 3% max HP with no card pop-up","塔排行榜同層排名修正":"Tower Leaderboard Tie-Break Fix","遞迴塔排行榜同樓層時，先達成者排前面，達成時間精確到毫秒；舊紀錄視為較早達成。":"On the Recursive Tower leaderboard, players on the same floor are ranked by who reached it first, precise to the millisecond; older records count as reached earlier.","手機選卡標籤修正":"Mobile Skill-Card Tag Fix","手機升級選卡時，技能用途標籤不再被右上角封鎖按鈕蓋住；電腦版畫面不變。":"On mobile level-up cards, the skill purpose tag is no longer covered by the Ban button in the top-right corner; the desktop layout is unchanged.","雲端備份調整":"Cloud Backup Adjustment","雲端備份只同步遊戲進度；裝置上的個人設定不會跟著存檔搬到其他裝置，換裝置遊玩時以該裝置自己的設定為準。":"Cloud backup syncs game progress only; personal settings on a device do not travel with the save to other devices — each device uses its own settings.","雲端同步數值修正":"Cloud Sync Value Fix","修正雲端下載或切換存檔槽時，街頭等級與 P幣可能被重複計算的問題；下載與切換後，數值以該份存檔為準，不再疊加。":"Fixed street level and P-coins possibly being counted twice when downloading a cloud save or switching save slots; after a download or switch, values now match that save exactly with no double-counting.","即時同步修正":"Live Sync Fix","修復部分收藏解鎖與幫派成員好感進度在遊戲開啟期間未即時同步、可能被舊進度覆蓋的問題。":"Fixed some collection unlocks and guild member affinity progress not syncing live while the game is open, where they could be overwritten by older progress."});
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
+  Object.assign(I18N, {"戰鬥中斷修正":"Mid-Run Interruption Fix","修正戰鬥中可能被自動結算或重整而中斷這一局的問題；發生異常時改為暫停並保存這一局，由玩家決定續打或撤退。戰鬥中雲端進度不再自動覆蓋當前進度。":"Fixed runs being interrupted mid-battle by auto-settlement or reload; on an anomaly the run now pauses and is saved, and you choose whether to continue or retreat. Cloud progress no longer auto-overwrites your current progress mid-battle."});
   Object.assign(I18N, {"黑市拉霸符號顯示修正":"Black Market Slots Symbol Display Fix","修正黑市拉霸轉輪符號超出格子、被裁切的問題。":"Fixed Black Market slot symbols overflowing and being clipped by their reels."});
   Object.assign(I18N, {"刀客造型修復與文本改動":"Katana Style Fix and Text Changes","修正刀客原造型與月球武士轉向時頭髮左右顏色錯亂、背面脖子黑黃線反向的問題。":"Fixed the Katana default style and Moon Samurai hair colors flipping left/right when turning, and the reversed black-and-yellow line at the back of the neck.","文本改動。":"Text changes."});
   Object.assign(I18N, {"介面修復與黑市拉霸更新":"Interface Fixes and Black Market Slots Update","修正選取軀體後流派武器未即時同步顯示的問題。":"Fixed build weapons not updating immediately after selecting a body.","修正 4ZONE FM 播放器位置與展開面板顯示。":"Fixed the 4ZONE FM player position and expanded panel display.","黑市拉霸更新：妮彩台詞增加，轉輪符號重做，剩餘金額改顯示於機台上方。":"Black Market slots update: more Nicai lines, redesigned reel symbols, and your balance now shows at the top of the machine."});
@@ -44719,6 +44732,15 @@ initSocialGift();
         } else if (act === 'upload'){
           chain = chain.then(function(){ return cloudUploadSlot(n); })
             .then(function(){ notes.push(saveSlotName(n) + '已上傳'); });
+        } else if (n === activeSlot && typeof G !== 'undefined' && G &&
+            (G.state === 'playing' || G.state === 'paused' ||
+             G.state === 'levelup' || G.state === 'consent') &&
+            (act === 'download' || act === 'first-download' ||
+             act === 'conflict')){
+          /* never swap meta under a live run (visibility-return /
+             upload-failure checks can fire mid-combat): defer to a
+             pending choice the player resolves outside the run */
+          cloudPending[n] = act;
         } else if (act === 'download' || act === 'first-download' ||
             (act === 'conflict' && cloud && !local.progress) ||
             (act === 'conflict' && cloud && cloud.summary && local.meta &&
