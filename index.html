@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.254 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.255 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.254-1">
+<link rel="stylesheet" href="style.css?v=0.3.255-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.254-1';
+  var V = '0.3.255-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -589,7 +589,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.254 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.255 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1437,8 +1437,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.254';
+  var GAME_VERSION = '0.3.255';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.255', date:'2026-12-23', title:'裝備詞條數量調整', items:['每件裝備的可洗詞條少一條：不朽裝備為固定詞綴加四條可洗詞條，傳說三條、史詩兩條、稀有一條。','既有裝備自動保留落點最高的詞條，移除最低一條；完整度以固定詞綴加全部可洗詞條計算，全部達到最高時為 100%。'] },
     { version:'公開測試 v0.3.254', date:'2026-12-23', title:'護甲專長與完整度調整', items:['護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。','裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。'] },
     { version:'公開測試 v0.3.253', date:'2026-12-23', title:'裝備部位專長調整', items:['五個裝備部位改為各有專長：武器偏輸出、護甲偏生存，其餘部位各有專屬詞條池；固定詞綴與可洗詞條都依部位專長出現，洗練畫面會列出該部位的專長。','既有裝備會依部位專長自動轉換詞條，洗到的高低落點與完整度保留，不會白洗；武器、手臂與護甲的吸血數值提高，維持續航感受。'] },
     { version:'公開測試 v0.3.252', date:'2026-12-23', title:'文本改動', items:['文本改動。'] },
