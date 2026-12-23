@@ -10349,3 +10349,58 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   @media (max-width:640px){
     #overOverlay .settleBox{max-height:none;overflow:visible}
   }
+  /* ===== 手機戰鬥減亂 (Black 2026-12-23 實機截圖: 畫面太亂) =====
+     一次只讓一個元素當主角: Boss 血條靠左縮窄、連殺數字佔右欄、
+     橫幅移到血條下方做緊湊卡 (不再全寬大字壓 HUD/血條)、
+     里程碑大字下移縮小; 橫幅出現時血條/連殺/大字淡出讓位。
+     只動 <=760px, 電腦版與平衡機制不動。 */
+  @media(max-width:760px){
+    /* Boss 血條: 靠左、留右欄給連殺數字, 名字/副標各一行省略 */
+    #bossWrap{left:calc(8px + env(safe-area-inset-left,0px));transform:none;
+      width:calc(100vw - 156px);padding:5px 10px 7px;
+      transition:opacity .25s}
+    #bossName{font-size:11px;letter-spacing:.12em;text-align:left;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #bossSub{font-size:9.5px;letter-spacing:.02em;text-align:left;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0}
+    #bossBar{height:8px;margin-top:4px}
+    /* 連殺數字: 右欄、縮小, 與血條同列不重疊 */
+    #streakChip{top:calc(258px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      transition:opacity .25s}
+    #streakText{font-size:24px}
+    #streakChip .killTag{font-size:9.5px}
+    #streakChip .streakBar{width:52px}
+    /* 橫幅: 血條下方緊湊卡, 標題一行、說明最多兩行 */
+    #banner{top:calc(322px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      left:50%;right:auto;width:min(92vw,430px);
+      transform:translate(-50%,8px);padding:10px 14px;
+      background:rgba(5,7,12,.74);border:1px solid rgba(255,255,255,.2);
+      border-radius:12px;box-sizing:border-box}
+    #banner.show{transform:translate(-50%,0)}
+    #banner h2{font-size:23px;letter-spacing:.07em;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis}
+    #banner p{font-size:11.5px;line-height:1.45;letter-spacing:.03em;
+      margin-top:4px;padding:0;background:none;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+      overflow:hidden}
+    #banner.warnBoss,#banner.warnElite{
+      top:calc(322px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      left:50%;width:min(92vw,430px);padding:12px 14px 10px}
+    #banner.warnBoss h2{font-size:25px}
+    #banner.warnElite h2{font-size:23px}
+    #banner.warnBoss p,#banner.warnElite p{font-size:11.5px;line-height:1.45}
+    #banner.warnBoss::before,#banner.warnBoss::after,
+    #banner.warnElite::before,#banner.warnElite::after{height:6px}
+    /* 橫幅當主角時, 血條/連殺/里程碑大字讓位 */
+    body:has(#banner.show) #bossWrap{opacity:.16}
+    body:has(#banner.show) #streakChip{opacity:.22}
+    body:has(#banner.show) #rankSlam{opacity:0!important;animation:none}
+    /* 里程碑大字: 下移到中下段右側、縮小, 不壓橫幅/血條 */
+    #rankSlam{top:57%;right:4%}
+    #rankSlamLetter{font-size:clamp(42px,13vw,64px)}
+    #rankSlamWord{font-size:11px;letter-spacing:.26em}
+    /* 左上狀態欄: 標籤不截斷 (神經…/雙鐮刃…) */
+    .hudCol.left{width:46vw}
+    #hudTop .barLabel{font-size:10px;letter-spacing:0}
+    #hudTop .barLabel .val{font-size:10.5px}
+  }
