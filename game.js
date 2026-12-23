@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.250 */
+/* TCS_BUILD v0.3.251 */
 
 (function () {
   'use strict';
@@ -7675,10 +7675,56 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     return null;
   }
-  /* completeness: where the rolls landed, 0-100% */
+  /* completeness (Black 2026-12-23, six lines): the innate fixed
+     affix counts as ONE line and the washable affixes are the rest
+     (immortal = fixed 1 + washable 5). Base stats are part of the
+     fixed line — shown on it, never averaged separately — so a
+     piece born with a maxed fixed affix reaches 100% when its five
+     washable lines are washed to max. Computed live from the line
+     pcts so every surface (bag, reroll, black market, codex) reads
+     the same number even on a pre-change save. */
+  function gearQualityValue(g){
+    if (!g) return null;
+    var sum = 0, n = 0, fa = validFixedAffix(g);
+    if (fa){ sum += clamp(fa.pct == null ? 0.5 : fa.pct, 0, 1); n++; }
+    (g.affixes || []).forEach(function(a){
+      if (!a) return;
+      sum += clamp(a.pct == null ? 0.5 : a.pct, 0, 1); n++;
+    });
+    if (!n) return (typeof g.q === 'number' && isFinite(g.q))
+      ? Math.round(clamp(g.q,0,1)*100)/100 : null;
+    return Math.round(sum / n * 100) / 100;
+  }
+  function refreshGearQuality(g){
+    var q = gearQualityValue(g);
+    if (q == null || g.q === q) return false;
+    g.q = q; return true;
+  }
   function gearQualityPct(g){
-    if (!g || g.q == null) return null;
-    return Math.round(clamp(g.q,0,1)*100);
+    var q = gearQualityValue(g);
+    return q == null ? null : Math.round(clamp(q,0,1)*100);
+  }
+  /* base-stat values of a piece (stats minus affix/fixed lines),
+     displayed merged into the fixed row instead of as own rows */
+  function baseStatParts(g){
+    var parts = [];
+    if (!g || !g.rolls) return parts;
+    Object.keys(g.rolls).forEach(function(k){
+      var v = (g.stats && g.stats[k]) || 0;
+      (g.affixes || []).forEach(function(a){ if (a && a.k === k) v -= a.v; });
+      if (validFixedAffix(g) && g.fixedAffix.k === k) v -= g.fixedAffix.v;
+      parts.push({ k:k, v:Math.round(v*10)/10,
+        lo:g.rolls[k].lo, hi:g.rolls[k].hi, pct:g.rolls[k].pct });
+    });
+    return parts;
+  }
+  function baseStatsText(g){
+    var parts = baseStatParts(g);
+    if (!parts.length) return '';
+    return '底材 ' + parts.map(function(r){
+      return (STAT_LABEL[r.k] || r.k) + ' +' + statDisp(r.k, r.v) +
+        statUnitOf(r.k);
+    }).join(' · ');
   }
   function qualityLabel(pct){
     if (pct == null) return '';
@@ -9599,11 +9645,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       statDisp(a.k, r.hi) + statUnitOf(a.k) + '</span>';
   }
   function gearCeilingPct(g, lockKeys){
+    /* six-line completeness: fixed line + washable lines only;
+       base stats ride on the fixed line and never cap the piece */
     var sum = 0, n = 0;
-    Object.keys(g.rolls || {}).forEach(function(k){
-      sum += (g.rolls[k].pct != null ? g.rolls[k].pct : 0.5); n++;
-    });
-    if (validFixedAffix(g)){ sum += g.fixedAffix.pct; n++; }
+    if (validFixedAffix(g)){
+      sum += clamp(g.fixedAffix.pct == null ? 0.5 : g.fixedAffix.pct,0,1); n++;
+    }
     (g.affixes || []).forEach(function(a){
       sum += (lockKeys && lockKeys.indexOf(a.k) >= 0)
         ? (a.pct != null ? a.pct : 0.5) : 1; n++;
@@ -9772,20 +9819,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (filled.length <= target.affixes.length) return false;
     var added = filled.slice(target.affixes.length);
     target.stats = target.stats || {};
-    var qSum = 0, qN = 0;
-    Object.keys(target.rolls || g.rolls || {}).forEach(function(k){
-      var roll = (target.rolls || g.rolls || {})[k];
-      qSum += (roll && roll.pct != null ? roll.pct : 0.5); qN++;
-    });
-    target.affixes.forEach(function(a){
-      qSum += (a.pct != null ? a.pct : 0.5); qN++;
-    });
     added.forEach(function(a){
-      qSum += (a.pct != null ? a.pct : 0.5); qN++;
       target.stats[a.k] = Math.round(((target.stats[a.k] || 0) + a.v) * 10) / 10;
     });
     target.affixes = filled;
-    target.q = qN ? Math.round(qSum / qN * 100) / 100 : target.q;
+    var qv = gearQualityValue({ fixedAffix:
+      validFixedAffix(target) || validFixedAffix(g), affixes:filled });
+    if (qv != null) target.q = qv;
     return true;
   }
 
@@ -9850,6 +9890,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     g.fixedAffix = fa;
     g.stats = g.stats || {};
     g.stats[fa.k] = Math.round(((g.stats[fa.k] || 0) + fa.v) * 10) / 10;
+    refreshGearQuality(g);
     if (!g.baseName) g.baseName = gearBaseName(g);
     g.name = gearDisplayName(g);
     return true;
@@ -9866,6 +9907,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '・' + (STAT_LABEL[fa.k] || fa.k) + ' +' + statDisp(fa.k, fa.v) +
       statUnitOf(fa.k) + '</span>' +
       rangeBarHTML(fa, g, 'fixed') +
+      (baseStatsText(g)
+        ? '<span class="fixedBaseStats">' + baseStatsText(g) + '</span>' : '') +
       '<span class="rrKind fixed">洗不動</span></div>';
   }
   function gearNameHTML(g){
@@ -9884,7 +9927,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          value landed (float display + completeness) */
       var v = fixed ? (lo + hi) / 2 : rand(lo,hi);
       var pct = hi > lo ? (v - lo) / (hi - lo) : 0.5;
-      qSum += pct; qN++;
+      /* base stats belong to the fixed line: recorded for display,
+         not counted in the six-line completeness average */
       stats[k] = Math.max(1, Math.round(v*m));
       rolls[k] = { lo:Math.round(lo*m*10)/10, hi:Math.round(hi*m*10)/10,
         pct:Math.round(pct*100)/100 };
@@ -10026,16 +10070,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     meta.immortalShards = Math.max(0, Math.floor(meta.immortalShards));
     if (!meta.codex || typeof meta.codex !== 'object') meta.codex = {};
     var affixFilled = false;
+    /* six-line completeness migration (once): recompute every owned
+       piece under fixed+washable, auto-lock pieces that newly reach
+       premium (85%+), refresh the codex from the bag. Codex history
+       for dismantled pieces keeps its old-definition best — it can
+       only be beaten, never un-lit. */
+    var qSix = meta.gearQV !== 6;
     (meta.inventory || []).forEach(function(g){
       if (migrateRetiredAffixes(g)) affixFilled = true;
       if (normalizeGearAffixCount(g)) affixFilled = true;
       if (ensureFixedAffix(g)) affixFilled = true;
+      if (qSix){
+        if (refreshGearQuality(g)) affixFilled = true;
+        if ((gearQualityPct(g) || 0) >= 85 && !g.lock){
+          g.lock = true; affixFilled = true;
+        }
+      }
       registerCodex(g);
     });
     if (meta.blackMarket && Array.isArray(meta.blackMarket.items))
       meta.blackMarket.items.forEach(function(it){
-        if (it && it.gear && ensureFixedAffix(it.gear)) affixFilled = true;
+        if (!it || !it.gear) return;
+        if (ensureFixedAffix(it.gear)) affixFilled = true;
+        if (qSix && refreshGearQuality(it.gear)) affixFilled = true;
       });
+    if (qSix){ meta.gearQV = 6; affixFilled = true; }
     var pending = meta.rerollPending;
     if (pending && pending.candidate){
       var pendingGear = (meta.inventory || []).filter(function(g){
@@ -10061,6 +10120,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixFilled = true;
       }
     }
+    if (pending && pending.candidate &&
+        refreshGearQuality(pending.candidate)) affixFilled = true;
     /* defer: ensureGearV2 also runs mid-script on load, before
        RANKS etc. exist — a synchronous save here crashes the boot */
     if (affixFilled && typeof saveMetaSoon === 'function')
@@ -12284,7 +12345,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        200,000-300,000 since v0.3.203) — better roll, more it costs.
        Common/rare keep the early-game score pricing. */
     var score = baseGearScore(gear), raw, lo, hi; /* price the piece, not the slot */
-    var q = clamp(typeof gear.q === 'number' ? gear.q : 0.5, 0, 1);
+    var q = clamp(gearQualityValue(gear) == null ? 0.5 : gearQualityValue(gear), 0, 1);
     if (gear.rarity === 'immortal'){ lo = 200000; hi = 300000; /* v0.3.203 Black: 60-90k -> 200-300k */ raw = lo + clamp((q-0.75)/0.25,0,1)*(hi-lo); }
     else if (gear.rarity === 'legendary'){ lo = 18000; hi = 30000; raw = lo + clamp((q-0.65)/0.35,0,1)*(hi-lo); }
     else if (gear.rarity === 'epic'){ lo = 4000; hi = 7000; raw = lo + clamp((q-0.55)/0.45,0,1)*(hi-lo); }
@@ -12350,6 +12411,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* oddsV 4 = v0.3.99 published odds; shelves rolled under older
        odds restock once for free on update (reserved piece kept) */
     if (valid) bm.items.forEach(function(it){ it.reserved = !!it.reserved && !it.sold; });
+    /* six-line completeness: an existing shelf was rolled/priced
+       under the old average — once, swap ungambled epic+ pieces
+       that fall below their completeness floor and reprice the
+       rest. Gambled deals keep their agreed price. */
+    if (valid && bm.priceV !== 4){
+      bm.items.forEach(function(it){
+        if (it.sold || it.gambled) return;
+        var floor = BM_Q_FLOOR[it.gear.rarity] || 0;
+        if (floor && (gearQualityValue(it.gear) || 0) < floor)
+          it.gear = bmMakeStockGear(it.gear.slot, it.gear.rarity);
+        it.price = bmPriceFor(it.gear);
+      });
+      bm.priceV = 4;
+      saveMeta();
+    }
     /* v0.3.181: unsold hand-cannon shelf pieces (incl. reserved) are
        swapped for a fresh piece of the same slot/rarity so the type
        cannot be bought anymore; sold/owned pieces are untouched. */
@@ -12373,7 +12449,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (kept) bm.items[keptIdx] = kept; /* 預留貨品跨日保留 */
       bm.refreshCount = 0;
       bm.oddsV = 4;
-      bm.priceV = 3;
+      bm.priceV = 4;
       saveMeta();
     }
     return bm;
@@ -12560,7 +12636,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         gearIconHTML(g) + '</div><div><h4>' + gearNameHTML(g) + '</h4>' +
         '<span class="rarityTag" style="background:' + r.color + '">' + r.name + '</span>' +
         '<div class="bmMeta">' + equipSlotName(g.slot) +
-        ' · 完整度 ' + Math.round((g.q || 0.5)*100) + '%</div>' +
+        ' · 完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) : 50) + '%</div>' +
         weaponTagHTML(g, true) + '</div></div>' +
         fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag +
         (item.reserved ? '<span class="bmReserveTag">已預留 · 刷新保留</span>' : '') + '</div>' +
@@ -18987,9 +19063,6 @@ return ok;
       stats[a.k] = Math.round(((stats[a.k] || 0) - a.v) * 10) / 10;
       if (Math.abs(stats[a.k]) < 0.05) delete stats[a.k];
     });
-    Object.keys(g.rolls || {}).forEach(function(k){
-      qSum += (g.rolls[k].pct != null ? g.rolls[k].pct : 0.5); qN++;
-    });
     var affixes;
     if (mode === 'value'){
       affixes = oldAffixes.map(function(a){
@@ -19011,7 +19084,7 @@ return ok;
           excludeKeys: validFixedAffix(g) ? [g.fixedAffix.k] : [] });
     }
     /* v0.3.180: fixed affix is never subtracted/re-rolled above;
-       its quality still counts toward completeness */
+       six-line completeness counts it as the one fixed line */
     if (validFixedAffix(g)){ qSum += g.fixedAffix.pct; qN++; }
     affixes.forEach(function(a){
       qSum += a.pct; qN++;
@@ -19152,8 +19225,9 @@ return ok;
     }).join('') + '</div>';
   }
   function qualityGrade(g){
-    if (g.q == null) return null;
-    return g.q >= 0.85 ? 'S' : g.q >= 0.65 ? 'A' : g.q >= 0.4 ? 'B' : 'C';
+    var q = gearQualityValue(g);
+    if (q == null) return null;
+    return q >= 0.85 ? 'S' : q >= 0.65 ? 'A' : q >= 0.4 ? 'B' : 'C';
   }
   function mainStatHTML(g){
     var st = effectiveStats(g), best = null, bestW = -1;
@@ -19238,7 +19312,7 @@ return ok;
       if (invSort === 'level')
         return (slotEnhLevel(y.slot) - slotEnhLevel(x.slot)) || (base[y.id] - base[x.id]);
       if (invSort === 'quality')
-        return ((y.q || 0) - (x.q || 0)) || (base[y.id] - base[x.id]);
+        return (((gearQualityPct(y) || 0) - (gearQualityPct(x) || 0))) || (base[y.id] - base[x.id]);
       if (invSort === 'new')
         return ((y.t || 0) - (x.t || 0)) || (base[y.id] - base[x.id]);
       return (RARITY_ORDER[y.rarity] - RARITY_ORDER[x.rarity]) ||
@@ -19756,18 +19830,19 @@ return ok;
   function rollBarsHTML(g){
     var pct = gearQualityPct(g), ceil = gearCeilingPct(g, []);
     var rows = [];
-    if (g.rolls) Object.keys(g.rolls).forEach(function(k){
-      var r = g.rolls[k], baseV = g.stats[k] || 0;
-      (g.affixes || []).forEach(function(a){ if (a.k === k) baseV -= a.v; });
-      if (validFixedAffix(g) && g.fixedAffix.k === k) baseV -= g.fixedAffix.v;
-      rows.push({ k:k, kind:'base', label:STAT_LABEL[k] + ' · 底材',
-        v:Math.round(baseV*10)/10, lo:r.lo, hi:r.hi, pct:r.pct });
-    });
+    /* base stats merge into the fixed row (one fixed line total) */
     if (validFixedAffix(g)){
       var fa2 = g.fixedAffix;
       rows.push({ k:fa2.k, kind:'fixed',
-        label:'固定・' + fa2.name + ' ' + STAT_LABEL[fa2.k],
+        label:'固定・' + fa2.name + ' ' + STAT_LABEL[fa2.k] +
+          (baseStatsText(g)
+            ? '<small class="fixedBaseStats">' + baseStatsText(g) + '</small>' : ''),
         v:fa2.v, lo:fa2.lo, hi:fa2.hi, pct:fa2.pct });
+    } else if (baseStatsText(g)){
+      rows.push({ k:baseStatParts(g)[0].k, kind:'fixed',
+        label:'<small class="fixedBaseStats">' + baseStatsText(g) + '</small>',
+        v:baseStatParts(g)[0].v, lo:baseStatParts(g)[0].lo,
+        hi:baseStatParts(g)[0].hi, pct:baseStatParts(g)[0].pct });
     }
     (g.affixes || []).forEach(function(a){
       rows.push({ k:a.k, kind:'wash', label:a.name + ' ' + STAT_LABEL[a.k],
@@ -19988,6 +20063,8 @@ return ok;
           (STAT_LABEL[g.fixedAffix.k] || g.fixedAffix.k) + ' +' +
           statDisp(g.fixedAffix.k, g.fixedAffix.v) + '</span>' +
           rangeBarHTML(g.fixedAffix, g, 'fixed') +
+          (baseStatsText(g)
+            ? '<span class="fixedBaseStats">' + baseStatsText(g) + '</span>' : '') +
           '<span class="rrKind fixed">洗不動</span></div>' : '';
       var candByKey = {}, oldByKey = {};
       /* per-row power: apply rows one by one and read the actual
@@ -41858,6 +41935,7 @@ Object.assign(I18N, {
   });
   Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","雲端備份即時化":"Faster Cloud Backup","綁定雲存檔後，進度變更約 5 秒內自動備份到雲端；關閉遊戲或切到背景時也會立即嘗試備份，不再等一分鐘。回到遊戲畫面時會自動檢查其他裝置的新進度。兩台進度分歧時仍由你選擇，不會自動覆蓋。":"After binding cloud save, progress changes back up to the cloud within about 5 seconds; closing the game or switching to the background also tries to back up immediately instead of waiting a minute. Returning to the game automatically checks for newer progress from other devices. If two devices diverge, you still choose; nothing is overwritten automatically.","裝備頁效能優化":"Gear Page Performance","強化裝備與裝備頁操作改順：背包評分與圖鑑改為快取更新，連續強化不再卡頓。裝備數值、強化費用與成功率不變。":"Enhancing gear and using the gear page are smoother: backpack scores and the codex now update from cache, so repeated enhancement no longer stutters. Gear stats, enhancement costs and success rates are unchanged.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal.","後期升級調整":"Late-Run Level-Up Adjustment","局內三圍成長至 Lv.60 為止，Lv.61 起不再繼續提升；義體全滿後升級只自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣）。":"In-run stat growth stops at Lv.60 and no longer increases from Lv.61; once Cyberware is maxed, level-ups only restore 3% max HP and grant +13 P-Coins (none inside the Recursion Tower).","義體全滿後升級不再跳出選卡，改為自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣），戰鬥不中斷。":"Once your Cyberware is maxed, level-ups no longer pop up a card choice; instead they automatically restore 3% of max HP and grant +13 P-Coins (no P-Coins inside the Recursion Tower), without interrupting combat.","局內三圍輪流成長於 Lv.61 起遞減：Lv.61–120 為一半、Lv.121–180 為四分之一、Lv.181 起為八分之一；Lv.60 以前不變。":"The rotating in-run stat growth diminishes from Lv.61: half at Lv.61–120, a quarter at Lv.121–180, and an eighth from Lv.181; Lv.60 and below are unchanged.","義體全滿 — 升級自動回復最大生命 3%，不再跳選卡":"Cyberware maxed — level-ups now auto-restore 3% max HP with no card pop-up","塔排行榜同層排名修正":"Tower Leaderboard Tie-Break Fix","遞迴塔排行榜同樓層時，先達成者排前面，達成時間精確到毫秒；舊紀錄視為較早達成。":"On the Recursive Tower leaderboard, players on the same floor are ranked by who reached it first, precise to the millisecond; older records count as reached earlier.","手機選卡標籤修正":"Mobile Skill-Card Tag Fix","手機升級選卡時，技能用途標籤不再被右上角封鎖按鈕蓋住；電腦版畫面不變。":"On mobile level-up cards, the skill purpose tag is no longer covered by the Ban button in the top-right corner; the desktop layout is unchanged.","雲端備份調整":"Cloud Backup Adjustment","雲端備份只同步遊戲進度；裝置上的個人設定不會跟著存檔搬到其他裝置，換裝置遊玩時以該裝置自己的設定為準。":"Cloud backup syncs game progress only; personal settings on a device do not travel with the save to other devices — each device uses its own settings.","雲端同步數值修正":"Cloud Sync Value Fix","修正雲端下載或切換存檔槽時，街頭等級與 P幣可能被重複計算的問題；下載與切換後，數值以該份存檔為準，不再疊加。":"Fixed street level and P-coins possibly being counted twice when downloading a cloud save or switching save slots; after a download or switch, values now match that save exactly with no double-counting.","即時同步修正":"Live Sync Fix","修復部分收藏解鎖與幫派成員好感進度在遊戲開啟期間未即時同步、可能被舊進度覆蓋的問題。":"Fixed some collection unlocks and guild member affinity progress not syncing live while the game is open, where they could be overwritten by older progress."});
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
+  Object.assign(I18N, {"裝備完整度調整":"Equipment Completeness Update","裝備完整度改以固定詞綴與可洗詞條計算；底材數值併入固定詞綴一列顯示，不再另外拉低完整度。":"Equipment completeness is now calculated from the fixed affix and rerollable affixes; base stats are shown in the fixed-affix row and no longer lower completeness separately.","固定詞綴與可洗詞條全部達到最高時，完整度為 100%。既有裝備的完整度會依新算法重新計算。":"When the fixed affix and all rerollable affixes are at their maximum, completeness is 100%. Existing equipment completeness is recalculated with the new formula."});
   Object.assign(I18N, {"洗練與戰力顯示調整":"Reroll and Power Display Update","裝備評分取消，裝備數值直接計入機體戰力；洗練二選一時即時顯示機體戰力變化與每條詞條的增減。":"Equipment score removed; equipment stats now count directly toward body power. Reroll choices show the body-power change and each affix gain or loss in real time.","洗練介面顯示每條詞條可洗的最低至最高範圍、固定詞綴範圍，以及這件裝備的完整度上限。":"The reroll screen now shows each affix\u0027s rerollable min\u2013max range, the fixed affix range, and this piece\u0027s completeness cap.","洗練數值下限提高，較容易洗到高完整度；裝備掉落與固定詞綴不變。":"Reroll value floors raised, making high completeness easier to reach; drops and fixed affixes unchanged."});
   Object.assign(I18N, {"戰鬥中斷修正":"Mid-Run Interruption Fix","修正戰鬥中可能被自動結算或重整而中斷這一局的問題；發生異常時改為暫停並保存這一局，由玩家決定續打或撤退。戰鬥中雲端進度不再自動覆蓋當前進度。":"Fixed runs being interrupted mid-battle by auto-settlement or reload; on an anomaly the run now pauses and is saved, and you choose whether to continue or retreat. Cloud progress no longer auto-overwrites your current progress mid-battle."});
   Object.assign(I18N, {"黑市拉霸符號顯示修正":"Black Market Slots Symbol Display Fix","修正黑市拉霸轉輪符號超出格子、被裁切的問題。":"Fixed Black Market slot symbols overflowing and being clipped by their reels."});

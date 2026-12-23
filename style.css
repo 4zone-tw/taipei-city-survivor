@@ -6339,6 +6339,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .rrRangeText{color:#aeb6bf;font-size:11.5px;white-space:nowrap}
   .rrKind{font-size:10.5px;font-weight:900;padding:1px 5px;border:1px solid currentColor;white-space:nowrap}
   .rrKind.wash{color:#39ff6a}.rrKind.fixed{color:#ffb3d9}
+  .fixedBaseStats{display:block;font-size:10.5px;color:#9fb3c8;font-weight:700;letter-spacing:.02em}
   .rerollLocks .gearBtn{text-align:left;line-height:1.35}
   .lockTop{display:flex;justify-content:space-between;gap:8px}
   .lockRange{display:flex;align-items:center;gap:7px;margin-top:4px}
