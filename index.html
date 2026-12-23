@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.247 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.248 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.247-1">
+<link rel="stylesheet" href="style.css?v=0.3.248-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.247-1';
+  var V = '0.3.248-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -588,7 +588,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.247 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.248 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1436,8 +1436,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.247';
+  var GAME_VERSION = '0.3.248';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.248', date:'2026-12-23', title:'更新提醒修正', items:['修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。'] },
     { version:'公開測試 v0.3.247', date:'2026-12-23', title:'文本改動', items:['文本改動。'] },
     { version:'公開測試 v0.3.246', date:'2026-12-23', title:'遞迴塔難度調整', items:['遞迴塔 41 樓起敵人生命與傷害成長提高，後段壓力增加；40 樓以下不變。'] },
     { version:'公開測試 v0.3.245', date:'2026-12-23', title:'手機版戰鬥畫面整理', items:['手機版 Boss 血條、連殺數字與事件橫幅重新排版，不再互相遮擋。','手機版左上狀態欄文字不再截斷。'] },
@@ -2779,13 +2780,15 @@ window.__tcsBootReady = false;
   syncFsBtn();
 
   /* ---------- reload + update detection ----------
-     Mid-run rule (v0.1.13): a new version found during a run never
-     yanks the player out unsettled. The banner offers 立即結算重整
-     (settle this run now, then reload); otherwise the run plays out
-     and the settlement screen counts down to an auto-reload, with a
-     cancel for reading loot. Starting another run or leaving the
-     settlement screen cancels the countdown — a live run is never
-     reloaded from under the player. */
+     Mid-run rule (revised 2026-12-23, friend report): a new version
+     found during a run shows NOTHING over combat — the old bottom
+     banner sat on the mobile control zone, an accidental tap hit
+     立即結算重整, the run settled early and its resume record was
+     cleared (回上一局沒記錄到); the settlement 8s auto-reload also
+     yanked AFK players out. Now: pending silently during the run,
+     manual prompt only on the settlement screen / back home, and
+     reload only when the player taps it. Before any reload the
+     bridge snapshots a live run / settles a cleared one. */
   var reloadBtn = document.getElementById('reloadBtn');
   var reloadLabel = document.getElementById('reloadLabel');
   var banner = document.getElementById('updateBanner');
@@ -2806,6 +2809,16 @@ window.__tcsBootReady = false;
     return b ? b.state() : 'none';
   }
   function doReload(){
+    if (runState() === 'active' && window.__tcsRunBridge &&
+        window.__tcsRunBridge.prepareReload) {
+      /* live run: snapshot saved for resume; cleared run: settled
+         now. Either way never reload straight out of combat — the
+         settlement / home prompt is where the player chooses. */
+      var prep = window.__tcsRunBridge.prepareReload();
+      hideBanner();
+      if (prep === 'settled-clear') startSettleCountdown();
+      return;
+    }
     stopCountdown();
     if (reloadBtn) reloadBtn.disabled = true;
     /* v0.3.209: never bare-reload into an update. The new SW precaches
@@ -2843,22 +2856,16 @@ window.__tcsBootReady = false;
   }
   function showBanner(){
     if (!banner) return;
-    var active = runState() === 'active';
-    if (bannerSub) bannerSub.textContent = active
-      ? '本局結算後自動重整更新，不打斷這一局'
-      : '重整就能更新到最新版';
-    if (bannerReload) bannerReload.textContent = active ? '立即結算重整' : '立即重整';
+    if (runState() === 'active'){ hideBanner(); return; }
+    if (bannerSub) bannerSub.textContent = '重整就能更新到最新版';
+    if (bannerReload) bannerReload.textContent = '立即重整';
     banner.classList.add('on');
     banner.setAttribute('aria-hidden','false');
   }
   /* home reload button: only reachable outside a run, plain reload */
   if (reloadBtn) reloadBtn.addEventListener('click', doReload);
   if (bannerReload) bannerReload.addEventListener('click', function(){
-    if (runState() === 'active' && window.__tcsRunBridge.settleForUpdate()) {
-      /* settled: the settlement screen takes over with the countdown */
-      hideBanner();
-      return;
-    }
+    if (runState() === 'active'){ hideBanner(); return; }
     doReload();
   });
   if (bannerDismiss) bannerDismiss.addEventListener('click', function(){
@@ -2868,30 +2875,21 @@ window.__tcsBootReady = false;
     if (runState() !== 'active') autoOptOut = true;
   });
   function stopCountdown(){
-    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    countdownTimer = null;
     if (settleNotice) settleNotice.hidden = true;
   }
   function startSettleCountdown(){
-    if (!updateFound || autoOptOut || countdownTimer) return;
-    if (runState() === 'active') return; /* never count down over a live run */
+    /* name kept for callers; behaviour is now a manual prompt only —
+       no timer ever reloads the page for the player */
+    if (!updateFound || autoOptOut) return;
+    if (runState() === 'active') return;
     hideBanner();
-    var left = COUNTDOWN_SEC;
-    function paint(){
-      if (settleText) settleText.innerHTML =
-        '有新版本 <b>' + updateLabel + '</b> 已上線 — 本局已結算，<b>' +
-        left + '</b> 秒後自動重整更新';
-      if (settleBar) settleBar.style.width =
-        Math.round(left / COUNTDOWN_SEC * 100) + '%';
-    }
+    if (settleText) settleText.innerHTML =
+      '有新版本 <b>' + updateLabel + '</b> 已上線 — 本局已結算入帳。' +
+      '點「立即重整」進新版，或先不要、慢慢看戰利品。';
+    if (settleBar) settleBar.style.width = '100%';
     if (settleNotice) settleNotice.hidden = false;
-    paint();
-    countdownTimer = setInterval(function(){
-      if (document.hidden) return; /* wait until they are looking at it */
-      if (runState() === 'active') { stopCountdown(); return; }
-      left--;
-      if (left <= 0) { doReload(); return; }
-      paint();
-    }, 1000);
+    countdownTimer = true; /* prompt visible marker for overlay clicks */
   }
   var settleReloadBtn = document.getElementById('updateSettleReloadBtn');
   if (settleReloadBtn) settleReloadBtn.addEventListener('click', doReload);
@@ -2912,7 +2910,9 @@ window.__tcsBootReady = false;
         btn.id === 'updateSettleCancelBtn') return;
     var restarting = btn.id === 'restartBtn2' || btn.id === 'nextStageBtn';
     stopCountdown();
-    if (!restarting) { autoOptOut = true; showBanner(); }
+    if (btn.id === 'settleConfirmBtn') {
+      setTimeout(showBanner, 350); /* prompt once back home */
+    } else if (!restarting) { autoOptOut = true; }
   });
   /* called by the game when a run's settlement screen opens, and when
      a new run starts (which must cancel any pending countdown) */
@@ -2924,7 +2924,7 @@ window.__tcsBootReady = false;
   };
   window.__tcsOnBackToStart = function(){
     stopCountdown();
-    if (updateFound && banner && banner.classList.contains('on')) showBanner();
+    if (updateFound && !autoOptOut) showBanner();
   };
   function isNewer(remote, local){
     var a = String(remote).split('.'), b = String(local).split('.');
@@ -2959,7 +2959,8 @@ window.__tcsBootReady = false;
       if (hud && !hud.classList.contains('hidden')) return;
       /* settled earlier and browsing elsewhere: plain banner */
     }
-    showBanner(); /* mid-run wording + 立即結算重整 when a run is live */
+    if (runState() === 'active') return; /* silent until settlement / home */
+    showBanner();
   }
   var lastCheck = 0;
   function checkForUpdate(){
