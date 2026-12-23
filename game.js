@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.260 */
+/* TCS_BUILD v0.3.261 */
 
 (function () {
   'use strict';
@@ -5448,7 +5448,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         paintFaceCyberware(cv, key, i, anchors && anchors[i]);
         fr.push(cv);
       }
-      /* hero-samurai new sheet: hair split baked in art, no neck-band swap */
+      if (key === 'hero-samurai') fixSamuraiSplit(fr); /* polish-2026-12-19 */
       sh.frames = fr; sh.fw = pw; sh.fh = ph;
       /* repaint after paint, scoped to the menu: a sheet landing must
          never stall a tap that is already in flight */
@@ -5518,19 +5518,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   (window.__A||[])[245],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   (window.__A||[])[100],   0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', (window.__A||[])[246], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', (window.__A||[])[5], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
       [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
       [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
-  loadSheet('hero-merc',      (window.__A||[])[247],      0.9375, 0.9625,
+  loadSheet('hero-merc',      (window.__A||[])[6],      0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
       [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
@@ -16917,9 +16917,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:(window.__A||[])[251],
-    netrunner:(window.__A||[])[252],
-    merc:(window.__A||[])[253]
+    samurai:(window.__A||[])[19],
+    netrunner:(window.__A||[])[20],
+    merc:(window.__A||[])[21]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -16955,9 +16955,9 @@ return ok;
   var AVATAR_CUTOUTS = {
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
-    samurai:(window.__A||[])[248],
-    netrunner:(window.__A||[])[249],
-    merc:(window.__A||[])[250],
+    samurai:(window.__A||[])[23],
+    netrunner:(window.__A||[])[24],
+    merc:(window.__A||[])[25],
     nicai:(window.__A||[])[26],
     medic:(window.__A||[])[27],
     /* 艾登・史密斯（裝甲模式） (原機甲版頭貼) + 人形小人去背
@@ -42358,7 +42358,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
   Object.assign(I18N, {"護甲專長與完整度調整":"Armor Specialization and Completeness Update","護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。":"Armor now has exclusive slow-time charge affixes and no longer rolls lifesteal or offensive affixes; lifesteal appears only on weapons and arms. Existing armor affixes convert automatically, keeping their rolled quality.","裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。":"Equipment completeness now counts the fixed affix plus the best four rerollable affixes; the lowest affix no longer drags it down. Fixed plus best four at maximum equals 100%. Existing equipment completeness is recalculated."});
   Object.assign(I18N, {"裝備名稱調整":"Equipment Name Update","裝備固定詞綴名稱統一顯示在裝備名稱最前面，先看到固定屬性；既有裝備名稱會自動更新，詞綴與數值不變。":"The fixed affix name now appears at the front of each equipment name, so its fixed attribute is visible first. Existing equipment names update automatically; affixes and values are unchanged."});
-   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
+   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型退回":"Character Models Reverted","三具軀體戰鬥模型、角色圖與大頭貼退回上一版舊模型；角色大小、操作與數值不變。":"Combat models, character art, and avatars for all three bodies are reverted to the previous models; character size, controls, and stats are unchanged.","角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
    Object.assign(I18N, {"遞迴塔守門人調整":"Recursive Tower Gatekeeper Update","遞迴塔 41 樓起守門人傷害與生命成長下調，高樓層守門人不再一出場就造成過高傷害；40 樓以下不變。":"From floor 41 of the Recursive Tower, gatekeeper damage and HP growth are reduced, so high-floor gatekeepers no longer deal excessive damage on entry; floors 40 and below are unchanged.","裝備頁詞綴條數說明更新為現行條數。":"The equipment page affix-count explanation now matches the current counts."});
 
   Object.assign(I18N, {"裝備詞條數量調整":"Equipment Affix Count Update","每件裝備的可洗詞條少一條：不朽裝備為固定詞綴加四條可洗詞條，傳說三條、史詩兩條、稀有一條。":"Each piece of equipment now has one fewer rerollable affix: immortal gear has a fixed affix plus four rerollable affixes, legendary three, epic two, and rare one.","既有裝備自動保留落點最高的詞條，移除最低一條；完整度以固定詞綴加全部可洗詞條計算，全部達到最高時為 100%。":"Existing equipment automatically keeps its best-rolled affixes and removes the lowest one. Completeness counts the fixed affix plus all rerollable affixes; all at maximum equals 100%."});
