@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.251 */
+/* TCS_BUILD v0.3.252 */
 
 (function () {
   'use strict';
@@ -14862,16 +14862,16 @@ return ok;
   /* cheat gear = the real blood-red immortal sets at their strongest:
      generated through makeGear for the same names and piece effects as
      dropped pieces, then every base roll pinned to its maximum and the
-     affixes replaced with the maximum-damage five on every piece:
-     傷害 / 暴擊率 / 暴擊傷害 / 攻速 / 菁英傷害, all at maximum value
+     affixes replaced with Black's five on every piece:
+     吸血 / 攻速 / 暴擊傷害 / 暴擊率 / 菁英傷害, all at maximum value
      (完整度 100% 完美), with slot enhancement Lv.12. The innate fixed
-     affix is likewise pinned to 吸血 at maximum instead of makeGear's
-     random draw (Black 2026-12-22: 固定換吸血,續航優先於暴走充能),
+     affix is likewise pinned to 傷害 at maximum instead of makeGear's
+     random draw (Black 2026-12-23: 固定傷害,五條吸血/攻速/暴傷/暴率/菁英傷),
      so no survival line (減傷 / 生命 / 護盾 / 閃避) survives anywhere
      on the set. Signature
      affixes plus a random fifth line are for normal drops, not this. */
-  var CHEAT_AFFIX_KEYS = ['atk','crit','critDmg','atkSpd','eliteDmg'];
-  var CHEAT_FIXED_AFFIX_KEY = 'lifesteal';
+  var CHEAT_AFFIX_KEYS = ['lifesteal','atkSpd','critDmg','crit','eliteDmg'];
+  var CHEAT_FIXED_AFFIX_KEY = 'atk';
   function cheatGearSet(clsId){
     return SLOTS.map(function(slot){
       var g = makeGear(slot.id, 'immortal', null, { setId:clsId, tier:5 });
