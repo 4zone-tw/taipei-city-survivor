@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.245 */
+/* TCS_BUILD v0.3.246 */
 
 (function () {
   'use strict';
@@ -10722,7 +10722,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.12, Math.max(0, ef - 20))
         : Math.pow(1.35, 9) * Math.pow(1.18, 10) * Math.pow(1.12, 0.5) *
           Math.pow(1.06, Math.min(f - 13, 7)) *
-          Math.pow(1.015, Math.max(0, f - 20));
+          Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
+          Math.pow(1.03, Math.max(0, f - 40)); /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -10731,7 +10732,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          Old curve reached x11.49 already at floor 30. */
       out.dmgMult = f > 20
         ? 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, 22) *
-          Math.pow(1.005, f - 20)
+          Math.pow(1.005, Math.min(f - 20, 20)) *
+          Math.pow(1.02, Math.max(0, f - 40)) /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
         : ef <= 9 ? 1.3 * Math.pow(1.12, ef - 1)
         : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9);
       out.bossMult = 1.4 * hpM * towerBossExtra(f).hp; /* v0.3.213 gatekeeper HP extra past floor 5 */ /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
