@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.255 */
+/* TCS_BUILD v0.3.256 */
 
 (function () {
   'use strict';
@@ -9909,20 +9909,58 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     fa.name = def.name; fa.pre = def.pre;
     return fa;
   }
-  /* rebuild the display name: offence fixed affix prefixes the
-     base (嗜血的・裝備名, + washable suffix on unnamed pieces);
-     survival fixed affix suffixes it (裝備名・不動) and takes the
-     name's suffix slot, so a washable suffix stays in the affix
-     list only. Named gold/immortal keep their fixed identity as
-     the base, only the fixed affix name is per-piece. */
+  /* rebuild the display name: Black 2026-12-23 ruled the fixed
+     affix name ALWAYS goes in front, offence or survival alike
+     (嗜血的・裝備名 / 不動・裝備名), so the fixed identity reads
+     first and never wraps onto a second line at the back. This
+     overturns the earlier same-day heal that moved survival
+     names to the back. Unnamed pieces with an offence fixed
+     affix still carry one washable survival suffix at the end;
+     with a survival fixed affix the washable suffix stays in the
+     affix list only, keeping the name short. Named gold/immortal
+     keep their fixed identity as the base, only the fixed affix
+     name is per-piece. */
   function gearDisplayName(g){
     var fa = validFixedAffix(g);
     var base = g.baseName || gearBaseName(g);
-    if (fa && !fa.pre) return base + '・' + fa.name;
-    var sufA = (g.legId || g.setId) ? null
+    var sufA = (g.legId || g.setId || (fa && !fa.pre)) ? null
       : (g.affixes || []).filter(function(a){ return !a.pre; })[0];
     return (fa ? fa.name + '・' : '') + base +
       (sufA ? '・' + sufA.name : '');
+  }
+  /* Heal every stored piece to the front-fixed naming: canonical
+     base (legendary/set identity, else baseName with any
+     affix-name segment stripped from BOTH ends — legacy names may
+     carry the survival name at the back 無明雨・雨衣夾克・不動 or
+     already in front), then rebuild via gearDisplayName. Runs on
+     load for backpack / black-market shelf / reroll pending /
+     cheat snapshot (ensureGearV2) and from ensureFixedAffix, so
+     old saves self-heal without touching affix kinds or values. */
+  function refreshGearName(g){
+    if (!g || !RARITIES[g.rarity]) return false;
+    var base = null;
+    if (g.legId){ var L = legendaryById(g.legId); if (L) base = L.name; }
+    if (!base && g.setId && IMMORTAL_SETS[g.setId]){
+      var pc = IMMORTAL_SETS[g.setId].pieces[g.slot];
+      if (pc) base = pc.name;
+    }
+    if (!base){
+      var affixNames = AFFIXES.map(function(a){ return a.name; })
+        .concat(['疾風','磁吸','學者','黑市','幸運','緩時']);
+      var parts = String(g.baseName || g.name || '').split('・');
+      while (parts.length > 1 && affixNames.indexOf(parts[0]) >= 0)
+        parts.shift();
+      while (parts.length > 1 &&
+             affixNames.indexOf(parts[parts.length-1]) >= 0)
+        parts.pop();
+      base = parts.join('・') || g.baseName || g.name;
+    }
+    if (!base) return false;
+    var changed = g.baseName !== base;
+    g.baseName = base;
+    var nm = gearDisplayName(g);
+    if (g.name !== nm){ g.name = nm; changed = true; }
+    return changed;
   }
   /* Black 2026-12-23 slot pools, old gear ALL converted (no
      grandfathered super-pieces): any line outside its slot pool —
@@ -10083,9 +10121,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       migrateGearPoolPiece(g);
     if (validFixedAffix(g)){
       /* Black 2026-12-21: existing fixed affix is kept exactly —
-         never re-rolled, never renamed */
-      if (!g.baseName) g.baseName = gearBaseName(g);
-      return false;
+         never re-rolled; name only rebuilt to canonical
+         prefix/suffix order (2026-12-23 suffix-in-front heal) */
+      return refreshGearName(g);
     }
     var tier = clamp(g.tier || 1, 1, 5);
     var fa = rollFixedAffix(g.rarity, tier,
@@ -10239,13 +10277,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         slot.bases[Math.floor(rand(0,slot.bases.length))]);
     }
     /* exactly one fixed affix on every piece (starter included),
-       rolled above; offence kinds prefix the name
-       (嗜血的・摺紙獸之角), survival kinds suffix it (摺紙獸之角・不動) */
+       rolled above; Black 2026-12-23: fixed affix name always in
+       front (嗜血的・摺紙獸之角 / 不動・摺紙獸之角), matching
+       gearDisplayName. Washable survival suffix only on unnamed
+       pieces whose fixed affix is offence. */
     var sufA2 = (!legDef && !setPiece && fixedAffix.pre)
       ? affixes.filter(function(a){ return !a.pre; })[0] : null;
-    var name = fixedAffix.pre
-      ? fixedAffix.name + '・' + baseName + (sufA2 ? '・' + sufA2.name : '')
-      : baseName + '・' + fixedAffix.name;
+    var name = fixedAffix.name + '・' + baseName +
+      (sufA2 ? '・' + sufA2.name : '');
     var g = { id:'g'+Date.now().toString(36)+(gearSeq++)+Math.floor(rand(0,9999)),
       slot:slotId, rarity:rarity, level:1, name:name, baseName:baseName,
       stats:stats, rolls:rolls, affixes:affixes, fixedAffix:fixedAffix,
@@ -10290,6 +10329,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (migrateRetiredAffixes(g)) affixFilled = true;
       if (normalizeGearAffixCount(g)) affixFilled = true;
       if (ensureFixedAffix(g)) affixFilled = true;
+      if (refreshGearName(g)) affixFilled = true;
       if (qSix){
         if (refreshGearQuality(g)) affixFilled = true;
         if ((gearQualityPct(g) || 0) >= 85 && !g.lock){
@@ -10302,6 +10342,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.blackMarket.items.forEach(function(it){
         if (!it || !it.gear) return;
         if (ensureFixedAffix(it.gear)) affixFilled = true;
+        if (refreshGearName(it.gear)) affixFilled = true;
         if (qSix && refreshGearQuality(it.gear)) affixFilled = true;
       });
     if (qSix){ meta.gearQV = 8; affixFilled = true; }
@@ -10332,6 +10373,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     if (pending && pending.candidate &&
         refreshGearQuality(pending.candidate)) affixFilled = true;
+    if (pending && pending.candidate && pendingGear &&
+        refreshGearName({ rarity:pendingGear.rarity,
+          legId:pendingGear.legId, setId:pendingGear.setId,
+          slot:pendingGear.slot,
+          get baseName(){ return pending.candidate.baseName; },
+          set baseName(v){ pending.candidate.baseName = v; },
+          get name(){ return pending.candidate.name; },
+          set name(v){ pending.candidate.name = v; },
+          affixes:pending.candidate.affixes,
+          fixedAffix:pending.candidate.fixedAffix }))
+      affixFilled = true;
+    if (meta.cheatSnapshot && Array.isArray(meta.cheatSnapshot.inventory))
+      meta.cheatSnapshot.inventory.forEach(function(g){
+        if (refreshGearName(g)) affixFilled = true;
+      });
     /* defer: ensureGearV2 also runs mid-script on load, before
        RANKS etc. exist — a synchronous save here crashes the boot */
     if (affixFilled && typeof saveMetaSoon === 'function')
@@ -19252,16 +19308,16 @@ return ok;
   function gearBaseName(g){
     if (g.baseName) return g.baseName;
     if (g.legId || g.setId){
+      /* fixed affix name sits in front now (不動・無明雨・雨衣夾克),
+         legacy saves may still carry it at the back — strip any
+         affix name from either end so it never doubles up */
       var nm = String(g.name || '');
-      var preN = AFFIXES.filter(function(a){ return a.pre; })
-        .map(function(a){ return a.name; });
-      var sufN = AFFIXES.filter(function(a){ return !a.pre; })
-        .map(function(a){ return a.name; });
+      var allN = AFFIXES.map(function(a){ return a.name; });
       var cut = nm.indexOf('・');
-      if (cut > 0 && preN.indexOf(nm.slice(0, cut)) >= 0)
+      if (cut > 0 && allN.indexOf(nm.slice(0, cut)) >= 0)
         nm = nm.slice(cut + 1);
       var cut2 = nm.lastIndexOf('・');
-      if (cut2 > 0 && sufN.indexOf(nm.slice(cut2 + 1)) >= 0)
+      if (cut2 > 0 && allN.indexOf(nm.slice(cut2 + 1)) >= 0)
         nm = nm.slice(0, cut2);
       return nm;
     }
@@ -19271,8 +19327,9 @@ return ok;
     var sufNames = AFFIXES.filter(function(a){ return !a.pre; })
       .map(function(a){ return a.name; })
       .concat(['疾風','磁吸','學者','黑市','幸運','緩時']); /* v0.3.91/v0.3.98 retired */
-    if (parts.length > 1 && preNames.indexOf(parts[0]) >= 0) parts.shift();
-    if (parts.length > 1 && sufNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
+    var allNames = preNames.concat(sufNames);
+    while (parts.length > 1 && allNames.indexOf(parts[0]) >= 0) parts.shift();
+    while (parts.length > 1 && allNames.indexOf(parts[parts.length-1]) >= 0) parts.pop();
     return parts.join('・') || g.name;
   }
   function rerollGearStats(g, opts){
@@ -42177,6 +42234,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"新手理解優化":"New-Player Clarity","前三局升級卡先標用途（清怪／打王／保命／成長），只留關鍵數值；首頁下一步與檔案頁標示同步簡化。":"For the first three runs, level-up cards lead with their purpose (Clear / Boss / Survive / Growth) and key numbers only; the home next-step line and profile labels are simplified too.","清怪":"Clear","打王":"Boss","保命":"Survive","成長":"Growth","控場":"Control","機動":"Mobility","強化":"Boost","暴走":"Berserk","選一張就繼續。主動＝新攻擊，被動＝強化自己。配裝 主動 ":"Pick one to continue. Active = new attack, Passive = strengthen yourself. Loadout Active "," · 被動 ":" · Passive ","下一步：點「開始遊戲」打第一局。":"Next: tap Start Game for Run 1.","下一步：點「裝備」，換上更強的裝備。":"Next: open Gear and equip something stronger.","下一步：打第 2 局。核心強化已解鎖。":"Next: play Run 2. Core Enhancement is unlocked.","下一步：點「核心強化」，升級永久加成。":"Next: open Core Enhancement and buy a permanent boost.","下一步：打第 3 局。打完解鎖幫派與黑市。":"Next: play Run 3. Finishing unlocks Guild and Black Market.","你還有多少自己的選擇？":"How many of your choices are still your own?","文本改動":"Text Update","文本改動。":"Text update.","雲端備份即時化":"Faster Cloud Backup","綁定雲存檔後，進度變更約 5 秒內自動備份到雲端；關閉遊戲或切到背景時也會立即嘗試備份，不再等一分鐘。回到遊戲畫面時會自動檢查其他裝置的新進度。兩台進度分歧時仍由你選擇，不會自動覆蓋。":"After binding cloud save, progress changes back up to the cloud within about 5 seconds; closing the game or switching to the background also tries to back up immediately instead of waiting a minute. Returning to the game automatically checks for newer progress from other devices. If two devices diverge, you still choose; nothing is overwritten automatically.","裝備頁效能優化":"Gear Page Performance","強化裝備與裝備頁操作改順：背包評分與圖鑑改為快取更新，連續強化不再卡頓。裝備數值、強化費用與成功率不變。":"Enhancing gear and using the gear page are smoother: backpack scores and the codex now update from cache, so repeated enhancement no longer stutters. Gear stats, enhancement costs and success rates are unchanged.","劇情決策點觸發修正":"Story Decision Trigger Fix","修正第三關 Boss 被快速擊敗時，劇情決策點可能來不及出現的問題：決策點出現前 Boss 血量保留下限，作答後照常戰鬥。":"Fixed a story decision point possibly being skipped when the Stage 3 boss is defeated too quickly: the boss keeps an HP floor until the decision appears, then the fight resumes as normal.","後期升級調整":"Late-Run Level-Up Adjustment","局內三圍成長至 Lv.60 為止，Lv.61 起不再繼續提升；義體全滿後升級只自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣）。":"In-run stat growth stops at Lv.60 and no longer increases from Lv.61; once Cyberware is maxed, level-ups only restore 3% max HP and grant +13 P-Coins (none inside the Recursion Tower).","義體全滿後升級不再跳出選卡，改為自動回復最大生命 3% 並獲得 P幣 +13（遞迴塔內不給 P幣），戰鬥不中斷。":"Once your Cyberware is maxed, level-ups no longer pop up a card choice; instead they automatically restore 3% of max HP and grant +13 P-Coins (no P-Coins inside the Recursion Tower), without interrupting combat.","局內三圍輪流成長於 Lv.61 起遞減：Lv.61–120 為一半、Lv.121–180 為四分之一、Lv.181 起為八分之一；Lv.60 以前不變。":"The rotating in-run stat growth diminishes from Lv.61: half at Lv.61–120, a quarter at Lv.121–180, and an eighth from Lv.181; Lv.60 and below are unchanged.","義體全滿 — 升級自動回復最大生命 3%，不再跳選卡":"Cyberware maxed — level-ups now auto-restore 3% max HP with no card pop-up","塔排行榜同層排名修正":"Tower Leaderboard Tie-Break Fix","遞迴塔排行榜同樓層時，先達成者排前面，達成時間精確到毫秒；舊紀錄視為較早達成。":"On the Recursive Tower leaderboard, players on the same floor are ranked by who reached it first, precise to the millisecond; older records count as reached earlier.","手機選卡標籤修正":"Mobile Skill-Card Tag Fix","手機升級選卡時，技能用途標籤不再被右上角封鎖按鈕蓋住；電腦版畫面不變。":"On mobile level-up cards, the skill purpose tag is no longer covered by the Ban button in the top-right corner; the desktop layout is unchanged.","雲端備份調整":"Cloud Backup Adjustment","雲端備份只同步遊戲進度；裝置上的個人設定不會跟著存檔搬到其他裝置，換裝置遊玩時以該裝置自己的設定為準。":"Cloud backup syncs game progress only; personal settings on a device do not travel with the save to other devices — each device uses its own settings.","雲端同步數值修正":"Cloud Sync Value Fix","修正雲端下載或切換存檔槽時，街頭等級與 P幣可能被重複計算的問題；下載與切換後，數值以該份存檔為準，不再疊加。":"Fixed street level and P-coins possibly being counted twice when downloading a cloud save or switching save slots; after a download or switch, values now match that save exactly with no double-counting.","即時同步修正":"Live Sync Fix","修復部分收藏解鎖與幫派成員好感進度在遊戲開啟期間未即時同步、可能被舊進度覆蓋的問題。":"Fixed some collection unlocks and guild member affinity progress not syncing live while the game is open, where they could be overwritten by older progress."});
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
   Object.assign(I18N, {"護甲專長與完整度調整":"Armor Specialization and Completeness Update","護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。":"Armor now has exclusive slow-time charge affixes and no longer rolls lifesteal or offensive affixes; lifesteal appears only on weapons and arms. Existing armor affixes convert automatically, keeping their rolled quality.","裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。":"Equipment completeness now counts the fixed affix plus the best four rerollable affixes; the lowest affix no longer drags it down. Fixed plus best four at maximum equals 100%. Existing equipment completeness is recalculated."});
+  Object.assign(I18N, {"裝備名稱調整":"Equipment Name Update","裝備固定詞綴名稱統一顯示在裝備名稱最前面，先看到固定屬性；既有裝備名稱會自動更新，詞綴與數值不變。":"The fixed affix name now appears at the front of each equipment name, so its fixed attribute is visible first. Existing equipment names update automatically; affixes and values are unchanged."});
   Object.assign(I18N, {"裝備詞條數量調整":"Equipment Affix Count Update","每件裝備的可洗詞條少一條：不朽裝備為固定詞綴加四條可洗詞條，傳說三條、史詩兩條、稀有一條。":"Each piece of equipment now has one fewer rerollable affix: immortal gear has a fixed affix plus four rerollable affixes, legendary three, epic two, and rare one.","既有裝備自動保留落點最高的詞條，移除最低一條；完整度以固定詞綴加全部可洗詞條計算，全部達到最高時為 100%。":"Existing equipment automatically keeps its best-rolled affixes and removes the lowest one. Completeness counts the fixed affix plus all rerollable affixes; all at maximum equals 100%."});
   Object.assign(I18N, {"部位專長":"Slot specialty","完整度＝固定＋四條":"Completeness = fixed + four","緩流":"Slowflow","緩時充能":"Slow-time charge"});
   Object.assign(I18N, {"裝備完整度調整":"Equipment Completeness Update","裝備完整度改以固定詞綴與可洗詞條計算；底材數值併入固定詞綴一列顯示，不再另外拉低完整度。":"Equipment completeness is now calculated from the fixed affix and rerollable affixes; base stats are shown in the fixed-affix row and no longer lower completeness separately.","固定詞綴與可洗詞條全部達到最高時，完整度為 100%。既有裝備的完整度會依新算法重新計算。":"When the fixed affix and all rerollable affixes are at their maximum, completeness is 100%. Existing equipment completeness is recalculated with the new formula."});
