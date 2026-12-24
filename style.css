@@ -297,11 +297,11 @@
   .unlockList .done { color:#00c8d8; font-weight:700; }
   .equipMsg { min-height:22px; margin-top:12px; font-size:13.5px; color:#fcee0a; letter-spacing:.08em; }
   /* origami unicorn easter egg + version/author credit under the title */
-  .titleCredit{display:flex;align-items:center;gap:14px;margin-top:6px}
+  .titleCredit{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:2px}
   #unicornBtn{appearance:none;border:0;background:transparent;cursor:pointer;
     padding:4px 2px;line-height:0;-webkit-tap-highlight-color:transparent;
     filter:drop-shadow(0 3px 8px rgba(0,0,0,.65));transition:filter .25s,transform .15s}
-  #unicornBtn svg{width:72px;height:auto;display:block}
+  #unicornBtn svg{width:44px;height:auto;display:block}
   #unicornBtn:active{transform:scale(.94) rotate(-2deg)}
   #unicornBtn.half{filter:drop-shadow(0 0 10px rgba(0,229,238,.85)) drop-shadow(0 3px 8px rgba(0,0,0,.65))}
   #unicornBtn.on{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(252,238,10,1)) drop-shadow(0 0 34px rgba(0,229,238,.9));animation:unicornGlowPulse 1.6s ease-in-out infinite}
@@ -320,6 +320,34 @@
 .pfWall.homeWall .homeWallRain::after{display:none}
 .pfWall.homeWall .pfWallBtn{position:relative;z-index:1}
 .pfWall.homeWall .pfWallRabbit{z-index:2}
+/* 牆字優化 (Black 2026-12-24): 更亮 + 終端感; 手機首頁壓縮,
+   開始遊戲入口不被牆字壓出第一屏, 新手第一眼找得到 */
+.pfWall.homeWall#homeWall{border-color:rgba(0,255,65,.8);color:#8dffb8;
+  box-shadow:inset 0 0 30px rgba(0,255,65,.18),0 0 18px rgba(0,255,65,.28);
+  font-family:'Share Tech Mono','Noto Sans TC',monospace;letter-spacing:.14em}
+.pfWall.homeWall#homeWall .pfWallCap{color:rgba(141,255,184,.92)}
+.pfWall.homeWall#homeWall .pfWallText{color:#a9ffc4;
+  text-shadow:0 0 6px rgba(0,255,65,.95),0 0 18px rgba(0,255,65,.65),0 0 34px rgba(0,255,65,.35)}
+.pfWall.homeWall#homeWall .pfWallCursor{color:#a9ffc4;
+  text-shadow:0 0 8px rgba(0,255,65,1)}
+@media(max-width:640px){
+  #startOverlay .panel.wide.homePage{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  #startOverlay .panel.wide.homePage h1.title{font-size:clamp(34px,10.6vw,44px)}
+  #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall{margin:7px 0 6px;padding:7px 30px 8px 12px}
+  #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall .pfWallCap{font-size:9px;margin-bottom:0}
+  #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall .pfWallText{font-size:clamp(19px,5.4vw,23px);line-height:1.35}
+  #startOverlay .panel.wide.homePage .titleCredit{margin-top:0;gap:8px}
+  #startOverlay .panel.wide.homePage #unicornBtn svg{width:34px}
+  #startOverlay .panel.wide.homePage .homeUtilRow{margin-top:5px;gap:5px}
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn{min-height:34px;padding:4px 4px}
+  #startOverlay .panel.wide.homePage .profileBar{margin-top:5px;padding:4px 2px}
+  #startOverlay .panel.wide.homePage .profileBar .pfAvatar{width:54px;height:54px}
+  #startOverlay .panel.wide.homePage #newbieGuide{margin-top:6px;padding:8px 10px;font-size:14px}
+  #startOverlay .panel.wide.homePage .nodeMenu{margin-top:8px}
+  #startOverlay .panel.wide.homePage .menuNode.primary{min-height:68px;border:3px solid #000;
+    box-shadow:0 0 0 2px #fcee0a,0 0 30px rgba(252,238,10,.75)}
+  #startOverlay .panel.wide.homePage .menuNode.primary .nodeLabel{font-size:27px;letter-spacing:.14em}
+}
   /* install-to-desktop (PWA) + playtest feedback, under the title credit */
   .homeUtilRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
   .utilBtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;
@@ -10436,4 +10464,70 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     .hudCol.left{width:46vw}
     #hudTop .barLabel{font-size:10px;letter-spacing:0}
     #hudTop .barLabel .val{font-size:10.5px}
+  }
+  /* ===== 首頁 UI 對齊對稱整理 (Black 2026-12-24) =====
+     所有區塊同寬同左右邊界; 配對元素等寬等高; 層級:
+     標題 > 牆字 > 開始遊戲 > 檔案/工具 > 電台/回報 */
+  #startOverlay .panel.wide.homePage{box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .titleBlock,
+  #startOverlay .panel.wide.homePage .profileBar,
+  #startOverlay .panel.wide.homePage #newbieGuide,
+  #startOverlay .panel.wide.homePage .nodeMenu{width:100%;max-width:100%;
+    margin-left:0;margin-right:0;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .titleCredit{width:100%;
+    justify-content:flex-end;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall{width:100%;
+    box-sizing:border-box}
+  /* FM: 固定欄位, 曲名省略不與頻率/展開重疊 */
+  #startOverlay .panel.wide.homePage #fmRadio{width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage #fmRadio .fmBar{display:grid;
+    grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;
+    gap:8px;width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage #fmRadio .fmEq{display:none}
+  #startOverlay .panel.wide.homePage #fmRadio .fmNow{min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  #startOverlay .panel.wide.homePage #fmRadio .fmNow span{animation:none;
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #startOverlay .panel.wide.homePage #fmRadio .fmChevron{white-space:nowrap}
+  /* 工具列: 回報/安裝等寬半半, 全螢幕/重整/公告等寬三分 */
+  #startOverlay .panel.wide.homePage .homeUtilRow{display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));width:100%;
+    box-sizing:border-box}
+  #startOverlay .panel.wide.homePage #feedbackBtn{grid-column:span 3;order:1}
+  #startOverlay .panel.wide.homePage #installBtn{grid-column:span 3;order:2}
+  #startOverlay .panel.wide.homePage #fullscreenBtn{grid-column:span 2;order:3}
+  #startOverlay .panel.wide.homePage #reloadBtn{grid-column:span 2;order:4}
+  #startOverlay .panel.wide.homePage #changelogBtn{grid-column:span 2;order:5}
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn{width:100%;
+    justify-content:center;text-align:center;box-sizing:border-box}
+  /* 檔案列: 頭貼+資料一列, 人格備份/檔案雙卡等寬等高 */
+  #startOverlay .panel.wide.homePage .profileBar{display:flex;flex-wrap:wrap;
+    align-items:center;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .profileBar .pfBtnRow{display:grid;
+    grid-template-columns:1fr 1fr;gap:6px;width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .profileBar .pfBtnRow>*{width:100%;
+    height:100%;min-height:58px;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage #newbieGuide{text-align:center;
+    box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall .pfWallText{
+    white-space:nowrap;overflow:hidden;letter-spacing:.06em}
+  #startOverlay .panel.wide.homePage .nodeMenu{display:grid;
+    grid-template-columns:1fr 1fr;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .menuNode{width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetText{min-width:0}
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetMain,
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetSub{
+    display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:640px){
+    #startOverlay .panel.wide.homePage{padding-left:12px;padding-right:12px}
+    #startOverlay .panel.wide.homePage #feedbackBtn{font-size:11px;
+      letter-spacing:0;padding:4px 2px}
+    #startOverlay .panel.wide.homePage #feedbackBtn .rainnetSignal{display:none}
+    #startOverlay .panel.wide.homePage #fmRadio .fmBar{min-height:40px;
+      padding:6px 10px}
+    #startOverlay .panel.wide.homePage .homeUtilRow{gap:6px}
+    #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn{min-height:36px}
+    #startOverlay .panel.wide.homePage .profileBar .pfBtnRow>*{min-height:54px}
+    #startOverlay .panel.wide.homePage #newbieGuide{padding:6px 10px}
+    #startOverlay .panel.wide.homePage .nodeMenu{gap:6px}
   }
