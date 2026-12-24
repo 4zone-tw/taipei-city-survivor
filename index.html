@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.269 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.270 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.269-1">
+<link rel="stylesheet" href="style.css?v=0.3.270-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.269-1';
+  var V = '0.3.270-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 357, 303, 348, 365, 366, 350, 367, 368, 322, 352, 361, 369, 362, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 363, 364, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 371, 303, 348, 365, 366, 350, 372, 368, 322, 352, 373, 369, 374, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 375, 376, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -589,7 +589,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.269 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.270 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="homeWallLine" id="homeWallLine" aria-hidden="true">過橋又被查</div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1433,10 +1433,12 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
+  Object.assign(I18N, {"白月行者戰鬥造型與主角嘴巴修復":"White Moon Walker Combat Skin and Protagonist Mouth Fix","白月行者戰鬥八方向與立繪同步：短銀白鮑伯頭、粉藍髮尖、白外套，穿造型進戰鬥就是該造型。":"White Moon Walker combat directions now match her portrait: short silver-white bob, pastel pink and blue tips, white jacket — the skin you wear is the skin you fight in.","駭客與重裝主角造型嘴巴改與刀客主角同款，立繪與戰鬥正面同步。":"The Netrunner and Heavy protagonist skins now share the Samurai protagonist mouth, in portrait and combat front view."});
   Object.assign(I18N, {"正上攻擊雙槍修復":"Upward Attack Double-Gun Fix","修復拿槍職業往正上方攻擊時出現雙槍的問題：駭客、重裝與全部造型正上攻擊只顯示一把槍。":"Fixed gun classes showing two guns when attacking straight up: Netrunner, Heavy and all their skins now show a single gun in upward attacks."});
   Object.assign(I18N, {"腳下光圈下移，角色鞋子完整露出不被光圈蓋住。":"The ground ring now sits below the shoes so feet stay fully visible.","主角造型三職業正面補齊嘴巴，立繪與造型卡同步；軀體原造型維持無嘴。":"The protagonist skin now has a mouth in front view for all three classes, in portrait and skin card; the original bodies remain mouthless.","暴走特效加強：變身期間畫面持續震動，暴走殘影站著攻擊也會生成、更亮更持久。":"Berserk effects strengthened: the screen trembles through the whole transform, and berserk afterimages now spawn even while standing and attacking, brighter and longer-lasting.","主角造型「守橋的」戰鬥中紅眼常駐發光，暴走時更強；背面不顯示。":"The protagonist skin "Bridge Keeper" now has always-glowing red eyes in combat, stronger while berserk; hidden when facing away.","白月行者造型重做":"White Moon Walker Skin Redone","駭客造型「白月行者」重做：短銀白不對稱鮑伯頭、粉藍髮尖、白外套黑白網行者服與粉彩霓虹線，立繪、造型卡、頭貼與戰鬥八方向同步更新，比例與其他角色一致。":"The Netrunner skin "White Moon Walker" has been redone: short asymmetric silver-white bob with pastel pink and blue tips, white jacket over a black-and-white netrunner suit with pastel neon lines. Portrait, skin card, avatar and all eight combat directions updated, matching the proportions of the other characters.","主角造型專屬殘影":"Protagonist Skin Signature Afterimage","主角造型「守橋的」專屬殘影：黑紅黑牆剪影與數據牆黑色塊面故障感，三職業武器跟職業走，移動、攻擊與暴走同步跟隨。":"The protagonist skin \u201cBridge Keeper\u201d now has its own afterimage: a black-red data-wall silhouette with black glitch blocks, weapons following each class, across movement, attacks and Berserk.","暴走紅眼位置依新模型逐格重新對準眼睛與鏡片，造型與攻擊時同步跟隨。":"Berserk red eyes re-aligned frame by frame to the new model's eyes and lenses, following skins and attacks.","攻擊時角色大小穩定：攻擊表本體高度與腳線逐格對齊，揮刀與開槍擠壓幅度下修。":" steadier character size while attacking: attack-sheet body height and feet line aligned frame by frame, slash and gun squash reduced.".trim()});
-  var GAME_VERSION = '0.3.269';
+  var GAME_VERSION = '0.3.270';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.270', date:'2026-12-24', title:'白月行者戰鬥造型與主角嘴巴修復', items:['白月行者戰鬥八方向與立繪同步：短銀白鮑伯頭、粉藍髮尖、白外套，穿造型進戰鬥就是該造型。','駭客與重裝主角造型嘴巴改與刀客主角同款，立繪與戰鬥正面同步。'] },
     { version:'公開測試 v0.3.269', date:'2026-12-24', title:'正上攻擊雙槍修復', items:['修復拿槍職業往正上方攻擊時出現雙槍的問題：駭客、重裝與全部造型正上攻擊只顯示一把槍。'] },
     { version:'公開測試 v0.3.268', date:'2026-12-24', title:'白月行者造型重做', items:['腳下光圈下移，角色鞋子完整露出不被光圈蓋住。','主角造型三職業正面補齊嘴巴，立繪與造型卡同步；軀體原造型維持無嘴。','暴走特效加強：變身期間畫面持續震動，暴走殘影站著攻擊也會生成、更亮更持久。','主角造型「守橋的」戰鬥中紅眼常駐發光，暴走時更強；背面不顯示。','駭客造型「白月行者」重做：短銀白不對稱鮑伯頭、粉藍髮尖、白外套黑白網行者服與粉彩霓虹線，立繪、造型卡、頭貼與戰鬥八方向同步更新，比例與其他角色一致。'] },
     { version:'公開測試 v0.3.267', date:'2026-12-24', title:'主角造型專屬殘影', items:['主角造型「守橋的」專屬殘影：黑紅黑牆剪影與數據牆黑色塊面故障感，三職業武器跟職業走，移動、攻擊與暴走同步跟隨。'] },
