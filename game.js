@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.267 */
+/* TCS_BUILD v0.3.268 */
 
 (function () {
   'use strict';
@@ -5532,7 +5532,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      pink/blue band on 白月行者 was the reported hacker-skin defect). */
   loadSheet('hero-samurai-edge', (window.__A||[])[330], 0.9375, 0.9625,
     HERO8_ANCH([[0.51,0.385,0.055,2],[0.489,0.377,0,1],[0.522,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.52,0.375,0,1],[0.43,0.388,0,1]]), 8);
-  loadSheet('hero-netrunner-moonrunner', (window.__A||[])[347], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-moonrunner', (window.__A||[])[357], 0.9375, 0.9625,
     HERO8_ANCH([[0.516,0.357,0.07,2],[0.43,0.281,0.035,2],[0.428,0.281,0,1],[0.399,0.264,0,1],[0.5,0.5,0,0],[0.585,0.327,0,1],[0.58,0.33,0,1],[0.606,0.338,0,1]]), 8);
   loadSheet('hero-merc-corpmerc', (window.__A||[])[303], 0.9375, 0.9625,
     HERO8_ANCH([[0.497,0.345,0.074,2],[0.422,0.37,0,1],[0.428,0.368,0,1],[0.374,0.354,0,1],[0.5,0.5,0,0],[0.571,0.322,0,1],[0.565,0.355,0,1],[0.573,0.353,0,1]]), 8);
@@ -5548,7 +5548,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     HERO8_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]]), 8);
   loadSheet('hero-samurai-edge-atk', (window.__A||[])[350], 0.9375, 0.9625,
     HERO8_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]]), 8);
-  loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[351], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[358], 0.9375, 0.9625,
     HERO8_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]]), 8);
   loadSheet('hero-merc-corpmerc-atk', (window.__A||[])[306], 0.9375, 0.9625,
     HERO8_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]]), 8);
@@ -5557,9 +5557,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      avatar = frontal head crop, portrait = frontal full body. */
   loadSheet('hero-samurai-protagonist', (window.__A||[])[322], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[352], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
-  loadSheet('hero-netrunner-protagonist', (window.__A||[])[324], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist', (window.__A||[])[361], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
   loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[353], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
-  loadSheet('hero-merc-protagonist', (window.__A||[])[334], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-merc-protagonist', (window.__A||[])[362], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
   loadSheet('hero-merc-protagonist-atk', (window.__A||[])[354], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]]), 8);
   loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
@@ -16453,7 +16453,7 @@ return ok;
       cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
       avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
-      portrait:(window.__A||[])[355],
+      portrait:(window.__A||[])[359],
       /* combat sheet bake mode (sheetSkinFrame): short silver bob
          cut from the long-hair frames + black-white suit, pastel trim */
       sheet:{ mode:'moonrunner' },
@@ -16484,12 +16484,12 @@ return ok;
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[327],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[363],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[337],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[364],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
@@ -17120,7 +17120,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:(window.__A||[])[338],
-    moonRunner:(window.__A||[])[356], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[328],
+    moonRunner:(window.__A||[])[360], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[328],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:(window.__A||[])[65],
@@ -24431,7 +24431,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     clearTimeout(rankSlamTimer);
     rankSlamTimer = setTimeout(function(){ el.classList.remove('show'); }, 1000);
   }
-  function addShake(n){ if (REDUCED || n < 4) return; G.shake = Math.min(7.5, G.shake + (n - 3.5) * 0.8); } /* v0.2.106 punchier shake */
+  function addShake(n){ if (REDUCED || n < 4) return; G.shake = Math.min(11, G.shake + (n - 3) * 1.1); } /* v0.2.106 punchier shake */
   /* ===== object pools: particles / texts / gems / bullets are recycled
      instead of allocated per hit, so crowded fights do not churn the GC.
      Caps come from the quality level and shrink further when the screen
@@ -29039,7 +29039,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var edgeFx = skinFx(p.cls.id);
     var wantTrail = p.lungeT > 0 || p.springT > 0 ||
                     (p.neuralSlow > 0 && (p.dashTime > 0 || p.moving)) ||
-                    (p.berserk > 0 && (p.dashTime > 0 || p.moving)) ||
+                    (p.berserk > 0) ||
                     (skillLv('speed')>=5 && p.dashTime > 0) ||
                     p.moving; /* v0.3.218 移動殘影全員有, 緩時/暴走更密更亮, 造型同級+記號 */
     /* lunge/dash ghosts spawn by DISTANCE travelled (every ~13px), so
@@ -29053,12 +29053,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (trailDue){
       var edgeAmbient = edgeFx && p.neuralSlow <= 0 && p.berserk <= 0 &&
                         p.dashTime <= 0 && p.lungeT <= 0;
-      p.trailAt = p.neuralSlow > 0 ? 0.065 : (p.berserk > 0 ? 0.05 : (edgeAmbient ? 0.09 : 0.085));
+      p.trailAt = p.neuralSlow > 0 ? 0.065 : (p.berserk > 0 ? 0.04 : (edgeAmbient ? 0.09 : 0.085));
       p.trailX = p.x; p.trailY = p.y;
       var tKind = p.neuralSlow > 0 ? 'neuralSlow' : (p.berserk > 0 ? 'berserk'
                   : (edgeFx ? 'edge' : 'speed'));
       var tLife = p.dashTime > 0 ? 0.65 : ((p.lungeT > 0 || p.springT > 0) ? 0.45
-                  : (p.neuralSlow > 0 ? 0.7 : (p.berserk > 0 ? 0.6 : 0.42)));
+                  : (p.neuralSlow > 0 ? 0.7 : (p.berserk > 0 ? 0.85 : 0.42)));
       p.trail.push({ x:p.x, y:p.y + 4 - (p.springZ || 0), face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
         walk:p.walkPhase, kind:tKind, atk:p.atkAnim > 0,
         ang:p.dashTime > 0 ? Math.atan2(p.dashDy, p.dashDx) :
@@ -29089,6 +29089,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* psych / berserk transform / weak */
     if (p.weak > 0) p.weak = Math.max(0, p.weak - dt);
     if (p.berserk > 0 && !p.dead){
+      if (!REDUCED) G.shake = Math.max(G.shake, 2.6); /* berserk tremor: visible whole transform */
       p.berserk -= dt;
       p.psych = clamp(p.berserk / berserkTime() * 100, 0, 100); /* bar burns down */
       p.hp -= p.maxHp * berserkDrainPct() * ((G.aidenTakeoverT || 0) > 0 ? 0.5 : 1) *
@@ -30167,7 +30168,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.splashes[si].life-=dt;
       if (G.splashes[si].life<=0){ G.splashes[si]=G.splashes[G.splashes.length-1]; G.splashes.pop(); }
     }
-    G.shake = Math.max(0, G.shake - dt*27);
+    G.shake = Math.max(0, G.shake - dt*16);
     G.flash = Math.max(0, G.flash - dt*2.4);
     G.camX = p.x - W/2; G.camY = p.y - H/2;
     if (G.tutorial && G.state === 'playing') tutDirector(dt);
@@ -36639,7 +36640,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         };
       }
       function drawBerserkEyes(height, bj){
-        if (p.berserk<=0 || G.state==='over') return;
+        var protSkin = wornSkinId(p.cls.id) === 'protagonist';
+        if ((p.berserk<=0 && !protSkin) || G.state==='over') return;
         var ps = heroPose(p.x, p.y+4, height);
         /* v0.3.266 red-eye anchors re-measured on the new model per
            sheet; pick the sheet actually on screen (worn skin /
@@ -36669,7 +36671,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var count = anch ? (anch[6] != null ? anch[6] : 2) : 2;
         if (!count) return; /* back turned: rim tint only, no floating eyes */
         var total = berserkTime();
-        var fade = clamp(Math.min((total-p.berserk)/0.35, p.berserk/0.6), 0, 1);
+        var fade = p.berserk > 0
+          ? clamp(Math.min((total-p.berserk)/0.35, p.berserk/0.6), 0, 1)
+          : 0.55; /* protagonist skin: red eyes always glow, berserk full */
         if (fade<=0) return;
         var ex, ey, eyeSep = height * 0.09;
         if (anch){
@@ -36857,12 +36861,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (p.dirAng != null ? p.dirAng : p.moveAng);
         var pulseM = 1 + Math.sin(t * 5) * 0.04;
         var rxM = 34 * scaleM * pulseM, ryM = rxM * 0.42;
-        var cxM = p.x, cyM = p.y + 5;
+        var cxM = p.x, cyM = p.y + 12; /* ring sits below the shoes, feet stay readable */
         ctx.save();
         /* glass disc: radial gradient, transparent centre */
         var grad = ctx.createRadialGradient(cxM, cyM, 2, cxM, cyM, rxM * 1.25);
         grad.addColorStop(0, 'rgba(255,255,255,' + (0.05 * alpha) + ')');
-        grad.addColorStop(0.55, 'rgba(10,20,28,' + (0.10 * alpha) + ')');
+        grad.addColorStop(0.55, 'rgba(120,160,180,' + (0.10 * alpha) + ')');
         grad.addColorStop(0.85, 'rgba(255,255,255,' + (0.13 * alpha) + ')');
         grad.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = grad;
@@ -37583,9 +37587,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ctx.beginPath();
             ctx.moveTo(mx - 7*ms, my - 8*ms); ctx.lineTo(mx + 7*ms, my + 8*ms);
             ctx.stroke();
-            ctx.fillStyle = '#0a0508';
-            ctx.fillRect(mx - 10*ms, my - 2*ms, 9*ms, 4*ms);
-            ctx.fillRect(mx + 2*ms, my + 3*ms, 8*ms, 3.4*ms);
             ctx.strokeStyle = '#1edc5a'; ctx.lineWidth = Math.max(1, 1.4*ms);
             ctx.beginPath();
             ctx.moveTo(mx + 4.5*ms, my - 8.5*ms);
@@ -37758,10 +37759,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 trAlpha * 0.85 * ghostBoost, '#ff1744');
               gradGhost(tr.x, tr.y, trAlpha * 0.45 * ghostBoost);
             } else {
-              gradGhost(tr.x, tr.y, trAlpha * 0.62 * ghostBoost);
+              var bzBoost = tr.kind === 'berserk' ? 1.55 : 1;
+              gradGhost(tr.x, tr.y, Math.min(1, trAlpha * 0.62 * ghostBoost * bzBoost));
               if (crowdLoad() < 2){
-                ghost(tr.x+perpX*split,tr.y+perpY*split,trAlpha*0.34*ghostBoost,gradStops[0]);
-                ghost(tr.x-perpX*split,tr.y-perpY*split,trAlpha*0.3*ghostBoost,gradStops[2]);
+                ghost(tr.x+perpX*split,tr.y+perpY*split,Math.min(1,trAlpha*0.34*ghostBoost*bzBoost),gradStops[0]);
+                ghost(tr.x-perpX*split,tr.y-perpY*split,Math.min(1,trAlpha*0.3*ghostBoost*bzBoost),gradStops[2]);
               }
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
@@ -38758,7 +38760,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               0.26+Math.sin(t*10)*0.14, '#ff1744');
           if (!weaponDown && mercSplit) drawHeldWeapon('front');
           else if (!weaponDown && !behind) drawHeldWeapon();
-          if (p.berserk > 0) drawBerserkEyes(hh2, bj);
+          drawBerserkEyes(hh2, bj);
           /* glitch data bars slicing across the body, seeded per bucket */
           if (p.berserk > 0 && !REDUCED){
             var gk = Math.floor(t * 18);
@@ -41944,7 +41946,7 @@ skipped:false, seen:{} };
       dtSmooth=1/60;
       /* let particles finish behind the panel */
       updateParticles(rawDt);
-      G.shake=Math.max(0,G.shake-rawDt*27);
+      G.shake=Math.max(0,G.shake-rawDt*16);
       G.flash=Math.max(0,G.flash-rawDt*2.4);
     }
     /* Menu / level-up / pause / gear pages are full overlays: redrawing the
