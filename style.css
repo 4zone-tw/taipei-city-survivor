@@ -310,6 +310,16 @@
   .verCredit{font-size:12px;font-weight:900;letter-spacing:.22em;color:rgba(252,238,10,.92);
     text-shadow:0 2px 10px rgba(0,0,0,.85);white-space:nowrap}
   .verCredit b{color:#fff}
+/* 首頁牆字 (Black 2026-12-24): 檔案頁牆上的字原樣搬出來——同一套
+   pfWall 黑綠終端牆面/掃描線/白兔, 代碼雨 pfRain 搬進牆裡當背景
+   壓淡淡的不搶字; 只放大字級, 不重新設計牌面 */
+.pfWall.homeWall{margin:12px 0 10px}
+.pfWall.homeWall .pfWallText{font-size:clamp(23px,6.4vw,36px);line-height:1.55;min-height:0;transition:opacity .6s}
+.pfWall.homeWall .pfWallText.fade{opacity:0}
+.pfWall.homeWall .homeWallRain{opacity:.15}
+.pfWall.homeWall .homeWallRain::after{display:none}
+.pfWall.homeWall .pfWallBtn{position:relative;z-index:1}
+.pfWall.homeWall .pfWallRabbit{z-index:2}
   /* install-to-desktop (PWA) + playtest feedback, under the title credit */
   .homeUtilRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
   .utilBtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;

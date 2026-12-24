@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.271 */
+/* TCS_BUILD v0.3.272 */
 
 (function () {
   'use strict';
@@ -18176,24 +18176,64 @@ return ok;
      '什麼時候變這樣的',
      '雨網卡又漲了','罵歸罵 卡還是要刷',
      '備份02 不要叫醒我','覆蓋前先問我',
-     '過橋又被查','老闆記得我吃什麼','現金可以嗎','名字不要寫錯','城門還在 牆呢']);
+     '過橋又被查','老闆記得我吃什麼','現金可以嗎','名字不要寫錯','城門還在 牆呢','你好心，我付帳。']);
   var pfWallLine = WALL_LINES[0];
-  /* 首頁牆字輪替 (Black 2026-12-24 核准十句, 戰鬥不放) */
-  var HOME_WALL_LINES = ['過橋又被查','老闆記得我吃什麼','現金可以嗎','名字不要寫錯','城門還在 牆呢','橋頭風很大','夜市收了沒','阿嬤還沒同步','機車停外面','雨下到三重就斷訊'];
+  /* 首頁牆字輪替 (Black 2026-12-24 核准十一句, 標題正下方大字, 戰鬥不放) */
+  var HOME_WALL_LINES = ['過橋又被查','老闆記得我吃什麼','現金可以嗎','名字不要寫錯','城門還在 牆呢','橋頭風很大','夜市收了沒','阿嬤還沒同步','機車停外面','雨下到三重就斷訊','你好心，我付帳。'];
   (function(){
     var el = document.getElementById('homeWallLine'); if (!el) return;
+    var textEl = document.getElementById('homeWallText');
+    /* 代碼雨原樣搬進牆裡: 同檔案入口 pfRain 定式取字 18 欄,
+       整層 CSS opacity .15 淡淡當背景, 不搶大字 */
+    var rainEl = document.getElementById('homeWallRain');
+    if (rainEl) {
+      var pool = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ' +
+        '0123456789ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ';
+      var rainHtml = '';
+      for (var col = 0; col < 18; col++) {
+        var half = '';
+        for (var row = 0; row < 12; row++)
+          half += pool[(col * 13 + row * 7 + col * row * 3) % pool.length];
+        var dur = 2.3 + ((col * 37) % 23) / 10;
+        rainHtml += '<i style="left:' + (2 + col * 5.4) + '%;font-size:' +
+          (9 + (col % 3)) + 'px;opacity:' +
+          (0.42 + ((col * 29) % 48) / 100).toFixed(2) +
+          ';animation-duration:' + dur.toFixed(2) + 's;animation-delay:-' +
+          ((col * 0.61) % dur).toFixed(2) + 's">' + half + half + '</i>';
+      }
+      rainEl.innerHTML = rainHtml;
+    }
+    /* 叫醒句同檔案頁: 醒醒，{玩家名}。 */
+    try {
+      var wakeEl = document.getElementById('homeWallWake');
+      if (wakeEl) wakeEl.textContent = '醒醒，' + ensureProfile().name + '。';
+    } catch (e) {}
     var i = Math.floor(Math.random() * HOME_WALL_LINES.length);
     el.textContent = HOME_WALL_LINES[i];
-    setInterval(function(){
+    var timer = setInterval(rotate, 4200);
+    function rotate(){
       var ov = document.getElementById('startOverlay');
       if (document.hidden || !ov || !ov.classList.contains('open')) return;
-      el.classList.add('fade');
+      if (textEl) textEl.classList.add('fade');
       setTimeout(function(){
         i = (i + 1) % HOME_WALL_LINES.length;
         el.textContent = HOME_WALL_LINES[i];
-        el.classList.remove('fade');
+        if (textEl) textEl.classList.remove('fade');
       }, 620);
-    }, 4200);
+    }
+    /* 點牆換句、白兔跳, 同檔案頁行為 */
+    var wallBtn = document.getElementById('homeWallBtn');
+    if (wallBtn) wallBtn.addEventListener('click', function(){
+      i = (i + 1) % HOME_WALL_LINES.length;
+      el.textContent = HOME_WALL_LINES[i];
+    });
+    var rabbit = document.getElementById('homeWallRabbit');
+    if (rabbit) rabbit.addEventListener('click', function(){
+      rabbit.classList.remove('hop');
+      void rabbit.offsetWidth;
+      rabbit.classList.add('hop');
+      el.textContent = '跟著白兔走。';
+    });
   })();
   var pfWallBag = [];
   function rotateWallLine(){
@@ -18214,7 +18254,7 @@ return ok;
      點牆角白兔只換第二行; reduced-motion 直接顯示。 */
   function animateWallLine(overrideLine){
     var token = ++pfWallAnim;
-    var el = document.querySelector('.pfWallText'); if (!el) return;
+    var el = document.querySelector('#profilePanel .pfWallText'); if (!el) return;
     var line = overrideLine || pfWallLine;
     var wake = '醒醒，' + ensureProfile().name + '。';
     var finalHTML = escHtml(wake) + '<br>「' + escHtml(line) + '」';
