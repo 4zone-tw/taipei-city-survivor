@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.285 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.286 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.285-1">
+<link rel="stylesheet" href="style.css?v=0.3.286-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.285-1';
+  var V = '0.3.286-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 377, 303, 348, 365, 366, 350, 378, 368, 322, 352, 373, 369, 374, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 375, 376, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 377, 303, 348, 365, 379, 350, 378, 380, 322, 352, 373, 369, 374, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 375, 376, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.285 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.286 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1459,8 +1459,9 @@ window.__tcsBootReady = false;
   Object.assign(I18N, {"首頁按鈕與獨角獸位置":"Home Buttons and Unicorn Position","首頁中間四顆按鈕改為兩排等寬橫排：連接織雨回報異常、全螢幕、重整更新與更新公告字完整顯示，右邊填滿，手機好按，開始遊戲在第一屏。":"The four middle home buttons are now two equal-width rows: RainNet feedback, fullscreen, reload-update and patch notes show in full, filling the right side, easy to tap, with Start Game on the first screen.","獨角獸移到標題下方最左，公開測試版號縮小靠標題右下、牆字上方。":"The unicorn now sits at the far left under the title; the public-test version is smaller at the title lower right, above the wall text."});
   Object.assign(I18N, {"造型紅眼全面檢查":"Skin Red-Eye Audit","三職業原造型與全部造型紅眼統一為暴走時才亮起，未暴走維持正常眼睛；月球武士未暴走的紅色眼線已移除。":"Red eyes on all classes and skins now light up only while Berserk; the Moon Samurai non-Berserk red eye line was removed.","暴走紅眼觸發修正":"Berserk Red-Eye Trigger Fix","主角造型紅眼改為暴走時才亮起，未暴走維持正常眼睛。":"The protagonist skin red eyes now light up only while Berserk; normal eyes otherwise."}); Object.assign(I18N, {"電台歌名跑馬燈修復":"FM Song Marquee Fix","4ZONE FM 歌名跑馬燈恢復滾動，歌名與作者在固定欄位內循環顯示。":"The 4ZONE FM song marquee scrolls again, cycling the title and artist inside its fixed slot."});
   Object.assign(I18N, {"音樂更新":"Music Update","牆外還有人":"Someone Beyond the Wall","主題曲":"Theme Song","4ZONE FM 新增主題曲「牆外還有人」。":"4ZONE FM adds the theme song \u201cSomeone Beyond the Wall.\u201d"});
-  var GAME_VERSION = '0.3.285';
+  var GAME_VERSION = '0.3.286';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.286', date:'2026-12-24', title:'槍械顯示修正', items:['修復拿槍職業往上方與斜上方攻擊時出現雙槍的問題，攻擊時只顯示一把槍。'] },
     { version:'公開測試 v0.3.285', date:'2026-12-24', title:'載入與一擊傷害修復', items:['素材載入失敗不再卡死畫面，會自動修復重新載入。','單次受擊上限調整，守門人與後期 Boss 不再一擊秒殺。'] },
     { version:'公開測試 v0.3.284', date:'2026-12-24', title:'文本改動', items:['文本改動'] },
     { version:'公開測試 v0.3.283', date:'2026-12-24', title:'音樂更新', items:['4ZONE FM 新增主題曲「牆外還有人」。'] },
