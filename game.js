@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.266 */
+/* TCS_BUILD v0.3.267 */
 
 (function () {
   'use strict';
@@ -16480,23 +16480,17 @@ return ok;
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[326],
-      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
-           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
-           mark:'crescent', eyeLine:'#ff1744' } },
+      fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[327],
-      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
-           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
-           mark:'crescent', eyeLine:'#ff1744' } },
+      fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[337],
-      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
-           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
-           mark:'crescent', eyeLine:'#ff1744' } },
+      fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
     /* protagonist skin exists once per class (same id, three cls);
@@ -16670,11 +16664,14 @@ return ok;
      turns the whole protocol black/grey, original skin keeps the
      class colour. */
   function ghostFxColor(clsId){
+    if (wornSkinId(clsId) === 'protagonist') return '#ff1744';
     if (blackstoneWorn(clsId)) return '#4a505c';
     return clsId === 'samurai' ? '#fcee0a'
       : (clsId === 'merc' ? '#ff7a1a' : '#00e5ee');
   }
   function overloadFxColors(clsId){
+    if (wornSkinId(clsId) === 'protagonist')
+      return { main:'#c41430', hot:'#ff5c7a', crack:'#ff1744', plate:'#0a0508', bar:'#c41430', cd:'#5c0a14' };
     return blackstoneWorn(clsId)
       ? { main:'#8a929e', hot:'#c7ccd4', crack:'#6a707c', plate:'#101014', bar:'#8a929e', cd:'#4a505c' }
       : { main:'#ff8a2a', hot:'#ffd23e', crack:'#ffb02a', plate:'#2a1608', bar:'#ff8a2a', cd:'#8a5a2a' };
@@ -29063,7 +29060,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tLife = p.dashTime > 0 ? 0.65 : ((p.lungeT > 0 || p.springT > 0) ? 0.45
                   : (p.neuralSlow > 0 ? 0.7 : (p.berserk > 0 ? 0.6 : 0.42)));
       p.trail.push({ x:p.x, y:p.y + 4 - (p.springZ || 0), face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
-        walk:p.walkPhase, kind:tKind,
+        walk:p.walkPhase, kind:tKind, atk:p.atkAnim > 0,
         ang:p.dashTime > 0 ? Math.atan2(p.dashDy, p.dashDx) :
               (p.lungeT > 0 ? Math.atan2(p.lungeDy, p.lungeDx) :
               (p.springT > 0 ? Math.atan2(p.springDy, p.springDx) : p.moveAng)),
@@ -37575,6 +37572,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (ma <= 0.02 || !edgeFxD || !edgeFxD.mark) return;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
+          if (edgeFxD.mark === 'bridge'){
+            /* 守橋的記號: red diagonal strap slash cut by black
+               data-wall blocks + small green triangle (shoulder mark) */
+            ctx.globalAlpha = ma;
+            ctx.fillStyle = '#0a0508';
+            ctx.fillRect(mx - 10*ms, my - 10*ms, 20*ms, 20*ms);
+            ctx.strokeStyle = '#ff1744'; ctx.lineWidth = Math.max(1, 2.4*ms);
+            ctx.lineCap = 'butt';
+            ctx.beginPath();
+            ctx.moveTo(mx - 7*ms, my - 8*ms); ctx.lineTo(mx + 7*ms, my + 8*ms);
+            ctx.stroke();
+            ctx.fillStyle = '#0a0508';
+            ctx.fillRect(mx - 10*ms, my - 2*ms, 9*ms, 4*ms);
+            ctx.fillRect(mx + 2*ms, my + 3*ms, 8*ms, 3.4*ms);
+            ctx.strokeStyle = '#1edc5a'; ctx.lineWidth = Math.max(1, 1.4*ms);
+            ctx.beginPath();
+            ctx.moveTo(mx + 4.5*ms, my - 8.5*ms);
+            ctx.lineTo(mx + 8.5*ms, my - 2.5*ms);
+            ctx.lineTo(mx + 0.5*ms, my - 2.5*ms);
+            ctx.closePath(); ctx.stroke();
+            ctx.restore();
+            return;
+          }
           if (edgeFxD.mark === 'crescent'){
             /* 粉彩月牙: sharp crescent opening right, pink-to-blue
                pastel gradient, white rim, small star spark at the
@@ -37676,14 +37696,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                          : ['#2ee6a8', '#7a5cff', '#ff2e6e']);
             if (edgeFxD && edgeFxD.mark === 'blackstone')
               gradStops = ['#8a929e', '#4a505c', '#17171d'];
+            if (edgeFxD && edgeFxD.mark === 'bridge')
+              gradStops = ['#0a0508', '#8f1028', '#ff1744'];
             var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id)});
+                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk});
             }
             function gradGhost(gx, gy, ga){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),
+                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,
                  grad:gradStops, gradPhase:gradPhase});
             }
             var ghostBoost = (tr.kind === 'neuralSlow' || tr.kind === 'berserk') ? 1 : 0.62;
@@ -37699,6 +37721,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var splitB = edgeFxD ? gradStops[2] : '#a02fff';
               if (edgeFxD && edgeFxD.mark === 'blackstone'){
                 splitA = '#8a929e'; splitB = '#23232c';
+              }
+              if (edgeFxD && edgeFxD.mark === 'bridge'){
+                splitA = '#0a0508'; splitB = '#ff1744';
               }
               var spOff = split + 7;
               var gTop = tr.y - gh, gHalfW = gh * 0.42;
@@ -37725,6 +37750,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   ctx.restore();
                 }
               }
+            } else if (edgeFxD && edgeFxD.mark === 'bridge'){
+              /* 實色殘影 (造型專屬原則, 黑石黑殘影先例): solid
+                 black-red silhouette, not a translucent tint */
+              ghost(tr.x, tr.y, Math.min(1, trAlpha * 1.15) * ghostBoost, '#0a0508');
+              ghost(tr.x + perpX * split, tr.y + perpY * split,
+                trAlpha * 0.85 * ghostBoost, '#ff1744');
+              gradGhost(tr.x, tr.y, trAlpha * 0.45 * ghostBoost);
             } else {
               gradGhost(tr.x, tr.y, trAlpha * 0.62 * ghostBoost);
               if (crowdLoad() < 2){
@@ -37734,6 +37766,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
               drawSkinMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
+            if (edgeFxD && edgeFxD.mark === 'bridge' && !REDUCED){
+              /* 黑牆感: solid black data-wall blocks tear across the
+                 black-red silhouette, red edge ticks on block borders */
+              ctx.save();
+              var bwSeed = Math.floor(t * 14) + ti * 11;
+              for (var bwi = 0; bwi < 4; bwi++){
+                var bwr = hash2(bwSeed * 3.7 + bwi * 17.3, ti * 5.1 + bwi);
+                if (bwr < 0.25) continue;
+                var bwW = 12 + bwr * 26, bwH = 4 + (bwi % 2) * 4;
+                var bwX = tr.x - 22 + hash2(bwi * 9.1, bwSeed) * 30;
+                var bwY = tr.y - 58 + bwi * 15 + hash2(bwSeed, bwi * 4.3) * 7;
+                ctx.globalAlpha = trAlpha * 0.92;
+                ctx.fillStyle = '#050304';
+                ctx.fillRect(pxSnap(bwX), pxSnap(bwY), bwW, bwH);
+                ctx.globalAlpha = trAlpha * 0.85;
+                ctx.fillStyle = '#ff1744';
+                ctx.fillRect(pxSnap(bwX), pxSnap(bwY + bwH), bwW * 0.55, 1.6);
+              }
+              ctx.restore();
+            }
             if (edgeFxD && !REDUCED && crowdLoad() < 2){
               /* 故障切片 across the skin-mark ghost: data tearing sideways */
               var ggB = Math.floor(t * 18) + ti * 7;
