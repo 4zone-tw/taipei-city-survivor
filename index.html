@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.282 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.283 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.282-1">
+<link rel="stylesheet" href="style.css?v=0.3.283-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.282-1';
+  var V = '0.3.283-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -589,7 +589,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.282 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.283 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1444,8 +1444,10 @@ window.__tcsBootReady = false;
   Object.assign(I18N, {"首頁中間介面整理":"Home Middle UI Cleanup","首頁中間按鈕與卡片寬度填滿左右，不再留右邊空缺，大小對齊對稱。":"Home middle buttons and cards now fill the full width with no empty right side, aligned and equal in size.","首頁空白壓縮，開始遊戲入口上移，手機第一屏更早看到。":"Home spacing is compressed and Start Game moved up, visible earlier on the first phone screen."});
   Object.assign(I18N, {"首頁按鈕與獨角獸位置":"Home Buttons and Unicorn Position","首頁中間四顆按鈕改為兩排等寬橫排：連接織雨回報異常、全螢幕、重整更新與更新公告字完整顯示，右邊填滿，手機好按，開始遊戲在第一屏。":"The four middle home buttons are now two equal-width rows: RainNet feedback, fullscreen, reload-update and patch notes show in full, filling the right side, easy to tap, with Start Game on the first screen.","獨角獸移到標題下方最左，公開測試版號縮小靠標題右下、牆字上方。":"The unicorn now sits at the far left under the title; the public-test version is smaller at the title lower right, above the wall text."});
   Object.assign(I18N, {"造型紅眼全面檢查":"Skin Red-Eye Audit","三職業原造型與全部造型紅眼統一為暴走時才亮起，未暴走維持正常眼睛；月球武士未暴走的紅色眼線已移除。":"Red eyes on all classes and skins now light up only while Berserk; the Moon Samurai non-Berserk red eye line was removed.","暴走紅眼觸發修正":"Berserk Red-Eye Trigger Fix","主角造型紅眼改為暴走時才亮起，未暴走維持正常眼睛。":"The protagonist skin red eyes now light up only while Berserk; normal eyes otherwise."}); Object.assign(I18N, {"電台歌名跑馬燈修復":"FM Song Marquee Fix","4ZONE FM 歌名跑馬燈恢復滾動，歌名與作者在固定欄位內循環顯示。":"The 4ZONE FM song marquee scrolls again, cycling the title and artist inside its fixed slot."});
-  var GAME_VERSION = '0.3.282';
+  Object.assign(I18N, {"音樂更新":"Music Update","牆外還有人":"Someone Beyond the Wall","主題曲":"Theme Song","4ZONE FM 新增主題曲「牆外還有人」。":"4ZONE FM adds the theme song \u201cSomeone Beyond the Wall.\u201d"});
+  var GAME_VERSION = '0.3.283';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.283', date:'2026-12-24', title:'音樂更新', items:['4ZONE FM 新增主題曲「牆外還有人」。'] },
     { version:'公開測試 v0.3.282', date:'2026-12-24', title:'電台歌名跑馬燈修復', items:['4ZONE FM 歌名跑馬燈恢復滾動，歌名與作者在固定欄位內循環顯示。'] },
     { version:'公開測試 v0.3.281', date:'2026-12-24', title:'造型紅眼全面檢查', items:['三職業原造型與全部造型紅眼統一為暴走時才亮起，未暴走維持正常眼睛；月球武士未暴走的紅色眼線已移除。'] },
     { version:'公開測試 v0.3.280', date:'2026-12-24', title:'暴走紅眼觸發修正', items:['主角造型紅眼改為暴走時才亮起，未暴走維持正常眼睛。'] },
