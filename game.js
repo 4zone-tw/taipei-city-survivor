@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.275 */
+/* TCS_BUILD v0.3.276 */
 
 (function () {
   'use strict';
@@ -18612,14 +18612,7 @@ return ok;
       ((meta.guild && meta.guild.id && meta.guild.cosmetics && meta.guild.cosmetics.title) ? '<br>幫派結算稱號：' + guildCosmeticTitle(meta.guild.id) : '') +
       '</div></div></div>' +
       '<div class="bodyOutputBar">' + bodyOutputBarHTML() + '</div>' +
-      '<div class="pfWall"><button type="button" class="pfWallBtn" ' +
-      'aria-label="牆上的字">' +
-      '<span class="pfWallCap">牆上的字</span>' +
-      '<span class="pfWallText">醒醒，' + escHtml(pf.name) + '。<br>「' +
-      escHtml(pfWallLine) + '」<span class="pfWallCursor" ' +
-      'aria-hidden="true">|</span></span></button>' +
-      '<button type="button" class="pfWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button>' +
-      '</div>' +
+      /* 檔案頁牆字取消 (Black 2026-12-24): 首頁保留 */
       '<div class="pfStats">' +
       '<div class="pfStat"><b>' + achDone + ' / ' + achs.length + '</b><span>成就</span></div>' +
       '<div class="pfStat"><b>' + (meta.runs || 0) + '</b><span>出戰局數</span></div>' +
