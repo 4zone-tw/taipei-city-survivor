@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.280 */
+/* TCS_BUILD v0.3.281 */
 
 (function () {
   'use strict';
@@ -3999,7 +3999,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     p.r(14,8+bob,13,4,K);
     p.r(15,9+bob,5,2,'#fcee0a'); p.r(21,9+bob,5,2,'#fcee0a');
     p.r(15,9+bob,2,1,'#ffffff'); p.r(21,9+bob,2,1,'#ffffff');
-    if (skin && skin.redGlow && !berserk){ p.r(16,10+bob,3,1,'#ff1744'); p.r(22,10+bob,3,1,'#ff1744'); }
     if (berserk){ p.r(15,1+bob,10,1,'#ff1744');
       p.r(15,10+bob,5,1,'#ff1744'); p.r(21,10+bob,5,1,'#ff1744');
       if (skin){ /* 暴走紅眼加強: wider glare, white-hot cores, yellow under-line */
@@ -16441,7 +16440,7 @@ return ok;
       /* HD painter palette (paintSamurai) */
       hd:{ jk:'#ffd60a', jkl:'#ffe95c', jkd:'#c9960e', jkm:'#f0bc00',
            jks:'#d9a400', collar:'#d7e2ea', collarD:'#aebbc6' },
-      logo:{ glow:'#1edc5a', core:'#e1ffeb' }, widePants:true, redGlow:true,
+      logo:{ glow:'#1edc5a', core:'#e1ffeb' }, widePants:true,
       /* worn-only cosmetic fx (v0.2.99): yellow jacket trail,
          silver-green ZV afterimages, stronger berserk red eyes.
          Pure appearance — no stats, no hitbox, no damage. */
