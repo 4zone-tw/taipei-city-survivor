@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.274 */
+/* TCS_BUILD v0.3.275 */
 
 (function () {
   'use strict';
@@ -18215,8 +18215,15 @@ return ok;
       var wall = document.getElementById('homeWall');
       var avail = (wall ? wall.clientWidth : 340) - 64;
       var base = window.innerWidth <= 640 ? 23 : 36;
-      var size = Math.max(11.5, Math.min(base, avail / (w * 1.07)));
+      var size = Math.max(9, Math.min(base, avail / (w * 1.07)));
       textEl.style.fontSize = size.toFixed(1) + 'px';
+      /* 牆字別超過框 (Black 2026-12-24): 實測寬度, 溢出就再縮 */
+      var guard = 40;
+      while (guard-- > 0 && size > 9 &&
+             textEl.scrollWidth > textEl.clientWidth) {
+        size -= 0.5;
+        textEl.style.fontSize = size.toFixed(1) + 'px';
+      }
     }
     window.addEventListener('resize', function(){
       fitWall(textEl ? textEl.textContent : '');
