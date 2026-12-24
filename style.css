@@ -10540,3 +10540,11 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #startOverlay .panel.wide.homePage #newbieGuide{padding:6px 10px}
     #startOverlay .panel.wide.homePage .nodeMenu{gap:6px}
   }
+  /* v0.3.277 util buttons: equal thirds, thumb-size, symmetric */
+  .homePage #fullscreenBtn,.homePage #reloadBtn,.homePage #changelogBtn{min-height:48px;font-size:13.5px;padding:8px 6px;gap:7px}
+  .homePage #fullscreenBtn svg,.homePage #reloadBtn svg,.homePage #changelogBtn svg{width:18px;height:18px}
+  /* v0.3.277 leaderboard rows: score always visible */
+  .lbRow{gap:7px}
+  .lbRank{flex:none;min-width:1.6em}
+  .lbMeta{flex:none;font-size:11.5px}
+  .lbScore{flex:none;white-space:nowrap;font-size:15px}
