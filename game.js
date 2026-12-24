@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.263 */
+/* TCS_BUILD v0.3.264 */
 
 (function () {
   'use strict';
@@ -5524,7 +5524,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', (window.__A||[])[282], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', (window.__A||[])[329], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
@@ -5542,7 +5542,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      sheetSkinFrame prefers these frames; the old per-pixel recolor
      bake remains only as a while-loading fallback (its rectangular
      pink/blue band on 白月行者 was the reported hacker-skin defect). */
-  loadSheet('hero-samurai-edge', (window.__A||[])[301], 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge', (window.__A||[])[330], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
@@ -5564,13 +5564,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      new-model attack rows (orig row1 / skin row3), same 2160x240 spec.
      drawSheet opts.atk swaps body to these frames while attacking;
      knife pose snaps+hols, gun pose braces+kicks (heroPose atkW). */
-  loadSheet('hero-samurai-atk', (window.__A||[])[284], 0.9375, 0.9625,
+  loadSheet('hero-samurai-atk', (window.__A||[])[331], 0.9375, 0.9625,
     HERO8_ANCH([[0.500,0.490,0.070,2],[0.370,0.465,0,1],[0.360,0.435,0,1],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.640,0.435,0,1],[0.630,0.475,0,1]]), 8);
-  loadSheet('hero-netrunner-atk', (window.__A||[])[285], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-atk', (window.__A||[])[332], 0.9375, 0.9625,
     HERO8_ANCH([[0.500,0.500,0.075,2],[0.350,0.440,0,1],[0.345,0.320,0,1],[0.360,0.220,0,1],[0.500,0.500,0,0],[0.640,0.220,0,1],[0.655,0.320,0,1],[0.650,0.470,0,1]]), 8);
   loadSheet('hero-merc-atk', (window.__A||[])[286], 0.9375, 0.9625,
     HERO8_ANCH([[0.500,0.415,0.075,2],[0.345,0.415,0,1],[0.360,0.375,0,1],[0.375,0.240,0,1],[0.500,0.500,0,0],[0.625,0.280,0,1],[0.640,0.325,0,1],[0.655,0.475,0,1]]), 8);
-  loadSheet('hero-samurai-edge-atk', (window.__A||[])[304], 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge-atk', (window.__A||[])[333], 0.9375, 0.9625,
     HERO8_ANCH([[0.500,0.490,0.070,2],[0.370,0.465,0,1],[0.360,0.435,0,1],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.640,0.435,0,1],[0.630,0.475,0,1]]), 8);
   loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[305], 0.9375, 0.9625,
     HERO8_ANCH([[0.500,0.500,0.075,2],[0.350,0.440,0,1],[0.345,0.320,0,1],[0.360,0.220,0,1],[0.500,0.500,0,0],[0.640,0.220,0,1],[0.655,0.320,0,1],[0.650,0.470,0,1]]), 8);
@@ -5579,6 +5579,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
+  loadSheet('hero-samurai-protagonist', (window.__A||[])[322], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[323], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist', (window.__A||[])[324], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[325], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-merc-protagonist', (window.__A||[])[334], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[335], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
   loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
   loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
@@ -16403,7 +16409,7 @@ return ok;
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
       avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
-      portrait:(window.__A||[])[307],
+      portrait:(window.__A||[])[336],
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
               tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
@@ -16444,7 +16450,28 @@ return ok;
          the black reads on dark backgrounds */
       fx:{ trail:'#26262e', trailHi:'#6a707c', trailDeep:'#08080c',
            ghost:'#17171d', ghostCore:'#8a929e', ghostPale:'#4a505c',
-           mark:'blackstone', eyeLine:'#8a929e' } }
+           mark:'blackstone', eyeLine:'#8a929e' } },
+    { id:'protagonist', cls:'samurai', name:'守橋的',
+      desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
+      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      avatar:'protagonistSkin', portrait:(window.__A||[])[326],
+      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
+           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
+           mark:'crescent', eyeLine:'#ff1744' } },
+    { id:'protagonist', cls:'netrunner', name:'守橋的',
+      desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
+      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      avatar:'protagonistSkin', portrait:(window.__A||[])[327],
+      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
+           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
+           mark:'crescent', eyeLine:'#ff1744' } },
+    { id:'protagonist', cls:'merc', name:'守橋的',
+      desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。',
+      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      avatar:'protagonistSkin', portrait:(window.__A||[])[337],
+      fx:{ trail:'#ff2e9e', trailHi:'#ffd7ec', trailDeep:'#7a1030',
+           ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
+           mark:'crescent', eyeLine:'#ff1744' } },
   ];
   function skinDef(id){
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
@@ -17010,7 +17037,7 @@ return ok;
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
     samurai:(window.__A||[])[299],
-    netrunner:(window.__A||[])[292],
+    netrunner:(window.__A||[])[315],
     merc:(window.__A||[])[293]
   };
   var NICAI_IMG = { img:null };
@@ -17047,9 +17074,9 @@ return ok;
   var AVATAR_CUTOUTS = {
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
-    samurai:(window.__A||[])[294],
-    netrunner:(window.__A||[])[295],
-    merc:(window.__A||[])[296],
+    samurai:(window.__A||[])[316],
+    netrunner:(window.__A||[])[317],
+    merc:(window.__A||[])[318],
     protagonist:(window.__A||[])[297],
     nicai:(window.__A||[])[26],
     medic:(window.__A||[])[27],
@@ -17066,8 +17093,8 @@ return ok;
        the black backdrop + HUD rings removed, so the moon
        background shows around the character instead of an
        opaque black square */
-    edgeSamurai:(window.__A||[])[260],
-    moonRunner:(window.__A||[])[261],
+    edgeSamurai:(window.__A||[])[338],
+    moonRunner:(window.__A||[])[320], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[328],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:(window.__A||[])[65],
@@ -17241,7 +17268,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -17787,9 +17814,9 @@ return ok;
      glasses line at 56% of the opening, hair width 84% of the
      opening for every class/skin — same size, centred. */
   var CLASS_AVATAR_ANCHOR = {
-    samurai:[225, 348, 450], netrunner:[233, 332, 416], merc:[226, 335, 444]
+    samurai:[256, 335, 415], netrunner:[256, 335, 415], merc:[256, 335, 415]
   };
-  var SKIN_AVATAR_ANCHOR = [255, 330, 390];
+  var SKIN_AVATAR_ANCHOR = [256, 335, 415];
   function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride){
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
     if (!a || !img) return false;
@@ -17930,12 +17957,15 @@ return ok;
         drawClassAvatar(c, mimg, 'netrunner', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
+    } else if (id === 'protagonistSkin'){
+      var pimg2 = cutoutImgs.protagonistSkin;
+      if (pimg2){ drawClassAvatar(c, pimg2, 'samurai', m, iw, W, SKIN_AVATAR_ANCHOR); drew = true; }
     } else if (id === 'corpMerc'){
       /* 黑石傭兵大頭貼: unified big-head crop, same measured
          framing as the merc cutout. No sheet fallback: until the
          cutout lands only background + frame show, so the subject
          never jumps from a big face to a small full body. */
-      var cimg2 = skinDef('corpmerc') && skinDef('corpmerc')._img;
+      var cimg2 = cutoutImgs.corpMerc;
       if (cimg2){
         var cw2 = cimg2.naturalWidth;
         drawClassAvatar(c, cimg2, 'merc', m, iw, W, SKIN_AVATAR_ANCHOR);
@@ -19341,8 +19371,7 @@ return ok;
     return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') +
       (def && dotPageNew.skin['skin:' + def.id] ? ' redDot' : '') + '">' +
       '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
-      '" data-pframe="' + (def && def.avatarFrame ? def.avatarFrame : pf.frame) +
-      '" data-pbg="' + (def && def.avatarBg ? def.avatarBg : pf.bg) +
+      '" data-pframe="circuit" data-pbg="void"' +
       '" width="224" height="224" aria-hidden="true"></canvas>' +
       '<div class="scName">' + (locked ? '' : '') +
       (locked ? '未解鎖造型' : (def ? def.name : '原造型')) + (on ? ' · 穿著中' : '') + '</div>' +
@@ -42512,7 +42541,8 @@ Object.assign(I18N, {
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
   Object.assign(I18N, {"護甲專長與完整度調整":"Armor Specialization and Completeness Update","護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。":"Armor now has exclusive slow-time charge affixes and no longer rolls lifesteal or offensive affixes; lifesteal appears only on weapons and arms. Existing armor affixes convert automatically, keeping their rolled quality.","裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。":"Equipment completeness now counts the fixed affix plus the best four rerollable affixes; the lowest affix no longer drags it down. Fixed plus best four at maximum equals 100%. Existing equipment completeness is recalculated."});
   Object.assign(I18N, {"裝備名稱調整":"Equipment Name Update","裝備固定詞綴名稱統一顯示在裝備名稱最前面，先看到固定屬性；既有裝備名稱會自動更新，詞綴與數值不變。":"The fixed affix name now appears at the front of each equipment name, so its fixed attribute is visible first. Existing equipment names update automatically; affixes and values are unchanged."});
-   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"攻擊動作與造型模型修復":"Attack Animation and Skin Model Fix","修復攻擊時角色消失的問題，三具軀體攻擊動作正常顯示。":"Fixed characters disappearing while attacking; all three bodies now show their attack animations correctly.","三套造型換上新模型八方向與攻擊動作，立繪與大頭貼同步更新。":"All three skins now use the new eight-direction models and attack animations, with portraits and avatars updated to match.","刀客右側髮型修正。":"Fixed the Blade's right-side hairstyle."});
+   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"駭客模型與造型卡修復":"Netrunner Model and Skin Card Fix","修復駭客身體半透明的問題，八方向與攻擊動作完整顯示。":"Fixed the Netrunner body rendering semi-transparent; all eight directions and attacks now display solid.","六張造型卡統一構圖：新模型正面頭、同框同背景。":"All six skin cards now share one composition: new-model front head, same frame and background.","月球武士動作與刀客原造型統一，右手垂刀、攻擊姿勢一致。":"Moon Samurai now shares the Blade's exact motion: right-hand hanging katana and identical attack poses.","新增主角造型「守橋的」：三職業都能套，武器跟職業走，重裝持散彈槍。":"New protagonist skin Bridge Keeper: wearable by all three bodies, weapon follows the class; the Heavy carries a shotgun.","月球武士黑T恤綠ZV字、黃外套敞開；刀客褲鞋黃黑配色。":"Moon Samurai: black tee with green ZV under an open yellow jacket; Blade pants and shoes are yellow-black."});
+    Object.assign(I18N, {"攻擊動作與造型模型修復":"Attack Animation and Skin Model Fix","修復攻擊時角色消失的問題，三具軀體攻擊動作正常顯示。":"Fixed characters disappearing while attacking; all three bodies now show their attack animations correctly.","三套造型換上新模型八方向與攻擊動作，立繪與大頭貼同步更新。":"All three skins now use the new eight-direction models and attack animations, with portraits and avatars updated to match.","刀客右側髮型修正。":"Fixed the Blade's right-side hairstyle."});
     Object.assign(I18N, {"角色模型重做":"Character Model Redo","三具軀體換上重做的八方向模型：正面停止持武器與攻擊、側面與背面攻擊齊全，武器每格同一把；角色大小、操作與數值不變。":"All three bodies now use redone eight-direction models: front idle holding weapons and attacking, side and back attacks included, the same weapon in every frame; size, controls and stats unchanged.","大頭貼改用正面圖頭部，裝備與選角顯示正面全身，三職業比例一致；主角頭像新增可選。":"Avatars now use the front-view head; equipment and character select show the full front view at one consistent proportion; a protagonist avatar is now selectable.","角色模型退回":"Character Model Reverted","角色模型暫時退回舊版，等新模型做好再換上；角色大小、操作與數值不變。":"Character models temporarily reverted to the previous version until the new models are ready; size, controls and stats unchanged."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
    Object.assign(I18N, {"遞迴塔守門人調整":"Recursive Tower Gatekeeper Update","遞迴塔 41 樓起守門人傷害與生命成長下調，高樓層守門人不再一出場就造成過高傷害；40 樓以下不變。":"From floor 41 of the Recursive Tower, gatekeeper damage and HP growth are reduced, so high-floor gatekeepers no longer deal excessive damage on entry; floors 40 and below are unchanged.","裝備頁詞綴條數說明更新為現行條數。":"The equipment page affix-count explanation now matches the current counts."});
 
