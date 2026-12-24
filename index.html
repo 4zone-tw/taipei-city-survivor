@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.265 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.266 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.265-1">
+<link rel="stylesheet" href="style.css?v=0.3.266-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.265-1';
+  var V = '0.3.266-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 343, 303, 331, 332, 286, 333, 344, 306, 322, 323, 324, 325, 334, 335, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 345, 309, 326, 327, 337, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 346, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 347, 303, 348, 349, 286, 350, 351, 306, 322, 352, 324, 353, 334, 354, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 355, 309, 326, 327, 337, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 356, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -589,8 +589,9 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.265 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.266 · 作者 <b>4ZONE</b></span>
         </div>
+        <div class="homeWallLine" id="homeWallLine" aria-hidden="true">過橋又被查</div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
             <span class="fmName">4ZONE FM</span><span class="fmFreq">104.20</span>
@@ -784,15 +785,15 @@ window.__tcsBootReady = false;
 
       <div class="classHead" id="classHead">
         <h2><span class="secNum">02</span>選擇職業</h2>
-        <p>點角色卡換人（會先確認）· <b>軀體類型就在角色正下方</b>，點已選的角色直接跳過去 · 專屬武器傷害 +8%、同類型再 +6% · <b>第一次玩選重裝傭兵（★ 新手推薦）</b></p>
+        <p>點角色卡換人（會先確認）· 每具軀體固定一把專屬武器（居合刀／駭入衝鋒槍／泵動散彈槍）· 專屬武器傷害 +14% · <b>第一次玩選重裝傭兵（★ 新手推薦）</b></p>
       </div>
       <div class="classGrid" id="classGrid" role="radiogroup" aria-label="選擇職業">
         <button class="classCard selected" type="button" data-class="samurai" style="--cc:#fcee0a" role="radio" aria-checked="true">
           <canvas class="portrait" data-portrait="samurai" width="320" height="348" aria-hidden="true"></canvas>
           <div class="clsEn">STREET SAMURAI</div>
           <h3>街頭武士</h3>
-          <span class="weapon">刀客 · 專屬武器：武士刀（四種軀體類型）</span>
-          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合爆發、雙刀連斬、大太刀橫掃、電磁刀帶電弧——貼身切割，越打越瘋。<span class="passive">被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速，四種軀體類型共用。</span></p>
+          <span class="weapon">刀客 · 專屬武器：居合刀</span>
+          <p>半黑半黃刺蝟頭、黑黃夾克、黃色墨鏡，黃色熱能刀不離手。居合拔刀爆發——貼身切割，越打越瘋。<span class="passive">被動：崩壞累積 +15%，暴走比別人早一點；移速最高；神經緩時 1.6 秒、充能 56 名、冷卻 0.5 秒（冷卻最短），緩時期間命中吸血 2%。職業核心「瞬獄」加攻速。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:86%"></i><b>86</b></div><div>速度<i style="--v:84%"></i><b>84</b></div><div>生存<i style="--v:58%"></i><b>58</b></div>
           </div>
@@ -801,8 +802,8 @@ window.__tcsBootReady = false;
           <canvas class="portrait" data-portrait="netrunner" width="320" height="348" aria-hidden="true"></canvas>
           <div class="clsEn">NETRUNNER</div>
           <h3>網路行者</h3>
-          <span class="weapon">駭客 · 專屬武器：智能衝鋒槍（四種軀體類型）</span>
-          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。智能衝鋒槍子彈會追蹤、麻痺、放毒、疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命 120（仍是三職最低，靠遠程與升級速度補）；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快），緩時期間全傷害 +25%。職業核心「數據牆」加普攻貫穿，四種軀體類型共用。</span></p>
+          <span class="weapon">駭客 · 專屬武器：駭入衝鋒槍</span>
+          <p>黑色長髮遮臉、黑底夾克纏著青色電路紋、青色墨鏡。駭入衝鋒槍疊標記引爆；不碰你，也能燒掉你的神經。<span class="passive">被動：經驗值 +35%，升級最快；生命 120（仍是三職最低，靠遠程與升級速度補）；神經緩時 1.6 秒、充能 60 名、冷卻 1.5 秒（循環最慢，換經驗最快），緩時期間全傷害 +25%。職業核心「數據牆」加普攻貫穿。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:74%"></i><b>74</b></div><div>速度<i style="--v:68%"></i><b>68</b></div><div>生存<i style="--v:48%"></i><b>48</b></div>
           </div>
@@ -811,19 +812,14 @@ window.__tcsBootReady = false;
           <canvas class="portrait" data-portrait="merc" width="320" height="348" aria-hidden="true"></canvas>
           <div class="clsEn">HEAVY MERC</div>
           <h3>重裝傭兵</h3>
-          <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：散彈槍（四種軀體類型）</span>
-          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。散彈槍近距爆發、連發壓制、燃燒、衝擊震地；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度，四種軀體類型共用。</span></p>
+          <span class="weapon">重裝 · ★ 新手推薦 · 專屬武器：泵動散彈槍</span>
+          <p>橘色長髮、紅色墨鏡，黑色重型戰術夾克掛滿橘紅綁帶。泵動散彈槍近距爆發；站著把火力吃下來，再還回去。<span class="passive">★ 新手推薦：容錯最高、操作最簡單——只要移動，寬幅散彈自動朝最近敵人轟，站錯位置也不容易暴斃。被動：生命 175、自帶 30 護盾（回盾更快）、受傷 -10%、被圍接觸傷害間隔更長；神經緩時 2.0 秒、充能 60 名、冷卻 1 秒（窗口最長），緩時期間護盾立刻回復且每秒額外 +25。職業核心「堡壘」強化護盾與回盾坦度。</span></p>
           <div class="statBars">
             <div>攻擊<i style="--v:78%"></i><b>78</b></div><div>速度<i style="--v:52%"></i><b>52</b></div><div>生存<i style="--v:88%"></i><b>88</b></div>
           </div>
         </button>
       </div>
 
-      <div class="weaponPick" id="weaponPick">
-        <div class="secHead"><span>02B</span>選擇軀體類型<small id="weaponPickSub">四種軀體類型，普攻型態不同</small></div>
-        <div class="weaponGrid" id="weaponGrid" role="radiogroup" aria-label="選擇出戰軀體類型"></div>
-        <div class="armNote" id="armNote"></div>
-      </div>
 
       <div class="charStats" id="charStats">
         <div class="secHead"><span>02C</span>角色數值<small>裝備＋核心＋幫派＋稱號 · 進場實際能力</small></div>
@@ -971,7 +967,7 @@ window.__tcsBootReady = false;
         </div>
         <button class="navBackBtn" id="coreCloseBtn" type="button" title="返回上一頁（Esc）"><span class="navArrow" aria-hidden="true">←</span><span>返回上一頁</span></button>
       </div>
-      <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心是<b>長期養成</b>：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8。深層分兩段：屬性 Lv.6–10、職業／神經 Lv.4–5 效果減半；屬性 Lv.11–15、職業／神經 Lv.6–8 效果四分之一，費用陡升（疾風 Lv.11 起拾取範圍每級 +25%、鍍金 Lv.11 起碎片每級 +2%，這兩項不走深層折減），另有<b>養成核心</b>——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、技能封鎖（封鎖，上限 Lv.2、每局最多封鎖 2 個技能不再出現）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，<b>深層等級效果分段折減（先減半、再四分之一）、費用陡升</b>，還要街頭等級夠高才開放（屬性 Lv.6 起街頭 Lv.10、Lv.10 要街頭 Lv.20、Lv.15 要街頭 Lv.38；職業／神經 Lv.4 要街頭 Lv.12、Lv.5 要街頭 Lv.16、Lv.8 要街頭 Lv.28）。核心加成<b>永久生效</b>，進場自動套用：屬性／神經／養成核心<b>三職業共用</b>；<b>職業核心只對該職業生效、四種武器型態與所有技能共用</b>——不綁單一武器型態或技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。核心碎片被讀取後失去記憶結構，只剩能量供核心運轉；「點數返回」是重新讀取同步庫裡的備份紀錄，不是把人還原回來。想換武器型態可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。</p>
+      <p class="guildNote">街頭聲望<b>每升一級解鎖新的核心節點</b>。升級花<b>P幣</b>與<b>核心碎片</b>——兩者都靠每局結算帶回：打得越久、殺菁英與 Boss、通關關卡，帶回越多。核心是<b>長期養成</b>：屬性核心上限 Lv.15、職業／神經核心上限 Lv.8。深層分兩段：屬性 Lv.6–10、職業／神經 Lv.4–5 效果減半；屬性 Lv.11–15、職業／神經 Lv.6–8 效果四分之一，費用陡升（疾風 Lv.11 起拾取範圍每級 +25%、鍍金 Lv.11 起碎片每級 +2%，這兩項不走深層折減），另有<b>養成核心</b>——經驗（拾光）、金幣（鍍金，P幣取得加成）、技能刷新（重抽，上限 Lv.3、核心每局最多重抽 3 次選卡，街頭 Lv.4 另 +1 次）、技能封鎖（封鎖，上限 Lv.2、每局最多封鎖 2 個技能不再出現）、幸運（星骰，同時影響拉霸、骰子與掉落），前段便宜好上手，<b>深層等級效果分段折減（先減半、再四分之一）、費用陡升</b>，還要街頭等級夠高才開放（屬性 Lv.6 起街頭 Lv.10、Lv.10 要街頭 Lv.20、Lv.15 要街頭 Lv.38；職業／神經 Lv.4 要街頭 Lv.12、Lv.5 要街頭 Lv.16、Lv.8 要街頭 Lv.28）。核心加成<b>永久生效</b>，進場自動套用：屬性／神經／養成核心<b>三職業共用</b>；<b>職業核心只對該職業生效、與所有技能共用</b>——不綁單一技能，強化的是職業特色（刀客攻速、駭客貫穿、重裝坦度）。核心碎片被讀取後失去記憶結構，只剩能量供核心運轉；「點數返回」是重新讀取同步庫裡的備份紀錄，不是把人還原回來。想換核心配置可用「點數返回」重置全部節點，實際投入的P幣與碎片全額退回。</p>
       <div class="coreRes" id="coreRes"></div>
       <div class="equipMsg" id="coreMsg" role="status"></div>
       <div id="coreBody"></div>
@@ -1437,8 +1433,10 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.265';
+  Object.assign(I18N, {"暴走紅眼位置依新模型逐格重新對準眼睛與鏡片，造型與攻擊時同步跟隨。":"Berserk red eyes re-aligned frame by frame to the new model's eyes and lenses, following skins and attacks.","攻擊時角色大小穩定：攻擊表本體高度與腳線逐格對齊，揮刀與開槍擠壓幅度下修。":" steadier character size while attacking: attack-sheet body height and feet line aligned frame by frame, slash and gun squash reduced.".trim()});
+  var GAME_VERSION = '0.3.266';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.266', date:'2026-12-24', title:'武器流派取消', items:['武器流派取消：刀客固定居合刀、駭客固定駭入衝鋒槍、重裝固定泵動散彈槍，選角不再選流派。','既有武器自動轉換為保留武器，詞條、數值、強化與鎖定全部不變，裝備不損失；武器外觀統一換成保留武器。','專屬武器傷害加成合併為 +14%，總量不變。','白月行者頭髮修回銀白飄逸髮，臉與護目鏡露出，造型卡同步修正。','暴走紅眼位置依新模型逐格重新對準眼睛與鏡片，造型與攻擊時同步跟隨。','攻擊時角色大小穩定：攻擊表本體高度與腳線逐格對齊，揮刀與開槍擠壓幅度下修。','文本改動。'] },
     { version:'公開測試 v0.3.265', date:'2026-12-24', title:'殘影與白月行者修復', items:['修復選關卡畫面偶爾空白、街頭等級與貨幣未顯示的問題。','主角造型「守橋的」移動與攻擊殘影跟隨造型，三職業同步修正。','白月行者明暗重做：黑輪廓、灰藍陰影分層、褲鞋深色，白色只留高光，戰鬥小尺寸更清楚。'] },
     { version:'公開測試 v0.3.264', date:'2026-12-24', title:'駭客模型與造型卡修復', items:['修復駭客身體半透明的問題，八方向與攻擊動作完整顯示。','六張造型卡統一構圖：新模型正面頭、同框同背景。','月球武士動作與刀客原造型統一，右手垂刀、攻擊姿勢一致。','新增主角造型「守橋的」：三職業都能套，武器跟職業走，重裝持散彈槍。','月球武士黑T恤綠ZV字、黃外套敞開；刀客褲鞋黃黑配色。','王階段鎖血由7秒改3秒，遞迴塔守門人不鎖血。','舊網數據區王血量成長曲線平滑化，11至12分鐘不再陡升。','修復主角造型穿上後戰鬥未生效的問題。','白月行者輪廓與陰影加深，線條更清楚。'] },
     { version:'公開測試 v0.3.263', date:'2026-12-24', title:'攻擊動作與造型模型修復', items:['修復攻擊時角色消失的問題，三具軀體攻擊動作正常顯示。','三套造型換上新模型八方向與攻擊動作，立繪與大頭貼同步更新。','刀客右側髮型修正。'] },
