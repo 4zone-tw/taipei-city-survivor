@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.263 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.264 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.263-1">
+<link rel="stylesheet" href="style.css?v=0.3.264-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.263-1';
+  var V = '0.3.264-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 282, 283, 301, 302, 303, 284, 285, 286, 304, 305, 306, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 307, 308, 309, 299, 292, 293, 22, 99, 75, 294, 295, 296, 297, 26, 27, 213, 212, 29, 260, 261, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 302, 303, 331, 332, 286, 333, 305, 306, 322, 323, 324, 325, 334, 335, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 308, 309, 326, 327, 337, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 320, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 310, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -589,7 +589,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.263 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.264 · 作者 <b>4ZONE</b></span>
         </div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
           <button class="fmBar" id="fmToggle" type="button" aria-expanded="false" aria-controls="fmPanel">
@@ -1437,8 +1437,9 @@ window.__tcsBootReady = false;
    4. 公告只寫改了什麼：條列實際變更與玩家需要知道的行為，
       不寫討論過程、試錯經過或「上一版怎樣」這類來歷敘述。 */
 (function(){
-  var GAME_VERSION = '0.3.263';
+  var GAME_VERSION = '0.3.264';
   var CHANGELOG = [
+    { version:'公開測試 v0.3.264', date:'2026-12-24', title:'駭客模型與造型卡修復', items:['修復駭客身體半透明的問題，八方向與攻擊動作完整顯示。','六張造型卡統一構圖：新模型正面頭、同框同背景。','月球武士動作與刀客原造型統一，右手垂刀、攻擊姿勢一致。','新增主角造型「守橋的」：三職業都能套，武器跟職業走，重裝持散彈槍。','月球武士黑T恤綠ZV字、黃外套敞開；刀客褲鞋黃黑配色。'] },
     { version:'公開測試 v0.3.263', date:'2026-12-24', title:'攻擊動作與造型模型修復', items:['修復攻擊時角色消失的問題，三具軀體攻擊動作正常顯示。','三套造型換上新模型八方向與攻擊動作，立繪與大頭貼同步更新。','刀客右側髮型修正。'] },
     { version:'公開測試 v0.3.262', date:'2026-12-24', title:'角色模型重做', items:['三具軀體換上重做的八方向模型：正面停止持武器與攻擊、側面與背面攻擊齊全，武器每格同一把；角色大小、操作與數值不變。','大頭貼改用正面圖頭部，裝備與選角顯示正面全身，三職業比例一致；主角頭像新增可選。','文本改動。'] },
     { version:'公開測試 v0.3.261', date:'2026-12-24', title:'角色模型退回', items:['角色模型暫時退回舊版，等新模型做好再換上；角色大小、操作與數值不變。'] },
