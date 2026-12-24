@@ -10487,16 +10487,16 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     justify-content:space-between;box-sizing:border-box}
   #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall{width:100%;
     box-sizing:border-box}
-  /* FM: 固定欄位, 曲名省略不與頻率/展開重疊 */
+  /* FM: 固定欄位, 曲名跑馬燈在欄內滾動, 不與頻率/展開重疊 */
   #startOverlay .panel.wide.homePage #fmRadio{width:100%;box-sizing:border-box}
   #startOverlay .panel.wide.homePage #fmRadio .fmBar{display:grid;
     grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;
     gap:8px;width:100%;box-sizing:border-box}
   #startOverlay .panel.wide.homePage #fmRadio .fmEq{display:none}
   #startOverlay .panel.wide.homePage #fmRadio .fmNow{min-width:0;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-  #startOverlay .panel.wide.homePage #fmRadio .fmNow span{animation:none;
-    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
+  #startOverlay .panel.wide.homePage #fmRadio .fmNow span{display:inline-block;
+    overflow:visible;text-overflow:clip;white-space:nowrap;will-change:transform}
   #startOverlay .panel.wide.homePage #fmRadio .fmChevron{white-space:nowrap}
   /* 工具列: 回報/安裝等寬半半, 全螢幕/重整/公告等寬三分 */
   #startOverlay .panel.wide.homePage .homeUtilRow{display:grid;
