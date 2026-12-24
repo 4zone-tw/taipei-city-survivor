@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.279 */
+/* TCS_BUILD v0.3.280 */
 
 (function () {
   'use strict';
@@ -36724,8 +36724,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         };
       }
       function drawBerserkEyes(height, bj){
-        var protSkin = wornSkinId(p.cls.id) === 'protagonist';
-        if ((p.berserk<=0 && !protSkin) || G.state==='over') return;
+        if (p.berserk<=0 || G.state==='over') return; /* red eyes only while berserk, all skins incl. protagonist (Black 2026-12-24) */
         var ps = heroPose(p.x, p.y+4, height);
         /* v0.3.266 red-eye anchors re-measured on the new model per
            sheet; pick the sheet actually on screen (worn skin /
@@ -36755,9 +36754,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var count = anch ? (anch[6] != null ? anch[6] : 2) : 2;
         if (!count) return; /* back turned: rim tint only, no floating eyes */
         var total = berserkTime();
-        var fade = p.berserk > 0
-          ? clamp(Math.min((total-p.berserk)/0.35, p.berserk/0.6), 0, 1)
-          : 0.55; /* protagonist skin: red eyes always glow, berserk full */
+        var fade = clamp(Math.min((total-p.berserk)/0.35, p.berserk/0.6), 0, 1);
         if (fade<=0) return;
         var ex, ey, eyeSep = height * 0.09;
         if (anch){
