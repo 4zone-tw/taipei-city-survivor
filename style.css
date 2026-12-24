@@ -297,7 +297,7 @@
   .unlockList .done { color:#00c8d8; font-weight:700; }
   .equipMsg { min-height:22px; margin-top:12px; font-size:13.5px; color:#fcee0a; letter-spacing:.08em; }
   /* origami unicorn easter egg + version/author credit under the title */
-  .titleCredit{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:2px}
+  .titleCredit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px} /* unicorn leftmost, version small at title lower-right (Black 2026-12-24) */
   #unicornBtn{appearance:none;border:0;background:transparent;cursor:pointer;
     padding:4px 2px;line-height:0;-webkit-tap-highlight-color:transparent;
     filter:drop-shadow(0 3px 8px rgba(0,0,0,.65));transition:filter .25s,transform .15s}
@@ -307,7 +307,7 @@
   #unicornBtn.on{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(252,238,10,1)) drop-shadow(0 0 34px rgba(0,229,238,.9));animation:unicornGlowPulse 1.6s ease-in-out infinite}
   @keyframes unicornGlowPulse{0%,100%{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(252,238,10,1)) drop-shadow(0 0 34px rgba(0,229,238,.9))}50%{filter:drop-shadow(0 0 10px rgba(255,255,255,1)) drop-shadow(0 0 26px rgba(252,238,10,1)) drop-shadow(0 0 48px rgba(0,229,238,1))}}
   @media(prefers-reduced-motion:reduce){#unicornBtn.on{animation:none}}
-  .verCredit{font-size:10px;font-weight:900;letter-spacing:.12em;color:rgba(252,238,10,.92);
+  .verCredit{font-size:9px;font-weight:900;letter-spacing:.12em;color:rgba(252,238,10,.92);
     text-shadow:0 2px 10px rgba(0,0,0,.85);white-space:nowrap}
   .verCredit b{color:#fff} /* unicorn+version above wall: DOM titleCredit before #homeWall (Black 2026-12-24) */
 /* 首頁牆字 (Black 2026-12-24): 檔案頁牆上的字原樣搬出來——同一套
@@ -6261,7 +6261,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     .homePage .titleEn{font-size:11px;letter-spacing:.26em;margin-top:5px}
     .homePage .titleCredit{flex-wrap:wrap;gap:8px;margin-top:2px}
     .homePage #unicornBtn svg{width:40px}
-    .homePage .verCredit{white-space:normal;font-size:9.5px;letter-spacing:.1em}
+    .homePage .verCredit{white-space:normal;font-size:8.5px;letter-spacing:.1em}
     .homePage .homeUtilRow .utilBtn{min-height:36px;font-size:11.5px}
     .homePage #feedbackBtn,.homePage .homeUtilRow .lineGroupBtn{font-size:11px;line-height:1.3}
     /* worn strip five tiles: one line per fact, score split in detail */
@@ -10484,7 +10484,7 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #startOverlay .panel.wide.homePage .nodeMenu{width:100%;max-width:100%;
     margin-left:0;margin-right:0;box-sizing:border-box}
   #startOverlay .panel.wide.homePage .titleCredit{width:100%;
-    justify-content:flex-end;box-sizing:border-box}
+    justify-content:space-between;box-sizing:border-box}
   #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall{width:100%;
     box-sizing:border-box}
   /* FM: 固定欄位, 曲名省略不與頻率/展開重疊 */
@@ -10566,6 +10566,48 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #startOverlay .panel.wide.homePage .menuNode{min-height:54px}
     #startOverlay .panel.wide.homePage .menuNode.primary{min-height:64px}
   }
+  /* v0.3.278-fix home util buttons (Black 2026-12-24): v278 2-col rule
+     lost on specificity to the older 6-col rule, so the 4 visible buttons
+     (feedback/fullscreen/reload/changelog) squeezed into narrow vertical
+     strips with 2 empty columns on the right. Same high-specificity
+     selector here: 2x2 equal width/height, horizontal text complete,
+     right side filled. Profile row compacted so start stays first screen. */
+  #startOverlay .panel.wide.homePage .homeUtilRow{display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;
+    margin-top:6px;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn{
+    grid-column:auto;order:0;width:100%;height:48px;min-height:48px;
+    padding:6px 8px;font-size:14px;white-space:nowrap;
+    justify-content:center;text-align:center;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .homeUtilRow #feedbackBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn{
+    grid-column:auto;order:0}
+  #startOverlay .panel.wide.homePage .homeUtilRow #installBtn{
+    grid-column:1/-1;order:5}
+  #startOverlay .panel.wide.homePage #feedbackBtn{grid-column:auto;order:0;
+    font-size:13px;padding:4px 6px}
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetText{min-width:0}
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetMain{
+    display:block;font-size:13px;white-space:nowrap;overflow:visible;
+    text-overflow:clip}
+  #startOverlay .panel.wide.homePage #feedbackBtn .rainnetSub{
+    display:block;font-size:9px;letter-spacing:.02em;white-space:nowrap;
+    overflow:visible;text-overflow:clip}
+  #startOverlay .panel.wide.homePage .profileBar{display:flex;flex-wrap:wrap;
+    align-items:center;gap:8px;width:100%;margin-top:6px;padding:6px 2px;
+    box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .profileBar .pfAvatar{flex:none;
+    width:52px;height:52px}
+  #startOverlay .panel.wide.homePage .profileBar .pfMain{flex:1 1 0;
+    min-width:0}
+  #startOverlay .panel.wide.homePage .profileBar .pfRank{line-height:1.5}
+  #startOverlay .panel.wide.homePage .profileBar .pfBtnRow{display:grid;
+    grid-template-columns:1fr 1fr;gap:6px;width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .profileBar .pfBtnRow>*{width:100%;
+    height:100%;min-height:52px;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .nodeMenu{margin-top:6px}
   /* v0.3.277 leaderboard rows: score always visible */
   .lbRow{gap:7px}
   .lbRank{flex:none;min-width:1.6em}
