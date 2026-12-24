@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.287 */
+/* TCS_BUILD v0.3.288 */
 
 (function () {
   'use strict';
@@ -22120,10 +22120,11 @@ return ok;
        curves so floors <=40 are exactly unchanged.
        P1 2026-12-24: the old flat x0.75 at floor 41 inverted the
        curve (F41 boss dmg -25% vs F40, F101 only back to F40 level).
-       The 0.75 is now phased in over 60 floors (x(1-deep/240), full
-       0.75 at F100): net boss damage still grows ~+0.5%/floor minus
-       the ramp, so it is monotonic non-decreasing on every floor,
-       F41 ~= F40, and F101 lands exactly where the old curve put it. */
+       The 0.75 is now phased in exponentially over 60 floors
+       (x0.75^(deep/60), full 0.75 at F100): the ramp's -0.48%/floor
+       stays under the +0.5%/floor growth, so boss damage is
+       monotonic non-decreasing on every floor, F41 ~= F40, and F101
+       lands exactly where the old curve put it. */
     var deep = Math.max(0, (f || 1) - 40);
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep), /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2 */
@@ -22135,7 +22136,7 @@ return ok;
                 e.dmg, cast gate rides threatCd. */
              dmg: (1 + Math.min(0.60, 0.025 * d)) *
                (1 + 0.5 * Math.min(1, d / 10)) *
-               (1 - 0.25 * Math.min(1, deep / 60)) *
+               Math.pow(0.75, Math.min(1, deep / 60)) *
                Math.pow(1.005 / 1.02, deep),
              spd: Math.min(0.18, 0.006 * d),
              cd: Math.max(0.70, 1 - 0.010 * d) *
@@ -22937,7 +22938,7 @@ return ok;
   /* 巴玖 sprite (v0.2.166, Black 核准灰虎斑瘦版): photo-based
      pixel sprites replace the vector cat; walk/groom/happy. */
   var BAJIU_SPRITES = {};
-  [['walk',(window.__A||[])[70]],['groom',(window.__A||[])[71]],['happy',(window.__A||[])[72]]].forEach(function(pair){
+  [['walk',(window.__A||[])[381]],['groom',(window.__A||[])[71]],['happy',(window.__A||[])[72]]].forEach(function(pair){
     var im = new Image(); im.src = pair[1]; BAJIU_SPRITES[pair[0]] = im;
   });
   function drawCatNpc(c, t){
@@ -32140,7 +32141,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjQiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjg2IiwgInZlcnNpb24iOiAiMC4zLjI4NiJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjQiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjg4IiwgInZlcnNpb24iOiAiMC4zLjI4OCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
