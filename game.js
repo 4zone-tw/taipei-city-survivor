@@ -5634,13 +5634,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      ages (phase 0 fresh .. 1 old, bucketed for cache). Skin ghosts
      pass their own palette stops so a special skin is at least as
      rich as the plain slow-time ghost, never plainer. */
-  function sheetGradTint(sh, idx, skinId, stops, phase){
+  function sheetGradTint(sh, idx, skinId, stops, phase, baseKey){
     var bucket = Math.max(0, Math.min(4, Math.round(phase * 4)));
     var k = 'grad|' + idx + '|' + (skinId || 'default') + '|' +
             stops.join(',') + '|' + bucket;
     if (!sh.tints) sh.tints = {};
     if (sh.tints[k]) return sh.tints[k];
-    var src = skinId ? sheetSkinFrame(sh, idx, skinId) : sh.frames[idx];
+    var src = skinId ? sheetSkinFrame(sh, idx, skinId, baseKey) : sh.frames[idx];
     var cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
     var c = cv.getContext('2d');
@@ -5722,7 +5722,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      per frame, like the negative-film frames below. */
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
     moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc' };
-  function sheetSkinFrame(sh, idx, skinId){
+  function sheetSkinFrame(sh, idx, skinId, baseKey){
+    var skinKey = skinId === 'protagonist' && baseKey
+      ? baseKey + '-protagonist' : SKIN_SHEET_KEY[skinId];
+    var skinSh0 = skinKey && SHEETS[skinKey];
+    if (skinSh0 && skinSh0.frames && skinSh0.frames[idx])
+      return skinSh0.frames[idx];
     var def = skinDef(skinId);
     if (!def || !def.sheet) return sh.frames[idx];
     var skinSh = SHEETS[SKIN_SHEET_KEY[skinId]];
@@ -6065,11 +6070,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     sh.skinFrames[cacheKey] = cv;
     return cv;
   }
-  function sheetNegative(sh, idx, skin){
+  function sheetNegative(sh, idx, skin, baseKey){
     var cache = sh.negFrames = sh.negFrames || {};
     var cacheKey = (skin || 'base') + ':' + idx;
     if (cache[cacheKey]) return cache[cacheKey];
-    var src = skin ? sheetSkinFrame(sh, idx, skin) : sh.frames[idx],
+    var src = skin ? sheetSkinFrame(sh, idx, skin, baseKey) : sh.frames[idx],
         cv = document.createElement('canvas');
     cv.width = src.width; cv.height = src.height;
     var c = cv.getContext('2d');
@@ -6128,17 +6133,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        (skin attack sheet when a skin is worn), same anchors/spec */
     var atkSh = null;
     if (opts.atk){
-      var atkKey = (opts.skin && SKIN_SHEET_KEY[opts.skin]
-        ? SKIN_SHEET_KEY[opts.skin] : key) + '-atk';
+      var atkKey = (opts.skin === 'protagonist' ? key + '-protagonist'
+        : (opts.skin && SKIN_SHEET_KEY[opts.skin]
+        ? SKIN_SHEET_KEY[opts.skin] : key)) + '-atk';
       if (SHEETS[atkKey] && SHEETS[atkKey].frames) atkSh = SHEETS[atkKey];
     }
     var src = atkSh ? (opts.grad ? sheetGradTint(atkSh, idx, null, opts.grad, opts.gradPhase || 0)
         : opts.tint ? sheetTint(atkSh, idx, opts.tint) : atkSh.frames[idx])
-      : opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0)
+      : opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0, key)
       : opts.tint ? sheetTint(sh, idx, opts.tint)
       : (opts.dye ? sheetDye(sh, idx, opts.dye)
-      : (opts.negative ? sheetNegative(sh, idx, opts.skin)
-      : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin) : sh.frames[idx])));
+      : (opts.negative ? sheetNegative(sh, idx, opts.skin, key)
+      : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin, key) : sh.frames[idx])));
     var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
        sub-pixel placement (no rounding) so slow movement glides */
@@ -16473,8 +16479,12 @@ return ok;
            ghost:'#ff5ca8', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
            mark:'crescent', eyeLine:'#ff1744' } },
   ];
-  function skinDef(id){
-    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+  function skinDef(id, clsId){
+    /* protagonist skin exists once per class (same id, three cls);
+       without clsId the first match wins, which broke equipping it
+       on netrunner/merc (cls mismatch -> reset to default) */
+    for (var i = 0; i < SKINS.length; i++)
+      if (SKINS[i].id === id && (!clsId || SKINS[i].cls === clsId)) return SKINS[i];
     return null;
   }
   function skinsForClass(clsId){
@@ -16497,7 +16507,7 @@ return ok;
     var sk = meta.skins;
     if (!sk.seen || typeof sk.seen !== 'object') sk.seen = {};
     ['samurai','netrunner','merc'].forEach(function(clsId){
-      var def = skinDef(sk[clsId]);
+      var def = skinDef(sk[clsId], clsId);
       if (!def || def.cls !== clsId || !skinUnlocked(def))
         sk[clsId] = 'default';
     });
@@ -16630,7 +16640,7 @@ return ok;
   function renderLegPick(){ /* tile is rendered inside equipDoll */ }
   /* cosmetic fx palette of the worn skin, or null (原造型 = no fx) */
   function skinFx(clsId){
-    var def = skinDef(wornSkinId(clsId));
+    var def = skinDef(wornSkinId(clsId), clsId);
     return def && def.fx ? def.fx : null;
   }
   /* Blackstone-only fx palette: wearing 黑石傭兵 turns overload +
@@ -16651,7 +16661,7 @@ return ok;
       : { main:'#ff8a2a', hot:'#ffd23e', crack:'#ffb02a', plate:'#2a1608', bar:'#ff8a2a', cd:'#8a5a2a' };
   }
   function setSkin(clsId, id){
-    var def = skinDef(id);
+    var def = skinDef(id, clsId);
     if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
       return;
     var skw = ensureSkins();
@@ -39519,7 +39529,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return id + ':' + chosenStyle(id).id + ':' + (sheetReady('hero-' + id) ? 1 : 0) +
         ':' + (portraitImgs[id] ? 1 : 0) +
         ':' + (wornSkinId(id) || '') +
-        ':' + (skinDef(wornSkinId(id)) && skinDef(wornSkinId(id))._img ? 1 : 0);
+        ':' + (skinDef(wornSkinId(id), id) && skinDef(wornSkinId(id), id)._img ? 1 : 0);
     }).join('|');
     if (key === portraitKey) return; /* nothing changed: skip repaint */
     portraitKey = key;
@@ -39528,7 +39538,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var c = cv.getContext('2d');
       var w = cv.width, h = cv.height;
       var neon = CLASSES[clsId].color;
-      var wornDef = skinDef(wornSkinId(clsId));
+      var wornDef = skinDef(wornSkinId(clsId), clsId);
       var pimg = (wornDef && wornDef._img) ? wornDef._img : portraitImgs[clsId];
       if (pimg){
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -42547,7 +42557,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
   Object.assign(I18N, {"護甲專長與完整度調整":"Armor Specialization and Completeness Update","護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。":"Armor now has exclusive slow-time charge affixes and no longer rolls lifesteal or offensive affixes; lifesteal appears only on weapons and arms. Existing armor affixes convert automatically, keeping their rolled quality.","裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。":"Equipment completeness now counts the fixed affix plus the best four rerollable affixes; the lowest affix no longer drags it down. Fixed plus best four at maximum equals 100%. Existing equipment completeness is recalculated."});
   Object.assign(I18N, {"裝備名稱調整":"Equipment Name Update","裝備固定詞綴名稱統一顯示在裝備名稱最前面，先看到固定屬性；既有裝備名稱會自動更新，詞綴與數值不變。":"The fixed affix name now appears at the front of each equipment name, so its fixed attribute is visible first. Existing equipment names update automatically; affixes and values are unchanged."});
-   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"駭客模型與造型卡修復":"Netrunner Model and Skin Card Fix","修復駭客身體半透明的問題，八方向與攻擊動作完整顯示。":"Fixed the Netrunner body rendering semi-transparent; all eight directions and attacks now display solid.","六張造型卡統一構圖：新模型正面頭、同框同背景。":"All six skin cards now share one composition: new-model front head, same frame and background.","月球武士動作與刀客原造型統一，右手垂刀、攻擊姿勢一致。":"Moon Samurai now shares the Blade's exact motion: right-hand hanging katana and identical attack poses.","新增主角造型「守橋的」：三職業都能套，武器跟職業走，重裝持散彈槍。":"New protagonist skin Bridge Keeper: wearable by all three bodies, weapon follows the class; the Heavy carries a shotgun.","月球武士黑T恤綠ZV字、黃外套敞開；刀客褲鞋黃黑配色。":"Moon Samurai: black tee with green ZV under an open yellow jacket; Blade pants and shoes are yellow-black.","王階段鎖血由7秒改3秒，遞迴塔守門人不鎖血。":"Boss phase HP lock shortened from 7s to 3s; the Recursion Tower gatekeeper no longer locks HP.","舊網數據區王血量成長曲線平滑化，11至12分鐘不再陡升。":"Old Net boss HP growth smoothed; no more cliff at 11-12 minutes."});
+   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"駭客模型與造型卡修復":"Netrunner Model and Skin Card Fix","修復駭客身體半透明的問題，八方向與攻擊動作完整顯示。":"Fixed the Netrunner body rendering semi-transparent; all eight directions and attacks now display solid.","六張造型卡統一構圖：新模型正面頭、同框同背景。":"All six skin cards now share one composition: new-model front head, same frame and background.","月球武士動作與刀客原造型統一，右手垂刀、攻擊姿勢一致。":"Moon Samurai now shares the Blade's exact motion: right-hand hanging katana and identical attack poses.","新增主角造型「守橋的」：三職業都能套，武器跟職業走，重裝持散彈槍。":"New protagonist skin Bridge Keeper: wearable by all three bodies, weapon follows the class; the Heavy carries a shotgun.","月球武士黑T恤綠ZV字、黃外套敞開；刀客褲鞋黃黑配色。":"Moon Samurai: black tee with green ZV under an open yellow jacket; Blade pants and shoes are yellow-black.","王階段鎖血由7秒改3秒，遞迴塔守門人不鎖血。":"Boss phase HP lock shortened from 7s to 3s; the Recursion Tower gatekeeper no longer locks HP.","舊網數據區王血量成長曲線平滑化，11至12分鐘不再陡升。":"Old Net boss HP growth smoothed; no more cliff at 11-12 minutes.","修復主角造型穿上後戰鬥未生效的問題。":"Fixed the protagonist skin not applying in combat."});
     Object.assign(I18N, {"攻擊動作與造型模型修復":"Attack Animation and Skin Model Fix","修復攻擊時角色消失的問題，三具軀體攻擊動作正常顯示。":"Fixed characters disappearing while attacking; all three bodies now show their attack animations correctly.","三套造型換上新模型八方向與攻擊動作，立繪與大頭貼同步更新。":"All three skins now use the new eight-direction models and attack animations, with portraits and avatars updated to match.","刀客右側髮型修正。":"Fixed the Blade's right-side hairstyle."});
     Object.assign(I18N, {"角色模型重做":"Character Model Redo","三具軀體換上重做的八方向模型：正面停止持武器與攻擊、側面與背面攻擊齊全，武器每格同一把；角色大小、操作與數值不變。":"All three bodies now use redone eight-direction models: front idle holding weapons and attacking, side and back attacks included, the same weapon in every frame; size, controls and stats unchanged.","大頭貼改用正面圖頭部，裝備與選角顯示正面全身，三職業比例一致；主角頭像新增可選。":"Avatars now use the front-view head; equipment and character select show the full front view at one consistent proportion; a protagonist avatar is now selectable.","角色模型退回":"Character Model Reverted","角色模型暫時退回舊版，等新模型做好再換上；角色大小、操作與數值不變。":"Character models temporarily reverted to the previous version until the new models are ready; size, controls and stats unchanged."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
    Object.assign(I18N, {"遞迴塔守門人調整":"Recursive Tower Gatekeeper Update","遞迴塔 41 樓起守門人傷害與生命成長下調，高樓層守門人不再一出場就造成過高傷害；40 樓以下不變。":"From floor 41 of the Recursive Tower, gatekeeper damage and HP growth are reduced, so high-floor gatekeepers no longer deal excessive damage on entry; floors 40 and below are unchanged.","裝備頁詞綴條數說明更新為現行條數。":"The equipment page affix-count explanation now matches the current counts."});
