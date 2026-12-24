@@ -10543,6 +10543,29 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   /* v0.3.277 util buttons: equal thirds, thumb-size, symmetric */
   .homePage #fullscreenBtn,.homePage #reloadBtn,.homePage #changelogBtn{min-height:48px;font-size:13.5px;padding:8px 6px;gap:7px}
   .homePage #fullscreenBtn svg,.homePage #reloadBtn svg,.homePage #changelogBtn svg{width:18px;height:18px}
+
+  /* v0.3.278 home middle UI: fill width, no right gaps, compact (Black 2026-12-24)
+     Hidden LINE/install buttons left holes in the 6-col util grid; switch to
+     2 equal columns so every visible button fills its half, rows symmetric. */
+  .homePage .homeUtilRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;width:100%}
+  .homePage .homeUtilRow .utilBtn{grid-column:auto!important;width:100%;min-height:46px;
+    justify-content:center;text-align:center;box-sizing:border-box}
+  .homePage #feedbackBtn,.homePage .homeUtilRow .lineGroupBtn{font-size:13px}
+  .homePage .profileBar{width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;gap:10px}
+  .homePage .profileBar .pfMain{min-width:0;flex:1 1 auto}
+  .homePage .profileBar .pfRank{line-height:1.45}
+  .homePage .nodeMenu{width:100%;max-width:none;gap:6px;margin-top:6px}
+  .homePage .menuNode{width:100%;box-sizing:border-box;min-height:56px;padding:9px 11px}
+  .homePage .menuNode.primary{min-height:66px}
+  @media(max-width:640px){
+    #startOverlay .panel.wide.homePage{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+    #startOverlay .panel.wide.homePage .pfWall.homeWall#homeWall{height:58px;margin:5px 0}
+    #startOverlay .panel.wide.homePage .profileBar{margin-top:6px;padding:5px 6px}
+    #startOverlay .panel.wide.homePage .profileBar .pfAvatar{width:48px;height:48px}
+    #startOverlay .panel.wide.homePage .nodeMenu{margin-top:6px;gap:6px}
+    #startOverlay .panel.wide.homePage .menuNode{min-height:54px}
+    #startOverlay .panel.wide.homePage .menuNode.primary{min-height:64px}
+  }
   /* v0.3.277 leaderboard rows: score always visible */
   .lbRow{gap:7px}
   .lbRank{flex:none;min-width:1.6em}
