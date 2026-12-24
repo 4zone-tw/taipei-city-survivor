@@ -10394,8 +10394,8 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #streakChip .killTag{font-size:9.5px}
     #streakChip .streakBar{width:52px}
     /* 橫幅: 血條下方緊湊卡, 標題一行、說明最多兩行 */
-    #banner{top:calc(322px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
-      left:50%;right:auto;width:min(92vw,430px);
+    #banner{top:calc(262px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      left:50%;right:auto;width:min(88vw,430px);
       transform:translate(-50%,8px);padding:10px 14px;
       background:rgba(5,7,12,.74);border:1px solid rgba(255,255,255,.2);
       border-radius:12px;box-sizing:border-box}
@@ -10407,8 +10407,8 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
       overflow:hidden}
     #banner.warnBoss,#banner.warnElite{
-      top:calc(322px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
-      left:50%;width:min(92vw,430px);padding:12px 14px 10px}
+      top:calc(262px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      left:50%;width:min(88vw,430px);padding:12px 14px 10px}
     #banner.warnBoss h2{font-size:25px}
     #banner.warnElite h2{font-size:23px}
     #banner.warnBoss p,#banner.warnElite p{font-size:11.5px;line-height:1.45}
