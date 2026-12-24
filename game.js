@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.288 */
+/* TCS_BUILD v0.3.289 */
 
 (function () {
   'use strict';
@@ -117,10 +117,10 @@
       hud.classList.toggle('on', !manualAimRun);
       hud.setAttribute('aria-pressed', manualAimRun ? 'false' : 'true');
       var st = $('manualAimHudState');
-      if (st) st.textContent = manualAimRun ? 'OFF' : 'ON';
+      if (st) st.textContent = manualAimRun ? '手動' : '自動';
     }
   }
-  function setManualAim(on){
+  function setManualAim(on, quiet){
     manualAim = !!on;
     /* 戰鬥中立即切換 (Black 2026-12-20 裁決): 本局模式同步改,
        切手動時瞄準角接目前攻擊方向不跳向, 切自動收掉右搖桿。 */
@@ -131,6 +131,7 @@
     } else if (typeof resetAimJoy === 'function') resetAimJoy();
     syncManualAimBtns();
     persistSettings();
+    if (quiet) return;
     var inRun = typeof G !== 'undefined' && G && G.state === 'playing';
     showToast(manualAim
       ? '自動攻擊：關' + (inRun ? ' — 立即生效' : '') +
@@ -17088,7 +17089,7 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:(window.__A||[])[299],
+    samurai:(window.__A||[])[382],
     netrunner:(window.__A||[])[315],
     merc:(window.__A||[])[293]
   };
@@ -17126,7 +17127,7 @@ return ok;
   var AVATAR_CUTOUTS = {
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
-    samurai:(window.__A||[])[316],
+    samurai:(window.__A||[])[383],
     netrunner:(window.__A||[])[317],
     merc:(window.__A||[])[318],
     protagonist:(window.__A||[])[297],
@@ -17320,7 +17321,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -18009,8 +18010,10 @@ return ok;
         drawClassAvatar(c, mimg, 'netrunner', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
-    } else if (id === 'protagonistSkin'){
-      var pimg2 = cutoutImgs.protagonistSkin;
+    } else if (id === 'protagonist' || id === 'protagonistSkin'){
+      /* v0.3.289: 'protagonist' had a cutout but no paint branch
+         (no anchor/crop entry), so only bg+frame showed */
+      var pimg2 = cutoutImgs[id];
       if (pimg2){ drawClassAvatar(c, pimg2, 'samurai', m, iw, W, SKIN_AVATAR_ANCHOR); drew = true; }
     } else if (id === 'corpMerc'){
       /* 黑石傭兵大頭貼: unified big-head crop, same measured
@@ -31265,6 +31268,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             '＋本被動 ' + Math.min(next,3) + '/3，搭檔 5 即覺醒</span>';
         }
       }
+      if (G.tutorial) awakenLine = ''; /* v0.3.289: first pick shows the effect line only */
       var purpose = ({katana:'清怪',hack:'清怪',twinScythe:'清怪',smart:'打王',pulse:'清怪',iaido:'清怪',shadow:'打王',cyclone:'清怪',virus:'清怪',puppet:'控場',swarm:'清怪',rift:'控場',turret:'清怪',quake:'清怪',lifesteal:'保命',critup:'打王',xplearn:'成長',speed:'機動',shield:'保命',firewall:'保命',heart:'保命',range:'強化',overclock:'強化',power:'強化',regen:'保命',bloodrage:'暴走',fortress:'保命',coolant:'強化',backup:'保命',thorns:'保命',executioner:'打王',inhibitor:'暴走',rapidfire:'強化'})[s.id] || (s.kind === 'active' ? '清怪' : '強化');
       var banBtn = (!G.tutorial && (G.skillBans || 0) > 0)
         ? '<button type="button" class="banBtn" data-ban="' + s.id +
@@ -32126,6 +32130,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       $('overOverlay').classList.add('open');
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
+      /* v0.3.289: cloud-bind prompt after first formal settlement */
+      if (typeof maybeCloudBindPrompt === 'function')
+        setTimeout(maybeCloudBindPrompt, 1600);
       /* update check: if a new version was found mid-run, it now starts
          the settle-then-reload countdown on this screen */
       if (window.__tcsOnRunSettled) window.__tcsOnRunSettled();
@@ -40136,10 +40143,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     placeJoy();
   }
+  var toggleAimDrag = null, suppressToggleClickUntil = 0;
   window.addEventListener('pointerdown',function(ev){
     if (!G || G.state!=='playing') return;
     if (ev.pointerType==='mouse') return;
-    if (joyInteractiveTarget(ev)) return; /* buttons are never the stick */
+    if (joyInteractiveTarget(ev)){
+      /* v0.3.289: press-and-drag on the attack/slow toggles starts
+         the aim stick (right-thumb dead zone gone); a light tap
+         still toggles through the button click */
+      var _tg = ev.target.closest &&
+        ev.target.closest('#manualAimHudBtn,#neuralSlowAutoBtn');
+      if (_tg && !aimJoy.active)
+        toggleAimDrag = { id:ev.pointerId, x:ev.clientX,
+          y:ev.clientY, btn:_tg, moved:false };
+      return;
+    }
     if (manualAimOn() && ev.clientX >= window.innerWidth / 2){
       if (aimJoy.active) return; /* 右半邊=瞄準搖桿 */
       ensureAudio(); ev.preventDefault(); aimJoyStart(ev); return;
@@ -40157,6 +40175,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var mp=G.player, msx=mp.x-G.camX, msy=mp.y-G.camY-18;
         if (Math.abs(ev.clientX-msx) > 6 || Math.abs(ev.clientY-msy) > 6)
           aimAng=Math.atan2(ev.clientY-msy, ev.clientX-msx);
+      }
+      return;
+    }
+    if (toggleAimDrag && ev.pointerId === toggleAimDrag.id &&
+        !toggleAimDrag.moved){
+      var _tdx = ev.clientX - toggleAimDrag.x,
+          _tdy = ev.clientY - toggleAimDrag.y;
+      if (_tdx * _tdx + _tdy * _tdy > 196){ /* dragged >14px */
+        toggleAimDrag.moved = true;
+        suppressToggleClickUntil = performance.now() + 600;
+        ensureAudio(); ev.preventDefault();
+        aimJoyStart({ pointerId:ev.pointerId,
+          clientX:toggleAimDrag.x, clientY:toggleAimDrag.y });
+        aimJoyMove(ev);
       }
       return;
     }
@@ -40195,6 +40227,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   },{passive:false});
   function endJoy(ev){
+    if (toggleAimDrag && ev.pointerId === toggleAimDrag.id){
+      if (toggleAimDrag.moved)
+        suppressToggleClickUntil = performance.now() + 600;
+      toggleAimDrag = null;
+    }
     if (aimJoy.active && ev.pointerId===aimJoy.id){ resetAimJoy(); return; }
     /* 放開右搖桿=普攻停火;左搖桿放開只收移動,不動瞄準 */
     if (!joy.active || ev.pointerId!==joy.id) return;
@@ -40203,6 +40240,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     resetJoy(true, true);
   }
   function cancelJoy(ev){
+    if (toggleAimDrag && ev.pointerId === toggleAimDrag.id)
+      toggleAimDrag = null;
     if (aimJoy.active && ev.pointerId===aimJoy.id){ resetAimJoy(); return; }
     if (!joy.active || ev.pointerId!==joy.id) return;
     /* browser took the pointer (gesture / system UI / resize):
@@ -41855,10 +41894,12 @@ skipped:false, seen:{} };
     });
   });
   $('neuralSlowAutoBtn').addEventListener('click',function(ev){
+    if (performance.now() < suppressToggleClickUntil) return;
     ev.stopPropagation(); ensureAudio();
     setNeuralSlowMode(neuralSlowAuto ? 'manual' : 'auto');
   });
   $('manualAimHudBtn').addEventListener('click',function(ev){
+    if (performance.now() < suppressToggleClickUntil) return;
     ev.stopPropagation(); ensureAudio();
     setManualAim(!manualAim);
   });
@@ -43771,6 +43812,23 @@ function tutGuidePlace(force){
       Math.round(guide.getBoundingClientRect().bottom) + 'px');
   }
 }
+var tutArrowPlacedAt = 0;
+function tutArrowPlace(phase, force){
+  /* v0.3.289: arrow tip on the actual button — the big bolt
+     (dashBtn) for slow, the attack toggle for aim */
+  var nowMs = performance.now();
+  if (!force && nowMs - tutArrowPlacedAt < 300) return;
+  tutArrowPlacedAt = nowMs;
+  var arrowEl = $('tutArrow');
+  var target = $(phase === 'slow' ? 'dashBtn' : 'manualAimHudBtn');
+  if (!arrowEl || !target) return;
+  var r = target.getBoundingClientRect();
+  if (!r.width) return;
+  arrowEl.style.left = Math.round(r.left + r.width / 2 - 29) + 'px';
+  arrowEl.style.top = Math.round(r.top - 64) + 'px';
+  arrowEl.style.right = 'auto';
+  arrowEl.style.bottom = 'auto';
+}
 function tutGuideSet(icon, main, sub, cls, phase, frac, arrow){
   var key = icon + '|' + main + '|' + sub + '|' + cls + '|' + phase + '|' + !!arrow;
   var guide = $('tutGuide');
@@ -43789,6 +43847,7 @@ function tutGuideSet(icon, main, sub, cls, phase, frac, arrow){
       dots[i].className = i < idx ? 'done' : (i === idx ? 'now' : '');
     $('tutArrow').hidden = !arrow;
   }
+  if (arrow) tutArrowPlace(phase, changed);
   $('tutGuideBar').style.width =
     Math.round(clamp(frac || 0, 0, 1) * 100) + '%';
   tutGuidePlace(changed);
@@ -43832,6 +43891,7 @@ function tutAdvance(next){
         ai / 5 * Math.PI * 2 + rand(-0.2, 0.2));
     tutGuideShow('aim');
   } else if (next === 'skill'){
+    if (manualAim) setManualAim(false, true); /* v0.3.289: tutorial ends on auto attack */
     tutGuideHide(); /* the picker itself is the instruction */
     T.allowLevel = true;
     gainXp(Math.max(0.01, (p.xpNext - p.xp) / Math.max(0.01, p.xpMult)) + 0.01);
@@ -43920,13 +43980,16 @@ function tutDirector(dt){
           : '不用瞄準', '', 'aim',
         clamp(0.4 + (G.kills - T.aimKills0) * 0.3, 0, 0.85), false);
       if (G.kills - T.aimKills0 >= 1 || T.aimStepT >= 8){
-        T.aimStep = 2; T.aimStepT = 0;
+        /* started manual -> already on auto, lesson done;
+           started auto -> one more step back to auto */
+        if (T.aimStartManual) tutAdvance('skill');
+        else { T.aimStep = 2; T.aimStepT = 0; }
       }
     } else {
       tutGuideSet('aim', tutTouch() ? '點「攻擊」開關' : '按 H',
-        T.aimStartManual ? '切回手動攻擊' : '切回自動攻擊',
+        '切回自動攻擊',
         '', 'aim', clamp(0.85 + T.aimStepT / 60, 0, 0.98), tutTouch());
-      if (manualAim === T.aimStartManual || T.aimStepT >= 10)
+      if (!manualAim || T.aimStepT >= 10)
         tutAdvance('skill');
     }
   }
@@ -43943,6 +44006,7 @@ function tutDirector(dt){
       tutGuideSet('bolt', tutTouch() ? '點閃電！' : '按空白鍵',
         '敵人會變慢', 'slow', 'slow',
         clamp(T.phaseT / 15, 0, 0.92), true);
+      if (T.phaseT >= 15){ tutAdvance('berserk'); return; } /* never stall */
       if ((G.neuralSlowCount || 0) > T.slowCount0 || p.neuralSlow > 0){
         T.slowUsed = true;
         tutGuideSet('bolt', '就是現在！', '衝過去打', 'slow', 'slow', 0.55, false);
@@ -44068,6 +44132,13 @@ function tutFinishRun(skipped){
   $('tutDoneTitle').textContent = skipped ? '先跳過' : '學會了！';
   $('tutDoneSub').textContent = skipped
     ? '想學再回來 · 接下來，選一個' : '接下來，選一個';
+  var _gd = $('tutDoneGuild');
+  if (_gd){
+    var _gLocked = !nodeUnlocked('guild');
+    _gd.classList.toggle('lockedDoor', _gLocked);
+    var _gs = _gd.querySelector('small');
+    if (_gs) _gs.textContent = _gLocked ? '第 3 局解鎖' : '加入一個，拿專屬加成';
+  }
   sfx(skipped ? 'gem' : 'levelup');
   if (tutReward) setTimeout(function(){ sfx('slotCoin', 1.1); }, 320);
   if (navigator.vibrate && !skipped) navigator.vibrate(35);
@@ -46080,11 +46151,15 @@ initSocialGift();
     if (cloudBindPromptShowing) return;
     if (!meta || meta.cheat || meta.cloudBound ||
         meta.cloudBindPromptSeen) return;
-    if ((meta.runs || 0) !== 0) return; /* brand-new only */
+    if ((meta.runs || 0) !== 1) return; /* v0.3.289: only after the first formal run settles (settle() made runs 1); tutorial/home never block */
     var gate = document.getElementById('coverGate');
     if (gate && !gate.classList.contains('gone')) return;
-    if (!$('startOverlay').classList.contains('open')) return;
-    if (menuPage !== 'home' && menuPage !== 'game') return;
+    var _over = $('overOverlay');
+    var _onSettle = !!(_over && _over.classList.contains('open'));
+    if (!_onSettle){
+      if (!$('startOverlay').classList.contains('open')) return;
+      if (menuPage !== 'home' && menuPage !== 'game') return;
+    }
     if (typeof G !== 'undefined' && G && G.state === 'playing') return;
     if (!$('pickConfirm').hidden || !$('consentConfirm').hidden) return;
     var lb = $('lbOverlay');

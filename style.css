@@ -6681,7 +6681,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     -webkit-box-orient:vertical;overflow:hidden}
   #levelOverlay .card.tutRec{position:relative;outline:4px solid #fcee0a;
     outline-offset:2px;box-shadow:0 0 30px rgba(252,238,10,.55)}
-  #levelOverlay .tutRecBadge{position:absolute;top:-16px;left:50%;
+  #levelOverlay.tutLevel .tagRow,#levelOverlay.tutLevel .lvTag{display:none!important}
+  #levelOverlay.tutLevel .levelHead{padding-right:0}
+  #levelOverlay.tutLevel .levelHead h2{white-space:nowrap;letter-spacing:.08em}
+  #levelOverlay .card.tutRec{padding-top:40px}
+  #levelOverlay .card.tutRec .tutRecBadge{top:8px}
+  #levelOverlay .tutRecBadge{position:absolute;top:8px;left:50%;
     transform:translateX(-50%);z-index:3;white-space:nowrap;
     font-size:17px;font-weight:900;letter-spacing:.1em;color:#0a0a0a;
     background:#fcee0a;border:2px solid #fff;border-radius:99px;
@@ -6818,6 +6823,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     border-color:#fcee0a;box-shadow:0 10px 30px rgba(252,238,10,.25)}
   .tdDoor.primary .tdIco{background:rgba(0,0,0,.14);border-color:rgba(0,0,0,.55)}
   .tdDoor.primary small{color:rgba(10,10,10,.68)}
+  .tdDoor.lockedDoor{filter:grayscale(1);opacity:.55}
   #tutDoneHomeBtn{margin-top:14px;min-height:46px;padding:8px 22px;font:inherit;
     font-size:15px;font-weight:900;letter-spacing:.12em;color:#d8e6ee;
     background:transparent;border:1.5px solid rgba(255,255,255,.45);
@@ -7400,6 +7406,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     cursor:pointer}
   .coverNewHome:hover,.coverNewHome:focus-visible{border-color:var(--yel,#fcee0a);color:var(--yel,#fcee0a)}
   #coverGate.newCover .coverBrand{display:none}
+  #coverGate.newCover #bootLoad{display:none!important} /* v0.3.289: yellow button + home link only */
   /* portrait: lift the blinking tagline clear of the CTA stack */
   #coverGate.newCover .coverPrompt{transform:translateY(calc(-50% - 138px))}
   @media(min-width:760px),(min-width:560px) and (orientation:landscape){

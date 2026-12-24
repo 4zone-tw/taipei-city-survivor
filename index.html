@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.288 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.289 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.288-1">
+<link rel="stylesheet" href="style.css?v=0.3.289-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.288-1';
+  var V = '0.3.289-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 377, 303, 348, 365, 379, 350, 378, 380, 322, 352, 373, 369, 374, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 375, 376, 299, 315, 293, 22, 99, 75, 316, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 300, 329, 283, 330, 377, 303, 348, 365, 379, 350, 378, 380, 322, 352, 373, 369, 374, 370, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 326, 375, 376, 382, 315, 293, 22, 99, 75, 383, 317, 318, 297, 26, 27, 213, 212, 29, 338, 360, 321, 328, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -493,7 +493,7 @@ window.__tcsBootReady = false;
     <button id="zhiyuAssistHudBtn" type="button" aria-pressed="false" aria-label="織雨輔助開關：開＝升級照優先清單自動選卡，關＝全部自己選，戰鬥中立即切換"><svg class="zyFace" viewBox="0 0 48 48" aria-hidden="true"><path class="zyHair" d="M24 3C13 3 7 12 7 24c0 9 2 16 5 21l3-14c-1-8 1-16 9-17 8 1 10 9 9 17l3 14c3-5 5-12 5-21C41 12 35 3 24 3z"/><ellipse class="zySkin" cx="24" cy="25" rx="10.5" ry="12"/><path class="zyBrow" d="M16.5 22.5c1.8-1.2 3.7-1.2 5.2 0M26.3 22.5c1.5-1.2 3.4-1.2 5.2 0"/><ellipse class="zyEye" cx="19.2" cy="26.5" rx="2.3" ry="3.4"/><ellipse class="zyEye" cx="28.8" cy="26.5" rx="2.3" ry="3.4"/><circle class="zyPupil" cx="19.2" cy="27.5" r=".8"/><circle class="zyPupil" cx="28.8" cy="27.5" r=".8"/><path class="zyMouth" d="M22 33h4"/><path class="zyStrand" d="M24 13c-1 4-1 7 0 10M17 15c-1.5 5-1.5 10 0 15M31 15c1.5 5 1.5 10 0 15"/><path class="zyRain" d="M10 8l-2 5M38 8l2 5M6 20l-2 5M42 20l2 5"/></svg><span class="saState" id="zhiyuAssistHudState">OFF</span></button>
     <div id="neuralSlowWrap">
     <div id="battleToggleStack" aria-label="戰鬥開關">
-    <button id="manualAimHudBtn" type="button" aria-pressed="false" aria-label="自動攻擊開關：開＝普攻自動瞄最近敵人，關＝手動攻擊（預設；電腦滑鼠瞄準、手機右搖桿瞄準開火），戰鬥中立即切換"><span class="saLabel">攻擊</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="manualAimHudState">OFF</span></button>
+    <button id="manualAimHudBtn" type="button" aria-pressed="false" aria-label="自動攻擊開關：開＝普攻自動瞄最近敵人，關＝手動攻擊（預設；電腦滑鼠瞄準、手機右搖桿瞄準開火），戰鬥中立即切換"><span class="saLabel">攻擊</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="manualAimHudState">手動</span></button>
     <button id="neuralSlowAutoBtn" type="button" aria-pressed="false" aria-label="神經緩時自動釋放開關（鍵盤 G）：開＝充滿立刻開啟，關＝手動按緩時按鈕，每局進場預設關"><span class="saLabel">緩時</span><span class="saTrack" aria-hidden="true"><span class="saKnob"></span></span><span class="saState" id="neuralSlowAutoState">OFF</span></button>
     </div>
     <button id="dashBtn" type="button" class="charging" aria-label="神經緩時：擊殺充能，充滿後開啟緩時">
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.288 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.289 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1460,8 +1460,14 @@ window.__tcsBootReady = false;
   Object.assign(I18N, {"造型紅眼全面檢查":"Skin Red-Eye Audit","三職業原造型與全部造型紅眼統一為暴走時才亮起，未暴走維持正常眼睛；月球武士未暴走的紅色眼線已移除。":"Red eyes on all classes and skins now light up only while Berserk; the Moon Samurai non-Berserk red eye line was removed.","暴走紅眼觸發修正":"Berserk Red-Eye Trigger Fix","主角造型紅眼改為暴走時才亮起，未暴走維持正常眼睛。":"The protagonist skin red eyes now light up only while Berserk; normal eyes otherwise."}); Object.assign(I18N, {"電台歌名跑馬燈修復":"FM Song Marquee Fix","4ZONE FM 歌名跑馬燈恢復滾動，歌名與作者在固定欄位內循環顯示。":"The 4ZONE FM song marquee scrolls again, cycling the title and artist inside its fixed slot."});
   Object.assign(I18N, {"音樂更新":"Music Update","牆外還有人":"Someone Beyond the Wall","主題曲":"Theme Song","4ZONE FM 新增主題曲「牆外還有人」。":"4ZONE FM adds the theme song \u201cSomeone Beyond the Wall.\u201d"});
   Object.assign(I18N, {"平衡與載入整理":"Balance and Loading Cleanup","菁英重裝砸地傷害下修、預警時間加長，不再比 Boss 更痛。":"Elite heavy ground-slam damage reduced with a longer telegraph; it no longer hits harder than bosses.","遞迴塔深層守門人傷害曲線平滑，41 樓起不再突然變弱。":"Deep Recursion Tower gatekeeper damage curve smoothed; floor 41 onward no longer suddenly gets weaker.","清除未使用的舊素材，載入更輕。":"Removed unused old assets for lighter loading.","itch 版有新版本時會提示前往正式站更新。":"The itch build now prompts you to the official site when a new version is out."});
-  var GAME_VERSION = '0.3.288';
+  Object.assign(I18N, {"新手引導與顯示修正":"Tutorial and Display Fixes","手動":"Manual","第 3 局解鎖":"Unlocks after Run 3","新手教學完成後直接選關出戰，雲端綁定提示改在第一場正式關卡結算後才出現，只提示一次。":"After the tutorial you go straight to stage select; the cloud-bind prompt now appears only once, after your first formal run settles.","戰鬥中攻擊與緩時開關可按住拖曳瞄準，輕點仍切換開關；攻擊開關改標示「手動／自動」，教學結束停在自動攻擊。":"In combat, press-and-drag on the attack and slow toggles to aim; a light tap still toggles. The attack toggle now reads Manual/Auto, and the tutorial ends on Auto Attack.","教學點閃電階段箭頭改指向緩時按鈕，15 秒未按自動進入下一階段，不再卡住。":"The tutorial lightning arrow now points at the slow-time button, and the step auto-advances after 15 seconds instead of stalling.","教學第一次選卡只留技能效果，推薦標示移到卡片內，標題完整顯示。":"The first tutorial skill pick shows only the effect line, the recommendation badge sits inside the card, and the title displays in full.","封面新手入口簡化為開始戰鬥與先看主畫面；教學完成頁幫派選項標示第 3 局解鎖。":"The new-player cover now offers just Start Battle and See Home First; the tutorial-finish gang option is marked as unlocking after Run 3.","修復主角與街頭武士大頭貼顯示問題。":"Fixed protagonist and Street Samurai avatar display."});
+  var GAME_VERSION = '0.3.289';
+  /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
+     (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
+     標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
+     EN: Avatar Display Fix / Fixed the Street Samurai avatar's black hair turning transparent. */
   var CHANGELOG = [
+    { version:'公開測試 v0.3.289', date:'2026-12-24', title:'新手引導與顯示修正', items:['新手教學完成後直接選關出戰，雲端綁定提示改在第一場正式關卡結算後才出現，只提示一次。','戰鬥中攻擊與緩時開關可按住拖曳瞄準，輕點仍切換開關；攻擊開關改標示「手動／自動」，教學結束停在自動攻擊。','教學點閃電階段箭頭改指向緩時按鈕，15 秒未按自動進入下一階段，不再卡住。','教學第一次選卡只留技能效果，推薦標示移到卡片內，標題完整顯示。','封面新手入口簡化為開始戰鬥與先看主畫面；教學完成頁幫派選項標示第 3 局解鎖。','修復主角與街頭武士大頭貼顯示問題。'] },
     { version:'公開測試 v0.3.288', date:'2026-12-24', title:'平衡與載入整理', items:['菁英重裝砸地傷害下修、預警時間加長，不再比 Boss 更痛。','遞迴塔深層守門人傷害曲線平滑，41 樓起不再突然變弱。','清除未使用的舊素材，載入更輕。','itch 版有新版本時會提示前往正式站更新。'] },
     { version:'公開測試 v0.3.287', date:'2026-12-24', title:'巴玖顯示修正', items:['修復巴玖出現行走時顯示錯誤圖像的問題，行走、舔毛與開心姿勢都正確顯示巴玖。'] },
     { version:'公開測試 v0.3.286', date:'2026-12-24', title:'槍械顯示修正', items:['修復拿槍職業往上方與斜上方攻擊時出現雙槍的問題，攻擊時只顯示一把槍。'] },
