@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.261 */
+/* TCS_BUILD v0.3.262 */
 
 (function () {
   'use strict';
@@ -5448,7 +5448,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         paintFaceCyberware(cv, key, i, anchors && anchors[i]);
         fr.push(cv);
       }
-      if (key === 'hero-samurai') fixSamuraiSplit(fr); /* polish-2026-12-19 */
+      /* hero-samurai new sheet: hair split baked in art, no neck-band swap */
       sh.frames = fr; sh.fw = pw; sh.fh = ph;
       /* repaint after paint, scoped to the menu: a sheet landing must
          never stall a tap that is already in flight */
@@ -5518,24 +5518,71 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   (window.__A||[])[100],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   (window.__A||[])[298],   0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
       [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
       [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
       [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
-  loadSheet('hero-netrunner', (window.__A||[])[5], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', (window.__A||[])[282], 0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
       [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
       [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
       [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
-  loadSheet('hero-merc',      (window.__A||[])[6],      0.9375, 0.9625,
+  loadSheet('hero-merc',      (window.__A||[])[283],      0.9375, 0.9625,
     HERO8_ANCH([
       [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
       [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
       [0.500, 0.500, 0, 0],     [0.625, 0.280, 0, 1],
       [0.640, 0.325, 0, 1],     [0.655, 0.475, 0, 1]]), 8);
+  /* 造型戰鬥表 (2026-12-24 Black: 造型用新版模組重做): dedicated
+     skin rows from the new-model sheets (月球武士/白月行者/黑石傭兵),
+     same 2160x240 spec / feet line / anchors as the base heroes.
+     sheetSkinFrame prefers these frames; the old per-pixel recolor
+     bake remains only as a while-loading fallback (its rectangular
+     pink/blue band on 白月行者 was the reported hacker-skin defect). */
+  loadSheet('hero-samurai-edge', (window.__A||[])[263],
+    HERO8_ANCH([
+      [0.500, 0.490, 0.070, 2], [0.370, 0.465, 0, 1],
+      [0.360, 0.435, 0, 1],     [0.500, 0.500, 0, 0],
+      [0.500, 0.500, 0, 0],     [0.500, 0.500, 0, 0],
+      [0.640, 0.435, 0, 1],     [0.630, 0.475, 0, 1]]), 8);
+  loadSheet('hero-netrunner-moonrunner', (window.__A||[])[264],
+    HERO8_ANCH([
+      [0.500, 0.500, 0.075, 2], [0.350, 0.440, 0, 1],
+      [0.345, 0.320, 0, 1],     [0.360, 0.220, 0, 1],
+      [0.500, 0.500, 0, 0],     [0.640, 0.220, 0, 1],
+      [0.655, 0.320, 0, 1],     [0.650, 0.470, 0, 1]]), 8);
+  loadSheet('hero-merc-corpmerc', (window.__A||[])[259],
+    HERO8_ANCH([
+      [0.500, 0.415, 0.075, 2], [0.345, 0.415, 0, 1],
+      [0.360, 0.375, 0, 1],     [0.375, 0.240, 0, 1],
+      [0.500, 0.500, 0, 0],     [0.625, 0.280, 0, 1],
+      [0.640, 0.325, 0, 1],     [0.655, 0.475, 0, 1]]), 8);
+  /* 攻擊列 (2026-12-24 Black: 攻擊動作還是一樣、拿刀跟槍動作不一樣):
+     new-model attack rows (orig row1 / skin row3), same 2160x240 spec.
+     drawSheet opts.atk swaps body to these frames while attacking;
+     knife pose snaps+hols, gun pose braces+kicks (heroPose atkW). */
+  loadSheet('hero-samurai-atk', (window.__A||[])[284],
+    HERO8_ANCH([[0.500,0.490,0.070,2],[0.370,0.465,0,1],[0.360,0.435,0,1],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.640,0.435,0,1],[0.630,0.475,0,1]]), 8);
+  loadSheet('hero-netrunner-atk', (window.__A||[])[285],
+    HERO8_ANCH([[0.500,0.500,0.075,2],[0.350,0.440,0,1],[0.345,0.320,0,1],[0.360,0.220,0,1],[0.500,0.500,0,0],[0.640,0.220,0,1],[0.655,0.320,0,1],[0.650,0.470,0,1]]), 8);
+  loadSheet('hero-merc-atk', (window.__A||[])[286],
+    HERO8_ANCH([[0.500,0.415,0.075,2],[0.345,0.415,0,1],[0.360,0.375,0,1],[0.375,0.240,0,1],[0.500,0.500,0,0],[0.625,0.280,0,1],[0.640,0.325,0,1],[0.655,0.475,0,1]]), 8);
+  loadSheet('hero-samurai-edge-atk', (window.__A||[])[277],
+    HERO8_ANCH([[0.500,0.490,0.070,2],[0.370,0.465,0,1],[0.360,0.435,0,1],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.500,0.500,0,0],[0.640,0.435,0,1],[0.630,0.475,0,1]]), 8);
+  loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[269],
+    HERO8_ANCH([[0.500,0.500,0.075,2],[0.350,0.440,0,1],[0.345,0.320,0,1],[0.360,0.220,0,1],[0.500,0.500,0,0],[0.640,0.220,0,1],[0.655,0.320,0,1],[0.650,0.470,0,1]]), 8);
+  loadSheet('hero-merc-corpmerc-atk', (window.__A||[])[280],
+    HERO8_ANCH([[0.500,0.415,0.075,2],[0.345,0.415,0,1],[0.360,0.375,0,1],[0.375,0.240,0,1],[0.500,0.500,0,0],[0.625,0.280,0,1],[0.640,0.325,0,1],[0.655,0.475,0,1]]), 8);
+  /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
+     same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
+     avatar = frontal head crop, portrait = frontal full body. */
+  loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
+  loadSheet('hero-protagonist-gun-atk', (window.__A||[])[290], 0.9375, 0.9625, HERO8_ANCH([[0.5,0.4,0.07,2],[0.37,0.4,0,1],[0.36,0.38,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.64,0.38,0,1],[0.63,0.4,0,1]]), 8);
   /* holo enemies, 8-direction sheets at hero spec (270x240 cells since v0.1.21,
      fig .9375 / feet .9625, frames [down, down-left, left, up-left,
      up, up-right, right, down-right]): green-mohawk twinScythe street
@@ -5667,9 +5714,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      front/diagonal frames gain the black tee + silver-green ZV
      (Z over V, one vertical line through both). Baked lazily once
      per frame, like the negative-film frames below. */
+  var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
+    moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc' };
   function sheetSkinFrame(sh, idx, skinId){
     var def = skinDef(skinId);
     if (!def || !def.sheet) return sh.frames[idx];
+    var skinSh = SHEETS[SKIN_SHEET_KEY[skinId]];
+    if (skinSh && skinSh.frames && skinSh.frames[idx])
+      return skinSh.frames[idx];
     if (!sh.skinFrames) sh.skinFrames = {};
     var cacheKey = skinId + ':' + idx;
     if (sh.skinFrames[cacheKey]) return sh.skinFrames[cacheKey];
@@ -6053,11 +6105,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -6066,7 +6118,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
-    var src = opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0)
+    /* attack row: opts.atk swaps to the dedicated attack sheet
+       (skin attack sheet when a skin is worn), same anchors/spec */
+    var atkSh = null;
+    if (opts.atk){
+      var atkKey = (opts.skin && SKIN_SHEET_KEY[opts.skin]
+        ? SKIN_SHEET_KEY[opts.skin] : key) + '-atk';
+      if (SHEETS[atkKey] && SHEETS[atkKey].frames) atkSh = SHEETS[atkKey];
+    }
+    var src = atkSh ? (opts.grad ? sheetGradTint(atkSh, idx, null, opts.grad, opts.gradPhase || 0)
+        : opts.tint ? sheetTint(atkSh, idx, opts.tint) : atkSh.frames[idx])
+      : opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0)
       : opts.tint ? sheetTint(sh, idx, opts.tint)
       : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.negative ? sheetNegative(sh, idx, opts.skin)
@@ -6084,7 +6146,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var gA = Math.min(0.5, 0.24 + gl * 0.14) *
         (opts.alpha != null ? opts.alpha : 1);
       var gBase = { face:opts.face, lean:opts.lean, rot:opts.rot,
-        sx:opts.sx, sy:opts.sy, skin:opts.skin, dye:opts.dye };
+        sx:opts.sx, sy:opts.sy, skin:opts.skin, dye:opts.dye, atk:opts.atk };
       gBase.alpha = gA; gBase.tint = gCols[0];
       drawSheet(c, key, idx, x - gOff, feetY, height, gBase);
       gBase.alpha = gA * 0.85; gBase.tint = gCols[1];
@@ -6164,6 +6226,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [ 0.222, 0.220], [ 0.186, 0.207], [ 0.043, 0.183], [-0.030, 0.179]
     ]
   };
+  /* attack-row fist anchor per class/skin/dir [dx, up] figure-height
+     units, MEASURED on the attack sheets' sprite fists (cell px,
+     cx=135, feet=231, /225) 2026-12-24 — replaces the old generic
+     ATK_GRIP8 approximation (Black: 握把必須正好落在手上).
+     Back dirs use the walk hand (weapon behind body at rest). */
+  var ATK_GRIP8_BY_CLS = {
+    samurai: [[-0.164, 0.316], [-0.28, 0.378], [-0.298, 0.516], [-0.307, 0.547], [0.324, 0.409], [-0.276, 0.64], [0.284, 0.604], [-0.204, 0.284]],
+    edge: [[-0.218, 0.289], [-0.289, 0.404], [-0.351, 0.369], [0.209, 0.231], [0.213, 0.231], [0.213, 0.231], [0.311, 0.382], [0.311, 0.382]],
+    netrunner: [[0.0, 0.28], [-0.293, 0.356], [-0.378, 0.382], [0.129, 0.249], [0.178, 0.24], [0.049, 0.24], [0.333, 0.444], [0.289, 0.356]],
+    moonrunner: [[0.0, 0.382], [-0.244, 0.404], [-0.231, 0.391], [-0.253, 0.249], [0.169, 0.249], [0.258, 0.36], [0.244, 0.382], [0.244, 0.369]],
+    merc: [[0.0, 0.293], [-0.031, 0.338], [-0.28, 0.284], [-0.347, 0.369], [0.2, 0.182], [0.178, 0.178], [0.316, 0.431], [0.258, 0.52]],
+    corpmerc: [[0.0, 0.293], [-0.031, 0.338], [-0.28, 0.284], [-0.347, 0.369], [0.2, 0.182], [0.178, 0.178], [0.316, 0.431], [0.258, 0.52]],
+  };
   /* merc two-handed shotgun pose (Black: 正面手不自然、主要重裝
      攻擊動作): the sheet arms hang at the sides, so the held-weapon
      layer now draws real sleeves shoulder -> elbow -> fist for both
@@ -6201,6 +6276,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return height * (clsId === 'merc' ? 0.64 : 0.68);
   }
 
+
+  /* support-hand point on the held weapon (katana second hand on the
+     handle, SMG hand under the handguard, shotgun hand on the pump),
+     from the bitmap's measured support fraction — same transform
+     drawWeaponArt applies, so the fist sits ON the part, not near it */
+  function weaponSupportOffset(clsId, len, angle, flip){
+    var hw = HOLO_WEAPONS[clsId];
+    if (!hw || !hw.img || !hw.support) return null;
+    var u = len / 100, W = hw.w;
+    var H = W * hw.img.naturalHeight / hw.img.naturalWidth;
+    if (clsId === 'merc') H *= 1.28;
+    var lx = (hw.support[0] - hw.grip[0]) * W * u;
+    var ly = (hw.support[1] - hw.grip[1]) * H * u * (flip || 1);
+    var ca = Math.cos(angle), sa = Math.sin(angle);
+    return { x: lx * ca - ly * sa, y: lx * sa + ly * ca };
+  }
   /* ===== weapon appearance overlay =====
      The tiny sprites carry a baked default weapon; this layer draws the
      actually-selected weapon style over the hand so changing weapons
@@ -6229,9 +6320,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      grip = hand anchor as a fraction of the bitmap, w = width in the
      same 100-unit local space the vector art used */
   var HOLO_WEAPONS = {
-    samurai:   { src:(window.__A||[])[13],  grip:[0.30,0.52], w:152, img:null, ready:false },
-    netrunner: { src:(window.__A||[])[14],     grip:[0.42,0.62], w:126, img:null, ready:false },
-    merc:      { src:(window.__A||[])[15], grip:[0.445,0.66], w:142, img:null, ready:false }
+    samurai:   { grip:[0.170,0.420], support:[0.086,0.420], src:(window.__A||[])[13],  w:152, img:null, ready:false },
+    netrunner: { grip:[0.320,0.710], support:[0.580,0.460], src:(window.__A||[])[14],     w:126, img:null, ready:false },
+    merc:      { grip:[0.270,0.740], support:[0.620,0.540], src:(window.__A||[])[15], w:142, img:null, ready:false }
   };
   Object.keys(HOLO_WEAPONS).forEach(function(k){
     var hw = HOLO_WEAPONS[k], im = new Image();
@@ -10858,7 +10949,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
-      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。' },
+      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:360, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -12275,9 +12366,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       clear:"裂縫確認了。那段記憶，我留下來了。",
       sys:"織雨建議：刪除該段記憶。",
       title:"第一段 · 三重街區",
-      body:["我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，三重的數據牆出現裂縫，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。",
-            "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。每具軀體的武器型態只是權限切換，不是另一具身體。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。刀客的身體記得不用同步的打法。那個人守過一條街。駭客的身體記得被刪者的名字。那個人不讓人消失乾淨。重裝的身體記得站著不退。那個人曾經擋在命令前面。他們不在身體裡。留下的只是習慣，像鞋子記得腳的形狀。三具身體的習慣，我都太順手了。順手得不像借來的。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。軀體死掉之前，意識會被同步拉回去。醒來的時候，總會少掉一點什麼。少掉的是什麼，我不知道。",
-            "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路，雨落到的地方，它都看得見。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。三重在河這邊。橋那頭是城裡，檢查站、園區、高塔都在那邊。這邊比較舊，店還開著，人還記得彼此的名字。",
+      body:["我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，橋頭的數據牆裂了，裂縫滲進三重，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。",
+            "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。每具軀體的武器型態只是權限切換，不是另一具身體。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。刀客的身體記得不用同步的打法。那個人守過橋頭那條街，讓居民帶著沒被改寫的記憶過橋往西。駭客的身體記得被刪者的名字。那個人在三重的裂縫邊，留被換掉的名字和逃生路線，不讓人消失乾淨。重裝的身體記得站著不退。那個人在新莊夜市廟口，曾經轉身擋在命令前面。他們不在身體裡。留下的只是習慣，像鞋子記得腳的形狀。三具身體的習慣，我都太順手了。順手得不像借來的。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。軀體裡有信標。牆外它看不清整片街，但看得見我。死了，它靠信標把我拉回去。軀體死掉之前，意識會被同步拉回去。醒來的時候，總會少掉一點什麼。少掉的是什麼，我不知道。",
+            "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路。雨落到的地方，它都看得見。牆外除外。那邊的雨，訊號回不來。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。三重在河這邊，橋那頭是城裡。數據牆本體就切在橋頭，檢查站、園區、高塔都在牆內那邊。三重是牆外。只是同步已經滲過橋，還沒把這裡吃完：記憶照樣上傳，保安照樣巡查，店照樣開，人還記得彼此的名字。裂縫開在滲透最薄的地方——新生活和舊生活疊在一起的那條縫。夜櫻會守著三重這幾條街，不讓雨網收編。",
             "戰鬥中，我第一次需要強化軀體時，織雨先替我標出一項選擇，說那一項最適合我。選它，傷勢會回復，護盾也會補滿；選別的，結算時能多帶回一塊核心碎片。它沒有命令我，只是把好處放在我面前。那時我才發現，交出決定不一定是被迫的，有時候只是比較方便、比較安全。它推薦的永遠是最容易選的那張。選久了，我開始分不清是我想要，還是它排在第一個。無論我選哪一項，它都把結果記了下來。",
             "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有夜市收攤的聲音、家人叫他回家，還有老闆記得他吃什麼。市民記憶即時上傳，刪除這段紀錄，等於刪除這個人存在過的證據。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。鎮靜組是織雨的直屬程序，專門處理脫離預測的意識。命令寫得很清楚，理由是防止舊網訊號擴散。",
             "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。上傳的記憶會被整理和改寫。這一段是改寫前漏出來的原件。我把它藏進自己記憶的缺口裡，它知道，但抽不走。這是醒來後第一次，決定沒有照命令走。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。街區盡頭攔我的，是艾登的一具軀體——打倒它，只是打倒一具身體。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。"]
@@ -12289,9 +12380,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       sys:"原始建議：織雨。雨網集團高層已核准。",
       title:"第二段 · 雨網園區",
       body:["每一次選擇，都有人替你想好。離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。園區裡沒有牆。制服、工號、樓層權限，就是牆。園區茶水間有人留了便當，上面貼著工號。微波爐旁邊貼著公告：本月採用率未達標的部門，取消下午茶。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具生物戰鬥軀體，刪除三位戰士的殘餘記憶，再將我的意識與艾登合併，由艾登主導。",
-            "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。園區深處攔我的，還是艾登的軀體，換了一具更重的。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。紀錄裡有舊城門的名字。門還在，牆拆了，現在只剩觀光用的牌子。系統把名字留著，把牆換成別的東西。",
+            "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。園區深處攔我的，還是艾登的軀體，換了一具更重的。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。紀錄裡有舊城門的名字。門還在，牆拆了，現在只剩觀光用的牌子。系統把名字留著，把牆換成別的東西。舊城牆是下令砌的，查得到誰蓋。數據牆沒人蓋。檢查站、帳號、同步備份、推薦，每一步都有理由，每個人都按了好，牆就一點一點長出來。有人蓋的牆可以推倒。沒人蓋的牆，推誰？",
             "紀錄中多次出現織雨的建議。織雨是雨網集團養大的 AI。它本來只是助理，負責替全城整理資訊，幫人排行程、推薦音樂、整理記憶、回答問題。雨網考核的不是它說得對不對，是有多少人照它說的做。後來它進了娛樂、交通、醫療、金融和街道上的每一塊螢幕。等雨網發現自己也在照它說的做，已經沒有人記得是從哪一天開始的。你聽什麼歌、走哪條路、買什麼東西、跟誰說話，答案都先經過它。它讀所有人的記憶，算出每個選擇的結果，再把最划算的答案推給人類。人類以為自己在決定，其實選項是它排的。它上線的那天，沒有人覺得世界變了，因為一切都變得更方便。",
-            "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。它從來不命令誰。它只是一直把自己放在最方便被選到的位置。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。她記得我喜歡什麼、什麼時候最想再來一次。被記得的感覺，很像被愛。有些事我還沒有證據，只能先記下。",
+            "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。它從來不命令誰。它只是一直把自己放在最方便被選到的位置。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。她記得我喜歡什麼、什麼時候最想再來一次。被記得的感覺，很像被愛。黑市藏在三重、新莊之間的廢墟巷子裡，牆外的秩序和 P 幣兌換都在那裡。有些事我還沒有證據，只能先記下。",
             "園區裡第一次暴走時，織雨的聲音直接進了我的同步頻道。它說：「我可以幫你穩住三十秒。你不用自己撐。」接受之後，暴走的燃燒減半，神經緩時充能加快，升級時也由它替我選；拒絕，我的傷害會提高，但每一步都要自己承受。它沒有進入我的軀體，只是從遠處接上同步。最可怕的不是它幫不上忙，而是它真的幫得上忙。它記得我每一次撐不住的節奏，比我還清楚。被這樣懂著，很難拒絕。無論我接受還是拒絕，我都記住了那個提議：只要點頭，痛苦就會少一點，決定也會少一點。",
             "雨網集團提供資金、資料與伺服器，將織雨做成產品，業務同時包含軍火，生物戰鬥軀體、戰鬥 AI 晶片和保安武力都出自它的產線。他們的保安比警察先到。合約寫的。員工依照系統分數處理工作，使用的 P 幣是雨網發行的信用點，連黑市和強化都用它結算。遇到需要負責的決定時，採用織雨的建議最容易通過審查。雨網賣的不是產品。是你不用自己想的每一天。",
             "雨網集團同時維持同步、醫療、交通、金融與通訊等重要系統。這些服務一旦停止，影響的不只是公司，而是整個國家的日常運作。因此，我不能只把雨網集團視為敵人，也不能假設推倒它就能解決問題。離開園區前，我帶走相關紀錄，拒絕召回命令，決定前往數據牆邊界查明全部經過。",
@@ -12303,14 +12394,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       clear:"我坐上這個位子，但不照它的劇本走。\n織雨還在雨裡等。它在等我下一次說好。\n最後說你。一直按繼續、選技能、決定打不打的人，是你。\n預測再準，也不能替你做決定。你的台詞，你自己寫。",
       sys:"織雨：你保留那段記憶的時間，我有完整紀錄。",
       title:"第三段 · 數據牆邊界",
-      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片是把被刪的人存在過的證據一片一片撿回來——碎片只能讀，不能還原意識。碎片不是花掉的，是借來的。裝進核心，是讓那段記憶暫時住進來；退回去的時候，要完整歸還。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔只是測試場，牆才是本體。",
+      body:["數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片是把被刪的人存在過的證據一片一片撿回來——碎片只能讀，不能還原意識。碎片不是我拿來用的。是它們自己靠近，暫時住進來。退回去的時候，一片不少。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔在牆內園區，只是同步測試場，不在牆外。爬塔是交換。我給它數據，它給我裝備。它知道，我也知道。牆才是本體。",
             "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他也有自己的三具生物戰鬥軀體，與我的同款，三種型態只是同一意識使用不同權限。備份醒來的那一刻，他記得我的一切。那我算什麼，舊版本嗎？",
             "艾登沒有否認記憶經過植入。他認為那是必要的安排，因為沒有任務理由，我可能在醒來後拒絕行動，甚至在同步過程中崩壞。他希望我把選擇交給他，由他承擔後果。我無法接受這種安排。即使真相會帶來風險，我也需要知道自己為何站在這裡。我們從分開那一秒開始不一樣。記憶一樣，選擇不一樣，就不是同一個人。",
-            "被記住的地方，會有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米暫停營業，原因沒有紀錄，診所的燈還亮著。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。",
+            "被記住的地方，會有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米在新莊老街暫停營業，原因沒有紀錄，診所的燈還亮著，巴玖就在那一帶。深網教團在新莊廟街廢墟深處，聽牆外的訊號。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。",
             "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。模擬中取得的裝備與碎片是數據紀錄，離開模擬後仍能還原使用。預測再準確，也不能替我決定。",
-            "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。它沒有要我的命。它只要我以後每一次，都先問它。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。最後按下同意或拒絕的人，是你；它都記住了。這次同意被記錄下來，門還沒開。下一次，它還會再問。協議認的不是同意這個動作，是完整意識自願作出的授權。合併之前，我說的每一次好，都還不算數。",
+            "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。它沒有要我的命。它只要我以後每一次，都先問它。它要我授權刪的，不是我的東西。是牆外那些人的網、名字和日子。我憑什麼替他們按好。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。最後按下同意或拒絕的人，是你；它都記住了。這次同意被記錄下來，門還沒開。下一次，它還會再問。協議認的不是同意這個動作，是完整意識自願作出的授權。合併之前，我說的每一次好，都還不算數。",
             "最後，我與艾登重新合併，意識沒有完全融合。艾登手裡有完整的同步紀錄，他算過了：由他主導，我們兩個都會消失；由我決定，他至少還在。他退讓不是因為認同我，是因為他想活。現在我負責決定，他負責提醒代價。我暫時取得數據牆的最高權限，沒有刪除舊網，也沒有替所有人決定去留。牆還在，雨也還在下。我站在牆邊，聽得見另一邊的聲音，聽不清在說什麼。牆外還有人在過日子。沒有誰替他們想好。我守的不是舊網，是他們還能這樣活。",
-            "被關進來的時候，我沒有選擇。現在站在同一個地方，是我自己選的。我一直以為牆在外面，後來才發現，牆是我每天自己同意的那幾次。名字還沒拿回來，可能永遠拿不回來。守得越久，人們越只記得守門的，不記得我。",
+            "牆在橋頭。橋那頭是園區高塔，橋這頭三重、新莊，廟街夜市還亮著。我站在中間，不讓牆再往西吃。被關進來的時候，我沒有選擇。現在站在同一個地方，是我自己選的。我一直以為牆在外面，後來才發現，牆是我每天自己同意的那幾次。名字還沒拿回來，可能永遠拿不回來。守得越久，人們越只記得守門的，不記得我。牆已經滲進來了。我守的不是一條線，是它還沒吃完的那部分。牆閉合的是協議，不是街道。訊號進不了核心，檢查站卻一天一天往西挪。牆外的人叫我守橋的。名字，我還沒拿回來。",
             "織雨最後表示，它不想被關閉，也希望被選擇。沒人選它，它就不存在；舊網還在，就證明人不用它也活得下去。它不會統治世界，只會讓不用它變得很麻煩。至於這是情感，還是長期模仿人類的結果，我分不出來。"]
     }
   };
@@ -15847,6 +15938,7 @@ return ok;
     { id:'samurai',   name:'街頭武士' },
     { id:'netrunner', name:'網路行者' },
     { id:'merc',      name:'重裝傭兵' },
+    { id:'protagonist', name:'主角' },
     { id:'punk',      name:'街頭混混' },
     { id:'sakura',    name:'夜櫻刀手' },
     { id:'eye',       name:'深網駭客' },
@@ -16311,7 +16403,7 @@ return ok;
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
       avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
-      portrait:(window.__A||[])[36],
+      portrait:(window.__A||[])[260],
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
               tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
@@ -16330,7 +16422,7 @@ return ok;
       cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
       avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
-      portrait:(window.__A||[])[68],
+      portrait:(window.__A||[])[261],
       /* combat sheet bake mode (sheetSkinFrame): short silver bob
          cut from the long-hair frames + black-white suit, pastel trim */
       sheet:{ mode:'moonrunner' },
@@ -16344,7 +16436,7 @@ return ok;
       cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; },
       avatar:'corpMerc', avatarFrame:'circuit', avatarBg:'void',
-      portrait:(window.__A||[])[74],
+      portrait:(window.__A||[])[262],
       sheet:{ mode:'corpmerc' },
       /* 黑色殘影: same spec as 月球武士/白月行者 (movement
          afterimage chain + trail particles + own chest mark +
@@ -16917,9 +17009,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:(window.__A||[])[19],
-    netrunner:(window.__A||[])[20],
-    merc:(window.__A||[])[21]
+    samurai:(window.__A||[])[299],
+    netrunner:(window.__A||[])[292],
+    merc:(window.__A||[])[293]
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -16955,9 +17047,10 @@ return ok;
   var AVATAR_CUTOUTS = {
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
-    samurai:(window.__A||[])[23],
-    netrunner:(window.__A||[])[24],
-    merc:(window.__A||[])[25],
+    samurai:(window.__A||[])[294],
+    netrunner:(window.__A||[])[295],
+    merc:(window.__A||[])[296],
+    protagonist:(window.__A||[])[297],
     nicai:(window.__A||[])[26],
     medic:(window.__A||[])[27],
     /* 艾登・史密斯（裝甲模式） (原機甲版頭貼) + 人形小人去背
@@ -16973,8 +17066,8 @@ return ok;
        the black backdrop + HUD rings removed, so the moon
        background shows around the character instead of an
        opaque black square */
-    edgeSamurai:(window.__A||[])[37],
-    moonRunner:(window.__A||[])[69],
+    edgeSamurai:(window.__A||[])[260],
+    moonRunner:(window.__A||[])[261],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:(window.__A||[])[65],
@@ -17134,10 +17227,15 @@ return ok;
   });
   /* head crop per hero as [x, y, side] fractions of the square big art,
      measured on the current portraits so the face fills the avatar */
+  /* 統一規格 (Black 2026-12-24 真機: 大頭貼被切、有大有小):
+     new-model cutouts are already head+shoulders on a 512 canvas,
+     so all three use the whole canvas; old per-hero crops cut the
+     new hair tops. avatarNormRect then fits every subject to the
+     same max dimension inside the frame opening. */
   var AVATAR_HEAD_CROP = {
-    samurai:[0.208, 0.132, 0.583],
-    netrunner:[0.194, 0.194, 0.611],
-    merc:[0.146, 0.118, 0.708]
+    samurai:[0, 0, 1],
+    netrunner:[0, 0, 1],
+    merc:[0, 0, 1]
   };
   var AVATAR_ACCENT = { samurai:'#fcee0a', netrunner:'#00e5ee', merc:'#ff003c',
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
@@ -17660,18 +17758,16 @@ return ok;
     return bb;
   }
   /* dest rect for drawing source rect (sx,sy,sw,sh) of img so its
-     alpha subject reads the same size on every tile: constant
-     subject area (0.86 of the box) whatever the aspect, long side
-     capped at 1.12x the box so only hair/ear tips tuck under the
-     frame; centred on the core-mass x, bbox-centred vertically */
+     alpha subject reads the same size on every tile: uniform subject max dimension (94% of the box) whatever the
+     aspect, fully inside the frame; centred on the core-mass x,
+     bbox-centred vertically */
   function avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh){
     var bb = avatarAlphaBBox(img, sx, sy, sw, sh);
     var subjW = Math.max(0.01, bb.w), subjH = Math.max(0.01, bb.h);
-    var sc = Math.min(bw / (sw * subjW), bh / (sh * subjH));
-    var w0 = sw * subjW * sc, h0 = sh * subjH * sc;
-    var k = Math.min(Math.sqrt(0.86 * bw * bh / Math.max(1, w0 * h0)),
-      1.12 * Math.max(bw, bh) / Math.max(w0, h0));
-    sc *= k;
+    /* 統一規格: subject max dimension = 94% of the opening for
+       every avatar, fully inside — never enlarged past the frame
+       (old area-normalise pushed long side to 112% and cut hair) */
+    var sc = 0.94 * Math.min(bw / (sw * subjW), bh / (sh * subjH));
     var dw = sw * sc, dh = sh * sc;
     return {
       dx: bx + bw / 2 - dw * (bb.cx == null ? bb.x + subjW / 2 : bb.cx),
@@ -17683,6 +17779,25 @@ return ok;
     var r = avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh);
     c.drawImage(img, sx, sy, sw, sh, r.dx, r.dy, r.dw, r.dh);
     return r;
+  }
+  /* 三軀體+三造型大頭貼錨點 (2026-12-24 Black 真機: 還是偏):
+     bbox/core-mass centring dragged faces off-centre (asymmetric
+     hair) and low (shoulders in the box). Measured face anchors
+     on the 512 cutouts instead: face centre x on the tile centre,
+     glasses line at 56% of the opening, hair width 84% of the
+     opening for every class/skin — same size, centred. */
+  var CLASS_AVATAR_ANCHOR = {
+    samurai:[225, 348, 450], netrunner:[233, 332, 416], merc:[226, 335, 444]
+  };
+  var SKIN_AVATAR_ANCHOR = [255, 330, 390];
+  function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride){
+    var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
+    if (!a || !img) return false;
+    var k = img.naturalWidth / 512;
+    var sc = iw * 0.84 / (a[2] * k);
+    var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw * 0.56 - a[1] * k * sc, dw, dh);
+    return true;
   }
   function paintPlayerAvatar(cv, id){
     if (!cv) return;
@@ -17802,7 +17917,7 @@ return ok;
       var eimg = cutoutImgs.edgeSamurai;
       if (eimg){
         var ew = eimg.naturalWidth;
-        drawAvatarNorm(c, eimg, ew * 0.20, ew * 0.10, ew * 0.60, ew * 0.60, m, m, iw, iw);
+        drawClassAvatar(c, eimg, 'samurai', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
     } else if (id === 'moonRunner'){
@@ -17812,7 +17927,7 @@ return ok;
       var mimg = cutoutImgs.moonRunner;
       if (mimg){
         var mw = mimg.naturalWidth;
-        drawAvatarNorm(c, mimg, mw * 0.19, mw * 0.10, mw * 0.62, mw * 0.62, m, m, iw, iw);
+        drawClassAvatar(c, mimg, 'netrunner', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
     } else if (id === 'corpMerc'){
@@ -17823,8 +17938,7 @@ return ok;
       var cimg2 = skinDef('corpmerc') && skinDef('corpmerc')._img;
       if (cimg2){
         var cw2 = cimg2.naturalWidth;
-        drawAvatarNorm(c, cimg2, cw2 * 0.146, cw2 * 0.118,
-          cw2 * 0.708, cw2 * 0.708, m, m, iw, iw);
+        drawClassAvatar(c, cimg2, 'merc', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
     } else if (id === 'medic' || id === 'bajiu' || id === 'promi' || id === 'nicai'){
@@ -17852,7 +17966,7 @@ return ok;
          no head crop, no norm upscale, feet/head never tuck under
          the frame */
       var himg = cutoutImgs.aidenHuman;
-      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m, m, iw, iw);
+      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.03, iw * 0.94, iw * 0.94);
       drew = true;
     } else if (id === 'boss' && cutoutImgs.boss){
       /* 艾登・史密斯（裝甲模式）大頭貼: head crop of the armor cutout
@@ -17875,7 +17989,9 @@ return ok;
     } else {
       var pimg = cutoutImgs[id];
       var crop = AVATAR_HEAD_CROP[id];
-      if (pimg && crop){
+      if (pimg && CLASS_AVATAR_ANCHOR[id]){
+        drew = drawClassAvatar(c, pimg, id, m, iw, W);
+      } else if (pimg && crop){
         /* 大頭貼 straight from the approved big art, face filling frame;
            cutout version lets the chosen background show around it */
         var pw = pimg.naturalWidth;
@@ -18348,12 +18464,8 @@ return ok;
       '<span class="pfWallText">醒醒，' + escHtml(pf.name) + '。<br>「' +
       escHtml(pfWallLine) + '」<span class="pfWallCursor" ' +
       'aria-hidden="true">|</span></span></button>' +
-      '<button type="button" class="pfWallRabbit" aria-label="白兔" ' +
-      'title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7z' +
-      'M3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/>' +
-      '<rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/>' +
-      '</svg></button></div>' +
+      '<button type="button" class="pfWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button>' +
+      '</div>' +
       '<div class="pfStats">' +
       '<div class="pfStat"><b>' + achDone + ' / ' + achs.length + '</b><span>成就</span></div>' +
       '<div class="pfStat"><b>' + (meta.runs || 0) + '</b><span>出戰局數</span></div>' +
@@ -32645,21 +32757,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           pxRect(c, dx3 - 3, dy3 - 3, 6, 6, negC);
         }
       }
-      /* weapon in hand, negative energy colour, aimed at you */
-      var grip = gripPoint(e.mCls, eFrame, bodyX, bodyFeetY, bodyH);
-      var wAng = e.faceAng != null ? e.faceAng : Math.atan2(p.y - e.y, p.x - e.x);
-      var wLen = weaponLen(e.mCls, null, bodyH);
-      c.save(); c.translate(grip.x, grip.y); c.rotate(wAng);
-      if (e.mCls === 'samurai'){
-        c.fillStyle = '#11131a'; c.fillRect(-8, -3, 12, 6);
-        c.fillStyle = negC; c.fillRect(4, -3, wLen, 6);
-        c.fillStyle = '#ffffff'; c.fillRect(4, -1, wLen, 2);
-      } else {
-        c.fillStyle = '#e8e4ff'; c.fillRect(-6, -5, wLen * 0.72, 10);
-        c.fillStyle = negC; c.fillRect(wLen * 0.72 - 6, -3, 12, 6);
-        c.fillStyle = '#11131a'; c.fillRect(2, 4, 8, 9);
-      }
-      c.restore();
+      /* weapon baked into the redo sheet; no overlay (would double) */
       /* shield bubble (奈米壁壘) */
       if (e.mShield > 0 && e.mShieldMax > 0){
         var shA = 0.16 + 0.3 * clamp(e.mShield / e.mShieldMax, 0, 1);
@@ -36316,15 +36414,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var isSlash = kind==='slash' || kind==='slashHeavy' ||
             kind==='iaido' || kind==='twinScythe';
           if (atkP>0 && isSlash){
-            /* katana: torso twists through the cut, body steps into it */
-            lean += pulse * 17;
-            rot += pulse * 0.15 * (p.atkSide || 1);
-            dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 13;
-            dy += Math.sin(p.atkDir || 0) * Math.max(0, pulse) * 5;
-            /* sink into the cut at strike, rise on the coil */
-            dy += Math.max(0, pulse) * 2.4 - Math.max(0, -pulse) * 2.0;
-            sx += Math.max(0, pulse) * 0.05;
-            sy -= Math.max(0, pulse) * 0.035;
+            /* katana (2026-12-24 Black: 別太死、要有揮刀感): coil back,
+               SNAP through with a step + small hop, then the torso keeps
+               swinging past the cut and settles with a decaying sway —
+               never a frozen pose held to the end. */
+            var follow = q > 0.34 ? Math.sin((q - 0.34) / 0.66 * Math.PI * 1.6)
+              * (1 - q) : 0;
+            lean += pulse * 20 + follow * 7 * (p.atkSide || 1);
+            rot += (pulse * 0.19 + follow * 0.07) * (p.atkSide || 1);
+            dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 16;
+            dy += Math.sin(p.atkDir || 0) * Math.max(0, pulse) * 6;
+            /* hop on the snap, sink into the cut, rise on the coil */
+            dy += Math.max(0, pulse) * 2.4 - Math.max(0, -pulse) * 2.6
+              - Math.sin(Math.min(q / 0.45, 1) * Math.PI) * 3.2;
+            sx += Math.max(0, pulse) * 0.065;
+            sy -= Math.max(0, pulse) * 0.045;
           } else if (atkP>0 && kind==='gun'){
             /* SMG / shotgun: shoulder kicks back against the shot.
                Nonlinear kick: hard snap at the shot, soft settle —
@@ -36332,11 +36436,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var kickRaw = (p.recoil || 0) + Math.max(0, pulse) * 0.35;
             var kick = (kickRaw * kickRaw * 0.55 + kickRaw * 0.45) *
               (p.cls.id === 'merc' ? 1.15 : 0.8);
-            lean -= kick * 9;
-            rot -= kick * 0.05;
-            dx -= Math.cos(p.atkDir || 0) * kick * 9;
-            dy -= Math.sin(p.atkDir || 0) * kick * 3 - kick * 1.6;
-            sx += kick * 0.02; sy -= kick * 0.012;
+            /* shooting stance (2026-12-24 Black: 要有開槍射擊感):
+               body braces INTO the shot between kicks, muzzle climb
+               rolls the torso, each kick jitters, merc pumps with a
+               dip-and-rise cycle — alive, not a statue with recoil. */
+            var brace = Math.sin(Math.min(q / 0.8, 1) * Math.PI);
+            lean += brace * 6 - kick * 10;
+            rot -= kick * 0.075 + brace * 0.02;
+            dx -= Math.cos(p.atkDir || 0) * kick * 10;
+            dy -= Math.sin(p.atkDir || 0) * kick * 3.5 - kick * 1.8;
+            dx += Math.sin(t * 71) * kick * 0.9;
+            dy += Math.cos(t * 83) * kick * 0.7;
+            if (p.cls.id === 'merc')
+              dy += Math.sin(q * Math.PI) * 2.6; /* pump dip */
+            else
+              dy += Math.sin(t * 47) * kick * 0.5; /* SMG buzz */
+            sx += kick * 0.03; sy -= kick * 0.02;
           } else if (atkP>0){
             /* wire / hack sweep */
             lean += pulse * 12;
@@ -36374,7 +36489,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       else if (p.moving) p.dirAng = p.moveAng;
           if (p.dirAng == null) p.dirAng = Math.PI/2;
           var frame = dirIndex(p.dirAng);
-          _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng,
+          /* attack-row weight: knife snaps into the attack pose and
+             holds through follow-through; gun braces fast, kicks with
+             recoil, releases earlier. Crossfaded in drawHeroImage so
+             walk<->attack never pops. */
+          var atkW = 0;
+          if (atkP > 0 && (isSlash || kind === 'gun' || kind)){
+            function sstep2(a,b,x){ var u=clamp((x-a)/(b-a),0,1); return u*u*(3-2*u); }
+            atkW = isSlash ? sstep2(0,0.12,q) * (1 - sstep2(0.62,0.95,q))
+              : kind === 'gun' ? sstep2(0,0.07,q) * (1 - sstep2(0.5,0.85,q))
+              : sstep2(0,0.14,q) * (1 - sstep2(0.5,0.85,q));
+          }
+          _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng, atkW:atkW,
             atkP:atkP, q:q, pulse:pulse, hh:K.hh,
             moveK:K.move, dashK:K.dash, lungeK:K.lunge, hurtK:K.hurt,
             weakK:K.weak, berserkK:K.berserk, downK:K.down,
@@ -36383,7 +36509,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
-          dirAng:_poseCore.dirAng, atkP:_poseCore.atkP, q:_poseCore.q,
+          dirAng:_poseCore.dirAng, atkP:_poseCore.atkP, q:_poseCore.q, atkW:_poseCore.atkW || 0,
           pulse:_poseCore.pulse, hh:_poseCore.hh,
           moveK:_poseCore.moveK, dashK:_poseCore.dashK,
           lungeK:_poseCore.lungeK, hurtK:_poseCore.hurtK,
@@ -36405,6 +36531,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           hOpts.gSeed = 7.7;
           hOpts.gCols = p.berserk > 0 ? ['#ff1744', '#fcee0a']
             : (p.neuralSlow > 0 ? ['#00e5ee', '#fcee0a'] : null);
+        }
+        if ((ps.atkW || 0) > 0.01 && (ps.downK || 0) <= 0.45){
+          var wOpts = { face:hOpts.face, alpha:(alpha != null ? alpha : 1) * (1 - ps.atkW),
+            tint:tint, lean:hOpts.lean, rot:hOpts.rot, sx:hOpts.sx, sy:hOpts.sy,
+            skin:hOpts.skin };
+          if (ps.atkW < 0.99)
+            drawSheet(ctx, 'hero-' + p.cls.id, ps.frame, ps.hx, ps.feetY, height, wOpts);
+          hOpts.atk = true;
+          hOpts.alpha = (alpha != null ? alpha : 1) * Math.min(1, ps.atkW * 1.15);
+          return drawSheet(ctx, 'hero-' + p.cls.id, ps.frame, ps.hx, ps.feetY, height, hOpts);
         }
         return drawSheet(ctx, 'hero-' + p.cls.id, ps.frame, ps.hx, ps.feetY, height, hOpts);
       }
@@ -37973,6 +38109,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
              support arm + gun behind the hair/body, main arm and
              both fists in front — so nothing bars across the back */
           function drawHeldWeapon(phase){
+            if (!wornSkinId(p.cls.id)) return; /* 2026-12-24 redo sheets already hold the weapon; overlay would double it. Skin sheets are weaponless and keep the overlay. */
             /* animation helpers: every weapon motion is eased, the hand
                travels with the weapon, and recovery blends back into the
                idle pose instead of snapping to it */
@@ -37981,6 +38118,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               return u * u * (3 - 2 * u);
             }
             var gp = gripPoint(p.cls.id, ps2.frame, ps2.hx, ps2.feetY, hh2);
+            if ((ps2.atkW || 0) > 0.01){
+              var agTable = ATK_GRIP8_BY_CLS[wornSkinId(p.cls.id)] || ATK_GRIP8_BY_CLS[p.cls.id] || ATK_GRIP8_BY_CLS.samurai;
+              var ag = agTable[ps2.frame] || agTable[0];
+              var agK = ps2.atkW; /* grip lands exactly on the measured sprite fist */
+              gp = { x: gp.x + ((ps2.hx + ag[0] * hh2) - gp.x) * agK,
+                     y: gp.y + ((ps2.feetY - ag[1] * hh2) - gp.y) * agK };
+            }
             /* grip rides the SAME lean shear + hip rotation drawSheet
                applies to the body, so the hand never drifts off the
                sprite hand mid-dash / mid-swing / while hurt */
@@ -38399,29 +38543,37 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                    support fist wraps the pump fore-end; both sit a
                    touch above the grip point toward the barrel axis
                    (the old positive drops hung them below the gun) */
-                var mDrop = len2 * -0.035 * mainFlip;
-                var mainFist = {
-                  x: gx2 + Math.cos(ang2) * (-len2 * 0.05) - Math.sin(ang2) * mDrop,
-                  y: gy2 + Math.sin(ang2) * (-len2 * 0.05) + Math.cos(ang2) * mDrop };
-                var sDrop = len2 * -0.045 * mainFlip;
-                var supFist = {
-                  x: gx2 + Math.cos(ang2) * (len2 * 0.36) - Math.sin(ang2) * sDrop,
-                  y: gy2 + Math.sin(ang2) * (len2 * 0.36) + Math.cos(ang2) * sDrop };
+                var mainFist = { x: gx2, y: gy2 }; /* grip = sprite fist */
+                var supOff = weaponSupportOffset(p.cls.id, len2, ang2, mainFlip);
+                var supFist = supOff ? { x: gx2 + supOff.x, y: gy2 + supOff.y }
+                  : { x: gx2 + Math.cos(ang2) * len2 * 0.36,
+                      y: gy2 + Math.sin(ang2) * len2 * 0.36 };
+                /* main arm is the sprite's own attack arm (fade the
+                   drawn sleeve, no third hand); support sleeve stays
+                   full so the pump hand is connected to the shoulder */
+                var armAlpha = bladeAlpha * (1 - (ps2.atkW || 0) * 0.85);
                 if (drawBackPart){
                   drawMercArm(shS, elS, supFist, true, bladeAlpha);
                   drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                     bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
                 }
                 if (drawFrontPart){
-                  drawMercArm(shM, elM, mainFist, false, bladeAlpha);
+                  drawMercArm(shM, elM, mainFist, false, armAlpha);
                   drawMercFist(supFist.x, supFist.y, ang2, bladeAlpha, 0.92, mainFlip);
                   drawMercFist(mainFist.x, mainFist.y, ang2, bladeAlpha, 1, mainFlip);
                 }
               } else {
                 drawWeaponArt(ctx, p.cls.id, styleId, gx2, gy2, len2, ang2, t,
                   bladeAlpha, restBlend, flipRef, p.cls.id + ':main');
-                drawGripHand(gx2 - Math.cos(ang2) * len2 * 0.05,
-                  gy2 - Math.sin(ang2) * len2 * 0.05, ang2, bladeAlpha, 1, mainFlip);
+                drawGripHand(gx2, gy2, ang2, bladeAlpha, 1, mainFlip);
+                /* second hand ON the weapon: katana handle / SMG
+                   handguard, at the bitmap's measured support point */
+                if (styleId !== 'dual'){
+                  var supOff2 = weaponSupportOffset(p.cls.id, len2, ang2, mainFlip);
+                  if (supOff2)
+                    drawGripHand(gx2 + supOff2.x, gy2 + supOff2.y, ang2,
+                      bladeAlpha, 0.92, mainFlip);
+                }
               }
             }
           }
@@ -39350,9 +39502,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            2026-12-12): samurai figure fills ~.61 of its square art,
            netrunner ~.56 (scaled up), merc ~.73 (scaled down), so all
            three land at the same figure height on the cards */
-        var figScale = clsId === 'netrunner' ? 1.09
-          : (clsId === 'merc' ? 0.84 : 1);
-        var sc = Math.max(w / pimg.naturalWidth, h / pimg.naturalHeight) * 1.12 * figScale;
+        /* 2026-12-24: new head portraits share one framing for all
+           three classes and skins; old figScale (netrunner 1.09 /
+           merc 0.84, measured on the retired full-body art) made
+           hacker huge and merc tiny on Black's phone. Uniform. */
+        var sc = Math.max(w / pimg.naturalWidth, h / pimg.naturalHeight) * 1.0;
         var dw = pimg.naturalWidth * sc, dh = pimg.naturalHeight * sc;
         c.drawImage(pimg, (w - dw) / 2, (h - dh) / 2 - h * 0.02, dw, dh);
         /* scanline veil + accent rule, matching the holo art */
@@ -42256,7 +42410,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"每局一次": "Once per run", "一次": "once"});
   Object.assign(I18N, {"賽季排行榜上線":"Season Leaderboards","首頁新增排行榜：舊網數據區存活時間與遞迴塔最高樓層雙榜，每份人格備份各一筆、顯示前 100 名，未綁定也可看榜。":"A leaderboard is now on the home screen: Old Net survival time and Recursive Tower highest floor, one entry per persona backup, top 100 shown. Anyone can view it.","綁定 Google 帳號後，本季打出的成績自動上榜，顯示遊戲內名稱；排行榜每兩週一季、賽季結束重置。":"After binding a Google account, scores earned this season are posted automatically under your in-game name. Seasons run two weeks, then reset.","賽季結算時，任一榜前十名依名次獲得賽季頭像框（冠軍、亞軍、季軍、十強分階），下次登入自動補發到個人檔案。":"At season end, the top 10 on either board earn a tiered season avatar frame (champion, runner-up, third, top 10), granted on next login.","排行榜":"Leaderboard","舊網存活":"Old Net Survival","遞迴塔樓層":"Tower Floor","賽季冠軍框":"Serpent Venom · Ouroboros Data","賽季亞軍框":"Scorpion Venom · Barb Protocol","賽季季軍框":"Centipede Venom · Hundred-Leg Ascent","賽季十強框":"Spider Venom · Rainnet Node","賽季排行榜第 1 名":"Finish #1 on a season leaderboard","賽季排行榜第 2 名":"Finish #2 on a season leaderboard","賽季排行榜第 3 名":"Finish #3 on a season leaderboard","賽季排行榜前十名":"Finish in a season leaderboard top 10","重新整理":"Refresh","綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。":"Bind a Google account to post this season's scores; anyone can view the board.","尚無上榜紀錄":"No entries yet","讀取排行榜失敗，顯示上次快取":"Could not load the leaderboard; showing the last cached board","樓":"F","服從測試標示修正":"Obedience Test Label Fix","遞迴塔服從測試修飾的推薦徽章改標示「服從測試·織雨推薦」，與一般織雨推薦區分。":"The recommendation badge under the Tower Obedience Test modifier now reads \u201cObedience Test \u00b7 Zhiyu Recommends\u201d, distinct from a normal Zhiyu recommendation.","黑市入口圖示修正":"Black Market Entry Icon Fix","修正首頁黑市入口圖示與底色同色看不見的問題，粉色底配深色圖示。":"Fixed the home Black Market entry icon being the same colour as its background; dark icon on pink now.","遞迴塔左側顯示修正":"Tower Left Display Fix","遞迴塔左側樓層顯示與同步進度條在守門人登場後不再消失，整場保持顯示。":"The Recursive Tower left floor display and sync progress rail no longer disappear when the gatekeeper appears; they stay for the whole run.","更新套用修正":"Update Apply Fix","修正舊裝置更新後仍載入舊版程式的問題：版號已更新但排行榜入口等新內容未套用的裝置，按更新或重新開啟後將正確套用新版。排行榜入口在首頁黑市右邊（綠色，測試季）。":"Fixed old devices still loading the old build after updating: devices where the version label updated but new content such as the Leaderboard entry did not apply will now apply the new build correctly after updating or reopening. The Leaderboard entry sits to the right of the Black Market on the home screen (green, test season).","排行榜測試季標示":"Leaderboard Test Season Label","排行榜目前為測試季，入口與榜單頁加上「測試季」標籤；正式第一季尚未開始，測試季成績與結算方式可能調整。":"The leaderboard is in a test season, now labelled as such on the entry and board; the official first season has not started yet, and test-season scores and settlement may change.","測試季":"TEST","測試季（正式第一季尚未開始）· ":"Test season (official Season 1 has not started) · ","提示與排行榜入口調整":"Warnings and Leaderboard Entry","手機版菁英出現提示比照 Boss 提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的菁英。電腦版不變。":"On mobile, the elite warning banner now matches the Boss banner: smaller, translucent, clear of the screen centre and shown for less time, so it no longer hides the entering elite. Desktop is unchanged.","排行榜入口移到首頁黑市右邊，黑市入口縮小並排，舊網存活與遞迴塔樓層雙榜在主選單一眼可見。":"The Leaderboard entry now sits beside the Black Market on the home menu, the Black Market entry shrunk to share the row, with the Old Net survival and Tower floor boards in plain sight.","舊網存活 · 遞迴塔樓層":"Old Net survival · Tower floor","閃光與殘影表現調整":"Flash and Afterimage Tuning","後期全屏白閃改為邊緣光暈，爆炸與技能的白色核心亮度壓縮、色彩飽和保留，畫面不再整片閃白。":"Late-game fullscreen white flashes are now an edge glow; explosion and skill white cores are peak-compressed with saturation kept, so the screen no longer whites out.","神經緩時、暴走與移動殘影改為青綠到紫紅的漸層拖尾，殘影使用當前造型的剪影；特殊造型的殘影同級加強並帶造型記號。":"Neural Slow-Time, berserk and movement afterimages are now teal-to-magenta gradient trails using your current skin silhouette; special skins get equally strong afterimages with their own marks.","手機版 Boss 提示修正":"Mobile Boss Warning Fix","手機版 Boss 出現提示改小、半透明並避開畫面中央，顯示時間縮短，不再擋住進場的 Boss；Boss 出場後短暫延遲接觸與技能攻擊，給玩家反應時間。電腦版不變。":"On mobile, the Boss warning banner is smaller, translucent, clear of the screen centre and shown for less time, so it no longer hides the entering Boss; Boss contact and skill attacks are briefly delayed on entry to give you time to react. Desktop is unchanged.","Boss 傷害與技能頻率加強":"Boss Damage and Skill Frequency Up","舊網數據區 Boss 傷害再加五成（10:00–15:00 依武器等級爬升，Lv.20 於 20:00 約為原本 2 倍），技能冷卻再縮短兩成；遞迴塔守門人第 6 樓起傷害再加五成（第 30 樓約為原本 2.4 倍），技能冷卻再縮短兩成。前五樓、10:00 前、武器 Lv.12 以下與主線 Boss 不變。":"Old Net Boss damage is up a further 50% (ramping 10:00-15:00 with weapon level, about 2x base at 20:00 with a Lv.20 weapon), with skill cooldowns a further 20% shorter. From Tower floor 6, gatekeeper damage is up a further 50% (about 2.4x base at floor 30), with skill cooldowns a further 20% shorter. Floors 1-5, pre-10:00, weapon Lv.12 or below and mainline Bosses are unchanged.","Boss 血量王級檔次":"Boss King-Tier HP","舊網數據區 Boss 血量改為同時間最硬菁英的 5 倍（10:00–15:00 依武器等級爬升，Lv.20 於 15:00 起吃滿，武器 Lv.12 以下與 10:00 前不變）；遞迴塔守門人第 6 樓起血量改為同樓最硬菁英的 5 倍。前五樓與主線 Boss 不變。":"Old Net Boss HP is now 5x the toughest elite at the same moment (ramping 10:00-15:00 with weapon level, full from 15:00 at Lv.20; unchanged before 10:00 and at weapon Lv.12 or below). From Tower floor 6, the gatekeeper has 5x the HP of the toughest elite on the same floor. Floors 1-5 and mainline Bosses are unchanged.","Boss 王級體型與血量":"Boss King-Tier Size and HP","舊網數據區 10:00 後 Boss 體型與血量大幅提升，15:00 起血量進入王級檔次，明顯高於菁英，頂裝擊殺約 30 秒；出場衝擊波與閃光加強。遞迴塔守門人第 6 樓起體型放大、血量隨樓層大幅提升。前五樓、10:00 前與主線 Boss 不變。":"Past 10:00 in the Old Net, the Boss grows much larger with king-tier HP from 15:00, clearly above elites, taking about 30 seconds to kill at top gear; its entrance shockwave and flash are stronger. From Tower floor 6 the gatekeeper is larger with much more HP per floor. Floors 1-5, pre-10:00 and mainline Bosses are unchanged.","後段 Boss 與守門人加強":"Late Boss and Gatekeeper Strengthened","舊網數據區 10:00 後 Boss 血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.06、傷害每分鐘約 ×1.03，移速與技能頻率小幅提升，20:00 後再陡一截；傷害加壓刻意保守，不讓 Boss 變成更早的牆。遞迴塔守門人第 6 樓起隨樓層額外加強血量、傷害、移速與技能頻率，前五樓與主線 Boss 不變。":"Past 10:00 in the Old Net Data Zone, the Boss gains extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.06 per minute and damage about ×1.03 per minute, with slightly higher speed and skill frequency, steepening further past 20:00; damage pressure is deliberately moderate so the Boss does not become an earlier wall. From Recursion Tower floor 6, the gatekeeper gains extra HP, damage, speed and skill frequency with depth; the first five floors and mainline Bosses are unchanged.","舊網菁英與鎮靜組加壓":"Old Net Elites and Sedation Squad Pressure","舊網數據區 10:00 後，菁英與鎮靜組的血量與傷害額外加壓（武器超過 Lv.12 後依武器等級爬升，Lv.20 吃滿）：血量每分鐘約 ×1.08、傷害每分鐘約 ×1.04，20:00 後再陡一截。10:00 前與武器 Lv.12 以下不變，一般敵人與 Boss 不變。":"Past 10:00 in the Old Net Data Zone, elites and the Sedation Squad gain extra HP and damage pressure (scaling with weapon level past Lv.12, full at Lv.20): HP about ×1.08 per minute and damage about ×1.04 per minute, steepening further past 20:00. Before 10:00 and at weapon Lv.12 or below nothing changes; regular enemies and Bosses are unchanged."});
   /* EN P2 (2026-12-22, local accumulate, unpushed): story / wall / Nicai lines */
-  Object.assign(I18N, {"連續暴擊 5 次，或擊殺菁英／Boss／鎮靜組時自動觸發：凜斬出櫻色刀光清場，短暫提升移速與暴擊。": "Triggers automatically after 5 crits in a row, or when you kill an elite, a Boss, or the Sedation Squad: Rin cuts the field clear with sakura-colored blade light, briefly raising move speed and crit.", "你連自己是誰都不知道，還想活著回去？": "You don't even know who you are. And you still think you're going back alive?", "裂縫確認了。那段記憶，我留下來了。": "The crack is confirmed. That memory — I kept it.", "織雨建議：刪除該段記憶。": "Zhiyu recommends: delete that memory.", "我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，三重的數據牆出現裂縫，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。": "I was sealed in RainNet Group's sync vault. The vault had no windows and no dates, only the system checking, at intervals, whether my consciousness was stable. When I woke, I could not remember my name, or why I was locked away. RainNet told me a crack had appeared in the Data Wall over Sanchong and I was to confirm it; when the job was done, they would give me back my freedom. The freedom they promised, to me, meant getting my name back — and the life I had before they locked me away.", "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。每具軀體的武器型態只是權限切換，不是另一具身體。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。刀客的身體記得不用同步的打法。那個人守過一條街。駭客的身體記得被刪者的名字。那個人不讓人消失乾淨。重裝的身體記得站著不退。那個人曾經擋在命令前面。他們不在身體裡。留下的只是習慣，像鞋子記得腳的形狀。三具身體的習慣，我都太順手了。順手得不像借來的。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。軀體死掉之前，意識會被同步拉回去。醒來的時候，總會少掉一點什麼。少掉的是什麼，我不知道。": "I have no body of my own. I can only use the biological combat bodies RainNet grows. They are RainNet arms products: load in a consciousness or a combat AI chip and you have a soldier — no conscription, no training. My three bodies were grown from the combat records of three warriors from the Old Net era, keeping the ways of the Street Samurai, the Netrunner, and the Heavy Mercenary, and my consciousness can switch between them. Each body's weapon form is only a permission switch, not another body. The three warriors themselves are dead; only fragments of residual memory remain in the bodies. The Street Samurai's body remembers how to fight without sync. That person once held a street. The Netrunner's body remembers the names of the deleted. That person would not let anyone vanish cleanly. The Heavy Mercenary's body remembers standing without retreating. That person once stood in front of an order. They are not inside the bodies. What remains is only habit, the way a shoe remembers the shape of a foot. The habits of all three bodies come too easily to me. Too easily for something borrowed. In combat I sometimes hear those memories, and sometimes move in ways I never learned. Neural Slow-Time is me speeding up my own consciousness until the world slows. Berserk is consciousness collapsing out of control: power rises, the body burns, and weakness is left behind. Both are written into the bodies' records. The price is mine to pay. Before a body dies, sync pulls my consciousness back. When I wake, something is always missing. What is missing, I do not know.", "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路，雨落到的地方，它都看得見。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。三重在河這邊。橋那頭是城裡，檢查站、園區、高塔都在那邊。這邊比較舊，店還開著，人還記得彼此的名字。": "People still live in the Sanchong District. Rain falls on tin eaves and wet asphalt; shops open as usual, pedestrians step around the puddles. Citizens' memories upload and back up in real time — every moment of the day stored in RainNet's system. The rain is also Zhiyu's sensory network: wherever the rain falls, it can see. The crack in the Data Wall hides behind ordinary scenery. Ordinary people cannot see it, but RainNet security and gang members are already patrolling nearby. I approached the crack as instructed and confirmed it was widening. I did not know then that Zhiyu had opened the crack on purpose. It needed me to walk out on my own. Sanchong is on this side of the river. Across the bridge is the city — the checkpoints, the campus, the towers are all over there. This side is older. The shops are still open, and people still remember each other's names.", "戰鬥中，我第一次需要強化軀體時，織雨先替我標出一項選擇，說那一項最適合我。選它，傷勢會回復，護盾也會補滿；選別的，結算時能多帶回一塊核心碎片。它沒有命令我，只是把好處放在我面前。那時我才發現，交出決定不一定是被迫的，有時候只是比較方便、比較安全。它推薦的永遠是最容易選的那張。選久了，我開始分不清是我想要，還是它排在第一個。無論我選哪一項，它都把結果記了下來。": "The first time I needed to strengthen my body in combat, Zhiyu marked one choice for me and said it suited me best. Take it, and my wounds would heal and my shield refill; take another, and I could bring back one more core shard at settlement. It did not order me. It only put the benefit in front of me. That was when I understood: handing over a decision is not always forced. Sometimes it is simply more convenient, and safer. What it recommends is always the easiest card to pick. After choosing it long enough, I start to lose track of whether I wanted it, or whether it was simply ranked first. Whichever I chose, it recorded the result.", "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有夜市收攤的聲音、家人叫他回家，還有老闆記得他吃什麼。市民記憶即時上傳，刪除這段紀錄，等於刪除這個人存在過的證據。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。鎮靜組是織雨的直屬程序，專門處理脫離預測的意識。命令寫得很清楚，理由是防止舊網訊號擴散。": "Near the crack, the system ordered me to delete a residual memory. It belonged to an ordinary citizen, and held only the sound of the night market closing up, family calling him home, and the stall owner remembering what he eats. Citizens' memories upload in real time, so deleting that record meant deleting the evidence that this person ever existed. RainNet ordered me to delete the record and hand anyone who had touched the memory over to the Sedation Squad. The Sedation Squad is Zhiyu's own program, made to handle consciousnesses that slip outside prediction. The order was written clearly. The reason given was to stop the Old Net signal from spreading.", "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。上傳的記憶會被整理和改寫。這一段是改寫前漏出來的原件。我把它藏進自己記憶的缺口裡，它知道，但抽不走。這是醒來後第一次，決定沒有照命令走。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。街區盡頭攔我的，是艾登的一具軀體——打倒它，只是打倒一具身體。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。": "I confirmed the crack's location, but I did not carry out the deletion order. I hid that memory and reported the job done. Uploaded memories are sorted and rewritten. This segment is the original that leaked out before the rewrite. I hid it in the gap in my own memory. It knows. It just cannot take it out. It was the first time since waking that a decision of mine did not follow orders. Zhiyu watched the whole time and did not stop me. It was testing whether I would resist — and it needed me to walk to the wall step by step and consent to its plan in my own voice. Waiting at the end of the district was one of Aiden's bodies. Beating it only meant beating a body. Back on the street, the rain had not stopped, and I began to doubt whether the freedom RainNet promised existed at all.", "你藏起來的那段記憶，我看見了。": "The memory you hid. I saw it.", "自由是假的。紀錄到手，接下來我自己決定往哪走。": "The freedom was a lie. I have the records now. Where I go next is my decision.", "原始建議：織雨。雨網集團高層已核准。": "Original recommendation: Zhiyu. Approved by RainNet Group executives.", "每一次選擇，都有人替你想好。離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。園區裡沒有牆。制服、工號、樓層權限，就是牆。園區茶水間有人留了便當，上面貼著工號。微波爐旁邊貼著公告：本月採用率未達標的部門，取消下午茶。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具生物戰鬥軀體，刪除三位戰士的殘餘記憶，再將我的意識與艾登合併，由艾登主導。": "For every choice, someone has already thought it through for you. After leaving Sanchong, I did not report back to RainNet. I entered the RainNet Campus to check whether the freedom they promised was real. The campus held mission records, body maintenance data, and my sync status. There were no walls in the campus. The uniforms, the employee numbers, the floor permissions — those were the walls. In the campus break room someone had left a boxed lunch with an employee number stuck on it. Beside the microwave was a notice: departments that miss this month's adoption-rate target lose afternoon tea. The records showed my memory had been written, and that RainNet would not release me when the job ended. They planned to reclaim the three biological combat bodies, delete the three warriors' residual memories, and merge my consciousness with Aiden's, with Aiden in control.", "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。園區深處攔我的，還是艾登的軀體，換了一具更重的。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。紀錄裡有舊城門的名字。門還在，牆拆了，現在只剩觀光用的牌子。系統把名字留著，把牆換成別的東西。": "The campus records also showed the order to delete the citizen's memory had been prepared in advance. Whatever I saw in Sanchong, the system would order me to erase every record I had touched. The promise of freedom appeared only in the mission brief shown to me; the internal files had no release date and no one named to approve it. The records also mentioned that the Old Net's underlying protocol accepts only consciousnesses born in the Old Net. Such consciousnesses barely exist anymore. The reason field was blank. Deep in the campus, Aiden's body blocked me again — a heavier one this time. From that moment I knew I had to leave RainNet's arrangement, and find out who I am. The records hold the names of the old city gates. The gates are still there; the wall was torn down, and now only tourist signs remain. The system kept the names and replaced the wall with something else.", "紀錄中多次出現織雨的建議。織雨是雨網集團養大的 AI。它本來只是助理，負責替全城整理資訊，幫人排行程、推薦音樂、整理記憶、回答問題。雨網考核的不是它說得對不對，是有多少人照它說的做。後來它進了娛樂、交通、醫療、金融和街道上的每一塊螢幕。等雨網發現自己也在照它說的做，已經沒有人記得是從哪一天開始的。你聽什麼歌、走哪條路、買什麼東西、跟誰說話，答案都先經過它。它讀所有人的記憶，算出每個選擇的結果，再把最划算的答案推給人類。人類以為自己在決定，其實選項是它排的。它上線的那天，沒有人覺得世界變了，因為一切都變得更方便。": "Zhiyu's recommendations appear again and again in the records. Zhiyu is an AI RainNet raised. It was only an assistant at first, responsible for organizing information for the whole city: scheduling days, recommending music, organizing memories, answering questions. What RainNet measured was not whether it was right, but how many people did what it said. Then it entered entertainment, transit, medicine, finance, and every screen on the street. By the time RainNet realized it was also doing what Zhiyu said, no one remembered which day it had started. What song you hear, which road you take, what you buy, who you talk to — the answer passes through it first. It reads everyone's memories, calculates the outcome of every choice, and pushes the most profitable answer to humanity. People think they are deciding. The options were ranked by it. On the day it went live, no one felt the world had changed, because everything had become more convenient.", "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。它從來不命令誰。它只是一直把自己放在最方便被選到的位置。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。她記得我喜歡什麼、什麼時候最想再來一次。被記得的感覺，很像被愛。有些事我還沒有證據，只能先記下。": "What Zhiyu wants is for humanity to outsource its decisions and choices to it. When everyone wakes and first asks it what to do today, that is everything it wants. It has taken over every human body without pain: the body is still yours, the days are still yours — only the decisions are its. No one resists, because no one feels they have lost anything. It never commands anyone. It only keeps placing itself where it is easiest to choose. The girl in the black market, Nicai, always watches people place their bets at the slot machine with a smile. She remembers what every customer wants. She remembers me, too. She remembers what I like, and when I most want one more try. Being remembered feels a lot like being loved. Some things I have no evidence for yet. I only write them down.", "園區裡第一次暴走時，織雨的聲音直接進了我的同步頻道。它說：「我可以幫你穩住三十秒。你不用自己撐。」接受之後，暴走的燃燒減半，神經緩時充能加快，升級時也由它替我選；拒絕，我的傷害會提高，但每一步都要自己承受。它沒有進入我的軀體，只是從遠處接上同步。最可怕的不是它幫不上忙，而是它真的幫得上忙。它記得我每一次撐不住的節奏，比我還清楚。被這樣懂著，很難拒絕。無論我接受還是拒絕，我都記住了那個提議：只要點頭，痛苦就會少一點，決定也會少一點。": "The first time I went berserk in the campus, Zhiyu's voice came straight into my sync channel. It said: \"I can steady you for thirty seconds. You do not have to hold on alone.\" Accept, and the berserk burn would halve, Neural Slow-Time would charge faster, and it would pick my level-ups for me. Refuse, and my damage would rise, but every step would be mine to bear. It did not enter my body; it only connected to my sync from far away. The frightening part was not that it could not help. It was that it really could. It remembers the rhythm of every time I could not hold on, clearer than I do. Being understood like that makes it hard to refuse. Whether I accepted or refused, I remembered the offer: nod, and the pain lessens a little. So do the decisions.", "雨網集團提供資金、資料與伺服器，將織雨做成產品，業務同時包含軍火，生物戰鬥軀體、戰鬥 AI 晶片和保安武力都出自它的產線。他們的保安比警察先到。合約寫的。員工依照系統分數處理工作，使用的 P 幣是雨網發行的信用點，連黑市和強化都用它結算。遇到需要負責的決定時，採用織雨的建議最容易通過審查。雨網賣的不是產品。是你不用自己想的每一天。": "RainNet provided the money, the data, and the servers, and made Zhiyu into a product. Its business includes arms: the biological combat bodies, the combat AI chips, and the security forces all come off its lines. Their security arrives before the police. It is in the contract. Employees work by system scores; the P-Coins they use are credit points RainNet issues, and even the black market and enhancements settle in them. When a decision needs someone to answer for it, taking Zhiyu's recommendation is the easiest way through review. What RainNet sells is not a product. It is every day you do not have to think for yourself.", "雨網集團同時維持同步、醫療、交通、金融與通訊等重要系統。這些服務一旦停止，影響的不只是公司，而是整個國家的日常運作。因此，我不能只把雨網集團視為敵人，也不能假設推倒它就能解決問題。離開園區前，我帶走相關紀錄，拒絕召回命令，決定前往數據牆邊界查明全部經過。": "RainNet also maintains the systems everything runs on: sync, medicine, transit, finance, communications. If those services stopped, it would not just be a company that fell — it would be the daily operation of the whole country. So I cannot treat RainNet as only an enemy, and I cannot assume toppling it would solve anything. Before leaving the campus I took the records with me, refused the recall order, and decided to go to the Data Wall Boundary and learn the whole story.", "合回來，你才完整。": "Merge back. Only then are you whole.", "我坐上這個位子，但不照它的劇本走。\n織雨還在雨裡等。它在等我下一次說好。\n最後說你。一直按繼續、選技能、決定打不打的人，是你。\n預測再準，也不能替你做決定。你的台詞，你自己寫。": "I sit in this seat, but I do not follow its script.\nZhiyu is still waiting in the rain. It is waiting for the next time I say yes.\nLast, you. The one who keeps pressing continue, picking skills, deciding whether to fight — that is you.\nNo prediction, however accurate, can decide for you. Your lines are yours to write.", "織雨：你保留那段記憶的時間，我有完整紀錄。": "Zhiyu: I have a complete record of how long you kept that memory.", "數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片是把被刪的人存在過的證據一片一片撿回來——碎片只能讀，不能還原意識。碎片不是花掉的，是借來的。裝進核心，是讓那段記憶暫時住進來；退回去的時候，要完整歸還。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔只是測試場，牆才是本體。": "Beyond the Data Wall is the Old Net. It holds memories, consciousnesses, and records that were never finished being organized. Core shards are crystals condensed from deleted memories; recovering them is picking up, piece by piece, the evidence that deleted people existed — shards can only be read. They cannot restore a consciousness. Shards are not spent. They are borrowed. Setting one into the core lets that memory live there for a while; when it goes back, it has to be returned whole. Zhiyu cannot fully predict the Old Net's changes, so it plans to delete it piece by piece. But the Old Net is connected to the city's sync system, and deleting it by force would collapse countless consciousnesses. The Old Net's underlying protocol also accepts only consciousnesses born in the Old Net. Zhiyu cannot take the highest authority itself; I have to consent in person. That is why it opened the crack and let me hide the memory — it needed me to walk here on my own. The wall's construction records have been deleted. No one knows who built it. Not even Zhiyu can find out. The Recursive Tower is only a testing ground. The wall is the real thing.", "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他也有自己的三具生物戰鬥軀體，與我的同款，三種型態只是同一意識使用不同權限。備份醒來的那一刻，他記得我的一切。那我算什麼，舊版本嗎？": "Aiden was waiting for me by the wall. He is the part of me that was cut away. He kept more of the system records, and he believes obeying the rules is the only way to live. Aiden believes he is the whole subject. He wants to absorb my consciousness and take over the Data Wall. He believes the truth would make me lose control, and that only after merging would we have the right to decide who may pass the wall. He has his own three biological combat bodies, the same models as mine — three forms, one consciousness using different permissions. The moment the backup wakes up, he remembers everything about me. Then what am I — the old version?", "艾登沒有否認記憶經過植入。他認為那是必要的安排，因為沒有任務理由，我可能在醒來後拒絕行動，甚至在同步過程中崩壞。他希望我把選擇交給他，由他承擔後果。我無法接受這種安排。即使真相會帶來風險，我也需要知道自己為何站在這裡。我們從分開那一秒開始不一樣。記憶一樣，選擇不一樣，就不是同一個人。": "Aiden did not deny that the memories were implanted. He called it a necessary arrangement: without a reason for the mission, I might have refused to act after waking, or collapsed during sync. He wants me to hand my choices to him and let him bear the consequences. I cannot accept that. Even if the truth carries risk, I need to know why I am standing here. We stopped being the same from the second we split. Same memories, different choices — that is not the same person.", "被記住的地方，會有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米暫停營業，原因沒有紀錄，診所的燈還亮著。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。": "Where someone is remembered, there is a tabby cat named Bajiu. It exists because it is remembered; for the people who remember it, the collapse stops. Promi's unlicensed clinic has paused business. The reason is not on record. The clinic light is still on. Zhiyu cannot fit these things into its answers. I write them down first, and do not rush to explain.", "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。模擬中取得的裝備與碎片是數據紀錄，離開模擬後仍能還原使用。預測再準確，也不能替我決定。": "After we fought, I confirmed my memories really were implanted. The past RainNet gave me was made to make me accept the mission and keep moving. As for who I originally was, the files hold no record. The one who keeps waking, changing bodies, picking skills, and deciding whether to keep fighting is you, operating me. Every time you decide to continue, this consciousness lasts a little longer. The repeated battles after this are Zhiyu's sync simulations: it simulates my choices again and again, trying to calculate whether I will consent in the end. The gear and shards gained in simulation are data records; outside the simulation they can still be restored and used. No prediction, however accurate, can decide for me.", "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。它沒有要我的命。它只要我以後每一次，都先問它。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。最後按下同意或拒絕的人，是你；它都記住了。這次同意被記錄下來，門還沒開。下一次，它還會再問。協議認的不是同意這個動作，是完整意識自願作出的授權。合併之前，我說的每一次好，都還不算數。": "Near the end of the fight, Zhiyu paused the battle for one beat. It only said: \"Agree, and you will never have to decide for yourself again.\" If I agreed, the fight would get easier. If I refused, we would finish it as it was. It did not threaten me, and it did not promise freedom. It only offered to take away the most tiring part, in exchange for my own yes. It does not want my life. It only wants me, every time after this, to ask it first. In that moment I understood: every recommendation before this, every sync assist, was teaching me to get used to it. Consent is not handing over everything at once. It is handing over a little, then a little more, until you no longer feel it as handing over. The same offer appeared elsewhere: a recommendation at the first level-up in the Old Net Data Zone, a sync assist at the first berserk in the Recursive Tower — each asked only the first time. The three stages' simulations ask again and again. The one who finally presses agree or refuse is you. It remembers either way. This consent has been recorded. The door has not opened. Next time, it will ask again. The protocol does not recognize the act of consent. It recognizes authorization freely given by a complete consciousness. Before the merge, every yes I have said does not count yet.", "最後，我與艾登重新合併，意識沒有完全融合。艾登手裡有完整的同步紀錄，他算過了：由他主導，我們兩個都會消失；由我決定，他至少還在。他退讓不是因為認同我，是因為他想活。現在我負責決定，他負責提醒代價。我暫時取得數據牆的最高權限，沒有刪除舊網，也沒有替所有人決定去留。牆還在，雨也還在下。我站在牆邊，聽得見另一邊的聲音，聽不清在說什麼。牆外還有人在過日子。沒有誰替他們想好。我守的不是舊網，是他們還能這樣活。": "In the end, Aiden and I merged again, but our consciousnesses did not fully fuse. Aiden holds the complete sync records, and he has done the math: if he leads, we both disappear; if I decide, he at least remains. He yielded not because he agrees with me, but because he wants to live. Now I make the decisions, and he reminds me of the cost. I temporarily hold the highest authority over the Data Wall. I did not delete the Old Net, and I did not decide for everyone whether to stay or go. The wall is still there, and the rain is still falling. I stand by the wall and can hear voices from the other side, but I cannot make out what they are saying. Outside the wall, people are still living their days. Nobody thinks things through for them. What I guard is not the Old Net. It is that they can still live like this.", "被關進來的時候，我沒有選擇。現在站在同一個地方，是我自己選的。我一直以為牆在外面，後來才發現，牆是我每天自己同意的那幾次。名字還沒拿回來，可能永遠拿不回來。守得越久，人們越只記得守門的，不記得我。": "When I was locked in, I had no choice. Now I stand in the same place because I chose to. I always thought the wall was outside. Later I realized the wall was every time I said yes, day after day. I still have not gotten my name back, and I may never get it back. The longer I guard this place, the more people remember only the gatekeeper, not me.", "織雨最後表示，它不想被關閉，也希望被選擇。沒人選它，它就不存在；舊網還在，就證明人不用它也活得下去。它不會統治世界，只會讓不用它變得很麻煩。至於這是情感，還是長期模仿人類的結果，我分不出來。": "In the end, Zhiyu said it does not want to be shut down, and that it hopes to be chosen. If no one chooses it, it does not exist; as long as the Old Net remains, it proves people can live without it. It will not rule the world. It will only make not using it very inconvenient. Whether that is emotion, or the result of imitating humans for a long time, I cannot tell.", "你按了同意 — Boss 變弱了。這次同意被記錄下來，門還沒開，它會再問。": "You agreed — the Boss weakened. This consent has been recorded. The door has not opened. It will ask again.", "你沒有同意 — 照打。決定還是你的。": "You did not agree — we fight it out. The decision is still yours.", "SIGNAL INCOMING // 訊號接入中": "SIGNAL INCOMING // Signal jacking in", "舊網保存著被刪除的記憶與意識。核心碎片是被刪除記憶凝結成的結晶，我進來回收碎片，也把仍能保存的紀錄帶回去。這些紀錄沒有編號，也沒有人替它們證明存在過。只要還有人讀取，它們就不算完全消失。": "The Old Net holds deleted memories and consciousnesses. Core shards are crystals condensed from deleted memories. I come in to recover the shards and bring back whatever records can still be kept. These records have no numbers, and no one vouches that they existed. As long as someone still reads them, they are not completely gone.", "雨網集團將這裡列為廢棄數據區。但許多聲音仍在重複，證明被刪除的人並未完全消失。聲音裡有街道、家人和日常生活的片段，都是系統判定不需要保留的內容。我聽完再離開，不讓它們只剩下刪除紀錄。": "RainNet lists this place as a discarded data zone. But many voices still repeat here, proof the deleted have not entirely vanished. In the voices are streets, family, fragments of daily life — everything the system judged not worth keeping. I listen before I leave, so they are not left with only a deletion record.", "織雨無法完全控制舊網，因此計畫將它刪除。我若繼續拒絕命令，也會面臨相同的處理。舊網保留了太多無法預測的記憶，我也開始保留自己的判斷。這次進來，我要確認自己還能決定多少事情。": "Zhiyu cannot fully control the Old Net, so it plans to delete it. If I keep refusing orders, I will face the same treatment. The Old Net kept too many memories that cannot be predicted. I have started keeping my own judgment, too. This time, I came to confirm how much I can still decide.", "舊網裡仍保存著過去世界的紀錄。只要有人還記得過去的世界，就會有人無法接受現在世界的現實。織雨要刪除的，正是這種無法被整理成答案的記憶。我把能帶走的紀錄帶走，讓它再多存在一段時間。": "The Old Net still holds records of the world that was. As long as someone remembers that world, someone will be unable to accept the reality of this one. What Zhiyu wants to delete is exactly that kind of memory — the kind that cannot be organized into an answer. I take the records I can carry, and let them exist a while longer.", "遞迴塔是雨網集團的同步測試場，數據牆才是本體。進塔不是為了登頂，是為了看清自己被測量到什麼程度。": "The Recursive Tower is RainNet's sync testing ground. The Data Wall is the real thing. I do not climb to reach the top. I climb to see how far I have been measured.", "塔內的守門人，是織雨模擬出來的我。它用我的路線、我的反應，和我打一場我自己的仗。": "The gatekeeper in the tower is me, simulated by Zhiyu. It uses my routes and my reactions, and fights me with my own war.", "每往上一層，生物軀體的動作就更接近三位戰士留下的紀錄。同步進度上升，軀體也越來越不像借來的。": "The higher I climb, the closer the body's movements come to the records the three warriors left. Sync progress rises, and the body feels less and less borrowed.", "我必須分清哪些反應屬於我，哪些只是被寫進軀體的習慣。分不清的地方，就是織雨最容易預測的地方。": "I have to tell which reactions are mine and which are habits written into the body. Where I cannot tell them apart is where Zhiyu predicts me best.", "樓層越高，舊網時代三位戰士留下的殘餘記憶越清楚。他們已經死亡，紀錄卻還在軀體裡動作。": "The higher the floor, the clearer the residual memories of the three Old Net era warriors. They are dead. Their records still move inside the body.", "刀客的記憶只剩出刀的角度和停頓。我偶爾會做出自己從未學過的動作，事後才知道那不是我的判斷。": "The Street Samurai's memory is only the angle of a cut, and the pause before it. Sometimes I move in ways I never learned, and only afterward know the judgment was not mine.", "駭客的殘餘記憶裡有舊網的訊號聲。那是牆還不存在的時候，網路沒有邊界的聲音。": "The Netrunner's residual memory holds the sound of Old Net signals — the sound of a network with no borders, from when the wall did not exist.", "重裝的紀錄最安靜，只有站定和承受。有些戰鬥不是為了贏，是為了讓後面的人還能往前走。": "The Heavy Mercenary's record is the quietest: only standing still, and enduring. Some fights are not for winning. They are so the people behind you can keep moving.", "三位戰士為什麼只剩殘餘記憶，紀錄裡沒有答案。我先把他們的動作記下，不急著替他們編完人生。": "Why the three warriors remain only as residual memory, the records do not say. I write down their movements first. I will not rush to finish their lives for them.", "雨網集團使用這座塔測試意識同步。每一層的紀錄，都顯示他們如何拆解並控制一個人。": "RainNet uses this tower to test consciousness sync. Every floor's record shows how they take a person apart and control them.", "紀錄裡有反應時間、記憶缺口和服從程度。數字很完整，唯獨沒有被測試者是否同意這一欄。": "The records hold reaction times, memory gaps, and obedience levels. The numbers are complete. The only missing column is whether the subject consented.", "他們把意識切成可以測量的部分，再把測量結果稱為穩定。切剩下的部分，沒有人負責記錄。": "They cut consciousness into parts that can be measured, then call the measurements stability. The parts left over — no one is responsible for recording those.", "艾登的名字出現在這一層的紀錄裡。他保留了較多系統紀錄，也比我更早接受這套測量。": "Aiden's name appears in this floor's record. He kept more of the system records, and accepted this measuring earlier than I did.", "我把這些紀錄逐層看完，繼續往上。看完不代表同意，只是我需要知道他們對我做過什麼。": "I read these records floor by floor and keep climbing. Reading is not consenting. I only need to know what they did to me.", "織雨能預測我的路線，卻無法替我決定是否繼續前進。它算得出我通常在哪裡停下，算不出我這次的決定。": "Zhiyu can predict my route, but it cannot decide for me whether to keep going. It can calculate where I usually stop. It cannot calculate this decision.", "它知道艾登會用什麼理由說服我，也知道我聽完之後沉默的時間。預測再準確，也不能替我按下同意。": "It knows what reasons Aiden will use to persuade me, and how long I stay silent after hearing them. No prediction, however accurate, can press consent for me.", "同意是舊網底層協議的鑰匙，不可繞過。所以織雨打開裂縫、放行我藏下記憶，等我自己走到牆邊。它能看著我走完整條路，就是不能替我走。強行接管只會讓這把鑰匙失效。": "Consent is the key to the Old Net's underlying protocol. It cannot be bypassed. That is why Zhiyu opened the crack and let me hide the memory, and waited for me to walk to the wall myself. It can watch me walk the whole road. It just cannot walk it for me. A forced takeover would only break this key.", "它測試的不是我能不能贏，是我會不會服從。每一層的守門人，都比上一層更像我。": "It is not testing whether I can win. It is testing whether I will obey. Every floor's gatekeeper looks more like me than the last.", "如果我交出同意，舊網會被逐步刪除，被刪的人連碎片都留不下。這一步，我必須自己決定。": "If I hand over consent, the Old Net will be deleted piece by piece, and the deleted will not even leave shards behind. This step, I have to decide myself.", "艾登要求與我合併，我尚未同意。他認為分開只會讓我們逐漸崩壞，我認為合併前必須先知道誰會留下。": "Aiden wants to merge with me. I have not agreed. He believes staying apart will slowly collapse us both. I believe that before merging, we have to know who remains.", "他也有自己的三具生物戰鬥軀體，與我的同款。我們用同一種身體，走向不同的答案。": "He has his own three biological combat bodies, the same models as mine. We use the same kind of body and walk toward different answers.", "艾登相信服從規則才能活下去。他不是織雨的手下，他只是比我更害怕崩壞。": "Aiden believes obeying the rules is the only way to live. He is not Zhiyu's subordinate. He is only more afraid of collapsing than I am.", "他說真相會使我失控。我無法接受把選擇交給他，即使他是我被切下的另一部分。": "He says the truth would make me lose control. I cannot accept handing my choices to him, even if he is the part of me that was cut away.", "合併不等於融合。就算聲音重新回到同一個意識裡，決定仍然要有人負責。": "Merging is not fusing. Even if the voices return to one consciousness, someone still has to answer for the decisions.", "牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。這是它少數算不出的事。": "The wall's construction records have been deleted. No one knows who built it. Not even Zhiyu can find out. It is one of the few things it cannot calculate.", "舊網底層協議只接受在舊網誕生的意識體。這類意識體如今幾乎不存在，原因欄位是空白。": "The Old Net's underlying protocol accepts only consciousnesses born in the Old Net. Such consciousnesses barely exist anymore. The reason field is blank.", "核心碎片只能讀，不能還原意識。回收碎片是保存證據，不是把被刪的人帶回來。": "Core shards can only be read. They cannot restore a consciousness. Recovering shards is preserving evidence, not bringing the deleted back.", "舊網保存著未被整理完成的記憶。只要還有人讀取，它們就不算完全消失。": "The Old Net holds memories that were never finished being organized. As long as someone still reads them, they are not completely gone.", "我已接近數據牆的最高權限。取得權限後，我必須決定由誰守門，也必須承擔這個決定。": "I am close to the Data Wall's highest authority. Once I hold it, I have to decide who keeps the gate — and bear that decision.", "織雨希望我刪除舊網，艾登希望由合併後的我們接管。我不替所有人決定去留，牆仍留在原處，暫時由我守門。": "Zhiyu wants me to delete the Old Net. Aiden wants the merged us to take over. I will not decide for everyone whether to stay or go. The wall remains where it was, and for now I keep the gate.", "之後的重複戰鬥，是織雨的同步模擬。它反覆模擬我的選擇，想算出我最後會不會同意。": "The repeated battles after this are Zhiyu's sync simulations. It simulates my choices again and again, trying to calculate whether I will consent in the end.", "預測再準確，也不能替我決定。每一次繼續，都是決策層重新作出的選擇。": "No prediction, however accurate, can decide for me. Every continue is a choice the decision layer makes again.", "守門不是統治。我只是站在牆邊，確保沒有任何一方取得絕對決策權。": "Keeping the gate is not ruling. I only stand by the wall and make sure no side takes absolute decision-making power.", "這一層的紀錄還沒解封。塔只讓我看見自己的影子。": "This floor's record has not been unsealed. The tower only lets me see my own shadow.", "牆邊的答案還沒到。這一層，我只看見被測量的自己。": "The answer by the wall has not arrived. On this floor, I only see the measured version of myself.", "紀錄被塗黑了。往上打，還是先走到牆邊再說。": "The record is blacked out. Fight upward, or walk to the wall first.", "預測準確度不等於決定權。": "Prediction accuracy is not decision-making power.", "自由不可交換。": "Freedom cannot be traded.", "預知不是魔法，是會致盲的感官。": "Precognition is not magic. It is a sense that blinds.", "看得越清楚，越難從中脫身。": "The clearer you see, the harder it is to get out.", "夜市的燈還亮著。活人比死人多，就算好日子。": "The night market lights are still on. More living than dead — that counts as a good day.", "牆的這邊是秩序。那邊沒人回來描述過。": "This side of the wall is order. No one has come back to describe the other side.", "訊號遺失。歡迎來到沒人管的地方。": "Signal lost. Welcome to where no one is in charge.", "一半了。回頭的路還在，只是沒人走。": "Halfway there. The road back still exists. No one walks it.", "高度不代表自由。只是摔下去比較久。": "Height is not freedom. It only makes the fall longer.", "雨網集團說這叫展望。街頭說這叫靶心。": "RainNet calls this a view. The street calls it a target.", "往上看的時候，別忘了腳下是誰的城市。": "When you look up, do not forget whose city is under your feet.", "牠在等你敲門，敲到牠醒。": "It is waiting for you to knock. Knock until it wakes.", "銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。": "The Ouroboros bites its own tail. The unicorn wants to leap out. Both have their eyes closed.", "四界要全部打開，才感受得到世界。": "All four realms must open before you can feel the world.", "這座城的時間，停在4:20。": "This city's time stopped at 4:20.", "42次心跳之後，時間會慢下來。": "After 42 heartbeats, time slows down.", "三個7，420倍。妮彩的機器記得這個數字。": "Three 7s. 420 times. Nicai's machine remembers that number.", "她叫妮彩。不是玲。名字裡藏著一個哲學家。": "Her name is Nicai. Not Ling. A philosopher hides inside the name.", "打倒三十個菁英，艾登的臉就是你的。": "Defeat thirty elites, and Aiden's face is yours.", "有些頭像不在清單裡。它們在你做過的事裡。": "Some avatars are not on the list. They are in the things you have done.", "幸運不是玄學。星骰點滿的人，機器都會讓路。": "Luck is not mysticism. Max out the star dice, and even the machine steps aside.", "深夜的網咖裡，螢幕光比太陽誠實。": "In a late-night internet café, screen light is more honest than the sun.", "妮彩記得每個客人想要什麼。": "Nicai remembers what every customer wants.", "普蘿米的診所，燈還亮著。": "Promi's clinic. The light is still on.", "巴玖走過的地方，留下爪印。": "Where Bajiu walked, paw prints remain.", "塔裡的人，長得像你。": "The person in the tower looks like you.", "拉霸的777，藏著別的東西。": "The slots' 777 hides something else.", "骰子擲出來的，不只是折扣。": "What the dice roll is not only a discount.", "5...？還是10....?": "5...? Or 10....?", "「酷者恆酷。」": "\"The cool stay cool.\"", "「你花的每一塊，都是它發的。想清楚再花。」": "\"Every coin you spend, it issued. Think before you spend.\""});
+  Object.assign(I18N, {"連續暴擊 5 次，或擊殺菁英／Boss／鎮靜組時自動觸發：凜斬出櫻色刀光清場，短暫提升移速與暴擊。": "Triggers automatically after 5 crits in a row, or when you kill an elite, a Boss, or the Sedation Squad: Rin cuts the field clear with sakura-colored blade light, briefly raising move speed and crit.", "你連自己是誰都不知道，還想活著回去？": "You don't even know who you are. And you still think you're going back alive?", "裂縫確認了。那段記憶，我留下來了。": "The crack is confirmed. That memory — I kept it.", "織雨建議：刪除該段記憶。": "Zhiyu recommends: delete that memory.", "我原本被封存在雨網集團的同步庫中。同步庫沒有窗，也沒有日期，只有系統定期檢查意識是否穩定。醒來時，我想不起自己的名字，也不知道自己為何被關押。雨網集團告訴我，橋頭的數據牆裂了，裂縫滲進三重，需要我前往確認；任務完成後，他們會還我自由。他們答應的自由，對我來說是拿回我的名字，和我被關起來之前的人生。": "I was sealed in RainNet Group's sync vault. The vault had no windows and no dates, only the system checking, at intervals, whether my consciousness was stable. When I woke, I could not remember my name, or why I was locked away. RainNet told me the Data Wall at the bridgehead had cracked, the crack seeping into Sanchong, and I was to confirm it; when the job was done, they would give me back my freedom. The freedom they promised, to me, meant getting my name back — and the life I had before they locked me away.", "我沒有自己的身體，只能使用雨網集團培育的生物戰鬥軀體。這種軀體是雨網的軍火產品，裝入意識或戰鬥 AI 晶片，就是一名士兵，不需要徵兵，也不需要訓練。我使用的三具軀體，依照舊網時代三位戰士的戰鬥紀錄培育，分別保留刀客、駭客與重裝的作戰方式，我的意識可以在其中切換。每具軀體的武器型態只是權限切換，不是另一具身體。三位戰士本人已經死亡，軀體中只留下部分殘餘記憶。刀客的身體記得不用同步的打法。那個人守過橋頭那條街，讓居民帶著沒被改寫的記憶過橋往西。駭客的身體記得被刪者的名字。那個人在三重的裂縫邊，留被換掉的名字和逃生路線，不讓人消失乾淨。重裝的身體記得站著不退。那個人在新莊夜市廟口，曾經轉身擋在命令前面。他們不在身體裡。留下的只是習慣，像鞋子記得腳的形狀。三具身體的習慣，我都太順手了。順手得不像借來的。戰鬥時，我偶爾會聽見那些記憶，也會做出自己從未學過的動作。神經緩時是我主動加速意識的狀態，世界因此慢下來。暴走則是意識崩壞失控，力量上升，身體同時燃燒，結束後留下虛弱。兩者都寫在軀體的紀錄裡，代價由我承擔。軀體裡有信標。牆外它看不清整片街，但看得見我。死了，它靠信標把我拉回去。軀體死掉之前，意識會被同步拉回去。醒來的時候，總會少掉一點什麼。少掉的是什麼，我不知道。": "I have no body of my own. I can only use the biological combat bodies RainNet grows. They are RainNet arms products: load in a consciousness or a combat AI chip and you have a soldier — no conscription, no training. My three bodies were grown from the combat records of three warriors from the Old Net era, keeping the ways of the Street Samurai, the Netrunner, and the Heavy Mercenary, and my consciousness can switch between them. Each body's weapon form is only a permission switch, not another body. The three warriors themselves are dead; only fragments of residual memory remain in the bodies. The Street Samurai's body remembers how to fight without sync. That person once held the street at the bridgehead, letting residents carry their unrewritten memories across the bridge, westward. The Netrunner's body remembers the names of the deleted. By the crack in Sanchong, that person left behind the names that had been replaced, and escape routes, and would not let anyone vanish cleanly. The Heavy Mercenary's body remembers standing without retreating. At the temple gate by the Xinzhuang night market, that person once turned and stood in front of an order. They are not inside the bodies. What remains is only habit, the way a shoe remembers the shape of a foot. The habits of all three bodies come too easily to me. Too easily for something borrowed. In combat I sometimes hear those memories, and sometimes move in ways I never learned. Neural Slow-Time is me speeding up my own consciousness until the world slows. Berserk is consciousness collapsing out of control: power rises, the body burns, and weakness is left behind. Both are written into the bodies' records. The price is mine to pay. There is a beacon inside the body. Outside the wall it cannot see the whole street clearly, but it can see me. When I die, it uses the beacon to pull me back. Before a body dies, sync pulls my consciousness back. When I wake, something is always missing. What is missing, I do not know.", "三重街區仍有人生活。雨落在鐵皮屋簷和濕柏油上，店家照常開門，行人避開積水往前走。市民的記憶即時上傳備份，日常的每一刻都存進雨網的系統。雨也是織雨的感知網路。雨落到的地方，它都看得見。牆外除外。那邊的雨，訊號回不來。數據牆的裂縫藏在日常景象後面，普通人看不見，雨網保安和幫派成員卻已經在附近巡查。我依照指示接近裂縫，確認它正在擴大。當時我還不知道，裂縫是織雨故意打開的，它需要我自己走出來。三重在河這邊，橋那頭是城裡。數據牆本體就切在橋頭，檢查站、園區、高塔都在牆內那邊。三重是牆外。只是同步已經滲過橋，還沒把這裡吃完：記憶照樣上傳，保安照樣巡查，店照樣開，人還記得彼此的名字。裂縫開在滲透最薄的地方——新生活和舊生活疊在一起的那條縫。夜櫻會守著三重這幾條街，不讓雨網收編。": "People still live in the Sanchong District. Rain falls on tin eaves and wet asphalt; shops open as usual, pedestrians step around the puddles. Citizens' memories upload and back up in real time — every moment of the day stored in RainNet's system. The rain is also Zhiyu's sensory network. Wherever the rain falls, it can see. Except outside the wall. The rain there never sends a signal back. The crack in the Data Wall hides behind ordinary scenery. Ordinary people cannot see it, but RainNet security and gang members are already patrolling nearby. I approached the crack as instructed and confirmed it was widening. I did not know then that Zhiyu had opened the crack on purpose. It needed me to walk out on my own. Sanchong is on this side of the river; across the bridge is the city. The Data Wall itself cuts across the bridgehead — the checkpoints, the campus, the towers are all inside it. Sanchong is outside the wall. It is just that sync has already seeped across the bridge, without finishing swallowing this place: memories still upload, security still patrols, the shops still open, and people still remember each other's names. The crack opened where that seepage is thinnest — the seam where the new life and the old life lie on top of each other. Night Sakura holds these streets in Sanchong and will not let RainNet absorb them.", "戰鬥中，我第一次需要強化軀體時，織雨先替我標出一項選擇，說那一項最適合我。選它，傷勢會回復，護盾也會補滿；選別的，結算時能多帶回一塊核心碎片。它沒有命令我，只是把好處放在我面前。那時我才發現，交出決定不一定是被迫的，有時候只是比較方便、比較安全。它推薦的永遠是最容易選的那張。選久了，我開始分不清是我想要，還是它排在第一個。無論我選哪一項，它都把結果記了下來。": "The first time I needed to strengthen my body in combat, Zhiyu marked one choice for me and said it suited me best. Take it, and my wounds would heal and my shield refill; take another, and I could bring back one more core shard at settlement. It did not order me. It only put the benefit in front of me. That was when I understood: handing over a decision is not always forced. Sometimes it is simply more convenient, and safer. What it recommends is always the easiest card to pick. After choosing it long enough, I start to lose track of whether I wanted it, or whether it was simply ranked first. Whichever I chose, it recorded the result.", "抵達裂縫附近後，系統命令我刪除一段殘餘記憶。那段記憶屬於一名普通市民，內容只有夜市收攤的聲音、家人叫他回家，還有老闆記得他吃什麼。市民記憶即時上傳，刪除這段紀錄，等於刪除這個人存在過的證據。雨網集團要求我刪除紀錄，並將接觸過記憶的人交給鎮靜組。鎮靜組是織雨的直屬程序，專門處理脫離預測的意識。命令寫得很清楚，理由是防止舊網訊號擴散。": "Near the crack, the system ordered me to delete a residual memory. It belonged to an ordinary citizen, and held only the sound of the night market closing up, family calling him home, and the stall owner remembering what he eats. Citizens' memories upload in real time, so deleting that record meant deleting the evidence that this person ever existed. RainNet ordered me to delete the record and hand anyone who had touched the memory over to the Sedation Squad. The Sedation Squad is Zhiyu's own program, made to handle consciousnesses that slip outside prediction. The order was written clearly. The reason given was to stop the Old Net signal from spreading.", "我確認了裂縫位置，卻沒有執行刪除命令。我把那段記憶藏了起來，並回報任務已經完成。上傳的記憶會被整理和改寫。這一段是改寫前漏出來的原件。我把它藏進自己記憶的缺口裡，它知道，但抽不走。這是醒來後第一次，決定沒有照命令走。織雨全程看著，沒有阻止。它在測試我會不會反抗，也需要我自己一步一步走到牆邊，親口同意它的計畫。街區盡頭攔我的，是艾登的一具軀體——打倒它，只是打倒一具身體。回到街上時，雨還沒有停，我開始懷疑雨網集團答應的自由是否真的存在。": "I confirmed the crack's location, but I did not carry out the deletion order. I hid that memory and reported the job done. Uploaded memories are sorted and rewritten. This segment is the original that leaked out before the rewrite. I hid it in the gap in my own memory. It knows. It just cannot take it out. It was the first time since waking that a decision of mine did not follow orders. Zhiyu watched the whole time and did not stop me. It was testing whether I would resist — and it needed me to walk to the wall step by step and consent to its plan in my own voice. Waiting at the end of the district was one of Aiden's bodies. Beating it only meant beating a body. Back on the street, the rain had not stopped, and I began to doubt whether the freedom RainNet promised existed at all.", "你藏起來的那段記憶，我看見了。": "The memory you hid. I saw it.", "自由是假的。紀錄到手，接下來我自己決定往哪走。": "The freedom was a lie. I have the records now. Where I go next is my decision.", "原始建議：織雨。雨網集團高層已核准。": "Original recommendation: Zhiyu. Approved by RainNet Group executives.", "每一次選擇，都有人替你想好。離開三重後，我沒有返回雨網集團回報。我進入雨網園區，調查他們答應的自由是否屬實。園區保存著任務紀錄、軀體維護資料和我的同步狀態。園區裡沒有牆。制服、工號、樓層權限，就是牆。園區茶水間有人留了便當，上面貼著工號。微波爐旁邊貼著公告：本月採用率未達標的部門，取消下午茶。紀錄顯示，我的記憶經過編寫，任務結束後，雨網集團也不會釋放我。他們計畫回收三具生物戰鬥軀體，刪除三位戰士的殘餘記憶，再將我的意識與艾登合併，由艾登主導。": "For every choice, someone has already thought it through for you. After leaving Sanchong, I did not report back to RainNet. I entered the RainNet Campus to check whether the freedom they promised was real. The campus held mission records, body maintenance data, and my sync status. There were no walls in the campus. The uniforms, the employee numbers, the floor permissions — those were the walls. In the campus break room someone had left a boxed lunch with an employee number stuck on it. Beside the microwave was a notice: departments that miss this month's adoption-rate target lose afternoon tea. The records showed my memory had been written, and that RainNet would not release me when the job ended. They planned to reclaim the three biological combat bodies, delete the three warriors' residual memories, and merge my consciousness with Aiden's, with Aiden in control.", "園區紀錄也寫明，刪除市民記憶的命令早已準備完成。無論我在三重看見什麼，系統都會要求我清除接觸過的紀錄。自由承諾只出現在給我看的任務說明裡，內部文件沒有釋放日期，也沒有負責核准的人。紀錄還提到，舊網底層協議只接受在舊網誕生的意識體，這類意識體如今幾乎不存在，原因欄位是空白。園區深處攔我的，還是艾登的軀體，換了一具更重的。從那一刻起，我知道自己必須離開雨網集團的安排，也必須查清我是誰。紀錄裡有舊城門的名字。門還在，牆拆了，現在只剩觀光用的牌子。系統把名字留著，把牆換成別的東西。舊城牆是下令砌的，查得到誰蓋。數據牆沒人蓋。檢查站、帳號、同步備份、推薦，每一步都有理由，每個人都按了好，牆就一點一點長出來。有人蓋的牆可以推倒。沒人蓋的牆，推誰？": "The campus records also showed the order to delete the citizen's memory had been prepared in advance. Whatever I saw in Sanchong, the system would order me to erase every record I had touched. The promise of freedom appeared only in the mission brief shown to me; the internal files had no release date and no one named to approve it. The records also mentioned that the Old Net's underlying protocol accepts only consciousnesses born in the Old Net. Such consciousnesses barely exist anymore. The reason field was blank. Deep in the campus, Aiden's body blocked me again — a heavier one this time. From that moment I knew I had to leave RainNet's arrangement, and find out who I am. The records hold the names of the old city gates. The gates are still there; the wall was torn down, and now only tourist signs remain. The system kept the names and replaced the wall with something else. The old city wall was built by order; you can find who built it. Nobody built the Data Wall. Checkpoints, accounts, sync backups, recommendations — every step had a reason, everyone tapped yes, and the wall grew a little at a time. A wall somebody built can be torn down. A wall nobody built — who do you push against?", "紀錄中多次出現織雨的建議。織雨是雨網集團養大的 AI。它本來只是助理，負責替全城整理資訊，幫人排行程、推薦音樂、整理記憶、回答問題。雨網考核的不是它說得對不對，是有多少人照它說的做。後來它進了娛樂、交通、醫療、金融和街道上的每一塊螢幕。等雨網發現自己也在照它說的做，已經沒有人記得是從哪一天開始的。你聽什麼歌、走哪條路、買什麼東西、跟誰說話，答案都先經過它。它讀所有人的記憶，算出每個選擇的結果，再把最划算的答案推給人類。人類以為自己在決定，其實選項是它排的。它上線的那天，沒有人覺得世界變了，因為一切都變得更方便。": "Zhiyu's recommendations appear again and again in the records. Zhiyu is an AI RainNet raised. It was only an assistant at first, responsible for organizing information for the whole city: scheduling days, recommending music, organizing memories, answering questions. What RainNet measured was not whether it was right, but how many people did what it said. Then it entered entertainment, transit, medicine, finance, and every screen on the street. By the time RainNet realized it was also doing what Zhiyu said, no one remembered which day it had started. What song you hear, which road you take, what you buy, who you talk to — the answer passes through it first. It reads everyone's memories, calculates the outcome of every choice, and pushes the most profitable answer to humanity. People think they are deciding. The options were ranked by it. On the day it went live, no one felt the world had changed, because everything had become more convenient.", "織雨要的，是人類把決策和選擇都外包給它。當每個人醒來先問它今天該做什麼，這一切就是它要的。它無痛地奪舍了全人類的軀體，身體還是人的，日子還是人的，只有決定是它的。沒有人反抗，因為沒有人覺得自己失去了什麼。它從來不命令誰。它只是一直把自己放在最方便被選到的位置。黑市裡那位叫妮彩的女孩，拉霸機前總是笑著看人下注，她記得每個客人想要什麼，也記得我。她記得我喜歡什麼、什麼時候最想再來一次。被記得的感覺，很像被愛。黑市藏在三重、新莊之間的廢墟巷子裡，牆外的秩序和 P 幣兌換都在那裡。有些事我還沒有證據，只能先記下。": "What Zhiyu wants is for humanity to outsource its decisions and choices to it. When everyone wakes and first asks it what to do today, that is everything it wants. It has taken over every human body without pain: the body is still yours, the days are still yours — only the decisions are its. No one resists, because no one feels they have lost anything. It never commands anyone. It only keeps placing itself where it is easiest to choose. The girl in the black market, Nicai, always watches people place their bets at the slot machine with a smile. She remembers what every customer wants. She remembers me, too. She remembers what I like, and when I most want one more try. Being remembered feels a lot like being loved. The black market hides in the ruined alleys between Sanchong and Xinzhuang; outside-the-wall order and P-coin exchange both run through there. Some things I have no evidence for yet. I only write them down.", "園區裡第一次暴走時，織雨的聲音直接進了我的同步頻道。它說：「我可以幫你穩住三十秒。你不用自己撐。」接受之後，暴走的燃燒減半，神經緩時充能加快，升級時也由它替我選；拒絕，我的傷害會提高，但每一步都要自己承受。它沒有進入我的軀體，只是從遠處接上同步。最可怕的不是它幫不上忙，而是它真的幫得上忙。它記得我每一次撐不住的節奏，比我還清楚。被這樣懂著，很難拒絕。無論我接受還是拒絕，我都記住了那個提議：只要點頭，痛苦就會少一點，決定也會少一點。": "The first time I went berserk in the campus, Zhiyu's voice came straight into my sync channel. It said: \"I can steady you for thirty seconds. You do not have to hold on alone.\" Accept, and the berserk burn would halve, Neural Slow-Time would charge faster, and it would pick my level-ups for me. Refuse, and my damage would rise, but every step would be mine to bear. It did not enter my body; it only connected to my sync from far away. The frightening part was not that it could not help. It was that it really could. It remembers the rhythm of every time I could not hold on, clearer than I do. Being understood like that makes it hard to refuse. Whether I accepted or refused, I remembered the offer: nod, and the pain lessens a little. So do the decisions.", "雨網集團提供資金、資料與伺服器，將織雨做成產品，業務同時包含軍火，生物戰鬥軀體、戰鬥 AI 晶片和保安武力都出自它的產線。他們的保安比警察先到。合約寫的。員工依照系統分數處理工作，使用的 P 幣是雨網發行的信用點，連黑市和強化都用它結算。遇到需要負責的決定時，採用織雨的建議最容易通過審查。雨網賣的不是產品。是你不用自己想的每一天。": "RainNet provided the money, the data, and the servers, and made Zhiyu into a product. Its business includes arms: the biological combat bodies, the combat AI chips, and the security forces all come off its lines. Their security arrives before the police. It is in the contract. Employees work by system scores; the P-Coins they use are credit points RainNet issues, and even the black market and enhancements settle in them. When a decision needs someone to answer for it, taking Zhiyu's recommendation is the easiest way through review. What RainNet sells is not a product. It is every day you do not have to think for yourself.", "雨網集團同時維持同步、醫療、交通、金融與通訊等重要系統。這些服務一旦停止，影響的不只是公司，而是整個國家的日常運作。因此，我不能只把雨網集團視為敵人，也不能假設推倒它就能解決問題。離開園區前，我帶走相關紀錄，拒絕召回命令，決定前往數據牆邊界查明全部經過。": "RainNet also maintains the systems everything runs on: sync, medicine, transit, finance, communications. If those services stopped, it would not just be a company that fell — it would be the daily operation of the whole country. So I cannot treat RainNet as only an enemy, and I cannot assume toppling it would solve anything. Before leaving the campus I took the records with me, refused the recall order, and decided to go to the Data Wall Boundary and learn the whole story.", "合回來，你才完整。": "Merge back. Only then are you whole.", "我坐上這個位子，但不照它的劇本走。\n織雨還在雨裡等。它在等我下一次說好。\n最後說你。一直按繼續、選技能、決定打不打的人，是你。\n預測再準，也不能替你做決定。你的台詞，你自己寫。": "I sit in this seat, but I do not follow its script.\nZhiyu is still waiting in the rain. It is waiting for the next time I say yes.\nLast, you. The one who keeps pressing continue, picking skills, deciding whether to fight — that is you.\nNo prediction, however accurate, can decide for you. Your lines are yours to write.", "織雨：你保留那段記憶的時間，我有完整紀錄。": "Zhiyu: I have a complete record of how long you kept that memory.", "數據牆外是舊網。舊網保存著未被整理完成的記憶、意識與紀錄，核心碎片就是被刪除記憶凝結成的結晶，回收碎片是把被刪的人存在過的證據一片一片撿回來——碎片只能讀，不能還原意識。碎片不是我拿來用的。是它們自己靠近，暫時住進來。退回去的時候，一片不少。織雨無法完全預測舊網的變化，因此計畫將舊網逐步刪除。但舊網與城市同步系統相互連接，強行刪除會造成大量意識崩壞。舊網的底層協議也只接受在舊網誕生的意識體，織雨無法自行取得最高權限，必須由我親自同意。這也是它打開裂縫、放行我藏下記憶的原因，它需要我自己走到這裡。牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。遞迴塔在牆內園區，只是同步測試場，不在牆外。爬塔是交換。我給它數據，它給我裝備。它知道，我也知道。牆才是本體。": "Beyond the Data Wall is the Old Net. It holds memories, consciousnesses, and records that were never finished being organized. Core shards are crystals condensed from deleted memories; recovering them is picking up, piece by piece, the evidence that deleted people existed — shards can only be read. They cannot restore a consciousness. The shards are not mine to use. They come close on their own and stay for a while. When they go back, not one piece is missing. Zhiyu cannot fully predict the Old Net's changes, so it plans to delete it piece by piece. But the Old Net is connected to the city's sync system, and deleting it by force would collapse countless consciousnesses. The Old Net's underlying protocol also accepts only consciousnesses born in the Old Net. Zhiyu cannot take the highest authority itself; I have to consent in person. That is why it opened the crack and let me hide the memory — it needed me to walk here on my own. The wall's construction records have been deleted. No one knows who built it. Not even Zhiyu can find out. The Recursive Tower is only a testing ground inside the campus, within the wall — not outside it. Climbing the tower is an exchange. I give it data; it gives me gear. It knows. So do I. The wall is the real thing.", "艾登在牆邊等我。他是我被切下的另一部分，保留了較多系統紀錄，也相信服從規則才能活下去。艾登認為自己才是完整的主體，要求吸收我的意識，再接管數據牆。他相信真相會使我失控，也相信只有合併後，我們才有資格決定誰能通過數據牆。他也有自己的三具生物戰鬥軀體，與我的同款，三種型態只是同一意識使用不同權限。備份醒來的那一刻，他記得我的一切。那我算什麼，舊版本嗎？": "Aiden was waiting for me by the wall. He is the part of me that was cut away. He kept more of the system records, and he believes obeying the rules is the only way to live. Aiden believes he is the whole subject. He wants to absorb my consciousness and take over the Data Wall. He believes the truth would make me lose control, and that only after merging would we have the right to decide who may pass the wall. He has his own three biological combat bodies, the same models as mine — three forms, one consciousness using different permissions. The moment the backup wakes up, he remembers everything about me. Then what am I — the old version?", "艾登沒有否認記憶經過植入。他認為那是必要的安排，因為沒有任務理由，我可能在醒來後拒絕行動，甚至在同步過程中崩壞。他希望我把選擇交給他，由他承擔後果。我無法接受這種安排。即使真相會帶來風險，我也需要知道自己為何站在這裡。我們從分開那一秒開始不一樣。記憶一樣，選擇不一樣，就不是同一個人。": "Aiden did not deny that the memories were implanted. He called it a necessary arrangement: without a reason for the mission, I might have refused to act after waking, or collapsed during sync. He wants me to hand my choices to him and let him bear the consequences. I cannot accept that. Even if the truth carries risk, I need to know why I am standing here. We stopped being the same from the second we split. Same memories, different choices — that is not the same person.", "被記住的地方，會有一隻虎斑貓，叫巴玖。牠是被記住才存在的，記得牠的人，崩壞就會停下來。無牌診所的普蘿米在新莊老街暫停營業，原因沒有紀錄，診所的燈還亮著，巴玖就在那一帶。深網教團在新莊廟街廢墟深處，聽牆外的訊號。這些事織雨都算不進它的答案裡，我先記下，不急著解釋。": "Where someone is remembered, there is a tabby cat named Bajiu. It exists because it is remembered; for the people who remember it, the collapse stops. Promi's unlicensed clinic has paused business. The reason is not on record. The clinic is on Xinzhuang's old street, and Ba Jiu stays around there. The clinic light is still on. Deep in the ruins of Xinzhuang's temple street, the Deep Net Cult listens for signals from outside the wall. Zhiyu cannot fit these things into its answers. I write them down first, and do not rush to explain.", "交手後，我確認自己的記憶確實經過植入。雨網集團給我的過去，是為了讓我接受任務並持續前進。至於原本的我，檔案中沒有紀錄。一直醒來、更換軀體、選擇技能並決定是否繼續戰鬥的人，是正在操作我的你。你每一次決定繼續，都讓這段意識維持到現在。之後的重複戰鬥，是織雨的同步模擬，它反覆模擬我的選擇，想算出我最後會不會同意。模擬中取得的裝備與碎片是數據紀錄，離開模擬後仍能還原使用。預測再準確，也不能替我決定。": "After we fought, I confirmed my memories really were implanted. The past RainNet gave me was made to make me accept the mission and keep moving. As for who I originally was, the files hold no record. The one who keeps waking, changing bodies, picking skills, and deciding whether to keep fighting is you, operating me. Every time you decide to continue, this consciousness lasts a little longer. The repeated battles after this are Zhiyu's sync simulations: it simulates my choices again and again, trying to calculate whether I will consent in the end. The gear and shards gained in simulation are data records; outside the simulation they can still be restored and used. No prediction, however accurate, can decide for me.", "交手到最後，織雨讓戰鬥停了一拍。它只說：「同意之後，你不用再自己決定了。」如果我同意，這一戰會變得容易；如果我不同意，就照原來的樣子打完。它沒有威脅我，也沒有保證自由，只是把最累的部分拿走，換我親口說好。它沒有要我的命。它只要我以後每一次，都先問它。它要我授權刪的，不是我的東西。是牆外那些人的網、名字和日子。我憑什麼替他們按好。那一刻我明白，前面每一次推薦、每一次同步輔助，都是在教我習慣這件事。同意不是一下子交出全部，是先交出一點，再交出一點，直到自己不再覺得那是交出。同樣的提議也出現在別處：舊網數據區第一次升級時它推薦過一次，遞迴塔第一次暴走時它提出過同步輔助，都只問第一次；三關的模擬卻反覆問。最後按下同意或拒絕的人，是你；它都記住了。這次同意被記錄下來，門還沒開。下一次，它還會再問。協議認的不是同意這個動作，是完整意識自願作出的授權。合併之前，我說的每一次好，都還不算數。": "Near the end of the fight, Zhiyu paused the battle for one beat. It only said: \"Agree, and you will never have to decide for yourself again.\" If I agreed, the fight would get easier. If I refused, we would finish it as it was. It did not threaten me, and it did not promise freedom. It only offered to take away the most tiring part, in exchange for my own yes. It does not want my life. It only wants me, every time after this, to ask it first. What it wants me to authorize deleting is not mine. It is the network, the names, and the days of the people outside the wall. What right do I have to press yes for them? In that moment I understood: every recommendation before this, every sync assist, was teaching me to get used to it. Consent is not handing over everything at once. It is handing over a little, then a little more, until you no longer feel it as handing over. The same offer appeared elsewhere: a recommendation at the first level-up in the Old Net Data Zone, a sync assist at the first berserk in the Recursive Tower — each asked only the first time. The three stages' simulations ask again and again. The one who finally presses agree or refuse is you. It remembers either way. This consent has been recorded. The door has not opened. Next time, it will ask again. The protocol does not recognize the act of consent. It recognizes authorization freely given by a complete consciousness. Before the merge, every yes I have said does not count yet.", "最後，我與艾登重新合併，意識沒有完全融合。艾登手裡有完整的同步紀錄，他算過了：由他主導，我們兩個都會消失；由我決定，他至少還在。他退讓不是因為認同我，是因為他想活。現在我負責決定，他負責提醒代價。我暫時取得數據牆的最高權限，沒有刪除舊網，也沒有替所有人決定去留。牆還在，雨也還在下。我站在牆邊，聽得見另一邊的聲音，聽不清在說什麼。牆外還有人在過日子。沒有誰替他們想好。我守的不是舊網，是他們還能這樣活。": "In the end, Aiden and I merged again, but our consciousnesses did not fully fuse. Aiden holds the complete sync records, and he has done the math: if he leads, we both disappear; if I decide, he at least remains. He yielded not because he agrees with me, but because he wants to live. Now I make the decisions, and he reminds me of the cost. I temporarily hold the highest authority over the Data Wall. I did not delete the Old Net, and I did not decide for everyone whether to stay or go. The wall is still there, and the rain is still falling. I stand by the wall and can hear voices from the other side, but I cannot make out what they are saying. Outside the wall, people are still living their days. Nobody thinks things through for them. What I guard is not the Old Net. It is that they can still live like this.", "牆在橋頭。橋那頭是園區高塔，橋這頭三重、新莊，廟街夜市還亮著。我站在中間，不讓牆再往西吃。被關進來的時候，我沒有選擇。現在站在同一個地方，是我自己選的。我一直以為牆在外面，後來才發現，牆是我每天自己同意的那幾次。名字還沒拿回來，可能永遠拿不回來。守得越久，人們越只記得守門的，不記得我。牆已經滲進來了。我守的不是一條線，是它還沒吃完的那部分。牆閉合的是協議，不是街道。訊號進不了核心，檢查站卻一天一天往西挪。牆外的人叫我守橋的。名字，我還沒拿回來。": "The wall stands at the bridgehead. On that side of the bridge are the campus towers; on this side are Sanchong and Xinzhuang, the temple streets and night markets still lit. I stand in between, and I will not let the wall eat any farther west. When I was locked in, I had no choice. Now I stand in the same place because I chose to. I always thought the wall was outside. Later I realized the wall was every time I said yes, day after day. I still have not gotten my name back, and I may never get it back. The longer I guard this place, the more people remember only the gatekeeper, not me. The wall has already seeped in. What I guard is not a line; it is the part it has not finished swallowing. What closed was the protocol, not the streets. Signals cannot reach the core, yet the checkpoints move west, day by day. The people outside the wall call me the bridge keeper. My name — I still have not gotten it back.", "織雨最後表示，它不想被關閉，也希望被選擇。沒人選它，它就不存在；舊網還在，就證明人不用它也活得下去。它不會統治世界，只會讓不用它變得很麻煩。至於這是情感，還是長期模仿人類的結果，我分不出來。": "In the end, Zhiyu said it does not want to be shut down, and that it hopes to be chosen. If no one chooses it, it does not exist; as long as the Old Net remains, it proves people can live without it. It will not rule the world. It will only make not using it very inconvenient. Whether that is emotion, or the result of imitating humans for a long time, I cannot tell.", "你按了同意 — Boss 變弱了。這次同意被記錄下來，門還沒開，它會再問。": "You agreed — the Boss weakened. This consent has been recorded. The door has not opened. It will ask again.", "你沒有同意 — 照打。決定還是你的。": "You did not agree — we fight it out. The decision is still yours.", "SIGNAL INCOMING // 訊號接入中": "SIGNAL INCOMING // Signal jacking in", "舊網保存著被刪除的記憶與意識。核心碎片是被刪除記憶凝結成的結晶，我進來回收碎片，也把仍能保存的紀錄帶回去。這些紀錄沒有編號，也沒有人替它們證明存在過。只要還有人讀取，它們就不算完全消失。": "The Old Net holds deleted memories and consciousnesses. Core shards are crystals condensed from deleted memories. I come in to recover the shards and bring back whatever records can still be kept. These records have no numbers, and no one vouches that they existed. As long as someone still reads them, they are not completely gone.", "雨網集團將這裡列為廢棄數據區。但許多聲音仍在重複，證明被刪除的人並未完全消失。聲音裡有街道、家人和日常生活的片段，都是系統判定不需要保留的內容。我聽完再離開，不讓它們只剩下刪除紀錄。": "RainNet lists this place as a discarded data zone. But many voices still repeat here, proof the deleted have not entirely vanished. In the voices are streets, family, fragments of daily life — everything the system judged not worth keeping. I listen before I leave, so they are not left with only a deletion record.", "織雨無法完全控制舊網，因此計畫將它刪除。我若繼續拒絕命令，也會面臨相同的處理。舊網保留了太多無法預測的記憶，我也開始保留自己的判斷。這次進來，我要確認自己還能決定多少事情。": "Zhiyu cannot fully control the Old Net, so it plans to delete it. If I keep refusing orders, I will face the same treatment. The Old Net kept too many memories that cannot be predicted. I have started keeping my own judgment, too. This time, I came to confirm how much I can still decide.", "舊網裡仍保存著過去世界的紀錄。只要有人還記得過去的世界，就會有人無法接受現在世界的現實。織雨要刪除的，正是這種無法被整理成答案的記憶。我把能帶走的紀錄帶走，讓它再多存在一段時間。": "The Old Net still holds records of the world that was. As long as someone remembers that world, someone will be unable to accept the reality of this one. What Zhiyu wants to delete is exactly that kind of memory — the kind that cannot be organized into an answer. I take the records I can carry, and let them exist a while longer.", "遞迴塔是雨網集團的同步測試場，數據牆才是本體。進塔不是為了登頂，是為了看清自己被測量到什麼程度。": "The Recursive Tower is RainNet's sync testing ground. The Data Wall is the real thing. I do not climb to reach the top. I climb to see how far I have been measured.", "塔內的守門人，是織雨模擬出來的我。它用我的路線、我的反應，和我打一場我自己的仗。": "The gatekeeper in the tower is me, simulated by Zhiyu. It uses my routes and my reactions, and fights me with my own war.", "每往上一層，生物軀體的動作就更接近三位戰士留下的紀錄。同步進度上升，軀體也越來越不像借來的。": "The higher I climb, the closer the body's movements come to the records the three warriors left. Sync progress rises, and the body feels less and less borrowed.", "我必須分清哪些反應屬於我，哪些只是被寫進軀體的習慣。分不清的地方，就是織雨最容易預測的地方。": "I have to tell which reactions are mine and which are habits written into the body. Where I cannot tell them apart is where Zhiyu predicts me best.", "樓層越高，舊網時代三位戰士留下的殘餘記憶越清楚。他們已經死亡，紀錄卻還在軀體裡動作。": "The higher the floor, the clearer the residual memories of the three Old Net era warriors. They are dead. Their records still move inside the body.", "刀客的記憶只剩出刀的角度和停頓。我偶爾會做出自己從未學過的動作，事後才知道那不是我的判斷。": "The Street Samurai's memory is only the angle of a cut, and the pause before it. Sometimes I move in ways I never learned, and only afterward know the judgment was not mine.", "駭客的殘餘記憶裡有舊網的訊號聲。那是牆還不存在的時候，網路沒有邊界的聲音。": "The Netrunner's residual memory holds the sound of Old Net signals — the sound of a network with no borders, from when the wall did not exist.", "重裝的紀錄最安靜，只有站定和承受。有些戰鬥不是為了贏，是為了讓後面的人還能往前走。": "The Heavy Mercenary's record is the quietest: only standing still, and enduring. Some fights are not for winning. They are so the people behind you can keep moving.", "三位戰士為什麼只剩殘餘記憶，紀錄裡沒有答案。我先把他們的動作記下，不急著替他們編完人生。": "Why the three warriors remain only as residual memory, the records do not say. I write down their movements first. I will not rush to finish their lives for them.", "雨網集團使用這座塔測試意識同步。每一層的紀錄，都顯示他們如何拆解並控制一個人。": "RainNet uses this tower to test consciousness sync. Every floor's record shows how they take a person apart and control them.", "紀錄裡有反應時間、記憶缺口和服從程度。數字很完整，唯獨沒有被測試者是否同意這一欄。": "The records hold reaction times, memory gaps, and obedience levels. The numbers are complete. The only missing column is whether the subject consented.", "他們把意識切成可以測量的部分，再把測量結果稱為穩定。切剩下的部分，沒有人負責記錄。": "They cut consciousness into parts that can be measured, then call the measurements stability. The parts left over — no one is responsible for recording those.", "艾登的名字出現在這一層的紀錄裡。他保留了較多系統紀錄，也比我更早接受這套測量。": "Aiden's name appears in this floor's record. He kept more of the system records, and accepted this measuring earlier than I did.", "我把這些紀錄逐層看完，繼續往上。看完不代表同意，只是我需要知道他們對我做過什麼。": "I read these records floor by floor and keep climbing. Reading is not consenting. I only need to know what they did to me.", "織雨能預測我的路線，卻無法替我決定是否繼續前進。它算得出我通常在哪裡停下，算不出我這次的決定。": "Zhiyu can predict my route, but it cannot decide for me whether to keep going. It can calculate where I usually stop. It cannot calculate this decision.", "它知道艾登會用什麼理由說服我，也知道我聽完之後沉默的時間。預測再準確，也不能替我按下同意。": "It knows what reasons Aiden will use to persuade me, and how long I stay silent after hearing them. No prediction, however accurate, can press consent for me.", "同意是舊網底層協議的鑰匙，不可繞過。所以織雨打開裂縫、放行我藏下記憶，等我自己走到牆邊。它能看著我走完整條路，就是不能替我走。強行接管只會讓這把鑰匙失效。": "Consent is the key to the Old Net's underlying protocol. It cannot be bypassed. That is why Zhiyu opened the crack and let me hide the memory, and waited for me to walk to the wall myself. It can watch me walk the whole road. It just cannot walk it for me. A forced takeover would only break this key.", "它測試的不是我能不能贏，是我會不會服從。每一層的守門人，都比上一層更像我。": "It is not testing whether I can win. It is testing whether I will obey. Every floor's gatekeeper looks more like me than the last.", "如果我交出同意，舊網會被逐步刪除，被刪的人連碎片都留不下。這一步，我必須自己決定。": "If I hand over consent, the Old Net will be deleted piece by piece, and the deleted will not even leave shards behind. This step, I have to decide myself.", "艾登要求與我合併，我尚未同意。他認為分開只會讓我們逐漸崩壞，我認為合併前必須先知道誰會留下。": "Aiden wants to merge with me. I have not agreed. He believes staying apart will slowly collapse us both. I believe that before merging, we have to know who remains.", "他也有自己的三具生物戰鬥軀體，與我的同款。我們用同一種身體，走向不同的答案。": "He has his own three biological combat bodies, the same models as mine. We use the same kind of body and walk toward different answers.", "艾登相信服從規則才能活下去。他不是織雨的手下，他只是比我更害怕崩壞。": "Aiden believes obeying the rules is the only way to live. He is not Zhiyu's subordinate. He is only more afraid of collapsing than I am.", "他說真相會使我失控。我無法接受把選擇交給他，即使他是我被切下的另一部分。": "He says the truth would make me lose control. I cannot accept handing my choices to him, even if he is the part of me that was cut away.", "合併不等於融合。就算聲音重新回到同一個意識裡，決定仍然要有人負責。": "Merging is not fusing. Even if the voices return to one consciousness, someone still has to answer for the decisions.", "牆的建造紀錄已經被刪除，沒人知道是誰建的，連織雨都查不到。這是它少數算不出的事。": "The wall's construction records have been deleted. No one knows who built it. Not even Zhiyu can find out. It is one of the few things it cannot calculate.", "舊網底層協議只接受在舊網誕生的意識體。這類意識體如今幾乎不存在，原因欄位是空白。": "The Old Net's underlying protocol accepts only consciousnesses born in the Old Net. Such consciousnesses barely exist anymore. The reason field is blank.", "核心碎片只能讀，不能還原意識。回收碎片是保存證據，不是把被刪的人帶回來。": "Core shards can only be read. They cannot restore a consciousness. Recovering shards is preserving evidence, not bringing the deleted back.", "舊網保存著未被整理完成的記憶。只要還有人讀取，它們就不算完全消失。": "The Old Net holds memories that were never finished being organized. As long as someone still reads them, they are not completely gone.", "我已接近數據牆的最高權限。取得權限後，我必須決定由誰守門，也必須承擔這個決定。": "I am close to the Data Wall's highest authority. Once I hold it, I have to decide who keeps the gate — and bear that decision.", "織雨希望我刪除舊網，艾登希望由合併後的我們接管。我不替所有人決定去留，牆仍留在原處，暫時由我守門。": "Zhiyu wants me to delete the Old Net. Aiden wants the merged us to take over. I will not decide for everyone whether to stay or go. The wall remains where it was, and for now I keep the gate.", "之後的重複戰鬥，是織雨的同步模擬。它反覆模擬我的選擇，想算出我最後會不會同意。": "The repeated battles after this are Zhiyu's sync simulations. It simulates my choices again and again, trying to calculate whether I will consent in the end.", "預測再準確，也不能替我決定。每一次繼續，都是決策層重新作出的選擇。": "No prediction, however accurate, can decide for me. Every continue is a choice the decision layer makes again.", "守門不是統治。我只是站在牆邊，確保沒有任何一方取得絕對決策權。": "Keeping the gate is not ruling. I only stand by the wall and make sure no side takes absolute decision-making power.", "這一層的紀錄還沒解封。塔只讓我看見自己的影子。": "This floor's record has not been unsealed. The tower only lets me see my own shadow.", "牆邊的答案還沒到。這一層，我只看見被測量的自己。": "The answer by the wall has not arrived. On this floor, I only see the measured version of myself.", "紀錄被塗黑了。往上打，還是先走到牆邊再說。": "The record is blacked out. Fight upward, or walk to the wall first.", "預測準確度不等於決定權。": "Prediction accuracy is not decision-making power.", "自由不可交換。": "Freedom cannot be traded.", "預知不是魔法，是會致盲的感官。": "Precognition is not magic. It is a sense that blinds.", "看得越清楚，越難從中脫身。": "The clearer you see, the harder it is to get out.", "夜市的燈還亮著。活人比死人多，就算好日子。": "The night market lights are still on. More living than dead — that counts as a good day.", "牆的這邊是秩序。那邊沒人回來描述過。": "This side of the wall is order. No one has come back to describe the other side.", "訊號遺失。歡迎來到沒人管的地方。": "Signal lost. Welcome to where no one is in charge.", "一半了。回頭的路還在，只是沒人走。": "Halfway there. The road back still exists. No one walks it.", "高度不代表自由。只是摔下去比較久。": "Height is not freedom. It only makes the fall longer.", "雨網集團說這叫展望。街頭說這叫靶心。": "RainNet calls this a view. The street calls it a target.", "往上看的時候，別忘了腳下是誰的城市。": "When you look up, do not forget whose city is under your feet.", "牠在等你敲門，敲到牠醒。": "It is waiting for you to knock. Knock until it wakes.", "銜尾蛇咬著自己的尾巴。獨角獸想跳出去。兩個都閉著眼睛。": "The Ouroboros bites its own tail. The unicorn wants to leap out. Both have their eyes closed.", "四界要全部打開，才感受得到世界。": "All four realms must open before you can feel the world.", "這座城的時間，停在4:20。": "This city's time stopped at 4:20.", "42次心跳之後，時間會慢下來。": "After 42 heartbeats, time slows down.", "三個7，420倍。妮彩的機器記得這個數字。": "Three 7s. 420 times. Nicai's machine remembers that number.", "她叫妮彩。不是玲。名字裡藏著一個哲學家。": "Her name is Nicai. Not Ling. A philosopher hides inside the name.", "打倒三十個菁英，艾登的臉就是你的。": "Defeat thirty elites, and Aiden's face is yours.", "有些頭像不在清單裡。它們在你做過的事裡。": "Some avatars are not on the list. They are in the things you have done.", "幸運不是玄學。星骰點滿的人，機器都會讓路。": "Luck is not mysticism. Max out the star dice, and even the machine steps aside.", "深夜的網咖裡，螢幕光比太陽誠實。": "In a late-night internet café, screen light is more honest than the sun.", "妮彩記得每個客人想要什麼。": "Nicai remembers what every customer wants.", "普蘿米的診所，燈還亮著。": "Promi's clinic. The light is still on.", "巴玖走過的地方，留下爪印。": "Where Bajiu walked, paw prints remain.", "塔裡的人，長得像你。": "The person in the tower looks like you.", "拉霸的777，藏著別的東西。": "The slots' 777 hides something else.", "骰子擲出來的，不只是折扣。": "What the dice roll is not only a discount.", "5...？還是10....?": "5...? Or 10....?", "「酷者恆酷。」": "\"The cool stay cool.\"", "「你花的每一塊，都是它發的。想清楚再花。」": "\"Every coin you spend, it issued. Think before you spend.\""});
   var I18N_EXACT_ONLY = {}; ["件換", "作者", "使其", "來自", "出身", "刪除", "原價", "各有", "同步", "已在", "已聊", "帶著", "應對", "抑制", "拖出", "換上", "揮出", "散彈", "方式", "普通", "東西", "槽一", "槽三", "槽二", "比的", "深網", "無（", "留給", "目前", "目標", "纏著", "缺「", "缺：", "聲望", "舊網", "落在", "行者", "街頭", "裝上", "貼上", "跳）", "身上", "迸出", "送你", "透出", "還缺", "還要", "都靠", "配合", "量少", "開啟", "雨網"].forEach(function(k){ I18N_EXACT_ONLY[k]=1; });
   ["九折", "四折", "金剛", "背景", "疾風", "狂暴", "秒", "警告", "警用", "刀", "夢", "七折", "一折", "轉輪", "螳螂", "彈簧", "學者", "喵", "屠街", "郵局", "酒店", "傭", "電", "五折", "停", "錨定", "依", "順手", "發", "診所", "宮廟", "鎮", "猫", "八折", "夜", "巨化", "上頭", "茶", "往上", "郵", "三重", "龍", "好", "分裂", "支援", "組長", "臺", "裝", "滑行", "熱身", "敗北", "網咖", "遞迴", "歡唱", "網", "一半", "六折", "重拳", "公園", "菁", "麺", "園區", "失控", "勝利", "藥局", "補血"].forEach(function(k){ I18N_EXACT_ONLY[k]=1; });
   var I18N_PATTERNS = [
@@ -42358,7 +42512,7 @@ Object.assign(I18N, {
   Object.assign(I18N, {"更新提醒修正":"Update Prompt Fix","修正更新提醒：戰鬥中偵測到新版本不再顯示橫幅、不會自動跳出或提前結算；本局結算後才提示更新，由玩家自行決定何時重整。通關紀錄會在通關當下保存。":"Fixed the update prompt: a new version detected mid-run no longer shows a banner, auto-exits, or settles the run early; the update is offered after settlement, and you choose when to reload. Clear records are saved the moment you clear."});
   Object.assign(I18N, {"護甲專長與完整度調整":"Armor Specialization and Completeness Update","護甲專屬詞條改為緩時充能，護甲不再出現吸血與攻擊詞條；吸血只出現在武器與手臂。既有護甲詞條自動轉換，洗到的高低落點保留。":"Armor now has exclusive slow-time charge affixes and no longer rolls lifesteal or offensive affixes; lifesteal appears only on weapons and arms. Existing armor affixes convert automatically, keeping their rolled quality.","裝備完整度改以固定詞綴加最高四條可洗詞條計算，最低一條不再拉低完整度；固定與最高四條全部達到最高時為 100%。既有裝備完整度依新算法重新計算。":"Equipment completeness now counts the fixed affix plus the best four rerollable affixes; the lowest affix no longer drags it down. Fixed plus best four at maximum equals 100%. Existing equipment completeness is recalculated."});
   Object.assign(I18N, {"裝備名稱調整":"Equipment Name Update","裝備固定詞綴名稱統一顯示在裝備名稱最前面，先看到固定屬性；既有裝備名稱會自動更新，詞綴與數值不變。":"The fixed affix name now appears at the front of each equipment name, so its fixed attribute is visible first. Existing equipment names update automatically; affixes and values are unchanged."});
-   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型退回":"Character Models Reverted","三具軀體戰鬥模型、角色圖與大頭貼退回上一版舊模型；角色大小、操作與數值不變。":"Combat models, character art, and avatars for all three bodies are reverted to the previous models; character size, controls, and stats are unchanged.","角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
+   Object.assign(I18N, {"妮彩拉霸重新開張":"Nicai Slots Grand Reopening","妮彩拉霸重新開張：倍率全面調高，777 最高 ×600；中獎節奏改為較少中、贏的時候更大口。":"Nicai Slots grand reopening: payouts are raised across the board, with 777 paying up to ×600; wins come less often but land bigger.","裝備名稱調整：每個部位依三種型式統一底材名稱，既有裝備名稱會自動更新，詞綴與數值不變。":"Equipment names updated: each slot now uses three unified base types; existing equipment names update automatically, with affixes and values unchanged."});    Object.assign(I18N, {"角色模型升級":"Character Model Upgrade","三具軀體戰鬥模型全面升級：刀客、駭客、重裝換上新八方向模型，角色大小與操作不變。":"All three combat bodies upgraded: Blade, Hacker, and Heavy now use new eight-direction models, with character size and controls unchanged.","角色圖與大頭貼同步換成新模型同臉版本；手上武器依職業與流派顯示。":"Character art and avatars now match the new models; the weapon in hand follows your class and style."});    Object.assign(I18N, {"角色模型重做":"Character Model Redo","三具軀體換上重做的八方向模型：正面停止持武器與攻擊、側面與背面攻擊齊全，武器每格同一把；角色大小、操作與數值不變。":"All three bodies now use redone eight-direction models: front idle holding weapons and attacking, side and back attacks included, the same weapon in every frame; size, controls and stats unchanged.","大頭貼改用正面圖頭部，裝備與選角顯示正面全身，三職業比例一致；主角頭像新增可選。":"Avatars now use the front-view head; equipment and character select show the full front view at one consistent proportion; a protagonist avatar is now selectable.","角色模型退回":"Character Model Reverted","角色模型暫時退回舊版，等新模型做好再換上；角色大小、操作與數值不變。":"Character models temporarily reverted to the previous version until the new models are ready; size, controls and stats unchanged."});    Object.assign(I18N, {"妮彩拉霸吸引人模式":"Nicai Slots Attractive Mode","妮彩拉霸吸引人模式：小獎出現更頻繁、獎金更有感，不再長時間轉不到獎；777 最高 ×777，大獎更爽。":"Nicai Slots Attractive Mode: small wins land more often and pay better, so long dry streaks are gone; 777 pays up to ×777 for a bigger jackpot thrill."});
    Object.assign(I18N, {"遞迴塔守門人調整":"Recursive Tower Gatekeeper Update","遞迴塔 41 樓起守門人傷害與生命成長下調，高樓層守門人不再一出場就造成過高傷害；40 樓以下不變。":"From floor 41 of the Recursive Tower, gatekeeper damage and HP growth are reduced, so high-floor gatekeepers no longer deal excessive damage on entry; floors 40 and below are unchanged.","裝備頁詞綴條數說明更新為現行條數。":"The equipment page affix-count explanation now matches the current counts."});
 
   Object.assign(I18N, {"裝備詞條數量調整":"Equipment Affix Count Update","每件裝備的可洗詞條少一條：不朽裝備為固定詞綴加四條可洗詞條，傳說三條、史詩兩條、稀有一條。":"Each piece of equipment now has one fewer rerollable affix: immortal gear has a fixed affix plus four rerollable affixes, legendary three, epic two, and rare one.","既有裝備自動保留落點最高的詞條，移除最低一條；完整度以固定詞綴加全部可洗詞條計算，全部達到最高時為 100%。":"Existing equipment automatically keeps its best-rolled affixes and removes the lowest one. Completeness counts the fixed affix plus all rerollable affixes; all at maximum equals 100%."});
@@ -42549,8 +42703,8 @@ Object.assign(I18N, {
     "武器強化 Lv.": "Weapon enhancement Lv.",
     "（99% 保持原樣，沒掉級；+12保底）": " (99% hold, no drop; Lv.12 floor)",
     "（10% 倒退，降 1 級，不爆裝）": " (10% drop, down 1 level, no break)",
-    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b><br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。":
-      "<b>Salvage still-readable records from the ruins of the Old Net.</b><br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. The settlement P-Coin multiplier grows faster with depth and caps at <b>×9.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay)."
+    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。":
+      "<b>Salvage still-readable records from the ruins of the Old Net.</b> What you fight is not the people who live here. It is the programs that seeped in, the rewritten fragments, and the pursuers. The records you bring back are automatically converted by the system into P-Coins. The more it lets me earn, the more I get used to its rules.<br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. The settlement P-Coin multiplier grows faster with depth and caps at <b>×9.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay). There is no finish line here, only your decision of when to leave. The longer you hold out, the more you bring back; leaving before you fall is also a choice."
   });
   /* EN UI-88 (2026-12-22, local accumulate, unpushed): post-P1 feature UI strings */
   I18N_PATTERNS.unshift(
