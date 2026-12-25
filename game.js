@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.383 */
+/* TCS_BUILD v0.3.384 */
 
 (function () {
   'use strict';
@@ -23811,7 +23811,11 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     }
     var before = p.hp;
     p.hp = clamp(p.hp + amount, 0, p.maxHp);
-    return p.hp - before;
+    var appliedHeal = p.hp - before;
+    if (!burst && appliedHeal > 0 && G.stage && G.stage.id === 'shadow')
+      G.shadowHealCredit = Math.min((G.shadowPlayerPool || p.maxHp) * 0.12,
+        (G.shadowHealCredit || 0) + appliedHeal);
+    return appliedHeal;
   }
   /* 裝備吸血回血數字: merged green +N, at most ~1.6/s so it
      proves lifesteal is working without flooding the screen. */
@@ -23835,6 +23839,8 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      +0.15s per effective level, netrunner set3 +0.3s. */
   function neuralSlowTime(clsId){
     var id = clsId || (G && G.player ? G.player.cls.id : selectedClass);
+    if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow' &&
+        G.shadowSlowDur) return G.shadowSlowDur; /* v0.3.384 PK 照職業+加成 */
     var base = (CLASSES[id] && CLASSES[id].neuralSlow) || 1.6;
     return base + coreEff('neuralSlowCore')*0.15 +
       ((typeof G !== 'undefined' && G && hasFx('set3_netrunner')) ? 0.3 : 0);
@@ -23848,10 +23854,14 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      nobody re-chains seamlessly, samurai's gap is shortest) gains
      nothing and blocks re-activation; gear cannot shorten it. */
   function neuralSlowCdTime(){
+    if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow' &&
+        G.shadowSlowCd) return G.shadowSlowCd;
     var cls = (G && G.player) ? G.player.cls : CLASSES[selectedClass];
     return (cls && cls.neuralSlowCd) || 0.5;
   }
   function neuralSlowNeed(){
+    if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow' &&
+        G.shadowSlowNeed) return G.shadowSlowNeed;
     var cls = (G && G.player) ? G.player.cls : CLASSES[selectedClass];
     var base = (cls && cls.neuralSlowNeed) || 60;
     return Math.max(Math.round(base*0.55),
@@ -24363,7 +24373,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function shadowBudget(e, dmg){
     if (!e.shadowPk || dmg <= 0) return dmg;
-    var rate = e.maxHp / Math.max(8, e.shadowKillSec || 110);
+    /* v0.3.384 威脅對齊實際掉血: 預算池含護盾 (血+盾), 不是只算血池 */
+    var rate = (e.maxHp + (e.mShieldMax || 0)) /
+      Math.max(8, e.shadowKillSec || 110);
     var burst = rate * 2.5, now = (typeof G !== 'undefined' && G) ? G.t : 0;
     if (e.shadowBudgetAt == null){ e.shadowBudget = burst; e.shadowBudgetAt = now; }
     else {
@@ -24371,13 +24383,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (e.shadowBudget || 0) + rate * Math.max(0, now - e.shadowBudgetAt));
       e.shadowBudgetAt = now;
     }
-    var allowed = Math.min(dmg, Math.max(0, e.shadowBudget));
-    e.shadowBudget -= allowed;
+    var allowed = Math.min(dmg, Math.max(0, e.shadowBudget) +
+      (e.shadowHealCredit || 0));
+    var fromBudget = Math.min(allowed, Math.max(0, e.shadowBudget));
+    e.shadowBudget -= fromBudget;
+    e.shadowHealCredit = Math.max(0,
+      (e.shadowHealCredit || 0) - (allowed - fromBudget));
     return allowed;
   }
   function shadowPlayerBudget(dmg){
     if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
-    var rate = G.player.maxHp / Math.max(8, G.shadowPlayerKillSec || 95);
+    /* v0.3.384: 池 = 血池x3 + 護盾x2 (進場快照), 對齊實際掉血 */
+    var rate = (G.shadowPlayerPool || G.player.maxHp) /
+      Math.max(8, G.shadowPlayerKillSec || 110);
     var burst = rate * 2.5, now = G.t;
     if (G.shadowPlayerBudgetAt == null){
       G.shadowPlayerBudget = burst; G.shadowPlayerBudgetAt = now;
@@ -24387,10 +24405,46 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         rate * Math.max(0, now - G.shadowPlayerBudgetAt));
       G.shadowPlayerBudgetAt = now;
     }
-    var allowed = Math.min(dmg, Math.max(0, G.shadowPlayerBudget));
-    G.shadowPlayerBudget -= allowed;
+    /* 吸血/再生/護盾回復不吃掉威脅: 回多少, 預算就補多少額度
+       (補血罐 burst 回血不補, 搶到補血是真的賺到)。 */
+    var allowed = Math.min(dmg, Math.max(0, G.shadowPlayerBudget) +
+      (G.shadowHealCredit || 0));
+    var fromBudget = Math.min(allowed, Math.max(0, G.shadowPlayerBudget));
+    G.shadowPlayerBudget -= fromBudget;
+    G.shadowHealCredit = Math.max(0,
+      (G.shadowHealCredit || 0) - (allowed - fromBudget));
     return allowed;
   }
+  /* v0.3.384 PK 神經緩時參數 (Black 裁): 雙方同一套充能規則,
+     照各自職業+配裝加成。持續: 刀客基準 1.6 秒、駭客 -0.5、
+     重裝 +0.5; 需求照職業 (刀客56/駭客60/重裝60), 神經加速器
+     滿級 -8、緩時核心 -4/級 (下限職業需求 70%); 充能速率
+     氮冷協議 +6%/級 (滿級再 +8%)、裝備緩流充能% (上限合計
+     x1.4); 持續緩時核心 +0.15/級、駭客套裝 +0.3。
+     分身公開檔案沒有對方核心/詞條/套裝資料: 以玩家自己的
+     核心等級/緩流充能/套裝估計 (同階對手假設), 配裝被動
+     (加速器/氮冷) 用分身自己配裝推算。不假裝有對方資料。 */
+  var SHADOW_SLOW_DUR = { samurai:1.6, netrunner:1.1, merc:2.1 };
+  function shadowSlowParams(clsId, speedLv, coolantLv){
+    var cls = CLASSES[clsId] || CLASSES.samurai;
+    var coreLv = (typeof coreEff === 'function') ? coreEff('neuralSlowCore') : 0;
+    var need = Math.max(Math.round(cls.neuralSlowNeed * 0.7),
+      cls.neuralSlowNeed - coreLv * 4 - (speedLv >= 5 ? 8 : 0));
+    var gain = Math.min(1.4,
+      ((G && G.player && G.player.gearNeuralSlowGain) || 1) *
+      (1 + coolantLv * 0.06 + (coolantLv >= 5 ? 0.08 : 0)));
+    var dur = (SHADOW_SLOW_DUR[clsId] || 1.6) + coreLv * 0.15 +
+      ((clsId === 'netrunner' && typeof hasFx === 'function' &&
+        hasFx('set3_netrunner')) ? 0.3 : 0);
+    var cd = Math.max(cls.neuralSlowCd || 0.5, 2.5); /* PK 防連發下限 */
+    return { need:need, gain:gain, dur:dur, cd:cd };
+  }
+  /* 充能公式 (雙方同一條): 造成傷害佔對方總池 (血+盾) 比例
+     x160 x加成倍率。無加成同戰力: 每秒造成池的 1/110,
+     充能 160/110=1.45/秒, 需求 56-60 約 39-41 秒; 有加成
+     (加速器/核心/詞條) 約 20-30 秒。差距大強方造成比例
+     更高自然較快, 冷卻+持續期間不充能防連發。 */
+  var SHADOW_SLOW_GAIN_K = 160;
   function shadowPowerOf(t){
     if (!t) return 300;
     var pw = Math.floor(t.power) || 0;
@@ -24445,7 +24499,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.hp = e.maxHp = Math.round(
         clamp(5400 * Math.pow(myPw / 300, 0.85), 5400, 70000) *
         clamp(gapK, 0.09, 3.4)); /* 弱分身血池同步縮小 */
-      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.02 * gapK;
+      /* v0.3.384: 原始傷害 2%->4% 血池, 扣完減傷後仍高於預算
+         上限, 站樁威脅由預算目標秒數決定 (之前原始 DPS 低於
+         預算, 實際比目標慢一截, 打人沒感覺)。 */
+      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.04 * gapK;
+      G.shadowPlayerPool = p.maxHp + (p.shield || 0);
+      G.shadowHealCredit = 0; e.shadowHealCredit = 0;
       e.shadowRatio = ratio;
       e.shadowGapK = gapK;
       /* 單擊上限隨差距放寬/收緊: 同戰力分身單擊上限血池 2%
@@ -24506,6 +24565,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
     e.neuralSlowAt = shadowTarget ? 16 : 8.5;
     if (shadowTarget){
+      /* v0.3.384 PK 緩時充能對齊: 分身充滿自動放 (前搖 0.75 秒),
+         距離不合保留充能。參數照分身職業+其配裝被動。 */
+      var mSlow = shadowSlowParams(e.mCls, e.mPass.speed || 0,
+        e.mPass.coolant || 0);
+      e.mSlowNeed = mSlow.need; e.mSlowGain = mSlow.gain;
+      e.mSlowDur = mSlow.dur; e.mSlowCdMax = mSlow.cd;
+      e.mSlowCharge = 0; e.mSlowCd = 0;
+      var pSlow = shadowSlowParams(p.cls.id, skillLv('speed'),
+        skillLv('coolant'));
+      G.shadowSlowNeed = pSlow.need; G.shadowSlowGain = pSlow.gain;
+      G.shadowSlowDur = pSlow.dur; G.shadowSlowCd = pSlow.cd;
+    }
+    if (shadowTarget){
       G.stage.bossName = shadowTarget.name + ' · 影子分身';
       G.stage.bossSub = '照「' + shadowTarget.name +
         '」公開檔案生成的分身 · 不是真人即時操作';
@@ -24527,6 +24599,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (e.dead || amount <= 0 || (e.mSustain || 0) <= 0) return 0;
     var applied = Math.min(amount, e.mSustain, Math.max(0, e.maxHp - e.hp));
     e.hp += applied; e.mSustain -= applied;
+    if (e.shadowPk && applied > 0)
+      e.shadowHealCredit = Math.min(e.maxHp * 0.12,
+        (e.shadowHealCredit || 0) + applied);
     return applied;
   }
   function mirrorHit(e, amount, srcX, srcY){
@@ -24692,7 +24767,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         newPhase === 2 ? '它開始加速了 — 技能冷卻縮短，神經緩時待命'
           : '分身暴走 — 移速與傷害提升，它也在燒自己', 'boss');
       triggerGlitch(true); sfx('berserk'); addShake(9);
-      e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
+      if (!e.shadowPk) e.neuralSlowAt = Math.min(
+        e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
         newPhase === 3 ? 4.5 : 6);
       ringFx(e.x, e.y, 200, neg, 8); glitchFx(e.x, e.y-44, neg);
     }
@@ -24788,6 +24864,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* timers */
     e.mCastGate -= eDt; e.mBasicAt -= eDt;
+    if (e.mSlowCd > 0) e.mSlowCd -= eDt;
     e.neuralSlowAt = (e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt) - eDt;
     e.stateT -= eDt;
     for (var ci = 0; ci < e.mSkills.length; ci++)
@@ -24821,7 +24898,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (Math.random() < 0.8)
         trailParticle(e.x + rand(-26,26), e.y - rand(0,66), neg);
       if (e.stateT <= 0){
-        e.state = 'neuralSlowDash'; e.stateT = e.phase === 3 ? 1.9 : 1.6;
+        e.state = 'neuralSlowDash';
+        e.stateT = e.shadowPk ? (e.mSlowDur || 1.6)
+          : (e.phase === 3 ? 1.9 : 1.6);
         e.dashT = 0; e.neuralSlowDashAt = 0.12;
         triggerGlitch(true); sfx('slashHeavy');
         ringFx(e.x, e.y, 140, neg, 7);
@@ -24847,7 +24926,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       if (e.stateT <= 0){
         e.state = 'recover'; e.stateT = 0.7; e.dashT = 0;
-        e.neuralSlowAt = e.phase === 3 ? 8 : (e.phase === 2 ? 9.5 : 11.5);
+        if (e.shadowPk) e.mSlowCd = e.mSlowCdMax || 2.5;
+        else e.neuralSlowAt = e.phase === 3 ? 8 : (e.phase === 2 ? 9.5 : 11.5);
         showToast('分身神經緩時結束 — 反擊窗口！');
       }
     } else if (e.state === 'recover'){
@@ -24882,7 +24962,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1);
       vx = (ux * dirK - uy * strafe) * spd;
       vy = (uy * dirK + ux * strafe) * spd;
-      if (e.neuralSlowAt <= 0 && d > 165 && d < 720 && !enemySlowBusy(e)){
+      if ((e.shadowPk
+            ? ((e.mSlowCharge || 0) >= (e.mSlowNeed || 60) &&
+               (e.mSlowCd || 0) <= 0)
+            : e.neuralSlowAt <= 0) &&
+          d > 165 && d < 720 && !enemySlowBusy(e)){
+        if (e.shadowPk) e.mSlowCharge = 0; /* 充滿自動放, 距離不合保留 */
         e.state = 'neuralSlowWind'; e.stateT = 0.75; e.lockDx = ux; e.lockDy = uy;
         showToast('▲ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
         dmgText(e.x, e.y-92, '神經緩時', true, neg);
@@ -26929,6 +27014,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         queueHealText(gp, applyPlayerHeal(gHeal, false));
       }
     }
+    if (e.shadowPk && dmg > 0 && G.player.neuralSlow <= 0 &&
+        G.player.neuralSlowCd <= 0){
+      /* v0.3.384 PK 緩時充能: 造成傷害佔分身總池比例 x160 x加成 */
+      var pl2 = G.player, need2 = neuralSlowNeed();
+      var wasFull = pl2.neuralSlowCharge >= need2;
+      pl2.neuralSlowCharge = Math.min(need2, pl2.neuralSlowCharge +
+        dmg / Math.max(1, e.maxHp + (e.mShieldMax || 0)) *
+        SHADOW_SLOW_GAIN_K * (G.shadowSlowGain || 1));
+      if (!wasFull && pl2.neuralSlowCharge >= need2 &&
+          !pl2.neuralSlowReadyNotified){
+        pl2.neuralSlowReadyNotified = true;
+        if (!neuralSlowAuto){ sfx('neuralSlowReady'); pulseNeuralSlowBtn();
+          showToast('神經緩時充滿 — ' +
+            (matchMedia('(pointer:coarse)').matches ? '點右下按鈕' : '按空白鍵') +
+            '緩時'); }
+        ringFx(pl2.x, pl2.y, 74, '#fcee0a', 5);
+      }
+    }
     var lsLv = skillLv('lifesteal');
     if (lsLv && G.player.hp > 0 && !opts.noLifesteal){
       /* 噬血義體: heal a fraction of damage dealt, batched for perf */
@@ -28098,7 +28201,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.stage && G.stage.id === 'endless')
       hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
-    if (G.stage && G.stage.id === 'shadow') dmg = shadowPlayerBudget(dmg); /* v0.3.379 */
+    if (G.stage && G.stage.id === 'shadow'){
+      dmg = shadowPlayerBudget(dmg); /* v0.3.379 */
+      var _boss = G.boss;
+      if (_boss && _boss.shadowPk && dmg > 0 &&
+          _boss.state !== 'neuralSlowWind' &&
+          _boss.state !== 'neuralSlowDash' && (_boss.mSlowCd || 0) <= 0)
+        _boss.mSlowCharge = Math.min(_boss.mSlowNeed || 60,
+          (_boss.mSlowCharge || 0) + dmg /
+          Math.max(1, G.shadowPlayerPool || p.maxHp) *
+          SHADOW_SLOW_GAIN_K * (_boss.mSlowGain || 1));
+    }
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
       var shieldWas = p.shield;
@@ -30037,13 +30150,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* v0.3.79 slow-time class fx (Black): merc slow = shield regen
        bypasses the delay and gains +25/s for the whole window */
     var mercSlowShield = p.neuralSlow > 0 && p.cls.id === 'merc';
-    if ((G.t > p.shieldRegenAt || p.anchorActive || mercSlowShield) && p.shield < p.maxShield)
+    if ((G.t > p.shieldRegenAt || p.anchorActive || mercSlowShield) && p.shield < p.maxShield){
       /* v0.2.67 堡壘核心: merc shield also refills faster;
          錨定腿展開 bypasses the regen delay and adds a flat rate */
+      var _shBefore = p.shield;
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
         (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0) +
         (p.anchorActive ? 18 : 0) +
         (mercSlowShield ? 25 : 0)), 0, p.maxShield);
+      if (G.stage && G.stage.id === 'shadow' && p.shield > _shBefore)
+        G.shadowHealCredit = Math.min((G.shadowPlayerPool || p.maxHp) * 0.12,
+          (G.shadowHealCredit || 0) + (p.shield - _shBefore));
+    }
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
@@ -41189,7 +41307,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         sfx('mark');
         showToast(p.neuralSlowCd > 0
           ? '神經冷卻中 — ' + p.neuralSlowCd.toFixed(1) + ' 秒後才能再次緩時'
-          : '充能中 — 擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed() + '（菁英 +5）');
+          : (G.stage && G.stage.id === 'shadow'
+            ? '充能中 — 交戰充能 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed()
+            : '充能中 — 擊殺 ' + Math.floor(p.neuralSlowCharge) + '/' + neuralSlowNeed() + '（菁英 +5）'));
       }
       return;
     }
@@ -49154,6 +49274,10 @@ initSocialGift();
       '組合補齊，完全沒設定整套用最強組合。分身用對方公開檔案' +
       '的配裝；對方沒設定、舊檔案，或排行榜玩家／示範影子沒有' +
       '配裝資料時，分身用最強組合。</p>' +
+      '<p class="shadowNote"><b>神經緩時：</b>雙方靠交戰充能' +
+      '（造成傷害累積），充滿分身自動放、你照手動／自動設定放；' +
+      '持續時間照各自職業與加成。分身開緩時有前搖預警，' +
+      '保持移動或開你的緩時對抗。</p>' +
       '<p class="shadowNote">限時 <b>4:20</b>，進場就開始倒數。' +
       '打倒分身提前勝，自己倒下提前敗；時間到比<b>剩餘血量百分比</b>，' +
       '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
