@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.394 */
+/* TCS_BUILD v0.3.395 */
 
 (function () {
   'use strict';
@@ -27965,12 +27965,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var isEndless = G.stage && !G.stage.time;
       var isTower = G.stage && G.stage.id === 'tower';
       /* v0.3.202: mini negative double is not a boss for drops —
-         no guaranteed heal/magnet/nuke (it already gives no gear/money) */
-      if ((e.type==='boss' && !e.miniMirror) || Math.random()<0.45)
+         no guaranteed heal/magnet/nuke (it already gives no gear/money).
+         v0.3.395 (Black): arena double likewise — the arena only ever
+         drops the timed contested heal, so killing the double must not
+         spill heal/magnet/nuke on the victory moment. */
+      if (!e.shadowPk && ((e.type==='boss' && !e.miniMirror) || Math.random()<0.45))
         G.pickups.push({ kind:'heal', x:e.x-38, y:e.y+6, t:0, vx:-70, vy:-60 });
-      if ((e.type==='boss' && !e.miniMirror) || Math.random()<0.5)
+      if (!e.shadowPk && ((e.type==='boss' && !e.miniMirror) || Math.random()<0.5))
         G.pickups.push({ kind:'magnet', x:e.x+38, y:e.y+6, t:0, vx:70, vy:-60 });
-      if (e.type==='boss' && !e.miniMirror) G.pickups.push({ kind:'bomb', x:e.x, y:e.y-42, t:0, vx:0, vy:-90 });
+      if (e.type==='boss' && !e.miniMirror && !e.shadowPk) G.pickups.push({ kind:'bomb', x:e.x, y:e.y-42, t:0, vx:0, vy:-90 });
       /* gear: boss always (epic+, rarely legendary); elite 68% rare+
          with an epic bump — fewer, better. v0.2.157 late-game drops:
          hard elites 72% / 26% epic, nightmare + tower F5+ + endless
