@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.388 */
+/* TCS_BUILD v0.3.389 */
 
 (function () {
   'use strict';
@@ -24368,17 +24368,32 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      被打目標秒數 = 110/g, 夾 12-320; 最快 = 目標-2.5 秒
      爆發額度, 永遠不一擊秒、不用兩秒。 */
   function shadowGapK(ratio){
+    /* v0.3.389 競技場差距陡度 (Black 真機: 低戰力與差不多戰力
+       扣血速度一樣, 預算壓平): 血池與擊殺秒數原本同乘 gapK,
+       每秒預算 = 血池/秒數 兩邊抵銷, 絕對扣血速度恆定, 高戰力
+       沒感覺。拆開: 血池淺 (r^0.35, 接近戰力血量接近), 擊殺
+       秒數陡 (r^0.85): 同戰力 110 秒、強 2 倍約 61 秒、強 4 倍
+       約 34 秒、強 16 倍約 12 秒級碾壓; 弱打強反向拉長到比
+       血量%。每秒扣血絕對值隨差距拉開 (打半戰力約 1.3 倍、
+       四分之一約 1.6 倍、十六分之一約 3 倍數字速度)。 */
     var r = clamp(ratio || 1, 1/64, 64);
-    if (r > 1) return 1 / shadowGapK(1 / r);
-    if (r >= 0.25) return Math.pow(r, 0.6448);
-    return (45 / 110) * Math.pow(r / 0.25, 0.585);
+    return Math.pow(r, 0.85);
   }
+  function shadowPoolK(ratio){
+    var r = clamp(ratio || 1, 1/64, 64);
+    return clamp(Math.pow(r, 0.35), 0.3, 3.2);
+  }
+  /* 預算降為防互秒上限, 不是節奏器: 上限速率 = 典型交戰速率
+     的約 1.8 倍 (站樁全吃約 0.55 倍目標秒數倒, 走位閃掉一半
+     回到目標秒數級)。接近戰力操作決定勝負, 大差距上限本身
+     就碾壓。爆發額度 1.2 秒份防多段瞬間融化。 */
+  var SHADOW_BUDGET_CEIL = 1 / 0.55;
   function shadowBudget(e, dmg){
     if (!e.shadowPk || dmg <= 0) return dmg;
     /* v0.3.384 威脅對齊實際掉血: 預算池含護盾 (血+盾), 不是只算血池 */
     var rate = (e.maxHp + (e.mShieldMax || 0)) /
-      Math.max(8, e.shadowKillSec || 110);
-    var burst = rate * 2.5, now = (typeof G !== 'undefined' && G) ? G.t : 0;
+      Math.max(8, e.shadowKillSec || 110) * SHADOW_BUDGET_CEIL;
+    var burst = rate * 1.2, now = (typeof G !== 'undefined' && G) ? G.t : 0;
     if (e.shadowBudgetAt == null){ e.shadowBudget = burst; e.shadowBudgetAt = now; }
     else {
       e.shadowBudget = Math.min(burst,
@@ -24397,8 +24412,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
     /* v0.3.384: 池 = 血池x3 + 護盾x2 (進場快照), 對齊實際掉血 */
     var rate = (G.shadowPlayerPool || G.player.maxHp) /
-      Math.max(8, G.shadowPlayerKillSec || 110);
-    var burst = rate * 2.5, now = G.t;
+      Math.max(8, G.shadowPlayerKillSec || 110) * SHADOW_BUDGET_CEIL;
+    var burst = rate * 1.2, now = G.t;
     if (G.shadowPlayerBudgetAt == null){
       G.shadowPlayerBudget = burst; G.shadowPlayerBudgetAt = now;
     } else {
@@ -24584,6 +24599,58 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     return clamp(pw, 60, 99999999);
   }
+  /* v0.3.389 分身全效果 (Black 裁照玩家全效果做, 競技場邏輯):
+     被動照玩家公式全套, 不用簡化版。範圍/暴擊/攻速/站定/吸血/
+     護盾/再生/防壁/荊棘/復活全照玩家數值形狀; 裝備/核心/詞條
+     公開檔案沒有, 以玩家同階估計 (同緩時/暴走原則)。 */
+  function mirrorRangeMult(e){
+    return e.shadowPk ? rangeMultFor(e.mPass.range || 0) : 1;
+  }
+  function mirrorFortressK(e){
+    return clamp((e.mStillT || 0) / 1.2, 0, 1);
+  }
+  function mirrorFireRateK(e, basic){
+    if (!e.shadowPk) return 1;
+    var oc = e.mPass.overclock || 0, brLv = e.mPass.bloodrage || 0;
+    var brK = brLv ? bloodrageBonus(brLv,
+      e.hp / Math.max(1, e.maxHp)) / 0.65 * 0.15 : 0;
+    var k = 1 + oc * 0.06 + (oc >= 5 ? 0.14 : 0) + brK +
+      (e.mBerserk > 0 ? 1.0 : 0);
+    if (e.mWeak > 0 && !(e.mBerserk > 0))
+      k *= 1 - 0.24 * weakPenaltyScale(e.mInhibitorLv || 0);
+    if (basic){
+      var rf = e.mPass.rapidfire || 0;
+      k *= 1 + rf * 0.08 + (rf >= 5 ? 0.12 : 0);
+    }
+    return Math.max(0.3, k);
+  }
+  function mirrorCritMult(e){
+    /* 照玩家 damageEnemy 暴擊公式: 基礎 8% + 弱點獵殺 + 超頻滿階
+       + 暴走, 上限 85%, 超出轉暴傷 (上限 +20%); 倍率照弱點獵殺
+       + 處刑者鏡片。裝備暴擊以玩家估計 (p.crit 含裝備/核心/稱號)。 */
+    var cuLv = e.mPass.critup || 0, exLv = e.mPass.executioner || 0;
+    var gearCrit = Math.max(0, (G.player.crit || 0.08) - 0.08);
+    var critRaw = 0.08 + gearCrit + cuLv * 0.04 + (cuLv >= 5 ? 0.04 : 0) +
+      ((e.mPass.overclock || 0) >= 5 ? 0.18 : 0) +
+      (e.mBerserk > 0 ? 0.22 : 0);
+    var chance = Math.min(0.85, critRaw);
+    if (Math.random() >= chance) return 1;
+    var over = Math.min(20, Math.max(0, (critRaw - 0.85) * 100));
+    e.mCritFlashT = G.t;
+    dmgText(G.player.x, G.player.y - 62, '分身暴擊', true, '#fcee0a');
+    sfx('crit');
+    return 2.1 + cuLv * 0.12 + (cuLv >= 5 ? 0.2 : 0) +
+      exLv * 0.15 + (exLv >= 5 ? 0.25 : 0) +
+      (G.player.gearCritDmg || 0) / 100 + over / 100;
+  }
+  function mirrorSpeedFor(e){
+    var cls = CLASSES[e.mCls] || CLASSES.samurai;
+    var spLv = e.mPass.speed || 0;
+    var gearK = (G.player.speed || cls.speed) /
+      Math.max(1, (CLASSES[G.player.cls.id] || cls).speed);
+    return clamp(cls.speed * gearK *
+      (1 + spLv * 0.08 + (spLv >= 5 ? 0.05 : 0)), 170, 400);
+  }
   function setupMirrorBoss(e, shadowTarget){
     var p = G.player;
     e.mirror = true;
@@ -24623,11 +24690,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          預算 (池/目標秒數) 決定, 池縮小只是傷害數字同比例
          縮小, 三錨點秒數不變、不互秒。 */
       e.hp = e.maxHp = Math.max(1, Math.round(
-        (p.maxHp || 300) * clamp(gapK, 0.09, 3.4)));
+        (p.maxHp || 300) * shadowPoolK(ratio)));
       /* v0.3.384: 原始傷害 2%->4% 血池, 扣完減傷後仍高於預算
          上限, 站樁威脅由預算目標秒數決定 (之前原始 DPS 低於
          預算, 實際比目標慢一截, 打人沒感覺)。 */
-      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.06 * gapK; /* v0.3.385 4%->6%: Black 真機幾乎沒扣血, 原始傷害要高過護盾回復+吸血再生, 預算仍封頂站樁秒數 */
+      /* v0.3.389 原始傷害照差距陡縮放 (sqrt(r)): 同戰力 6% 血池,
+         弱分身 (r=1/4) 3%、強分身 (r=4) 12%, 高戰力每下數字
+         明顯有感; 實際扣血吃預算上限+單擊上限不互秒。 */
+      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.06 *
+        clamp(Math.sqrt(ratio), 0.35, 3);
       G.shadowPlayerPool = p.maxHp + (p.shield || 0);
       G.shadowHealCredit = 0; e.shadowHealCredit = 0;
       e.shadowRatio = ratio;
@@ -24636,13 +24707,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          (至少 50 次有效命中), 弱分身 (r=1/64) 放寬到 5.7%
          才打得快; 玩家被打上限同戰力 5%, r=64 放寬到 14%,
          仍至少 8 下才倒, 永遠不一擊秒。 */
-      e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.25),
-        0.012, 0.08);
-      G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.25), 0.03, 0.16);
+      e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.5),
+        0.012, 0.10);
+      G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.5), 0.03, 0.18);
       /* v0.3.379 傷害預算目標秒數; v0.3.383 三錨點對稱:
          擊殺 110*g、被打 110/g (同戰力皆 110, 差 4 倍強方
          45 秒、差 16 倍 20 秒), 夾 12-320。 */
-      e.shadowKillSec = clamp(110 * gapK, 12, 320);
+      e.shadowKillSec = clamp(110 * gapK, 12, 320); /* gapK=r^0.85 陡曲線 */
       e.shadowBudget = null; e.shadowBudgetAt = null;
       G.shadowPlayerKillSec = clamp(110 / gapK, 12, 320);
       G.shadowPlayerBudget = null; G.shadowPlayerBudgetAt = null;
@@ -24670,22 +24741,55 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           at: 1.6 + e.mSkills.length * 1.15 });
       else e.mPass[sk.id] = lv;
     });
-    /* passive copies, simplified but real */
+    /* v0.3.389 被動全效果: 決鬥場照玩家公式, 塔王維持舊簡化
+       (Black 裁的是決鬥場競技場, 不動塔平衡)。 */
     var heartLv = e.mPass.heart || 0;
-    if (heartLv){ e.hp = e.maxHp = e.maxHp * (1 + heartLv * 0.03); }
+    if (heartLv){
+      /* 不死心臟: 玩家每級 +30 生命 (滿階 +60), 決鬥場血池尺度
+         換算約每級 +3.5% (滿階約 +20%, 含滿階回復節奏在再生段) */
+      e.hp = e.maxHp = e.maxHp * (1 + (e.shadowPk
+        ? heartLv * 0.035 + (heartLv >= 5 ? 0.025 : 0)
+        : heartLv * 0.03));
+    }
     var shieldLv = e.mPass.shield || 0;
-    e.mShieldMax = shieldLv ? e.maxHp * (0.02 + shieldLv * 0.008) : 0; /* v0.2.78 cap: lv5 9% -> 6% maxHp */
+    if (e.shadowPk){
+      /* 奈米壁壘照玩家: 職業基礎護盾 (重裝 30) + 每級 18
+         (滿階 +18), 決鬥場護盾 x2 尺度換算成血池比例約
+         基礎 2% + 每級 1.8% (滿階約 12.8% 血池) */
+      var clsShield = (CLASSES[e.mCls] || {}).shield || 0;
+      e.mShieldMax = e.maxHp * (clsShield / 1500 +
+        shieldLv * 0.018 + (shieldLv >= 5 ? 0.018 : 0));
+    } else
+      e.mShieldMax = shieldLv ? e.maxHp * (0.02 + shieldLv * 0.008) : 0;
     e.mShield = e.mShieldMax; e.mShieldAt = 0;
-    e.mDmgMult = Math.min(1.6, 1 +
-      ((e.mPass.power || 0) * 0.07) + ((e.mPass.overclock || 0) * 0.08));
-    e.mCdMult = 1 - (e.mPass.coolant || 0) * 0.055;
-    e.mCrit = 0; /* P0 2026-12-24: mirror never crits — a copied crit build one-shot its owner (worst 3838) */
+    if (e.shadowPk){
+      /* 殲滅增幅全傷害 (滿階 +75%) x 超頻奇點 (滿階 +88%),
+         照玩家 globalDmg 乘法疊, 不再封頂 1.6 */
+      var ocLv0 = e.mPass.overclock || 0;
+      e.mDmgMult = powerMultFor(e.mPass.power || 0) *
+        (1 + ocLv0 * 0.14 + (ocLv0 >= 5 ? 0.18 : 0));
+      /* 氮冷協議: 技能時鐘加速 +6%/級 (滿階再 +8%), 照玩家 */
+      var coolLv0 = e.mPass.coolant || 0;
+      e.mCdMult = 1 / (1 + coolLv0 * 0.06 + (coolLv0 >= 5 ? 0.08 : 0));
+      e.speed = mirrorSpeedFor(e); /* 移速照職業+神經加速器+裝備估計 */
+      e.mStillT = 0; e.mStrafeSign = Math.random() < 0.5 ? -1 : 1;
+      e.mStrafeAt = 0; e.mDodgeAt = 0; e.mCounterAt = 0;
+      e.mLifeAcc = 0; e.mBackupUsed = false;
+      e.mFwCharges = (e.mPass.firewall || 0)
+        ? firewallCharges(e.mPass.firewall) : 0;
+      e.mFwRefillAt = 0;
+    } else {
+      e.mDmgMult = Math.min(1.6, 1 +
+        ((e.mPass.power || 0) * 0.07) + ((e.mPass.overclock || 0) * 0.08));
+      e.mCdMult = 1 - (e.mPass.coolant || 0) * 0.055;
+    }
+    e.mCrit = e.shadowPk ? 1 : 0; /* v0.3.389 決鬥場分身會暴擊 (照玩家公式, 吃預算上限不秒人); 塔王維持不暴擊 */
     e.mBasicAt = 1.1; e.mCastGate = 1.4; e.mPending = null;
     /* v0.2.78 sustain cap: regen + lifesteal + shield-regen share ONE
        finite budget (14% maxHp for the whole fight). %-of-maxHp healing
        scaled with the x1.35/floor HP wall, so high floors could out-heal
        any DPS forever; now sustain always runs out. */
-    e.mSustain = e.maxHp * 0.14; e.mLsAt = 0;
+    e.mSustain = e.shadowPk ? Infinity : e.maxHp * 0.14; /* 決鬥場照玩家持續回血無總量上限, 靠預算+回血額度平衡 */ e.mLsAt = 0;
     e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
     e.neuralSlowAt = shadowTarget ? 16 : 8.5;
@@ -24759,26 +24863,39 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function mirrorHit(e, amount, srcX, srcY){
     var p = G.player;
     if (p.dead || (p.rescueDownT || 0) > 0) return;
-    hurtPlayer(amount, srcX, srcY); /* no mirror crit (see setupMirrorBoss) */
-    var lsLv = e.mPass.lifesteal || 0;
+    hurtPlayer(amount, srcX, srcY, e); /* v0.3.389 暴擊/吸血在 hurtPlayer 照實際命中結算 */
+    var lsLv = e.shadowPk ? 0 : (e.mPass.lifesteal || 0);
     if (lsLv && !e.dead && G.t >= (e.mLsAt || 0)){
       e.mLsAt = G.t + 0.8; /* ICD: multi-hit skills no longer multiply it */
       mirrorHeal(e, e.maxHp * 0.00022 * lsLv);
     }
   }
   function mirrorDmg(e, k, lv){
+    if (e.shadowPk){
+      /* 全效果: 血怒迴路照玩家低血曲線、不動明王站定增傷、
+         處刑者鏡片對 Boss 型目標增傷, 全部乘進來; 實際扣血
+         吃預算上限+單擊上限, 配裝強弱反映在撞上限前的速度。 */
+      var br2 = 1 + bloodrageBonus(e.mPass.bloodrage || 0,
+        e.hp / Math.max(1, e.maxHp));
+      var foLv = e.mPass.fortress || 0;
+      var foK = foLv ? 1 + mirrorFortressK(e) *
+        (foLv * 0.04 + (foLv >= 5 ? 0.1 : 0)) : 1;
+      var exLv = e.mPass.executioner || 0;
+      var exK = exLv ? 1 + exLv * 0.06 + (exLv >= 5 ? 0.15 : 0) : 1;
+      return e.dmg * k * (0.72 + 0.14 * (lv || 1)) *
+        e.mDmgMult * br2 * foK * exK * shadowMirrorDmgK(e);
+    }
     var br = 1;
     if (e.mPass.bloodrage)
       br = 1 + (1 - clamp(e.hp / Math.max(1, e.maxHp), 0, 1)) *
         (e.mPass.bloodrage * 0.07);
-    /* P0 2026-12-24: stacked multipliers capped — power/overclock x
-       phase x bloodrage compounded to x2.64 uncapped */
     return e.dmg * k * (0.72 + 0.14 * (lv || 1)) *
       Math.min(1.9, e.mDmgMult * mirrorPhaseMult(e) * br) *
-      shadowMirrorDmgK(e); /* v0.3.386 暴走倍率/虛弱罰則照抑制表, 實際扣血仍吃預算+單擊上限 */
+      shadowMirrorDmgK(e);
   }
   function mirrorCast(e, sk, dx, dy, d, ux, uy){
     var p = G.player, lv = sk.lv, neg = MIRROR_NEG_COL[e.mCls];
+    var rm = mirrorRangeMult(e); /* 領域擴張全效果 */
     var ang = Math.atan2(e.lockDy || dy, e.lockDx || dx); /* locked at windup: sidestep it */
     sfx('mark');
     if (sk.id === 'hack'){
@@ -24786,7 +24903,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var strikes = sk.evo ? 3 : (lv >= 3 ? 2 : 1); /* v0.3.381 覺醒三落雷 */
       for (var hi = 0; hi < strikes; hi++){
         var hx = p.x + (hi ? rand(-120,120) : 0), hy = p.y + (hi ? rand(-90,90) : 0);
-        G.hazards.push({ x:hx, y:hy, r:82, t:0.55, maxT:0.55,
+        G.hazards.push({ owner:e, x:hx, y:hy, r:82 * rm, t:0.55, maxT:0.55,
           dmg:mirrorDmg(e, 0.62, lv) });
         pushBolt({ kind:'bolt', x1:e.x, y1:e.y-46, x2:hx, y2:hy,
           life:0.22, maxLife:0.22, seed:Math.random()*100, color:neg, tier:2 });
@@ -24797,7 +24914,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       clawFx(e.x, e.y-18, ang, 195, '#ffffff', 1, true, { tier:2, color2:neg });
       sfx('slashHeavy');
       var tad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      if (d < (sk.evo ? 235 : 205) && tad < 0.85) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.82 : 0.72, lv), e.x, e.y);
+      if (d < (sk.evo ? 235 : 205) * rm && tad < 0.85) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.82 : 0.72, lv), e.x, e.y);
     } else if (sk.id === 'smart'){
       var n = 2 + Math.ceil(lv / 2) + (sk.evo ? 2 : 0); /* 覺醒蜂群導彈 */
       for (var mi = 0; mi < n; mi++){
@@ -24807,7 +24924,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       sfx('shoot');
     } else if (sk.id === 'pulse'){
-      var rad = 190 + lv * 22 + (sk.evo ? 34 : 0); /* 覺醒超新星 */
+      var rad = (190 + lv * 22 + (sk.evo ? 34 : 0)) * rm; /* 覺醒超新星 */
       ringFx(e.x, e.y, rad, neg, 9, { tier:2, color2:'#ffffff' });
       ringFx(e.x, e.y, rad * 0.62, '#ffffff', 6);
       burst(e.x, e.y-20, neg, 18, 380, 0.5, 5);
@@ -24826,7 +24943,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             sy2 = p.y + Math.sin(sa)*rand(24,84);
         slashFx(sx2, sy2-20, sa + 1.2, 1.4, 110, neg, si%2?1:-1, true, { tier:2 });
         glitchFx(sx2, sy2-30, neg);
-        G.hazards.push({ x:sx2, y:sy2, r:74, t:0.42, maxT:0.42,
+        G.hazards.push({ owner:e, x:sx2, y:sy2, r:74 * rm, t:0.42, maxT:0.42,
           dmg:mirrorDmg(e, 0.5, lv) });
       }
       sfx('slash');
@@ -24837,15 +24954,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (sk.id === 'virus'){
       /* v0.2.78 dodgeable: infection blooms at the spot locked during
          windup — step out of the ring and it misses entirely */
-      G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
-        y:e.lockY != null ? e.lockY : p.y, r:sk.evo ? 142 : 118, t:0.55, maxT:0.55,
+      G.hazards.push({ owner:e, x:e.lockX != null ? e.lockX : p.x,
+        y:e.lockY != null ? e.lockY : p.y, r:(sk.evo ? 142 : 118) * rm, t:0.55, maxT:0.55,
         dmg:0, kind:'mvirus', lv:lv });
       glitchFx(e.lockX || p.x, (e.lockY || p.y)-30, '#39ff6a');
       sfx('zap');
     } else if (sk.id === 'puppet'){
       /* v0.2.78 dodgeable: strings snap to the locked spot, not to you */
-      G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
-        y:e.lockY != null ? e.lockY : p.y, r:sk.evo ? 128 : 104, t:0.5, maxT:0.5,
+      G.hazards.push({ owner:e, x:e.lockX != null ? e.lockX : p.x,
+        y:e.lockY != null ? e.lockY : p.y, r:(sk.evo ? 128 : 104) * rm, t:0.5, maxT:0.5,
         dmg:0, kind:'mpuppet', lv:lv });
       sfx('mark');
     } else if (sk.id === 'swarm'){
@@ -24869,7 +24986,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ringFx(e.x, e.y, 240, neg, 7);
       sfx('boom'); addShake(9);
       var ad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      if (d < (sk.evo ? 340 : 300) && ad < 0.62) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.8 : 0.7, lv), e.x, e.y);
+      if (d < (sk.evo ? 340 : 300) * rm && ad < 0.62) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.8 : 0.7, lv), e.x, e.y);
     }
   }
   function mirrorBasic(e, dx, dy, d, ux, uy){
@@ -24879,7 +24996,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       slashFx(e.x, e.y-24, ang, 1.5, 165, neg, 1, true, { tier:2, color2:'#ffffff' });
       sfx('slashHeavy');
       var bad2 = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      if (d < 178 && bad2 < 0.8) mirrorHit(e, mirrorDmg(e, 0.55, 2), e.x, e.y);
+      if (d < 178 * mirrorRangeMult(e) && bad2 < 0.8) mirrorHit(e, mirrorDmg(e, 0.55, 2), e.x, e.y);
     } else if (e.mCls === 'netrunner'){
       for (var bi = 0; bi < 3; bi++){
         var ba = ang + (bi-1) * 0.09;
@@ -24899,13 +25016,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('shoot');
     }
   }
-  function mirrorRangeOk(sk, d){
-    if (sk.id === 'twinScythe') return d < 215;
-    if (sk.id === 'iaido') return d > 95 && d < 580;
-    if (sk.id === 'quake') return d < 310;
-    if (sk.id === 'pulse') return d < 300;
+  function mirrorRangeOk(sk, d, e){
+    var rm = e ? mirrorRangeMult(e) : 1;
+    if (sk.id === 'twinScythe') return d < 215 * rm;
+    if (sk.id === 'iaido') return d > 95 && d < 580 * rm;
+    if (sk.id === 'quake') return d < 310 * rm;
+    if (sk.id === 'pulse') return d < 300 * rm;
     if (sk.id === 'turret' || sk.id === 'swarm' || sk.id === 'cyclone') return true;
-    return d < 640;
+    return d < 640 * rm;
+  }
+  /* v0.3.389 選招照戰況 (競技場 AI): 距離/雙方血量/玩家狀態/
+     補血在場/反擊窗口評分, 不再照清單順序第一招就放。 */
+  function mirrorSkillScore(e, sk, d){
+    var p = G.player, sc = Math.random() * 0.6;
+    var pFrac = p.hp / Math.max(1, p.maxHp);
+    var eFrac = e.hp / Math.max(1, e.maxHp);
+    var close = d < 210, mid = d >= 210 && d < 430, far = d >= 430;
+    if (sk.id === 'iaido' || sk.id === 'smart' || sk.id === 'hack')
+      sc += far ? 3 : (mid ? 1.6 : -1);
+    if (sk.id === 'twinScythe' || sk.id === 'quake' || sk.id === 'pulse')
+      sc += close ? 3 : (mid ? 0.8 : -2);
+    if (sk.id === 'virus' || sk.id === 'puppet' || sk.id === 'rift')
+      sc += (p.moving ? 1.2 : 2.4) + (mid ? 1 : 0);
+    if (sk.id === 'turret' || sk.id === 'swarm' || sk.id === 'cyclone')
+      sc += (eFrac > 0.55 ? 1.6 : 0.4) + (far ? 0.8 : 0);
+    if (sk.id === 'shadow') sc += close ? 1.8 : 0.8;
+    if (pFrac < 0.35) sc += 1.6; /* 玩家殘血: 壓上收頭 */
+    if (p.berserk > 0) sc += (sk.id === 'iaido' || sk.id === 'pulse') ? -1.4 : 0.8;
+    if ((e.mWeak > 0) && close) sc -= 0.8;
+    if (G.t < (e.mCounterUntil || 0)) sc += 2.2; /* 反擊窗口優先出招 */
+    return sc;
   }
   function updateMirrorBoss(e, eDt, dx, dy, d, ux, uy){
     var p = G.player, neg = MIRROR_NEG_COL[e.mCls];
@@ -24962,14 +25102,39 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : 1; /* 同玩家 fireRateMult 暴走攻速+100%/虛弱攻速罰則 (間隔倍率) */
     /* passive copies ticking */
     var regenLv = e.mPass.regen || 0;
-    if (regenLv && !e.dead)
-      mirrorHeal(e, e.maxHp * 0.00032 * regenLv * eDt); /* lv5: 0.275%/s -> 0.16%/s, budget-capped */
+    if (regenLv && !e.dead){
+      if (e.shadowPk){
+        /* 奈米再生群全效果照玩家公式 (固定值/3 對齊血池尺度,
+           百分比照原值) + 不死心臟滿階回復 */
+        var rg = regenPerSec(regenLv) / 3 +
+          e.maxHp * regenPct(regenLv);
+        if ((e.mPass.heart || 0) >= 5)
+          rg += (3 + e.maxHp * 0.005) / 3;
+        mirrorHeal(e, rg * eDt);
+      } else
+        mirrorHeal(e, e.maxHp * 0.00032 * regenLv * eDt);
+    }
     if (e.mShieldMax > 0 && e.mShield < e.mShieldMax && (e.mSustain || 0) > 0){
       e.mShieldAt -= eDt;
       if (e.mShieldAt <= 0){
+        /* 奈米壁壘回復照玩家速率 (滿階 30/秒, 血池尺度 /3,
+           重裝加成), 決鬥場不再吃持續總量上限 */
+        var shRate = e.shadowPk
+          ? ((e.mPass.shield || 0) >= 5 ? 30 : 14) / 3 *
+            (e.mCls === 'merc' ? 1.3 : 1)
+          : e.mShieldMax * 0.05;
         var shGain = Math.min(e.mShieldMax - e.mShield,
-          e.mShieldMax * 0.05 * eDt, e.mSustain);
+          shRate * eDt, e.mSustain);
         e.mShield += shGain; e.mSustain -= shGain;
+      }
+    }
+    /* 數據牆防壁充能回復照玩家 (每格 1.05-0.11/級 秒) */
+    if (e.shadowPk && (e.mPass.firewall || 0)){
+      e.mFwRefillAt = (e.mFwRefillAt || 0) - eDt;
+      if (e.mFwCharges < firewallCharges(e.mPass.firewall) &&
+          e.mFwRefillAt <= 0){
+        e.mFwCharges++;
+        e.mFwRefillAt = 1.05 - e.mPass.firewall * 0.11;
       }
     }
     if ((p.mVirusT || 0) > 0){
@@ -24985,7 +25150,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.mSkills[ki].id === 'katana') kat = e.mSkills[ki];
     if (kat){
       e.mOrbitAt -= eDt;
-      var oRad = 74 + kat.lv * 13;
+      var oRad = (74 + kat.lv * 13) * mirrorRangeMult(e);
       if (Math.abs(d - oRad) < 34 && e.mOrbitAt <= 0){
         e.mOrbitAt = 0.55;
         slashFx(p.x, p.y-20, Math.atan2(dy,dx), 1.3, 90, neg, 1, true);
@@ -24994,7 +25159,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (e.mCycloneT > 0){
       e.mCycloneT -= eDt;
-      var cRad = 96 + Math.sin(G.t * 3.4) * 58;
+      var cRad = (96 + Math.sin(G.t * 3.4) * 58) * mirrorRangeMult(e);
       e.mCycloneAt = (e.mCycloneAt || 0) - eDt;
       if (Math.abs(d - cRad) < 36 && e.mCycloneAt <= 0){
         e.mCycloneAt = 0.55;
@@ -25042,9 +25207,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var fwLv = e.mPass.firewall || 0;
     if (fwLv){
       e.mAuraAt -= eDt;
-      if (d < 96 + fwLv * 11 && e.mAuraAt <= 0){
+      var fwRad = (96 + fwLv * 11) *
+        (e.shadowPk ? 1 + (mirrorRangeMult(e) - 1) * 0.45 : 1);
+      if (d < fwRad && e.mAuraAt <= 0){
         e.mAuraAt = 0.6;
-        ringFx(e.x, e.y, 96 + fwLv * 11, '#00e65c', 5);
+        ringFx(e.x, e.y, fwRad, '#00e65c', 5);
         mirrorHit(e, mirrorDmg(e, 0.16, fwLv), e.x, e.y);
       }
     }
@@ -25063,7 +25230,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
       if (e.stateT <= 0){
         var pend = e.mPending; e.mPending = null; e.state = '';
-        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 0.37 : 1) * mRateK; /* v0.3.378 決鬥場出招間隔約 0.55s, 加前搖一輪約 1.24s */
+        e.mCastGate = e.shadowPk
+          ? 0.42 / mirrorFireRateK(e, false) /* 競技場節奏: 前搖+間隔約 1 秒一招, 攻速被動/暴走/虛弱全反映 */
+          : ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * mRateK;
         if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
         else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
       }
@@ -25127,7 +25296,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (healPk && frac < 0.85){
         var hdx = healPk.x - e.x, hdy = healPk.y - e.y;
         var hd = Math.sqrt(hdx*hdx + hdy*hdy) || 1;
-        if (hd < 46){
+        if (hd < 46 * (1 + Math.min(1.2, (e.mPass.xplearn || 0) * 0.24))){ /* 記憶竊取晶片拾取範圍全效果 (競技場上限 2.2 倍) */
           G.pickups.splice(G.pickups.indexOf(healPk), 1);
           var hAmt = Math.min(e.maxHp * 0.08, e.maxHp - e.hp);
           if (e.mBerserk > 0) /* v0.3.386 暴走中搶到補血也照回血保留打折 */
@@ -25144,12 +25313,45 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           return [vx, vy];
         }
       }
-      var want = e.mCls === 'samurai' ? 128 : (e.mCls === 'netrunner' ? 262 : 214);
-      var dirK = d > want + 36 ? 1 : (d < want - 52 ? -0.72 : 0.16);
-      var strafe = Math.sin(G.t * 1.7 + e.seed) * 0.55;
-      var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1) * mSpdK;
+      /* v0.3.389 競技場走位: 主動壓迫不是站樁。距離照戰況浮動
+         (玩家殘血壓近收頭、玩家暴走拉開、自己虛弱拉開), 橫移
+         方向隨機換邊, 遠距離加速逼近, 玩家子彈逼近時側閃
+         (有冷卻, 閃得掉一部分不是全閃)。 */
+      var want = e.mCls === 'samurai' ? 118 : (e.mCls === 'netrunner' ? 248 : 202);
+      if (e.shadowPk){
+        if (p.hp / Math.max(1, p.maxHp) < 0.35) want *= 0.72;
+        if (p.berserk > 0) want *= 1.35;
+        if (e.mWeak > 0) want *= 1.3;
+        if (e.mBerserk > 0) want *= 0.7;
+        if (G.t >= (e.mStrafeAt || 0)){
+          e.mStrafeAt = G.t + rand(1.1, 2.3);
+          if (Math.random() < 0.72) e.mStrafeSign = -(e.mStrafeSign || 1);
+        }
+      }
+      var dirK = d > want + 30 ? 1 : (d < want - 46 ? -0.78 : 0.22);
+      var strafe = e.shadowPk
+        ? (e.mStrafeSign || 1) * (0.62 + Math.sin(G.t * 2.3 + e.seed) * 0.3)
+        : Math.sin(G.t * 1.7 + e.seed) * 0.55;
+      var spd = e.speed * (e.shadowPk ? 1 : (e.phase === 3 ? 1.16 : 1)) *
+        (d > 640 ? 1.45 : (d > 420 ? 1.18 : 1)) * mSpdK;
       vx = (ux * dirK - uy * strafe) * spd;
       vy = (uy * dirK + ux * strafe) * spd;
+      if (e.shadowPk && G.t >= (e.mDodgeAt || 0)){
+        for (var dbi = 0; dbi < G.bullets.length; dbi++){
+          var db = G.bullets[dbi];
+          var dbx = e.x - db.x, dby = e.y - 20 - db.y;
+          var dbd2 = dbx * dbx + dby * dby;
+          if (dbd2 < 150 * 150 && dbd2 > 40 * 40 &&
+              db.vx * dbx + db.vy * dby > 0){
+            e.mDodgeAt = G.t + rand(1.6, 2.6);
+            var dbs = (db.vx * dby - db.vy * dbx) > 0 ? 1 : -1;
+            vx += -uy * dbs * e.speed * 1.5;
+            vy += ux * dbs * e.speed * 1.5;
+            trailParticle(e.x, e.y - 24, neg);
+            break;
+          }
+        }
+      }
       if ((e.shadowPk
             ? ((e.mSlowCharge || 0) >= (e.mSlowNeed || 60) &&
                (e.mSlowCd || 0) <= 0)
@@ -25162,24 +25364,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         triggerGlitch(true); sfx('berserk'); addShake(8);
         ringFx(e.x, e.y, 180, neg, 8);
       } else if (e.mCastGate <= 0){
-        var ready = null;
+        var ready = null, readyScore = -1e9;
         for (var ri = 0; ri < e.mSkills.length; ri++){
           var cand = e.mSkills[ri];
           if (cand.id === 'katana' || cand.at > 0) continue;
-          if (!mirrorRangeOk(cand, d)) continue;
-          ready = cand; break;
+          if (!mirrorRangeOk(cand, d, e)) continue;
+          var candScore = e.shadowPk ? mirrorSkillScore(e, cand, d) : -ri;
+          if (candScore > readyScore){ readyScore = candScore; ready = cand; }
         }
         if (ready){
           ready.at = (MIRROR_CD[ready.id] || 6) * e.mCdMult *
-            (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1)) * mRateK;
+            (e.shadowPk ? 1 : (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1))) * mRateK;
           e.mPending = ready;
           e.state = 'mWind'; e.stateT = (ready.id === 'puppet' ? 0.62 : 0.46) * (e.shadowPk ? 1.5 : 1);
           e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
           dmgText(e.x, e.y-92, mirrorSkillLabel(ready), true, neg);
           sfx('mark');
         } else if (e.mBasicAt <= 0 &&
-            (e.mCls === 'samurai' ? d < 200 : d < 520)){
-          e.mBasicAt = (e.mCls === 'samurai' ? 1.5 : 1.9) * mRateK;
+            (e.mCls === 'samurai' ? d < 200 * mirrorRangeMult(e) : d < 560 * mirrorRangeMult(e))){
+          e.mBasicAt = e.shadowPk
+            ? (e.mCls === 'samurai' ? 1.15 : 1.45) / mirrorFireRateK(e, true)
+            : (e.mCls === 'samurai' ? 1.5 : 1.9) * mRateK;
           e.mPending = 'basic';
           e.state = 'mWind'; e.stateT = e.shadowPk ? 0.5 : 0.32;
           e.lockDx = ux; e.lockDy = uy;
@@ -25188,6 +25393,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     e.walkPhase += eDt * ((e.state === 'mDash' || e.state === 'neuralSlowDash')
       ? 17 : clamp(e.speed / 13, 7, 15));
+    if (e.shadowPk){ /* 不動明王站定累積照玩家 (移動衰減, 重裝慢衰) */
+      var mvSpd = Math.sqrt(vx * vx + vy * vy);
+      if (mvSpd < 42) e.mStillT = Math.min(1.2, (e.mStillT || 0) + eDt);
+      else e.mStillT = Math.max(0, (e.mStillT || 0) -
+        eDt * (e.mCls === 'merc' ? 1.2 : 2.4));
+    }
     return [vx, vy];
   }
   function updateSpawning(dt){
@@ -27058,7 +27269,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        no random spread, no berserk trim — big targets take exactly
        the stated max-HP slice. Boss phase guard below still applies. */
     if (opts.fixed){
-      var fdmg = e.shadowPk ? shadowBudget(e, Math.min(raw * 0.35, e.maxHp * (e.shadowHitCap || 0.02))) : raw;
+      var fdmg = e.shadowPk ? shadowBudget(e, Math.min(raw * 0.35 *
+        clamp(Math.pow(1 / (e.shadowRatio || 1), 0.35), 0.5, 2.2),
+        e.maxHp * (e.shadowHitCap || 0.02))) : raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
       /* v0.3.334 主線王階段鎖血 (Black): 主線三關跨門檻必停在門檻
@@ -27237,11 +27450,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (e.mirror && dmg > 0){
       /* copied passives on the receiving end: 不動明王減傷、奈米壁壘護盾、荊棘反傷 */
       var fortLv = e.mPass.fortress || 0;
-      if (fortLv) dmg *= 1 - fortLv * 0.022;
+      if (fortLv) dmg *= e.shadowPk
+        ? 1 - mirrorFortressK(e) * (fortLv * 0.025 + (fortLv >= 5 ? 0.05 : 0))
+        : 1 - fortLv * 0.022; /* 不動明王照玩家站定護甲 */
+      if (e.shadowPk && (e.mPass.thorns || 0))
+        dmg *= 1 - ((e.mPass.thorns * 0.015) +
+          (e.mPass.thorns >= 5 ? 0.045 : 0)); /* 荊棘義皮護甲照玩家 */
       if (e.mShield > 0){
         var mAbs = Math.min(e.mShield, dmg);
         shadowShieldAbs = mAbs;
         e.mShield -= mAbs; dmg -= mAbs; e.mShieldAt = 3.5;
+        if (e.shadowPk && e.mShield <= 0 && (e.mPass.shield || 0) >= 5 &&
+            distPE < 190){ /* 奈米壁壘滿階破盾反擊照玩家 */
+          ringFx(e.x, e.y, 170, '#fcee0a', 7);
+          dmgText(e.x, e.y - 92, '分身反擊力場', true, '#fcee0a');
+          hurtPlayer(mirrorDmg(e, 0.5, 5), e.x, e.y, e);
+        }
         if (dmg <= 0){
           if (e.shadowPk){ /* 護盾全吸收也是實際造成傷害 */
             shadowLifesteal(mAbs, opts);
@@ -27257,16 +27481,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
       var thLv = e.mPass.thorns || 0;
-      if (thLv && distPE < 175 && G.t >= (e.mThornsAt || 0)){
-        e.mThornsAt = G.t + 0.9;
-        hurtPlayer(e.dmg * 0.14 * (0.7 + thLv * 0.18) * shadowMirrorDmgK(e), e.x, e.y);
+      if (thLv && G.t >= (e.mThornsAt || 0) &&
+          (e.shadowPk || distPE < 175)){
+        e.mThornsAt = G.t + (e.shadowPk ? 0.4 : 0.9);
+        /* 荊棘義皮照玩家: 反射實際傷害 x(0.5+0.22/級), 遠距追蹤反彈 */
+        hurtPlayer(e.shadowPk
+          ? dmg * (0.5 + thLv * 0.22)
+          : e.dmg * 0.14 * (0.7 + thLv * 0.18) * shadowMirrorDmgK(e),
+          e.x, e.y, e);
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
-    if (e.shadowPk) dmg = shadowBudget(e, Math.min(dmg * 0.35, e.maxHp * (e.shadowHitCap || 0.02)));
+    if (e.shadowPk) dmg = shadowBudget(e, Math.min(dmg * 0.35 *
+      clamp(Math.pow(1 / (e.shadowRatio || 1), 0.35), 0.5, 2.2),
+      e.maxHp * (e.shadowHitCap || 0.02))); /* 差距反映在數字: 打弱分身壓縮放寬、打強分身壓更緊 */
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
     if (e.shadowPk && e.hp > 0){
+      if (dmg > e.maxHp * 0.015){ /* 被重擊立刻反擊, 不是站著挨打 */
+        e.mCounterUntil = G.t + 1.2;
+        e.mCastGate = Math.min(e.mCastGate || 0, 0.18);
+      }
       var shadowDealt = shadowShieldAbs + dmg; /* 實際總池損失 */
       shadowLifesteal(shadowDealt, opts);
       shadowPsychEvent(e,
@@ -27328,6 +27563,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx(crit?'crit':'hit');
     }
     
+    if (e.shadowPk && e.hp <= 0 && (e.mPass.backup || 0) &&
+        !e.mBackupUsed){
+      /* 急救小隊照玩家: 一場復活一次, 回復照等級 (滿階 75%) */
+      e.mBackupUsed = true;
+      e.hp = e.maxHp * (0.30 + e.mPass.backup * 0.09);
+      e.mShield = e.mShieldMax;
+      showBanner('分身急救小隊', '它被拉回來了 — 再打倒它一次', 'boss');
+      ringFx(e.x, e.y, 190, '#37e08b', 8); sfx('level');
+      dmgText(e.x, e.y - 92, '急救小隊復活', true, '#37e08b');
+      return;
+    }
     if (opts.armorBreak && e.hp > 0){
       var abBase = (G.t < (e.armorBreakUntil || 0)) ? (e.armorBreak || 0) : 0;
       e.armorBreak = Math.min(3, abBase + opts.armorBreak);
@@ -28393,6 +28639,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     /* v0.3.385 決鬥場減傷減半: 滿裝減傷 58%+堡壘把分身傷害吃到沒感覺,
        PK 內護甲只生效一半, 裝備差距仍在但每下看得到扣血。 */
+    if (attacker && attacker.shadowPk && !attacker.dead &&
+        G.stage && G.stage.id === 'shadow')
+      raw *= mirrorCritMult(attacker); /* v0.3.389 分身暴擊照玩家公式, 再吃上限 */
     var _armorEff = effArmor() *
       ((G.stage && G.stage.id === 'shadow') ? 0.5 : 1);
     var dmg = raw * (1 - _armorEff) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
@@ -28461,6 +28710,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        whoever hit you, so the next move is a decision, not a guess */
     if (srcX != null && (Math.abs(srcX - p.x) > 2 || Math.abs(srcY - p.y) > 2))
       p.hurtAng = Math.atan2(srcY - p.y, srcX - p.x);
+    /* 血月噬體照玩家: 實際造成傷害 (血+護盾) 的吸血率, 滿階
+       3.5%, 投射物/區域命中都算, 累積 1 點才回數字看得見 */
+    if (attacker && attacker.shadowPk && !attacker.dead &&
+        G.stage && G.stage.id === 'shadow' && dmg + absorbed > 0){
+      var _lsLv = attacker.mPass.lifesteal || 0;
+      if (_lsLv){
+        attacker.mLifeAcc = (attacker.mLifeAcc || 0) +
+          (dmg + absorbed) * (_lsLv >= 5 ? 0.035 : _lsLv * 0.0035);
+        if (attacker.mLifeAcc >= 1){
+          mirrorHeal(attacker, attacker.mLifeAcc);
+          attacker.mLifeAcc = 0;
+        }
+      }
+    }
     if (dmg > 0){
       p.hurtT = 0.4;
       p.hurtDirT = 0.9;
@@ -30495,7 +30758,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         burst(hz.x,hz.y,'#ff5252',16,340,0.5,5);
         burst(hz.x,hz.y,'#ffffff',6,220,0.3,4);
         sfx('boom'); addShake(7);
-        if (hzHit) hurtPlayer(hz.dmg, hz.x, hz.y);
+        if (hzHit) hurtPlayer(hz.dmg, hz.x, hz.y, hz.owner || null);
         G.hazards[hi]=G.hazards[G.hazards.length-1]; G.hazards.pop();
       }
     }
@@ -31158,7 +31421,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         e.touchCd=0.62 + earlyK*0.38;
         p.hurtCd=(p.cls.id==='merc'?0.5:0.36) + earlyK*(p.cls.id==='merc'?0.3:0.24);
         var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?(e.type==='sedative'?1.125:1.5):((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
-        hurtPlayer(e.dmg*contactMult*(e.shadowPk?0.35*shadowMirrorDmgK(e):1), e.x, e.y); /* v0.3.378 決鬥場接觸傷壓低, 威脅來自技能不是貼身磨血 */
+        hurtPlayer(e.dmg*contactMult*(e.shadowPk?0.35*shadowMirrorDmgK(e):1), e.x, e.y, e); /* v0.3.378 決鬥場接觸傷壓低, 威脅來自技能不是貼身磨血 */
         e.kx-=ux*(170+earlyK*110); e.ky-=uy*(170+earlyK*110);
       }
       if (d>Math.max(W,H)*1.45 && e.type!=='boss' && e.type!=='sedative' && !e.elite){
@@ -31193,6 +31456,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (en.dead || (en.puppetT || 0) > 0) return false;
         if (b.hitSet.indexOf(en)>=0) return false;
         if (dist2(b.x,b.y,en.x,en.y) < (en.r+8)*(en.r+8)){
+          /* v0.3.389 分身數據牆防壁照玩家: 有充能就把玩家子彈
+             彈回去 (充能照等級回復), 近戰不彈 */
+          if (en.shadowPk && (en.mPass.firewall || 0) &&
+              (en.mFwCharges || 0) > 0 && !b.melee){
+            en.mFwCharges--;
+            var fwAng = Math.atan2(G.player.y - en.y, G.player.x - en.x);
+            G.ebullets.push({ owner:en, x:en.x, y:en.y - 30,
+              vx:Math.cos(fwAng) * 460, vy:Math.sin(fwAng) * 460,
+              dmg:mirrorDmg(en, 0.3, en.mPass.firewall) + b.dmg * 0.15,
+              life:2.6, kind:'hack', color:'#00e65c' });
+            ringFx(en.x, en.y - 20, 64, '#00e65c', 5);
+            dmgText(en.x, en.y - 92, '數據牆彈反', true, '#00e65c');
+            sfx('zap');
+            hit = true; return true;
+          }
           /* hit past the bullet's own pierce = 數據牆核心 extra hit:
              reduced damage, no status/split re-trigger */
           var coreHit = (b.hitCount || 0) >= (b.baseHits || 1);
@@ -49526,6 +49804,11 @@ initSocialGift();
       '上限不會互秒，燃燒不會直接燒死，結束進虛弱。決鬥場' +
       '暴走不空降鎮靜組。護盾只擋一小部分傷害，吸血與再生' +
       '照決鬥場比例算，每下都明確扣血。</p>' +
+      '<p class="shadowNote"><b>競技場邏輯：</b>分身被動照玩家' +
+      '全效果（暴擊、範圍、攻速、護盾、再生、防壁彈反、荊棘、' +
+      '復活都算），移速照它的職業，會主動壓迫、走位、照戰況' +
+      '選招、被重擊立刻反擊。接近戰力靠操作分勝負；戰力差距' +
+      '越大，傷害數字與扣血速度差距越明顯，大差距直接碾壓。</p>' +
       '<p class="shadowNote">限時 <b>4:20</b>，進場就開始倒數。' +
       '打倒分身提前勝，自己倒下提前敗；時間到比<b>剩餘血量百分比</b>，' +
       '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
