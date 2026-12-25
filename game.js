@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.348 */
+/* TCS_BUILD v0.3.349 */
 
 (function () {
   'use strict';
@@ -48546,7 +48546,7 @@ initSocialGift();
   function orgErrText(err){
     if (err && err.code === 'permission-denied'){
       orgState.rulesMissing = true;
-      return '組織系統啟用中，請稍後再試';
+      return '組織系統啟用中，請稍後再試（permission-denied）';
     }
     var m = err && err.message;
     if (m === 'org-full') return '組織已滿員（最多 ' + ORG_MAX_MEMBERS + ' 人）';
@@ -48554,7 +48554,8 @@ initSocialGift();
     if (m === 'org-gone') return '這個組織已經不存在了';
     if (m === 'org-member') return '你已經是這個組織的成員';
     if (m === 'org-vice-full') return '副組織長最多 ' + ORG_MAX_VICE + ' 位';
-    return '操作失敗，請稍後再試';
+    return '操作失敗，請稍後再試' +
+      (err && err.code ? '（' + err.code + '）' : '');
   }
   function orgAvatarPickerHTML(gangId, picked, all){
     var cur = orgAvatarById(picked) || orgAllowedAvatars(gangId)[0] ||
@@ -48689,7 +48690,17 @@ initSocialGift();
           var v = d.data() || {}; v.uid = d.id; rows.push(v);
           if (d.id === cloudUser.uid) mine = v;
         });
-        if (!mine) return orgClearStaleProfile();
+        if (!mine){
+          /* v0.3.349: leader org exists but the member doc is gone —
+             recreate it instead of orphaning the organization. */
+          if (o.leaderUid === cloudUser.uid)
+            return orgRef(orgId).collection('members')
+              .doc(cloudUser.uid).set({ uid:cloudUser.uid,
+                name:orgMyName(), role:'leader', joinedAt:Date.now() })
+              .then(function(){ return orgLoad(); })
+              .catch(function(){ return orgClearStaleProfile(); });
+          return orgClearStaleProfile();
+        }
         orgState.org = o; orgState.role = mine.role || 'member';
         orgState.loaded = true;
         orgMirrorLocal();
@@ -49286,20 +49297,47 @@ initSocialGift();
     }
     orgState.createArm = false;
     orgBusy(function(){
-      /* v0.3.346: re-check the server before charging — profile org
-         or an org this account already leads blocks a second one. */
+      /* v0.3.349: re-check the server before charging, then heal the
+         profile first. The create rules require profile.gang to match
+         and profile.orgId to be '' — a stale profile (fields missing
+         from before the org fields existed, gang changed since the
+         last sync, or a stale orgId pointing nowhere) got the whole
+         batch rejected even after the v347 updatedAt fix. */
       return Promise.all([
         frLoadProfile(),
         cloudDb.collection('organizations')
           .where('leaderUid', '==', cloudUser.uid).limit(1).get()
+          .catch(function(){ return null; }),
+        orgRef('org_' + cloudUser.uid).get()
           .catch(function(){ return null; })
       ]).then(function(res){
-        var led = res[1] && !res[1].empty;
-        if (led || (frState.profile && frState.profile.orgId)){
+        var led = (res[1] && !res[1].empty) || (res[2] && res[2].exists);
+        var profOrgId = frState.profile && frState.profile.orgId;
+        var memberCheck = (!led && profOrgId)
+          ? orgRef(profOrgId).collection('members')
+              .doc(cloudUser.uid).get()
+              .then(function(snap){ return snap.exists; })
+              .catch(function(){ return false; })
+          : Promise.resolve(false);
+        return memberCheck.then(function(isMember){
+        if (led || isMember){
           return orgLoad().then(function(){
             orgRender('你已經有組織了，不能再創立第二個。');
           });
         }
+        var data = frProfileData(frState.profile && frState.profile.code);
+        data.gang = gangId; data.orgId = ''; data.orgRole = '';
+        data.orgGang = ''; data.orgName = ''; data.orgAvatar = '';
+        data.lastSeen = Date.now();
+        return cloudDb.collection('profiles').doc(cloudUser.uid)
+          .set(data, { merge:true }).then(function(){
+            frState.profile = Object.assign({}, frState.profile, data);
+            orgState.org = null; orgState.role = '';
+            orgState.loaded = true; orgMirrorLocal();
+          });
+        });
+      }).then(function(){
+        if (orgState.org) return null;
       meta.parts -= cost; saveMeta(); updateStreetUI();
       var orgId = 'org_' + cloudUser.uid;
       var tryCode = function(n){
@@ -49325,6 +49363,7 @@ initSocialGift();
         batch.create(cloudDb.collection('orgCodes').doc(code),
           { orgId:orgId, leaderUid:cloudUser.uid });
         batch.update(cloudDb.collection('profiles').doc(cloudUser.uid), {
+          gang:gangId, lastSeen:Date.now(),
           orgId:orgId, orgRole:'leader', orgGang:gangId,
           orgName:name, orgAvatar:avatar,
           updatedAt:window.firebase.firestore.FieldValue.serverTimestamp() });
@@ -49343,6 +49382,12 @@ initSocialGift();
         });
       }).catch(function(err){
         meta.parts += cost; saveMeta(); updateStreetUI();
+        /* v0.3.349: the org doc already exists (an earlier founding
+           landed but the page never saw it) — recover into it. */
+        if (err && err.code === 'already-exists')
+          return orgLoad().then(function(){
+            orgRender('你已經有組織了，不能再創立第二個。');
+          });
         throw err;
       });
       });
