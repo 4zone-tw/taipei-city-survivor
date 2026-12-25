@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.297 */
+/* TCS_BUILD v0.3.298 */
 
 (function () {
   'use strict';
@@ -16562,17 +16562,17 @@ return ok;
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[326],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[390],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[375],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[391],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[376],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[392],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
