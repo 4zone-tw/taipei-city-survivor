@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.386 */
+/* TCS_BUILD v0.3.387 */
 
 (function () {
   'use strict';
@@ -1668,6 +1668,7 @@
       }
     }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
+    if (G.stage.id === 'shadow') return 'sanchong'; /* v0.3.387 決鬥場專屬曲〈霓虹清街〉(Black 裁: 沒關卡用的那首換到決鬥場, 不再借播雨巷霓虹) */
     if (G.stage.id === 'sanchong') return 'sanchong-synth';
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong-synth';
   }
@@ -1779,7 +1780,7 @@
     { id:'wall-theme', scene:'theme', title:'牆外還有人', sub:'主題曲' },
     { id:'rain-wait', scene:'menu', title:'雨夜等待', sub:'主畫面' },
     { id:'oldnet-pulse', scene:'endless', title:'舊網脈衝', sub:'舊網數據區' },
-    { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'三重街區' },
+    { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'舊網決鬥場' }, /* v0.3.387 決鬥場專屬曲 */
     { id:'rain-alley-neon', scene:'sanchong-synth', title:'雨巷霓虹', sub:'三重街區' },
     { id:'wall-echo', scene:'blackwall', title:'牆外回聲', sub:'數據牆邊界' }, /* 名留關卡只換音樂: 播遞迴深處那首 */
     { id:'data-night', scene:'corp', title:'數據之夜', sub:'雨網園區' },
@@ -24609,8 +24610,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          傷害預算目標秒數同步縮小, 強分身打玩家同理。
          目標秒數下限 12 秒 + 爆發額度 2.5 秒, 永遠不一擊秒、
          不用兩秒; 單擊上限照舊擋一擊秒。
-         分身血: 5400*(自己戰力/300)^0.85*g (玩家 DPS 隨戰力
-         約 ^0.85 成長, 傷害再壓 x0.35, 同戰力各階約 102-116 秒)。
+         分身血: 玩家血池 x g (v0.3.387 對齊, 見下)。
          分身傷: 跟玩家血池比例掛鉤, 基準血池 2.0%*g/招,
          不再是固定小數字; 站樁全吃約 80-120 秒倒, 走位閃掉
          一半就拉到 3 分鐘級, 4:20 比血量%決勝。 */
@@ -24618,9 +24618,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tgPw = shadowPowerOf(shadowTarget);
       var ratio = tgPw / myPw;
       var gapK = shadowGapK(ratio); /* v0.3.383 三錨點曲線 */
-      e.hp = e.maxHp = Math.round(
-        clamp(5400 * Math.pow(myPw / 300, 0.85), 5400, 70000) *
-        clamp(gapK, 0.09, 3.4)); /* 弱分身血池同步縮小 */
+      /* v0.3.387 血池對齊玩家 (Black 真機: 杜戰力比他低, 分身血
+         六千多對他兩千多): 舊公式 5400*(戰力/300)^0.85 是照玩家
+         DPS 成長估的絕對血量, 跟玩家實際血池 (進場 x3 後約
+         兩千多) 脫鉤, 顯示上分身血是玩家三倍級。改掛玩家實際
+         血池 p.maxHp (已 x3) x gapK: 接近戰力血量接近 (杜
+         r~0.8, gapK~0.87, 分身血略低於玩家), 差 4 倍弱分身
+         血池約 0.41x、強分身約 2.44x。擊殺/被打秒數由每秒
+         預算 (池/目標秒數) 決定, 池縮小只是傷害數字同比例
+         縮小, 三錨點秒數不變、不互秒。 */
+      e.hp = e.maxHp = Math.max(1, Math.round(
+        (p.maxHp || 300) * clamp(gapK, 0.09, 3.4)));
       /* v0.3.384: 原始傷害 2%->4% 血池, 扣完減傷後仍高於預算
          上限, 站樁威脅由預算目標秒數決定 (之前原始 DPS 低於
          預算, 實際比目標慢一截, 打人沒感覺)。 */
