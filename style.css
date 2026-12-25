@@ -1515,6 +1515,62 @@
     .orgAvatarBig { width:76px; height:76px; }
     .orgPick { font-size:10.5px; }
   }
+  /* v0.3.343 organization independent entry + invite/apply */
+  #orgOverlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;
+    justify-content:center;padding:16px;background:rgba(2,3,8,.78)}
+  #orgOverlay.open{display:flex}
+  #orgCloseBtn{min-width:44px;min-height:44px;font:inherit;font-size:17px;
+    font-weight:900;color:#fff3c4;background:rgba(40,32,4,.72);
+    border:1.5px solid rgba(252,238,10,.65);border-radius:6px;cursor:pointer}
+  #startOverlay .bmLbRow{flex-wrap:wrap}
+  #startOverlay .bmLbRow .orgNode{border-color:rgba(252,238,10,.85);
+    background:linear-gradient(120deg,rgba(252,238,10,.18),rgba(6,10,17,.92))}
+  #startOverlay .bmLbRow .orgNode .nodeLabel{color:#fff6bf}
+  #startOverlay .bmLbRow .orgNode .nodePortal{color:#fcee0a}
+  @media(max-width:640px){
+    #startOverlay .bmLbRow .menuNode{flex:1 1 42%}
+  }
+  .orgMsg{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(252,238,10,.55);
+    background:rgba(252,238,10,.09);color:#fff3c4;font-weight:800;line-height:1.6}
+  .orgBox{margin:0 0 14px;padding:14px;border:1.5px solid rgba(255,255,255,.18);
+    background:linear-gradient(150deg,rgba(20,18,8,.92),rgba(4,10,14,.94));
+    box-shadow:4px 4px 0 rgba(0,0,0,.55)}
+  .orgBox h3{margin:0 0 10px;color:#fff;font-size:17px;letter-spacing:.12em}
+  .orgMainBox{border-color:rgba(252,238,10,.55)}
+  .orgCost{margin:10px 0;color:#ffe95e;font-weight:900;line-height:1.7}
+  .orgWarn{padding:10px 12px;border:1px solid rgba(255,46,158,.65);
+    color:#ffd7ee;background:rgba(255,46,158,.09);line-height:1.7;font-weight:800}
+  .orgRow{display:flex;align-items:center;gap:10px;padding:9px 0;
+    border-top:1px solid rgba(255,255,255,.12);flex-wrap:wrap}
+  .orgRow:first-of-type{border-top:0}
+  .orgRowMain{flex:1;min-width:150px;color:#fff}
+  .orgRowMain b{display:block;font-size:16px}
+  .orgRowMain small{display:block;margin-top:3px;color:#b9c4cf;line-height:1.55}
+  .orgSubHead{margin:14px 0 4px;color:#ffe95e;font-weight:900;letter-spacing:.12em}
+  .orgCodeBox{margin-bottom:12px}
+  .orgFilters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+  .orgRoleTag{color:#ffe95e}
+  .orgDangerBox{text-align:center}
+  .orgAvatarFold{margin:0 0 12px;border:1px solid rgba(255,255,255,.22);
+    background:#0c0c0e}
+  .orgAvatarFoldBtn{display:flex;align-items:center;gap:11px;width:100%;
+    min-height:58px;padding:7px 10px;background:transparent;border:0;
+    color:#fff;font:inherit;text-align:left;cursor:pointer}
+  .orgAvatarFoldBtn img{width:44px;height:44px;object-fit:cover;flex:0 0 auto;
+    border:1px solid rgba(252,238,10,.7)}
+  .orgAvatarFoldBtn span:nth-child(2){flex:1;min-width:0}
+  .orgAvatarFoldBtn b,.orgAvatarFoldBtn small{display:block}
+  .orgAvatarFoldBtn small{margin-top:2px;color:#aeb8c2}
+  .orgFoldArrow{color:#ffe95e;font-weight:900;white-space:nowrap}
+  .orgGridSmall{grid-template-columns:repeat(8,1fr);gap:6px;padding:0 8px 8px}
+  .orgGridSmall .orgPick{font-size:10px;padding-bottom:4px}
+  .orgGridSmall .orgPick span{padding:3px 1px 0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:520px){
+    .orgGridSmall{grid-template-columns:repeat(4,1fr)}
+    .orgBox{padding:12px}
+    .orgRow .frBtn{min-height:42px}
+  }
   .guildHome { margin-top:12px; border:2px solid rgba(255,0,60,.55);
     background:linear-gradient(100deg, rgba(26,6,20,.92), rgba(4,10,14,.94));
     padding:12px 14px; box-shadow:5px 5px 0 rgba(0,0,0,.6);
