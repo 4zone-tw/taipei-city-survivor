@@ -5307,8 +5307,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
       linear-gradient(170deg,rgba(48,6,13,.98),rgba(13,2,5,.98));
     box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,33,56,.8),
       inset 0 0 24px rgba(255,33,56,.30),0 0 30px rgba(255,33,56,.55),
-      4px 4px 0 rgba(0,0,0,.65);
-    animation:immPulse 1.8s ease-in-out infinite}
+      4px 4px 0 rgba(0,0,0,.65)} 
   @keyframes immPulse{
     0%,100%{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,33,56,.65),
       inset 0 0 18px rgba(255,33,56,.22),0 0 22px rgba(255,33,56,.42),
@@ -5337,8 +5336,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:radial-gradient(circle at 50% 30%,rgba(255,33,56,.30),transparent 66%),
       linear-gradient(170deg,rgba(48,6,13,.98),rgba(13,2,5,.98));
     box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px rgba(255,33,56,.75),
-      0 0 28px rgba(255,33,56,.6),5px 5px 0 rgba(0,0,0,.7);
-    animation:immPulse 1.8s ease-in-out infinite}
+      0 0 28px rgba(255,33,56,.6),5px 5px 0 rgba(0,0,0,.7)}
   .slotTile.rarity-immortal .stName{text-shadow:0 0 9px rgba(255,33,56,.95)}
   #invDetail.immortal{border-color:#ff2138;
     background:linear-gradient(180deg,rgba(34,4,10,.99),rgba(10,1,4,.99));
@@ -10310,9 +10308,9 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .slotTile.enh15>*:not(.enhCorner):not(.enhFx),
   .slotTile.enh18>*:not(.enhCorner):not(.enhFx),
   .slotTile.enh20>*:not(.enhCorner):not(.enhFx){position:relative;z-index:1}
-  .slotTile.enh15{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 4px rgba(255,33,56,.96),inset 0 0 0 6px #000,inset 0 0 26px rgba(255,33,56,.30),0 0 0 2px #000,0 0 20px rgba(255,33,56,.78),0 0 44px rgba(160,0,22,.58),4px 4px 0 rgba(0,0,0,.65)}
-  .slotTile.enh18{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px rgba(255,33,56,.96),inset 0 0 0 5px rgba(255,255,255,.88),inset 0 0 0 7px #000,inset 0 0 30px rgba(255,33,56,.34),0 0 0 2px #000,0 0 24px rgba(255,80,100,.88),0 0 54px rgba(180,0,25,.62),4px 4px 0 rgba(0,0,0,.65)}
-  .slotTile.enh20{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(255,33,56,.96),inset 0 0 0 7px #000,inset 0 0 34px rgba(255,33,56,.38),0 0 0 2px #000,0 0 28px rgba(255,255,255,.72),0 0 62px rgba(255,33,56,.72),4px 4px 0 rgba(0,0,0,.7)}
+  .slotTile.enh15{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 4px rgba(255,33,56,.96),inset 0 0 0 6px #000,inset 0 0 26px rgba(255,33,56,.30),0 0 0 2px #000,0 0 18px rgba(255,33,56,.78),0 0 26px rgba(160,0,22,.58),4px 4px 0 rgba(0,0,0,.65)}
+  .slotTile.enh18{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px rgba(255,33,56,.96),inset 0 0 0 5px rgba(255,255,255,.88),inset 0 0 0 7px #000,inset 0 0 30px rgba(255,33,56,.34),0 0 0 2px #000,0 0 20px rgba(255,80,100,.88),0 0 30px rgba(180,0,25,.62),4px 4px 0 rgba(0,0,0,.65)}
+  .slotTile.enh20{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(255,33,56,.96),inset 0 0 0 7px #000,inset 0 0 34px rgba(255,33,56,.38),0 0 0 2px #000,0 0 22px rgba(255,255,255,.72),0 0 34px rgba(255,33,56,.72),4px 4px 0 rgba(0,0,0,.7)}
   .slotTile.enh12::before,.slotTile.enh15::before,.slotTile.enh18::before,.slotTile.enh20::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,33,56,.06) 0 1px,transparent 1px 4px),linear-gradient(128deg,transparent 0 18%,rgba(255,33,56,.34) 18.4% 19%,transparent 19.4%),linear-gradient(52deg,transparent 0 76%,rgba(255,92,110,.30) 76.4% 77%,transparent 77.4%)}
   .slotTile.enh18::before{background:repeating-linear-gradient(0deg,rgba(255,33,56,.06) 0 1px,transparent 1px 4px),linear-gradient(128deg,transparent 0 18%,rgba(255,255,255,.42) 18.4% 19%,transparent 19.4%),linear-gradient(52deg,transparent 0 76%,rgba(255,92,110,.38) 76.4% 77%,transparent 77.4%);animation:enh12ScanGlitch 3.6s steps(1,end) infinite}
   .slotTile.enh20::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 4px),linear-gradient(128deg,transparent 0 18%,rgba(255,255,255,.55) 18.4% 19%,transparent 19.4%),linear-gradient(52deg,transparent 0 76%,rgba(255,33,56,.46) 76.4% 77%,transparent 77.4%);animation:enh12ScanGlitch 3s steps(1,end) infinite}
@@ -10324,7 +10322,7 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .slotTile.empty.enh15 .stIcon,.slotTile.empty.enh18 .stIcon,.slotTile.empty.enh20 .stIcon{opacity:.62;filter:grayscale(.35)}
   .invCell.enh15{border-color:var(--rc);border-width:6px;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 4px rgba(255,33,56,.94),inset 0 0 0 6px #000,inset 0 0 24px rgba(255,33,56,.28),0 0 18px rgba(255,33,56,.62),4px 4px 0 rgba(0,0,0,.65)}
   .invCell.enh18{border-color:var(--rc);border-width:6px;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px rgba(255,33,56,.96),inset 0 0 0 5px rgba(255,255,255,.88),inset 0 0 0 7px #000,inset 0 0 28px rgba(255,33,56,.32),0 0 22px rgba(255,80,100,.72),4px 4px 0 rgba(0,0,0,.65)}
-  .invCell.enh20{border-color:var(--rc);border-width:6px;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(255,33,56,.96),inset 0 0 0 7px #000,inset 0 0 32px rgba(255,33,56,.36),0 0 26px rgba(255,255,255,.62),0 0 44px rgba(255,33,56,.62),4px 4px 0 rgba(0,0,0,.7)}
+  .invCell.enh20{border-color:var(--rc);border-width:6px;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px rgba(255,33,56,.96),inset 0 0 0 7px #000,inset 0 0 32px rgba(255,33,56,.36),0 0 22px rgba(255,255,255,.62),0 0 28px rgba(255,33,56,.62),4px 4px 0 rgba(0,0,0,.7)}
   .enh1 .enhCorner,.enhLv.enh1,.enhTag.enh1{color:#cbd5e1;border-color:#64748b;background:#111827;box-shadow:-2px 2px 0 rgba(0,0,0,.6)}
   .enh15 .enhCorner,.enhLv.enh15,.enhTag.enh15{color:#ffb3c8;border:3px solid #ff2138;background:repeating-linear-gradient(0deg,rgba(255,33,56,.24) 0 1px,transparent 1px 3px),#000;outline:2px solid #000;text-shadow:0 0 9px rgba(255,33,56,1);box-shadow:-2px 2px 0 rgba(0,0,0,.65),3px 0 0 rgba(255,33,56,.55),0 0 20px rgba(255,33,56,.92)}
   .enh18 .enhCorner,.enhLv.enh18,.enhTag.enh18{color:#fff;border:3px solid #fecdd3;background:linear-gradient(90deg,#450a0a,#000 55%,#7f1d1d);outline:2px solid #ff2138;outline-offset:1px;text-shadow:0 0 9px rgba(255,255,255,.9),0 0 14px rgba(255,33,56,.95);box-shadow:-2px 2px 0 rgba(0,0,0,.65),3px 0 0 rgba(255,255,255,.45),0 0 24px rgba(255,80,100,.95)}
