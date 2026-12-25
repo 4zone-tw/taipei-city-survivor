@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.327 */
+/* TCS_BUILD v0.3.328 */
 
 (function () {
   'use strict';
@@ -11479,9 +11479,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          from floor 1, +1 every 5 floors (51F = 20, 101F = 30).
          Epic-or-better guaranteed count grows slower (2 at 1F,
          7 at 51F, 12 at 101F); the rest are rare-or-better. */
-      out.towerGearCount = Math.min(30, 10 + Math.floor((f - 1) / 5));
+      out.towerGearCount = Math.min(37, 12 + Math.floor((f - 1) / 4)); /* v0.3.328 tower is gear home */
       out.towerEpicCount = Math.min(out.towerGearCount,
-        2 + Math.floor((f - 1) / 10));
+        3 + Math.floor((f - 1) / 8));
       /* v0.3.202 division (Black): tower quantity axes clear the
          top mainline cell (spawn x1.45 / elite x0.64 / spd x1.11)
          from floor 6 (deep sync, eff 8) and keep widening;
@@ -12245,7 +12245,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ' 件、其餘改裝以上；傳說 ' +
         Math.round((0.04 + eff.legChance / 2) * 100) + '%）· 血紅不朽 ' +
         (eff.immortalChance*100).toFixed(1) +
-        '%。件數起步 10 件、每 5 樓 +1（51 樓 20 件、101 樓 30 件），41 樓起傳說與不朽機率再往上。<br>' +
+        '%。件數起步 12 件、每 4 樓 +1（51 樓 24 件、101 樓 37 件），41 樓起傳說與不朽機率再往上。<br>' +
         (tw.floor > tw.best
           ? '<b>首通第' + tw.floor + '樓獎勵</b>：' + RARITIES[fc.gear].name +
             '裝備 ×1' + (tw.floor >= 101 ? '，攻下塔頂。' : '，通關解鎖第' + (tw.floor+1) + '樓。')
@@ -26779,7 +26779,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var lateDrop = G.stage && (G.stage.diffId === 'nightmare' || isTower);
       var hardDrop = G.stage && G.stage.diffId === 'hard';
       var eliteDropChance = e.type === 'sedative'
-        ? (isEndless ? 0.10 : (isTower ? 0.15 : 0.4))
+        ? (isEndless ? 0.10 : (isTower ? 0.15 : (towerAllCleared(meta) ? 0.15 : 0.4))) /* v0.3.328 veterans: mainline sedative gear down, newcomers unchanged */
         : (isEndless ? 0.35 : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68)));
       var eliteEpicChance = (isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2);
       var dropCap = isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85);
