@@ -1492,6 +1492,7 @@
   .orgRow:first-of-type{border-top:0}
   .orgRowMain{flex:1;min-width:150px;color:#fff}
   .orgRowMain b{display:block;font-size:16px}
+  .orgRowMain b.orgListName{font-size:19px;color:#fff;letter-spacing:.08em}
   .orgRowMain small{display:block;margin-top:3px;color:#b9c4cf;line-height:1.55}
   .orgSubHead{margin:14px 0 4px;color:#ffe95e;font-weight:900;letter-spacing:.12em}
   .orgCodeBox{margin-bottom:12px}

@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.352 */
+/* TCS_BUILD v0.3.353 */
 
 (function () {
   'use strict';
@@ -49037,10 +49037,21 @@ initSocialGift();
     var viceCount = orgState.members.filter(function(m){
       return m.role === 'vice';
     }).length;
+    var rows = orgState.members;
+    if (!rows.length && orgState.org && cloudUser){
+      /* v0.3.353: members read not landed / failed — you are still
+         in your own roster; never show an empty name list. */
+      rows = [{ uid:cloudUser.uid,
+        name:(orgState.role === 'leader'
+          ? (orgState.org.leaderName || orgMyName()) : orgMyName()),
+        role:orgState.role || 'member', profile:frState.profile }];
+    }
     return '<div class="orgBox"><h3>成員名冊（' +
-      orgState.members.length + ' / ' + ORG_MAX_MEMBERS +
+      Math.max(rows.length, orgState.org
+        ? (orgState.org.memberCount || rows.length) : rows.length) +
+      ' / ' + ORG_MAX_MEMBERS +
       '）· 副組織長 ' + viceCount + ' / ' + ORG_MAX_VICE + '</h3>' +
-      orgState.members.map(function(m){
+      rows.map(function(m){
         var p = m.profile || {};
         var name = p.name || m.name || '無名傭兵';
         var on = frOnlineText(p.lastSeen);
@@ -49208,10 +49219,12 @@ initSocialGift();
         '改名、換頭像、任命與解散只有組織長能做。</div>';
     }
     html += '</div>';
+    /* v0.3.353 (Black): roster and chat first — the two things a
+       member opens this page for. Invite/manage stay below. */
+    html += orgRosterHTML();
     html += orgChatHTML();
     html += orgApplicationsHTML();
     html += orgInviteFriendsHTML();
-    html += orgRosterHTML();
     html += '<div class="orgBox orgDangerBox">';
     if (orgIsLeader()){
       html += '<button type="button" class="frBtn frDanger frBig" data-org-act="disband">' +
@@ -49276,10 +49289,13 @@ initSocialGift();
         : o.memberCount >= ORG_MAX_MEMBERS ? '已滿員' : '';
       return '<div class="orgRow orgListRow">' +
         orgAvatarImgHTML(o.avatar, 56) +
-        '<span class="orgRowMain"><b>' + escHtml(o.name || '組織') +
+        '<span class="orgRowMain"><b class="orgListName">' +
+        escHtml(o.name || o.orgName ||
+          (mine ? orgState.org.name : '') || '未命名組織') +
         '</b><small>' + orgGangName(o.gang) + ' · 成員 ' +
         (o.memberCount || 0) + ' / ' + ORG_MAX_MEMBERS +
-        ' · 組織長 ' + escHtml(o.leaderName || '') + '</small></span>' +
+        ' · 組織長 ' + escHtml(o.leaderName ||
+          (mine ? orgMyName() : '') || '—') + '</small></span>' +
         '<button type="button" class="frBtn' + (state ? '' : ' frMain') +
         '" data-org-act="apply" data-id="' + escHtml(o.id) + '"' +
         (state || orgState.busy ? ' disabled' : '') + '>' +
@@ -49335,6 +49351,16 @@ initSocialGift();
       }
     }
     body.innerHTML = html;
+    /* v0.3.353 (Black): chat listener starts HERE — it used to be
+       started only by the friend page render, so organization chat
+       never loaded on its own page. */
+    if (orgState.org && orgView === 'mine'){
+      orgStartChat(); orgRenderChatMsgs();
+      var chatInp = $('orgChatInput');
+      if (chatInp) chatInp.addEventListener('keydown', function(e){
+        if (e.key === 'Enter'){ e.preventDefault(); orgSendChat(); }
+      });
+    }
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     if (typeof paintGearIcons === 'function') paintGearIcons(body);
     var search = $('orgSearchInput');
