@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.390 */
+/* TCS_BUILD v0.3.391 */
 
 (function () {
   'use strict';
@@ -7193,6 +7193,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function berserkDrainPct(lv){ return BERSERK_DRAIN_PCT[inhibitorTier(lv)]; }
   function berserkDrainText(lv){ return (berserkDrainPct(lv)*100).toFixed(1) + '%'; }
   function berserkDmgMult(lv){ return BERSERK_DMG_MULT[inhibitorTier(lv)]; }
+  /* v0.3.391 決鬥場暴走上限放寬 (Black 裁: 燃燒不打折, 只放寬
+     暴走期間每秒上限, 抑制價值保留): 暴走傷害加成的一半轉成
+     每秒預算上限倍率 — 無抑制 x5.00 -> 上限 x3.00, 抑制 Lv.5
+     x3.25 -> 上限 x2.13。燃燒/虛弱/回血保留照 BERSERK_* 原表
+     不動。不帶抑制 = 賭徒 (窗口上限最高、燃燒最兇、虛弱最長,
+     且省下一個被動位); 帶抑制 = 穩健 (上限較低、燃燒與虛弱
+     輕)。只在決鬥場預算函式內套用, 主線/無盡/塔不變。 */
+  function shadowBerserkCapK(lv){
+    return 1 + (berserkDmgMult(lv) - 1) * 0.5;
+  }
+  function shadowBerserkCapText(lv){
+    return '×' + shadowBerserkCapK(lv).toFixed(2);
+  }
   function berserkBonusPct(lv){ return Math.round((berserkDmgMult(lv)-1)*100); }
   function weakTimeFor(lv){ return BERSERK_WEAK_TIME[inhibitorTier(lv)]; }
   function weakPenaltyScale(lv){ return BERSERK_WEAK_PENALTY[inhibitorTier(lv)]; }
@@ -23958,7 +23971,7 @@ tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結�
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     else showBanner('神經崩壞暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%（每秒最多回最大生命 1.5%）' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒' +
-      ((G.stage && G.stage.id === 'shadow') ? '，決鬥場不空降鎮靜組' : '，鎮靜組出動追殺'));
+      ((G.stage && G.stage.id === 'shadow') ? '，決鬥場暴走期間每秒傷害上限放寬 ' + shadowBerserkCapText() + '、不空降鎮靜組' : '，鎮靜組出動追殺'));
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       /* v0.2.148: refund half the charge DIRECTLY, before the slow
@@ -24467,7 +24480,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!e.shadowPk || dmg <= 0) return dmg;
     /* v0.3.384 威脅對齊實際掉血: 預算池含護盾 (血+盾), 不是只算血池 */
     var rate = (e.maxHp + (e.mShieldMax || 0)) /
-      Math.max(8, e.shadowKillSec || 110) * SHADOW_BUDGET_CEIL;
+      Math.max(8, e.shadowKillSec || 110) * SHADOW_BUDGET_CEIL *
+      ((typeof G !== 'undefined' && G && G.player &&
+        G.player.berserk > 0)
+        ? shadowBerserkCapK(skillLv('inhibitor')) : 1);
+    /* v0.3.391 玩家暴走期間上限放寬 (照玩家抑制等級) */
     var burst = rate * 1.2, now = (typeof G !== 'undefined' && G) ? G.t : 0;
     if (e.shadowBudgetAt == null){ e.shadowBudget = burst; e.shadowBudgetAt = now; }
     else {
@@ -24487,7 +24504,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
     /* v0.3.384: 池 = 血池x3 + 護盾x2 (進場快照), 對齊實際掉血 */
     var rate = (G.shadowPlayerPool || G.player.maxHp) /
-      Math.max(8, G.shadowPlayerKillSec || 110) * SHADOW_BUDGET_CEIL;
+      Math.max(8, G.shadowPlayerKillSec || 110) * SHADOW_BUDGET_CEIL *
+      ((G.boss && G.boss.shadowPk && G.boss.mBerserk > 0)
+        ? shadowBerserkCapK(G.boss.mInhibitorLv || 0) : 1);
+    /* v0.3.391 分身暴走期間上限放寬 (照分身抑制等級) */
     var burst = rate * 1.2, now = G.t;
     if (G.shadowPlayerBudgetAt == null){
       G.shadowPlayerBudget = burst; G.shadowPlayerBudgetAt = now;
@@ -24551,7 +24571,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      各自配裝抑制裝置等級套 BERSERK_* 表 (傷害倍率/燃燒/
      虛弱/回血保留); 分身無核心/詞條資料, 狂化核心時長與
      裝備崩壞充能以玩家估計 (同 v384 緩時), 不假裝有資料。
-     暴走傷害照吃每秒預算與單擊上限, 不互秒; 燃燒照表扣
+     暴走期間每秒預算上限放寬 (v0.3.391, 照抑制等級), 單擊上限不變不互秒; 燃燒照表扣不打折
      血池但下限 1 血不直接燒死, 結束進虛弱。決鬥場暴走
      不空降鎮靜組、不跳同意時刻 (startBerserk/spawnBerserkHunt
      已加 shadow 守衛)。 */
@@ -24603,7 +24623,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                  : '（無抑制：燃燒最快、加成最高）') +
       '，回血只剩 ' + berserkHealPct(inhib) + '%，結束虛弱 ' +
       weakTimeFor(inhib).toFixed(1) +
-      ' 秒。傷害仍吃每秒上限，不會一擊秒你 — 拉開距離等它燒完', 'boss');
+      ' 秒。暴走期間每秒傷害上限放寬 ' +
+      shadowBerserkCapText(inhib) +
+      '，單擊上限不變、不會一擊秒你 — 拉開距離等它燒完', 'boss');
     triggerGlitch(true); sfx('berserk'); addShake(9);
     G.flash = Math.max(G.flash, 0.3);
     ringFx(e.x, e.y, 260, '#ff1744', 10, { tier:3 });
@@ -49893,8 +49915,9 @@ initSocialGift();
       '<p class="shadowNote"><b>神經崩壞暴走：</b>雙方靠交戰' +
       '累積崩壞值（造成＋承受傷害），滿格自動暴走，照各自' +
       '配裝的抑制裝置等級決定傷害、燃燒與虛弱；分身接近滿格' +
-      '會先警告，血條下方看得到它的崩壞%。暴走傷害仍吃每秒' +
-      '上限不會互秒，燃燒不會直接燒死，結束進虛弱。決鬥場' +
+      '會先警告，血條下方看得到它的崩壞%。暴走期間每秒傷害' +
+      '上限放寬（無抑制 ×3.00、抑制 Lv.5 ×2.13），燃燒照原表' +
+      '不打折，單擊上限不變不會互秒，結束進虛弱。決鬥場' +
       '暴走不空降鎮靜組。護盾只擋一小部分傷害，吸血與再生' +
       '照決鬥場比例算，每下都明確扣血。</p>' +
       '<p class="shadowNote"><b>競技場邏輯：</b>分身被動照玩家' +
