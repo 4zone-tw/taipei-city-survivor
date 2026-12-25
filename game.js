@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.317 */
+/* TCS_BUILD v0.3.318 */
 
 (function () {
   'use strict';
@@ -32466,7 +32466,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       $('hud').classList.add('hidden');
       triggerGlitch(true);
       $('overOverlay').classList.add('open');
-      if (G.cleared && window.__showNightComic) window.__showNightComic(stage.id, G.nightComicFresh, G.endingJust, G.endingRecord, G.endingFresh);
+      /* v0.3.318 Black: 通關不跳漫畫，結算直接看結算；漫畫回檔案頁點封面讀 */
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
       /* v0.3.289: cloud-bind prompt after first formal settlement */
