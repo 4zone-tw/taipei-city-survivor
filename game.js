@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.311 */
+/* TCS_BUILD v0.3.312 */
 
 (function () {
   'use strict';
@@ -5643,7 +5643,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('enemy-punk',   (window.__A||[])[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-katana', (window.__A||[])[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-hacker', (window.__A||[])[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-heavy',  (window.__A||[])[10],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy',  (window.__A||[])[415],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* Rainnet security wears the heavy sheet as-is: share the sliced frames
      instead of downloading/decoding/slicing the same file twice */
   SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
