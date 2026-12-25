@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.402 */
+/* TCS_BUILD v0.3.403 */
 
 (function () {
   'use strict';
@@ -8335,7 +8335,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? '<div class="weaponWeightNote">武器比重最大：五部位以武器本體傷害為核心' +
         (typeof isClassWeapon === 'function' && isClassWeapon(g)
           ? ' · 職業武器額外傷害 +14%' : '') +
-        ' · 武器部位可強化至 +20</div>'
+        ' · 五部位皆可強化至 +20</div>'
       : '';
     var note = lv > 1
       ? '<div class="baseStatsNote">部位強化 Lv.' + lv +
@@ -15014,9 +15014,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function defaultSlotEnh(){
     return { weapon:1, arms:1, nervous:1, armor:1, os:1 };
   }
-  /* v0.3.194 (Black): weapon slot alone opens to Lv.20; the other
-     four slots stay capped at Lv.12. */
-  function upgradeMaxLv(slotId){ return slotId === 'weapon' ? 20 : 12; }
+  /* v0.3.194 weapon opened to Lv.20; v0.3.403 (Black) the other
+     four slots open to Lv.20 too, same fees/odds/failure/factor. */
+  function upgradeMaxLv(slotId){ return 20; }
   function clampEnhLv(v, slotId){
     return Math.max(1, Math.min(upgradeMaxLv(slotId),
       Math.floor(Number(v)) || 1));
@@ -15394,10 +15394,9 @@ return ok;
      Lv.10 x3.28 -> Lv.11 x3.92 (+20%) -> Lv.12 x4.62 (+18%).
      Cost, odds and failure rules unchanged. */
   function upgradeFactor(lv){
-    /* v0.3.195 weapon Lv.13-20 (Black: 傷害要能搏): each level
-       compounds x1.22 on the Lv.12 factor x4.62, reaching x5.64 at
-       Lv.13 and x22.67 at Lv.20. Defense untouched, other slots
-       never pass Lv.12. */
+    /* v0.3.195 Lv.13-20: each level compounds x1.22 on the Lv.12
+       factor x4.62, reaching x5.64 at Lv.13 and x22.67 at Lv.20.
+       v0.3.403 all five slots share this ladder. */
     if (lv > 12) return (1 + 11*0.18) * 1.55 * Math.pow(1.22, lv - 12);
     return (1 + (lv-1)*0.18) * (lv >= 12 ? 1.55 : lv >= 11 ? 1.4 :
       lv >= 10 ? 1.25 : (lv >= 5 ? 1.1 : 1));
@@ -15730,7 +15729,7 @@ return ok;
      dropped pieces, then every base roll pinned to its maximum and the
      affixes replaced with each slot's perfect six from its
      specialty pool, all at maximum value (完整度 100% 完美), slot
-     enhancement weapon +20 / others +12. Weapon keeps Black's
+     enhancement all slots +20. Weapon keeps Black's
      固定傷害 + 吸血/攻速/暴傷/暴率/菁英傷 group. Signature
      affixes plus a random fifth line are for normal drops, not this. */
   /* slot pools: each slot's perfect set is its own six kinds —
@@ -15808,7 +15807,7 @@ return ok;
     /* cheat = every slot maxed; snapshot keeps the pre-cheat levels */
     var enhFixed = false;
     SLOTS.forEach(function(slot){
-      var mx = upgradeMaxLv(slot.id); /* weapon +20, others +12 */
+      var mx = upgradeMaxLv(slot.id); /* all slots +20 */
       if (slotEnhLevel(slot.id) < mx){ setSlotEnhLevel(slot.id, mx); enhFixed = true; }
     });
     if (enhFixed) saveMeta();
@@ -15893,7 +15892,7 @@ return ok;
       });
     });
     scoreMemo = {}; /* same ids/levels, new stats: drop cached scores */
-    SLOTS.forEach(function(slot){ setSlotEnhLevel(slot.id, upgradeMaxLv(slot.id)); }); /* weapon +20, others +12 */
+    SLOTS.forEach(function(slot){ setSlotEnhLevel(slot.id, upgradeMaxLv(slot.id)); }); /* all slots +20 */
     ensureStageCore();
     CORE_NODES.forEach(function(n){ meta.core.nodes[n.id] = n.max; });
     if (meta.streetLevel < 16){ meta.streetLevel = 16; meta.streetXp = 0; }
@@ -16028,8 +16027,7 @@ return ok;
     showToast('預知未來裝備已更新 — 三職業最強不朽套裝（完整度100%完美 · 武器強化 +20、其他部位 +12），當前職業已裝備');
   /* 織雨 full_gear: grant the same perfect immortal sets (ids zhiyu-*,
      distinct from cheat-* so cheat snapshot logic never eats them),
-     equip current class, slot enhancement to max (weapon +20, others
-     +12). Idempotent: current zhiyu pieces are kept, missing ones
+     equip current class, slot enhancement to max (all slots +20). Idempotent: current zhiyu pieces are kept, missing ones
      filled, and stale ones (older affix line-up) are replaced in
      place so an already-granted set picks up the max-damage affixes
      the next time the module is on. Permanent until
@@ -19473,9 +19471,9 @@ return ok;
         upgradeExpectedTo(lv, slot.id).toLocaleString('en-US') +
         ' P幣（無保底，實際可能差很多）'
       : '';
-    /* v0.3.194: failure rule is shown, not hidden in the tooltip —
-       weapon Lv.12+ is 90% hold / 10% drop, no break, Lv.12 floor. */
-    var failNote = (slot.id === 'weapon' && lv >= 12)
+    /* failure rule shown, not hidden in tooltip — Lv.12+ all slots
+       90% hold / 10% drop, no break, Lv.12 floor (v0.3.403). */
+    var failNote = lv >= 12
       ? '失敗90%保持、10%倒退1級，不爆裝；+12保底，失敗照扣費用'
       : lv >= 5
         ? '失敗50%保持、50%倒退1級（最低Lv.6），失敗照扣費用'
@@ -19983,13 +19981,13 @@ return ok;
      1->2 13 P幣 ... 9->10 221, 10->11 675 (x2.5 surcharge),
      11->12 1,136 (x3.5). Success odds unchanged from v0.2.51. */
   var UPGRADE_COST_SURCHARGE = { 10:2.5, 11:3.5 };
-  /* v0.3.201 weapon Lv.12->13 .. 19->20 fees (Black A staircase:
+  /* v0.3.201 Lv.12->13 (all slots since v0.3.403) .. 19->20 fees (Black A staircase:
      continue the pre-+12 fee ladder, surcharge x4.5..x11.5; kept on
      failure): 5190 / 7416 / 10131 / 13386 / 17229 / 21699 / 26850 / 32727 (v0.3.208 x3). */
   var WEAPON_UPGRADE_COST = { 12:5190, 13:7416, 14:10131, 15:13386,
     16:17229, 17:21699, 18:26850, 19:32727 };
   function upgradeCostRaw(lv, slotId){ /* cost lv -> lv+1, no cheat pricing */
-    if (slotId === 'weapon' && WEAPON_UPGRADE_COST[lv] != null)
+    if (WEAPON_UPGRADE_COST[lv] != null) /* v0.3.403 all slots, weapon fees */
       return WEAPON_UPGRADE_COST[lv];
     return Math.round((10 + lv*lv*2.6) * (UPGRADE_COST_SURCHARGE[lv] || 1));
   }
@@ -20012,14 +20010,14 @@ return ok;
      and Lv.6 itself cannot drop. Fee is kept either way. The old
      Lv.5/Lv.10 floors made failures almost never drop, which read
      as "強化失敗不會下降". */
-  var UPGRADE_MAX = 12; /* non-weapon cap; weapon cap is upgradeMaxLv() */
+  var UPGRADE_MAX = 20; /* v0.3.403 all slots cap Lv.20 */
   var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30, 10:0.14, 11:0.08 };
-  /* v0.3.194 weapon Lv.12->13 .. 19->20 success odds:
+  /* v0.3.194 Lv.12->13 (all slots since v0.3.403) .. 19->20 success odds:
      11 / 10 / 9.2 / 8.4 / 7.5 / 6.6 / 5.6 / 4.5 % (original odds restored v0.3.208). */
   var WEAPON_UPGRADE_CHANCE = { 12:0.11, 13:0.10, 14:0.092, 15:0.084,
     16:0.075, 17:0.066, 18:0.056, 19:0.045 };
   function upgradeChanceRaw(lv, slotId){
-    if (slotId === 'weapon' && WEAPON_UPGRADE_CHANCE[lv] != null)
+    if (WEAPON_UPGRADE_CHANCE[lv] != null) /* v0.3.403 all slots, weapon odds */
       return WEAPON_UPGRADE_CHANCE[lv];
     return UPGRADE_CHANCE[lv] != null ? UPGRADE_CHANCE[lv] : 1;
   }
@@ -20029,13 +20027,13 @@ return ok;
   }
   var UPGRADE_FAIL_HOLD = 0.5; /* failure: 50% hold, 50% drop one */
   var UPGRADE_FAIL_FLOOR = 6;  /* a drop never goes below Lv.6 */
-  /* v0.3.208 weapon Lv.12+ failure: 90% hold, 10% drop one, never
-     breaks; Lv.12 is the floor, so 12->13 failures stay at Lv.12. */
+  /* v0.3.208 Lv.12+ failure (all slots since v0.3.403): 90% hold,
+     10% drop one, never breaks; Lv.12 floor, 12->13 failures stay. */
   function upgradeFailHoldRate(lv, slotId){
-    return (slotId === 'weapon' && lv >= 12) ? 0.90 : UPGRADE_FAIL_HOLD;
+    return lv >= 12 ? 0.90 : UPGRADE_FAIL_HOLD;
   }
   function upgradeFailFloor(lv, slotId){
-    return (slotId === 'weapon' && lv >= 12) ? 12 : UPGRADE_FAIL_FLOOR;
+    return lv >= 12 ? 12 : UPGRADE_FAIL_FLOOR;
   }
   /* mech M8: expected P幣 to reach Lv.12 from lv, shown so the +11/+12
      wall is an informed choice. No pity is added — this only displays
@@ -21847,13 +21845,11 @@ return ok;
           (upEnd === 5 ? ' ★ 里程碑全屬性 +10%！' : upEnd === 10
             ? ' ★ 里程碑全屬性 +25%！' : upEnd === 11
             ? ' ★ 里程碑全屬性 +40%！' : upEnd === 12
-            ? (upSlot === 'weapon'
-              ? ' ★ 里程碑全屬性 +55%！武器欄可繼續拚 Lv.13–20'
-              : ' ★ 滿階 Lv.12 MAX · 里程碑全屬性 +55%！')
+            ? ' ★ 里程碑全屬性 +55%！可繼續拚 Lv.13–20'
             : upEnd >= 20
               ? ' ★ 滿階 Lv.20 MAX（屬性 ×' + fmtNum(upgradeFactor(20)) + '）！'
             : upEnd > 12
-              ? ' ★ 武器強化 Lv.' + upEnd + '（屬性 ×' +
+              ? ' ★ 部位強化 Lv.' + upEnd + '（屬性 ×' +
                 fmtNum(upgradeFactor(upEnd)) + '）'
             : '') +
           '（花費 ' + upSpent + ' P幣；換裝保留，不用重練）。';
@@ -21861,11 +21857,11 @@ return ok;
         upMsg = '✕ 強化失敗：「' + equipSlotName(upSlot) + '部位」Lv.' + upStart +
           ' → Lv.' + upEnd +
           (upHeld
-            ? (upSlot === 'weapon' && upStart >= 12
+            ? (upStart >= 12
               ? '（90% 保持原樣，沒掉級；+12保底）'
               : upStart <= 6 ? '（不會掉級，保持原樣）'
               : '（50% 保持原樣，沒掉級）')
-            : (upSlot === 'weapon' && upStart >= 12
+            : (upStart >= 12
               ? '（10% 倒退，降 1 級，不爆裝）' : '（降 1 級）')) +
           '，花費 ' + upSpent + ' P幣不退。再拚一次？';
       var upDiff = bonusDiff(upBefore, gearBonuses());
