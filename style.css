@@ -565,6 +565,29 @@
   #lbOverlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;
     justify-content:center;padding:16px;background:rgba(2,3,8,.78)}
   #lbOverlay.open{display:flex}
+  /* v0.3.327 (Black): friends get their own entry + page, not a
+     leaderboard tab */
+  #frOverlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;
+    justify-content:center;padding:16px;background:rgba(2,3,8,.78)}
+  #frOverlay.open{display:flex}
+  #frCloseBtn{min-width:44px;min-height:44px;font:inherit;font-size:17px;
+    font-weight:900;color:#d8ffe2;background:rgba(10,40,20,.7);
+    border:1.5px solid rgba(57,255,106,.6);border-radius:6px;cursor:pointer}
+  .bmLbRow .frNode{border-color:rgba(0,229,255,.8);
+    background:linear-gradient(120deg,rgba(0,229,255,.20),rgba(6,10,17,.92))}
+  .bmLbRow .frNode .nodeLabel{color:#d6f7ff}
+  .bmLbRow .frNode .nodePortal{color:#00e5ff}
+  .frCodeBox{text-align:center;border:2px solid rgba(252,238,10,.75);
+    border-radius:8px;padding:14px 12px 12px;margin-bottom:12px;
+    background:linear-gradient(165deg,rgba(252,238,10,.14),rgba(0,229,255,.08));
+    box-shadow:0 0 18px rgba(252,238,10,.22)}
+  .frCodeLabel{font-size:13px;font-weight:900;letter-spacing:.24em;color:#ffe95e}
+  .frCodeBig{display:block;font-family:"Share Tech Mono",monospace;
+    font-size:40px;font-weight:900;letter-spacing:.3em;text-indent:.3em;
+    color:#fcee0a;text-shadow:0 0 16px rgba(252,238,10,.65);
+    margin:6px 0 4px;user-select:all;-webkit-user-select:all}
+  .frCodeHint{font-size:12.5px;color:#cfe8d8;margin-bottom:10px}
+  .frCodeBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .lbPanel{width:min(560px,100%);max-height:min(84vh,760px);display:flex;
     flex-direction:column;background:linear-gradient(165deg,rgba(8,20,14,.98),rgba(4,6,12,.98));
     border:1.5px solid rgba(57,255,106,.65);border-radius:10px;

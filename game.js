@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.326 */
+/* TCS_BUILD v0.3.327 */
 
 (function () {
   'use strict';
@@ -46950,16 +46950,18 @@ initSocialGift();
         '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
         '" hidden><div class="frSnap">' +
         '<div class="frSnapHead">刷紀錄當下的角色與裝備</div>' +
-        frSnapHTML(snap, r.cls) + '</div></li>';
+        frSnapHTML(snap, r.cls) +
+        (r.id === myId ? '' :
+          '<div class="frRow"><button type="button" ' +
+          'class="frBtn frMain" data-fr-add="' + escHtml(uid) +
+          '" data-fr-name="' + escHtml(r.name) +
+          '">加好友</button></div>') +
+        '</div></li>';
     }).join('') + '</ol>';
   }
   function lbOpen(force){
     var ov = $('lbOverlay');
     if (!ov) return;
-    frView = 'board';
-    ov.querySelectorAll('[data-lb-view]').forEach(function(b){
-      b.classList.toggle('isOn', b.getAttribute('data-lb-view') === 'board');
-    });
     ov.classList.add('open');
     var end = new Date(lbSeasonEnd());
     var endTxt = (end.getMonth() + 1) + '/' + end.getDate() + ' ' +
@@ -46986,7 +46988,7 @@ initSocialGift();
      codes/{code} 識別碼對照, users/{uid}/friends|requests|blocks。
      不存 email/姓名/頭像 (Google), 只存遊戲內名稱與外觀裝備。
      規則未發布時 permission-denied -> 顯示啟用中, 不報錯擋遊戲。 */
-  var frView = 'board'; /* board | friends | requests */
+  var frView = 'friends'; /* friends | requests (own page, v0.3.327) */
   var frState = { profile:null, friends:[], requests:[], loaded:false,
     rulesMissing:false, busy:false };
   var frLastSync = 0, frHeartbeatTimer = 0;
@@ -47153,13 +47155,17 @@ initSocialGift();
     var b = $('frReqTabBtn');
     if (b) b.textContent = '邀請' +
       (frState.requests.length ? ' (' + frState.requests.length + ')' : '');
+    var sub = $('frNodeSub');
+    if (sub) sub.textContent = frState.requests.length
+      ? '有 ' + frState.requests.length + ' 個邀請待處理'
+      : '舊網聯絡人 · 檔案裝備';
   }
   function frSendRequest(uid, name){
     if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
     if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
     if (!frState.profile){
       showToast('先到好友頁啟用舊網聯絡人');
-      frView = 'friends'; lbOpen(false); return;
+      frOpenView('friends'); return;
     }
     if (frState.friends.some(function(f){ return f.uid === uid; })){
       showToast('已經是好友了'); return;
@@ -47257,8 +47263,8 @@ initSocialGift();
     return '<p class="frEmpty">加好友需要先綁定 Google 帳號（在首頁「人格備份」裡）。綁定後就能用識別碼或邀請連結加好友，看對方檔案與裝備。</p>';
   }
   function frRender(){
-    var body = $('lbBody');
-    if (!body || frView === 'board') return;
+    var body = $('frBody');
+    if (!body) return;
     if (!cloudUser){
       body.innerHTML = frNeedBindHTML();
       return;
@@ -47297,18 +47303,22 @@ initSocialGift();
     var pendingCode = '';
     try { pendingCode = window.localStorage.getItem('tcs-friend-invite') || ''; }
     catch(e) {}
-    var html = '<div class="frBox">' +
-      '<div class="frCodeRow"><span>我的識別碼</span>' +
-      '<b class="frCode">' + escHtml(frState.profile.code || '') + '</b>' +
-      '<button type="button" class="frBtn" id="frCopyCodeBtn">複製代碼</button>' +
-      '<button type="button" class="frBtn" id="frCopyLinkBtn">複製邀請連結</button></div>' +
+    var html = '<div class="frCodeBox">' +
+      '<div class="frCodeLabel">我的好友代碼</div>' +
+      '<b class="frCodeBig">' + escHtml(frState.profile.code || '') + '</b>' +
+      '<div class="frCodeHint">把這組代碼或邀請連結傳給朋友，對方就能加你</div>' +
+      '<div class="frCodeBtns">' +
+      '<button type="button" class="frBtn frMain" id="frCopyCodeBtn">複製代碼</button>' +
+      '<button type="button" class="frBtn" id="frCopyLinkBtn">複製邀請連結</button>' +
+      '</div></div>' +
+      '<div class="frBox">' +
       '<div class="frCodeRow"><input id="frCodeInput" class="frInput" ' +
       'maxlength="8" placeholder="輸入朋友的 8 碼識別碼" value="' +
       escHtml(pendingCode) + '" autocomplete="off">' +
       '<button type="button" class="frBtn frMain" id="frAddCodeBtn">加入</button></div>' +
       '</div>';
     if (!frState.friends.length){
-      html += '<p class="frEmpty">還沒有好友。把邀請連結傳給朋友，或在排行榜點名字旁的 ＋ 加人。</p>';
+      html += '<p class="frEmpty">還沒有好友。把邀請連結傳給朋友，或在排行榜點玩家名字加人。</p>';
     } else {
       html += '<ol class="lbList">' + frState.friends.map(function(f){
         var p = f.profile || {};
@@ -47354,12 +47364,14 @@ initSocialGift();
   }
   function frOpenView(view){
     frView = view;
-    var ov = $('lbOverlay');
-    if (ov) ov.querySelectorAll('[data-lb-view]').forEach(function(b){
-      b.classList.toggle('isOn', b.getAttribute('data-lb-view') === view);
-    });
-    if (view === 'board'){ lbOpen(false); return; }
-    var body = $('lbBody');
+    var ov = $('frOverlay');
+    if (ov){
+      ov.classList.add('open');
+      ov.querySelectorAll('[data-fr-view]').forEach(function(b){
+        b.classList.toggle('isOn', b.getAttribute('data-fr-view') === view);
+      });
+    }
+    var body = $('frBody');
     if (body) body.innerHTML = '<p class="lbEmpty">讀取中…</p>';
     if (!cloudUser){
       if (meta.cloudBound && !cloudIsItch()){
@@ -47384,7 +47396,7 @@ initSocialGift();
       try { pending = window.localStorage.getItem('tcs-friend-invite') || ''; }
       catch(e) {}
       if (pending && !(frState.profile && frState.profile.code === pending)){
-        showToast('收到好友邀請代碼 ' + pending + ' — 到排行榜「好友」頁按加入');
+        showToast('收到好友邀請代碼 ' + pending + ' — 到首頁「好友」頁按加入');
       }
     });
     if (!frHeartbeatTimer){
@@ -47445,6 +47457,19 @@ initSocialGift();
         '<span class="nodeSub">舊網存活 · 遞迴塔樓層</span></span>';
       lbNode.addEventListener('click', function(){ ensureAudio(); lbOpen(false); });
       row.appendChild(lbNode);
+      /* v0.3.327 (Black): friends independent entry, own page */
+      var frNode = document.createElement('button');
+      frNode.type = 'button'; frNode.id = 'frBtn';
+      frNode.className = 'menuNode frNode';
+      frNode.setAttribute('aria-haspopup', 'dialog');
+      frNode.innerHTML = '<span class="nodePortal"><span class="nodeRipple"></span>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.5M18.5 14.7c1.6.8 2.5 2.4 2.5 4.8"/></svg></span>' +
+        '<span><span class="nodeLabel">好友</span>' +
+        '<span class="nodeSub" id="frNodeSub">舊網聯絡人 · 檔案裝備</span></span>';
+      frNode.addEventListener('click', function(){
+        ensureAudio(); frOpenView('friends');
+      });
+      row.appendChild(frNode);
     }
     var ov = document.createElement('div');
     ov.id = 'lbOverlay'; ov.setAttribute('role', 'dialog');
@@ -47454,15 +47479,11 @@ initSocialGift();
       '<button id="lbCloseBtn" type="button" aria-label="關閉排行榜">✕ <span>關閉</span></button></div>' +
       '<p class="lbNote" id="lbSeasonInfo"></p>' +
       '<div class="lbTabs">' +
-      '<button type="button" data-lb-view="board" class="isOn">排行榜</button>' +
-      '<button type="button" data-lb-view="friends">好友</button>' +
-      '<button type="button" data-lb-view="requests" id="frReqTabBtn">邀請</button></div>' +
-      '<div class="lbTabs">' +
       '<button type="button" data-lb-board="endless">舊網存活</button>' +
       '<button type="button" data-lb-board="tower">遞迴塔樓層</button>' +
       '<button type="button" id="lbRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="lbBody"></div>' +
-      '<p class="lbNote">綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。</p>' +
+      '<p class="lbNote">綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。點玩家名字看檔案，可直接加好友；好友清單在首頁「好友」。</p>' +
       '</div>';
     document.body.appendChild(ov);
     $('lbCloseBtn').addEventListener('click', function(){
@@ -47477,12 +47498,7 @@ initSocialGift();
       });
     });
     $('lbRefreshBtn').addEventListener('click', function(){
-      if (frView === 'board') lbOpen(true); else frOpenView(frView);
-    });
-    ov.querySelectorAll('[data-lb-view]').forEach(function(b){
-      b.addEventListener('click', function(){
-        frOpenView(b.getAttribute('data-lb-view'));
-      });
+      lbOpen(true);
     });
     $('lbBody').addEventListener('click', function(e){
       var t = e.target.closest ? e.target.closest('[data-lb-expand],[data-fr-add],[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
@@ -47494,6 +47510,54 @@ initSocialGift();
         frSendRequest(t.getAttribute('data-fr-add'),
           t.getAttribute('data-fr-name'));
       } else if (t.hasAttribute('data-fr-accept')){
+        frAccept(t.getAttribute('data-fr-accept'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-reject')){
+        frReject(t.getAttribute('data-fr-reject'));
+      } else if (t.hasAttribute('data-fr-remove')){
+        frRemove(t.getAttribute('data-fr-remove'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-block')){
+        frBlock(t.getAttribute('data-fr-block'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-view')){
+        var fd = $('frDetail-' + t.getAttribute('data-fr-view'));
+        if (fd) fd.hidden = !fd.hidden;
+      }
+    });
+    /* v0.3.327 (Black): independent friend page */
+    var fov = document.createElement('div');
+    fov.id = 'frOverlay'; fov.setAttribute('role', 'dialog');
+    fov.setAttribute('aria-modal', 'true'); fov.setAttribute('aria-label', '好友');
+    fov.innerHTML = '<div class="lbPanel">' +
+      '<div class="lbHead"><h2>好友<span>OLD NET CONTACTS</span></h2>' +
+      '<button id="frCloseBtn" type="button" aria-label="關閉好友">✕ <span>關閉</span></button></div>' +
+      '<div class="lbTabs">' +
+      '<button type="button" data-fr-view="friends" class="isOn">好友</button>' +
+      '<button type="button" data-fr-view="requests" id="frReqTabBtn">邀請</button>' +
+      '<button type="button" id="frRefreshBtn">重新整理</button></div>' +
+      '<div class="lbBody" id="frBody"></div>' +
+      '<p class="lbNote">識別碼、邀請連結、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
+      '</div>';
+    document.body.appendChild(fov);
+    $('frCloseBtn').addEventListener('click', function(){
+      fov.classList.remove('open');
+    });
+    fov.addEventListener('click', function(e){
+      if (e.target === fov) fov.classList.remove('open');
+    });
+    fov.querySelectorAll('[data-fr-view]').forEach(function(b){
+      b.addEventListener('click', function(){
+        frOpenView(b.getAttribute('data-fr-view'));
+      });
+    });
+    $('frRefreshBtn').addEventListener('click', function(){
+      frOpenView(frView);
+    });
+    $('frBody').addEventListener('click', function(e){
+      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-fr-accept')){
         frAccept(t.getAttribute('data-fr-accept'),
           t.getAttribute('data-fr-name'));
       } else if (t.hasAttribute('data-fr-reject')){
