@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.397 */
+/* TCS_BUILD v0.3.398 */
 
 (function () {
   'use strict';
@@ -24583,7 +24583,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!e.shadowPk || dmg <= 0) return dmg;
     /* v0.3.384 威脅對齊實際掉血: 預算池含護盾 (血+盾), 不是只算血池 */
     var rate = (e.maxHp + (e.mShieldMax || 0)) /
-      Math.max(8, e.shadowKillSec || 110) * SHADOW_BUDGET_CEIL *
+      Math.max(8, e.shadowKillSec || 150) * SHADOW_BUDGET_CEIL *
       ((typeof G !== 'undefined' && G && G.player &&
         G.player.berserk > 0)
         ? shadowBerserkCapK(skillLv('inhibitor')) : 1);
@@ -24611,7 +24611,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
     /* v0.3.384: 池 = 血池x3 + 護盾x2 (進場快照), 對齊實際掉血 */
     var rate = (G.shadowPlayerPool || G.player.maxHp) /
-      Math.max(8, G.shadowPlayerKillSec || 110) * SHADOW_BUDGET_CEIL *
+      Math.max(8, G.shadowPlayerKillSec || 150) * SHADOW_BUDGET_CEIL *
       ((G.boss && G.boss.shadowPk && G.boss.mBerserk > 0)
         ? shadowBerserkCapK(G.boss.mInhibitorLv || 0) : 1);
     /* v0.3.391 分身暴走期間上限放寬 (照分身抑制等級) */
@@ -24922,9 +24922,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* v0.3.379 傷害預算目標秒數; v0.3.383 三錨點對稱:
          擊殺 110*g、被打 110/g (同戰力皆 110, 差 4 倍強方
          45 秒、差 16 倍 20 秒), 夾 12-320。 */
-      e.shadowKillSec = clamp(110 * gapK, 12, 320); /* gapK=r^0.85 陡曲線 */
+      e.shadowKillSec = clamp(150 * gapK, 16, 436); /* gapK=r^0.85 陡曲線 */
       e.shadowBudget = null; e.shadowBudgetAt = null;
-      G.shadowPlayerKillSec = clamp(110 / gapK, 12, 320);
+      G.shadowPlayerKillSec = clamp(150 / gapK, 16, 436);
       G.shadowPlayerBudget = null; G.shadowPlayerBudgetAt = null;
     } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
     e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
