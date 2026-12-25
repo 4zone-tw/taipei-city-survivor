@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.322 */
+/* TCS_BUILD v0.3.323 */
 
 (function () {
   'use strict';
@@ -7223,7 +7223,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ZHIYU_MOD_KEY = 'nc-zhiyu-modules-v1';
   var ZHIYU_MOD_IDS = ['infinite_resource','auto_pick','auto_move',
     'auto_slowtime','full_gear','unlock_stages','speed_boost',
-    'auto_attack'];
+    'auto_attack','invincible','lock_zone'];
   var zhiyuModCache = {}, zhiyuModCacheRaw = null;
   function zhiyuModRefresh(){
     var raw = null;
@@ -7250,7 +7250,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return zhiyuMod('infinite_resource') || zhiyuMod('auto_pick') ||
       zhiyuMod('auto_move') || zhiyuMod('auto_slowtime') ||
       zhiyuMod('full_gear') || zhiyuMod('unlock_stages') ||
-      zhiyuMod('speed_boost') || zhiyuMod('auto_attack');
+      zhiyuMod('speed_boost') || zhiyuMod('auto_attack') ||
+      zhiyuMod('invincible') || zhiyuMod('lock_zone');
   }
   /* speed_boost 一鍵加速 (Black 2026-12-22): module ON pins battle
      speed to the game's current maximum (GAME_SPEED_MAX, now 3x;
@@ -27527,6 +27528,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function hurtPlayer(raw, srcX, srcY, attacker){
     var p = G.player;
+    if (zhiyuMod('invincible')) return; /* 織雨 invincible (Black 2026-12-25): no damage, no shield loss, no knockback */
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0 || (p.springInvulnT || 0) > 0) return;
     if (p.gearDodge && Math.random() * 100 < p.gearDodge){
       dmgText(p.x, p.y - 40, '殘影閃避', false, '#7fe8f2');
@@ -29117,10 +29119,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         zx += (zbest.x - p.x) / zd * 0.55; zy += (zbest.y - p.y) / zd * 0.55;
       }
       var zang = (G.t || 0) * 0.35;
-      zx += Math.cos(zang) * 0.35; zy += Math.sin(zang) * 0.35;
+      if (!zhiyuMod('lock_zone')){
+        zx += Math.cos(zang) * 0.35; zy += Math.sin(zang) * 0.35;
+      } else {
+        /* 織雨 lock_zone (Black 2026-12-25): anchor = where the
+           toggle first took effect this run; auto-move kites inside
+           the zone instead of drifting away. Manual input still
+           wins outright and re-anchors (see below). */
+        if (!p.lockZoneAnchor) p.lockZoneAnchor = { x:p.x, y:p.y };
+        var lax = p.lockZoneAnchor.x - p.x, lay = p.lockZoneAnchor.y - p.y;
+        var lad = Math.sqrt(lax*lax + lay*lay);
+        if (lad > 160){ var law = Math.min(4.5, (lad - 160) / 90);
+          zx += lax / lad * law; zy += lay / lad * law; }
+      }
       var zl = Math.sqrt(zx*zx + zy*zy);
       if (zl > 0.05){ mx = zx / zl; my = zy / zl; }
     }
+    /* 織雨 lock_zone standalone (no auto_move): no input = walk back
+       into the zone; manual input re-anchors the zone here. */
+    if (!G.tutorial && zhiyuMod('lock_zone') && !p.dead &&
+        (p.rescueDownT || 0) <= 0){
+      if (mx || my) p.lockZoneAnchor = { x:p.x, y:p.y };
+      else if (!zhiyuMod('auto_move')){
+        if (!p.lockZoneAnchor) p.lockZoneAnchor = { x:p.x, y:p.y };
+        var ldx2 = p.lockZoneAnchor.x - p.x, ldy2 = p.lockZoneAnchor.y - p.y;
+        var ld2 = Math.sqrt(ldx2*ldx2 + ldy2*ldy2);
+        if (ld2 > 200){ mx = ldx2 / ld2; my = ldy2 / ld2; }
+      }
+    } else if (!zhiyuMod('lock_zone')) p.lockZoneAnchor = null;
     if ((p.mPuppetT || 0) > 0){ mx = -mx; my = -my; } /* 分身的傀儡協議: controls inverted */
     var ml = Math.sqrt(mx*mx+my*my);
     var inputMoving = ml > 0.05;
@@ -29433,7 +29459,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!REDUCED) G.shake = Math.max(G.shake, 2.6); /* berserk tremor: visible whole transform */
       p.berserk -= dt;
       p.psych = clamp(p.berserk / berserkTime() * 100, 0, 100); /* bar burns down */
-      p.hp -= p.maxHp * berserkDrainPct() * ((G.aidenTakeoverT || 0) > 0 ? 0.5 : 1) *
+      p.hp -= (zhiyuMod('invincible') ? 0 : p.maxHp * berserkDrainPct()) * ((G.aidenTakeoverT || 0) > 0 ? 0.5 : 1) *
         (towerHasMod('delay') ? 1.3 : 1) * dt; /* 同步延遲: 暴走燃燒 +30% */ /* the transform eats the body; inhibitor slows the burn */
       if (Math.random() < 0.5)
         trailParticle(p.x + rand(-14,14), p.y - rand(6,46),
