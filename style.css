@@ -7136,6 +7136,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .pfFoldHead.redDot::after{top:8px;right:30px}
   .pfFoldBody{padding:10px;border-top:1px solid #3a4552}
   .pfFoldBody[hidden]{display:none}
+  /* 故事漫畫在檔案明顯處 (Black 2026-12-25: 首頁太擠撤入口) */
+  .pfFoldStory{border-color:rgba(255,45,120,.85);
+    background:linear-gradient(90deg,rgba(255,45,120,.18),rgba(11,15,20,.94) 62%);
+    box-shadow:inset 4px 0 0 #ff2d78,0 0 22px rgba(255,45,120,.30)}
+  .pfFoldStory .pfFoldHead{min-height:64px}
+  .pfFoldStory .pfFoldName{font-size:19px;color:#ffd7ea}
+  .pfFoldStory .pfFoldMeta{color:#ff9fc6;font-size:13px}
+  .pfFoldStory .pfFoldArrow{color:#ff7ab0}
+  @media(max-width:640px){.pfFoldStory .pfFoldName{font-size:17px}}
   @media(prefers-reduced-motion:reduce){.pfFoldHead .pfFoldArrow{transition:none}}
   .pfClaimAll{display:block;width:100%;min-height:50px;margin:0 0 10px;
     font-size:15px;font-weight:900;letter-spacing:.1em}
@@ -8803,7 +8812,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #pauseOverlay #restartBtn1{order:-1;flex:0 1 190px;min-height:64px;font-size:18px}
   #pauseOverlay #changeClassBtn1{order:0;flex:0 1 190px;justify-content:center}
   #pauseOverlay .btnRow .ghostBtn:not(#restartBtn1){order:2;flex:1 1 150px;min-height:44px;font-size:14px;opacity:.88}
-  /* 第一篇：龍 — 關卡前短句卡（打字機終端）+ 檔案故事 */
+  /* 龍 — 關卡前短句卡（打字機終端）+ 檔案故事 */
   .storyOverlay { --story-accent:#00e5ee; position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px; overflow:hidden; background:radial-gradient(circle at 50% 38%,rgba(0,80,70,.2),rgba(1,5,8,.9) 62%),rgba(2,6,10,.86); backdrop-filter:blur(3px); }
   .storyOverlay.show { display:flex; }
   /* story terminal owns the screen: only 進入同步/取消, never the
