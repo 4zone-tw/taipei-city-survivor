@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.345 */
+/* TCS_BUILD v0.3.346 */
 
 (function () {
   'use strict';
@@ -48465,7 +48465,7 @@ initSocialGift();
   var orgView = 'mine'; /* mine | list */
   var orgState = { loaded:false, busy:false, org:null, role:'',
     members:[], invites:[], applications:[], myApplications:[],
-    list:[], listLoaded:false, search:'', gangFilter:'all',
+    list:[], listLoaded:false, listTotal:null, search:'', gangFilter:'all',
     rulesMissing:false, msg:'', createArm:false, renameArm:false,
     leaveArm:false, disbandArm:false, avatarOpen:false,
     draftName:null, draftAvatar:'', draftGang:'', chatMsgs:[],
@@ -48489,6 +48489,17 @@ initSocialGift();
     if (orgState.org) return { orgId:orgState.org.id,
       orgRole:orgState.role || 'member', orgGang:orgState.org.gang,
       orgName:orgState.org.name, orgAvatar:orgState.org.avatar };
+    /* v0.3.346: never wipe a known org from the profile just because
+       this slot / this load has not seen it yet — that wipe is what
+       let players found a second organization. */
+    if (frState.profile && frState.profile.orgId) return {
+      orgId:String(frState.profile.orgId).slice(0, 64),
+      orgRole:['leader','vice','member'].indexOf(frState.profile.orgRole) >= 0
+        ? frState.profile.orgRole : '',
+      orgGang:GUILDS[frState.profile.orgGang] ? frState.profile.orgGang : '',
+      orgName:String(frState.profile.orgName || '').slice(0, 12),
+      orgAvatar:orgAvatarValid(frState.profile.orgGang,
+        frState.profile.orgAvatar) ? frState.profile.orgAvatar : '' };
     if (orgState.loaded) return { orgId:'', orgRole:'', orgGang:'',
       orgName:'', orgAvatar:'' };
     var g = meta.guild || {};
@@ -48645,6 +48656,17 @@ initSocialGift();
       var orgId = (frState.profile && frState.profile.orgId) ||
         (meta.guild && meta.guild.orgId) ||
         (accepted && accepted.orgId) || '';
+      /* v0.3.346: if local/profile lost the org, ask the server who
+         leads an organization — having one hides the create form. */
+      var recover = orgId ? Promise.resolve(orgId)
+        : cloudDb.collection('organizations')
+            .where('leaderUid', '==', cloudUser.uid).limit(5).get()
+            .then(function(snap){
+              var ids = [];
+              snap.forEach(function(d){ ids.push(d.id); });
+              return ids[0] || '';
+            }).catch(function(){ return ''; });
+      return recover.then(function(foundId){ orgId = foundId;
       if (!orgId){
         orgState.org = null; orgState.role = ''; orgState.members = [];
         orgState.applications = []; orgState.loaded = true;
@@ -48705,6 +48727,7 @@ initSocialGift();
           if (typeof frSyncProfile === 'function') frSyncProfile(true);
         });
       });
+      });
     }).catch(function(err){
       if (err && err.code === 'permission-denied')
         orgState.rulesMissing = true;
@@ -48715,12 +48738,32 @@ initSocialGift();
     if (!cloudUser || !cloudDb) return Promise.resolve();
     var col = cloudDb.collection('organizations');
     var q = col.orderBy('memberCount', 'desc').limit(100);
-    return q.get().catch(function(){ return col.limit(100).get(); })
-      .then(function(snap){
+    var countJob = (typeof col.count === 'function')
+      ? col.count().get().then(function(snap){
+          var d = snap.data() || {};
+          return (typeof d.count === 'number') ? d.count : null;
+        }).catch(function(){ return null; })
+      : Promise.resolve(null);
+    return Promise.all([
+      q.get().catch(function(){ return col.limit(100).get(); }),
+      countJob
+    ]).then(function(res){
+        var snap = res[0];
         orgState.list = [];
         snap.forEach(function(d){
           var v = d.data() || {}; v.id = d.id; orgState.list.push(v);
         });
+        /* v0.3.346: own org always in the list, pinned first, even
+           right after founding or past the top-100 cut. */
+        if (orgState.org){
+          orgState.list = orgState.list.filter(function(o){
+            return o.id !== orgState.org.id;
+          });
+          orgState.list.unshift(Object.assign({}, orgState.org));
+        }
+        orgState.listTotal = (res[1] != null) ? res[1]
+          : Math.max(orgState.list.length,
+              orgState.org ? 1 : 0);
         orgState.listLoaded = true; orgState.rulesMissing = false;
       }).catch(function(err){
         orgState.listLoaded = true;
@@ -48741,7 +48784,7 @@ initSocialGift();
     orgRender('讀取中…');
     var start = function(){
       var jobs = [orgLoad()];
-      if (orgView === 'list') jobs.push(orgLoadList());
+      jobs.push(orgLoadList());
       return Promise.all(jobs).then(function(){ orgRender(''); });
     };
     if (!cloudUser){
@@ -48833,7 +48876,10 @@ initSocialGift();
         '<small>' + (id === 'sakura' ? '守三重' :
           id === 'deepnet' ? '信舊網' : '求生存') + '</small></button>';
     }).join('');
-    return '<div class="orgBox orgMainBox"><h3>創立組織</h3>' +
+    return '<div class="orgBox orgMainBox"><h3>創立組織' +
+      (orgState.listTotal != null
+        ? '（目前共有 ' + orgState.listTotal + ' 個組織）' : '') +
+      '</h3>' +
       (blocked ? '<p class="orgWarn">' + blocked + '</p>' : '') +
       '<p class="frNote">先選組織所屬幫派，頭像照該幫派；' +
       '組織與你自己的幫派分開，加入組織不用換幫派。最多 ' +
@@ -49090,6 +49136,7 @@ initSocialGift();
   function orgListHTML(){
     var q = String(orgState.search || '').trim().toLowerCase();
     var rows = orgState.list.filter(function(o){
+      if (orgState.org && o.id === orgState.org.id) return true;
       if (orgState.gangFilter !== 'all' && o.gang !== orgState.gangFilter)
         return false;
       if (!q) return true;
@@ -49104,7 +49151,10 @@ initSocialGift();
         '" data-org-act="gangFilter" data-id="' + f[0] + '">' +
         f[1] + '</button>';
     }).join('');
-    var html = '<div class="orgBox"><h3>組織列表</h3>' +
+    var html = '<div class="orgBox"><h3>組織列表' +
+      (orgState.listTotal != null
+        ? '（目前共有 ' + orgState.listTotal + ' 個組織）' : '') +
+      '</h3>' +
       '<div class="frCodeRow"><input id="orgSearchInput" class="frInput" ' +
       'placeholder="搜尋組織名稱、組織長或邀請碼" value="' +
       escHtml(orgState.search) + '" autocomplete="off">' +
@@ -49210,9 +49260,22 @@ initSocialGift();
     }
     orgState.createArm = false;
     orgBusy(function(){
+      /* v0.3.346: re-check the server before charging — profile org
+         or an org this account already leads blocks a second one. */
+      return Promise.all([
+        frLoadProfile(),
+        cloudDb.collection('organizations')
+          .where('leaderUid', '==', cloudUser.uid).limit(1).get()
+          .catch(function(){ return null; })
+      ]).then(function(res){
+        var led = res[1] && !res[1].empty;
+        if (led || (frState.profile && frState.profile.orgId)){
+          return orgLoad().then(function(){
+            orgRender('你已經有組織了，不能再創立第二個。');
+          });
+        }
       meta.parts -= cost; saveMeta(); updateStreetUI();
-      var orgId = cloudUser.uid + '_' + Date.now().toString(36) + '_' +
-        Math.floor(Math.random() * 1679616).toString(36);
+      var orgId = 'org_' + cloudUser.uid;
       var tryCode = function(n){
         var code = frGenCode();
         return cloudDb.collection('orgCodes').doc(code).get()
@@ -49246,13 +49309,15 @@ initSocialGift();
             orgRole:'leader', orgGang:gangId, orgName:name, orgAvatar:avatar });
           orgMirrorLocal(); sfx('levelup');
           showToast('組織「' + name + '」創立完成');
-          return orgLoad().then(function(){
+          return orgLoad().then(function(){ return orgLoadList(); })
+          .then(function(){
             orgRender('組織「' + name + '」創立完成。複製邀請連結，叫自己人進來。');
           });
         });
       }).catch(function(err){
         meta.parts += cost; saveMeta(); updateStreetUI();
         throw err;
+      });
       });
     });
   }
