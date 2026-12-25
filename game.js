@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.385 */
+/* TCS_BUILD v0.3.386 */
 
 (function () {
   'use strict';
@@ -23909,7 +23909,9 @@ showToast('神經緩時充滿 — ' + (matchMedia('(pointer:coarse)').matches ? 
       p.psychWarned = true;
       if (!G.tutorial && tutActive() && !tutSeen('psych')){
 tutMark('psych');
-showHintToast('神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜組追殺。', 5400);
+showHintToast((G.stage && G.stage.id === 'shadow')
+        ? '神經崩壞值快滿了 — 交戰造成與承受傷害會累積它。滿格自動暴走：傷害暴增，但生命燃燒、回血大減，結束進虛弱；決鬥場不空降鎮靜組。'
+        : '神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格會暴走變身：普攻暴增，但生命快速燃燒、回血只剩一成（抑制裝置逐級多救回一點），還會引來鎮靜組追殺。', 5400);
 } else showToast('暴走即將就緒 — 崩壞值接近滿格');
       sfx('mark');
     }
@@ -23924,7 +23926,8 @@ showHintToast('神經崩壞值快滿了 — 擊殺與受傷會累積它。滿格
     /* 同意時刻2 織雨同步輔助（艾登有自己軀體，牆邊才合併對峙）: corp every run / tower first ever, at the
        first berserk of the run. Deferred a beat so the transform
        banner lands first; modal freezes the fight. */
-    if (!G.consentAidenDone && G.berserkCount === 1 && consentEligible('aiden')){
+    if (!G.consentAidenDone && G.berserkCount === 1 && consentEligible('aiden') &&
+        !(G.stage && G.stage.id === 'shadow')){ /* v0.3.386 決鬥場暴走不跳同意時刻 */
       var _consentRun = G;
       setTimeout(function(){
         queueConsentAsk(_consentRun, null, function(){
@@ -23958,7 +23961,8 @@ if (G && G.state === 'playing')
 tutHint('berserk', '暴走中：衝進敵群收割，但血量在燃燒 — 結束後會虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，留一點血撤退。', 4600);
 }, 2300);
 if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
-    else showBanner('神經崩壞暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%（每秒最多回最大生命 1.5%）' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒，鎮靜組出動追殺');
+    else showBanner('神經崩壞暴走', '變身 ' + berserkTime().toFixed(1) + ' 秒 — 暴走傷害加成 +' + berserkBonusPct() + '%、反彈敵彈；副作用：生命燃燒最大生命 ' + berserkDrainText() + '/秒' + (skillLv('inhibitor') > 0 ? '（抑制裝置 Lv.' + skillLv('inhibitor') + ' 壓制中）' : '（無抑制：燃燒最快、加成最高）') + '，' + '回血只剩 ' + berserkHealPct() + '%（每秒最多回最大生命 1.5%）' + '，結束虛弱 ' + weakTimeFor().toFixed(1) + ' 秒' +
+      ((G.stage && G.stage.id === 'shadow') ? '，決鬥場不空降鎮靜組' : '，鎮靜組出動追殺'));
     if (hasFx('wallmail') && p.wallmailLeft > 0 && p.neuralSlow <= 0){
       p.wallmailLeft--;
       /* v0.2.148: refund half the charge DIRECTLY, before the slow
@@ -23987,7 +23991,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     burst(p.x, p.y - 18, '#ff1744', 20, 340, 0.6, 5);
     burst(p.x, p.y - 18, '#fcee0a', 14, 260, 0.5, 4);
     dmgText(p.x, p.y - 72, '暴走變身', true, '#ff1744');
-    if (!G.tutorial) spawnBerserkHunt(); /* tutorial: drain + heartbeat teach the danger, no taskforce pile-on */
+    if (!G.tutorial && !(G.stage && G.stage.id === 'shadow')) spawnBerserkHunt(); /* tutorial: drain + heartbeat teach the danger, no taskforce pile-on; v0.3.386 arena: no sedative drop */
     updateHud(true);
   }
   /* Going berserk lights you up: the sedative taskforce deploys a
@@ -24003,7 +24007,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      grade drops) so berserk cannot be farmed for guaranteed epic
      gear; past 10:00 they are the full overdrive unit. */
   function spawnBerserkHunt(){
-    if (!G || G.cleared || G.state === 'over') return;
+    if (!G || G.cleared || G.state === 'over' ||
+        (G.stage && G.stage.id === 'shadow')) return; /* v0.3.386 決鬥場暴走不空降鎮靜組 */
     var aliveMt = 0;
     for (var i = 0; i < G.enemies.length; i++)
       if (!G.enemies[i].dead && G.enemies[i].type === 'sedative') aliveMt++;
@@ -24446,6 +24451,122 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      (加速器/核心/詞條) 約 20-30 秒。差距大強方造成比例
      更高自然較快, 冷卻+持續期間不充能防連發。 */
   var SHADOW_SLOW_GAIN_K = 160;
+  /* v0.3.386 舊網決鬥場暴走 (Black 裁): 雙方同一套崩壞累積,
+     與緩時充能同源 — 以實際造成/承受傷害佔對方/自己總池
+     (血+盾) 比例累積, 不是原始傷害 (原始傷害被每秒預算
+     封頂前可達數倍, 照原始算幾秒就滿)。造成權重 1.0、
+     承受 0.6: 同戰力雙方積極交戰 (造成+承受各約總池
+     1/110/秒) 基礎增益 (1+0.6)/110*75=1.09/秒, 再乘
+     psychMult (職業 x 裝備崩壞充能) 與超頻 (1+0.08/級),
+     典型配裝倍率約 1.3-1.8, 第一次暴走約 50-85 秒;
+     走位閃掉一半承受拉長到 75-110 秒級。差距大強方造成
+     比例高先滿 (差 4 倍強方約 35-45 秒、弱方約 50-65 秒;
+     差 16 倍強方約 15-20 秒)。滿 100 自動暴走, 雙方照
+     各自配裝抑制裝置等級套 BERSERK_* 表 (傷害倍率/燃燒/
+     虛弱/回血保留); 分身無核心/詞條資料, 狂化核心時長與
+     裝備崩壞充能以玩家估計 (同 v384 緩時), 不假裝有資料。
+     暴走傷害照吃每秒預算與單擊上限, 不互秒; 燃燒照表扣
+     血池但下限 1 血不直接燒死, 結束進虛弱。決鬥場暴走
+     不空降鎮靜組、不跳同意時刻 (startBerserk/spawnBerserkHunt
+     已加 shadow 守衛)。 */
+  var SHADOW_PSYCH_K = 75;
+  function shadowMirrorDmgK(e){
+    if (!e.shadowPk) return 1;
+    if (e.mBerserk > 0) return berserkDmgMult(e.mInhibitorLv || 0);
+    if (e.mWeak > 0)
+      return 1 - 0.30 * weakPenaltyScale(e.mInhibitorLv || 0);
+    return 1;
+  }
+  function shadowPsychEvent(e, frac, playerDealt){
+    if (!e || !e.shadowPk || !(frac > 0) || !G || G.state !== 'playing')
+      return;
+    var f = Math.min(frac, 0.25); /* 單事件封頂, 防固定傷害一口氣灌滿 */
+    addPsych(f * (playerDealt ? 1 : 0.6) * SHADOW_PSYCH_K);
+    shadowMirrorPsych(e, f * (playerDealt ? 0.6 : 1) * SHADOW_PSYCH_K);
+  }
+  function shadowMirrorPsych(e, amount){
+    if (e.dead || e.mBerserk > 0) return; /* 暴走中不回充, 同玩家 */
+    var gain = amount * (e.mPsychMult || 1) *
+      (1 + ((e.mPass && e.mPass.overclock) || 0) * 0.08);
+    if (e.mWeak > 0)
+      gain *= 1 - 0.6 * weakPenaltyScale(e.mInhibitorLv || 0);
+    e.mPsych = clamp((e.mPsych || 0) + gain, 0, 100);
+    if (e.mPsych >= 75 && !e.mPsychWarned && G.state === 'playing'){
+      e.mPsychWarned = true;
+      showToast('▲ 分身崩壞值接近滿格 — 它要暴走了，拉開距離或準備對暴走');
+      dmgText(e.x, e.y - 92, '崩壞接近滿格', true, '#ff1744');
+      sfx('mark'); ringFx(e.x, e.y, 150, '#ff1744', 6);
+    }
+    if (e.mPsych >= 100 && G.state === 'playing')
+      shadowStartMirrorBerserk(e);
+  }
+  function shadowStartMirrorBerserk(e){
+    if (e.dead || e.mBerserk > 0 || G.state === 'over') return;
+    var inhib = e.mInhibitorLv || 0;
+    e.mPsych = 100;
+    e.mBerserkDur = berserkTime(); /* 狂化核心以玩家估計 */
+    e.mBerserk = e.mBerserkDur;
+    e.mWeak = 0; e.mPsychWarned = false;
+    e.mBerserkHealTokens = e.maxHp * BERSERK_HEAL_CAP_PCT;
+    e.mBerserkHealLastT = G.t;
+    showBanner('影子分身 · 神經崩壞暴走',
+      '分身變身 ' + e.mBerserkDur.toFixed(1) + ' 秒 — 暴走傷害加成 +' +
+      berserkBonusPct(inhib) + '%、移速與出招加快；生命燃燒最大生命 ' +
+      berserkDrainText(inhib) + '/秒' +
+      (inhib > 0 ? '（抑制裝置 Lv.' + inhib + ' 壓制中）'
+                 : '（無抑制：燃燒最快、加成最高）') +
+      '，回血只剩 ' + berserkHealPct(inhib) + '%，結束虛弱 ' +
+      weakTimeFor(inhib).toFixed(1) +
+      ' 秒。傷害仍吃每秒上限，不會一擊秒你 — 拉開距離等它燒完', 'boss');
+    triggerGlitch(true); sfx('berserk'); addShake(9);
+    G.flash = Math.max(G.flash, 0.3);
+    ringFx(e.x, e.y, 260, '#ff1744', 10, { tier:3 });
+    ringFx(e.x, e.y, 180, '#fcee0a', 8, { tier:3 });
+    glitchFx(e.x, e.y - 34, '#ff1744');
+    burst(e.x, e.y - 18, '#ff1744', 20, 340, 0.6, 5);
+    dmgText(e.x, e.y - 92, '暴走變身', true, '#ff1744');
+  }
+  function shadowEndMirrorBerserk(e){
+    var inhib = e.mInhibitorLv || 0;
+    e.mBerserk = 0; e.mPsych = 0; e.mPsychWarned = false;
+    e.mWeak = weakTimeFor(inhib);
+    showToast('分身暴走結束 — 虛弱 ' + e.mWeak.toFixed(1) +
+      ' 秒：移速與傷害下降，抓空檔反打');
+    sfx('berserkEnd');
+    ringFx(e.x, e.y, 110, '#8a94a2', 5);
+    burst(e.x, e.y - 16, '#8a94a2', 10, 170, 0.45, 4);
+  }
+  /* v0.3.386 決鬥場吸血照實際傷害: 原本照預算封頂前的原始
+     傷害算, 原始 DPS 可達預算數倍, 吸血 3.5% 遠大於預算
+     扣血 (Black 真機: 分身打人不扣血的主因之一)。改照實際
+     造成傷害 (護盾吸收+預算後血傷) 算, 與分身威脅同尺度。 */
+  function shadowLifesteal(dealt, opts){
+    var p = G.player;
+    if (!(dealt > 0) || p.hp <= 0 || (opts && (opts.quiet || opts.noLifesteal)))
+      return;
+    var gearLs = (p.gearLifesteal || 0) +
+      ((typeof hasFx === 'function' && hasFx('redalert') &&
+        p.hp < p.maxHp * 0.3) ? 1.2 : 0) +
+      ((p.neuralSlow > 0 && p.cls.id === 'samurai') ? 2 : 0);
+    if (gearLs){
+      p.gearLifeAcc = (p.gearLifeAcc || 0) + dealt * gearLs / 100;
+      if (p.gearLifeAcc >= 4){
+        var gHeal = Math.floor(p.gearLifeAcc);
+        p.gearLifeAcc -= gHeal;
+        queueHealText(p, applyPlayerHeal(gHeal, false));
+      }
+    }
+    var lsLv = skillLv('lifesteal');
+    if (lsLv){
+      p.lifeAcc = (p.lifeAcc || 0) +
+        dealt * (lsLv >= 5 ? 0.035 : lsLv * 0.0035);
+      if (p.lifeAcc >= 4){
+        var healAmt = Math.floor(p.lifeAcc);
+        p.lifeAcc -= healAmt;
+        queueHealText(p, applyPlayerHeal(healAmt, false));
+      }
+    }
+  }
   function shadowPowerOf(t){
     if (!t) return 300;
     var pw = Math.floor(t.power) || 0;
@@ -24577,6 +24698,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         skillLv('coolant'));
       G.shadowSlowNeed = pSlow.need; G.shadowSlowGain = pSlow.gain;
       G.shadowSlowDur = pSlow.dur; G.shadowSlowCd = pSlow.cd;
+      /* v0.3.386 分身暴走參數: 抑制裝置照分身配裝, psychMult
+         職業倍率照分身職業、裝備崩壞充能以玩家估計 (公開檔案
+         無對方詞條資料, 同 v384 緩時估計原則)。 */
+      e.mInhibitorLv = e.mPass.inhibitor || 0;
+      var gearPsychK = p.psychMult /
+        Math.max(0.01, (CLASSES[p.cls.id] || {}).psychMult || 1);
+      e.mPsychMult = ((CLASSES[e.mCls] || {}).psychMult || 1) * gearPsychK;
+      e.mPsych = 0; e.mBerserk = 0; e.mBerserkDur = berserkTime();
+      e.mWeak = 0; e.mPsychWarned = false;
+      e.mBerserkHealTokens = 0; e.mBerserkHealLastT = null;
     }
     if (shadowTarget){
       G.stage.bossName = shadowTarget.name + ' · 影子分身';
@@ -24598,6 +24729,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function mirrorHeal(e, amount){
     if (e.dead || amount <= 0 || (e.mSustain || 0) <= 0) return 0;
+    if (e.shadowPk && e.mBerserk > 0){
+      /* v0.3.386 分身暴走回血保留照抑制等級 + 每秒上限 1.5%
+         最大生命 token bucket, 同玩家 applyPlayerHeal。 */
+      amount *= berserkHealEff(e.mInhibitorLv || 0);
+      var capAmt = e.maxHp * BERSERK_HEAL_CAP_PCT;
+      if (e.mBerserkHealLastT == null || G.t < e.mBerserkHealLastT){
+        e.mBerserkHealTokens = capAmt; e.mBerserkHealLastT = G.t;
+      } else if (G.t > e.mBerserkHealLastT){
+        e.mBerserkHealTokens = Math.min(capAmt,
+          (e.mBerserkHealTokens || 0) +
+          capAmt * (G.t - e.mBerserkHealLastT));
+        e.mBerserkHealLastT = G.t;
+      }
+      amount = Math.min(amount, e.mBerserkHealTokens || 0);
+      if (!(amount > 0)) return 0;
+      e.mBerserkHealTokens -= amount;
+    }
     var applied = Math.min(amount, e.mSustain, Math.max(0, e.maxHp - e.hp));
     e.hp += applied; e.mSustain -= applied;
     if (e.shadowPk && applied > 0)
@@ -24623,7 +24771,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* P0 2026-12-24: stacked multipliers capped — power/overclock x
        phase x bloodrage compounded to x2.64 uncapped */
     return e.dmg * k * (0.72 + 0.14 * (lv || 1)) *
-      Math.min(1.9, e.mDmgMult * mirrorPhaseMult(e) * br);
+      Math.min(1.9, e.mDmgMult * mirrorPhaseMult(e) * br) *
+      shadowMirrorDmgK(e); /* v0.3.386 暴走倍率/虛弱罰則照抑制表, 實際扣血仍吃預算+單擊上限 */
   }
   function mirrorCast(e, sk, dx, dy, d, ux, uy){
     var p = G.player, lv = sk.lv, neg = MIRROR_NEG_COL[e.mCls];
@@ -24763,10 +24912,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (newPhase > e.phase){
       e.phase = newPhase; e.phaseT = 0;
       showBanner(e.shadowPk
-          ? (newPhase === 2 ? '影子分身 · 第二階段' : '影子分身 · 暴走')
+          ? (newPhase === 2 ? '影子分身 · 第二階段' : '影子分身 · 第三階段')
           : (newPhase === 2 ? '負片分身 · 第二階段' : '負片分身 · 暴走'),
-        newPhase === 2 ? '它開始加速了 — 技能冷卻縮短，神經緩時待命'
-          : '分身暴走 — 移速與傷害提升，它也在燒自己', 'boss');
+        e.shadowPk
+          ? (newPhase === 2 ? '它開始加速了 — 技能冷卻縮短，神經緩時待命'
+             : '第三階段 — 移速與出招加快，崩壞值照常累積，滿格真暴走')
+          : (newPhase === 2 ? '它開始加速了 — 技能冷卻縮短，神經緩時待命'
+             : '分身暴走 — 移速與傷害提升，它也在燒自己'), 'boss');
       triggerGlitch(true); sfx('berserk'); addShake(9);
       if (!e.shadowPk) e.neuralSlowAt = Math.min(
         e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
@@ -24775,6 +24927,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (e.phase === 3 && !e.dead && !e.shadowPk) /* v0.3.379 決鬥場分身不自燃, 擊殺時間由預算保證 */
       e.hp = Math.max(1, e.hp - e.maxHp * 0.0012 * eDt); /* berserk burns itself */
+    /* v0.3.386 分身暴走 tick: 燃燒照抑制表扣血池、下限 1 血
+       不直接燒死 (同玩家), 燒到 1 血或時間到進虛弱; 未暴走
+       崩壞值緩衰減同玩家 -0.025/秒。 */
+    if (e.shadowPk && !e.dead){
+      if (e.mWeak > 0) e.mWeak = Math.max(0, e.mWeak - eDt);
+      if (e.mBerserk > 0){
+        e.mBerserk -= eDt;
+        e.mPsych = clamp(e.mBerserk /
+          Math.max(0.1, e.mBerserkDur || berserkTime()) * 100, 0, 100);
+        e.hp = Math.max(1, e.hp -
+          e.maxHp * berserkDrainPct(e.mInhibitorLv || 0) * eDt);
+        if (Math.random() < 0.5)
+          trailParticle(e.x + rand(-14,14), e.y - rand(6,46),
+            Math.random() < 0.5 ? '#ff1744' : '#fcee0a');
+        if (e.hp <= 1 || e.mBerserk <= 0) shadowEndMirrorBerserk(e);
+      } else {
+        e.mPsych = clamp((e.mPsych || 0) - eDt * 0.025, 0, 100);
+        if (e.mPsych < 60) e.mPsychWarned = false;
+      }
+    }
+    var mSpdK = e.shadowPk
+      ? (e.mBerserk > 0 ? 1.32
+         : (e.mWeak > 0
+            ? 1 - 0.22 * weakPenaltyScale(e.mInhibitorLv || 0) : 1))
+      : 1; /* 同玩家 playerSpeed 暴走+32%/虛弱移速罰則 */
+    var mRateK = e.shadowPk
+      ? (e.mBerserk > 0 ? 0.5
+         : (e.mWeak > 0
+            ? 1 / (1 - 0.24 * weakPenaltyScale(e.mInhibitorLv || 0)) : 1))
+      : 1; /* 同玩家 fireRateMult 暴走攻速+100%/虛弱攻速罰則 (間隔倍率) */
     /* passive copies ticking */
     var regenLv = e.mPass.regen || 0;
     if (regenLv && !e.dead)
@@ -24872,13 +25054,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.mSkills[ci].id !== 'katana') e.mSkills[ci].at -= eDt;
     var vx = 0, vy = 0;
     if (e.state === 'mWind'){
-      vx = ux * e.speed * 0.14; vy = uy * e.speed * 0.14;
+      vx = ux * e.speed * 0.14 * mSpdK; vy = uy * e.speed * 0.14 * mSpdK;
       e.glitchT = Math.max(e.glitchT, 0.08);
       if (Math.random() < 0.7)
         trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
       if (e.stateT <= 0){
         var pend = e.mPending; e.mPending = null; e.state = '';
-        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 0.37 : 1); /* v0.3.378 決鬥場出招間隔約 0.55s, 加前搖一輪約 1.24s */
+        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 0.37 : 1) * mRateK; /* v0.3.378 決鬥場出招間隔約 0.55s, 加前搖一輪約 1.24s */
         if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
         else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
       }
@@ -24932,7 +25114,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         showToast('分身神經緩時結束 — 反擊窗口！');
       }
     } else if (e.state === 'recover'){
-      vx = ux * e.speed * 0.35; vy = uy * e.speed * 0.35;
+      vx = ux * e.speed * 0.35 * mSpdK; vy = uy * e.speed * 0.35 * mSpdK;
       if (e.stateT <= 0) e.state = '';
     } else {
       /* hold the class's fighting range, strafe like a player would */
@@ -24945,14 +25127,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (hd < 46){
           G.pickups.splice(G.pickups.indexOf(healPk), 1);
           var hAmt = Math.min(e.maxHp * 0.08, e.maxHp - e.hp);
+          if (e.mBerserk > 0) /* v0.3.386 暴走中搶到補血也照回血保留打折 */
+            hAmt *= berserkHealEff(e.mInhibitorLv || 0);
           e.hp += hAmt;
           dmgText(e.x, e.y - 92, '分身搶到補血 +' + Math.round(hAmt),
             true, '#37e08b');
           ringFx(e.x, e.y, 90, '#37e08b', 5); sfx('level');
           healPk = null;
         } else {
-          vx = hdx / hd * e.speed * 1.12;
-          vy = hdy / hd * e.speed * 1.12;
+          vx = hdx / hd * e.speed * 1.12 * mSpdK;
+          vy = hdy / hd * e.speed * 1.12 * mSpdK;
           e.walkPhase += eDt * clamp(e.speed / 13, 7, 15);
           return [vx, vy];
         }
@@ -24960,7 +25144,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var want = e.mCls === 'samurai' ? 128 : (e.mCls === 'netrunner' ? 262 : 214);
       var dirK = d > want + 36 ? 1 : (d < want - 52 ? -0.72 : 0.16);
       var strafe = Math.sin(G.t * 1.7 + e.seed) * 0.55;
-      var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1);
+      var spd = e.speed * (e.phase === 3 ? 1.16 : 1) * (d > 720 ? 1.4 : 1) * mSpdK;
       vx = (ux * dirK - uy * strafe) * spd;
       vy = (uy * dirK + ux * strafe) * spd;
       if ((e.shadowPk
@@ -24984,7 +25168,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         if (ready){
           ready.at = (MIRROR_CD[ready.id] || 6) * e.mCdMult *
-            (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1));
+            (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1)) * mRateK;
           e.mPending = ready;
           e.state = 'mWind'; e.stateT = (ready.id === 'puppet' ? 0.62 : 0.46) * (e.shadowPk ? 1.5 : 1);
           e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
@@ -24992,7 +25176,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           sfx('mark');
         } else if (e.mBasicAt <= 0 &&
             (e.mCls === 'samurai' ? d < 200 : d < 520)){
-          e.mBasicAt = e.mCls === 'samurai' ? 1.5 : 1.9;
+          e.mBasicAt = (e.mCls === 'samurai' ? 1.5 : 1.9) * mRateK;
           e.mPending = 'basic';
           e.state = 'mWind'; e.stateT = e.shadowPk ? 0.5 : 0.32;
           e.lockDx = ux; e.lockDy = uy;
@@ -26895,6 +27079,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
       cheatFinalConsentGuard(e);
+      if (e.shadowPk && e.hp > 0) /* v0.3.386 固定傷害也累積崩壞 (照預算後實際) */
+        shadowPsychEvent(e, fdmg / Math.max(1, e.maxHp + (e.mShieldMax || 0)), true);
       e.flash = Math.max(e.flash, 0.07);
       e.hitDur = 0.3; e.hitT = Math.max(e.hitT || 0, 0.1);
       if ((e.hpGhostT || 0) <= 0 || fhpBefore > (e.hpGhostFrac || 0)) e.hpGhostFrac = fhpBefore;
@@ -27006,7 +27192,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3 ? 1.2 : 0) +
       /* v0.3.79 slow-time class fx (Black): samurai slow = 2% hit lifesteal */
       (G.player.neuralSlow > 0 && G.player.cls.id === 'samurai' ? 2 : 0);
-    if (gearLs && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal){
+    if (gearLs && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal && !e.shadowPk){ /* v0.3.386 決鬥場吸血改照實際傷害, 見 shadowLifesteal */
       var gp = G.player;
       gp.gearLifeAcc = (gp.gearLifeAcc || 0) + dmg * gearLs/100;
       if (gp.gearLifeAcc >= 4){
@@ -27034,7 +27220,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     var lsLv = skillLv('lifesteal');
-    if (lsLv && G.player.hp > 0 && !opts.noLifesteal){
+    if (lsLv && G.player.hp > 0 && !opts.noLifesteal && !e.shadowPk){
       /* 噬血義體: heal a fraction of damage dealt, batched for perf */
       var pl = G.player;
       pl.lifeAcc = (pl.lifeAcc || 0) + dmg * (lsLv >= 5 ? 0.035 : lsLv * 0.0035);
@@ -27044,14 +27230,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         queueHealText(pl, applyPlayerHeal(healAmt, false));
       }
     }
+    var shadowShieldAbs = 0;
     if (e.mirror && dmg > 0){
       /* copied passives on the receiving end: 不動明王減傷、奈米壁壘護盾、荊棘反傷 */
       var fortLv = e.mPass.fortress || 0;
       if (fortLv) dmg *= 1 - fortLv * 0.022;
       if (e.mShield > 0){
         var mAbs = Math.min(e.mShield, dmg);
+        shadowShieldAbs = mAbs;
         e.mShield -= mAbs; dmg -= mAbs; e.mShieldAt = 3.5;
         if (dmg <= 0){
+          if (e.shadowPk){ /* 護盾全吸收也是實際造成傷害 */
+            shadowLifesteal(mAbs, opts);
+            shadowPsychEvent(e, mAbs / Math.max(1, e.maxHp + (e.mShieldMax || 0)), true);
+          }
           e.flash = Math.max(e.flash, 0.12);
           if (G.t - (e.mShieldTextT || -9) > 1.4){
             e.mShieldTextT = G.t;
@@ -27064,13 +27256,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var thLv = e.mPass.thorns || 0;
       if (thLv && distPE < 175 && G.t >= (e.mThornsAt || 0)){
         e.mThornsAt = G.t + 0.9;
-        hurtPlayer(e.dmg * 0.14 * (0.7 + thLv * 0.18), e.x, e.y);
+        hurtPlayer(e.dmg * 0.14 * (0.7 + thLv * 0.18) * shadowMirrorDmgK(e), e.x, e.y);
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
     if (e.shadowPk) dmg = shadowBudget(e, Math.min(dmg * 0.35, e.maxHp * (e.shadowHitCap || 0.02)));
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
+    if (e.shadowPk && e.hp > 0){
+      var shadowDealt = shadowShieldAbs + dmg; /* 實際總池損失 */
+      shadowLifesteal(shadowDealt, opts);
+      shadowPsychEvent(e,
+        shadowDealt / Math.max(1, e.maxHp + (e.mShieldMax || 0)), true);
+    }
     /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖。
        v0.3.334 主線三關 HP 跨門檻必停在門檻下緣 (65.9% / 32.9%),
        逐階段切換, 高輸出不能跳過階段與人形演出; 無盡維持原 3s
@@ -27279,7 +27477,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
     addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : 1));
-    if (!(opts && opts.noPsych)) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
+    if (!(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
        keep the signature holo shatter and drop the extra chunk+spray
        layers (three particle systems per kill was the main spike) */
@@ -28216,13 +28414,21 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           (_boss.mSlowCharge || 0) + dmg /
           Math.max(1, G.shadowPlayerPool || p.maxHp) *
           SHADOW_SLOW_GAIN_K * (_boss.mSlowGain || 1));
+      /* v0.3.386 承受傷害累積雙方崩壞 (照預算後實際總池損失,
+         含護盾吸收部分); 致命傷不累積, 結算不跳暴走。 */
+      if (_boss && _boss.shadowPk && dmg > 0 &&
+          dmg < p.hp + (p.shield || 0))
+        shadowPsychEvent(_boss,
+          dmg / Math.max(1, G.shadowPlayerPool || p.maxHp), false);
     }
     if (p.shield > 0){
-      /* v0.3.385 決鬥場護盾最多吸收一半: 護盾回復約30/秒與預算掉血
-         同量級, 全吸收時血完全不掉 (Black 真機幾乎沒扣血)。
-         一半穿透到血, 每下看得到血掉; 護盾仍擋一半有價值。 */
+      /* v0.3.385 決鬥場護盾最多吸收一半 -> v0.3.386 最多吸收
+         四分之一 (Black 真機 v385 還是沒扣血): 預算扣血本來
+         就只有總池約 0.91%/秒, 護盾再吃一半血只剩約
+         0.45%/秒, 被吸血再生全回掉。75% 穿透到血, 每下
+         明確扣血; 護盾仍擋四分之一有價值。 */
       absorbed = Math.min(p.shield, dmg *
-        ((G.stage && G.stage.id === 'shadow') ? 0.5 : 1));
+        ((G.stage && G.stage.id === 'shadow') ? 0.25 : 1));
       var shieldWas = p.shield;
       p.shield -= absorbed; dmg -= absorbed;
       if (!hasFx('wallNerve'))
@@ -28259,7 +28465,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.hp -= dmg;
       /* hurt feeds psychosis only a little, scaled by the hit size and
          rate-capped: being surrounded must not be the fastest charger */
-      if (G.t - (p.psychHurtAt == null ? -9 : p.psychHurtAt) >= 1.6){
+      if (!(G.stage && G.stage.id === 'shadow') &&
+          G.t - (p.psychHurtAt == null ? -9 : p.psychHurtAt) >= 1.6){
+        /* 決鬥場改走 shadowPsychEvent 交戰係數, 不重複累積 */
         p.psychHurtAt = G.t;
         addPsych(clamp(dmg / Math.max(1, p.maxHp) * 2.2, 0.08, 0.35));
       }
@@ -28332,7 +28540,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          healing stops once back at/above 35%, reflect ICD 0.4s caps it
          at ~2.8%/s only while constantly taking hits. */
       if (p.berserk <= 0 && p.hp < p.maxHp * 0.35)
-        queueHealText(p, applyPlayerHeal(p.maxHp * 0.015, false));
+        queueHealText(p, applyPlayerHeal(p.maxHp * 0.015 *
+          ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false)); /* v0.3.386 決鬥場血池x3, %回血照原池尺度 */
     }
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
@@ -29701,7 +29910,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       p.vendingAt -= dt;
       if (p.vendingAt <= 0){
         p.vendingAt = 20;
-        var vendHeal = applyPlayerHeal(p.maxHp * 0.12, true);
+        var vendHeal = applyPlayerHeal(p.maxHp * 0.12 *
+          ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), true); /* v0.3.386 決鬥場 %回血照原池尺度, 不吃掉分身威脅 */
         dmgText(p.x, p.y - 52, '修復噴霧 +' + Math.round(vendHeal), false, '#7dff6a');
       }
     }
@@ -29709,7 +29919,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (p.berserk > 0) /* v0.3.13: berserk turns vest regen into shield, not healing — bypasses heal cap, burn still bites */
         p.shield = Math.min(p.maxShield, p.shield + p.maxHp * 0.005 * dt);
       else
-        applyPlayerHeal(p.maxHp * 0.01 * dt, false, true, false, true);
+        applyPlayerHeal(p.maxHp * 0.01 * dt *
+          ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false, true, false, true);
     }
     if (p.sheepT > 0){
       p.sheepT -= dt; p.sheepAt -= dt;
@@ -30176,7 +30387,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* per-second regen: 奈米再生 flat + % max HP, 不死心臟滿階 likewise */
     var regenRate = regenRateNow();
     if (regenRate > 0 && p.hp > 0)
-      applyPlayerHeal(dt*regenRate, false, false, false, true); /* passive regen: heal-eff x BERSERK_REGEN_KEEP while berserk — almost none (v0.2.116) */
+      /* v0.3.386 決鬥場再生照原池尺度: 血池x3 後 %再生絕對量
+         三倍 (滿級再生+心臟約 1.4% 最大生命/秒 > 預算扣血
+         0.91% 總池/秒), 是分身打人不扣血主因之一。 */
+      applyPlayerHeal(dt*regenRate *
+        ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1),
+        false, false, false, true); /* passive regen: heal-eff x BERSERK_REGEN_KEEP while berserk — almost none (v0.2.116) */
     flushHealText(p, false); /* merged lifesteal +N, flushed even if hits stop */
     /* ambient passive particles, hard-capped for perf / eye strain */
     var ocLv = skillLv('overclock');
@@ -30939,7 +31155,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         e.touchCd=0.62 + earlyK*0.38;
         p.hurtCd=(p.cls.id==='merc'?0.5:0.36) + earlyK*(p.cls.id==='merc'?0.3:0.24);
         var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?(e.type==='sedative'?1.125:1.5):((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
-        hurtPlayer(e.dmg*contactMult*(e.shadowPk?0.35:1), e.x, e.y); /* v0.3.378 決鬥場接觸傷壓低, 威脅來自技能不是貼身磨血 */
+        hurtPlayer(e.dmg*contactMult*(e.shadowPk?0.35*shadowMirrorDmgK(e):1), e.x, e.y); /* v0.3.378 決鬥場接觸傷壓低, 威脅來自技能不是貼身磨血 */
         e.kx-=ux*(170+earlyK*110); e.ky-=uy*(170+earlyK*110);
       }
       if (d>Math.max(W,H)*1.45 && e.type!=='boss' && e.type!=='sedative' && !e.elite){
@@ -31141,9 +31357,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (dist2(eb.x,eb.y,p.x,p.y) < (p.r+6)*(p.r+6)){
         hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
           eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null);
-        if (eb.psych) addPsych(eb.psych);
+        if (eb.psych && !(G.stage && G.stage.id === 'shadow')) addPsych(eb.psych);
         if (eb.kind==='hack'){
-          addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
+          if (!(G.stage && G.stage.id === 'shadow')) addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
           if (!G.hackToastAt || G.t-G.hackToastAt>7){
             G.hackToastAt=G.t; showToast('深網故障彈命中 — 崩壞值上升');
           }
@@ -31641,6 +31857,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ' · ' + bossPhaseName(G.boss) +
         ((!G.boss.mirror && G.boss.phase < 3 && (G.boss.phaseT || 0) < 3) ? ' · 階段保護 ' + Math.ceil(3 - (G.boss.phaseT || 0)) + 's' : '') +
         (bossNeuralSlow ? ' · ▲ 神經緩時' : '') +
+        ((G.stage.id === 'shadow' && G.boss.shadowPk)
+          ? (G.boss.mBerserk > 0
+             ? ' · ▲ 暴走 ' + G.boss.mBerserk.toFixed(1) + 's'
+             : (G.boss.mWeak > 0
+                ? ' · 虛弱 ' + G.boss.mWeak.toFixed(1) + 's'
+                : ' · 崩壞 ' + Math.floor(G.boss.mPsych || 0) + '%'))
+          : '') +
         ' · ' + Math.min(Math.ceil(G.boss.hp), Math.round(G.boss.maxHp)) + ' / ' + Math.round(G.boss.maxHp));
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
     } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false); }
@@ -34071,7 +34294,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* elite / boss aura: breathing tinted silhouette behind the body */
       if (e.elite || e.type === 'boss' || e.type === 'sedative'){
         var auraA = 0.26 + Math.sin(t * 6 + e.seed) * 0.1;
-        var auraCol = e.mirror ? '#b388ff'
+        var auraCol = (e.shadowPk && e.mBerserk > 0) ? '#ff1744' : e.mirror ? '#b388ff'
           : (humanForm ? '#39ff6a'
           : (e.type === 'boss' ? (e.bossForm==='mk2'?'#7fb7ff':(e.bossForm==='datawall'?'#ff2e9e':'#fcee0a'))
           : (e.type === 'sedative' ? '#39ff6a' : '#fcee0a')));
@@ -34086,7 +34309,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
       /* faction outline: tinted silhouette stamps around the body so
          each gang's rim colour is unmistakable (puppet = magenta) */
-      var outCol = e.mirror ? '#e8e4ff'
+      var outCol = (e.shadowPk && e.mBerserk > 0) ? '#ff1744' : e.mirror ? '#e8e4ff'
         : ((e.puppetT || 0) > 0 ? '#ff2e9e' : (FACTION_COL[e.type] || '#e02040'));
       var outW = (e.elite || e.type === 'boss' || e.type === 'sedative') ? 3 : 2;
       /* swarm: ordinary enemies drop outline stamps (3-5 image draws
@@ -41366,7 +41589,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         : p.cls.id==='samurai' ? '；刀客緩時命中吸血 2%'
         : '；重裝緩時護盾加速回復'));
     }
-    addPsych(0.3); /* neural load: slow-time dash also feeds cyberpsychosis */
+    if (!(G.stage && G.stage.id === 'shadow')) addPsych(0.3); /* neural load: slow-time dash also feeds cyberpsychosis; arena uses combat coefficient only, symmetric */
   }
   $('dashBtn').addEventListener('pointerdown',function(ev){
     ev.preventDefault(); ev.stopPropagation();
@@ -49293,6 +49516,13 @@ initSocialGift();
       '（造成傷害累積），充滿分身自動放、你照手動／自動設定放；' +
       '持續時間照各自職業與加成。分身開緩時有前搖預警，' +
       '保持移動或開你的緩時對抗。</p>' +
+      '<p class="shadowNote"><b>神經崩壞暴走：</b>雙方靠交戰' +
+      '累積崩壞值（造成＋承受傷害），滿格自動暴走，照各自' +
+      '配裝的抑制裝置等級決定傷害、燃燒與虛弱；分身接近滿格' +
+      '會先警告，血條下方看得到它的崩壞%。暴走傷害仍吃每秒' +
+      '上限不會互秒，燃燒不會直接燒死，結束進虛弱。決鬥場' +
+      '暴走不空降鎮靜組。護盾只擋一小部分傷害，吸血與再生' +
+      '照決鬥場比例算，每下都明確扣血。</p>' +
       '<p class="shadowNote">限時 <b>4:20</b>，進場就開始倒數。' +
       '打倒分身提前勝，自己倒下提前敗；時間到比<b>剩餘血量百分比</b>，' +
       '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
