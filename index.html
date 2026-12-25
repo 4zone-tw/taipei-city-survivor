@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.404 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.405 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.404-1">
+<link rel="stylesheet" href="style.css?v=0.3.405-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.404-1';
+  var V = '0.3.405-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -395,6 +395,7 @@ window.__tcsBootReady = false;
   <div class="coverBrand" aria-hidden="true">4ZONE</div>
   <div class="coverTitle" aria-hidden="true"><h1>臺北城倖存者</h1><p>TAIPEI CITY SURVIVOR</p></div>
   <div id="bootLoad" role="status" aria-live="polite" hidden><span id="bootLoadText">載入中…</span><button id="bootRetry" type="button" hidden>重新載入</button></div>
+  <button id="coverLangBtn" type="button" aria-label="Switch language / 切換語言">ENGLISH</button>
   <div class="coverPrompt"><div class="coverTag" aria-hidden="true">現實無法按下退回鍵<span class="coverKey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5l5 5M17 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>屠龍者終成惡龍</span></div></div>
 </div>
 <script>
@@ -402,6 +403,47 @@ window.__tcsBootReady = false;
   var gate = document.getElementById('coverGate');
   window.__tcsCoverGate = { dismissed: !gate };
   if (!gate) return;
+  /* v0.3.405: paint the cover itself in the right language before
+     the big game script loads — saved choice wins, otherwise the
+     device language decides (non-Chinese device = English cover).
+     The main script re-derives LANG the same way and translates
+     everything else; this only covers the first thing seen. */
+  var earlyLang = 'zh';
+  try {
+    var slotN = parseInt(window.localStorage.getItem(
+      'nc-survivor-meta-v1-active-slot'), 10);
+    if (!(slotN >= 1 && slotN <= 3)) slotN = 1;
+    var rawMeta = window.localStorage.getItem('nc-survivor-meta-v1' +
+      (slotN === 1 ? '' : '-slot' + slotN));
+    var savedMeta = rawMeta ? JSON.parse(rawMeta) : null;
+    var savedCoverLang = savedMeta && savedMeta.settings &&
+      savedMeta.settings.lang;
+    if (savedCoverLang === 'en' || savedCoverLang === 'zh')
+      earlyLang = savedCoverLang;
+    else {
+      var devLang = String((navigator.languages &&
+        navigator.languages[0]) || navigator.language || '')
+        .toLowerCase();
+      if (devLang && devLang.indexOf('zh') !== 0) earlyLang = 'en';
+    }
+  } catch (e) { earlyLang = 'zh'; }
+  window.__tcsEarlyLang = earlyLang;
+  if (earlyLang === 'en') {
+    document.documentElement.lang = 'en';
+    gate.setAttribute('aria-label',
+      'Reality has no undo key. Tap to enter the game');
+    var clb = document.getElementById('coverLangBtn');
+    if (clb) clb.textContent = '繁體中文';
+    var blt = document.getElementById('bootLoadText');
+    if (blt) blt.textContent = 'Loading…';
+    var brb = document.getElementById('bootRetry');
+    if (brb) brb.textContent = 'Reload';
+    var tag = gate.querySelector('.coverTag');
+    if (tag && tag.firstChild && tag.firstChild.nodeType === 3)
+      tag.firstChild.nodeValue = 'Reality Has No Undo Key';
+    var tagSub = tag && tag.querySelector('span:last-child');
+    if (tagSub) tagSub.textContent = 'Dragon Slayer, Dragon';
+  }
   /* v0.2.64: apply the random three-episode cover picked in <head>;
      if the viewport crosses the wide/portrait boundary while the
      gate is still up (rotate / resize), swap the samurai crop. */
@@ -439,7 +481,8 @@ window.__tcsBootReady = false;
     var bl = document.getElementById('bootLoad');
     var bt = document.getElementById('bootLoadText');
     var br = document.getElementById('bootRetry');
-    if (bt) bt.textContent = '點一下進入';
+    if (bt) bt.textContent = document.documentElement.lang === 'en'
+      ? 'Tap to enter' : '點一下進入';
     if (br) br.hidden = true;
     if (bl) bl.hidden = false;
   });
@@ -682,7 +725,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.404 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.405 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1555,7 +1598,7 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
     Object.assign(I18N, {"舊網決鬥場差距比例": "Old Net Arena Gap Ratio", "舊網決鬥場差距比例定版：同戰力擊殺約 110 秒，強方差 4 倍約 45 秒、差 16 倍約 20 秒，雙向對稱——你打弱分身快，強分身打你也快，弱打強反向拉長。2 倍內差距仍不會互秒，永遠不一擊秒。配裝全滿覺醒、4:20、補血搶奪、隨機地圖與 420 P幣獎勵不變。": "Old Net Arena gap ratio finalized: at equal power a kill takes about 110 seconds; the stronger side at 4x power finishes in about 45 seconds, at 16x in about 20 seconds — symmetric both ways, so you drop a weaker double fast, a stronger double drops you fast, and fighting up stretches out. Within a 2x gap neither side melts the other, and it is never a one-shot. Maxed awakened loadouts, the 4:20 limit, heal contesting, random maps and the 420 P-coin reward are unchanged."});
     Object.assign(I18N, {"戰鬥血條與決鬥場威脅修正": "Combat Health Bar and Arena Threat Fix", "戰鬥血條位置修正：Boss 與舊網決鬥場分身的血條往上移並瘦身，手機與桌面都不再壓住畫面中央的角色；血條出現時手機掉落按鈕與幫派支援圖示下移一列讓位，戰鬥橫幅出現時血條淡出不搶畫面。": "Combat health bar position fix: the Boss and Old Net Arena double health bar moved up and slimmed down on phone and desktop, so it no longer covers the character at screen centre. While the bar is up, the phone loot button and gang support icon shift down a row to clear it, and the bar fades out while a combat banner is showing.", "舊網決鬥場威脅修正：分身傷害提高，決鬥場內護盾最多吸收一半傷害、護甲減傷只生效一半、護盾回復放慢——每下都看得到血掉，護盾不能把傷害全吃掉。站樁全吃仍約 110 秒級倒（同戰力），走位閃招拉長時間，差距比例與獎勵不變。": "Old Net Arena threat fix: the double hits harder, shields absorb at most half of each hit in the arena, armour reduction counts at half, and shield regeneration is slower — every hit visibly takes health, shields can no longer eat everything. Standing still and eating it all still drops you in about 110 seconds at equal power; dodging stretches it out. Gap ratio and rewards are unchanged."});
     Object.assign(I18N, {"舊網決鬥場威脅與緩時充能": "Old Net Arena Threat and Slow-Time Charge", "舊網決鬥場威脅與緩時充能：分身傷害對齊實際掉血（含護盾與吸血再生），同戰力站樁全吃約 110 秒倒、走位閃掉攻擊明顯拉長但有壓迫感，不再打人沒感覺。神經緩時雙方同一套交戰充能：造成傷害累積，充滿分身自動放（有前搖預警）、你照手動／自動設定放；持續、需求與冷卻照各自職業與配裝加成（神經加速器、氮冷協議、緩時核心、裝備緩流充能）。配裝全滿覺醒、差距比例、4:20、補血搶奪與 420 P幣獎勵不變。": "Old Net Arena threat and slow-time charge: the double's damage now tracks your actual pool loss including shield and sustain healing — at equal power standing still and eating everything drops you in about 110 seconds, while dodging stretches it out under real pressure. Neural slow-time now uses one shared combat charge rule for both sides: dealing damage charges it, the double fires automatically when full (with a windup warning), and you fire by your manual/auto setting. Duration, requirement and cooldown follow each side's class and build bonuses (Neural Accelerator, Coolant Protocol, slow-time core, gear charge). Maxed awakened loadouts, the gap ratio, 4:20, heal contesting and the 420 P-coin reward are unchanged.", "神經緩時：": "Neural slow-time: ", "雙方靠交戰充能": "Both sides charge it by fighting ", "（造成傷害累積），充滿分身自動放、你照手動／自動設定放；": "(dealing damage builds charge); the double fires automatically when full, you fire by your manual/auto setting; ", "持續時間照各自職業與加成。分身開緩時有前搖預警，": "duration follows each side's class and bonuses. The double's slow-time has a windup warning — ", "保持移動或開你的緩時對抗。": "keep moving or answer with your own slow-time."});
-    var GAME_VERSION = '0.3.404';
+    var GAME_VERSION = '0.3.405';
 Object.assign(I18N, {"四部位強化上限開放至 Lv.20":"All Slots Enhancement Cap Raised to Lv.20","義臂、神經束、護甲、甲板四部位強化上限由 Lv.12 開放至 Lv.20，五部位上限一致。Lv.12→20 費用、成功率、失敗規則與屬性倍率全部照武器：單次費用 5,190 至 32,727 P幣（失敗照扣），成功率 11% 降至 4.5%，失敗 90% 保持、10% 倒退 1 級，不爆裝，Lv.12 為保底；每升一級屬性約 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）。Lv.15 紅色角甲、Lv.18 白熱電弧、Lv.20 白熱核心強化框同步套用到四部位。已升到 Lv.12 的部位可直接繼續拚，不用重練。":"The arms, nervous system, armor and deck slots now enhance to Lv.20, matching the weapon slot. Fees, success rates, failure rules and stat factor from Lv.12 to Lv.20 all follow the weapon: 5,190 to 32,727 P-Coins per attempt (kept on failure), success rate falling from 11% to 4.5%, failure 90% hold / 10% drop one level, never breaks, Lv.12 floor; stats grow about x1.22 per level to about x22.67 at Lv.20 (about x4.62 at Lv.12). The Lv.15 red corner armour, Lv.18 white-hot arc and Lv.20 white-hot core frames now apply to all four slots. Slots already at Lv.12 can push on directly.","五部位皆可強化至 +20":"all five slots enhance to +20","可繼續拚 Lv.13–20":"can push on to Lv.13-20","部位強化 Lv.":"Slot enhancement Lv."});
 Object.assign(I18N, {"刀客持刀手修正":"Blade Grip Hand Fix","刀客持刀手修正：正面改回角色右手握刀，刀身往畫面右下斜，與選角立繪一致；排行榜、戰鬥正面、好友與決鬥分身同步，半黑半黃髮邊不變。":"Blade grip hand fix: the front-facing Blade holds the katana in his right hand again, blade slanting down to the right of the screen, matching the character-select portrait; leaderboard, combat front, friends and duel doubles are in sync. The half-black, half-yellow hair sides are unchanged."});
 Object.assign(I18N, {"刀客持刀方向修正":"Blade Grip Side Fix","刀客持刀方向修正：正面持刀改回畫面右邊，排行榜、選角與戰鬥正面一致；半黑半黃髮邊不變。":"Blade grip side fix: the front-facing Blade holds the katana on the right side of the screen again, consistent across the leaderboard, character select and combat. The half-black, half-yellow hair sides are unchanged."});
@@ -1629,7 +1672,9 @@ Object.assign(I18N, {"對戰入口改名「舊網決鬥場」；每場隨機地�
 Object.assign(I18N, {"舊網決鬥場頁面修正":"Old Net Arena Page Fix","舊網決鬥場頁面修正：修復點進舊網決鬥場時說明文字溢出、疊在首頁上蓋住開始遊戲等入口的問題。決鬥場改為完整彈窗頁，說明與選對手列表收在頁內捲動，首頁不再被文字蓋住。玩法、數值與獎勵不變。":"Old Net Arena page fix: fixed the arena description spilling out and overlaying the home screen, covering Start and other entries, when opening the Old Net Arena. The arena is now a proper dialog page with the description and opponent list scrolling inside it, so the home screen stays clean. Gameplay, values and rewards are unchanged."});
 Object.assign(I18N, {"續航與遞迴塔深層壓力調整":"Sustain and Deep Tower Pressure Update","吸血與擊殺回血改第二段遞減：軟上限內與超出前 12 點折算不變，超出 12 點的部分改以 2.5% 折算（原本 25% 無上限）。頂裝吸血由約 55% 降到約 15.5%、擊殺回血由約 24 降到約 10.5，裝備頁溢出明細同步顯示實際折算。":"Lifesteal and kill-heal now diminish in a second segment: values within the soft cap and the first 12 points past it fold as before, but anything beyond that folds at 2.5% instead of 25% with no limit. Top-gear lifesteal drops from about 55% to about 15.5%, kill-heal from about 24 to about 10.5; the equipment overflow breakdown shows the actual folded amount.","遞迴塔 65 樓起加壓：每往上一樓，小怪血量額外 +2.5%、小怪傷害額外 +1.2%、守門人血量額外 +1%、守門人傷害額外 +0.6%，刷怪與菁英頻率、敵人移速在高樓層重新成長。64 樓以下完全不變，單擊上限不變。":"Recursive Tower pressure rises from floor 65: each floor adds a further +2.5% mob HP, +1.2% mob damage, +1% gatekeeper HP and +0.6% gatekeeper damage, and spawn rate, elite frequency and enemy speed resume growing on deep floors. Floors 64 and below are unchanged, and the single-hit cap is unchanged.","遞迴塔 65 樓起續航有上限：吸血、擊殺回血與再生合計每秒最多回復最大生命 3.5%，樓層越高上限越低（95 樓起 2%）。修復噴霧與升級回復不受影響，暴走回血規則不變。":"From floor 65, tower sustain is capped: lifesteal, kill-heal and regen together restore at most 3.5% of max HP per second, easing to 2% from floor 95. Repair spray and level-up healing are unaffected, and berserk healing rules are unchanged.","經驗晶片縮小約三成：小／中／大顆由 21／26／32 縮為 15／18／22，底盤與光暈同步縮小，拾取範圍與經驗值不變。":"XP chips are about 30% smaller: small/medium/large go from 21/26/32 to 15/18/22, with plate and halo scaled to match. Pickup range and XP values are unchanged."});
 Object.assign(I18N, {"人物、敵人與 Boss 戰鬥外觀放大約 12%：主角 64→72px、一般敵人約 49–55→55–62px、Boss 150→168px、負片分身與艾登人形 104→116px。只放大畫面，碰撞判定、攻擊範圍與受擊範圍全部不變。":"Player, enemy and boss combat visuals are about 12% larger: hero 64 to 72px, regular enemies about 49-55 to 55-62px, boss 150 to 168px, mirror double and human-form Aiden 104 to 116px. Visuals only; collision, attack range and hitboxes are all unchanged."});
+Object.assign(I18N, {"遞迴塔續航與語言入口調整":"Deep Tower Sustain and Language Entry","首次開啟會依裝置語言自動選擇：中文裝置顯示繁體中文，其他語言裝置預設英文；已手動選過語言的不受影響。封面右上角新增 ENGLISH／繁體中文切換，不用先進主畫面或教學就能換。":"On first launch the game now follows your device language: Chinese devices start in Traditional Chinese, other devices start in English. A language you picked yourself is never overridden. An ENGLISH / 繁體中文 switch now sits at the top-right of the cover, so you can change language before entering the home screen or tutorial.","遞迴塔 65 樓起，護盾回復與吸血、擊殺回血、再生共用同一個續航上限：合計每秒最多回復最大生命 3.5%，樓層越高上限越低（95 樓起 2%）。奈米壁壘、錨定腿站定回復與牆外背心暴走轉護盾都計入，不再站著靠護盾回滿。64 樓以下、其他模式、修復噴霧、升級回復與救援不變；護盾上限本身不變。":"From Recursion Tower floor 65, shield regeneration now shares the same sustain cap as lifesteal, kill heal and regen: combined recovery is at most 3.5% of max HP per second, easing to 2% from floor 95. Nano Barrier, anchor-leg standing regen and the wall-armor berserk shield conversion all count toward it, so standing still can no longer refill shield for free. Floors 64 and below, other modes, repair spray, level-up recovery and rescue are unchanged; max shield itself is unchanged."});
 var CHANGELOG = [
+{ version:'公開測試 v0.3.405', date:'2026-12-26', title:'遞迴塔續航與語言入口調整', items:['首次開啟會依裝置語言自動選擇：中文裝置顯示繁體中文，其他語言裝置預設英文；已手動選過語言的不受影響。封面右上角新增 ENGLISH／繁體中文切換，不用先進主畫面或教學就能換。','遞迴塔 65 樓起，護盾回復與吸血、擊殺回血、再生共用同一個續航上限：合計每秒最多回復最大生命 3.5%，樓層越高上限越低（95 樓起 2%）。奈米壁壘、錨定腿站定回復與牆外背心暴走轉護盾都計入，不再站著靠護盾回滿。64 樓以下、其他模式、修復噴霧、升級回復與救援不變；護盾上限本身不變。'] },
 { version:'公開測試 v0.3.404', date:'2026-12-26', title:'續航與遞迴塔深層壓力調整', items:['吸血與擊殺回血改第二段遞減：軟上限內與超出前 12 點折算不變，超出 12 點的部分改以 2.5% 折算（原本 25% 無上限）。頂裝吸血由約 55% 降到約 15.5%、擊殺回血由約 24 降到約 10.5，裝備頁溢出明細同步顯示實際折算。','遞迴塔 65 樓起加壓：每往上一樓，小怪血量額外 +2.5%、小怪傷害額外 +1.2%、守門人血量額外 +1%、守門人傷害額外 +0.6%，刷怪與菁英頻率、敵人移速在高樓層重新成長。64 樓以下完全不變，單擊上限不變。','遞迴塔 65 樓起續航有上限：吸血、擊殺回血與再生合計每秒最多回復最大生命 3.5%，樓層越高上限越低（95 樓起 2%）。修復噴霧與升級回復不受影響，暴走回血規則不變。','經驗晶片縮小約三成：小／中／大顆由 21／26／32 縮為 15／18／22，底盤與光暈同步縮小，拾取範圍與經驗值不變。','人物、敵人與 Boss 戰鬥外觀放大約 12%：主角 64→72px、一般敵人約 49–55→55–62px、Boss 150→168px、負片分身與艾登人形 104→116px。只放大畫面，碰撞判定、攻擊範圍與受擊範圍全部不變。'] },
 { version:'公開測試 v0.3.403', date:'2026-12-26', title:'四部位強化上限開放至 Lv.20', items:['義臂、神經束、護甲、甲板四部位強化上限由 Lv.12 開放至 Lv.20，五部位上限一致。Lv.12→20 費用、成功率、失敗規則與屬性倍率全部照武器：單次費用 5,190 至 32,727 P幣（失敗照扣），成功率 11% 降至 4.5%，失敗 90% 保持、10% 倒退 1 級，不爆裝，Lv.12 為保底；每升一級屬性約 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）。Lv.15 紅色角甲、Lv.18 白熱電弧、Lv.20 白熱核心強化框同步套用到四部位。已升到 Lv.12 的部位可直接繼續拚，不用重練。'] },
 { version:'公開測試 v0.3.402', date:'2026-12-26', title:'刀客持刀手修正', items:['刀客持刀手修正：正面改回角色右手握刀，刀身往畫面右下斜，與選角立繪一致；排行榜、戰鬥正面、好友與決鬥分身同步，半黑半黃髮邊不變。'] },
