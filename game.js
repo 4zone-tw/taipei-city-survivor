@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.306 */
+/* TCS_BUILD v0.3.307 */
 
 (function () {
   'use strict';
@@ -1762,6 +1762,7 @@
     { id:'data-night', scene:'corp', title:'數據之夜', sub:'雨網園區' },
     { id:'recursive-depths', scene:'tower', title:'遞迴深處', sub:'遞迴塔' } /* 名留關卡只換音樂: 播牆外回聲那首 */
   ];
+  window.__endingTheme = function(){ try { setRadioTrack('theme'); } catch(e){} };
   function radioState(){
     if (typeof meta === 'undefined' || !meta) return { track:'menu', paused:false };
     if (!meta.radio || typeof meta.radio !== 'object') meta.radio = { track:'menu', paused:false };
@@ -31816,6 +31817,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var _prior2 = (_cy2.sanchong || 0) + (_cy2.corp || 0);
           G.endingPrior = _prior2;
           var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
+          G.endingJust = _end; G.endingFresh = !_st.consent.endings[_end]; G.endingRecord = { sanchong:_cy2.sanchong||0, corp:_cy2.corp||0, final:(_cr2.final||0)>0?1:0, runs:(meta.runs||0)+1, kills:G.kills||0 };
           if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
           _st.consent.cycle = {}; /* 本輪消耗, 下一結局重新打一輪三關 */
         }
@@ -32352,6 +32354,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       $('hud').classList.add('hidden');
       triggerGlitch(true);
       $('overOverlay').classList.add('open');
+      if (G.endingJust && window.__showEnding) window.__showEnding(G.endingJust, G.endingRecord, G.endingFresh);
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
       /* v0.3.289: cloud-bind prompt after first formal settlement */
