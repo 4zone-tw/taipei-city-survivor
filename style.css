@@ -635,6 +635,25 @@
   .frRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .frDot{width:10px;height:10px;border-radius:50%;background:#4a5560;flex:none}
   .frDot.on{background:#39ff6a;box-shadow:0 0 8px rgba(57,255,106,.9)}
+   /* v0.3.339 (Black): friend list first, big avatar per row so a
+      friend is recognised by face, not by reading the name */
+   .frListHead{display:flex;align-items:baseline;gap:8px;margin:2px 2px 10px}
+   .frListHead b{font-size:17px;font-weight:900;color:#fff;letter-spacing:.08em}
+   .frListHead span{color:#9fb4c4;font-size:12.5px}
+   .frIdentity{display:flex;align-items:center;gap:12px;flex:1 1 230px;min-width:min(230px,100%)}
+   .frAvatarWrap{position:relative;width:64px;height:64px;flex:none}
+   .frAvatar{display:block;width:64px;height:64px;background:#10161f;
+     border:2px solid rgba(252,238,10,.85);
+     box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 14px rgba(0,229,238,.28)}
+   .frAvatarWrap .frDot{position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;
+     border:2px solid #0b1017;z-index:1}
+   .frWho{min-width:0;flex:1}
+   .frWhoName{font-size:17px;font-weight:900;color:#fff;line-height:1.25;
+     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   .frWhoMeta{margin-top:3px;color:#b9c9d6;font-size:12.5px;line-height:1.45}
+   .frWhoMeta .frOn{color:#39ff6a;font-weight:900}
+   .frChatHead .frAvatarWrap{width:48px;height:48px}
+   .frChatHead .frAvatar{width:48px;height:48px}
   .frDetail{list-style:none}
   .frSnap{border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:10px 12px;background:rgba(0,0,0,.35);font-size:13px;color:#e6e8ea}
   .frSnapHead{font-weight:900;color:#9dff2e;margin-bottom:6px}

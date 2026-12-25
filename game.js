@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.338 */
+/* TCS_BUILD v0.3.339 */
 
 (function () {
   'use strict';
@@ -47190,6 +47190,29 @@ initSocialGift();
     try { var o = JSON.parse(s); return (o && Array.isArray(o.gear)) ? o : null; }
     catch(e) { return null; }
   }
+  /* v0.3.339 (Black): friend rows show the friend's own avatar +
+     frame big at the left (profile already syncs avatar/frame;
+     it just was never painted). Unknown/missing avatar falls back
+     to the class face so the row is never blank. */
+  function frAvatarId(p){
+    var id = p && typeof p.avatar === 'string' ? p.avatar : '';
+    if (id && typeof AVATARS !== 'undefined' &&
+        AVATARS.some(function(a){ return a.id === id; })) return id;
+    return { samurai:'samurai', netrunner:'netrunner',
+      merc:'merc' }[p && p.cls] || 'rainnet';
+  }
+  function frIdentityHTML(p, name, metaHtml, on){
+    p = p || {};
+    var frame = /^[A-Za-z0-9_-]{1,32}$/.test(p.frame || '') ? p.frame : 'neon';
+    return '<span class="frIdentity">' +
+      '<span class="frAvatarWrap">' +
+      '<canvas class="frAvatar" data-pavatar="' + frAvatarId(p) +
+      '" data-pframe="' + frame + '" data-pbg="void" width="128" height="128"' +
+      ' role="img" aria-label="' + escHtml(name) + '的頭像"></canvas>' +
+      '<span class="frDot' + (on ? ' on' : '') + '"></span></span>' +
+      '<span class="frWho"><span class="frWhoName">' + escHtml(name) +
+      '</span><span class="frWhoMeta">' + metaHtml + '</span></span></span>';
+  }
   function frSkinName(skin, cls){
     if (!skin) return '原造型';
     var d = (typeof skinDef === 'function') ? skinDef(skin, cls) : null;
@@ -47352,14 +47375,29 @@ initSocialGift();
       if (res[5]) res[5].forEach(function(d){
         frState.unread[d.id] = d.data() || {};
       });
-      return Promise.all(fuids.map(function(uid){
+      var profOf = function(uid){
         return cloudDb.collection('profiles').doc(uid).get()
           .then(function(snap){
-            return { uid:uid, profile:snap.exists ? snap.data() : null };
-          }).catch(function(){ return { uid:uid, profile:null }; });
-      }));
-    }).then(function(friends){
-      frState.friends = friends; frState.loaded = true;
+            return snap.exists ? snap.data() : null;
+          }).catch(function(){ return null; });
+      };
+      return Promise.all([
+        Promise.all(fuids.map(function(uid){
+          return profOf(uid).then(function(profile){
+            return { uid:uid, profile:profile };
+          });
+        })),
+        /* v0.3.339: pending invites carry the requester's profile
+           so the invite row shows their avatar too */
+        Promise.all(reqs.map(function(r){
+          return profOf(r.uid).then(function(profile){
+            r.profile = profile; return r;
+          });
+        }))
+      ]);
+    }).then(function(res){
+      frState.friends = res[0]; frState.requests = res[1];
+      frState.loaded = true;
       frUpdateReqBadge();
       frGiftLoginToast();
       frMsgLoginToast();
@@ -47370,7 +47408,7 @@ initSocialGift();
   }
   function frUpdateReqBadge(){
     var b = $('frReqTabBtn');
-    if (b) b.textContent = '邀請' +
+    if (b) b.textContent = '未處理邀請' +
       (frState.requests.length ? ' (' + frState.requests.length + ')' : '');
     var sub = $('frNodeSub');
     var claimable = frClaimableGifts();
@@ -47704,10 +47742,14 @@ initSocialGift();
     var keep = '';
     var old = $('frMsgInput');
     if (old) keep = old.value;
+    var peerF = frState.friends.filter(function(f){
+      return f.uid === frChatPeer.uid; })[0];
+    var peerP = peerF ? (peerF.profile || {}) : {};
     body.innerHTML =
       '<div class="frChatHead">' +
       '<button type="button" class="frBtn" id="frChatBackBtn">← 好友</button>' +
-      '<b>✉ ' + escHtml(frChatPeer.name) + '</b></div>' +
+      frIdentityHTML(peerP, frChatPeer.name, '✉ 好友短訊',
+        frOnlineText(peerP.lastSeen).on) + '</div>' +
       '<div class="frChatList" id="frChatList">' +
       '<p class="frEmpty">讀取中…</p></div>' +
       '<div class="frChatCompose">' +
@@ -47719,6 +47761,7 @@ initSocialGift();
       '<div class="frMsgHint">只能傳給好友；對方封鎖你就傳不出去。' +
       '短訊即時送達，對方首頁「好友」會亮紅點。</div>';
     frRenderChatMsgs();
+    if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     var back = $('frChatBackBtn');
     if (back) back.addEventListener('click', function(){
       frStopChat(); frChatPeer = null; frView = 'friends';
@@ -47953,13 +47996,19 @@ initSocialGift();
         return;
       }
       body.innerHTML = '<ol class="lbList">' + frState.requests.map(function(r){
-        return '<li class="lbRow"><span class="lbName">' + escHtml(r.name) +
-          '</span><span class="lbMeta">想加你好友</span>' +
+        var rp = r.profile || {};
+        var rname = rp.name || r.name;
+        var ron = frOnlineText(rp.lastSeen);
+        return '<li class="lbRow frRowWrap">' +
+          frIdentityHTML(rp, rname,
+            escHtml(lbClsName(rp.cls) || '') +
+            (rp.cls ? ' · ' : '') + '想加你好友', ron.on) +
           '<button type="button" class="frBtn frMain" data-fr-accept="' +
-          escHtml(r.uid) + '" data-fr-name="' + escHtml(r.name) + '">接受</button>' +
+          escHtml(r.uid) + '" data-fr-name="' + escHtml(rname) + '">接受</button>' +
           '<button type="button" class="frBtn" data-fr-reject="' +
           escHtml(r.uid) + '">拒絕</button></li>';
       }).join('') + '</ol>';
+      if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
       return;
     }
     /* friends view */
@@ -47977,7 +48026,7 @@ initSocialGift();
     var pendingCode = '';
     try { pendingCode = window.localStorage.getItem('tcs-friend-invite') || ''; }
     catch(e) {}
-    var html = '<div class="frCodeBox">' +
+    var codeGiftHtml = '<div class="frCodeBox">' +
       '<div class="frCodeLabel">我的好友代碼</div>' +
       '<b class="frCodeBig">' + escHtml(frState.profile.code || '') + '</b>' +
       '<div class="frCodeHint">把這組代碼或邀請連結傳給朋友，對方就能加你</div>' +
@@ -47991,6 +48040,10 @@ initSocialGift();
       escHtml(pendingCode) + '" autocomplete="off">' +
       '<button type="button" class="frBtn frMain" id="frAddCodeBtn">加入</button></div>' +
       '</div>' + frGiftPanelHTML();
+    /* v0.3.339 (Black): friend list at the very top; my code and
+       the daily gift panel move below the list */
+    var html = '<div class="frListHead"><b>好友名單</b><span>' +
+      frState.friends.length + ' 位</span></div>';
     if (!frState.friends.length){
       html += '<p class="frEmpty">還沒有好友。把邀請連結傳給朋友，或在排行榜點玩家名字加人。</p>';
     } else {
@@ -47999,10 +48052,12 @@ initSocialGift();
         var on = frOnlineText(p.lastSeen);
         var name = p.name || '無名傭兵';
         return '<li class="lbRow frRowWrap">' +
-          '<span class="frDot' + (on.on ? ' on' : '') + '"></span>' +
-          '<span class="lbName">' + escHtml(name) + '</span>' +
-          '<span class="lbMeta">' + escHtml(lbClsName(p.cls) || '') +
-          ' · 街頭 Lv.' + (p.streetLevel || 1) + ' · ' + on.txt + '</span>' +
+          frIdentityHTML(p, name,
+            escHtml(lbClsName(p.cls) || '') + ' · ' +
+            escHtml(frSkinName(p.skin, p.cls)) +
+            ' · 街頭 Lv.' + (p.streetLevel || 1) + ' · ' +
+            (on.on ? '<span class="frOn">● 線上</span>' : escHtml(on.txt)),
+            on.on) +
           frGiftBtnsHTML(f, name) + frMsgBtnHTML(f, name) +
           '<button type="button" class="frBtn" data-fr-view="' +
           escHtml(f.uid) + '">檔案</button></li>' +
@@ -48021,7 +48076,9 @@ initSocialGift();
           '</div></div></li>';
       }).join('') + '</ol>';
     }
+    html += codeGiftHtml;
     body.innerHTML = html;
+    if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     var cc = $('frCopyCodeBtn');
     if (cc) cc.addEventListener('click', function(){
       frCopyText(frState.profile.code, '識別碼已複製');
@@ -48229,7 +48286,7 @@ initSocialGift();
       '<button id="frCloseBtn" type="button" aria-label="關閉好友">✕ <span>關閉</span></button></div>' +
       '<div class="lbTabs">' +
       '<button type="button" data-fr-view="friends" class="isOn">好友</button>' +
-      '<button type="button" data-fr-view="requests" id="frReqTabBtn">邀請</button>' +
+      '<button type="button" data-fr-view="requests" id="frReqTabBtn">未處理邀請</button>' +
       '<button type="button" id="frRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="frBody"></div>' +
       '<p class="lbNote">識別碼、邀請連結、每日贈送 420 P幣、好友短訊、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
