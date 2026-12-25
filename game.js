@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.314 */
+/* TCS_BUILD v0.3.315 */
 
 (function () {
   'use strict';
@@ -16595,17 +16595,17 @@ return ok;
            mark:'blackstone', eyeLine:'#8a929e' } },
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
-      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[399],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
-      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[400],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
-      cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
+      cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
       avatar:'protagonistSkin', portrait:(window.__A||[])[401],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
