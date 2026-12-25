@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.290 */
+/* TCS_BUILD v0.3.291 */
 
 (function () {
   'use strict';
@@ -11012,7 +11012,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
-      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。' },
+      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:360, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -22037,9 +22037,39 @@ return ok;
      batch +4, ring +12 every ~10-14s, elite pairs guaranteed).
      k=0 (weapon Lv.12 or below / non-endless) = exactly old curve. */
   function endlessQtyK(t){
-    var k = endlessWeaponK(); if (!k) return 0;
+    if (!(G && G.stage && G.stage.id === 'endless')) return 0;
+    var k = endlessWeaponK();
     var m = scaleT(t) / 60;
-    return k * (clamp((m - 10) / 5, 0, 1) + 0.3 * clamp((m - 18) / 2, 0, 1));
+    /* v0.3.291 (Black: a 30:00 endless run is too long; the wall
+       caps the run around the 20:00 payout cap): quantity pressure
+       gets a time floor past 15:00 so keeping the weapon at Lv.12
+       no longer dodges the wall (qty 0.69@18 / 1.15@20 for every
+       weapon level, capped 1.55 so the spawn interval factor
+       1-0.45*qty stays positive). Pre-15:00 unchanged. */
+    var qty = k * (clamp((m - 10) / 5, 0, 1) + 0.3 * clamp((m - 18) / 2, 0, 1));
+    var floor = 1.15 * clamp((m - 15) / 5, 0, 1) + 0.15 * Math.max(0, m - 20);
+    return Math.min(1.55, Math.max(qty, floor));
+  }
+  /* v0.3.291 endless late wall (time-based, weapon-independent):
+     untouched to 15:00, gentle 15-18, steep 18-20, compounding
+     past the 20:00 payout cap. HP x1.12@18 / x1.46@20 / x2.47@22;
+     damage x1.16@18 / x1.61@20 / x2.72@22. Applied at spawn to
+     every endless enemy (boss included) on top of the weapon-k
+     pressure. Healing efficiency falls past 18:00 (70%@19,
+     40%@20, 15% floor from 21:00) so lifesteal/kill-heal cannot
+     out-sustain the wall; rescue/revive direct HP is untouched. */
+  function endlessLateWall(t){
+    if (!(G && G.stage && G.stage.id === 'endless')) return { hp:1, dmg:1, heal:1 };
+    var m = scaleT(t) / 60;
+    return {
+      hp: Math.pow(1.04, clamp(m - 15, 0, 3)) *
+          Math.pow(1.14, clamp(m - 18, 0, 2)) *
+          Math.pow(1.30, Math.max(0, m - 20)),
+      dmg: Math.pow(1.05, clamp(m - 15, 0, 3)) *
+           Math.pow(1.18, clamp(m - 18, 0, 2)) *
+           Math.pow(1.30, Math.max(0, m - 20)),
+      heal: m <= 18 ? 1 : Math.max(0.15, 1 - 0.30 * (m - 18))
+    };
   }
   /* v0.3.212 (Black real-play: elites/sedative too soft past 10:00
      in endless): elite + sedative units take EXTRA HP/damage
@@ -22159,7 +22189,12 @@ return ok;
   }
   function overdriveSpdMult(t){
     if (!overdriveOn(t)) return 1;
-    var full = Math.min(1.38, 1.08 + overdriveMin(t) * 0.04);
+    /* v0.3.291: speed ceiling lifts past 18:00 (1.46@20, 1.60 max)
+       so late kiting gets harder; pre-18:00 cap unchanged. */
+    var m = scaleT(t) / 60;
+    var cap = Math.min(1.60, 1.38 + 0.04 * clamp(m - 18, 0, 2) +
+      0.02 * Math.max(0, m - 20));
+    var full = Math.min(cap, 1.08 + overdriveMin(t) * 0.04);
     return 1 + (full - 1) * odRamp(t);
   }
   /* 8:00+ damage wall: enemy damage climbs hard past eight minutes
@@ -23363,6 +23398,10 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
   function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
+    /* v0.3.291 endless late wall: healing efficiency falls past
+       18:00 (see endlessLateWall); stacks with the berserk gate. */
+    if (G.stage && G.stage.id === 'endless')
+      amount *= endlessLateWall(G.t).heal;
     if (p.berserk > 0){ /* v0.2.116: almost no healing while berserk, no bypass */
       amount *= berserkHealEff() * (regen ? BERSERK_REGEN_KEEP : 1);
       /* v0.2.229 heal cap token bucket: refill 1.5% max HP/s, bucket
@@ -23720,7 +23759,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var _kingTarget = 5 * _eliteRef;
       if (_kingTarget > hp){
         var _ramp = G.stage.id === 'tower' ? 1
-          : clamp((st / 60 - 10) / 5, 0, 1) * endlessWeaponK();
+          : Math.max(clamp((st / 60 - 10) / 5, 0, 1) * endlessWeaponK(),
+              0.65 * clamp((st / 60 - 15) / 5, 0, 1)); /* v0.3.291 late-wall floor */
         /* 264 方案A: geometric blend with squared ramp — linear
            mix made an 11-12min cliff; geo+r^2 lands ~80k@11 /
            ~190k@12, 15min endpoint (full king target) unchanged.
@@ -23808,6 +23848,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* v0.3.212 elite/sedative extra pressure past 10:00 (see above) */
       e.hp = e.maxHp = e.maxHp * endlessEliteHpPressure(st);
       e.dmg *= endlessEliteDmgPressure(st);
+    }
+    if (G.stage && G.stage.id === 'endless'){
+      var _wall = endlessLateWall(st); /* v0.3.291 time wall, all types */
+      e.hp = e.maxHp = e.maxHp * _wall.hp;
+      e.dmg *= _wall.dmg;
     }
     G.enemies.push(e);
     return e;
@@ -24316,6 +24361,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* allfix 2026-12-19: 20:00 payout-cap evacuation prompt. The
        reward multiplier caps here and the post-cap compound starts
        — say so in-world, once, without blocking the screen. */
+    if (!G.lateWallWarned && t >= 1080 && !G.cleared && !(G.stage && G.stage.time)){
+      G.lateWallWarned = true;
+      showBanner('▲ 舊網訊號牆',
+        '18:00 後敵人血量、傷害、數量陡升，回血效率下降 — 20:00 獎勵封頂，牆不會停', 'boss');
+      triggerGlitch(true); sfx('mark');
+    }
     if (!G.evacWarned && t >= 1200 && !G.cleared && !(G.stage && G.stage.time)){
       G.evacWarned = true;
       showBanner('◆ 舊網訊號封頂',
@@ -27342,7 +27393,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        routed here and is unchanged. */
     var hitCapPct = 0.55;
     if (G.stage && G.stage.id === 'endless')
-      hitCapPct = 0.55 + 0.35 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1);
+      hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
@@ -42719,6 +42770,8 @@ Object.assign(I18N, {
     "▲ 全場急速強化": "▲ Field-wide overdrive",
     "舊網訊號開始爬升 — 全場敵人血量／傷害／速度／數量兩分鐘內全開，活下去": "The old-net signal is climbing — enemy HP / damage / speed / numbers hit full overdrive within two minutes. Stay alive",
     "敵人再次急速強化，壓力繼續上升": "Enemies surge again — the pressure keeps rising",
+    "▲ 舊網訊號牆": "▲ Old-net signal wall",
+    "18:00 後敵人血量、傷害、數量陡升，回血效率下降 — 20:00 獎勵封頂，牆不會停": "Past 18:00 enemy HP, damage and numbers steepen and healing efficiency falls — rewards cap at 20:00, the wall does not",
     "◆ 舊網訊號封頂": "◆ Old-net signal capped",
     "獎勵已兌現到上限 — 撤離帶走，或留下來證明自己。牆那邊還在變硬": "Rewards have paid out to the cap — extract and take it, or stay and prove yourself. The far side of the wall is still getting harder",
     "平衡與曲線調整": "Balance and Curve Adjustments",
@@ -43039,8 +43092,8 @@ Object.assign(I18N, {
     "武器強化 Lv.": "Weapon enhancement Lv.",
     "（99% 保持原樣，沒掉級；+12保底）": " (99% hold, no drop; Lv.12 floor)",
     "（10% 倒退，降 1 級，不爆裝）": " (10% drop, down 1 level, no break)",
-    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。":
-      "<b>Salvage still-readable records from the ruins of the Old Net.</b> What you fight is not the people who live here. It is the programs that seeped in, the rewritten fragments, and the pursuers. The records you bring back are automatically converted by the system into P-Coins. The more it lets me earn, the more I get used to its rules.<br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. The settlement P-Coin multiplier grows faster with depth and caps at <b>×9.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay). There is no finish line here, only your decision of when to leave. The longer you hold out, the more you bring back; leaving before you fall is also a choice."
+    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。":
+      "<b>Salvage still-readable records from the ruins of the Old Net.</b> What you fight is not the people who live here. It is the programs that seeped in, the rewritten fragments, and the pursuers. The records you bring back are automatically converted by the system into P-Coins. The more it lets me earn, the more I get used to its rules.<br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. <b>Past 15:00 the signal wall steepens in steps</b>: from 18:00-20:00 enemy HP, damage and numbers press much harder and healing efficiency falls, compounding on past 20:00, no longer scaled by weapon enhancement alone. The settlement P-Coin multiplier grows faster with depth and caps at <b>×9.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay). There is no finish line here, only your decision of when to leave. The longer you hold out, the more you bring back; leaving before you fall is also a choice."
   });
   /* EN UI-88 (2026-12-22, local accumulate, unpushed): post-P1 feature UI strings */
   I18N_PATTERNS.unshift(
