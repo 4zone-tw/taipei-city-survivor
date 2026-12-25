@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.347 */
+/* TCS_BUILD v0.3.348 */
 
 (function () {
   'use strict';
@@ -47296,7 +47296,9 @@ initSocialGift();
     /* v0.3.340 (Black): top 3 on a podium — 2nd left, champion
        centre and taller, 3rd right; sprite figure in worn skin,
        avatar, score and gear icons on the card. Tap name for the
-       full gear detail, same as list rows. */
+       full gear detail, same as list rows.
+       v0.3.348: fixed rank heights (1 > 2 > 3) on both boards;
+       empty gear/button slots keep every card on its own step. */
     var podHTML = '';
     if (rows.length >= 2){
       var order = rows.length >= 3 ? [1, 0, 2] : [1, 0];
@@ -47321,8 +47323,10 @@ initSocialGift();
           escHtml(frSkinName(skin, cls)) + ' · 街頭 Lv.' +
           (r.streetLevel || 1) + '</div>' +
           '<div class="lbPodScore">' + score + '</div>' +
-          frGearIconsHTML(snap) +
-          (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</div>';
+          (frGearIconsHTML(snap) ||
+            '<span class="lbGearIcons" aria-hidden="true"></span>') +
+          (r.id === myId ? '<span class="lbPodBtnSlot" aria-hidden="true"></span>' :
+            frAddBtnHTML(uid, r.name)) + '</div>';
       }).join('') + '</div>' +
       '<ol class="lbList">' + rows.slice(0, Math.min(3, rows.length))
         .map(detailHTML).join('') + '</ol>';
