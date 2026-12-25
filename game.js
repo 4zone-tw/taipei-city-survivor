@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.382 */
+/* TCS_BUILD v0.3.383 */
 
 (function () {
   'use strict';
@@ -24348,6 +24348,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      所有傷害路徑 (普攻/技能多段/DoT/固定傷害/連鎖) 都走
      damageEnemy, 全部吃同一預算, 繞不過。玩家被打同理:
      目標秒數=95/g, 站樁全吃也不會被多段技能瞬間融化。 */
+  /* v0.3.383 差距曲線錨點 (Black 定比例): 同戰力擊殺約 110 秒、
+     強方差 4 倍約 45 秒、差 16 倍約 20 秒, 雙向對稱 (強打弱
+     成立, 弱打強反向拉長)。g(r) 分段冪次精確過三錨點:
+     r 在 [1/4,1] 指數 0.6448 (110->45), r<1/4 指數 0.585
+     (45->20@1/16), r>1 取倒數對稱。擊殺目標秒數 = 110*g,
+     被打目標秒數 = 110/g, 夾 12-320; 最快 = 目標-2.5 秒
+     爆發額度, 永遠不一擊秒、不用兩秒。 */
+  function shadowGapK(ratio){
+    var r = clamp(ratio || 1, 1/64, 64);
+    if (r > 1) return 1 / shadowGapK(1 / r);
+    if (r >= 0.25) return Math.pow(r, 0.6448);
+    return (45 / 110) * Math.pow(r / 0.25, 0.585);
+  }
   function shadowBudget(e, dmg){
     if (!e.shadowPk || dmg <= 0) return dmg;
     var rate = e.maxHp / Math.max(8, e.shadowKillSec || 110);
@@ -24414,13 +24427,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* v0.3.378 舊網決鬥場戰力正規化 (Black): 戰力先算完 (裝備+
          核心+街頭+幫派+稱號全進 bodyOutput/power), 再依差距 r=
          對方/自己 把雙方血池與傷害縮放到目標擊殺時間。
-         差距曲線 g=r^0.70 (v0.3.382 Black 真機: 壓縮太強, 弱者
-         也被拉長 — 打 20 多等分身不該打這麼久): 同戰力約 110 秒,
-         2 倍內仍不互秒 (r=1/2 約 68 秒、r=2 被打約 59 秒);
-         差距大明顯縮短: r=1/8 約 26 秒、r=1/16 約 16 秒,
-         強分身對稱 (r=8 被打約 22 秒、r=16 約 14 秒)。
-         目標秒數下限 13/12 秒 + 預算爆發額度 2.5 秒, 永遠不
-         一擊秒、不用兩秒; 單擊上限照舊擋一擊秒。
+         差距曲線照 Black 三錨點 (v0.3.383, 見 shadowGapK):
+         同戰力擊殺約 110 秒、強方差 4 倍約 45 秒、差 16 倍
+         約 20 秒, 雙向對稱; 2 倍內仍不互秒。弱分身血池與
+         傷害預算目標秒數同步縮小, 強分身打玩家同理。
+         目標秒數下限 12 秒 + 爆發額度 2.5 秒, 永遠不一擊秒、
+         不用兩秒; 單擊上限照舊擋一擊秒。
          分身血: 5400*(自己戰力/300)^0.85*g (玩家 DPS 隨戰力
          約 ^0.85 成長, 傷害再壓 x0.35, 同戰力各階約 102-116 秒)。
          分身傷: 跟玩家血池比例掛鉤, 基準血池 2.0%*g/招,
@@ -24429,7 +24441,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var myPw = Math.max(60, bodyOutput() || 300);
       var tgPw = shadowPowerOf(shadowTarget);
       var ratio = tgPw / myPw;
-      var gapK = clamp(Math.pow(ratio, 0.70), 0.09, 9); /* v0.3.382 改陡 */
+      var gapK = shadowGapK(ratio); /* v0.3.383 三錨點曲線 */
       e.hp = e.maxHp = Math.round(
         clamp(5400 * Math.pow(myPw / 300, 0.85), 5400, 70000) *
         clamp(gapK, 0.09, 3.4)); /* 弱分身血池同步縮小 */
@@ -24443,12 +24455,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.25),
         0.012, 0.08);
       G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.25), 0.03, 0.16);
-      /* v0.3.379 傷害預算目標秒數; v0.3.382 曲線改陡 (g=r^0.70),
-         目標秒數夾 13-320 / 12-300, 最快擊殺 = 目標 - 2.5 秒
-         爆發額度, 永遠不一擊秒、不用兩秒。 */
-      e.shadowKillSec = clamp(110 * gapK, 13, 320);
+      /* v0.3.379 傷害預算目標秒數; v0.3.383 三錨點對稱:
+         擊殺 110*g、被打 110/g (同戰力皆 110, 差 4 倍強方
+         45 秒、差 16 倍 20 秒), 夾 12-320。 */
+      e.shadowKillSec = clamp(110 * gapK, 12, 320);
       e.shadowBudget = null; e.shadowBudgetAt = null;
-      G.shadowPlayerKillSec = clamp(95 / gapK, 12, 300);
+      G.shadowPlayerKillSec = clamp(110 / gapK, 12, 320);
       G.shadowPlayerBudget = null; G.shadowPlayerBudgetAt = null;
     } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
     e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
