@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.359 */
+/* TCS_BUILD v0.3.360 */
 
 (function () {
   'use strict';
@@ -8521,7 +8521,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     shard([[96,32],[96,96],[36,96],[68,48]], rc, shardA * .72);
     shard([[0,96],[0,58],[46,96]], '#000000', .42);
     shard([[96,0],[96,32],[56,0]], '#000000', .34);
-    if (enh >= 5) /* enhancement wash rising from the bottom rail */
+    if (enh >= 5) /* enhancement wash rising from the lower plate */
       shard([[0,96],[96,96],[96,62],[0,80]], enhCol,
         enh >= 20 ? .16 : enh >= 18 ? .14 : enh >= 15 ? .12 : enh >= 12 ? .10 : enh >= 10 ? .09 : enh >= 8 ? .07 : .05);
     c.strokeStyle = icoAlpha(rc, .10); c.lineWidth = 1.1;
@@ -8571,38 +8571,40 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.lineWidth = 1.1; c.stroke();
       }
     } else if (enh >= 12){
-      /* broken black-red arc; +15 thickens it, +18/+20 whiten it */
-      c.setLineDash(enh >= 15 ? [18, 3, 6, 3] : [13, 5, 4, 5]);
-      platePath(6.1); c.strokeStyle = '#ff2138';
-      c.lineWidth = enh >= 20 ? 3.4 : enh >= 18 ? 3 : enh >= 15 ? 2.7 : 2; c.stroke();
-      c.setLineDash(enh >= 20 ? [22, 8] : enh >= 18 ? [12, 14] : [3, 26]);
-      platePath(6.1); c.strokeStyle = 'rgba(255,255,255,.95)';
-      c.lineWidth = enh >= 20 ? 3.4 : enh >= 18 ? 2.7 : 2; c.stroke();
-      c.setLineDash([]);
-      platePath(8.6); c.strokeStyle = enh >= 18 ? 'rgba(255,255,255,.72)' : 'rgba(255,33,56,.5)';
-      c.lineWidth = enh >= 15 ? 1.5 : 1.1; c.stroke();
-    } else {
-      platePath(6.1); c.strokeStyle = icoAlpha(rc, .38);
-      c.lineWidth = 1.2; c.stroke();
+      /* painted arc segments: filled tapered ribbons, irregular gaps,
+         branchlets thinning out; +15 denser, +18/+20 white core */
+      (function(){
+        function ribbon(pts,w,col,alpha){
+          var left=[],right=[];
+          for(var i=0;i<pts.length;i++){
+            var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
+            var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+            var taper=Math.sin(Math.PI*(i/(pts.length-1))*.82+.09);
+            var hw=w*(.18+.82*taper)*(1+((i*37)%5-2)*.09);
+            left.push([pts[i][0]-dy/len*hw,pts[i][1]+dx/len*hw]);
+            right.push([pts[i][0]+dy/len*hw,pts[i][1]-dx/len*hw]);
+          }
+          c.globalAlpha=alpha;c.fillStyle=col;c.beginPath();
+          c.moveTo(left[0][0],left[0][1]);
+          left.forEach(function(q){c.lineTo(q[0],q[1]);});
+          right.reverse().forEach(function(q){c.lineTo(q[0],q[1]);});
+          c.closePath();c.fill();c.globalAlpha=1;
+        }
+        var arcs=[
+          [[8,10],[24,7],[39,12],[55,7],[72,11],[88,8]],
+          [[88,86],[72,90],[56,84],[40,90],[24,85],[8,89]],
+          [[9,28],[6,45],[11,62],[7,78]],
+          [[87,24],[91,42],[86,60],[90,76]]
+        ];
+        var n=enh>=15?4:3;
+        for(var ai=0;ai<n;ai++){
+          ribbon(arcs[ai],enh>=20?2.5:enh>=18?2.2:enh>=15?2:1.55,'#ff2138',.34);
+          ribbon(arcs[ai],enh>=20?1.25:enh>=18?1.05:.82,'#ff4057',.92);
+          if(enh>=18) ribbon(arcs[ai],enh>=20?.52:.38,'#ffffff',.96);
+          ribbon([arcs[ai][1],[arcs[ai][1][0]+7,arcs[ai][1][1]+(ai%2?-6:7)],[arcs[ai][1][0]+13,arcs[ai][1][1]+(ai%2?-4:10)]],.55,'#fecdd3',.75);
+        }
+      })();
     }
-    /* straight cut highlight along the top edges */
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(1.8, 12.8); c.lineTo(12.8, 1.8);
-    c.lineTo(83.2, 1.8); c.lineTo(94.2, 12.8); c.stroke();
-    /* corner brackets: rarity, turning enhancement-green at the
-       bottom pair once the slot is forged (red at MAX) */
-    function bracket(x, y, dx, dy, col){
-      var bl = enh >= 20 ? 22 : enh >= 18 ? 18 : enh >= 15 ? 15 : 10;
-      c.strokeStyle = '#000000'; c.lineWidth = enh >= 15 ? 6 : 4.6;
-      c.beginPath(); c.moveTo(x + dx * bl, y); c.lineTo(x, y);
-      c.lineTo(x, y + dy * bl); c.stroke();
-      c.strokeStyle = col; c.lineWidth = enh >= 20 ? 3.6 : enh >= 15 ? 3.1 : 2.4;
-      c.beginPath(); c.moveTo(x + dx * bl, y); c.lineTo(x, y);
-      c.lineTo(x, y + dy * bl); c.stroke();
-    }
-    bracket(7, 7, 1, 1, rc); bracket(89, 7, -1, 1, rc);
-    bracket(7, 89, 1, -1, enh >= 5 ? enhCol : rc);
-    bracket(89, 89, -1, -1, enh >= 5 ? enhCol : rc);
     c.restore();
     if (rarity === 'legendary' || rarity === 'immortal'){
       /* faceted rarity gem, top-right, black-cased like skill nodes */
@@ -9938,12 +9940,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       dot(48, 55.2, 1.7, '#7a5c1e');
     }
     c.restore();
-    /* bottom rail: rarity diamonds (left) + 12 enhancement ticks
-       (right, filled to the slot level — green ladder, the 12th
-       tick breaks black-red). One glance reads rarity AND forge. */
+    /* rarity diamonds only. Enhancement level is read from the outer
+       frame + Lv. label; the old bottom tick rail merged into an
+       unexplained green line at phone size and was removed v0.3.360. */
     var pipN = { common:1, rare:2, epic:3, legendary:4, immortal:5 }[rarity] || 1;
-    c.fillStyle = 'rgba(0,0,0,.66)'; c.fillRect(6, 87.8, 84, 6.2);
-    c.fillStyle = 'rgba(255,255,255,.20)'; c.fillRect(6, 87.8, 84, 1);
+    c.fillStyle = 'rgba(0,0,0,.58)'; c.fillRect(6, 87.8, 46, 6.2);
+    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(6, 87.8, 46, 1);
     for (var pi2 = 0; pi2 < 5; pi2++){
       var px = 11.5 + pi2 * 8.6, py = 90.9;
       c.beginPath();
@@ -9962,44 +9964,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = .8; c.stroke();
       }
     }
-    if (enh > 0){
-      var tickN = Math.max(12, Math.min(20, enh)), tickStep = tickN > 12 ? 1.72 : 2.72;
-      for (var ei = 0; ei < tickN; ei++){
-        var ex = 57.5 + ei * tickStep, tw = tickStep - .55;
-        if (ei < enh){
-          c.fillStyle = ei >= 19 ? '#ffffff' : ei >= 17 ? '#fecdd3'
-            : ei >= 14 ? '#ff5c6e' : ei >= 11 ? '#ff2138'
-            : ei >= 9 ? '#baffd2' : ei >= 4 ? '#00ff66' : '#00b84a';
-          c.fillRect(ex, 89.2, tw, 3.6);
-          c.fillStyle = 'rgba(255,255,255,.75)';
-          c.fillRect(ex, 89.2, tw, 1);
-        } else {
-          c.fillStyle = 'rgba(255,255,255,.13)';
-          c.fillRect(ex, 90.2, tw, 2.6);
-        }
-      }
-      if (enh >= 12){ /* glitch slices eating the rail */
-        c.fillStyle = '#000000'; c.fillRect(63, 89.2, 3, 3.6);
-        c.fillRect(79, 89.2, 2, 3.6);
-        c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(71, 89.2, 1.6, 3.6);
-      }
-    }
     if (imm){
-      /* blackwall cracks: red lightning eating in from the corners */
+      /* painted blackwall arcs from corners: tapered filled ribbons,
+         irregular edges and thinning branchlets, never equal-width lines */
       c.save(); platePath(3); c.clip();
-      c.lineJoin = 'miter'; c.lineCap = 'square';
-      [[7,7,20,15,14,26,27,33],[89,8,76,17,83,28,69,37],
-       [8,82,20,71,15,60,29,54]].forEach(function(q){
-        c.strokeStyle = '#000000'; c.lineWidth = 4.4;
-        c.beginPath(); c.moveTo(q[0],q[1]);
-        c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
-        c.strokeStyle = rc; c.lineWidth = 2.2;
-        c.beginPath(); c.moveTo(q[0],q[1]);
-        c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
-        c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = .8;
-        c.beginPath(); c.moveTo(q[0],q[1]);
-        c.lineTo(q[2],q[3]); c.lineTo(q[4],q[5]); c.lineTo(q[6],q[7]); c.stroke();
-      });
+      (function(){
+        function ribbon(pts,w,col,alpha){
+          var left=[],right=[];
+          for(var i=0;i<pts.length;i++){
+            var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
+            var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+            var taper=Math.sin(Math.PI*(i/(pts.length-1))*.8+.1);
+            var hw=w*(.16+.84*taper)*(1+((i*29)%5-2)*.1);
+            left.push([pts[i][0]-dy/len*hw,pts[i][1]+dx/len*hw]);
+            right.push([pts[i][0]+dy/len*hw,pts[i][1]-dx/len*hw]);
+          }
+          c.globalAlpha=alpha;c.fillStyle=col;c.beginPath();
+          c.moveTo(left[0][0],left[0][1]);
+          left.forEach(function(q){c.lineTo(q[0],q[1]);});
+          right.reverse().forEach(function(q){c.lineTo(q[0],q[1]);});
+          c.closePath();c.fill();c.globalAlpha=1;
+        }
+        [[[7,7],[17,12],[14,21],[24,27],[31,35]],
+         [[89,8],[79,14],[83,23],[72,30],[65,39]],
+         [[8,82],[18,74],[14,64],[25,57],[33,49]]].forEach(function(pts){
+          ribbon(pts,2.5,'#000000',.9);
+          ribbon(pts,1.35,rc,.95);
+          ribbon(pts,.48,'#ffffff',.9);
+          ribbon([pts[1],[pts[1][0]+6,pts[1][1]+7],[pts[1][0]+11,pts[1][1]+9]],.5,'#fecdd3',.72);
+          ribbon([pts[2],[pts[2][0]-5,pts[2][1]+7],[pts[2][0]-3,pts[2][1]+13]],.38,'#fecdd3',.62);
+        });
+      })();
       c.restore();
     }
     if (enh >= 12){
@@ -13415,10 +13410,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var dealTag = item.deal
         ? '<span class="bmDealTag' + ((item.mult || 1) > 1 ? ' lose' : '') + '">' +
           escHtml(item.deal) + '</span>' : '';
-      return '<div class="bmCard' + (item.sold ? ' sold' : '') +
+      return '<div class="bmCard' + enhClassAttr(g) + (item.sold ? ' sold' : '') +
         (item.reserved ? ' reserved' : '') +
         '" style="--rc:' + r.color + '">' +
-        '<div class="bmCardTop"><div class="gearIconWrap" style="--rc:' + r.color + '">' +
+        '<div class="bmCardTop"><div class="gearIconWrap' + enhClassAttr(g) + '" style="--rc:' + r.color + '">' +
         gearIconHTML(g) + '</div><div><h4>' + gearNameHTML(g) + '</h4>' +
         '<span class="rarityTag" style="background:' + r.color + '">' + r.name + '</span>' +
         '<div class="bmMeta">' + equipSlotName(g.slot) +
