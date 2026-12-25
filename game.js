@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.351 */
+/* TCS_BUILD v0.3.352 */
 
 (function () {
   'use strict';
@@ -48712,7 +48712,8 @@ initSocialGift();
             .then(function(snap){
               var ids = [];
               snap.forEach(function(d){ ids.push(d.id); });
-              return ids[0] || '';
+              var own = 'org_' + cloudUser.uid;
+              return ids.indexOf(own) >= 0 ? own : (ids[0] || '');
             }).catch(function(){ return ''; });
       return recover.then(function(foundId){ orgId = foundId;
       if (!orgId){
@@ -49169,7 +49170,17 @@ initSocialGift();
   function orgMineHTML(){
     var o = orgState.org, g = ensureGuild();
     var cur = orgAvatarById(o.avatar) || ORG_AVATARS[0];
-    var html = '<div class="orgBox orgMainBox">' +
+    /* v0.3.352 (Black): the create form disappears once an organization
+       exists — say so at the very top instead of vanishing silently. */
+    var html = '<div class="orgBox orgMainBox"><h3>你已經有組織「' +
+      escHtml(o.name || '組織') + '」 <small>v' + GAME_VERSION +
+      '</small></h3><p class="frNote">你是' + orgRoleName(orgState.role) +
+      '，所以創立入口收起來了，一個人只能有一個組織。' +
+      (orgIsLeader()
+        ? '要創新的組織，先到本頁最下方解散這個組織，創立入口就會回來。'
+        : '要創立自己的組織，先到本頁最下方離開這個組織，創立入口就會回來。') +
+      '</p></div>' +
+      '<div class="orgBox orgMainBox">' +
       '<div class="orgHead"><img class="orgAvatarBig" src="' + cur.img +
       '" alt="' + cur.name + '"><div class="orgHeadMain"><b>' +
       escHtml(o.name) + '</b><div class="orgMeta">' +
@@ -49233,7 +49244,16 @@ initSocialGift();
     var html = '<div class="orgBox"><h3>組織列表' +
       (orgState.listTotal != null
         ? '（目前共有 ' + orgState.listTotal + ' 個組織）' : '') +
-      '</h3>' +
+      ' <small>v' + GAME_VERSION + '</small></h3>' +
+      (orgState.org
+        ? '<div class="frRow"><button type="button" ' +
+          'class="frBtn frMain frBig" data-org-act="goMine">' +
+          '我的組織：' + escHtml(orgState.org.name || '組織') +
+          '</button></div>'
+        : '<div class="frRow"><button type="button" ' +
+          'class="frBtn frMain frBig" data-org-act="goCreate">' +
+          '創立組織 · ' + ORG_CREATE_P.toLocaleString('en-US') +
+          ' P幣</button></div>') +
       '<div class="frCodeRow"><input id="orgSearchInput" class="frInput" ' +
       'placeholder="搜尋組織名稱、組織長或邀請碼" value="' +
       escHtml(orgState.search) + '" autocomplete="off">' +
@@ -49294,9 +49314,26 @@ initSocialGift();
         '啟用舊網聯絡人</button></div>';
     }
     var html = head + notice;
-    if (orgView === 'list') html += orgListHTML() + orgInvitesHTML();
-    else if (orgState.org) html += orgMineHTML() + orgInvitesHTML();
-    else html += orgCreateHTML() + orgMyApplicationsHTML() + orgInvitesHTML();
+    try {
+      if (orgView === 'list') html += orgListHTML() + orgInvitesHTML();
+      else if (orgState.org) html += orgMineHTML() + orgInvitesHTML();
+      else html += orgCreateHTML() + orgMyApplicationsHTML() +
+        orgInvitesHTML();
+    } catch (e) {
+      /* v0.3.352: never leave a blank page — fall back to the create
+         form (or a plain retry box) so the entry stays reachable. */
+      try {
+        html = head + notice + (orgState.org
+          ? '<div class="orgBox orgMainBox"><h3>你已經有組織「' +
+            escHtml(orgState.org.name || '組織') + '」</h3>' +
+            '<p class="frNote">組織頁讀取出了問題，按重新整理再試一次。</p></div>'
+          : orgCreateHTML());
+      } catch (e2) {
+        html = head + '<div class="orgBox"><p class="orgWarn">' +
+          '組織頁讀取出了問題（v' + GAME_VERSION +
+          '），按上方「重新整理」再試一次；創立組織入口在「我的組織」分頁。</p></div>';
+      }
+    }
     body.innerHTML = html;
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     if (typeof paintGearIcons === 'function') paintGearIcons(body);
@@ -49364,7 +49401,11 @@ initSocialGift();
         return memberCheck.then(function(isMember){
         if (led || isMember){
           return orgLoad().then(function(){
-            orgRender('你已經有組織了，不能再創立第二個。');
+            orgView = 'mine';
+            orgRender(orgState.org
+              ? '你已經有組織「' + orgState.org.name +
+                '」，不能再創立第二個。'
+              : '你已經有組織了，不能再創立第二個。');
           });
         }
         /* v0.3.351: rewrite the profile in full instead of merging.
@@ -49443,7 +49484,8 @@ initSocialGift();
           showToast('組織「' + name + '」創立完成');
           return orgLoad().then(function(){ return orgLoadList(); })
           .then(function(){
-            orgRender('組織「' + name + '」創立完成。複製邀請連結，叫自己人進來。');
+            orgView = 'mine';
+            orgRender('組織「' + name + '」創立完成，你是組織長。複製邀請連結，叫自己人進來。');
           });
         });
       }).catch(function(err){
@@ -49452,7 +49494,11 @@ initSocialGift();
            landed but the page never saw it) — recover into it. */
         if (err && err.code === 'already-exists')
           return orgLoad().then(function(){
-            orgRender('你已經有組織了，不能再創立第二個。');
+            orgView = 'mine';
+            orgRender(orgState.org
+              ? '你已經有組織「' + orgState.org.name +
+                '」，不能再創立第二個。'
+              : '你已經有組織了，不能再創立第二個。');
           });
         err.orgStage = '創立寫入';
         throw err;
@@ -49802,6 +49848,8 @@ initSocialGift();
         orgRender('組織頭像選「' + orgAvatarById(id).name + '」'); }
     } else if (act === 'pickGang'){
       /* v0.3.347: gang picker removed; org follows current gang */
+    } else if (act === 'goCreate' || act === 'goMine'){
+      orgCaptureDraft(); orgOpen('mine');
     } else if (act === 'chatSend') orgSendChat();
     else if (act === 'create') orgCreate();
     else if (act === 'rename') orgRename();
