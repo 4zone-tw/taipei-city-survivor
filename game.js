@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.362 */
+/* TCS_BUILD v0.3.363 */
 
 (function () {
   'use strict';
@@ -5506,7 +5506,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       swapNeckBand(frames[3]); swapNeckBand(frames[4]); swapNeckBand(frames[5]);
     } catch (e) { /* tainted canvas 等異常：維持原圖，不擋載入 */ }
   }
+  var pendingSheets = [];
   function loadSheet(key, src, fig, feet, anchors, frameCount, prio){
+    /* v0.3.363 first-load: skin/boss sheets are deferred behind boot;
+       their src arrives as a getter so the split build can re-read
+       window.__A[i] once the chunk lands. Standalone source returns
+       the inline data URI immediately. */
+    if (typeof src === 'function' && !src()) {
+      pendingSheets.push([key, src, fig, feet, anchors, frameCount, prio]);
+      if (!SHEETS[key]) SHEETS[key] = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0, anchors:anchors };
+      return;
+    }
+    if (typeof src === 'function') src = src();
     var sh = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0,
       anchors:anchors };
     SHEETS[key] = sh;
@@ -5610,6 +5621,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
+    document.addEventListener('tcs-assets-ready', function(){
+    if (!pendingSheets.length) return;
+    var still = [];
+    pendingSheets.forEach(function(p){
+      if (p[1]()) loadSheet(p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
+      else still.push(p);
+    });
+    pendingSheets = still;
+  });
   loadSheet('hero-samurai',   (window.__A||[])[384],   0.9375, 0.9625,
     HERO8_ANCH([[0.47,0.385,0.055,2],[0.489,0.377,0,1],[0.478,0.378,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.495,0.39,0,1],[0.43,0.388,0,1]]), 8);
   loadSheet('hero-netrunner', (window.__A||[])[329], 0.9375, 0.9625,
@@ -5622,11 +5642,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      sheetSkinFrame prefers these frames; the old per-pixel recolor
      bake remains only as a while-loading fallback (its rectangular
      pink/blue band on 白月行者 was the reported hacker-skin defect). */
-  loadSheet('hero-samurai-edge', (window.__A||[])[330], 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge', function(){ return (window.__A||[])[330]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.51,0.385,0.055,2],[0.489,0.377,0,1],[0.522,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.52,0.375,0,1],[0.43,0.388,0,1]]), 8);
-  loadSheet('hero-netrunner-moonrunner', (window.__A||[])[377], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-moonrunner', function(){ return (window.__A||[])[377]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.516,0.357,0.07,2],[0.43,0.281,0.035,2],[0.428,0.281,0,1],[0.399,0.264,0,1],[0.5,0.5,0,0],[0.585,0.327,0,1],[0.58,0.33,0,1],[0.606,0.338,0,1]]), 8);
-  loadSheet('hero-merc-corpmerc', (window.__A||[])[303], 0.9375, 0.9625,
+  loadSheet('hero-merc-corpmerc', function(){ return (window.__A||[])[303]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.497,0.345,0.074,2],[0.422,0.37,0,1],[0.428,0.368,0,1],[0.374,0.354,0,1],[0.5,0.5,0,0],[0.571,0.322,0,1],[0.565,0.355,0,1],[0.573,0.353,0,1]]), 8);
   /* 攻擊列 (2026-12-24 Black: 攻擊動作還是一樣、拿刀跟槍動作不一樣):
      new-model attack rows (orig row1 / skin row3), same 2160x240 spec.
@@ -5638,25 +5658,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     HERO8_ATK_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-atk', (window.__A||[])[379], 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
-  loadSheet('hero-samurai-edge-atk', (window.__A||[])[350], 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge-atk', function(){ return (window.__A||[])[350]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]], [[0.4981,0.9625,0.9375],[0.5019,0.9583,0.9583],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5000,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4926,0.9917,0.9583],[0.4981,0.9625,0.9625]]), 8);
-  loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[378], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-moonrunner-atk', function(){ return (window.__A||[])[378]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]], [[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375]]), 8);
-  loadSheet('hero-merc-corpmerc-atk', (window.__A||[])[380], 0.9375, 0.9625,
+  loadSheet('hero-merc-corpmerc-atk', function(){ return (window.__A||[])[380]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375]]), 8);
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
-  loadSheet('hero-samurai-protagonist', (window.__A||[])[393], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[394], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
-  loadSheet('hero-netrunner-protagonist', (window.__A||[])[395], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[396], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
-  loadSheet('hero-merc-protagonist', (window.__A||[])[397], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[398], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
-  loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
-  loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-protagonist-gun-atk', (window.__A||[])[290], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
+  loadSheet('hero-samurai-protagonist', function(){ return (window.__A||[])[393]; }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-samurai-protagonist-atk', function(){ return (window.__A||[])[394]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
+  loadSheet('hero-netrunner-protagonist', function(){ return (window.__A||[])[395]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist-atk', function(){ return (window.__A||[])[396]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
+  loadSheet('hero-merc-protagonist', function(){ return (window.__A||[])[397]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-merc-protagonist-atk', function(){ return (window.__A||[])[398]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
+  loadSheet('hero-protagonist-blade', function(){ return (window.__A||[])[287]; }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-protagonist-blade-atk', function(){ return (window.__A||[])[288]; }, 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
+  loadSheet('hero-protagonist-gun', function(){ return (window.__A||[])[289]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-protagonist-gun-atk', function(){ return (window.__A||[])[290]; }, 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
   /* body-axis anchors (2026-12-25 Black: 錨點改量身體高/頭心):
      nine sets x 8 dirs re-measured on the sheet art. idle = body axis
      (head/torso column-density centre, cell-width frac) replacing the
@@ -5704,11 +5724,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      missile pods, oversized mech right arm; frames follow the same
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
-  loadSheet('boss-heavy',   (window.__A||[])[11],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-heavy',   function(){ return (window.__A||[])[11]; },   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* 艾登人形小人八方向 v2 (Black 2026-12-25 核准換新皮): 刀客 idle
      八方向 (SE 散彈格以 attack SE 刀格替), 身體軸對齊格中心,
      第三關第二階段起與無盡 9:00 後 Boss 人形用此模型 */
-  loadSheet('boss-human',   (window.__A||[])[417], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human',   function(){ return (window.__A||[])[417]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
   loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
@@ -8566,39 +8586,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.lineWidth = 1.1; c.stroke();
       }
     } else if (enh >= 12){
-      /* painted arc segments: filled tapered ribbons, irregular gaps,
-         branchlets thinning out; +15 denser, +18/+20 white core */
-      (function(){
-        function ribbon(pts,w,col,alpha){
-          var left=[],right=[];
-          for(var i=0;i<pts.length;i++){
-            var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
-            var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-            var taper=Math.sin(Math.PI*(i/(pts.length-1))*.82+.09);
-            var hw=w*(.18+.82*taper)*(1+((i*37)%5-2)*.09);
-            left.push([pts[i][0]-dy/len*hw,pts[i][1]+dx/len*hw]);
-            right.push([pts[i][0]+dy/len*hw,pts[i][1]-dx/len*hw]);
-          }
-          c.globalAlpha=alpha;c.fillStyle=col;c.beginPath();
-          c.moveTo(left[0][0],left[0][1]);
-          left.forEach(function(q){c.lineTo(q[0],q[1]);});
-          right.reverse().forEach(function(q){c.lineTo(q[0],q[1]);});
-          c.closePath();c.fill();c.globalAlpha=1;
-        }
-        var arcs=[
-          [[8,10],[24,7],[39,12],[55,7],[72,11],[88,8]],
-          [[88,86],[72,90],[56,84],[40,90],[24,85],[8,89]],
-          [[9,28],[6,45],[11,62],[7,78]],
-          [[87,24],[91,42],[86,60],[90,76]]
-        ];
-        var n=enh>=15?4:3;
-        for(var ai=0;ai<n;ai++){
-          ribbon(arcs[ai],enh>=20?2.5:enh>=18?2.2:enh>=15?2:1.55,'#ff2138',.34);
-          ribbon(arcs[ai],enh>=20?1.25:enh>=18?1.05:.82,'#ff4057',.92);
-          if(enh>=18) ribbon(arcs[ai],enh>=20?.52:.38,'#ffffff',.96);
-          ribbon([arcs[ai][1],[arcs[ai][1][0]+7,arcs[ai][1][1]+(ai%2?-6:7)],[arcs[ai][1][0]+13,arcs[ai][1][1]+(ai%2?-4:10)]],.55,'#fecdd3',.75);
-        }
-      })();
+      /* v0.3.363: no painted lightning on item icons (backpack/worn/
+         market/leaderboard). Stage frame only; lightning is on the
+         enhancement surface. Trigger would be enhancement level,
+         never rarity. */
+      platePath(6.1); c.strokeStyle = icoAlpha(enhCol, .95);
+      c.lineWidth = enh >= 18 ? 2.4 : enh >= 15 ? 2.1 : 1.8; c.stroke();
     }
     c.restore();
     if (rarity === 'legendary' || rarity === 'immortal'){
@@ -9958,51 +9951,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
         c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = .8; c.stroke();
       }
-    }
-    if (imm){
-      /* painted blackwall arcs from corners: tapered filled ribbons,
-         irregular edges and thinning branchlets, never equal-width lines */
-      c.save(); platePath(3); c.clip();
-      (function(){
-        function ribbon(pts,w,col,alpha){
-          var left=[],right=[];
-          for(var i=0;i<pts.length;i++){
-            var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
-            var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-            var taper=Math.sin(Math.PI*(i/(pts.length-1))*.8+.1);
-            var hw=w*(.16+.84*taper)*(1+((i*29)%5-2)*.1);
-            left.push([pts[i][0]-dy/len*hw,pts[i][1]+dx/len*hw]);
-            right.push([pts[i][0]+dy/len*hw,pts[i][1]-dx/len*hw]);
-          }
-          c.globalAlpha=alpha;c.fillStyle=col;c.beginPath();
-          c.moveTo(left[0][0],left[0][1]);
-          left.forEach(function(q){c.lineTo(q[0],q[1]);});
-          right.reverse().forEach(function(q){c.lineTo(q[0],q[1]);});
-          c.closePath();c.fill();c.globalAlpha=1;
-        }
-        [[[7,7],[17,12],[14,21],[24,27],[31,35]],
-         [[89,8],[79,14],[83,23],[72,30],[65,39]],
-         [[8,82],[18,74],[14,64],[25,57],[33,49]]].forEach(function(pts){
-          ribbon(pts,2.5,'#000000',.9);
-          ribbon(pts,1.35,rc,.95);
-          ribbon(pts,.48,'#ffffff',.9);
-          ribbon([pts[1],[pts[1][0]+6,pts[1][1]+7],[pts[1][0]+11,pts[1][1]+9]],.5,'#fecdd3',.72);
-          ribbon([pts[2],[pts[2][0]-5,pts[2][1]+7],[pts[2][0]-3,pts[2][1]+13]],.38,'#fecdd3',.62);
-        });
-      })();
-      c.restore();
-    }
-    if (enh >= 12){
-      /* black-red glitch slices across the whole plate; denser at +15/+18/+20 */
-      c.save(); platePath(2); c.clip();
-      c.fillStyle = 'rgba(255,33,56,.14)'; c.fillRect(0, 11, 96, 2);
-      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, 82, 96, 2.6);
-      c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(12, 84.6, 30, 1.2);
-      c.fillStyle = 'rgba(255,33,56,.12)'; c.fillRect(0, 15.5, 96, 1.6);
-      if (enh >= 15){ c.fillStyle = 'rgba(255,33,56,.18)'; c.fillRect(0, 48, 96, 1.8); }
-      if (enh >= 18){ c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(8, 49.8, 42, 1.1); }
-      if (enh >= 20){ c.fillStyle = 'rgba(255,255,255,.38)'; c.fillRect(52, 31, 36, 1.3); }
-      c.restore();
     }
     /* hard slash highlight + black seams, no glass dome */
     c.save(); platePath(2); c.clip();
