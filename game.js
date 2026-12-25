@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.313 */
+/* TCS_BUILD v0.3.314 */
 
 (function () {
   'use strict';
@@ -17228,6 +17228,7 @@ return ok;
        黃綠眼, 綠光外圍; 兩張並存, 同稱號解鎖 */
     boss:(window.__A||[])[213],
     aidenHuman:(window.__A||[])[212],
+    aidenAvatar:(window.__A||[])[416],
     /* 銜尾蛇大頭像 (v0.2.50): Black 核准的危險版 A——側面咬尾吞噬
        自己、尖牙外露、電子綠加黃；無文字去背單體，環心透明讓
        選的頭像背景透出來 */
@@ -18146,13 +18147,12 @@ return ok;
         }
         drew = true;
       }
-    } else if (id === 'aidenHuman' && cutoutImgs.aidenHuman){
-      /* 艾登人形小人大頭貼: approved square composition drawn whole
-         (full body, green glow outline, three-hero proportion) —
-         no head crop, no norm upscale, feet/head never tuck under
-         the frame */
-      var himg = cutoutImgs.aidenHuman;
-      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.055, iw * 0.94, iw * 0.94);
+    } else if (id === 'aidenHuman' && (cutoutImgs.aidenAvatar || cutoutImgs.aidenHuman)){
+      /* 艾登・史密斯大頭貼 (Black 2026-12-25 B 頭肩): 小人正面頭肩
+         裁切, 底貼齊框底; 舊 aidenHuman 全身圖保留給 Boss 人形
+         備援模型, 不再當大頭貼 */
+      var himg = cutoutImgs.aidenAvatar || cutoutImgs.aidenHuman;
+      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.06, iw * 0.94, iw * 0.94);
       drew = true;
     } else if (id === 'boss' && cutoutImgs.boss){
       /* 艾登・史密斯（裝甲模式）大頭貼: head crop of the armor cutout
