@@ -10447,3 +10447,18 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     .lbRow{gap:6px;padding:8px}
     .lbRow .frAddBtn{padding:9px 10px;font-size:13.5px}
   }
+
+  
+  #startOverlay .panel.wide.homePage .bmLbRow .menuNode[data-node="blackmarket"]{grid-column:auto}
+  #startOverlay .panel.wide.homePage .bmLbRow .shadowNode{border-color:rgba(179,136,255,.65)}
+  #startOverlay .panel.wide.homePage .bmLbRow .shadowNode .nodeLabel{color:#d7c4ff}
+  .shadowBtn{background:linear-gradient(180deg,#3a2566,#241743);color:#e6dcff;
+    border:1px solid #8b6fe8;border-radius:8px;padding:8px 12px;font-weight:700;
+    cursor:pointer;box-sizing:border-box;max-width:100%;min-height:42px}
+  .shadowBtn:active{transform:translateY(1px)}
+  .shadowRow{display:flex;gap:10px;align-items:center;padding:10px 8px;
+    border-bottom:1px solid rgba(255,255,255,.08);box-sizing:border-box;max-width:100%}
+  .shadowRow .shadowWho{flex:1;min-width:0}
+  .shadowRow .shadowName{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shadowRow .shadowMeta{font-size:12px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shadowNote{font-size:13px;line-height:1.65;opacity:.92}

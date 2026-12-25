@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.374 */
+/* TCS_BUILD v0.3.375 */
 
 (function () {
   'use strict';
@@ -11421,6 +11421,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { parts: 0, shards: 0, gear: 'epic' };
   }
   var selectedStage = 'sanchong';
+  /* v0.3.375 影子對決: pseudo-stage, never in STAGES grid. */
+  var SHADOW_TIME_LIMIT = 260; /* 4:20, 進場即倒數 (Black) */
+  var shadowPending = null; /* target profile snapshot for next run */
+  var SHADOW_STAGE = { id:'shadow', no:'SHADOW DUEL', name:'影子對決',
+    time:SHADOW_TIME_LIMIT, diff:1, dmgMult:1, bossMult:1, loot:0,
+    shards:0, clearParts:0, clearRarity:'rare', starKills:0,
+    bossName:'影子分身', bossSub:'朋友檔案生成的分身 · 不是真人即時操作',
+    desc:'<b>打朋友的分身，不是真人即時。</b>' };
   /* ===== stage difficulty tiers: each of the three stages has
      普通 / 困難 / 噩夢. Hard unlocks by clearing that stage on normal,
      nightmare by clearing hard. 舊網數據區 (endless) has no tiers.
@@ -11548,6 +11556,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   /* effective stage for a run: base stage x chosen difficulty */
   function runStage(stageId){
+    if (stageId === 'shadow'){
+      var so = {}, sk2;
+      for (sk2 in SHADOW_STAGE) so[sk2] = SHADOW_STAGE[sk2];
+      so.diffId = 'shadow'; so.diffName = '分身戰';
+      so.spawnMult = 0; so.eliteMult = 0; so.spdMult = 1; so.legChance = 0;
+      if (shadowPending){
+        so.bossName = shadowPending.name + ' · 影子分身';
+        so.bossSub = '照「' + shadowPending.name +
+          '」公開檔案生成的分身 · 不是真人即時操作';
+      }
+      return so;
+    }
     var base = stageById(stageId), out = {}, k;
     for (k in base) out[k] = base[k];
     if (base.id === 'tower'){
@@ -11664,7 +11684,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function stageUnlocked(id){
     if (meta && (meta.cheat || zhiyuMod('unlock_stages'))) return true; /* all stages open, progress untouched */
     if (id === 'tower') return towerAllCleared(meta); /* 改版: 三關三難度全通才開 */
-    if (id === 'endless') return true;
+    if (id === 'endless' || id === 'shadow') return true;
     return stageIndex(id) < (meta.stage ? meta.stage.unlocked : 1);
   }
 
@@ -22667,7 +22687,7 @@ return ok;
           clearParts:0, starKills:0, diffId:'normal', diffName:'',
           spawnMult:1, eliteMult:1, spdMult:1, legChance:0 })
       : runStage(selectedStage);
-    var boosts = tutorial ? [] : ensureGuild().pendingBoosts.slice();
+    var boosts = (tutorial || stage.id === 'shadow') ? [] : ensureGuild().pendingBoosts.slice();
     if (boosts.length){ meta.guild.pendingBoosts = []; saveMeta(); } /* one-run shop boosts (max 2), consumed now */
     var boost = boosts[0] || null;
     var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + sb.hp + (boosts.indexOf('hp') >= 0 ? 80 : 0);
@@ -22754,9 +22774,9 @@ return ok;
       timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
-      spawnAt:tutorial ? Infinity : 2.2,
-      eliteAt:tutorial ? Infinity : (freshF > 0.55 ? 86 : 92),
-      bossAt:tutorial ? Infinity
+      spawnAt:(tutorial || stage.id === 'shadow') ? Infinity : 2.2,
+      eliteAt:(tutorial || stage.id === 'shadow') ? Infinity : (freshF > 0.55 ? 86 : 92),
+      bossAt:(tutorial || stage.id === 'shadow') ? Infinity
         : (stage.id === 'tower' ? Infinity : (stage.time || 300)),
       /* v0.3.4 tower sync progress: kills fill it, 100% spawns the
          guardian; 8:00 hard cap forces completion (anti-drag). */
@@ -22770,8 +22790,8 @@ return ok;
       rainZones:[], rainZoneAt:6, negativeSpawned:false,
       boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
-      waveIdx:-1, ringAt:tutorial ? Infinity : 118, bossWarned:false,
-      demoAt:tutorial ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
+      waveIdx:-1, ringAt:(tutorial || stage.id === 'shadow') ? Infinity : 118, bossWarned:false,
+      demoAt:(tutorial || stage.id === 'shadow') ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
       runParts:0, runLoot:[], settled:false, levelQueue:0, levelOffer:null, codeFx:[],
@@ -22791,7 +22811,7 @@ return ok;
       })(),
       berserkCount:0, neuralSlowCount:0, consentRun:{}, consentRecId:null, consentRecDone:false, consentAidenDone:false, consentFinalDone:false, aidenTakeoverT:0, consentRefuseDmg:1, consentShardBonus:0, autoPickLog:[], eliteKills:0, enemyT:0, neuralSlowDeniedAt:-9, boostUsed:boost || null, boostsUsed:boosts.slice(),
       gearFx: gearFx, deepAt: 180,
-      cat:null, catCheckAt:tutorial ? Infinity : 75, catTouches:0, hearts:[], catPrints:[],
+      cat:null, catCheckAt:(tutorial || stage.id === 'shadow') ? Infinity : 75, catTouches:0, hearts:[], catPrints:[],
       /* director state; psychCap/chargeCap keep every system from
          firing before its lesson (see addPsych/addNeuralSlowCharge) */
       tutorial: tutorial ? { phase:'move', t:0, phaseT:0, spawnAt:0.4,
@@ -22806,7 +22826,22 @@ return ok;
     /* basic attack is separate from upgrade skills: no starting skill
        granted (v0.2.42: street Lv.4 random starting skill replaced by
        +1 skill reroll per run, see skillRerolls above) */
-    for (var si=0;si<4;si++){
+    if (stage.id === 'shadow'){
+      /* v0.3.375 影子對決: 預設配裝 (該職業招牌 5 主動+5 被動 Lv.3),
+         分身在前方登場, 4:20 進場即倒數。 */
+      var preset2 = SHADOW_PRESETS[classId] || SHADOW_PRESETS.samurai;
+      preset2.act.concat(preset2.pas).forEach(function(id){ G.skills[id] = 3; });
+      p.level = 25;
+      p.maxHp = Math.round(p.maxHp * 3); p.hp = p.maxHp; /* 防互秒血池 */
+      p.shield = p.maxShield = Math.round((p.shield || 0) * 2);
+      G.shadowTarget = shadowPending;
+      G.bossFinal = true; G.bossCount = 1;
+      G.boss = spawnEnemy('boss', false, { x:p.x, y:p.y - 340 });
+      setupMirrorBoss(G.boss, shadowPending);
+      G.boss.entranceGraceT = 1.2;
+      G.boss.mBasicAt = Math.max(G.boss.mBasicAt || 0, 1.8);
+      G.boss.mCastGate = Math.max(G.boss.mCastGate || 0, 1.8);
+    } else for (var si=0;si<4;si++){
       var opening = spawnEnemy('punk', false, { angle:si/4*Math.PI*2 + 0.6 }); /* gentle opening ring */
       if (tutorial) tutWeaken(opening, 0.85, 0.3);
     }
@@ -22865,7 +22900,7 @@ return ok;
     return v;
   }
   function runSaveable(){
-    return !!(G && !G.tutorial && !G.settled &&
+    return !!(G && !G.tutorial && !(G.stage && G.stage.id === 'shadow') && !G.settled &&
       G.t > 3 && G.player && !G.player.dead && G.player.hp > 0 &&
       (G.state === 'playing' || G.state === 'paused' ||
        G.state === 'levelup' || G.state === 'consent' ||
@@ -24232,15 +24267,70 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var def = skillById(sk.id);
     return def ? (sk.evo ? def.evoName : def.name) : sk.id;
   }
-  function setupMirrorBoss(e){
+  var SHADOW_PRESETS = {
+    samurai:{ act:['katana','iaido','shadow','twinScythe','cyclone'],
+      pas:['lifesteal','bloodrage','speed','critup','power'] },
+    netrunner:{ act:['hack','virus','puppet','rift','swarm'],
+      pas:['overclock','xplearn','firewall','range','power'] },
+    merc:{ act:['smart','pulse','turret','quake','swarm'],
+      pas:['critup','shield','heart','range','fortress'] } };
+  function shadowPowerOf(t){
+    if (!t) return 300;
+    var pw = Math.floor(t.power) || 0;
+    if (!pw && t.gearSnap && typeof frParseSnap === 'function'){
+      var o = frParseSnap(t.gearSnap);
+      if (o) pw = Math.floor(o.power) || 0;
+    }
+    if (!pw){
+      /* old records without snapshot: estimate from street + gear rows */
+      pw = 120 + (Math.max(1, Math.floor(t.streetLevel) || 1)) * 9;
+      if (t.gearSnap && typeof frParseSnap === 'function'){
+        var o2 = frParseSnap(t.gearSnap);
+        if (o2) o2.gear.forEach(function(row){
+          if (!row[1]) return;
+          pw += ({common:18,rare:42,epic:95,legendary:190,
+            immortal:300}[row[2]] || 30) * (1 + (Math.floor(row[3])||0) * 0.35);
+        });
+      }
+    }
+    return clamp(pw, 60, 99999999);
+  }
+  function setupMirrorBoss(e, shadowTarget){
     var p = G.player;
     e.mirror = true;
-    e.mCls = p.cls.id;
-    e.r = (G.stage && G.stage.floor >= 6) ? 48 : 33; /* v0.3.214 king size past floor 5 (elite r~31) */
-    e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
-    e.speed = clamp(playerSpeed() * (0.92 + towerBossExtra(G.stage && G.stage.floor).spd), 158, 340); /* v0.3.213 gatekeeper speed by floor */
+    e.shadowPk = !!shadowTarget;
+    e.shadowTarget = shadowTarget || null;
+    e.mCls = shadowTarget
+      ? (CLASSES[shadowTarget.cls] ? shadowTarget.cls : 'samurai')
+      : p.cls.id;
+    e.shadowSkin = shadowTarget ? (shadowTarget.skin || '') : '';
+    e.r = shadowTarget ? 40
+      : ((G.stage && G.stage.floor >= 6) ? 48 : 33); /* v0.3.214 king size past floor 5 (elite r~31) */
+    if (shadowTarget){
+      /* v0.3.375 影子對決縮放 (Black): 朋友裝備/街頭戰力算強度,
+         差距壓縮 (開根號/四次根號) — 新手打頂裝朋友不被秒,
+         頂裝打弱朋友分身也不是紙糊。基準跟自己戰力走。 */
+      var myPw = Math.max(60, bodyOutput() || 300);
+      var tgPw = shadowPowerOf(shadowTarget);
+      var ratio = tgPw / myPw;
+      var hpRatioK = clamp(Math.sqrt(ratio), 0.6, 1.7);
+      var dmgRatioK = clamp(Math.pow(ratio, 0.25), 0.7, 1.45);
+      e.hp = e.maxHp = Math.round(
+        clamp(9000 * Math.sqrt(myPw / 300), 9000, 42000) * hpRatioK);
+      e.dmg = clamp(16 * Math.sqrt(myPw / 300), 16, 62) * dmgRatioK;
+      e.shadowRatio = ratio;
+    } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
+    e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.02
+      : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
     e.mSkills = []; e.mPass = {};
-    SKILLS.forEach(function(sk){
+    if (shadowTarget){
+      var preset = SHADOW_PRESETS[e.mCls] || SHADOW_PRESETS.samurai;
+      preset.act.forEach(function(id){
+        e.mSkills.push({ id:id, lv:3, evo:false,
+          at: 1.8 + e.mSkills.length * 1.3 });
+      });
+      preset.pas.forEach(function(id){ e.mPass[id] = 3; });
+    } else SKILLS.forEach(function(sk){
       var lv = skillLv(sk.id);
       if (!lv) return;
       if (sk.kind === 'active')
@@ -24266,10 +24356,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.mSustain = e.maxHp * 0.14; e.mLsAt = 0;
     e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
-    e.neuralSlowAt = 8.5;
-    var floor = (G.stage && G.stage.floor) || 1;
-    G.stage.bossName = slotPlayerName(meta) + ' · 負片分身';
-    G.stage.bossSub = '遞迴塔 第' + floor + '樓守門人 · 織雨照你的紀錄模擬的你 · 技能與你相同';
+    e.neuralSlowAt = shadowTarget ? 16 : 8.5;
+    if (shadowTarget){
+      G.stage.bossName = shadowTarget.name + ' · 影子分身';
+      G.stage.bossSub = '照「' + shadowTarget.name +
+        '」公開檔案生成的分身 · 不是真人即時操作';
+    } else {
+      var floor = (G.stage && G.stage.floor) || 1;
+      G.stage.bossName = slotPlayerName(meta) + ' · 負片分身';
+      G.stage.bossSub = '遞迴塔 第' + floor + '樓守門人 · 織雨照你的紀錄模擬的你 · 技能與你相同';
+    }
     return e;
   }
   function mirrorSkillNames(e){
@@ -24442,9 +24538,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.phaseT = (e.phaseT || 0) + eDt;
     if (newPhase > e.phase){
       e.phase = newPhase; e.phaseT = 0;
-      showBanner(newPhase === 2 ? '負片分身 · 第二階段' : '負片分身 · 暴走',
-        newPhase === 2 ? '它開始用你的節奏了 — 技能冷卻縮短，神經緩時待命'
-          : '負片暴走 — 移速與傷害提升，它也在燒自己', 'boss');
+      showBanner(e.shadowPk
+          ? (newPhase === 2 ? '影子分身 · 第二階段' : '影子分身 · 暴走')
+          : (newPhase === 2 ? '負片分身 · 第二階段' : '負片分身 · 暴走'),
+        newPhase === 2 ? '它開始加速了 — 技能冷卻縮短，神經緩時待命'
+          : '分身暴走 — 移速與傷害提升，它也在燒自己', 'boss');
       triggerGlitch(true); sfx('berserk'); addShake(9);
       e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
         newPhase === 3 ? 4.5 : 6);
@@ -24554,7 +24652,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
       if (e.stateT <= 0){
         var pend = e.mPending; e.mPending = null; e.state = '';
-        e.mCastGate = (e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1);
+        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 1.45 : 1);
         if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
         else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
       }
@@ -24569,7 +24667,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (e.mSkills[ii].id === 'iaido') ia = e.mSkills[ii];
         mirrorHit(e, mirrorDmg(e, 0.78, ia ? ia.lv : 1), e.x, e.y);
       }
-      if (e.stateT <= 0){ e.state = 'recover'; e.stateT = 0.5; }
+      if (e.stateT <= 0){ e.state = 'recover'; e.stateT = e.shadowPk ? 0.9 : 0.5; }
     } else if (e.state === 'neuralSlowWind'){
       vx = ux * 16; vy = uy * 16; e.glitchT = Math.max(e.glitchT, 0.1);
       if (Math.random() < 0.8)
@@ -24609,6 +24707,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.stateT <= 0) e.state = '';
     } else {
       /* hold the class's fighting range, strafe like a player would */
+      var healPk = null;
+      if (e.shadowPk) for (var hpi = 0; hpi < G.pickups.length; hpi++)
+        if (G.pickups[hpi].shadowHeal){ healPk = G.pickups[hpi]; break; }
+      if (healPk && frac < 0.85){
+        var hdx = healPk.x - e.x, hdy = healPk.y - e.y;
+        var hd = Math.sqrt(hdx*hdx + hdy*hdy) || 1;
+        if (hd < 46){
+          G.pickups.splice(G.pickups.indexOf(healPk), 1);
+          var hAmt = Math.min(e.maxHp * 0.08, e.maxHp - e.hp);
+          e.hp += hAmt;
+          dmgText(e.x, e.y - 92, '分身搶到補血 +' + Math.round(hAmt),
+            true, '#37e08b');
+          ringFx(e.x, e.y, 90, '#37e08b', 5); sfx('level');
+          healPk = null;
+        } else {
+          vx = hdx / hd * e.speed * 1.12;
+          vy = hdy / hd * e.speed * 1.12;
+          e.walkPhase += eDt * clamp(e.speed / 13, 7, 15);
+          return [vx, vy];
+        }
+      }
       var want = e.mCls === 'samurai' ? 128 : (e.mCls === 'netrunner' ? 262 : 214);
       var dirK = d > want + 36 ? 1 : (d < want - 52 ? -0.72 : 0.16);
       var strafe = Math.sin(G.t * 1.7 + e.seed) * 0.55;
@@ -24633,7 +24752,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ready.at = (MIRROR_CD[ready.id] || 6) * e.mCdMult *
             (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1));
           e.mPending = ready;
-          e.state = 'mWind'; e.stateT = ready.id === 'puppet' ? 0.62 : 0.46;
+          e.state = 'mWind'; e.stateT = (ready.id === 'puppet' ? 0.62 : 0.46) * (e.shadowPk ? 1.5 : 1);
           e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
           dmgText(e.x, e.y-92, mirrorSkillLabel(ready), true, neg);
           sfx('mark');
@@ -24641,7 +24760,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             (e.mCls === 'samurai' ? d < 200 : d < 520)){
           e.mBasicAt = e.mCls === 'samurai' ? 1.5 : 1.9;
           e.mPending = 'basic';
-          e.state = 'mWind'; e.stateT = 0.32;
+          e.state = 'mWind'; e.stateT = e.shadowPk ? 0.5 : 0.32;
           e.lockDx = ux; e.lockDy = uy;
         }
       }
@@ -24652,6 +24771,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function updateSpawning(dt){
     if (G.tutorial) return; /* 新手關卡: tutDirector spawns everything */
+    if (G.stage && G.stage.id === 'shadow'){
+      /* 定時刷補血, 搶得到才算: 每 30s 中場附近刷一罐, 同時最多一罐 */
+      if (G.shadowHealAt == null) G.shadowHealAt = 28;
+      var hasHeal = G.pickups.some(function(pk){ return pk.shadowHeal; });
+      if (!hasHeal && G.t >= G.shadowHealAt && G.boss && !G.boss.dead){
+        var mx = (G.player.x + G.boss.x) / 2, my = (G.player.y + G.boss.y) / 2;
+        var ha = rand(0, Math.PI * 2);
+        G.pickups.push({ kind:'heal', shadowHeal:true,
+          x:mx + Math.cos(ha) * 240, y:my + Math.sin(ha) * 170,
+          t:0, vx:0, vy:0 });
+        G.shadowHealAt = G.t + 30;
+        showToast('補血出現 — 分身也會去搶！');
+        ringFx(mx + Math.cos(ha) * 240, my + Math.sin(ha) * 170,
+          90, '#37e08b', 5);
+      }
+      return;
+    }
     var t = G.t;
     /* faction wave transitions */
     var wi = 0, wt = waveClock(t);
@@ -26501,7 +26637,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        no random spread, no berserk trim — big targets take exactly
        the stated max-HP slice. Boss phase guard below still applies. */
     if (opts.fixed){
-      var fdmg = raw;
+      var fdmg = e.shadowPk ? Math.min(raw * 0.35, e.maxHp * 0.02) : raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
       /* v0.3.334 主線王階段鎖血 (Black): 主線三關跨門檻必停在門檻
@@ -26680,6 +26816,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
+    if (e.shadowPk) dmg = Math.min(dmg * 0.35, e.maxHp * 0.02);
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
     /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖。
@@ -27021,7 +27158,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ? Math.min(0.40, 0.25 + (((G.stage && G.stage.floor) || 1) - 1) * 0.0015)
         : ((isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2));
       var dropCap = towerElite ? 0.55 : (isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85));
-      var gearDrops = !isEndless && !e.miniMirror &&
+      var gearDrops = !isEndless && !e.miniMirror && !e.shadowPk &&
         (isTower ? (e.type === 'boss' ||
             (towerElite && (G.towerEliteGearDrops || 0) < 6 &&
              Math.random() < Math.min(dropCap,
@@ -27070,7 +27207,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         immortalDropFx(e.x - 44, e.y - 8);
         sfx('immortalDrop');
       }
-      if (!isTower && !e.miniMirror)
+      if (!isTower && !e.miniMirror && !e.shadowPk)
         G.pickups.push({ kind:'parts', x:e.x+44, y:e.y+24, t:0, vx:90, vy:-70,
           amount:Math.round((e.type==='boss' ? 100 : ((isEndless && e.type==='sedative') ? 140 : (drop ? 32 : 48))) *
             (1 + (p.gearPartsGain||0)/100) * FARM_PARTS_MULT) }); /* 農裝B 拾取 x0.85; 塔內不掉錢 */
@@ -27145,7 +27282,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!G.stage.time && G.stage.id !== 'tower') G.bossAt = G.t + 180; /* mech M9 */
       G.bossWarned = false;
       G.bossKills = (G.bossKills || 0) + 1;
-      showBanner(G.stage.bossName + '擊墜', '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
+      showBanner(G.stage.bossName + '擊墜', e.shadowPk ? '分身倒下 — 影子對決勝利' : '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
       explodeAt(e.x, e.y, 175, 110, '#fcee0a');
       if (G.bossFinal && !G.cleared) stageClear();
     }
@@ -27809,7 +27946,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        relaxes with time (90% at 20:00) so the late wall still kills,
        just never in a single frame from full. Berserk burn is not
        routed here and is unchanged. */
-    var hitCapPct = 0.55;
+    var hitCapPct = (G.stage && G.stage.id === 'shadow') ? 0.05 : 0.55;
     if (G.stage && G.stage.id === 'endless')
       hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
@@ -29169,7 +29306,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     G.t += dt;
     /* 塔改版限時: 6 分鐘未殺守門人 = 同步逾時失敗。碎片不退、
        局內掉落照結算 (塔內小怪本來就不掉裝備/錢), 裝備獎勵不給。 */
-    if (G.stage && G.stage.id === 'tower' && !G.cleared &&
+        if (G.stage && G.stage.id === 'shadow' && !G.cleared &&
+        G.state === 'playing' && G.t >= SHADOW_TIME_LIMIT){
+      /* v0.3.375 (Black): 4:20 到比剩餘血量百分比, 多者勝 */
+      var _pp = clamp(G.player.hp / Math.max(1, G.player.maxHp), 0, 1);
+      var _bp = G.boss ? clamp(G.boss.hp / Math.max(1, G.boss.maxHp), 0, 1) : 0;
+      G.shadowPct = { me:_pp, foe:_bp };
+      G.shadowOutcome = _pp > _bp ? 'win' : (_pp < _bp ? 'lose' : 'draw');
+      G.cleared = G.shadowOutcome === 'win';
+      endRun(G.cleared, false, 'shadowTimeout');
+      return;
+    }
+if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         G.state === 'playing' && !G.player.dead &&
         G.t >= (G.towerLimit || TOWER_TIME_LIMIT)){
       G.towerTimeout = true;
@@ -30799,7 +30947,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var pkVac = !!pk.vacuum && G.t >= (pk.vacuumAt || 0) &&
         (pk.kind === 'parts' || pk.kind === 'heal');
       var magR = mag; /* v0.3.27 Black: berserk spray is magnetised/picked up like any pickup; applyPlayerHeal discounts it to 10-20% + 1.5%/s cap */
-      if ((pd < magR || pkVac) && pk.t > (pk.kind==='bomb' ? 0.2 : 0.05)){
+      if (!pk.shadowHeal && (pd < magR || pkVac) && pk.t > (pk.kind==='bomb' ? 0.2 : 0.05)){
         /* v0.2.234 magnet gate 0.05s (bomb 0.2s), pull = XP-chip level */
         pk.magV = Math.min(2600, (pk.magV || 320) + 7200 * dt);
         var ppull = Math.max(clamp(1500 - pd*1.05, 560, 1500), pk.magV * clamp(1 - pd / (pkVac ? 1200 : magR), 0.55, 1));
@@ -30814,7 +30962,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var pd2 = Math.sqrt((p.x-pk.x)*(p.x-pk.x) + ((p.y-14)-pk.y)*((p.y-14)-pk.y)) || 1;
       if (pd2 < p.r+28 && (pk.kind!=='bomb' || pk.t > 0.6)){
         if (pk.kind==='heal'){
-          var healed = Math.round(p.maxHp*0.24);
+          var healed = Math.round(p.maxHp*(pk.shadowHeal ? 0.10 : 0.24));
           var sprayApplied = applyPlayerHeal(healed, true, true);
           dmgText(p.x,p.y-44,'修復噴霧 +'+Math.round(sprayApplied),true,'#37e08b');
           sfx('level');
@@ -31084,13 +31232,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hudText('armLabel',G.arm.def.name+' · '+G.arm.def.skill+(G.arm.rec?' ★':''));
       hudText('armText',G.arm.charge>0?'蓄力中':(G.arm.cd<=0.05?'就緒':G.arm.cd.toFixed(1)+'s'));
     } else armRow.hidden=true;
-    if (G.stage && G.stage.id === 'tower'){
-      var remain = Math.max(0, (G.towerLimit || TOWER_TIME_LIMIT) - G.t);
+    if (G.stage && (G.stage.id === 'tower' || G.stage.id === 'shadow')){
+      var remain = Math.max(0, (G.stage.id === 'shadow'
+        ? SHADOW_TIME_LIMIT : (G.towerLimit || TOWER_TIME_LIMIT)) - G.t);
       hudText('timer', '剩餘 ' + fmtTime(remain));
       var timerEl = hudEl('timer');
       if (timerEl) timerEl.classList.toggle('towerLow', remain <= 60 && !G.cleared);
     } else hudText('timer', fmtTime(G.t));
-    hudText('mapNamePlate', G.stage ? (G.stage.id === 'tower'
+    hudText('mapNamePlate', G.stage ? (G.stage.id === 'shadow' ? '影子對決 · 分身戰' : G.stage.id === 'tower'
       ? G.stage.name + ' · ' + (G.stage.floor || 1) + '樓' : G.stage.name) : '');
     hudText('waveLabel', phaseLabel(G.t) +
       (G.stage && G.stage.id === 'tower' && G.towerMods && G.towerMods.length
@@ -31204,7 +31353,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (G.boss && !G.boss.dead){
       hudClass(bossWrap, 'show', true);
       hudBar('bossFill', G.boss.hp/G.boss.maxHp);
-      hudText('bossName', G.stage.bossName + (G.bossFinal ? ' · 終點 Boss' : ''));
+      hudText('bossName', G.stage.bossName + (G.stage.id === 'shadow' ? ' · 剩餘血量%高者勝' : G.bossFinal ? ' · 終點 Boss' : ''));
       var bossNeuralSlow = G.boss.state==='neuralSlowWind' || G.boss.state==='neuralSlowDash';
       hudText('bossSub', (G.stage.id === 'tower' ? '守門人' : G.stage.bossSub) +
         ' · ' + bossPhaseName(G.boss) +
@@ -32357,7 +32506,54 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT) +
       (G.cleared ? Math.round(stage.clearParts * coinMult) : 0);
   }
+  function shadowPkState(){
+    if (!meta.shadowPk || typeof meta.shadowPk !== 'object')
+      meta.shadowPk = { wins:0, losses:0, draws:0, claimed:{} };
+    var st = meta.shadowPk;
+    if (!st.claimed || typeof st.claimed !== 'object') st.claimed = {};
+    return st;
+  }
   function settle(){
+    if (G.stage && G.stage.id === 'shadow'){
+      /* v0.3.375 影子對決結算隔離: 不進主線/塔/榜/週任務/幫派,
+         只記勝敗 + 每日每位朋友一次少量 P幣 (防刷)。 */
+      if (G.settled) return null;
+      G.settled = true;
+      var tgt = G.shadowTarget || shadowPending || { name:'影子分身' };
+      var outcome = G.shadowOutcome ||
+        (G.cleared ? 'win' : (G.player && G.player.dead ? 'lose' : 'lose'));
+      var st2 = shadowPkState();
+      var today = (typeof guildToday === 'function') ? guildToday()
+        : new Date().toISOString().slice(0,10);
+      Object.keys(st2.claimed).forEach(function(k){
+        if (st2.claimed[k] !== today) delete st2.claimed[k];
+      });
+      var key = String(tgt.uid || tgt.name || 'demo');
+      var reward = 0, claimedToday = false;
+      if (outcome === 'win'){
+        st2.wins = (st2.wins || 0) + 1;
+        if (st2.claimed[key] === today) claimedToday = true;
+        else if (!meta.cheat && !(typeof zhiyuMod === 'function' &&
+            zhiyuMod('invincible'))){
+          reward = 420; st2.claimed[key] = today; meta.parts += reward;
+        }
+      } else if (outcome === 'draw') st2.draws = (st2.draws || 0) + 1;
+      else st2.losses = (st2.losses || 0) + 1;
+      var pct = G.shadowPct || {
+        me: clamp((G.player ? G.player.hp : 0) /
+          Math.max(1, G.player ? G.player.maxHp : 1), 0, 1),
+        foe: G.boss ? clamp(G.boss.hp / Math.max(1, G.boss.maxHp), 0, 1) : 0 };
+      saveMeta();
+      return { streetXp:0, parts:reward, shards:0, loot:[], leveled:false,
+        newLv:meta.streetLevel, oldLv:meta.streetLevel, guild:null,
+        cleared:outcome === 'win', stars:0, stage:G.stage, firstClear:null,
+        unlockedDiff:null, towerClear:null, starBonus:null,
+        dragonJustEarned:false,
+        shadow:{ outcome:outcome, target:tgt, reward:reward,
+          claimedToday:claimedToday, pct:pct,
+          wins:st2.wins || 0, losses:st2.losses || 0,
+          draws:st2.draws || 0 } };
+    }
     if (G.tutorial){
       /* teaching run: no P幣, no shards, no runs, no stats, no guild */
       G.settled = true;
@@ -32563,11 +32759,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     G.clearTime = G.t; /* banner/settlement/record share one clear time */
     var p = G.player;
     /* stars: mainline stages only — tower/endless have no star rating */
-    var noStars = G.stage.id === 'tower' || G.stage.id === 'endless';
+    var noStars = G.stage.id === 'tower' || G.stage.id === 'endless' ||
+      G.stage.id === 'shadow';
     G.stars = noStars ? 0
       : 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
     showBanner('勝利',
-      '通關「' + G.stage.name + ' · ' + G.stage.diffName + '」' +
+      G.stage.id === 'shadow'
+        ? '打倒「' + G.stage.bossName + '」— 影子對決勝利'
+        : '通關「' + G.stage.name + ' · ' + G.stage.diffName + '」' +
       (G.stage.id === 'tower'
         ? ' — 守門人擊墜，用時 ' + fmtTime(G.clearTime || G.t) + '，裝備已入背包'
         : noStars ? ' — 守門人擊墜'
@@ -32595,6 +32794,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function endRun(cleared, retreated, reason){
     var updateSettle = reason === 'update';
     var towerTimeout = reason === 'towerTimeout';
+    var shadowTimeout = reason === 'shadowTimeout';
     if (G.state==='over') return;
     closeBossIntro(false); /* v341: never leave the entrance over settlement */
     clearRunSnapshot(); /* settled runs never resume */
@@ -32642,6 +32842,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         $('overTitle').textContent = '撤退結算';
         $('overQuote').textContent = '活著離開也是本事 — 意識與紀錄都回收了，戰利品照算，街頭聲望照記。';
         starsEl.hidden = true;
+      } else if (stage.id === 'shadow'){
+        var _sh = result.shadow || {};
+        $('overKicker').textContent = 'SHADOW DUEL // 分身戰';
+        $('overTitle').textContent = _sh.outcome === 'win'
+          ? '影子對決勝利' : (_sh.outcome === 'draw' ? '影子對決平手' : '影子對決敗北');
+        $('overQuote').textContent = '對手是照「' +
+          ((_sh.target && _sh.target.name) || '朋友') +
+          '」公開檔案生成的分身，不是真人即時操作。' +
+          (shadowTimeout && _sh.pct
+            ? '4:20 到時比剩餘血量：你 ' + Math.round(_sh.pct.me * 100) +
+              '%，分身 ' + Math.round(_sh.pct.foe * 100) + '%。'
+            : '');
+        starsEl.hidden = true;
       } else if (cleared){
         $('overKicker').textContent = 'STAGE CLEAR // ' + stage.no;
         $('overTitle').textContent = '通關「' + stage.name + (stage.diffName ? ' · ' + stage.diffName : '') + '」';
@@ -32688,7 +32901,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (G.player.hp >= G.player.maxHp * 0.9)
             ? '系統預測你會死在這裡。它算錯了。'
             : stage.bossName + ' 倒下 — 這條街今晚歸你。');
-        var noStars = stage.id === 'tower' || stage.id === 'endless';
+        var noStars = stage.id === 'tower' || stage.id === 'endless' || stage.id === 'shadow';
         starsEl.hidden = noStars;
         if (!noStars) starsEl.innerHTML = starHTML(result.stars);
       } else if (towerTimeout){
@@ -32733,7 +32946,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         : (G.t>=300 || G.kills>=550) ? ['A','艾登・史密斯剋星']
         : (G.t>=180 || G.kills>=300) ? ['B','街頭狠角色']
         : (G.t>=90 || G.kills>=120) ? ['C','站穩腳步'] : ['D','街頭新血'];
-      $('rankBox').style.display = (cleared && stage.id === 'tower') ? 'none' : '';
+      $('rankBox').style.display = ((cleared && stage.id === 'tower') || stage.id === 'shadow') ? 'none' : '';
       $('rankLetter').textContent = rank[0];
       $('rankTitle').textContent = rank[1];
       var nextStage = (cleared && stage.time && stage.diffId === 'normal' && stageIndex(stage.id) < 2)
@@ -32743,7 +32956,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (nextStage) nextBtn.textContent = '▶ 下一關「' + nextStage.name + '」';
       else if (cleared && stage.id === 'tower')
         nextBtn.textContent = '▶ 攻上第' + ((stage.floor || 1) + 1) + '樓';
-      $('restartBtn2').textContent = stage.id === 'tower'
+      $('restartBtn2').textContent = stage.id === 'shadow'
+        ? '▶ 再挑戰同一位分身'
+        : stage.id === 'tower'
         ? (cleared ? '▶ 再打這一樓（刷守門人掉落）'
            : '▶ 立刻重打第' + (stage.floor || 1) + '樓')
         : cleared ? '▶ 再打一次（刷星與碎片）' : '▶ 再來一局';
@@ -32800,7 +33015,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             '下一個目標：<b>' + goal + '</b>。' + powerLine + '。</div>';
         }
       }
-      $('settleBox').innerHTML = nbLine + settleProfileHTML() +
+      $('settleBox').innerHTML = nbLine + (stage.id === 'shadow' && result.shadow
+        ? '<div><b>影子對決</b> — ' +
+          (result.shadow.outcome === 'win' ? '勝利' :
+            result.shadow.outcome === 'draw' ? '平手' : '敗北') +
+          ' · 用時 <b>' + fmtTime(G.t) + '</b>' +
+          (result.shadow.pct
+            ? ' · 剩餘血量 你 <b>' + Math.round(result.shadow.pct.me * 100) +
+              '%</b>／分身 <b>' + Math.round(result.shadow.pct.foe * 100) + '%</b>'
+            : '') +
+          (result.shadow.reward
+            ? ' · P幣 <b>+' + result.shadow.reward + '</b>（今日對這位朋友已領）'
+            : result.shadow.outcome === 'win' && result.shadow.claimedToday
+              ? ' · 今日已領過這位朋友的勝利獎勵，明天再來'
+              : '') +
+          '<br>影子戰績 ' + result.shadow.wins + ' 勝 ' +
+          result.shadow.losses + ' 敗 ' + result.shadow.draws +
+          ' 平 · 不影響主線、排行榜與裝備掉落</div>'
+        : '') + settleProfileHTML() +
         (function(){
           if (!rankPromotionPending) return '';
           var promoted = rankPromotionPending; rankPromotionPending = null;
@@ -32918,6 +33150,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               ? '<br><b>每日任務可領獎：' + result.guild.claimable.join('、') + '</b>（到幫派頁領取）' : '') +
             '<div class="guildSettleLine" style="--gc:' + result.guild.color + '"><img src="' + result.guild.memberAvatar + '" alt="' + result.guild.memberName + '"><span><b>' + result.guild.memberName + '</b>：「' + result.guild.memberLine + '」</span></div>' +
             '</div>'
+          : stage.id === 'shadow' ? ''
           : '<div>尚未加入幫派——到「幫派」選一個，每局結算累積貢獻與每日任務。</div>') +
         (function(){
           var log = Array.isArray(G.autoPickLog) ? G.autoPickLog : [];
@@ -33529,8 +33762,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
           { face:1, alpha:alpha, tint:tint,
             dye:(e.type==='boss' && !tint) ? (e.bossForm || 'datawall') : null,
-            negative:!!e.mirror && !tint,
-            skin:e.mirror ? wornSkinId(e.mCls) : null,
+            negative:!!e.mirror && !e.shadowPk && !tint,
+            skin:e.mirror ? (e.shadowPk ? (e.shadowSkin || null) : wornSkinId(e.mCls)) : null,
             lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
@@ -41383,7 +41616,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (isTutorial){
       $('tutDoneOverlay').classList.remove('open');
       tutGuideShow('move');
-    } else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
+    } else if (G.stage.id === 'shadow') showBanner('影子對決 開打',
+      '對手是「' + G.stage.bossName + '」— 照朋友公開檔案生成的分身，不是真人即時。' +
+      '限時 4:20 進場即倒數：打倒分身提前勝，自己倒下提前敗；' +
+      '時間到比剩餘血量百分比，多者勝。');
+    else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
       (G.stage.id === 'tower'
         ? '限時 6 分鐘 — 擊殺推進同步進度，滿 100% ' + G.stage.bossName +
           '登場，逾時未殺＝同步逾時；菁英掉進度球 · 修飾：' +
@@ -42925,6 +43162,9 @@ skipped:false, seen:{} };
      v0.2.145 runs 1-3 it goes straight to the one next step */
   var settleNextAction = null;
   $('settleConfirmBtn').addEventListener('click',function(){
+    if (selectedStage === 'shadow')
+      selectedStage = (meta.stage && meta.stage.selected &&
+        meta.stage.selected !== 'shadow') ? meta.stage.selected : 'sanchong';
     var act = settleNextAction; settleNextAction = null;
     if (act === 'equip'){
       markGuide('gear'); invFilter = 'all'; openEquip('startOverlay'); return;
@@ -47474,7 +47714,9 @@ initSocialGift();
           cv.height-16, { face:1, skin:skin || undefined, frozen:true });
     });
   }
+  var shadowLbRows = [];
   function lbRenderRows(rows, board){
+    shadowLbRows = rows || [];
     var myId = lbDocId();
     if (!rows.length)
       return '<p class="lbEmpty">尚無上榜紀錄</p>';
@@ -47498,7 +47740,9 @@ initSocialGift();
           : '刷紀錄當下的角色與裝備') + '</div>' +
         frSnapHTML(got.snap, r.cls) +
         (r.id === myId ? '' :
-          '<div class="frRow">' + frAddBtnHTML(uid, r.name) + '</div>') +
+          '<div class="frRow">' + frAddBtnHTML(uid, r.name) +
+          '<button type="button" class="shadowBtn" data-shadow-lb="' +
+          escHtml(r.id) + '">⚔ 挑戰影子分身</button></div>') +
         '</div></li>';
     };
     var rowHTML = function(r, i){
@@ -48558,6 +48802,8 @@ initSocialGift();
           ' · 遞迴塔 ' + (p.towerFloor || 0) + ' 樓</div>' +
           frSnapHTML(p.gearSnap, p.cls) +
           '<div class="frRow">' +
+          '<button type="button" class="shadowBtn" data-shadow-friend="' +
+          escHtml(f.uid) + '">⚔ 挑戰影子分身</button>' +
           '<button type="button" class="frBtn" data-fr-remove="' +
           escHtml(f.uid) + '" data-fr-name="' + escHtml(name) + '">移除好友</button>' +
           '<button type="button" class="frBtn frDanger" data-fr-block="' +
@@ -48679,6 +48925,143 @@ initSocialGift();
       }
     } catch(e) {}
   }
+
+  /* ===== v0.3.375 影子對決 (Black): 朋友分身當 Boss 打。
+     只讀既有公開檔案 (profiles / 排行榜快照), 不新增即時同步,
+     Firestore 規則不改。分身不是真人即時操作。 */
+  function shadowTargetFromProfile(uid, p){
+    p = p || {};
+    return { uid:String(uid || ''), name:String(p.name || '無名傭兵').slice(0,16),
+      cls:CLASSES[p.cls] ? p.cls : 'samurai', skin:p.skin || '',
+      streetLevel:Math.max(1, Math.floor(p.streetLevel) || 1),
+      title:p.title || '', avatar:p.avatar || '', frame:p.frame || '',
+      power:Math.floor(p.power) || 0, gearSnap:p.gearSnap || '' };
+  }
+  function shadowTargetFromLb(r){
+    var snap = r.snapEndless || r.snapTower || r.curSnap || '';
+    var o = frParseSnap(snap);
+    return { uid:String(r.id || '').replace(/_[123]$/, ''),
+      name:String(r.name || '無名傭兵').slice(0,16),
+      cls:CLASSES[(o && o.cls) || r.cls] ? ((o && o.cls) || r.cls) : 'samurai',
+      skin:(o && o.skin) || r.skin || '',
+      streetLevel:Math.max(1, Math.floor(r.streetLevel) || 1),
+      title:'', avatar:r.avatar || '', frame:r.frame || '',
+      power:o ? (Math.floor(o.power) || 0) : 0, gearSnap:snap };
+  }
+  function shadowDemoTarget(){
+    var others = ['samurai','netrunner','merc'].filter(function(c){
+      return c !== selectedClass; });
+    var cls = others[Math.floor(Math.random() * others.length)];
+    return { uid:'demo', name:'示範影子', cls:cls, skin:'',
+      streetLevel:Math.max(1, meta.streetLevel || 1), title:'',
+      avatar:'', frame:'', power:Math.max(120, bodyOutput() || 300),
+      gearSnap:'' };
+  }
+  function shadowStart(target){
+    if (!target) return;
+    shadowPending = target;
+    selectedStage = 'shadow';
+    ['shadowOverlay','lbOverlay','frOverlay'].forEach(function(id){
+      var el = $(id); if (el) el.classList.remove('open');
+    });
+    ensureAudio();
+    startRun();
+  }
+  function shadowRowHTML(t, tag){
+    var pw = shadowPowerOf(t);
+    return '<div class="shadowRow">' +
+      frIdentityHTML(t, t.name,
+        escHtml(lbClsName(t.cls) || '') + ' · ' +
+        escHtml(frSkinName(t.skin, t.cls)) + ' · 街頭 Lv.' +
+        t.streetLevel + (t.title ? ' · ' + escHtml(t.title) : ''),
+        false) +
+      '<span class="shadowMeta">戰力 ' + pw + (tag ? ' · ' + tag : '') +
+      '</span>' +
+      '<button type="button" class="shadowBtn" data-shadow-go="' +
+      escHtml(t.uid) + '">⚔ 挑戰分身</button></div>';
+  }
+  var shadowListTargets = {};
+  function shadowRenderList(lbRows){
+    var body = $('shadowBody'); if (!body) return;
+    shadowListTargets = {};
+    var st = shadowPkState();
+    var html = '<p class="shadowNote"><b>打的是分身，不是真人即時。</b>' +
+      '分身照朋友公開檔案（職業、造型、裝備、街頭等級）生成，AI 操作：' +
+      '追擊、走位、放該職業技能，攻擊有前搖與預警，走位閃得掉，' +
+      '抓它出招後的空檔反打。</p>' +
+      '<p class="shadowNote">限時 <b>4:20</b>，進場就開始倒數。' +
+      '打倒分身提前勝，自己倒下提前敗；時間到比<b>剩餘血量百分比</b>，' +
+      '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
+      '贏得 420 P幣，同一位朋友每天領一次。你的戰績：' +
+      (st.wins || 0) + ' 勝 ' + (st.losses || 0) + ' 敗 ' +
+      (st.draws || 0) + ' 平。</p>';
+    var friends = (frState.friends || []).filter(function(f){
+      return f && f.profile; });
+    if (friends.length){
+      html += '<div class="frListHead"><b>好友分身</b><span>' +
+        friends.length + ' 位</span></div>';
+      html += friends.map(function(f){
+        var t = shadowTargetFromProfile(f.uid, f.profile);
+        shadowListTargets[t.uid] = t;
+        return shadowRowHTML(t, '好友');
+      }).join('');
+    }
+    var rows = (lbRows || []).filter(function(r){
+      return r && r.id !== lbDocId(); }).slice(0, 10);
+    if (rows.length){
+      html += '<div class="frListHead"><b>排行榜玩家分身</b></div>';
+      html += rows.map(function(r){
+        var t = shadowTargetFromLb(r);
+        if (!shadowListTargets[t.uid]) shadowListTargets[t.uid] = t;
+        return shadowRowHTML(t, '排行榜');
+      }).join('');
+    }
+    if (!friends.length && !rows.length)
+      html += '<p class="frEmpty">還沒有好友，排行榜也讀不到 — 先打示範影子練手。</p>';
+    var demo = shadowDemoTarget();
+    shadowListTargets[demo.uid] = demo;
+    html += '<div class="frListHead"><b>示範影子</b></div>' +
+      shadowRowHTML(demo, '與你同戰力');
+    body.innerHTML = html;
+    if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
+    if (typeof paintGearIcons === 'function') paintGearIcons(body);
+  }
+  function shadowOpen(){
+    var ov = $('shadowOverlay');
+    if (!ov){
+      ov = document.createElement('div');
+      ov.id = 'shadowOverlay'; ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', '影子對決');
+      ov.innerHTML = '<div class="lbPanel">' +
+        '<div class="lbHead"><h2>影子對決<span>SHADOW DUEL</span></h2>' +
+        '<button id="shadowCloseBtn" type="button" aria-label="關閉影子對決">✕ <span>關閉</span></button></div>' +
+        '<div class="lbBody" id="shadowBody"></div>' +
+        '<p class="lbNote">分身照公開檔案生成，不是真人即時；好友頁與排行榜檔案裡也能直接挑戰。</p></div>';
+      document.body.appendChild(ov);
+      $('shadowCloseBtn').addEventListener('click', function(){
+        ov.classList.remove('open');
+      });
+      ov.addEventListener('click', function(e){
+        if (e.target === ov) ov.classList.remove('open');
+        var b = e.target.closest ? e.target.closest('[data-shadow-go]') : null;
+        if (b) shadowStart(shadowListTargets[b.getAttribute('data-shadow-go')]);
+      });
+    }
+    ov.classList.add('open');
+    var body = $('shadowBody');
+    body.innerHTML = '<p class="lbEmpty">讀取中…</p>';
+    var jobs = [];
+    if (cloudUser && cloudDb && !frState.loaded)
+      jobs.push(frLoadAll().catch(function(){}));
+    jobs.push(lbFetch('endless', null, false).catch(function(){
+      return { rows:[] }; }));
+    Promise.all(jobs).then(function(res){
+      var lb = res[res.length - 1] || { rows:[] };
+      shadowRenderList(lb.rows || []);
+    }).catch(function(){ shadowRenderList([]); });
+  }
+
   function initLeaderboard(){
     frParseInviteParam();
     if ($('lbOverlay')) return;
@@ -48690,6 +49073,19 @@ initSocialGift();
       row.className = 'bmLbRow';
       bmNode.parentNode.insertBefore(row, bmNode);
       row.appendChild(bmNode);
+      /* v0.3.375 (Black): 黑市縮短, 影子對決並排填滿該列 */
+      var shadowNode = document.createElement('button');
+      shadowNode.type = 'button'; shadowNode.id = 'shadowBtn';
+      shadowNode.className = 'menuNode shadowNode';
+      shadowNode.setAttribute('aria-haspopup', 'dialog');
+      shadowNode.innerHTML = '<span class="nodePortal"><span class="nodeRipple"></span>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/><path d="M8.5 12h7M12 8.5v7"/></svg></span>' +
+        '<span><span class="nodeLabel">影子對決</span>' +
+        '<span class="nodeSub">打朋友分身 · 4:20 分勝負</span></span>';
+      shadowNode.addEventListener('click', function(){
+        ensureAudio(); shadowOpen();
+      });
+      row.appendChild(shadowNode);
       var lbNode = document.createElement('button');
       lbNode.type = 'button'; lbNode.id = 'lbBtn';
       lbNode.className = 'menuNode lbNode';
@@ -48744,9 +49140,13 @@ initSocialGift();
       lbOpen(true);
     });
     $('lbBody').addEventListener('click', function(e){
-      var t = e.target.closest ? e.target.closest('[data-lb-expand],[data-fr-add],[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
+      var t = e.target.closest ? e.target.closest('[data-shadow-lb],[data-lb-expand],[data-fr-add],[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
       if (!t) return;
-      if (t.hasAttribute('data-lb-expand')){
+      if (t.hasAttribute('data-shadow-lb')){
+        var _r = shadowLbRows.filter(function(x){
+          return String(x.id) === t.getAttribute('data-shadow-lb'); })[0];
+        if (_r) shadowStart(shadowTargetFromLb(_r));
+      } else if (t.hasAttribute('data-lb-expand')){
         var d = $('lbDetail-' + t.getAttribute('data-lb-expand'));
         if (d) d.hidden = !d.hidden;
       } else if (t.hasAttribute('data-fr-add')){
@@ -48798,9 +49198,13 @@ initSocialGift();
       frOpenView(frView);
     });
     $('frBody').addEventListener('click', function(e){
-      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view],[data-fr-claim],[data-fr-gift],[data-fr-chat]') : null;
+      var t = e.target.closest ? e.target.closest('[data-shadow-friend],[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view],[data-fr-claim],[data-fr-gift],[data-fr-chat]') : null;
       if (!t) return;
-      if (t.hasAttribute('data-fr-chat')){
+      if (t.hasAttribute('data-shadow-friend')){
+        var _f = (frState.friends || []).filter(function(x){
+          return x.uid === t.getAttribute('data-shadow-friend'); })[0];
+        if (_f) shadowStart(shadowTargetFromProfile(_f.uid, _f.profile));
+      } else if (t.hasAttribute('data-fr-chat')){
         frOpenChat(t.getAttribute('data-fr-chat'),
           t.getAttribute('data-fr-name'));
       } else if (t.hasAttribute('data-fr-claim')){
