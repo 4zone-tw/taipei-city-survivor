@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.328 */
+/* TCS_BUILD v0.3.329 */
 
 (function () {
   'use strict';
@@ -46943,19 +46943,13 @@ initSocialGift();
         '<span class="lbMeta">' + escHtml(lbClsName(r.cls)) +
         ' · 街頭 Lv.' + (r.streetLevel || 1) + '</span>' +
         '<span class="lbScore">' + score + '</span>' +
-        (r.id === myId ? '' :
-          '<button type="button" class="frBtn frAddBtn" data-fr-add="' +
-          escHtml(uid) + '" data-fr-name="' + escHtml(r.name) +
-          '" aria-label="加好友">＋</button>') + '</li>' +
+        (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</li>' +
         '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
         '" hidden><div class="frSnap">' +
         '<div class="frSnapHead">刷紀錄當下的角色與裝備</div>' +
         frSnapHTML(snap, r.cls) +
         (r.id === myId ? '' :
-          '<div class="frRow"><button type="button" ' +
-          'class="frBtn frMain" data-fr-add="' + escHtml(uid) +
-          '" data-fr-name="' + escHtml(r.name) +
-          '">加好友</button></div>') +
+          '<div class="frRow">' + frAddBtnHTML(uid, r.name) + '</div>') +
         '</div></li>';
     }).join('') + '</ol>';
   }
@@ -47160,6 +47154,48 @@ initSocialGift();
       ? '有 ' + frState.requests.length + ' 個邀請待處理'
       : '舊網聯絡人 · 檔案裝備';
   }
+  /* v0.3.329: remember sent invites on this device so the button
+     keeps showing 已送出 after reopening the leaderboard */
+  var frSentSet = (function(){
+    try { return JSON.parse(localStorage.getItem('tcs-fr-sent-v1') || '{}') || {}; }
+    catch(e){ return {}; }
+  })();
+  function frMarkSent(uid){
+    frSentSet[uid] = Date.now();
+    try { localStorage.setItem('tcs-fr-sent-v1', JSON.stringify(frSentSet)); } catch(e){}
+  }
+  function frAddState(uid){
+    if (frState.friends.some(function(f){ return f.uid === uid; })) return 'friend';
+    if (frSentSet[uid]) return 'sent';
+    return '';
+  }
+  function frAddBtnHTML(uid, name){
+    var st = frAddState(uid);
+    var label = st === 'friend' ? '已是好友' : st === 'sent' ? '✓ 已送出' : '＋ 加好友';
+    var cls = 'frBtn frAddBtn' + (st === 'friend' ? ' frIsFriend' :
+      st === 'sent' ? ' frSent' : '');
+    return '<button type="button" class="' + cls + '" data-fr-add="' +
+      escHtml(uid) + '" data-fr-name="' + escHtml(name || '') + '"' +
+      (st ? ' disabled' : '') + ' aria-label="加好友">' + label + '</button>';
+  }
+  function frPaintAddButtons(uid, state){
+    document.querySelectorAll('[data-fr-add]').forEach(function(b){
+      if (b.getAttribute('data-fr-add') !== uid) return;
+      b.classList.remove('frSending', 'frSent', 'frIsFriend');
+      if (state === 'sending'){
+        b.classList.add('frSending'); b.disabled = true;
+        b.textContent = '送出中…';
+      } else if (state === 'sent'){
+        b.classList.add('frSent'); b.disabled = true;
+        b.textContent = '✓ 已送出';
+      } else if (state === 'friend'){
+        b.classList.add('frIsFriend'); b.disabled = true;
+        b.textContent = '已是好友';
+      } else {
+        b.disabled = false; b.textContent = '＋ 加好友';
+      }
+    });
+  }
   function frSendRequest(uid, name){
     if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
     if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
@@ -47168,19 +47204,28 @@ initSocialGift();
       frOpenView('friends'); return;
     }
     if (frState.friends.some(function(f){ return f.uid === uid; })){
+      frPaintAddButtons(uid, 'friend');
       showToast('已經是好友了'); return;
     }
+    if (frSentSet[uid]){
+      frPaintAddButtons(uid, 'sent');
+      showToast('邀請已經送出，等對方接受'); return;
+    }
+    frPaintAddButtons(uid, 'sending');
     ensureProfile();
     cloudDb.collection('users').doc(uid).collection('requests')
       .doc(cloudUser.uid).set({
         name:String(meta.profile.name || '無名傭兵').slice(0, 16),
         at:Date.now()
       }).then(function(){
-        showToast('已送出好友邀請給「' + (name || '對方') + '」');
+        frMarkSent(uid);
+        frPaintAddButtons(uid, 'sent');
+        showToast('已送出好友邀請給「' + (name || '對方') + '」，等對方接受');
       }).catch(function(err){
+        frPaintAddButtons(uid, '');
         frErr(err);
         showToast(frState.rulesMissing ? '好友系統啟用中，請稍後再試'
-          : '邀請送出失敗（可能已被對方封鎖）');
+          : '邀請送出失敗（可能已被對方封鎖），按鈕已恢復可重按');
       });
   }
   function frAddByCode(codeRaw){
