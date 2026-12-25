@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.315 */
+/* TCS_BUILD v0.3.316 */
 
 (function () {
   'use strict';
@@ -5653,9 +5653,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
   loadSheet('boss-heavy',   (window.__A||[])[11],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  /* 艾登人形小人八方向 (Black 2026-12-20 核准冷漠無嘴版): 無盡
-     9:00 急速強化後 Boss 換此模型 + 黃綠光刃, 招式不變 */
-  loadSheet('boss-human',   (window.__A||[])[214], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  /* 艾登人形小人八方向 v2 (Black 2026-12-25 核准換新皮): 刀客 idle
+     八方向 (SE 散彈格以 attack SE 刀格替), 身體軸對齊格中心,
+     第三關第二階段起與無盡 9:00 後 Boss 人形用此模型 */
+  loadSheet('boss-human',   (window.__A||[])[417], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
   loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
