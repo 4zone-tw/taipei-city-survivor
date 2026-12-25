@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.379 */
+/* TCS_BUILD v0.3.380 */
 
 (function () {
   'use strict';
@@ -22831,10 +22831,12 @@ return ok;
        granted (v0.2.42: street Lv.4 random starting skill replaced by
        +1 skill reroll per run, see skillRerolls above) */
     if (stage.id === 'shadow'){
-      /* v0.3.375 舊網決鬥場: 預設配裝 (該職業招牌 5 主動+5 被動 Lv.3),
+      /* v0.3.380 舊網決鬥場配裝: 玩家用自己織雨優先清單前 5+5
+         (不看同步開關), 不足/沒設定用最強組合補齊, 全 Lv.3。
          分身在前方登場, 4:20 進場即倒數。 */
-      var preset2 = SHADOW_PRESETS[classId] || SHADOW_PRESETS.samurai;
-      preset2.act.concat(preset2.pas).forEach(function(id){ G.skills[id] = 3; });
+      var ownBuild = shadowOwnBuild(classId);
+      ownBuild.act.concat(ownBuild.pas).forEach(function(id){ G.skills[id] = 3; });
+      G.shadowOwnFromList = ownBuild.fromList;
       p.level = 25;
       p.maxHp = Math.round(p.maxHp * 3); p.hp = p.maxHp; /* 防互秒血池 */
       p.shield = p.maxShield = Math.round((p.shield || 0) * 2);
@@ -24278,6 +24280,60 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       pas:['overclock','xplearn','firewall','range','power'] },
     merc:{ act:['smart','pulse','turret','quake','swarm'],
       pas:['critup','shield','heart','range','fortress'] } };
+  /* v0.3.380 舊網決鬥場技能配裝 (Black 裁): 用織雨技能選擇, 沒設定
+     用最強組合 (SHADOW_PRESETS)。玩家進場用自己目前職業的織雨優先
+     清單 (meta.autoPick.list[cls]), 不看 on 開關 (開關只管無盡自動
+     選卡); 主動/被動各取清單前 5, 不足用最強組合依序補齊不重複,
+     完全沒設定 = 整套最強組合。分身用朋友公開檔案同步的配裝
+     (shadowBuild 欄位, 存清單本身前 5+5), 沒資料/舊檔案/排行榜/
+     示範影子 = 最強組合。雙方等級維持 Lv.3。清單技能逐一驗證:
+     存在、kind 正確、在該職業技能池內, 非法 id 忽略補齊。 */
+  function shadowBuildResolve(clsId, lists){
+    var preset = SHADOW_PRESETS[clsId] || SHADOW_PRESETS.samurai;
+    var out = { act:[], pas:[], fromList:false };
+    [['active','act'],['passive','pas']].forEach(function(pair){
+      var seen = {}, picked = out[pair[1]];
+      var src = (lists && Array.isArray(lists[pair[0]])) ? lists[pair[0]] : [];
+      src.forEach(function(id){
+        if (picked.length >= 5 || typeof id !== 'string' || seen[id]) return;
+        if (!skillInPool(id, clsId)) return;
+        if (!SKILLS.some(function(sk){
+          return sk.id === id && sk.kind === pair[0]; })) return;
+        seen[id] = 1; picked.push(id); out.fromList = true;
+      });
+      preset[pair[1]].forEach(function(id){
+        if (picked.length >= 5 || seen[id]) return;
+        seen[id] = 1; picked.push(id);
+      });
+    });
+    return out;
+  }
+  function shadowOwnBuild(clsId){
+    var lists = null;
+    try { lists = ensureAutoPick(meta).list[clsId]; } catch(e) {}
+    return shadowBuildResolve(clsId, lists);
+  }
+  /* 公開檔案配裝欄位 shadowBuild: 'cls|主動id,...|被動id,...',
+     存清單本身 (前 5+5, 不補最強組合), 沒設定存空字串 — 讀取端
+     靠空/缺欄位區分「沒設定」與「有設定」, 補齊在進場時做。 */
+  function shadowBuildEncode(clsId){
+    var lists = null;
+    try { lists = ensureAutoPick(meta).list[clsId]; } catch(e) {}
+    if (!lists) return '';
+    var act = (lists.active || []).slice(0, 5);
+    var pas = (lists.passive || []).slice(0, 5);
+    if (!act.length && !pas.length) return '';
+    return clsId + '|' + act.join(',') + '|' + pas.join(',');
+  }
+  function shadowBuildDecode(str, clsId){
+    if (!str || typeof str !== 'string') return null;
+    var parts = str.split('|');
+    if (parts.length !== 3 || parts[0] !== clsId) return null;
+    var act = parts[1] ? parts[1].split(',') : [];
+    var pas = parts[2] ? parts[2].split(',') : [];
+    if (!act.length && !pas.length) return null;
+    return { active:act, passive:pas };
+  }
   /* v0.3.379 舊網決鬥場傷害預算 (Black 真機: v378 兩秒打死杜分身):
      單擊上限是「每次 damageEnemy 呼叫」封頂, 多段技能/連鎖爆炸/
      暴走連擊每段都吃滿上限, 實際命中密度遠超 v378 估算的 DPS,
@@ -24388,7 +24444,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
     e.mSkills = []; e.mPass = {};
     if (shadowTarget){
-      var preset = SHADOW_PRESETS[e.mCls] || SHADOW_PRESETS.samurai;
+      /* v0.3.380: 分身用對方公開檔案配裝 (shadowBuild), 沒資料/
+         舊檔案/排行榜/示範影子用最強組合, 全 Lv.3。 */
+      var preset = shadowBuildResolve(e.mCls,
+        shadowBuildDecode(shadowTarget.shadowBuild, e.mCls));
+      e.shadowFromList = preset.fromList;
       preset.act.forEach(function(id){
         e.mSkills.push({ id:id, lv:3, evo:false,
           at: 1.8 + e.mSkills.length * 1.3 });
@@ -48046,6 +48106,7 @@ initSocialGift();
       code:code || (frState.profile && frState.profile.code) || '',
       power:Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)),
       gearSnap:frSnapOf(),
+      shadowBuild:shadowBuildEncode(selectedClass),
       endlessSec:Math.min(3600, Math.max(0, Math.floor(lb.endless) || 0)),
       towerFloor:Math.min(101, Math.max(0, Math.floor(lb.tower) || 0)),
       lastSeen:Date.now(),
@@ -48063,12 +48124,19 @@ initSocialGift();
      with the pre-gang shape, so friend sync never breaks. */
   function frProfileWrite(ref, data){
     return ref.set(data).catch(function(){
-      var legacy = Object.assign({}, data, { orgId:'', orgRole:'',
-        orgGang:'', orgName:'', orgAvatar:'' });
-      return ref.set(legacy).catch(function(){
-        var stripped = Object.assign({}, data);
-        delete stripped.gang;
-        return ref.set(stripped);
+      /* v0.3.380: 現行 Firestore 規則白名單還沒有 shadowBuild,
+         帶欄位寫入會被擋 — 先退回不帶配裝欄位寫, 確保好友同步
+         不壞; 規則加白名單發布後配裝才真的同步。 */
+      var noBuild = Object.assign({}, data);
+      delete noBuild.shadowBuild;
+      return ref.set(noBuild).catch(function(){
+        var legacy = Object.assign({}, noBuild, { orgId:'', orgRole:'',
+          orgGang:'', orgName:'', orgAvatar:'' });
+        return ref.set(legacy).catch(function(){
+          var stripped = Object.assign({}, noBuild);
+          delete stripped.gang;
+          return ref.set(stripped);
+        });
       });
     });
   }
@@ -49001,7 +49069,8 @@ initSocialGift();
       cls:CLASSES[p.cls] ? p.cls : 'samurai', skin:p.skin || '',
       streetLevel:Math.max(1, Math.floor(p.streetLevel) || 1),
       title:p.title || '', avatar:p.avatar || '', frame:p.frame || '',
-      power:Math.floor(p.power) || 0, gearSnap:p.gearSnap || '' };
+      power:Math.floor(p.power) || 0, gearSnap:p.gearSnap || '',
+      shadowBuild:typeof p.shadowBuild === 'string' ? p.shadowBuild : '' };
   }
   function shadowTargetFromLb(r){
     var snap = r.snapEndless || r.snapTower || r.curSnap || '';
@@ -49055,6 +49124,12 @@ initSocialGift();
       '分身照朋友公開檔案（職業、造型、裝備、街頭等級）生成，AI 操作：' +
       '追擊、走位、放該職業技能，攻擊有前搖與預警，走位閃得掉，' +
       '抓它出招後的空檔反打。</p>' +
+      '<p class="shadowNote"><b>技能配裝：</b>你用雨網同步系統' +
+      '優先清單（主動前 5＋被動前 5，全部 Lv.3；同步開關只管' +
+      '舊網數據區自動選卡，關著也照清單），沒排滿用該職業最強' +
+      '組合補齊，完全沒設定整套用最強組合。分身用對方公開檔案' +
+      '的配裝；對方沒設定、舊檔案，或排行榜玩家／示範影子沒有' +
+      '配裝資料時，分身用最強組合。</p>' +
       '<p class="shadowNote">限時 <b>4:20</b>，進場就開始倒數。' +
       '打倒分身提前勝，自己倒下提前敗；時間到比<b>剩餘血量百分比</b>，' +
       '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
