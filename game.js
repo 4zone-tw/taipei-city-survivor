@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.375 */
+/* TCS_BUILD v0.3.376 */
 
 (function () {
   'use strict';
@@ -11421,10 +11421,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { parts: 0, shards: 0, gear: 'epic' };
   }
   var selectedStage = 'sanchong';
-  /* v0.3.375 影子對決: pseudo-stage, never in STAGES grid. */
+  /* v0.3.375 舊網決鬥場: pseudo-stage, never in STAGES grid. */
   var SHADOW_TIME_LIMIT = 260; /* 4:20, 進場即倒數 (Black) */
   var shadowPending = null; /* target profile snapshot for next run */
-  var SHADOW_STAGE = { id:'shadow', no:'SHADOW DUEL', name:'影子對決',
+  var SHADOW_STAGE = { id:'shadow', no:'OLDNET ARENA', name:'舊網決鬥場',
     time:SHADOW_TIME_LIMIT, diff:1, dmgMult:1, bossMult:1, loot:0,
     shards:0, clearParts:0, clearRarity:'rare', starKills:0,
     bossName:'影子分身', bossSub:'朋友檔案生成的分身 · 不是真人即時操作',
@@ -22827,7 +22827,7 @@ return ok;
        granted (v0.2.42: street Lv.4 random starting skill replaced by
        +1 skill reroll per run, see skillRerolls above) */
     if (stage.id === 'shadow'){
-      /* v0.3.375 影子對決: 預設配裝 (該職業招牌 5 主動+5 被動 Lv.3),
+      /* v0.3.375 舊網決鬥場: 預設配裝 (該職業招牌 5 主動+5 被動 Lv.3),
          分身在前方登場, 4:20 進場即倒數。 */
       var preset2 = SHADOW_PRESETS[classId] || SHADOW_PRESETS.samurai;
       preset2.act.concat(preset2.pas).forEach(function(id){ G.skills[id] = 3; });
@@ -24307,7 +24307,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.r = shadowTarget ? 40
       : ((G.stage && G.stage.floor >= 6) ? 48 : 33); /* v0.3.214 king size past floor 5 (elite r~31) */
     if (shadowTarget){
-      /* v0.3.375 影子對決縮放 (Black): 朋友裝備/街頭戰力算強度,
+      /* v0.3.375 舊網決鬥場縮放 (Black): 朋友裝備/街頭戰力算強度,
          差距壓縮 (開根號/四次根號) — 新手打頂裝朋友不被秒,
          頂裝打弱朋友分身也不是紙糊。基準跟自己戰力走。 */
       var myPw = Math.max(60, bodyOutput() || 300);
@@ -27282,7 +27282,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!G.stage.time && G.stage.id !== 'tower') G.bossAt = G.t + 180; /* mech M9 */
       G.bossWarned = false;
       G.bossKills = (G.bossKills || 0) + 1;
-      showBanner(G.stage.bossName + '擊墜', e.shadowPk ? '分身倒下 — 影子對決勝利' : '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
+      showBanner(G.stage.bossName + '擊墜', e.shadowPk ? '分身倒下 — 舊網決鬥場勝利' : '全義體雨網殺手倒下 — 整條街安靜了三秒'); triggerGlitch(true);
       explodeAt(e.x, e.y, 175, 110, '#fcee0a');
       if (G.bossFinal && !G.cleared) stageClear();
     }
@@ -31239,7 +31239,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var timerEl = hudEl('timer');
       if (timerEl) timerEl.classList.toggle('towerLow', remain <= 60 && !G.cleared);
     } else hudText('timer', fmtTime(G.t));
-    hudText('mapNamePlate', G.stage ? (G.stage.id === 'shadow' ? '影子對決 · 分身戰' : G.stage.id === 'tower'
+    hudText('mapNamePlate', G.stage ? (G.stage.id === 'shadow' ? '舊網決鬥場 · 分身戰' : G.stage.id === 'tower'
       ? G.stage.name + ' · ' + (G.stage.floor || 1) + '樓' : G.stage.name) : '');
     hudText('waveLabel', phaseLabel(G.t) +
       (G.stage && G.stage.id === 'tower' && G.towerMods && G.towerMods.length
@@ -32515,7 +32515,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function settle(){
     if (G.stage && G.stage.id === 'shadow'){
-      /* v0.3.375 影子對決結算隔離: 不進主線/塔/榜/週任務/幫派,
+      /* v0.3.375 舊網決鬥場結算隔離: 不進主線/塔/榜/週任務/幫派,
          只記勝敗 + 每日每位朋友一次少量 P幣 (防刷)。 */
       if (G.settled) return null;
       G.settled = true;
@@ -32765,7 +32765,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       : 1 + (p.hp >= p.maxHp*0.4 ? 1 : 0) + (G.kills >= G.stage.starKills ? 1 : 0);
     showBanner('勝利',
       G.stage.id === 'shadow'
-        ? '打倒「' + G.stage.bossName + '」— 影子對決勝利'
+        ? '打倒「' + G.stage.bossName + '」— 舊網決鬥場勝利'
         : '通關「' + G.stage.name + ' · ' + G.stage.diffName + '」' +
       (G.stage.id === 'tower'
         ? ' — 守門人擊墜，用時 ' + fmtTime(G.clearTime || G.t) + '，裝備已入背包'
@@ -32844,9 +32844,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         starsEl.hidden = true;
       } else if (stage.id === 'shadow'){
         var _sh = result.shadow || {};
-        $('overKicker').textContent = 'SHADOW DUEL // 分身戰';
+        $('overKicker').textContent = 'OLDNET ARENA // 分身戰';
         $('overTitle').textContent = _sh.outcome === 'win'
-          ? '影子對決勝利' : (_sh.outcome === 'draw' ? '影子對決平手' : '影子對決敗北');
+          ? '舊網決鬥場勝利' : (_sh.outcome === 'draw' ? '舊網決鬥場平手' : '舊網決鬥場敗北');
         $('overQuote').textContent = '對手是照「' +
           ((_sh.target && _sh.target.name) || '朋友') +
           '」公開檔案生成的分身，不是真人即時操作。' +
@@ -33016,7 +33016,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
       $('settleBox').innerHTML = nbLine + (stage.id === 'shadow' && result.shadow
-        ? '<div><b>影子對決</b> — ' +
+        ? '<div><b>舊網決鬥場</b> — ' +
           (result.shadow.outcome === 'win' ? '勝利' :
             result.shadow.outcome === 'draw' ? '平手' : '敗北') +
           ' · 用時 <b>' + fmtTime(G.t) + '</b>' +
@@ -41616,7 +41616,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (isTutorial){
       $('tutDoneOverlay').classList.remove('open');
       tutGuideShow('move');
-    } else if (G.stage.id === 'shadow') showBanner('影子對決 開打',
+    } else if (G.stage.id === 'shadow') showBanner('舊網決鬥場 開打',
       '對手是「' + G.stage.bossName + '」— 照朋友公開檔案生成的分身，不是真人即時。' +
       '限時 4:20 進場即倒數：打倒分身提前勝，自己倒下提前敗；' +
       '時間到比剩餘血量百分比，多者勝。');
@@ -48926,7 +48926,7 @@ initSocialGift();
     } catch(e) {}
   }
 
-  /* ===== v0.3.375 影子對決 (Black): 朋友分身當 Boss 打。
+  /* ===== v0.3.375 舊網決鬥場 (Black): 朋友分身當 Boss 打。
      只讀既有公開檔案 (profiles / 排行榜快照), 不新增即時同步,
      Firestore 規則不改。分身不是真人即時操作。 */
   function shadowTargetFromProfile(uid, p){
@@ -49032,10 +49032,10 @@ initSocialGift();
       ov = document.createElement('div');
       ov.id = 'shadowOverlay'; ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
-      ov.setAttribute('aria-label', '影子對決');
+      ov.setAttribute('aria-label', '舊網決鬥場');
       ov.innerHTML = '<div class="lbPanel">' +
-        '<div class="lbHead"><h2>影子對決<span>SHADOW DUEL</span></h2>' +
-        '<button id="shadowCloseBtn" type="button" aria-label="關閉影子對決">✕ <span>關閉</span></button></div>' +
+        '<div class="lbHead"><h2>舊網決鬥場<span>OLDNET ARENA</span></h2>' +
+        '<button id="shadowCloseBtn" type="button" aria-label="關閉舊網決鬥場">✕ <span>關閉</span></button></div>' +
         '<div class="lbBody" id="shadowBody"></div>' +
         '<p class="lbNote">分身照公開檔案生成，不是真人即時；好友頁與排行榜檔案裡也能直接挑戰。</p></div>';
       document.body.appendChild(ov);
@@ -49073,14 +49073,14 @@ initSocialGift();
       row.className = 'bmLbRow';
       bmNode.parentNode.insertBefore(row, bmNode);
       row.appendChild(bmNode);
-      /* v0.3.375 (Black): 黑市縮短, 影子對決並排填滿該列 */
+      /* v0.3.375 (Black): 黑市縮短, 舊網決鬥場並排填滿該列 */
       var shadowNode = document.createElement('button');
       shadowNode.type = 'button'; shadowNode.id = 'shadowBtn';
       shadowNode.className = 'menuNode shadowNode';
       shadowNode.setAttribute('aria-haspopup', 'dialog');
       shadowNode.innerHTML = '<span class="nodePortal"><span class="nodeRipple"></span>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/><path d="M8.5 12h7M12 8.5v7"/></svg></span>' +
-        '<span><span class="nodeLabel">影子對決</span>' +
+        '<span><span class="nodeLabel">舊網決鬥場</span>' +
         '<span class="nodeSub">打朋友分身 · 4:20 分勝負</span></span>';
       shadowNode.addEventListener('click', function(){
         ensureAudio(); shadowOpen();
