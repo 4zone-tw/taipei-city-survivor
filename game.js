@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.391 */
+/* TCS_BUILD v0.3.392 */
 
 (function () {
   'use strict';
@@ -10676,7 +10676,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (opts.legId) legDef = legendaryById(opts.legId);
       if (!legDef){
         var pool = LEGENDARIES.filter(function(L){
-          return L.slot === slotId && (!L.cls || L.cls === selectedClass);
+          return L.slot === slotId; /* v0.3.392 武器掉落/黑市不限職業: 三把金傳說武器全職業可出 */
         });
         /* codex-aware: unowned legendaries weigh double */
         var weighted = [];
@@ -10743,9 +10743,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     else if (slotId === 'weapon'){
       if (fixed){ baseName = fixed; }
       else {
-        var fav = CLASSES[selectedClass].wtype, rollT = Math.random();
-        var others = Object.keys(WEAPON_TYPES).filter(function(k){ return k !== fav; });
-        wtype = rollT < 0.62 ? fav : others[rollT < 0.81 ? 0 : 1];
+        var wkeys = Object.keys(WEAPON_TYPES);
+        wtype = wkeys[Math.floor(rand(0,wkeys.length))]; /* v0.3.392 普通武器不限職業, 三型等機率 */
         wstyle = KEPT_STYLE[WEAPON_TYPES[wtype].cls]; /* v0.3.266 one style per class */
         baseCls = WEAPON_TYPES[wtype].cls;
         baseName = gearTierBaseName('weapon', rarity, baseCls);
@@ -22754,7 +22753,7 @@ return ok;
       gearPartsGain: (gear.partsGain || 0) + cb.coin + ovConv.dropParts, /* v0.2.142 drop overflow */
       gearDropRate: (gear.dropRate || 0) + Math.min(15, cb.luck)*0.4, /* 星骰核心: +0.4% drop per luck, clamp 15 (mech M2) */
       killCounter:0, nextCrit:false, rainLineReady:false,
-      wallmailLeft:3, rewriteLeft:3, ouroborosUsed:false, ouroborosBerserk:false,
+      wallmailLeft:3, rewriteLeft:3, rewriteMax:3, ouroborosUsed:false, ouroborosBerserk:false,
       fortressT:0, fortressCd:0, fortressFlashT:0, rainLineCount:0, rainLineAt:-9, rainSlashT:0, rewriteFxT:0, sheepT:0, sheepAt:0, vendingAt:20
     };
     if (gearFx.echoNerve) p.xpMult *= 1.25;
@@ -22852,6 +22851,7 @@ return ok;
       ownBuild.act.concat(ownBuild.pas).forEach(function(id){ G.skills[id] = 5; });
       G.shadowOwnFromList = ownBuild.fromList;
       p.level = 25;
+      p.rewriteLeft = 1; p.rewriteMax = 1; /* v0.3.392 決鬥場改寫限 1 次 (場外仍 3 次) */
       p.maxHp = Math.round(p.maxHp * 3); p.hp = p.maxHp; /* 防互秒血池 */
       p.shield = p.maxShield = Math.round((p.shield || 0) * 2);
       p.shieldBase = Math.round((p.shieldBase || 0) * 2); /* v0.3.385 每幀重算 maxShield 用 shieldBase, 不同步會把決鬥場護盾上限打回原值 */
@@ -24476,6 +24476,32 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      回到目標秒數級)。接近戰力操作決定勝負, 大差距上限本身
      就碾壓。爆發額度 1.2 秒份防多段瞬間融化。 */
   var SHADOW_BUDGET_CEIL = 1 / 0.55;
+  /* v0.3.392 刀客溢出轉化 (Black 裁): 神裝刀客暴擊/血怒/殲滅
+     原始傷害遠超每秒上限, 超出被上限吃掉的部分不再全浪費 —
+     20% 轉成後續額度 (生成速率上限 = 正常上限速率 30%/秒,
+     額度池上限 1.2 秒份), 之後命中可用額度突破當下預算。
+     單擊上限不變, 不互秒; 雙向對稱 (玩家刀客/分身刀客)。 */
+  function shadowSamuraiOverflow(state, overflow, rate, now, x, y){
+    if (!(overflow > 0) || !(rate > 0)) return;
+    if (state.samuraiGenAt == null){
+      state.samuraiGen = rate * 0.3; state.samuraiGenAt = now;
+    } else {
+      state.samuraiGen = Math.min(rate * 0.3,
+        (state.samuraiGen || 0) +
+        rate * 0.3 * Math.max(0, now - state.samuraiGenAt));
+      state.samuraiGenAt = now;
+    }
+    var gen = Math.min(overflow * 0.2, state.samuraiGen || 0,
+      Math.max(0, rate * 1.2 - (state.samuraiCredit || 0)));
+    if (!(gen > 0)) return;
+    state.samuraiGen -= gen;
+    state.samuraiCredit = (state.samuraiCredit || 0) + gen;
+    if (now - (state.samuraiTextAt || -9) > 3 &&
+        typeof dmgText === 'function'){
+      state.samuraiTextAt = now;
+      dmgText(x, y - 64, '刀客溢出轉化', true, '#fcee0a');
+    }
+  }
   function shadowBudget(e, dmg){
     if (!e.shadowPk || dmg <= 0) return dmg;
     /* v0.3.384 威脅對齊實際掉血: 預算池含護盾 (血+盾), 不是只算血池 */
@@ -24493,14 +24519,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.shadowBudgetAt = now;
     }
     var allowed = Math.min(dmg, Math.max(0, e.shadowBudget) +
-      (e.shadowHealCredit || 0));
+      (e.shadowHealCredit || 0) + (e.samuraiCredit || 0));
     var fromBudget = Math.min(allowed, Math.max(0, e.shadowBudget));
     e.shadowBudget -= fromBudget;
-    e.shadowHealCredit = Math.max(0,
-      (e.shadowHealCredit || 0) - (allowed - fromBudget));
+    var rest = allowed - fromBudget;
+    var fromHeal = Math.min(rest, e.shadowHealCredit || 0);
+    e.shadowHealCredit = Math.max(0, (e.shadowHealCredit || 0) - fromHeal);
+    e.samuraiCredit = Math.max(0, (e.samuraiCredit || 0) - (rest - fromHeal));
+    if (G.player && G.player.cls && G.player.cls.id === 'samurai')
+      shadowSamuraiOverflow(e, dmg - allowed, rate, now, e.x, e.y);
     return allowed;
   }
-  function shadowPlayerBudget(dmg){
+  function shadowPlayerBudget(dmg, attacker){
     if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
     /* v0.3.384: 池 = 血池x3 + 護盾x2 (進場快照), 對齊實際掉血 */
     var rate = (G.shadowPlayerPool || G.player.maxHp) /
@@ -24520,11 +24550,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* 吸血/再生/護盾回復不吃掉威脅: 回多少, 預算就補多少額度
        (補血罐 burst 回血不補, 搶到補血是真的賺到)。 */
     var allowed = Math.min(dmg, Math.max(0, G.shadowPlayerBudget) +
-      (G.shadowHealCredit || 0));
+      (G.shadowHealCredit || 0) + (G.samuraiCredit || 0));
     var fromBudget = Math.min(allowed, Math.max(0, G.shadowPlayerBudget));
     G.shadowPlayerBudget -= fromBudget;
-    G.shadowHealCredit = Math.max(0,
-      (G.shadowHealCredit || 0) - (allowed - fromBudget));
+    var rest = allowed - fromBudget;
+    var fromHeal = Math.min(rest, G.shadowHealCredit || 0);
+    G.shadowHealCredit = Math.max(0, (G.shadowHealCredit || 0) - fromHeal);
+    G.samuraiCredit = Math.max(0, (G.samuraiCredit || 0) - (rest - fromHeal));
+    if (attacker && attacker.shadowPk && attacker.mCls === 'samurai')
+      shadowSamuraiOverflow(G, dmg - allowed, rate, now,
+        G.player.x, G.player.y);
     return allowed;
   }
   /* v0.3.384 PK 神經緩時參數 (Black 裁): 雙方同一套充能規則,
@@ -25493,11 +25528,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     e.walkPhase += eDt * ((e.state === 'mDash' || e.state === 'neuralSlowDash')
       ? 17 : clamp(e.speed / 13, 7, 15));
-    if (e.shadowPk){ /* 不動明王站定累積照玩家 (移動衰減, 重裝慢衰) */
+    if (e.shadowPk){ /* 不動明王站定累積: v0.3.392 重裝分身移動也以一半速率累積 (AI 一直走位, 原衰減讓被動等於沒帶) */
       var mvSpd = Math.sqrt(vx * vx + vy * vy);
       if (mvSpd < 42) e.mStillT = Math.min(1.2, (e.mStillT || 0) + eDt);
-      else e.mStillT = Math.max(0, (e.mStillT || 0) -
-        eDt * (e.mCls === 'merc' ? 1.2 : 2.4));
+      else if (e.mCls === 'merc' && e.mPass && e.mPass.fortress)
+        e.mStillT = Math.min(1.2, (e.mStillT || 0) + eDt * 0.5);
+      else e.mStillT = Math.max(0, (e.mStillT || 0) - eDt * 2.4);
     }
     return [vx, vy];
   }
@@ -28757,7 +28793,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
     if (G.stage && G.stage.id === 'shadow'){
-      dmg = shadowPlayerBudget(dmg); /* v0.3.379 */
+      dmg = shadowPlayerBudget(dmg, attacker); /* v0.3.379 + v0.3.392 刀客溢出轉化 */
       var _boss = G.boss;
       if (_boss && _boss.shadowPk && dmg > 0 &&
           _boss.state !== 'neuralSlowWind' &&
@@ -28920,7 +28956,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.ebullets.length = 0;
         p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
         $('neuralSlowFx').classList.add('on');
-        showBanner('預測不等於決定', '改寫 ' + (3 - p.rewriteLeft) + '/3：致命傷被改寫，緩時開啟、敵彈全清');
+        showBanner('預測不等於決定', '改寫 ' + ((p.rewriteMax || 3) - p.rewriteLeft) + '/' + (p.rewriteMax || 3) + '：致命傷被改寫，緩時開啟、敵彈全清');
         ringFx(p.x, p.y, 240, '#00c8d8', 9, { tier:3 });
         p.rewriteFxT = 0.6;
         burst(p.x, p.y - 24, '#00c8d8', 18, 340, 0.55, 5);
@@ -49920,6 +49956,7 @@ initSocialGift();
       '不打折，單擊上限不變不會互秒，結束進虛弱。決鬥場' +
       '暴走不空降鎮靜組。護盾只擋一小部分傷害，吸血與再生' +
       '照決鬥場比例算，每下都明確扣血。</p>' +
+      '<p class="shadowNote"><b>職業平衡：</b>決鬥場內《預測不等於決定》改寫限 1 次（場外仍 3 次）；刀客傷害超出每秒上限的部分，20% 轉成後續額度，不再全被上限吃掉；重裝分身的不動明王移動中也以一半速率累積。</p>' +
       '<p class="shadowNote"><b>競技場邏輯：</b>分身被動照玩家' +
       '全效果（暴擊、範圍、攻速、護盾、再生、防壁彈反、荊棘、' +
       '復活都算），移速照它的職業，會主動壓迫、走位、照戰況' +
