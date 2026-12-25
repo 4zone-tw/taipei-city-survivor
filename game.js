@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.301 */
+/* TCS_BUILD v0.3.302 */
 
 (function () {
   'use strict';
@@ -6173,6 +6173,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     idx = ((idx % sh.frames.length) + sh.frames.length) % sh.frames.length;
     var anch = sh.anchors[idx] || sh.anchors[0];
+    /* skin frame, skin anchor (2026-12-25 Black: 角色跟光環沒對齊,
+       背後影子像刀客不是守橋的): the worn skin's art was drawn with
+       the BASE class anchor, so protagonist-on-samurai sat ~11px right
+       of p.x / the ground ring and its aura+afterimage silhouettes
+       hung offset behind it (edge front 11px, moonrunner up to 6px).
+       Attack already took the skin attack sheet's anchors; idle,
+       tint, gradient and glitch copies now take the skin sheet's.
+       Only when the skin sheet is actually loaded — while loading,
+       sheetSkinFrame falls back to base art, which keeps base anch. */
+    if (opts.skin && !opts.atk){
+      var skinAnchKey = opts.skin === 'protagonist' ? key + '-protagonist'
+        : SKIN_SHEET_KEY[opts.skin];
+      var skinAnchSh = skinAnchKey && SHEETS[skinAnchKey];
+      if (skinAnchSh && skinAnchSh.frames && skinAnchSh.frames[idx] &&
+          skinAnchSh.anchors && skinAnchSh.anchors[idx])
+        anch = skinAnchSh.anchors[idx];
+    }
     /* attack row: opts.atk swaps to the dedicated attack sheet
        (skin attack sheet when a skin is worn), same anchors/spec */
     var atkSh = null;
@@ -36890,7 +36907,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* P1 jitter fix: trail stamps reuse the exact pose the body
              was drawn with (lean/rot/sx/sy/dy/height/frame/down) */
           p._lastPose = { lean:_poseCore.opts.lean, rot:rot, sx:sx, sy:sy,
-            dy:dy, hh:K.hh, frame:frame, downK:K.down, atkW:atkW };
+            dy:dy, hh:K.hh, frame:frame, downK:K.down, atkW:atkW,
+            swayDx:sway * p.face };
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
@@ -36918,8 +36936,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (ps.atkLock && ps.atkW > 0.5)
             hOpts.glitch = p.berserk > 0 ? 1.2 : 0.08;
           hOpts.gSeed = 7.7;
-          hOpts.gCols = p.berserk > 0 ? ['#ff1744', '#fcee0a']
-            : (p.neuralSlow > 0 ? ['#00e5ee', '#fcee0a'] : null);
+          var glFx = skinFx(p.cls.id);
+          hOpts.gCols = glFx ? [glFx.ghostCore, glFx.trail]
+            : (p.berserk > 0 ? ['#ff1744', '#fcee0a']
+            : (p.neuralSlow > 0 ? ['#00e5ee', '#fcee0a'] : null));
         }
         if ((ps.atkW || 0) > 0.01 && (ps.downK || 0) <= 0.45){
           var wOpts = { face:hOpts.face, alpha:(alpha != null ? alpha : 1) * (1 - ps.atkW),
@@ -37174,7 +37194,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (p.dirAng != null ? p.dirAng : p.moveAng);
         var pulseM = 1 + Math.sin(t * 5) * 0.04;
         var rxM = 34 * scaleM * pulseM, ryM = rxM * 0.42;
-        var cxM = p.x, cyM = p.y + 12; /* ring sits below the shoes, feet stay readable */
+        /* ring centred under the feet (feet line p.y+4, +3): the old
+           +12 left the shoes on the ring's top edge with the disc
+           empty below them, all nine sets. Horizontally the ring
+           rides the body sway so it stays under the figure; it never
+           follows bob — it stays grounded. */
+        var cxM = p.x + (p._lastPose ? (p._lastPose.swayDx || 0) : 0),
+            cyM = p.y + 7;
         ctx.save();
         /* glass disc: radial gradient, transparent centre */
         var grad = ctx.createRadialGradient(cxM, cyM, 2, cxM, cyM, rxM * 1.25);
@@ -38005,7 +38031,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                chest mark below — at least as rich as plain slow-time,
                never plainer. Berserk shifts the stops hot. */
             var gradStops = tr.kind === 'berserk'
-              ? ['#ff2e6e', '#ff1744', '#ffb01a']
+              ? (edgeFxD ? [edgeFxD.trail, '#ff1744', edgeFxD.trailHi]
+                         : ['#ff2e6e', '#ff1744', '#ffb01a'])
               : (edgeFxD ? [edgeFxD.ghost, '#7a5cff', edgeFxD.trail]
                          : ['#2ee6a8', '#7a5cff', '#ff2e6e']);
             if (edgeFxD && edgeFxD.mark === 'blackstone')
@@ -38523,15 +38550,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
              move direction while running, dashing or mid-attack */
           if (perf.level>=1 && crowdLoad()<2 && p.lungeT<=0 && (p.moving || p.dashTime>0)){ /* atk alone no longer drags: standing fire showed an offset tinted second gun */
             var dragA = p.dashTime>0 ? Math.atan2(p.dashDy,p.dashDx) : p.moveAng;
-            drawHeroImage(p.x-Math.cos(dragA)*15, p.y+4-Math.sin(dragA)*7, hh, 0.10, p.cls.color);
-            drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17, p.cls.color);
+            var dragCol = edgeFxD ? edgeFxD.trail : p.cls.color;
+            drawHeroImage(p.x-Math.cos(dragA)*15, p.y+4-Math.sin(dragA)*7, hh, 0.10, dragCol);
+            drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17, dragCol);
           }
-          if (p.neuralSlow > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, '#00c8d8');
+          if (p.neuralSlow > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, edgeFxD ? edgeFxD.trail : '#00c8d8');
           if (edgeFxD) /* 造型光暈: breathing halo in the skin's ghost colour */
             drawHeroImage(p.x, p.y + 4, hh * 1.09,
               0.16 + (REDUCED ? 0.04 : Math.sin(t * 5.2) * 0.06) +
               (p.berserk > 0 ? 0.1 : 0), edgeFxD.ghost);
-          drawHeroImage(p.x, p.y + 4, hh * 1.04, 0.32, p.cls.color);
+          drawHeroImage(p.x, p.y + 4, hh * 1.04, 0.32, edgeFxD ? edgeFxD.trail : p.cls.color);
           /* body itself is stamped once by drawHeroTop, above all fx */
           if (p.berserk > 0){
             var bpulse = 0.24 + Math.sin(t*10)*0.14;
