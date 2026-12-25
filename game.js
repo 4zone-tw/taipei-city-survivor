@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.377 */
+/* TCS_BUILD v0.3.378 */
 
 (function () {
   'use strict';
@@ -24311,20 +24311,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.r = shadowTarget ? 40
       : ((G.stage && G.stage.floor >= 6) ? 48 : 33); /* v0.3.214 king size past floor 5 (elite r~31) */
     if (shadowTarget){
-      /* v0.3.375 舊網決鬥場縮放 (Black): 朋友裝備/街頭戰力算強度,
-         差距壓縮 (開根號/四次根號) — 新手打頂裝朋友不被秒,
-         頂裝打弱朋友分身也不是紙糊。基準跟自己戰力走。 */
+      /* v0.3.378 舊網決鬥場戰力正規化 (Black): 戰力先算完 (裝備+
+         核心+街頭+幫派+稱號全進 bodyOutput/power), 再依差距 r=
+         對方/自己 把雙方血池與傷害縮放到目標擊殺時間。
+         差距壓縮 g=r^0.35: 同戰力雙方約 110 秒級, 接近絕不互秒;
+         r=4 約 1.62 倍、r=16 約 2.64 倍、r=64 約 4.29 倍,
+         差距極大才快速擊殺, 單擊上限永遠擋一擊秒。
+         分身血: 5400*(自己戰力/300)^0.85*g (玩家 DPS 隨戰力
+         約 ^0.85 成長, 傷害再壓 x0.35, 同戰力各階約 102-116 秒)。
+         分身傷: 跟玩家血池比例掛鉤, 基準血池 2.0%*g/招,
+         不再是固定小數字; 站樁全吃約 80-120 秒倒, 走位閃掉
+         一半就拉到 3 分鐘級, 4:20 比血量%決勝。 */
       var myPw = Math.max(60, bodyOutput() || 300);
       var tgPw = shadowPowerOf(shadowTarget);
       var ratio = tgPw / myPw;
-      var hpRatioK = clamp(Math.sqrt(ratio), 0.6, 1.7);
-      var dmgRatioK = clamp(Math.pow(ratio, 0.25), 0.7, 1.45);
+      var gapK = clamp(Math.pow(ratio, 0.35), 0.28, 4.5);
       e.hp = e.maxHp = Math.round(
-        clamp(9000 * Math.sqrt(myPw / 300), 9000, 42000) * hpRatioK);
-      e.dmg = clamp(16 * Math.sqrt(myPw / 300), 16, 62) * dmgRatioK;
+        clamp(5400 * Math.pow(myPw / 300, 0.85), 5400, 70000) *
+        clamp(gapK, 0.28, 3.4));
+      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.02 * gapK;
       e.shadowRatio = ratio;
+      e.shadowGapK = gapK;
+      /* 單擊上限隨差距放寬/收緊: 同戰力分身單擊上限血池 2%
+         (至少 50 次有效命中), 弱分身 (r=1/64) 放寬到 5.7%
+         才打得快; 玩家被打上限同戰力 5%, r=64 放寬到 14%,
+         仍至少 8 下才倒, 永遠不一擊秒。 */
+      e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.25),
+        0.012, 0.08);
+      G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.25), 0.03, 0.16);
     } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
-    e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.02
+    e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
       : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
     e.mSkills = []; e.mPass = {};
     if (shadowTarget){
@@ -24656,7 +24672,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
       if (e.stateT <= 0){
         var pend = e.mPending; e.mPending = null; e.state = '';
-        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 1.45 : 1);
+        e.mCastGate = ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * (e.shadowPk ? 0.37 : 1); /* v0.3.378 決鬥場出招間隔約 0.55s, 加前搖一輪約 1.24s */
         if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
         else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
       }
@@ -26641,7 +26657,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        no random spread, no berserk trim — big targets take exactly
        the stated max-HP slice. Boss phase guard below still applies. */
     if (opts.fixed){
-      var fdmg = e.shadowPk ? Math.min(raw * 0.35, e.maxHp * 0.02) : raw;
+      var fdmg = e.shadowPk ? Math.min(raw * 0.35, e.maxHp * (e.shadowHitCap || 0.02)) : raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
       /* v0.3.334 主線王階段鎖血 (Black): 主線三關跨門檻必停在門檻
@@ -26820,7 +26836,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
-    if (e.shadowPk) dmg = Math.min(dmg * 0.35, e.maxHp * 0.02);
+    if (e.shadowPk) dmg = Math.min(dmg * 0.35, e.maxHp * (e.shadowHitCap || 0.02));
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
     /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖。
@@ -27950,7 +27966,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        relaxes with time (90% at 20:00) so the late wall still kills,
        just never in a single frame from full. Berserk burn is not
        routed here and is unchanged. */
-    var hitCapPct = (G.stage && G.stage.id === 'shadow') ? 0.05 : 0.55;
+    var hitCapPct = (G.stage && G.stage.id === 'shadow') ? (G.shadowHitCap || 0.05) : 0.55;
     if (G.stage && G.stage.id === 'endless')
       hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
@@ -30665,7 +30681,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         e.touchCd=0.62 + earlyK*0.38;
         p.hurtCd=(p.cls.id==='merc'?0.5:0.36) + earlyK*(p.cls.id==='merc'?0.3:0.24);
         var contactMult=(e.state==='neuralSlowDash' && e.dashT>0)?(e.type==='sedative'?1.125:1.5):((e.state==='lunge'||e.state==='charge')?(e.elite||e.type==='boss'||e.type==='sedative'?1.55:1.35):1);
-        hurtPlayer(e.dmg*contactMult, e.x, e.y);
+        hurtPlayer(e.dmg*contactMult*(e.shadowPk?0.35:1), e.x, e.y); /* v0.3.378 決鬥場接觸傷壓低, 威脅來自技能不是貼身磨血 */
         e.kx-=ux*(170+earlyK*110); e.ky-=uy*(170+earlyK*110);
       }
       if (d>Math.max(W,H)*1.45 && e.type!=='boss' && e.type!=='sedative' && !e.elite){
