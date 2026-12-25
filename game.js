@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.404 */
+/* TCS_BUILD v0.3.405 */
 
 (function () {
   'use strict';
@@ -329,10 +329,14 @@
   function persistSettings(){
     /* speed + auto slow-time are per-run toggles: always stored as the
        defaults (1x / OFF) so entering the game never inherits them */
+    var prevLang = meta.settings && meta.settings.lang;
     meta.settings = { speed:1, quality:perf.quality, neuralSlowAuto:false,
       overheadHp:overheadHp, dmgNums:dmgNums, hurtNums:hurtNums,
-      manualAim:manualAim, manualAimDefaultV:2, /* 預設手動已套用,之後照最後選擇 */
-      lang:(meta.settings && meta.settings.lang) || 'zh' };
+      manualAim:manualAim, manualAimDefaultV:2 /* 預設手動已套用,之後照最後選擇 */ };
+    /* v0.3.405: only a language the player actually picked (setLang)
+       is stored; stamping a default here would lock out the
+       device-language detection on the next launch */
+    if (prevLang === 'en' || prevLang === 'zh') meta.settings.lang = prevLang;
     saveMeta();
   }
   function cycleSpeed(){
@@ -23903,6 +23907,33 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      passive regen to a third again).
      Returns the actual HP gained (>= 0), so floating +N text and
      spray numbers already show the discounted amount. */
+  /* v0.3.405 (Black): ONE tower deep-floor sustain bucket shared by
+     healing AND shield regen. From floor 65, non-burst sustain
+     (lifesteal / kill-heal / regen / shield regen incl. anchor legs
+     and wall-armor berserk shield) is token-bucket capped at 3.5%
+     max HP/s, easing to 2.0% by floor 95. Returns the allowed
+     amount and deducts it; outside tower / floors <=64 returns the
+     full amount untouched. Burst gains (spray, level-up, rescue,
+     guild cover shield) bypass, same as burst heals always did. */
+  function towerSustainAllowed(amount){
+    var p = G.player;
+    if (!(amount > 0)) return 0;
+    if (!G.stage || G.stage.id !== 'tower' || (G.stage.floor || 0) < 65)
+      return amount;
+    var tCapPct = Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
+    var tCapAmt = p.maxHp * tCapPct;
+    var tNow = (typeof G.t === 'number') ? G.t : 0;
+    if (p.towerHealLastT == null || tNow < p.towerHealLastT){
+      p.towerHealTokens = tCapAmt; p.towerHealLastT = tNow;
+    } else if (tNow > p.towerHealLastT){
+      p.towerHealTokens = Math.min(tCapAmt,
+        (p.towerHealTokens || 0) + tCapAmt * (tNow - p.towerHealLastT));
+      p.towerHealLastT = tNow;
+    }
+    var allowed = Math.min(amount, p.towerHealTokens || 0);
+    p.towerHealTokens -= allowed;
+    return allowed;
+  }
   function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
@@ -23910,27 +23941,13 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
        18:00 (see endlessLateWall); stacks with the berserk gate. */
     if (G.stage && G.stage.id === 'endless')
       amount *= endlessLateWall(G.t).heal;
-    /* v0.3.404 (Black): tower deep-floor sustain cap. From floor 65,
-       non-burst healing (lifesteal / kill-heal / regen) is token-
-       bucket capped at 3.5% max HP/s, easing to 2.0% by floor 95,
-       so standing still cannot out-heal contact pressure. Burst
-       heals (spray, level-up) bypass; berserk keeps its own 1.5%
+    /* v0.3.404/405 (Black): tower deep-floor sustain cap, shared
+       bucket with shield regen (towerSustainAllowed). Burst heals
+       (spray, level-up) bypass; berserk healing keeps its own 1.5%
        cap below; floors <=64 and other modes unchanged. */
-    if (!burst && !(p.berserk > 0) && G.stage && G.stage.id === 'tower' &&
-        (G.stage.floor || 0) >= 65){
-      var tCapPct = Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
-      var tCapAmt = p.maxHp * tCapPct;
-      var tNow = (typeof G.t === 'number') ? G.t : 0;
-      if (p.towerHealLastT == null || tNow < p.towerHealLastT){
-        p.towerHealTokens = tCapAmt; p.towerHealLastT = tNow;
-      } else if (tNow > p.towerHealLastT){
-        p.towerHealTokens = Math.min(tCapAmt,
-          (p.towerHealTokens || 0) + tCapAmt * (tNow - p.towerHealLastT));
-        p.towerHealLastT = tNow;
-      }
-      if (amount > p.towerHealTokens) amount = p.towerHealTokens;
+    if (!burst && !(p.berserk > 0)){
+      amount = towerSustainAllowed(amount);
       if (!(amount > 0)) return 0;
-      p.towerHealTokens -= amount;
     }
     if (p.berserk > 0){ /* v0.2.116: almost no healing while berserk, no bypass */
       amount *= berserkHealEff() * (regen ? BERSERK_REGEN_KEEP : 1);
@@ -30452,8 +30469,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     }
     if (hasFx('wallArmor') && (p.stillT || 0) > 0.3){
-      if (p.berserk > 0) /* v0.3.13: berserk turns vest regen into shield, not healing — bypasses heal cap, burn still bites */
-        p.shield = Math.min(p.maxShield, p.shield + p.maxHp * 0.005 * dt);
+      if (p.berserk > 0) /* v0.3.13: berserk turns vest regen into shield, not healing; v0.3.405 shield gain shares the tower sustain bucket, burn still bites */
+        p.shield += towerSustainAllowed(Math.min(
+          Math.max(0, p.maxShield - p.shield), p.maxHp * 0.005 * dt));
       else
         applyPlayerHeal(p.maxHp * 0.01 * dt *
           ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false, true, false, true);
@@ -30911,12 +30929,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* v0.2.67 堡壘核心: merc shield also refills faster;
          錨定腿展開 bypasses the regen delay and adds a flat rate */
       var _shBefore = p.shield;
-      p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
+      /* v0.3.405 (Black): shield regen shares the tower deep-floor
+         sustain bucket with healing — anchor-leg standing regen
+         (48/s) no longer bypasses the 65+ cap. Only the missing
+         shield is requested, so a full shield wastes no tokens. */
+      var _shWant = Math.min(Math.max(0, p.maxShield - p.shield),
+        dt*((shLv>=5?30:14) +
         (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0) +
         (p.anchorActive ? 18 : 0) +
         (mercSlowShield ? 25 : 0)) *
         /* v0.3.385 決鬥場護盾回復放慢到 35%: 原回復量把分身威脅全吃掉 */
-        ((G.stage && G.stage.id === 'shadow') ? 0.35 : 1), 0, p.maxShield);
+        ((G.stage && G.stage.id === 'shadow') ? 0.35 : 1));
+      p.shield = clamp(p.shield + towerSustainAllowed(_shWant),
+        0, p.maxShield);
       if (G.stage && G.stage.id === 'shadow' && p.shield > _shBefore)
         G.shadowHealCredit = Math.min((G.shadowPlayerPool || p.maxHp) * 0.12,
           (G.shadowHealCredit || 0) + (p.shield - _shBefore));
@@ -45588,7 +45613,20 @@ Object.assign(I18N, {
     "強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、掉級最低到 Lv.6，拚 Lv.6 失敗保持 Lv.5；無保底，單部位 Lv.5→12 期望約 8 萬 P幣、光 Lv.11→12 約 6.8 萬；武器欄上限 Lv.20，Lv.12→20 成功率 11%→4.5%、失敗90%保持／10%倒退1級不爆裝、+12保底，期望約 1,227 萬 P幣）· 點欄位篩選背包": "Enhance with the ▲ on a slot (levels stay with the slot when you swap gear; guaranteed through Lv.5, then success rate drops and failure can cost 1 level, down to Lv.6 at lowest; failing the push to Lv.6 keeps Lv.5; no pity — one slot Lv.5→12 costs about 80,000 P-Coins on average, Lv.11→12 alone about 68,000; weapon slot caps at Lv.20, Lv.12→20 success 11%→4.5%, failure 90% keeps / 10% drops 1 level with no breakage, +12 floor, about 12.27M P-Coins on average) · Tap a slot to filter the backpack"
   });
   var I18N_KEYS = Object.keys(I18N).filter(function(k){ return k.length>1 && !I18N_EXACT_ONLY[k]; }).sort(function(a,b){ return b.length - a.length; });
-  var LANG = (meta.settings && meta.settings.lang === 'en') ? 'en' : 'zh';
+  /* v0.3.405 (Black): first launch follows the device language —
+     Chinese device starts in Traditional Chinese, any other device
+     language starts in English so a new overseas player never lands
+     on an all-Chinese cover/tutorial. A language the player picked
+     before (settings.lang, written only by setLang) always wins and
+     is never overridden by detection. */
+  var savedLang = meta.settings && meta.settings.lang;
+  var deviceLang = '';
+  try {
+    deviceLang = String((navigator.languages && navigator.languages[0]) ||
+      navigator.language || '').toLowerCase();
+  } catch (e) { deviceLang = ''; }
+  var LANG = (savedLang === 'en' || savedLang === 'zh') ? savedLang
+    : (deviceLang && deviceLang.indexOf('zh') !== 0 ? 'en' : 'zh');
   var trCache = {}, trCacheN = 0;
   function trText(s){
     if (LANG !== 'en' || typeof s !== 'string' || !/[\u4e00-\u9fff]/.test(s)) return s;
@@ -45686,6 +45724,8 @@ Object.assign(I18N, {
     });
     var q = $('langQuick');
     if (q) q.textContent = LANG === 'en' ? '繁體中文' : 'ENGLISH';
+    var cq = $('coverLangBtn');
+    if (cq) cq.textContent = LANG === 'en' ? '繁體中文' : 'ENGLISH';
   }
   function setLang(l){
     LANG = l === 'en' ? 'en' : 'zh';
@@ -45865,6 +45905,15 @@ Object.assign(I18N, {
     lq.addEventListener('click', function(){
       setLang(LANG === 'en' ? 'zh' : 'en'); });
     document.body.appendChild(lq);
+    /* v0.3.405: cover language switch — stopPropagation so the tap
+       never dismisses the cover into the game */
+    var cq = $('coverLangBtn');
+    if (cq && !cq.dataset.bound){
+      cq.dataset.bound = '1';
+      cq.addEventListener('click', function(ev){
+        ev.stopPropagation(); ev.preventDefault();
+        setLang(LANG === 'en' ? 'zh' : 'en'); });
+    }
     showMenuPage('home');
   }
   var NODE_UNLOCK_RUNS = { core:1, skin:2, guild:3, clinic:3, blackmarket:3 };
@@ -47782,6 +47831,27 @@ initSocialGift();
       if (mb) mb.click(); else showMenuPage('home');
     }
   });
+  /* v0.3.405: the early cover script may have painted English text
+     directly; restore the Chinese originals first so translateAll
+     captures them as the source strings (otherwise switching back
+     to Chinese would keep the early English tagline) */
+  if (window.__tcsEarlyLang === 'en'){
+    var cg = $('coverGate');
+    if (cg){
+      cg.setAttribute('aria-label', '現實無法按下退回鍵，點一下進入遊戲');
+      var ctag = cg.querySelector('.coverTag');
+      if (ctag && ctag.firstChild && ctag.firstChild.nodeType === 3)
+        ctag.firstChild.nodeValue = '現實無法按下退回鍵';
+      var csub = ctag && ctag.querySelector('span:last-child');
+      if (csub) csub.textContent = '屠龍者終成惡龍';
+    }
+    var cbt = $('bootLoadText');
+    if (cbt) cbt.textContent = window.__tcsBootReady === false
+      ? '載入中…' : '點一下進入';
+    var cbr = $('bootRetry');
+    if (cbr) cbr.textContent = '重新載入';
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+  }
   if (LANG === 'en'){ i18nObserver.observe(document.body,
     { childList:true, subtree:true, characterData:true }); translateAll(); }
   syncLangBtns();
