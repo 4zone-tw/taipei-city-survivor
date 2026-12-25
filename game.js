@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.350 */
+/* TCS_BUILD v0.3.351 */
 
 (function () {
   'use strict';
@@ -47429,7 +47429,7 @@ initSocialGift();
       });
       var snap = { cls:selectedClass,
         skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
-        power:Math.max(0, Math.floor(bodyOutput()) || 0), gear:gear };
+        power:Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)), gear:gear };
       var s = JSON.stringify(snap);
       if (s.length > 700){ /* never store truncated JSON */
         snap.gear.forEach(function(row){ row.length = 4; });
@@ -47534,8 +47534,8 @@ initSocialGift();
     return {
       name:String(meta.profile.name || '無名傭兵').slice(0, 16),
       cls:selectedClass,
-      skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
-      streetLevel:Math.min(999, Math.max(1, meta.streetLevel || 1)),
+      skin:String((typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '').slice(0, 32),
+      streetLevel:Math.min(999, Math.max(1, Math.floor(meta.streetLevel) || 1)),
       title:title ? String(title.name || '').slice(0, 32) : '',
       avatar:String(meta.profile.avatar || '').slice(0, 32),
       frame:String(meta.profile.frame || '').slice(0, 32),
@@ -47546,10 +47546,10 @@ initSocialGift();
       orgName:orgProfileFields().orgName,
       orgAvatar:orgProfileFields().orgAvatar,
       code:code || (frState.profile && frState.profile.code) || '',
-      power:Math.max(0, Math.floor(bodyOutput()) || 0),
+      power:Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)),
       gearSnap:frSnapOf(),
-      endlessSec:Math.min(3600, lb.endless || 0),
-      towerFloor:Math.min(101, lb.tower || 0),
+      endlessSec:Math.min(3600, Math.max(0, Math.floor(lb.endless) || 0)),
+      towerFloor:Math.min(101, Math.max(0, Math.floor(lb.tower) || 0)),
       lastSeen:Date.now(),
       updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -48585,7 +48585,8 @@ initSocialGift();
   function orgErrText(err){
     if (err && err.code === 'permission-denied'){
       orgState.rulesMissing = true;
-      return '組織系統啟用中，請稍後再試（permission-denied）';
+      return '組織系統啟用中，請稍後再試（' +
+        (err.orgStage ? err.orgStage + ' ' : '') + 'permission-denied）';
     }
     var m = err && err.message;
     if (m === 'org-full') return '組織已滿員（最多 ' + ORG_MAX_MEMBERS + ' 人）';
@@ -48594,7 +48595,9 @@ initSocialGift();
     if (m === 'org-member') return '你已經是這個組織的成員';
     if (m === 'org-vice-full') return '副組織長最多 ' + ORG_MAX_VICE + ' 位';
     return '操作失敗，請稍後再試' +
-      (err && err.code ? '（' + err.code + '）' : '');
+      ((err && (err.orgStage || err.code))
+        ? '（' + [err.orgStage, err.code].filter(Boolean).join(' ') + '）'
+        : '');
   }
   function orgAvatarPickerHTML(gangId, picked, all){
     var cur = orgAvatarById(picked) || orgAllowedAvatars(gangId)[0] ||
@@ -48950,7 +48953,7 @@ initSocialGift();
     return '<div class="orgBox orgMainBox"><h3>創立組織' +
       (orgState.listTotal != null
         ? '（目前共有 ' + orgState.listTotal + ' 個組織）' : '') +
-      '</h3>' +
+      ' <small>v' + GAME_VERSION + '</small></h3>' +
       (blocked ? '<p class="orgWarn">' + blocked + '</p>' : '') +
       '<p class="frNote">' +
       (gangId
@@ -49364,16 +49367,40 @@ initSocialGift();
             orgRender('你已經有組織了，不能再創立第二個。');
           });
         }
-        var data = frProfileData(frState.profile && frState.profile.code);
-        data.gang = gangId; data.orgId = ''; data.orgRole = '';
-        data.orgGang = ''; data.orgName = ''; data.orgAvatar = '';
-        data.lastSeen = Date.now();
-        return cloudDb.collection('profiles').doc(cloudUser.uid)
-          .set(data, { merge:true }).then(function(){
-            frState.profile = Object.assign({}, frState.profile, data);
-            orgState.org = null; orgState.role = '';
-            orgState.loaded = true; orgMirrorLocal();
-          });
+        /* v0.3.351: rewrite the profile in full instead of merging.
+           A merge keeps legacy fields the current rules reject
+           (hasOnly), so the heal itself was denied and founding
+           never got past it. A missing/invalid identifier code is
+           reissued first, since validProfile requires one. */
+        var healCode = frState.profile && frState.profile.code;
+        var codeReady = /^[A-Z0-9]{8}$/.test(healCode || '')
+          ? Promise.resolve(healCode)
+          : (function tryHealCode(n){
+              var c = frGenCode();
+              var ref = cloudDb.collection('codes').doc(c);
+              return ref.get().then(function(snap){
+                if (snap.exists)
+                  return n > 0 ? tryHealCode(n - 1)
+                    : Promise.reject(new Error('code-collision'));
+                return ref.set({ uid:cloudUser.uid })
+                  .then(function(){ return c; });
+              });
+            })(5);
+        return codeReady.then(function(code){
+          var data = frProfileData(code);
+          data.gang = gangId; data.orgId = ''; data.orgRole = '';
+          data.orgGang = ''; data.orgName = ''; data.orgAvatar = '';
+          data.lastSeen = Date.now();
+          return cloudDb.collection('profiles').doc(cloudUser.uid)
+            .set(data).then(function(){
+              frState.profile = data;
+              orgState.org = null; orgState.role = '';
+              orgState.loaded = true; orgMirrorLocal();
+            });
+        }).catch(function(err){
+          err.orgStage = '名片同步';
+          throw err;
+        });
         });
       }).then(function(){
         if (orgState.org) return null;
@@ -49427,6 +49454,7 @@ initSocialGift();
           return orgLoad().then(function(){
             orgRender('你已經有組織了，不能再創立第二個。');
           });
+        err.orgStage = '創立寫入';
         throw err;
       });
       });
