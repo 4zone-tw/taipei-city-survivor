@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.325 */
+/* TCS_BUILD v0.3.326 */
 
 (function () {
   'use strict';
@@ -9938,23 +9938,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (lv >= 38){ var d = lv - 38; return 9180 + 700 * d + 25 * d * d; }
     return lv >= 20 ? 1620 + (lv - 20) * 420 : 100 + (lv - 1) * 80;
   }
-  /* v0.3.97 street-level stats: every level past Lv.1 permanently
-     adds damage / HP / crit. Lv.61 = +30% / +240 / +6%, meaningful
-     beside core bonuses without replacing gear or core growth. */
+  /* v0.3.97 street-level stats; v0.3.326 (Black): crit removed,
+     only damage / HP remain. Full growth to Lv.38, half rate after. */
   function streetBonuses(){
-    /* v0.3.202 C3 (Black): full growth to Lv.38, half rate after —
-       Lv.86 = +30.5% / +244 / +6.1% (was +42.5/+340/+8.5).
-       Existing levels and unlocks are kept; only the formula bends. */
     var lv = Math.max(0, ((meta && meta.streetLevel) || 1) - 1);
     var eff = Math.min(lv, 37) + Math.max(0, lv - 37) / 2;
-    return { atk:eff * 0.5, hp:eff * 4, crit:Math.round(eff * 0.1 * 10) / 10 };
+    return { atk:eff * 0.5, hp:eff * 4, crit:0 };
   }
   function streetBonusText(){
     var b = streetBonuses();
-    if (!b.atk && !b.hp && !b.crit)
-      return '街頭素質：Lv.2 起每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%（Lv.38 後成長減半）';
+    if (!b.atk && !b.hp)
+      return '街頭素質：Lv.2 起每升 1 級，傷害 +0.5% · 生命 +4（Lv.38 後成長減半）';
     return '街頭素質：傷害 +' + b.atk + '% · 生命 +' + b.hp +
-      ' · 暴擊 +' + b.crit + '%（每升 1 級 +0.5%／+4／+0.1%，Lv.38 後成長減半）';
+      '（每升 1 級 +0.5%／+4，Lv.38 後成長減半）';
   }
   /* drop-source tier 1-5: deeper stage / harder difficulty rolls
      stronger affixes, so where you farm matters */
@@ -19560,7 +19556,7 @@ return ok;
      (honour only, zero combat power). */
   function streetAtLeast(lv){ return !!(meta && meta.cheat) || (meta.streetLevel || 1) >= lv; }
   var STREET_UNLOCKS = [
-    [2,'街頭素質啟動：每升 1 級，傷害 +0.5% · 生命 +4 · 暴擊 +0.1%（永久生效，Lv.38 後成長減半）'],
+    [2,'街頭素質啟動：每升 1 級，傷害 +0.5% · 生命 +4（永久生效，Lv.38 後成長減半）'],
     [2,'起始P幣 +10，結算聲望 +10%'],
     [2,'紫稀有裝備開始掉落'],
     [2,'核心「不死核心」解鎖'],
