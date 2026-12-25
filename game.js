@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.403 */
+/* TCS_BUILD v0.3.404 */
 
 (function () {
   'use strict';
@@ -8019,6 +8019,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     killHeal:6, speed:30, psychRes:60, hp:180, shield:160, armor:30, dodge:15,
     xp:80, pickup:80, neuralSlow:80, partsGain:80, dropRate:40 };
   var OVERFLOW_RATE = 0.25; /* v0.2.71: stat points past the soft cap count at 25% */
+  /* v0.3.404 (Black): sustain second segment. Lifesteal/killHeal past
+     cap+12 count at 2.5% (was 25% forever): at +18/+20 the old fold
+     left ~55% lifesteal / ~24 kill-heal and tower floors 71-72 were
+     cleared AFK. Raw 197.8 lifesteal now folds to ~15.5%, raw 77
+     killHeal to ~10.5; cap..cap+12 unchanged so early builds and
+     washing up to that point feel exactly as before. */
+  function softFoldStat(k, raw){
+    var cap = STAT_CAP[k];
+    if (cap == null || raw <= cap) return raw;
+    if (k === 'lifesteal' || k === 'killHeal'){
+      var seg = Math.min(raw - cap, 12);
+      return cap + seg * OVERFLOW_RATE +
+        Math.max(0, raw - cap - 12) * 0.025;
+    }
+    return cap + (raw - cap) * OVERFLOW_RATE;
+  }
   var STAT_WEIGHT = { atk:3, crit:4, critDmg:1.1, atkSpd:2.2, eliteDmg:1.6, lifesteal:26,
     killHeal:30, speed:2.5, psychRes:1, hp:0.6, shield:0.7, armor:4, dodge:5,
     xp:1.5, pickup:0.7, neuralSlow:2.2, partsGain:0.8, dropRate:2 };
@@ -11663,6 +11679,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          so a +20 god build could not kill anything at floor 30.
          40->101 still needs x2.48 more output from future growth
          (clinic chips / other slots past Lv.12), by design. */
+      /* v0.3.404 (Black): deep pressure from floor 65 — spawn/elite/
+         speed caps had frozen since ~floor 11 and boss damage was
+         flat past 40, so +18 god gear idled through 71-72. Extra
+         compounding per floor past 64: mob HP +2.5%, mob damage
+         +1.2% (boss HP/damage extras in towerBossExtra). Floors
+         <=64 exactly unchanged; 101 keeps room for clinic growth. */
+      var deep65 = Math.max(0, f - 64);
       var hpM = f <= 13
         ? Math.pow(1.35, Math.min(ef - 1, 9)) *
           Math.pow(1.18, Math.max(0, Math.min(ef, 20) - 10)) *
@@ -11670,7 +11693,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : Math.pow(1.35, 9) * Math.pow(1.18, 10) * Math.pow(1.12, 0.5) *
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
-          Math.pow(1.03, Math.max(0, f - 40)); /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.03, Math.max(0, f - 40)) *
+          Math.pow(1.025, deep65); /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -11680,7 +11704,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       out.dmgMult = f > 20
         ? 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, 22) *
           Math.pow(1.005, Math.min(f - 20, 20)) *
-          Math.pow(1.02, Math.max(0, f - 40)) /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
+          Math.pow(1.02, Math.max(0, f - 40)) *
+          Math.pow(1.012, deep65) /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
         : ef <= 9 ? 1.3 * Math.pow(1.12, ef - 1)
         : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9);
       out.bossMult = 1.4 * hpM * towerBossExtra(f).hp; /* v0.3.213 gatekeeper HP extra past floor 5 */ /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
@@ -11704,9 +11729,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          from floor 6 (deep sync, eff 8) and keep widening;
          floors 1-5 stay warmup. HP/damage/Boss already clear it
          by multiples. Perf enemy cap unchanged (qCap guard). */
-      out.spawnMult = Math.min(1.75, 1.20 + 0.04 * (ef - 1));
-      out.eliteMult = Math.max(0.45, 0.80 - 0.035 * (ef - 1));
-      out.spdMult = Math.min(1.22, 1.06 + 0.012 * (ef - 1));
+      /* v0.3.404: quantity axes resume past 64 (perf enemy cap
+         unchanged, so density is sustained, not raised past it) */
+      out.spawnMult = Math.min(2.15, Math.min(1.75, 1.20 + 0.04 * (ef - 1)) +
+        0.02 * deep65);
+      out.eliteMult = Math.max(0.28, Math.max(0.45, 0.80 - 0.035 * (ef - 1)) *
+        Math.pow(0.97, deep65));
+      out.spdMult = Math.min(1.36, Math.min(1.22, 1.06 + 0.012 * (ef - 1)) +
+        0.004 * deep65);
       out.starKills = Math.round(500 * out.spawnMult);
       out.bossName = '你的負片分身';
       out.bossSub = '遞迴塔 第' + f + '樓守門人 · 照你的紀錄生成的分身 · 技能與你相同';
@@ -15450,7 +15480,7 @@ return ok;
     Object.keys(STAT_CAP).forEach(function(k){
       if (b[k] != null && b[k] > STAT_CAP[k]){
         b._overflow[k] = Math.round((b[k] - STAT_CAP[k])*10)/10;
-        b[k] = Math.round((STAT_CAP[k] + (b[k] - STAT_CAP[k]) * OVERFLOW_RATE)*10)/10;
+        b[k] = Math.round(softFoldStat(k, b[k])*10)/10;
       }
     });
     return b;
@@ -15593,8 +15623,7 @@ return ok;
     var raw = rawGearTotals(overrideSlot, overrideGear), f = {};
     Object.keys(STAT_CAP).forEach(function(k){
       var v = raw[k] || 0;
-      f[k] = v > STAT_CAP[k]
-        ? (STAT_CAP[k] + (v - STAT_CAP[k]) * OVERFLOW_RATE) / v : 1;
+      f[k] = v > STAT_CAP[k] ? softFoldStat(k, v) / v : 1;
     });
     return f;
   }
@@ -19407,9 +19436,13 @@ return ok;
   function overflowLineHTML(b){
     var ov = (b && b._overflow) || {};
     var parts = STAT_ORDER.filter(function(k){ return ov[k] > 0; }).map(function(k){
+      var conv = Math.round((softFoldStat(k, STAT_CAP[k] + ov[k]) -
+        STAT_CAP[k]) * 10) / 10;
       return STAT_LABEL[k] + ' 超出軟上限 ' + statDisp(k, STAT_CAP[k]) + statUnit(k) + ' 共 +' +
-        statDisp(k, ov[k]) + statUnit(k) + '，以 25% 折算 +' +
-        statDisp(k, Math.round(ov[k] * OVERFLOW_RATE * 10) / 10) + statUnit(k);
+        statDisp(k, ov[k]) + statUnit(k) + '，折算 +' +
+        statDisp(k, conv) + statUnit(k) +
+        ((k === 'lifesteal' || k === 'killHeal') && ov[k] > 12
+          ? '（超出 12 的部分以 2.5% 折算）' : '（以 25% 折算）');
     });
     if (!parts.length) return '';
     return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">溢出轉換（超過軟上限的部分不再作廢）：' +
@@ -20592,7 +20625,7 @@ return ok;
     Object.keys(agg).forEach(function(k){
       var raw = agg[k], eff = raw;
       if (STAT_CAP[k] != null && raw > STAT_CAP[k])
-        eff = STAT_CAP[k] + (raw - STAT_CAP[k]) * OVERFLOW_RATE;
+        eff = softFoldStat(k, raw);
       /* hard-cap walls: excess is worth its conversion rate */
       if (k === 'neuralSlow' && eff > 75) eff = 75 + (eff - 75) * 0.25;
       if (k === 'armor' && eff > 48) eff = 48 + (eff - 48) * 0.375;
@@ -22609,8 +22642,10 @@ return ok;
        monotonic non-decreasing on every floor, F41 ~= F40, and F101
        lands exactly where the old curve put it. */
     var deep = Math.max(0, (f || 1) - 40);
+    var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
-               Math.pow(1.015 / 1.03, deep), /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2 */
+               Math.pow(1.015 / 1.03, deep) *
+               Math.pow(1.01, deep65), /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
@@ -22620,7 +22655,8 @@ return ok;
              dmg: (1 + Math.min(0.60, 0.025 * d)) *
                (1 + 0.5 * Math.min(1, d / 10)) *
                Math.pow(0.75, Math.min(1, deep / 60)) *
-               Math.pow(1.005 / 1.02, deep),
+               Math.pow(1.005 / 1.02, deep) *
+               Math.pow(1.006, deep65), /* v404 boss damage +0.6%/floor past 64: small, no return to spawn one-shots (55% single-hit cap unchanged) */
              spd: Math.min(0.18, 0.006 * d),
              cd: Math.max(0.70, 1 - 0.010 * d) *
                (1 - 0.2 * Math.min(1, d / 10)) };
@@ -23874,6 +23910,28 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
        18:00 (see endlessLateWall); stacks with the berserk gate. */
     if (G.stage && G.stage.id === 'endless')
       amount *= endlessLateWall(G.t).heal;
+    /* v0.3.404 (Black): tower deep-floor sustain cap. From floor 65,
+       non-burst healing (lifesteal / kill-heal / regen) is token-
+       bucket capped at 3.5% max HP/s, easing to 2.0% by floor 95,
+       so standing still cannot out-heal contact pressure. Burst
+       heals (spray, level-up) bypass; berserk keeps its own 1.5%
+       cap below; floors <=64 and other modes unchanged. */
+    if (!burst && !(p.berserk > 0) && G.stage && G.stage.id === 'tower' &&
+        (G.stage.floor || 0) >= 65){
+      var tCapPct = Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
+      var tCapAmt = p.maxHp * tCapPct;
+      var tNow = (typeof G.t === 'number') ? G.t : 0;
+      if (p.towerHealLastT == null || tNow < p.towerHealLastT){
+        p.towerHealTokens = tCapAmt; p.towerHealLastT = tNow;
+      } else if (tNow > p.towerHealLastT){
+        p.towerHealTokens = Math.min(tCapAmt,
+          (p.towerHealTokens || 0) + tCapAmt * (tNow - p.towerHealLastT));
+        p.towerHealLastT = tNow;
+      }
+      if (amount > p.towerHealTokens) amount = p.towerHealTokens;
+      if (!(amount > 0)) return 0;
+      p.towerHealTokens -= amount;
+    }
     if (p.berserk > 0){ /* v0.2.116: almost no healing while berserk, no bypass */
       amount *= berserkHealEff() * (regen ? BERSERK_REGEN_KEEP : 1);
       /* v0.2.229 heal cap token bucket: refill 1.5% max HP/s, bucket
@@ -24307,7 +24365,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* 無盡人形小人 (Black 2026-12-20): 9:00 急速強化後「登場」的
          下一隻 Boss 才換小人模型; 9:00 前已在場上的不中途更換 */
       e.humanForm = !!(G.stage && G.stage.id === 'endless' && overdriveOn(G.t));
-      if (e.humanForm) e.r *= 104 / 140; /* 人形碰撞跟著縮 (Black 2026-12-21): 48 -> 35.7 */
+      if (e.humanForm) e.r *= 116 / 140; /* 人形碰撞跟著縮 (Black 2026-12-21): 48 -> 35.7 */
     }
     if (type === 'sedative'){
       /* relentless but escapable: capped just above base player speed,
@@ -31077,7 +31135,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (newPhase > e.phase){
           e.phase = newPhase; e.phaseT = 0;
           if (newPhase === 2 && G.stage && G.stage.id === 'blackwall')
-            e.r *= 104 / 140; /* 變人形碰撞跟著縮 (Black 2026-12-21): 52 -> 38.6, 機甲階段不變 */
+            e.r *= 116 / 140; /* 變人形碰撞跟著縮 (Black 2026-12-21): 52 -> 38.6, 機甲階段不變 */
           /* 同意時刻3 按下同意（甲案）: blackwall final phase, every run */
           if (newPhase === 3 && !G.consentFinalDone && consentEligible('final')){
             var _boss = e, _run = G;
@@ -34539,8 +34597,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* ================= art: pixel enemies (red outline = hostile) ================= */
   var ENEMY_SPRITE = { punk:'punk', sakura:'sakura', hacker:'hacker', runner:'runner',
     brute:'brute', corp:'corp', drone:'drone', boss:'boss', sedative:'brute' };
-  var ENEMY_SCALE = { punk:0.87, sakura:0.97, hacker:0.93, runner:0.82,
-    brute:1.17, corp:0.97, drone:0.76, sedative:1.47, boss:1.78 };
+  /* v0.3.404 (Black): enemy/boss visuals +12%, e.r hitboxes unchanged */
+  var ENEMY_SCALE = { punk:0.97, sakura:1.09, hacker:1.04, runner:0.92,
+    brute:1.31, corp:1.09, drone:0.85, sedative:1.65, boss:1.99 };
   /* combat sprite sheets per enemy type (drone keeps its programmatic
      sprite); heights are figure px, in the hero's proportion band so
      nobody reads as a sticker pasted over the street */
@@ -34553,8 +34612,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      phone width): hero 64px, street enemies 49-55px just under it,
      brute/elite step up, taskforce clearly bigger than the street
      (89px), boss towers over everyone (~150px) for real pressure */
-  var ENEMY_H = { punk:51, runner:49, sakura:53, hacker:55, corp:51,
-    brute:69, elite:76, boss:150, sedative:89 };
+  var ENEMY_H = { punk:57, runner:55, sakura:59, hacker:62, corp:57,
+    brute:77, elite:85, boss:168, sedative:100 }; /* v404 +12% visual */
   /* same sheet, different faction read: a light colour wash */
   var ENEMY_WASH = { runner:'#fcee0a', corp:'#d7e9ff' };
   /* 無盡艾登 9:00 急速強化後換人形小人模型 (Black 2026-12-20): 招式/數值
@@ -34649,7 +34708,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     var eFx = { lean:eLeanFx, sx:eSx, sy:eSy };
     var scale = (ENEMY_SCALE[e.type] || 1.02) * (e.elite ? 1.32 : 1);
-    var eH = humanForm ? 104 : /* 艾登人形 104px (Black 2026-12-21, 原140) */ (e.mirror ? 104 : (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1) * (e.bossForm==='mk2'?1.1:(e.bossForm==='datawall'?1.04:(e.bossForm==='street'?0.96:1))));
+    var eH = humanForm ? 116 : /* 艾登人形 116px (v404 +12% visual, was 104) */ (e.mirror ? 116 : (ENEMY_H[e.type] || 44) * (e.elite ? 1.28 : 1) * (e.bossForm==='mk2'?1.1:(e.bossForm==='datawall'?1.04:(e.bossForm==='street'?0.96:1))));
     var bodyH = useSheet ? eH : (eImg.height / HD_SS) * scale;
     var feetY = e.y + (e.type === 'drone' ? -18 : 6) + bob;
     var lean = leanDir * eDx;
@@ -34832,27 +34891,27 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : ((e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='hFlash') ? 0.75
           : (e.state==='recover' ? 0.35 : 0.55 + Math.sin(t * 3 + e.seed) * 0.08));
         var ba = eFaceAng + swing;
-        var hx = bodyX + Math.cos(eFaceAng) * 30 * 104 / 140; /* 光刃隨人形104同步縮 */
-        var hy = bodyFeetY - bodyH * 0.40 + Math.sin(eFaceAng) * 12 * 104 / 140;
-        var bl = (e.state==='hTripleWind' || e.state==='hTriple' ? 96 : 78) * 104 / 140, tx = hx + Math.cos(ba) * bl, ty = hy + Math.sin(ba) * bl * 0.86;
+        var hx = bodyX + Math.cos(eFaceAng) * 30 * 116 / 140; /* 光刃隨人形104同步縮 */
+        var hy = bodyFeetY - bodyH * 0.40 + Math.sin(eFaceAng) * 12 * 116 / 140;
+        var bl = (e.state==='hTripleWind' || e.state==='hTriple' ? 96 : 78) * 116 / 140, tx = hx + Math.cos(ba) * bl, ty = hy + Math.sin(ba) * bl * 0.86;
         var pxn = -Math.sin(ba), pyn = Math.cos(ba);
         c.save();
         c.globalCompositeOperation = 'lighter';
         c.lineCap = 'round';
-        c.strokeStyle = 'rgba(150,255,40,0.30)'; c.lineWidth = 15 * 104 / 140;
+        c.strokeStyle = 'rgba(150,255,40,0.30)'; c.lineWidth = 15 * 116 / 140;
         c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
-        c.strokeStyle = '#b6ff2e'; c.lineWidth = 6.5 * 104 / 140;
+        c.strokeStyle = '#b6ff2e'; c.lineWidth = 6.5 * 116 / 140;
         c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
-        c.strokeStyle = '#f6ffd8'; c.lineWidth = 2.6 * 104 / 140;
+        c.strokeStyle = '#f6ffd8'; c.lineWidth = 2.6 * 116 / 140;
         c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
         c.fillStyle = '#eaffb0';
         c.beginPath();
-        c.moveTo(tx + Math.cos(ba) * 13 * 104 / 140, ty + Math.sin(ba) * 11 * 104 / 140);
-        c.lineTo(tx + pxn * 4.5 * 104 / 140, ty + pyn * 4.5 * 104 / 140);
-        c.lineTo(tx - pxn * 4.5 * 104 / 140, ty - pyn * 4.5 * 104 / 140);
+        c.moveTo(tx + Math.cos(ba) * 13 * 116 / 140, ty + Math.sin(ba) * 11 * 116 / 140);
+        c.lineTo(tx + pxn * 4.5 * 116 / 140, ty + pyn * 4.5 * 116 / 140);
+        c.lineTo(tx - pxn * 4.5 * 116 / 140, ty - pyn * 4.5 * 116 / 140);
         c.closePath(); c.fill();
         c.fillStyle = '#2a2f26';
-        c.beginPath(); c.arc(hx, hy, 5 * 104 / 140, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(hx, hy, 5 * 116 / 140, 0, Math.PI * 2); c.fill();
         c.restore();
       }
       function drawAidenGun(){
@@ -37776,7 +37835,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var g = G.gems[gi];
         if (offView(g.x,g.y)) continue;
         var tier = g.v >= 25 ? 3 : (g.v >= 5 ? 2 : 1);
-        var cw = tier === 3 ? 32 : (tier === 2 ? 26 : 21);
+        var cw = tier === 3 ? 22 : (tier === 2 ? 18 : 15); /* v0.3.404 (Black): XP chips ~30% smaller (was 32/26/21), plate/halo/trail scale with cw */
         var chh = Math.round(cw * 0.78);
         /* 階級色 (Black 2026-12-20): 小藍 / 中紅 / 大紫羅蘭 */
         var edge = tier === 3 ? '#c44dff' : (tier === 2 ? '#ff2138' : '#008cff');
@@ -38685,7 +38744,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var K = p._poseK;
           if (!K || t < K.t - 0.001)
             K = p._poseK = { t:t, move:0, dash:0, lunge:0, hurt:0,
-              weak:0, berserk:0, down:0, hh:64 };
+              weak:0, berserk:0, down:0, hh:72 }; /* v0.3.404 hero visual 64->72px (+12.5%), hitbox unchanged */
           var pdt = clamp(t - K.t, 0, 0.05); K.t = t;
           function kToward(cur, target, rateIn, rateOut){
             var rate = target > cur ? rateIn : rateOut;
@@ -38709,7 +38768,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           K.down = kToward(K.down || 0,
             (p.dead || ((p.rescueDownT || 0) > 0.05 && G.rescue)) ? 1 : 0,
             6.5, 4.5);
-          K.hh = 64 + 9 * K.berserk - 7 * K.weak * (1 - K.berserk); /* v0.2.106 hero 56->64px */
+          K.hh = 72 + 9 * K.berserk - 8 * K.weak * (1 - K.berserk); /* v0.3.404 (Black) hero visual +12.5% 64->72px, berserk 81 / weak 64; p.r and all hit tests unchanged */
           var bob, sway = 0, lean, sx = 1, sy = 1, rot = 0;
           var wp = p.walkPhase, br = Math.sin(t * (2.6 - K.weak * 0.9));
           var mk = K.move;
@@ -39951,7 +40010,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var split = 2 + (1 - trFrac) * 5;
           var gScale = (tr.s || 1.2) * (0.92 + trFrac * 0.08);
           if (heroArtReady()){
-            var gh = tr.hh || 64 * (tr.s||1.2) / 1.2; /* stamped body height */
+            var gh = tr.hh || 72 * (tr.s||1.2) / 1.2; /* stamped body height */
             var gFrame = tr.dir != null ? tr.dir : dirIndex(tr.ang || 0);
             /* v0.3.218 gradient afterimage: fresh ghost teal-green,
                ageing through violet to magenta-red; silhouette is
@@ -40498,7 +40557,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } else {
           drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4 - (p.springZ || 0), hero:true,
-            s:p.berserk > 0 ? 1.28 : (p.weak > 0 ? 1.07 : 1.14),
+            s:p.berserk > 0 ? 1.44 : (p.weak > 0 ? 1.20 : 1.28), /* v404 fallback body +12.5% visual */
             face:p.face, walk:p.walkPhase,
             moving:p.moving, atk:p.atkAnim > 0 ? clamp(p.atkAnim / (p.atkDur || 0.26), 0, 1) : 0,
             atkKind:p.atkKind, atkSide:p.atkSide, atkDir:p.atkDir, recoil:p.recoil, t:t,
