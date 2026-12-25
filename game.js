@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.358 */
+/* TCS_BUILD v0.3.359 */
 
 (function () {
   'use strict';
@@ -8275,13 +8275,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var invDetailFx = null;       /* {kind:'success'|'fail', level, high, token} burst */
   var invDetailFxToken = 0;
   var rerollLockSel = { id:null, keys:[] }; /* v0.3.89 affix/value reroll locks */
-  /* enhancement tier class (cap Lv.12). v0.2.58: frame colour
-     belongs to rarity; enhancement reads from thickness + slot
-     glow + Lv. tab. v0.2.59: Lv.5-11 glow electronic green,
-     Lv.12 MAX wears the black-red glitch arc instead */
+  /* enhancement tier class. v0.3.359 stages: Lv.1-4 dark grey,
+     Lv.5-11 electronic green, Lv.12-14 black-red arc, Lv.15-17
+     red corner armour, Lv.18-19 white-hot line, Lv.20 white core.
+     Rarity remains the inner frame colour on every surface. */
   function enhTierClass(lv){
-    return lv >= 12 ? 'enh12' : lv === 11 ? 'enh11' : lv === 10 ? 'enh10'
-      : lv >= 8 ? 'enh8' : lv >= 5 ? 'enh5' : '';
+    return lv >= 20 ? 'enh20' : lv >= 18 ? 'enh18' : lv >= 15 ? 'enh15'
+      : lv >= 12 ? 'enh12' : lv === 11 ? 'enh11' : lv === 10 ? 'enh10'
+      : lv >= 8 ? 'enh8' : lv >= 5 ? 'enh5' : lv >= 1 ? 'enh1' : '';
   }
   function enhClassAttr(g){ var c = enhTierClass(g ? slotEnhLevel(g.slot) : 1); return c ? ' ' + c : ''; }
   /* neutral black/white corner tab carrying the slot enhancement
@@ -8298,7 +8299,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       sparks += '<span class="fxSpark" style="--a:' + Math.round(i * 360 / n) + 'deg"></span>';
     var label = fx.label ? fx.label
       : fx.kind === 'fail' ? '✕ 強化失敗 Lv.' + fx.level
-      : '▲ 強化成功 Lv.' + fx.level + (fx.level >= 12 ? ' MAX' : '');
+      : '▲ 強化成功 Lv.' + fx.level + ((fx.maxLevel && fx.level >= fx.maxLevel) || fx.level >= 20 ? ' MAX' : '');
     return '<div class="upgradeFx ' + fx.kind + (fx.high ? ' high' : '') +
       ' ' + enhTierClass(fx.level) +
       '" aria-hidden="true"><span class="fxRing"></span>' + sparks +
@@ -8419,16 +8420,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(gearSheetImg, sx, sy, 192, 192, 3, 3, 90, 90);
     if (enh >= 5){
-      c.fillStyle = enh >= 12 ? '#ff2138' : '#00ff66';
-      var n = Math.min(12, enh);
-      for (var t = 0; t < n; t++) c.fillRect(10 + t * 6.4, 91.5, 4.6, 3);
+      var n = Math.min(20, enh), step = n > 12 ? 3.9 : 6.4;
+      for (var t = 0; t < n; t++){
+        c.fillStyle = t >= 19 ? '#ffffff' : t >= 17 ? '#fecdd3'
+          : t >= 14 ? '#ff5c6e' : t >= 11 ? '#ff2138' : '#00ff66';
+        c.fillRect(10 + t * step, 91.5, step - 1.2, 3);
+      }
     }
     return true;
   }
   /* sharp neon-noir chart icons on a dark plate: steel silhouette,
      one accent, rarity edge + corner mark. Cached per name+rarity. */
   function paintGearIconArt(cv, name, rarity, enh){
-    enh = Math.max(0, Math.min(12, enh | 0));
+    enh = Math.max(0, Math.min(20, enh | 0));
     /* backpack / worn canvases are tiny on screen: bold mode —
        stronger strokes, no fine traces. v0.2.152: backing stores
        grew with the display sizes (160 small / 256 detail), so
@@ -8483,10 +8487,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      holo sight, knuckle plates + pistons, vertebra processes +
      cord channel, pec plates + MOLLE, screen UI + ports). */
   function drawGearIconArt(c, name, rarity, enh, small){
-    enh = Math.max(0, Math.min(12, enh | 0));
+    enh = Math.max(0, Math.min(20, enh | 0));
     var rc = (RARITIES[rarity] || RARITIES.common).color;
     var imm = rarity === 'immortal';
-    var enhCol = enh >= 12 ? '#ff2138' : '#00ff66';
+    var enhCol = enh >= 20 ? '#ffffff' : enh >= 18 ? '#fecdd3' : enh >= 15 ? '#ff5c6e' : enh >= 12 ? '#ff2138' : '#00ff66';
     function platePath(inset){
       var ch = 11 - inset * .55, a = inset, b = 96 - inset;
       c.beginPath();
@@ -8519,7 +8523,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     shard([[96,0],[96,32],[56,0]], '#000000', .34);
     if (enh >= 5) /* enhancement wash rising from the bottom rail */
       shard([[0,96],[96,96],[96,62],[0,80]], enhCol,
-        enh >= 12 ? .10 : enh >= 10 ? .09 : enh >= 8 ? .07 : .05);
+        enh >= 20 ? .16 : enh >= 18 ? .14 : enh >= 15 ? .12 : enh >= 12 ? .10 : enh >= 10 ? .09 : enh >= 8 ? .07 : .05);
     c.strokeStyle = icoAlpha(rc, .10); c.lineWidth = 1.1;
     c.beginPath(); c.moveTo(8, 86); c.lineTo(86, 8); c.stroke();
     /* circuit traces, seeded by the piece so each icon is stable */
@@ -8567,15 +8571,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         c.lineWidth = 1.1; c.stroke();
       }
     } else if (enh >= 12){
-      /* broken black-red arc: dashed rail, white-hot breaks */
-      c.setLineDash([13, 5, 4, 5]);
-      platePath(6.1); c.strokeStyle = '#ff2138'; c.lineWidth = 2; c.stroke();
-      c.setLineDash([3, 26]);
-      platePath(6.1); c.strokeStyle = 'rgba(255,255,255,.9)';
-      c.lineWidth = 2; c.stroke();
+      /* broken black-red arc; +15 thickens it, +18/+20 whiten it */
+      c.setLineDash(enh >= 15 ? [18, 3, 6, 3] : [13, 5, 4, 5]);
+      platePath(6.1); c.strokeStyle = '#ff2138';
+      c.lineWidth = enh >= 20 ? 3.4 : enh >= 18 ? 3 : enh >= 15 ? 2.7 : 2; c.stroke();
+      c.setLineDash(enh >= 20 ? [22, 8] : enh >= 18 ? [12, 14] : [3, 26]);
+      platePath(6.1); c.strokeStyle = 'rgba(255,255,255,.95)';
+      c.lineWidth = enh >= 20 ? 3.4 : enh >= 18 ? 2.7 : 2; c.stroke();
       c.setLineDash([]);
-      platePath(8.6); c.strokeStyle = 'rgba(255,33,56,.5)';
-      c.lineWidth = 1.1; c.stroke();
+      platePath(8.6); c.strokeStyle = enh >= 18 ? 'rgba(255,255,255,.72)' : 'rgba(255,33,56,.5)';
+      c.lineWidth = enh >= 15 ? 1.5 : 1.1; c.stroke();
     } else {
       platePath(6.1); c.strokeStyle = icoAlpha(rc, .38);
       c.lineWidth = 1.2; c.stroke();
@@ -8587,12 +8592,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* corner brackets: rarity, turning enhancement-green at the
        bottom pair once the slot is forged (red at MAX) */
     function bracket(x, y, dx, dy, col){
-      c.strokeStyle = '#000000'; c.lineWidth = 4.6;
-      c.beginPath(); c.moveTo(x + dx * 10, y); c.lineTo(x, y);
-      c.lineTo(x, y + dy * 10); c.stroke();
-      c.strokeStyle = col; c.lineWidth = 2.4;
-      c.beginPath(); c.moveTo(x + dx * 10, y); c.lineTo(x, y);
-      c.lineTo(x, y + dy * 10); c.stroke();
+      var bl = enh >= 20 ? 22 : enh >= 18 ? 18 : enh >= 15 ? 15 : 10;
+      c.strokeStyle = '#000000'; c.lineWidth = enh >= 15 ? 6 : 4.6;
+      c.beginPath(); c.moveTo(x + dx * bl, y); c.lineTo(x, y);
+      c.lineTo(x, y + dy * bl); c.stroke();
+      c.strokeStyle = col; c.lineWidth = enh >= 20 ? 3.6 : enh >= 15 ? 3.1 : 2.4;
+      c.beginPath(); c.moveTo(x + dx * bl, y); c.lineTo(x, y);
+      c.lineTo(x, y + dy * bl); c.stroke();
     }
     bracket(7, 7, 1, 1, rc); bracket(89, 7, -1, 1, rc);
     bracket(7, 89, 1, -1, enh >= 5 ? enhCol : rc);
@@ -9957,17 +9963,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }
     }
     if (enh > 0){
-      for (var ei = 0; ei < 12; ei++){
-        var ex = 57.5 + ei * 2.72;
+      var tickN = Math.max(12, Math.min(20, enh)), tickStep = tickN > 12 ? 1.72 : 2.72;
+      for (var ei = 0; ei < tickN; ei++){
+        var ex = 57.5 + ei * tickStep, tw = tickStep - .55;
         if (ei < enh){
-          c.fillStyle = ei === 11 ? '#ff2138'
+          c.fillStyle = ei >= 19 ? '#ffffff' : ei >= 17 ? '#fecdd3'
+            : ei >= 14 ? '#ff5c6e' : ei >= 11 ? '#ff2138'
             : ei >= 9 ? '#baffd2' : ei >= 4 ? '#00ff66' : '#00b84a';
-          c.fillRect(ex, 89.2, 2, 3.6);
+          c.fillRect(ex, 89.2, tw, 3.6);
           c.fillStyle = 'rgba(255,255,255,.75)';
-          c.fillRect(ex, 89.2, 2, 1);
+          c.fillRect(ex, 89.2, tw, 1);
         } else {
           c.fillStyle = 'rgba(255,255,255,.13)';
-          c.fillRect(ex, 90.2, 2, 2.6);
+          c.fillRect(ex, 90.2, tw, 2.6);
         }
       }
       if (enh >= 12){ /* glitch slices eating the rail */
@@ -9995,12 +10003,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       c.restore();
     }
     if (enh >= 12){
-      /* MAX glitch slices across the whole plate */
+      /* black-red glitch slices across the whole plate; denser at +15/+18/+20 */
       c.save(); platePath(2); c.clip();
       c.fillStyle = 'rgba(255,33,56,.14)'; c.fillRect(0, 11, 96, 2);
       c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, 82, 96, 2.6);
       c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(12, 84.6, 30, 1.2);
       c.fillStyle = 'rgba(255,33,56,.12)'; c.fillRect(0, 15.5, 96, 1.6);
+      if (enh >= 15){ c.fillStyle = 'rgba(255,33,56,.18)'; c.fillRect(0, 48, 96, 1.8); }
+      if (enh >= 18){ c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(8, 49.8, 42, 1.1); }
+      if (enh >= 20){ c.fillStyle = 'rgba(255,255,255,.38)'; c.fillRect(52, 31, 36, 1.3); }
       c.restore();
     }
     /* hard slash highlight + black seams, no glass dome */
@@ -20259,6 +20270,7 @@ return ok;
     var label = g.name + '，稀有度' + rarityTierLabel(g.rarity) + '，' + equipSlotName(g.slot) +
       (baseStatsText(g) ? '，' + baseStatsText(g) : '') +
       '，完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) + '%' : '—') +
+      '，部位強化 Lv.' + slotEnhLevel(g.slot) + '/' + upgradeMaxLv(g.slot) +
       (equipped ? '，目前穿戴中' : '') +
       (pickMode
         ? (equipped ? '。穿戴中，連續選賣不能選。'
@@ -20266,7 +20278,7 @@ return ok;
         : '。點選看詳細與比較。');
     var qg = qualityGrade(g);
     var qPct = gearQualityPct(g);
-    return '<button type="button" class="invCell rarity-' + g.rarity +
+    return '<button type="button" class="invCell rarity-' + g.rarity + enhClassAttr(g) +
       (equipped ? ' isEquipped' : '') + (invSelectedId === g.id ? ' selected' : '') +
       (pickMode ? (equipped ? ' pickBlocked' : ' pickable') +
         (picked ? ' picked' : '') : '') +
@@ -20279,6 +20291,7 @@ return ok;
       (g.isNew && !equipped ? '<span class="newBadge">NEW</span>' : '') +
       (g.rarity === 'immortal' ? '<span class="ouroMark" aria-hidden="true">○</span>' : '') +
       gearIconHTML(g, 'cellIcon', 160) +
+      (slotEnhLevel(g.slot) >= 5 ? '<span class="enhCorner" aria-hidden="true">Lv.' + slotEnhLevel(g.slot) + '</span>' : '') +
       (pickMode && !equipped
         ? '<span class="pickMark" aria-hidden="true">✓</span>' : '') +
       '<span class="rarityPips">' + '◆'.repeat(RARITY_ORDER[g.rarity]) + '</span>' +
@@ -20646,7 +20659,7 @@ return ok;
           rarityTierLabel(k) + ' <b>×' + counts[k] + '</b></span>';
       }).join('') +
       '<div class="rarityHint">數字越大越強：1階最弱 → 5階最強。可洗詞綴：白 0、藍 1、紫 2、金 3＋招牌特效、血紅○ 4＋套裝特效；每件另有 1 條固定詞綴（名稱最前面），洗練不變。</div>' +
-      '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12</b>黑紅電弧；等級綁格子，換裝／分解不掉）</span>' +
+      '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12–14</b>黑紅電弧、<b class="lg15">Lv.15–17</b>紅角甲、<b class="lg18">Lv.18–19</b>白熱線、<b class="lg20">Lv.20</b>白熱核心；等級綁格子，換裝／分解不掉）</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
       '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網小怪不掉裝備（給 P幣與核心碎片）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
@@ -20972,7 +20985,7 @@ return ok;
     }
     var r = RARITIES[g.rarity], equipped = meta.equipped[g.slot] === g.id;
     sheet.style.setProperty('--rc', r.color);
-    sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '');
+    sheet.className = 'open' + (g.rarity === 'immortal' ? ' immortal' : '') + enhClassAttr(g);
     if (section) section.classList.add('sheetOpen');
     var slotLv = slotEnhLevel(g.slot);
     var rrOk = canRerollGear(g) && fixedAffixCount(g.rarity) > 0;
@@ -21145,7 +21158,8 @@ return ok;
       '<div class="detailMsg' + (invDetailFx ? ' ' + invDetailFx.kind : '') +
         '" role="status">' + (invDetailMsg || '') + '</div>' +
       rrNoteHTML + rrCompareHTML +
-      '<div class="detailTop"><div class="detailIconCol"><div class="detailIconWrap">' + gearIconHTML(g, 'detailIcon', 256) + '</div></div>' +
+      '<div class="detailTop"><div class="detailIconCol"><div class="detailIconWrap' + enhClassAttr(g) + '">' + gearIconHTML(g, 'detailIcon', 256) +
+        (slotLv >= 5 ? '<span class="enhCorner" aria-hidden="true">Lv.' + slotLv + '</span>' : '') + '</div></div>' +
       '<div class="detailMain"><div class="detailTags">' +
         '<span class="slotTag" style="--sc:' + SLOT_COLOR[g.slot] + ';background:' + SLOT_COLOR[g.slot] + '">' +
           SLOT_SHORT[g.slot] + ' · ' + equipSlotName(g.slot) + '</span>' +
@@ -21165,8 +21179,8 @@ return ok;
       statsChipsHTML(g) + baseStatsHTML(g) + fixedAffixHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
       '</div></div>' +
       (equipped
-        ? '<div class="compareBox"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
-          '<span class="recTag good">穿戴中</span></div></div>'
+        ? '<div class="compareBox' + enhClassAttr(g) + '"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
+          enhTagHTML(g, '穿戴中') + '<span class="recTag good">穿戴中</span></div></div>'
         : compareBoxHTML(g)) +
       '<div class="enhLine">強化不在這件裝備上——到上方已裝備的「' +
       equipSlotName(g.slot) + '部位」格子按 ▲ 強化（目前該格 Lv.' + slotLv +
