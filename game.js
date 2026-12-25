@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.323 */
+/* TCS_BUILD v0.3.324 */
 
 (function () {
   'use strict';
@@ -7461,12 +7461,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var chips = (CLASS_POOLS[clsId] || []).map(function(id){
         var sk = skillById(id); if (!sk || sk.kind !== kind) return '';
         var rank = list.indexOf(id);
+        /* v0.3.324 覺醒搭檔行: 主動看它的被動搭檔, 被動反查搭它的
+           主動 (照目前軀體技能池過濾, 池外不列免得誤導); 搭檔已排
+           進清單時一併顯示對方名次, 排的時候一眼看出湊齊沒 */
+        var otherKind = kind === 'active' ? 'passive' : 'active';
+        var otherList = lists[otherKind] || [];
+        var partners = (kind === 'active'
+          ? (sk.pair ? [skillById(sk.pair)] : [])
+          : pairsForPassive(id)).filter(function(x){
+            return x && skillInPool(x.id, clsId); });
+        var pairHtml = partners.length
+          ? partners.map(function(x){
+              var pr = otherList.indexOf(x.id);
+              return '<canvas class="apPairIcon" width="48" height="48" data-icon="' +
+                x.id + '" aria-hidden="true"></canvas>' + x.name +
+                (pr >= 0 ? ' · 第 ' + (pr + 1) : '');
+            }).join('／')
+          : '無搭檔';
         return '<button type="button" class="autoPickChip' +
           (rank >= 0 ? ' picked' : '') + '" data-autopick-skill="' + id +
           '" aria-pressed="' + (rank >= 0 ? 'true' : 'false') + '">' +
+          '<span class="apMain">' +
           (rank >= 0 ? '<span class="apRank">' + (rank + 1) + '</span>' : '') +
+          '<canvas class="apIcon" width="64" height="64" data-icon="' + id +
+          '" aria-hidden="true"></canvas>' +
           '<span class="apKind ' + sk.kind + '">' + label + '</span>' +
-          sk.name + '</button>';
+          sk.name + '</span>' +
+          '<span class="apPair">◆ 搭檔：' + pairHtml + '</span></button>';
       }).join('');
       return '<div class="autoPickOrder"><span class="apKind ' + kind + '">' +
         label + '優先</span>：' + order + '</div>' +
@@ -7484,6 +7505,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ((lists.active.length || lists.passive.length)
         ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空這具軀體的主動與被動清單</button></div>'
         : '');
+    if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
   }
   function pulseDmg(lv){ return Math.round(26 * Math.pow(1.45, lv-1)); }
   function iaidoDmg(lv){ return Math.round(48 * Math.pow(1.45, lv-1)); }

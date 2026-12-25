@@ -7686,6 +7686,14 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .autoPickChip.picked .apKind{color:#065f46}
   .autoPickChip .apRank{display:inline-block;min-width:20px;text-align:center;
     margin-right:6px;padding:1px 4px;background:#03251b;color:#2ee6a8}
+  /* v0.3.324 優先清單晶片加技能圖示與覺醒搭檔行 (Black 核准示意) */
+  .autoPickChip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .autoPickChip .apMain{display:inline-flex;align-items:center;gap:5px}
+  .autoPickChip .apIcon{width:26px;height:26px;flex:0 0 auto}
+  .autoPickChip .apPair{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
+    font-size:11px;font-weight:800;color:#ffd94d}
+  .autoPickChip .apPairIcon{width:18px;height:18px;flex:0 0 auto}
+  .autoPickChip.picked .apPair{color:#5c4300}
   /* 被她選中的卡: 不是粗綠框, 是被一條線牽住的投影標記 */
   #levelOverlay .card.autoPickRec{position:relative;outline:2px solid rgba(46,230,168,.95);
     outline-offset:2px;box-shadow:0 0 0 1px rgba(200,255,233,.35),0 0 30px rgba(46,230,168,.48),
