@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.332 */
+/* TCS_BUILD v0.3.333 */
 
 (function () {
   'use strict';
@@ -31150,13 +31150,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else negKey = human ? 'negAiden' : 'negAidenMech';
     var nimg = negKey && cutoutImgs[negKey];
     if (nimg && nimg.naturalWidth){
-      var nh = 478, nw = nh * nimg.naturalWidth / nimg.naturalHeight;
+      var nh = 760, nw = nh * nimg.naturalWidth / nimg.naturalHeight; /* half-body: centred, shoulders overflow, waist cut */
       c.save();
       c.globalAlpha = 0.28;
       try { c.filter = 'hue-rotate(120deg)'; } catch (err) {}
-      c.drawImage(nimg, 210 - nw / 2 - 4, 505 - nh, nw, nh);
+      c.drawImage(nimg, 210 - nw / 2 - 5, 18, nw, nh);
       c.restore();
-      c.drawImage(nimg, 210 - nw / 2, 505 - nh, nw, nh);
+      c.drawImage(nimg, 210 - nw / 2, 14, nw, nh);
       return;
     }
     var key, opts = { face:1, glitch:0.9, gSeed:e.seed || 7, frozen:true };
@@ -31164,11 +31164,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       opts.skin = wornSkinId(e.mCls); }
     else if (human) key = 'boss-human';
     else { key = 'boss-heavy'; opts.dye = e.bossForm || 'datawall'; }
-    var ok = drawSheet(c, key, 0, 210, 505,
-      (human || e.mirror) ? 440 : 470, opts);
+    var ok = drawSheet(c, key, 0, 210, 714,
+      700, opts);
     if (!ok && human && cutoutImgs.aidenHuman){
-      var him = cutoutImgs.aidenHuman, hh = 440, hw = hh * 353 / 479;
-      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 505 - hh, hw, hh);
+      var him = cutoutImgs.aidenHuman, hh = 700, hw = hh * 353 / 479;
+      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 14, hw, hh);
     }
   }
   function showBossIntro(e, human, name, sub, line){
@@ -31177,7 +31177,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (deathSettlePending()) return false;
     var el = $('bossIntro'); if (!el) return false;
     bossIntroRun = G;
-    G.state = 'bossintro'; suspendJoy(); stopNeuralSlowHum();
+    G.slowmo = Math.max(G.slowmo || 0, 1.7); /* slow-mo, player keeps control */
+    el.classList.toggle('mirror', !!e.mirror);
     $('bossIntroName').textContent = name || '';
     $('bossIntroSub').textContent = sub || '';
     var ln = $('bossIntroLine');
@@ -31190,7 +31191,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     try { if (navigator.vibrate) navigator.vibrate([60, 45, 100]); }
     catch (err) {}
     clearTimeout(bossIntroTimer);
-    bossIntroTimer = setTimeout(function(){ closeBossIntro(true); }, 6000);
+    bossIntroTimer = setTimeout(function(){ closeBossIntro(true); }, 2350);
     return true;
   }
   function closeBossIntro(auto){
@@ -31204,14 +31205,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (el){ el.hidden = true; el.classList.remove('show'); }
     clearTimeout(bossIntroTimer); bossIntroTimer = null;
     if (G && G === bossIntroRun && G.state === 'bossintro'){
-      G.state = 'playing'; resumeJoy();
+      G.state = 'playing'; resumeJoy(); /* legacy snapshot compat */
     }
     bossIntroRun = null;
   }
   if ($('bossIntro'))
     $('bossIntro').addEventListener('click', function(){ closeBossIntro(false); });
   document.addEventListener('keydown', function(ev){
-    if (G && G.state === 'bossintro' &&
+    if (G && bossIntroRun &&
         (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape')){
       ev.preventDefault(); closeBossIntro(false);
     }
