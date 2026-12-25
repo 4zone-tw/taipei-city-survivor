@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.298 */
+/* TCS_BUILD v0.3.299 */
 
 (function () {
   'use strict';
@@ -16052,7 +16052,7 @@ return ok;
     { id:'samurai',   name:'街頭武士' },
     { id:'netrunner', name:'網路行者' },
     { id:'merc',      name:'重裝傭兵' },
-    { id:'protagonist', name:'主角' },
+    { id:'protagonist', name:'守橋的' },
     { id:'punk',      name:'街頭混混' },
     { id:'sakura',    name:'夜櫻刀手' },
     { id:'eye',       name:'深網駭客' },
@@ -17897,7 +17897,7 @@ return ok;
      alpha subject reads the same size on every tile: uniform subject max dimension (94% of the box) whatever the
      aspect, fully inside the frame; centred on the core-mass x,
      bbox-centred vertically */
-  function avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh){
+  function avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh, alignBottom){
     var bb = avatarAlphaBBox(img, sx, sy, sw, sh);
     var subjW = Math.max(0.01, bb.w), subjH = Math.max(0.01, bb.h);
     /* 統一規格: subject max dimension = 94% of the opening for
@@ -17907,12 +17907,16 @@ return ok;
     var dw = sw * sc, dh = sh * sc;
     return {
       dx: bx + bw / 2 - dw * (bb.cx == null ? bb.x + subjW / 2 : bb.cx),
-      dy: by + (bh - dh * subjH) / 2 - dh * bb.y,
+      /* alignBottom (v0.3.299): person avatars sit on the frame
+         opening's bottom edge instead of floating centred with
+         blank underneath; emblems/cat keep centred. */
+      dy: alignBottom ? by + bh - dh * (bb.y + subjH)
+                      : by + (bh - dh * subjH) / 2 - dh * bb.y,
       dw: dw, dh: dh
     };
   }
-  function drawAvatarNorm(c, img, sx, sy, sw, sh, bx, by, bw, bh){
-    var r = avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh);
+  function drawAvatarNorm(c, img, sx, sy, sw, sh, bx, by, bw, bh, alignBottom){
+    var r = avatarNormRect(img, sx, sy, sw, sh, bx, by, bw, bh, alignBottom);
     c.drawImage(img, sx, sy, sw, sh, r.dx, r.dy, r.dw, r.dh);
     return r;
   }
@@ -17930,9 +17934,16 @@ return ok;
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
     if (!a || !img) return false;
     var k = img.naturalWidth / 512;
-    var sc = iw * 0.84 / (a[2] * k);
+    /* v0.3.299 (Black 真機: 人物大頭貼下面被空白): glasses-line
+       anchoring left the shoulders floating above the frame's
+       bottom opening with a blank strip under every person.
+       Bottom-anchor instead: hair width 88% of the opening and
+       the cutout's bottom edge sits at the opening's bottom
+       (shoulders tuck just under the frame), face centre x
+       unchanged. */
+    var sc = iw * 0.88 / (a[2] * k);
     var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw * 0.56 - a[1] * k * sc, dw, dh);
+    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw - dh, dw, dh);
     return true;
   }
   function paintPlayerAvatar(cv, id){
@@ -18038,7 +18049,7 @@ return ok;
       /* 結局頭像不用織雨形象: 從沒按=獨角獸圖騰 / 回頭=眼睛圖騰 */
       var dimg = cutoutImgs[id];
       if (dimg){
-        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw);
+        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw, id === 'zhiyu');
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
@@ -18097,7 +18108,7 @@ return ok;
                         nicai:[0.190, 0.078, 0.625] }[id];
           var ww = wimg.naturalWidth;
           drawAvatarNorm(c, wimg, wcrop[0] * ww, wcrop[1] * ww,
-            wcrop[2] * ww, wcrop[2] * ww, m, m, iw, iw);
+            wcrop[2] * ww, wcrop[2] * ww, m, m, iw, iw, true);
         }
         drew = true;
       }
@@ -18107,7 +18118,7 @@ return ok;
          no head crop, no norm upscale, feet/head never tuck under
          the frame */
       var himg = cutoutImgs.aidenHuman;
-      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.03, iw * 0.94, iw * 0.94);
+      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.055, iw * 0.94, iw * 0.94);
       drew = true;
     } else if (id === 'boss' && cutoutImgs.boss){
       /* 艾登・史密斯（裝甲模式）大頭貼: head crop of the armor cutout
@@ -18115,7 +18126,7 @@ return ok;
          measured on the 724x900 portrait */
       var bimg = cutoutImgs.boss, bw = bimg.naturalWidth, bh = bimg.naturalHeight;
       var bside = bw * 0.56;
-      drawAvatarNorm(c, bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw);
+      drawAvatarNorm(c, bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw, true);
       drew = true;
     } else if (id !== 'boss' && AVATAR_ENEMY[id]){
       /* enemy 大頭貼: tight head crop of the holo8 sheet front frame.
@@ -18124,7 +18135,7 @@ return ok;
       if (sh && sh.frames){
         var fr = sh.frames[0], side = fr.height * 0.64;
         var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
-        drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw);
+        drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw, true);
         drew = true;
       }
     } else {
