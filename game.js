@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.293 */
+/* TCS_BUILD v0.3.294 */
 
 (function () {
   'use strict';
@@ -5604,6 +5604,34 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
   loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
   loadSheet('hero-protagonist-gun-atk', (window.__A||[])[290], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
+  /* body-axis anchors (2026-12-25 Black: 錨點改量身體高/頭心):
+     nine sets x 8 dirs re-measured on the sheet art. idle = body axis
+     (head/torso column-density centre, cell-width frac) replacing the
+     old hardcoded 0.5 bbox centre — the weapon extends one side and
+     bbox-centring pushed the body the other way, so turning/attacking
+     jumped sideways. atk = [body axis, figure height] where figure
+     height comes from registering the attack cell against the same
+     direction's idle body (uniform scale, clamped +-5%), NOT the
+     bbox height that included the raised weapon / hair tip. Feet
+     anchors and eye anchors unchanged. */
+  var BODY_ANCH_20261225 = {
+    'hero-samurai': { idle:[0.3907,0.5630,0.6119,0.5907,0.4537,0.3500,0.4041,0.3574], atk:[[0.4685,0.9282],[0.4889,0.9102],[0.6815,0.9665],[0.6056,0.9191],[0.4870,0.9282],[0.5389,0.9282],[0.4337,0.8929],[0.5185,0.9191]] },
+    'hero-netrunner': { idle:[0.5074,0.5000,0.5219,0.4967,0.4744,0.4407,0.4711,0.4796], atk:[[0.4556,0.9665],[0.4981,0.9868],[0.5463,0.9665],[0.4667,0.9868],[0.4944,0.9470],[0.4630,0.9766],[0.4093,0.9191],[0.4389,0.9375]] },
+    'hero-merc': { idle:[0.4981,0.5141,0.5204,0.5333,0.4822,0.4296,0.4489,0.4563], atk:[[0.4981,0.9191],[0.4844,0.9868],[0.5630,0.9868],[0.5037,0.9282],[0.5370,0.9191],[0.4444,0.9375],[0.4489,0.9191],[0.4415,0.9191]] },
+    'hero-samurai-edge': { idle:[0.5370,0.5637,0.6130,0.5907,0.4537,0.3474,0.3807,0.3556], atk:[[0.4704,0.9191],[0.4896,0.9282],[0.6833,0.9665],[0.5907,0.9191],[0.4815,0.9282],[0.5407,0.9282],[0.4204,0.8929],[0.5185,0.9766]] },
+    'hero-netrunner-moonrunner': { idle:[0.4970,0.5437,0.5967,0.5796,0.4593,0.3948,0.4185,0.4685], atk:[[0.4981,0.9375],[0.5733,0.9566],[0.6289,0.9470],[0.5944,0.9102],[0.4296,0.9191],[0.3800,0.9665],[0.4185,0.9102],[0.4389,0.9375]] },
+    'hero-merc-corpmerc': { idle:[0.4981,0.5141,0.5204,0.5333,0.4822,0.4296,0.4489,0.4563], atk:[[0.4981,0.9191],[0.4844,0.9868],[0.5630,0.9868],[0.5037,0.9282],[0.5370,0.9191],[0.4444,0.9375],[0.4489,0.9191],[0.4415,0.9191]] },
+    'hero-samurai-protagonist': { idle:[0.5296,0.5044,0.5156,0.5156,0.4770,0.4956,0.4652,0.5207], atk:[[0.3815,0.9470],[0.4037,0.9665],[0.5748,0.9665],[0.5185,0.8929],[0.5067,0.9014],[0.4689,0.8929],[0.3056,0.9868],[0.4467,0.9868]] },
+    'hero-netrunner-protagonist': { idle:[0.5185,0.5115,0.5378,0.5444,0.5067,0.4267,0.4711,0.5100], atk:[[0.5037,0.9665],[0.5093,0.9665],[0.5674,0.9375],[0.5000,0.9566],[0.4648,0.8929],[0.3852,0.9282],[0.3981,0.9282],[0.4778,0.9282]] },
+    'hero-merc-protagonist': { idle:[0.5215,0.5122,0.5378,0.5452,0.5152,0.4267,0.4756,0.5100], atk:[[0.5067,0.9665],[0.5122,0.9665],[0.5674,0.9102],[0.4944,0.9868],[0.5004,0.8929],[0.3822,0.9191],[0.4015,0.9102],[0.4804,0.9282]] },
+  };
+  Object.keys(BODY_ANCH_20261225).forEach(function(k){
+    var b = BODY_ANCH_20261225[k], sh = SHEETS[k], ash = SHEETS[k + '-atk'];
+    if (sh && sh.anchors) b.idle.forEach(function(ax, i){
+      if (sh.anchors[i]) sh.anchors[i][0] = ax; });
+    if (ash && ash.anchors) b.atk.forEach(function(m, i){
+      if (ash.anchors[i]){ ash.anchors[i][0] = m[0]; ash.anchors[i][2] = m[1]; } });
+  });
   /* holo enemies, 8-direction sheets at hero spec (270x240 cells since v0.1.21,
      fig .9375 / feet .9625, frames [down, down-left, left, up-left,
      up, up-right, right, down-right]): green-mohawk twinScythe street
@@ -38780,7 +38808,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                 /* sheath on the hip; fades back in for the resheath */
                 ctx.save();
                 ctx.globalAlpha = attacking ? sstep(0.7, 0.95, q2) : 1;
-                drawSheath(ctx, ps2.hx - GRIP8[ps2.frame][0] * hh2 * 0.8,
+                var sheathKey = wornSkinId(p.cls.id) === 'edge' ? 'hero-samurai-edge'
+                : wornSkinId(p.cls.id) === 'protagonist' ? 'hero-samurai-protagonist' : 'hero-samurai';
+              var sheathAxis = BODY_ANCH_20261225[sheathKey].idle[ps2.frame];
+              drawSheath(ctx, ps2.hx - GRIP8[ps2.frame][0] * hh2 * 0.8
+                - (sheathAxis - 0.5) * 270 / 225 * hh2,
                   ps2.feetY - GRIP8[ps2.frame][1] * hh2, hh2 * 0.46,
                   DIR_ANG[ps2.frame] + 2.55);
                 ctx.restore();
