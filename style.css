@@ -599,6 +599,30 @@
     text-overflow:ellipsis;white-space:nowrap}
   .lbMeta{color:#9fb4c4;font-size:12px;white-space:nowrap}
   .lbScore{font-family:"Share Tech Mono",monospace;font-weight:900;color:#39ff6a}
+  .frBtn{font:inherit;font-weight:900;font-size:13px;padding:7px 12px;color:#cfe8d8;background:rgba(10,30,18,.7);border:1.5px solid rgba(57,255,106,.45);border-radius:6px;cursor:pointer;min-height:38px;text-decoration:none;display:inline-flex;align-items:center}
+  .frBtn.frMain{color:#04140a;background:#39ff6a;border-color:#39ff6a}
+  .frBtn.frDanger{color:#ffb3ba;border-color:rgba(255,33,56,.55)}
+  .frBtn.frBig{font-size:15px;padding:12px 20px}
+  .frBox{border:1px solid rgba(57,255,106,.35);border-radius:8px;padding:14px;margin-bottom:12px;background:rgba(57,255,106,.05)}
+  .frNote{font-size:13.5px;line-height:1.7;color:#cfe8d8;margin:0 0 12px}
+  .frCodeRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px;color:#9fb4c4}
+  .frCode{font-family:"Share Tech Mono",monospace;font-size:20px;letter-spacing:.22em;color:#fcee0a}
+  .frInput{flex:1;min-width:150px;font:inherit;font-size:15px;padding:9px 12px;color:#fff;background:rgba(0,0,0,.45);border:1.5px solid rgba(57,255,106,.5);border-radius:6px;text-transform:uppercase}
+  .frEmpty{color:#9fb4c4;text-align:center;padding:20px 8px;line-height:1.7;font-size:13.5px}
+  .frRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .frDot{width:10px;height:10px;border-radius:50%;background:#4a5560;flex:none}
+  .frDot.on{background:#39ff6a;box-shadow:0 0 8px rgba(57,255,106,.9)}
+  .frDetail{list-style:none}
+  .frSnap{border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:10px 12px;background:rgba(0,0,0,.35);font-size:13px;color:#e6e8ea}
+  .frSnapHead{font-weight:900;color:#9dff2e;margin-bottom:6px}
+  .frGearRow{display:flex;gap:10px;padding:4px 0;border-top:1px dashed rgba(255,255,255,.1)}
+  .frGearRow>span:first-child{color:#9fb4c4;min-width:4.5em}
+  .frGearRow>span:nth-child(2){flex:1;font-weight:700}
+  .frGearNone{color:#5c6a76}
+  .frGearRar{color:#9fb4c4;font-size:12px}
+  .lbRow .frAddBtn{min-width:38px;justify-content:center;font-size:16px}
+  .lbNameBtn{background:none;border:0;font:inherit;font-weight:900;color:inherit;cursor:pointer;text-align:left;padding:0}
+
   .lbEmpty{color:#9fb4c4;text-align:center;padding:24px 0}
   .changelogPanel{width:min(620px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;
     background:linear-gradient(165deg,rgba(14,10,30,.98),rgba(4,6,12,.98));

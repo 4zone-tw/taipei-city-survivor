@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.324 */
+/* TCS_BUILD v0.3.325 */
 
 (function () {
   'use strict';
@@ -46383,6 +46383,7 @@ initSocialGift();
       cloudBusy = false;
       cloudGrantFrame();
       cloudRender('已綁定，檢查同步…');
+      lbOnLogin();
       return cloudCheck(true);
     }).catch(function(err){
       cloudBusy = false;
@@ -46432,6 +46433,8 @@ initSocialGift();
       jobs.push(cloudDocRef(n, true).delete());
     });
     Promise.all(jobs).then(function(){
+      return frCleanupAccount();
+    }).then(function(){
       return cloudUser.delete();
     }).catch(function(err){
       if (err && err.code === 'auth/requires-recent-login'){
@@ -46714,8 +46717,11 @@ initSocialGift();
         meta.lbPrev = { season:meta.lb.season,
           endless:meta.lb.endless || 0, tower:meta.lb.tower || 0,
           towerAt:Math.max(0, Math.floor(meta.lb.towerAt) || 0) };
-      meta.lb = { season:cur, endless:0, tower:0, towerAt:0 };
+      meta.lb = { season:cur, endless:0, tower:0, towerAt:0,
+          snapEndless:'', snapTower:'' };
     }
+    if (typeof meta.lb.snapEndless !== 'string') meta.lb.snapEndless = '';
+    if (typeof meta.lb.snapTower !== 'string') meta.lb.snapTower = '';
     meta.lb.endless = Math.max(0, Math.floor(meta.lb.endless) || 0);
     meta.lb.tower = Math.max(0, Math.floor(meta.lb.tower) || 0);
     /* towerAt: 達成最高樓層的時間戳 (毫秒, v0.3.236 Black 裁決同層
@@ -46729,11 +46735,12 @@ initSocialGift();
     var lb = lbEnsure(), improved = false;
     if (stage.id === 'endless'){
       var sec = Math.floor(G.t || 0);
-      if (sec > lb.endless){ lb.endless = sec; improved = true; }
+      if (sec > lb.endless){ lb.endless = sec; improved = true;
+        lb.snapEndless = frSnapOf(); }
     } else if (stage.id === 'tower' && G.cleared){
       var fl = Math.floor(stage.floor || 0);
       if (fl > lb.tower){ lb.tower = fl; lb.towerAt = Date.now();
-        improved = true; }
+        lb.snapTower = frSnapOf(); improved = true; }
     }
     if (improved) setTimeout(function(){ lbSubmit(); }, 0);
   }
@@ -46742,10 +46749,13 @@ initSocialGift();
      純函式方便測試; deleteSentinel 由呼叫端給 FieldValue.delete()。 */
   function lbMergeEntry(data, ex, deleteSentinel){
     if (!ex) return data;
+    if ((ex.endlessSec || 0) > (data.endlessSec || 0) && ex.snapEndless)
+      data.snapEndless = ex.snapEndless;
     data.endlessSec = Math.max(data.endlessSec || 0, ex.endlessSec || 0);
     var exFloor = ex.towerFloor || 0, myFloor = data.towerFloor || 0;
     if (exFloor > myFloor){
       data.towerFloor = exFloor;
+      if (ex.snapTower) data.snapTower = ex.snapTower;
       if (ex.towerAtMs > 0) data.towerAtMs = ex.towerAtMs;
       else if (deleteSentinel) data.towerAtMs = deleteSentinel;
       else delete data.towerAtMs;
@@ -46775,6 +46785,10 @@ initSocialGift();
         towerFloor: Math.min(101, lb.tower),
         cls: selectedClass,
         streetLevel: Math.min(999, Math.max(1, meta.streetLevel || 1)),
+        skin: (typeof wornSkinId === 'function' &&
+          wornSkinId(selectedClass)) || '',
+        snapEndless: lb.snapEndless || '',
+        snapTower: lb.snapTower || '',
         updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
       };
       if (lb.towerAt > 0) data.towerAtMs = lb.towerAt;
@@ -46785,11 +46799,17 @@ initSocialGift();
         lbMergeEntry(data, snap.exists ? snap.data() : null, del);
         return ref.set(data, { merge:true });
       }).catch(function(){
-        return ref.set(data, { merge:true }).catch(function(){});
+        /* v325 rules not yet published: retry without snapshot
+           fields so scores still post under the old rules */
+        var legacy = Object.assign({}, data);
+        delete legacy.skin; delete legacy.snapEndless;
+        delete legacy.snapTower;
+        return ref.set(legacy, { merge:true }).catch(function(){});
       });
     };
-    if (cloudUser && cloudDb) return Promise.resolve(go());
-    return cloudInit().then(go).catch(function(){});
+    var after = function(){ frSyncProfile(false); };
+    if (cloudUser && cloudDb) return Promise.resolve(go()).then(after);
+    return cloudInit().then(go).then(after).catch(function(){});
   }
   function lbCacheKey(season, board){ return 'tcs-lb-' + season + '-' + board; }
   function lbReadCache(season, board){
@@ -46840,7 +46860,9 @@ initSocialGift();
               endlessSec:v.endlessSec || 0,
               towerFloor:v.towerFloor || 0,
               towerAtMs:Math.max(0, Math.floor(v.towerAtMs) || 0),
-              cls:v.cls || '', streetLevel:v.streetLevel || 1 });
+              cls:v.cls || '', streetLevel:v.streetLevel || 1,
+              skin:v.skin || '', snapEndless:v.snapEndless || '',
+              snapTower:v.snapTower || '' });
           });
           if (boundary === null && rows.length >= 100)
             boundary = rows[99][field];
@@ -46901,6 +46923,7 @@ initSocialGift();
   function lbOnLogin(){
     lbEnsure();
     lbClaimPrev().then(function(){ lbSubmit(); });
+    frOnLogin();
   }
   var lbBoard = 'endless';
   function lbClsName(cls){
@@ -46915,17 +46938,32 @@ initSocialGift();
       var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
       var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
         i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
+      var uid = String(r.id || '').replace(/_[123]$/, '');
+      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
       return '<li class="lbRow' + medal + (r.id === myId ? ' lbMine' : '') + '">' +
         '<span class="lbRank">' + (i + 1) + '</span>' +
-        '<span class="lbName">' + escHtml(r.name) + '</span>' +
+        '<button type="button" class="lbName lbNameBtn" data-lb-expand="' +
+        escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
         '<span class="lbMeta">' + escHtml(lbClsName(r.cls)) +
         ' · 街頭 Lv.' + (r.streetLevel || 1) + '</span>' +
-        '<span class="lbScore">' + score + '</span></li>';
+        '<span class="lbScore">' + score + '</span>' +
+        (r.id === myId ? '' :
+          '<button type="button" class="frBtn frAddBtn" data-fr-add="' +
+          escHtml(uid) + '" data-fr-name="' + escHtml(r.name) +
+          '" aria-label="加好友">＋</button>') + '</li>' +
+        '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
+        '" hidden><div class="frSnap">' +
+        '<div class="frSnapHead">刷紀錄當下的角色與裝備</div>' +
+        frSnapHTML(snap, r.cls) + '</div></li>';
     }).join('') + '</ol>';
   }
   function lbOpen(force){
     var ov = $('lbOverlay');
     if (!ov) return;
+    frView = 'board';
+    ov.querySelectorAll('[data-lb-view]').forEach(function(b){
+      b.classList.toggle('isOn', b.getAttribute('data-lb-view') === 'board');
+    });
     ov.classList.add('open');
     var end = new Date(lbSeasonEnd());
     var endTxt = (end.getMonth() + 1) + '/' + end.getDate() + ' ' +
@@ -46944,7 +46982,454 @@ initSocialGift();
     });
     lbOnLogin();
   }
+  /* ===== 舊網聯絡人 (v0.3.325, Black 核准好友系統) =====
+     識別碼 + 邀請連結 + 排行榜點名加好友; 好友檔案看目前
+     裝備, 排行榜看刷紀錄當下裝備快照; 上線狀態 = lastSeen
+     心跳 (開啟/回前景/每 4 分鐘, 只在已啟用聯絡人時寫)。
+     Firestore: profiles/{uid} 公開名片 (登入可讀, 本人寫),
+     codes/{code} 識別碼對照, users/{uid}/friends|requests|blocks。
+     不存 email/姓名/頭像 (Google), 只存遊戲內名稱與外觀裝備。
+     規則未發布時 permission-denied -> 顯示啟用中, 不報錯擋遊戲。 */
+  var frView = 'board'; /* board | friends | requests */
+  var frState = { profile:null, friends:[], requests:[], loaded:false,
+    rulesMissing:false, busy:false };
+  var frLastSync = 0, frHeartbeatTimer = 0;
+  function frSnapOf(){
+    try {
+      ensureProfile();
+      var gear = SLOTS.map(function(slot){
+        var g = gearById(meta.equipped[slot.id]);
+        return g ? [slot.id, String(g.name || '').slice(0, 24),
+          g.rarity || 'common', slotEnhLevel(slot.id)] : [slot.id, '', '', 0];
+      });
+      var snap = { cls:selectedClass,
+        skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
+        power:Math.max(0, Math.floor(bodyOutput()) || 0), gear:gear };
+      var s = JSON.stringify(snap);
+      return s.length <= 700 ? s : s.slice(0, 700);
+    } catch(e) { return ''; }
+  }
+  function frParseSnap(s){
+    if (!s || typeof s !== 'string') return null;
+    try { var o = JSON.parse(s); return (o && Array.isArray(o.gear)) ? o : null; }
+    catch(e) { return null; }
+  }
+  function frSkinName(skin, cls){
+    if (!skin) return '原造型';
+    var d = (typeof skinDef === 'function') ? skinDef(skin, cls) : null;
+    return d ? d.name : skin;
+  }
+  function frSnapHTML(snapStr, fallbackCls){
+    var o = frParseSnap(snapStr);
+    if (!o) return '<p class="frEmpty">尚無裝備紀錄（新版後刷出的紀錄會附上）</p>';
+    var rows = o.gear.map(function(row){
+      var slot = SLOTS.filter(function(x){ return x.id === row[0]; })[0];
+      var slotName = slot ? slot.name : row[0];
+      if (!row[1]) return '<div class="frGearRow"><span>' + escHtml(slotName) +
+        '</span><span class="frGearNone">未裝備</span></div>';
+      var col = (typeof HD_RARITY_COLOR !== 'undefined' &&
+        HD_RARITY_COLOR[row[2]]) || '#e6e8ea';
+      return '<div class="frGearRow"><span>' + escHtml(slotName) + '</span>' +
+        '<span style="color:' + col + '">' + escHtml(row[1]) +
+        (row[3] ? ' +' + row[3] : '') + '</span>' +
+        '<span class="frGearRar">' +
+        escHtml(RARITY_SHORT[row[2]] || row[2] || '') + '</span></div>';
+    }).join('');
+    return '<div class="frSnapHead">' +
+      escHtml(lbClsName(o.cls || fallbackCls) || '') + ' · ' +
+      escHtml(frSkinName(o.skin, o.cls || fallbackCls)) +
+      (o.power ? ' · 機體戰力 ' + o.power : '') + '</div>' + rows;
+  }
+  function frOnlineText(lastSeen){
+    var t = Math.max(0, Math.floor(lastSeen) || 0);
+    if (!t) return { on:false, txt:'尚未上線' };
+    var diff = Date.now() - t;
+    if (diff < 5 * 60 * 1000) return { on:true, txt:'線上' };
+    if (diff < 60 * 60 * 1000)
+      return { on:false, txt:Math.max(1, Math.floor(diff / 60000)) + ' 分鐘前' };
+    if (diff < 24 * 3600 * 1000)
+      return { on:false, txt:Math.floor(diff / 3600000) + ' 小時前' };
+    return { on:false, txt:Math.floor(diff / 86400000) + ' 天前' };
+  }
+  function frProfileData(code){
+    ensureProfile();
+    var lb = lbEnsure();
+    var title = meta.profile.title ? titleById(meta.profile.title) : null;
+    return {
+      name:String(meta.profile.name || '無名傭兵').slice(0, 16),
+      cls:selectedClass,
+      skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
+      streetLevel:Math.min(999, Math.max(1, meta.streetLevel || 1)),
+      title:title ? String(title.name || '').slice(0, 32) : '',
+      avatar:String(meta.profile.avatar || '').slice(0, 32),
+      frame:String(meta.profile.frame || '').slice(0, 32),
+      code:code || (frState.profile && frState.profile.code) || '',
+      power:Math.max(0, Math.floor(bodyOutput()) || 0),
+      gearSnap:frSnapOf(),
+      endlessSec:Math.min(3600, lb.endless || 0),
+      towerFloor:Math.min(101, lb.tower || 0),
+      lastSeen:Date.now(),
+      updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
+    };
+  }
+  function frErr(err){
+    if (err && err.code === 'permission-denied') frState.rulesMissing = true;
+    return err;
+  }
+  function frSyncProfile(force){
+    if (!cloudUser || !cloudDb || !frState.profile) return Promise.resolve();
+    if (!force && Date.now() - frLastSync < 60000) return Promise.resolve();
+    frLastSync = Date.now();
+    var data = frProfileData(frState.profile.code);
+    return cloudDb.collection('profiles').doc(cloudUser.uid)
+      .set(data, { merge:true }).then(function(){
+        frState.profile = Object.assign({}, frState.profile, data);
+      }).catch(frErr);
+  }
+  function frGenCode(){
+    var abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
+    for (var i = 0; i < 8; i++)
+      out += abc[Math.floor(Math.random() * abc.length)];
+    return out;
+  }
+  function frEnable(){
+    if (!cloudUser || !cloudDb || frState.busy) return Promise.resolve();
+    frState.busy = true;
+    var tryCode = function(n){
+      var code = frGenCode();
+      var ref = cloudDb.collection('codes').doc(code);
+      return ref.get().then(function(snap){
+        if (snap.exists) return n > 0 ? tryCode(n - 1) :
+          Promise.reject(new Error('code-collision'));
+        return ref.set({ uid:cloudUser.uid }).then(function(){ return code; });
+      });
+    };
+    return tryCode(5).then(function(code){
+      var data = frProfileData(code);
+      return cloudDb.collection('profiles').doc(cloudUser.uid).set(data)
+        .then(function(){
+          frState.profile = data; frState.rulesMissing = false;
+          frLastSync = Date.now();
+          showToast('★ 舊網聯絡人已啟用 — 你的識別碼 ' + code);
+        });
+    }).catch(function(err){
+      frErr(err);
+      showToast(frState.rulesMissing ? '好友系統啟用中，請稍後再試'
+        : '啟用失敗，請稍後再試');
+    }).then(function(){ frState.busy = false; frRender(); });
+  }
+  function frLoadProfile(){
+    if (!cloudUser || !cloudDb) return Promise.resolve();
+    return cloudDb.collection('profiles').doc(cloudUser.uid).get()
+      .then(function(snap){
+        frState.profile = snap.exists ? snap.data() : null;
+        frState.rulesMissing = false;
+      }).catch(function(err){ frErr(err); });
+  }
+  function frLoadAll(){
+    if (!cloudUser || !cloudDb) return Promise.resolve();
+    var me = cloudDb.collection('users').doc(cloudUser.uid);
+    return frLoadProfile().then(function(){
+      return Promise.all([
+        me.collection('friends').get(),
+        me.collection('requests').get()
+      ]);
+    }).then(function(res){
+      var fuids = [], reqs = [];
+      res[0].forEach(function(d){ fuids.push(d.id); });
+      res[1].forEach(function(d){
+        var v = d.data() || {};
+        reqs.push({ uid:d.id, name:v.name || '無名傭兵', at:v.at || 0 });
+      });
+      frState.requests = reqs;
+      return Promise.all(fuids.map(function(uid){
+        return cloudDb.collection('profiles').doc(uid).get()
+          .then(function(snap){
+            return { uid:uid, profile:snap.exists ? snap.data() : null };
+          }).catch(function(){ return { uid:uid, profile:null }; });
+      }));
+    }).then(function(friends){
+      frState.friends = friends; frState.loaded = true;
+      frUpdateReqBadge();
+    }).catch(function(err){ frErr(err); frState.loaded = true; });
+  }
+  function frUpdateReqBadge(){
+    var b = $('frReqTabBtn');
+    if (b) b.textContent = '邀請' +
+      (frState.requests.length ? ' (' + frState.requests.length + ')' : '');
+  }
+  function frSendRequest(uid, name){
+    if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
+    if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
+    if (!frState.profile){
+      showToast('先到好友頁啟用舊網聯絡人');
+      frView = 'friends'; lbOpen(false); return;
+    }
+    if (frState.friends.some(function(f){ return f.uid === uid; })){
+      showToast('已經是好友了'); return;
+    }
+    ensureProfile();
+    cloudDb.collection('users').doc(uid).collection('requests')
+      .doc(cloudUser.uid).set({
+        name:String(meta.profile.name || '無名傭兵').slice(0, 16),
+        at:Date.now()
+      }).then(function(){
+        showToast('已送出好友邀請給「' + (name || '對方') + '」');
+      }).catch(function(err){
+        frErr(err);
+        showToast(frState.rulesMissing ? '好友系統啟用中，請稍後再試'
+          : '邀請送出失敗（可能已被對方封鎖）');
+      });
+  }
+  function frAddByCode(codeRaw){
+    var code = String(codeRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 8){ showToast('識別碼是 8 碼英數'); return; }
+    if (frState.profile && frState.profile.code === code){
+      showToast('這是你自己的識別碼'); return;
+    }
+    cloudDb.collection('codes').doc(code).get().then(function(snap){
+      if (!snap.exists){ showToast('找不到這個識別碼'); return; }
+      var uid = (snap.data() || {}).uid;
+      return cloudDb.collection('profiles').doc(uid).get()
+        .then(function(p){
+          frSendRequest(uid, p.exists ? p.data().name : '');
+        });
+    }).catch(function(err){
+      frErr(err);
+      showToast(frState.rulesMissing ? '好友系統啟用中，請稍後再試'
+        : '查詢失敗，請稍後再試');
+    });
+  }
+  function frAccept(uid, name){
+    var me = cloudDb.collection('users').doc(cloudUser.uid);
+    var other = cloudDb.collection('users').doc(uid);
+    var since = Date.now();
+    Promise.all([
+      me.collection('friends').doc(uid).set({ since:since }),
+      other.collection('friends').doc(cloudUser.uid).set({ since:since })
+    ]).then(function(){
+      return me.collection('requests').doc(uid).delete();
+    }).then(function(){
+      showToast('已和「' + (name || '對方') + '」成為好友');
+      return frLoadAll();
+    }).then(frRender).catch(function(err){
+      frErr(err); showToast('接受失敗，請稍後再試');
+    });
+  }
+  function frReject(uid){
+    cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('requests').doc(uid).delete()
+      .then(function(){ return frLoadAll(); }).then(frRender)
+      .catch(function(){ showToast('操作失敗，請稍後再試'); });
+  }
+  function frRemove(uid, name){
+    var me = cloudDb.collection('users').doc(cloudUser.uid);
+    var other = cloudDb.collection('users').doc(uid);
+    Promise.all([
+      me.collection('friends').doc(uid).delete(),
+      other.collection('friends').doc(cloudUser.uid).delete()
+    ]).then(function(){
+      showToast('已移除好友「' + (name || '對方') + '」');
+      return frLoadAll();
+    }).then(frRender).catch(function(){ showToast('移除失敗，請稍後再試'); });
+  }
+  function frBlock(uid, name){
+    cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('blocks').doc(uid).set({ at:Date.now() })
+      .then(function(){ return frRemove(uid, name); })
+      .then(function(){ showToast('已封鎖「' + (name || '對方') + '」'); })
+      .catch(function(){ showToast('封鎖失敗，請稍後再試'); });
+  }
+  function frCopyText(txt, doneMsg){
+    var done = function(){ showToast(doneMsg); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(function(){
+        window.prompt('複製這段：', txt);
+      });
+    } else window.prompt('複製這段：', txt);
+  }
+  function frInviteLink(){
+    var code = frState.profile && frState.profile.code;
+    return 'https://4zone-tw.github.io/taipei-city-survivor/?friend=' + code;
+  }
+  function frNeedBindHTML(){
+    if (cloudIsItch())
+      return '<p class="frEmpty">itch 版無法登入 Google，好友功能請到正式站使用。</p>' +
+        '<div class="frRow"><a class="frBtn frMain" target="_blank" ' +
+        'rel="noopener noreferrer" ' +
+        'href="https://4zone-tw.github.io/taipei-city-survivor/">到正式站</a></div>';
+    return '<p class="frEmpty">加好友需要先綁定 Google 帳號（在首頁「人格備份」裡）。綁定後就能用識別碼或邀請連結加好友，看對方檔案與裝備。</p>';
+  }
+  function frRender(){
+    var body = $('lbBody');
+    if (!body || frView === 'board') return;
+    if (!cloudUser){
+      body.innerHTML = frNeedBindHTML();
+      return;
+    }
+    if (frState.rulesMissing){
+      body.innerHTML = '<p class="frEmpty">好友系統啟用中，請稍後再試。</p>';
+      return;
+    }
+    if (frView === 'requests'){
+      if (!frState.requests.length){
+        body.innerHTML = '<p class="frEmpty">沒有待處理的邀請。</p>';
+        return;
+      }
+      body.innerHTML = '<ol class="lbList">' + frState.requests.map(function(r){
+        return '<li class="lbRow"><span class="lbName">' + escHtml(r.name) +
+          '</span><span class="lbMeta">想加你好友</span>' +
+          '<button type="button" class="frBtn frMain" data-fr-accept="' +
+          escHtml(r.uid) + '" data-fr-name="' + escHtml(r.name) + '">接受</button>' +
+          '<button type="button" class="frBtn" data-fr-reject="' +
+          escHtml(r.uid) + '">拒絕</button></li>';
+      }).join('') + '</ol>';
+      return;
+    }
+    /* friends view */
+    if (!frState.profile){
+      body.innerHTML = '<div class="frBox"><p class="frNote">' +
+        '啟用舊網聯絡人後，你會有一組識別碼，朋友能用識別碼或邀請連結加你；' +
+        '好友能看到你的遊戲名稱、職業造型、街頭等級、目前裝備與上線狀態。' +
+        '不公開 email、Google 姓名或頭像。</p>' +
+        '<button type="button" class="frBtn frMain frBig" id="frEnableBtn">' +
+        '啟用舊網聯絡人</button></div>';
+      var eb = $('frEnableBtn');
+      if (eb) eb.addEventListener('click', frEnable);
+      return;
+    }
+    var pendingCode = '';
+    try { pendingCode = window.localStorage.getItem('tcs-friend-invite') || ''; }
+    catch(e) {}
+    var html = '<div class="frBox">' +
+      '<div class="frCodeRow"><span>我的識別碼</span>' +
+      '<b class="frCode">' + escHtml(frState.profile.code || '') + '</b>' +
+      '<button type="button" class="frBtn" id="frCopyCodeBtn">複製代碼</button>' +
+      '<button type="button" class="frBtn" id="frCopyLinkBtn">複製邀請連結</button></div>' +
+      '<div class="frCodeRow"><input id="frCodeInput" class="frInput" ' +
+      'maxlength="8" placeholder="輸入朋友的 8 碼識別碼" value="' +
+      escHtml(pendingCode) + '" autocomplete="off">' +
+      '<button type="button" class="frBtn frMain" id="frAddCodeBtn">加入</button></div>' +
+      '</div>';
+    if (!frState.friends.length){
+      html += '<p class="frEmpty">還沒有好友。把邀請連結傳給朋友，或在排行榜點名字旁的 ＋ 加人。</p>';
+    } else {
+      html += '<ol class="lbList">' + frState.friends.map(function(f){
+        var p = f.profile || {};
+        var on = frOnlineText(p.lastSeen);
+        var name = p.name || '無名傭兵';
+        return '<li class="lbRow frRowWrap">' +
+          '<span class="frDot' + (on.on ? ' on' : '') + '"></span>' +
+          '<span class="lbName">' + escHtml(name) + '</span>' +
+          '<span class="lbMeta">' + escHtml(lbClsName(p.cls) || '') +
+          ' · 街頭 Lv.' + (p.streetLevel || 1) + ' · ' + on.txt + '</span>' +
+          '<button type="button" class="frBtn" data-fr-view="' +
+          escHtml(f.uid) + '">檔案</button></li>' +
+          '<li class="frDetail" id="frDetail-' + escHtml(f.uid) +
+          '" hidden><div class="frSnap">' +
+          (p.title ? '<div class="frSnapHead">稱號：' + escHtml(p.title) +
+            '</div>' : '') +
+          '<div class="frSnapHead">本季：舊網 ' + fmtTime(p.endlessSec || 0) +
+          ' · 遞迴塔 ' + (p.towerFloor || 0) + ' 樓</div>' +
+          frSnapHTML(p.gearSnap, p.cls) +
+          '<div class="frRow">' +
+          '<button type="button" class="frBtn" data-fr-remove="' +
+          escHtml(f.uid) + '" data-fr-name="' + escHtml(name) + '">移除好友</button>' +
+          '<button type="button" class="frBtn frDanger" data-fr-block="' +
+          escHtml(f.uid) + '" data-fr-name="' + escHtml(name) + '">封鎖</button>' +
+          '</div></div></li>';
+      }).join('') + '</ol>';
+    }
+    body.innerHTML = html;
+    var cc = $('frCopyCodeBtn');
+    if (cc) cc.addEventListener('click', function(){
+      frCopyText(frState.profile.code, '識別碼已複製');
+    });
+    var cl = $('frCopyLinkBtn');
+    if (cl) cl.addEventListener('click', function(){
+      frCopyText(frInviteLink(), '邀請連結已複製，傳給朋友就能加你');
+    });
+    var ab = $('frAddCodeBtn');
+    if (ab) ab.addEventListener('click', function(){
+      var v = $('frCodeInput').value;
+      try { window.localStorage.removeItem('tcs-friend-invite'); } catch(e) {}
+      frAddByCode(v);
+    });
+  }
+  function frOpenView(view){
+    frView = view;
+    var ov = $('lbOverlay');
+    if (ov) ov.querySelectorAll('[data-lb-view]').forEach(function(b){
+      b.classList.toggle('isOn', b.getAttribute('data-lb-view') === view);
+    });
+    if (view === 'board'){ lbOpen(false); return; }
+    var body = $('lbBody');
+    if (body) body.innerHTML = '<p class="lbEmpty">讀取中…</p>';
+    if (!cloudUser){
+      if (meta.cloudBound && !cloudIsItch()){
+        cloudInit().then(function(){
+          if (cloudUser) return frLoadAll().then(frRender);
+          frRender();
+        }).catch(frRender);
+      } else frRender();
+      return;
+    }
+    frSyncProfile(false);
+    frLoadAll().then(frRender);
+  }
+  function frOnLogin(){
+    if (!cloudUser || cloudIsItch()) return;
+    frLoadProfile().then(function(){
+      if (frState.profile){
+        frSyncProfile(true);
+        frLoadAll();
+      }
+      var pending = '';
+      try { pending = window.localStorage.getItem('tcs-friend-invite') || ''; }
+      catch(e) {}
+      if (pending && !(frState.profile && frState.profile.code === pending)){
+        showToast('收到好友邀請代碼 ' + pending + ' — 到排行榜「好友」頁按加入');
+      }
+    });
+    if (!frHeartbeatTimer){
+      frHeartbeatTimer = setInterval(function(){
+        if (document.visibilityState === 'visible' && frState.profile)
+          frSyncProfile(true);
+      }, 4 * 60 * 1000);
+    }
+  }
+  function frCleanupAccount(){
+    if (!cloudUser || !cloudDb) return Promise.resolve();
+    var uid = cloudUser.uid;
+    var jobs = [cloudDb.collection('profiles').doc(uid).delete()
+      .catch(function(){})];
+    if (frState.profile && frState.profile.code)
+      jobs.push(cloudDb.collection('codes')
+        .doc(frState.profile.code).delete().catch(function(){}));
+    ['friends', 'requests', 'blocks'].forEach(function(col){
+      jobs.push(cloudDb.collection('users').doc(uid).collection(col).get()
+        .then(function(snap){
+          var dels = [];
+          snap.forEach(function(d){ dels.push(d.ref.delete()); });
+          return Promise.all(dels);
+        }).catch(function(){}));
+    });
+    return Promise.all(jobs);
+  }
+  function frParseInviteParam(){
+    try {
+      var m = /[?&]friend=([A-Za-z0-9]{8})/.exec(window.location.search || '');
+      if (m){
+        window.localStorage.setItem('tcs-friend-invite',
+          m[1].toUpperCase());
+        if (window.history && window.history.replaceState)
+          window.history.replaceState(null, '',
+            window.location.pathname + window.location.hash);
+      }
+    } catch(e) {}
+  }
   function initLeaderboard(){
+    frParseInviteParam();
     if ($('lbOverlay')) return;
     /* v0.3.219 (Black): black-market node shrinks, leaderboard
        entry sits on its right in the same row */
@@ -46973,6 +47458,10 @@ initSocialGift();
       '<button id="lbCloseBtn" type="button" aria-label="關閉排行榜">✕ <span>關閉</span></button></div>' +
       '<p class="lbNote" id="lbSeasonInfo"></p>' +
       '<div class="lbTabs">' +
+      '<button type="button" data-lb-view="board" class="isOn">排行榜</button>' +
+      '<button type="button" data-lb-view="friends">好友</button>' +
+      '<button type="button" data-lb-view="requests" id="frReqTabBtn">邀請</button></div>' +
+      '<div class="lbTabs">' +
       '<button type="button" data-lb-board="endless">舊網存活</button>' +
       '<button type="button" data-lb-board="tower">遞迴塔樓層</button>' +
       '<button type="button" id="lbRefreshBtn">重新整理</button></div>' +
@@ -46991,7 +47480,39 @@ initSocialGift();
         lbBoard = b.getAttribute('data-lb-board'); lbOpen(false);
       });
     });
-    $('lbRefreshBtn').addEventListener('click', function(){ lbOpen(true); });
+    $('lbRefreshBtn').addEventListener('click', function(){
+      if (frView === 'board') lbOpen(true); else frOpenView(frView);
+    });
+    ov.querySelectorAll('[data-lb-view]').forEach(function(b){
+      b.addEventListener('click', function(){
+        frOpenView(b.getAttribute('data-lb-view'));
+      });
+    });
+    $('lbBody').addEventListener('click', function(e){
+      var t = e.target.closest ? e.target.closest('[data-lb-expand],[data-fr-add],[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-lb-expand')){
+        var d = $('lbDetail-' + t.getAttribute('data-lb-expand'));
+        if (d) d.hidden = !d.hidden;
+      } else if (t.hasAttribute('data-fr-add')){
+        frSendRequest(t.getAttribute('data-fr-add'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-accept')){
+        frAccept(t.getAttribute('data-fr-accept'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-reject')){
+        frReject(t.getAttribute('data-fr-reject'));
+      } else if (t.hasAttribute('data-fr-remove')){
+        frRemove(t.getAttribute('data-fr-remove'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-block')){
+        frBlock(t.getAttribute('data-fr-block'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-view')){
+        var fd = $('frDetail-' + t.getAttribute('data-fr-view'));
+        if (fd) fd.hidden = !fd.hidden;
+      }
+    });
     lbEnsure();
     window.__tcsLB = { seasonId:lbSeasonId, seasonNum:lbSeasonNum,
       ensure:lbEnsure, recordRun:lbRecordRun, fetch:lbFetch,
