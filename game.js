@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.349 */
+/* TCS_BUILD v0.3.350 */
 
 (function () {
   'use strict';
@@ -1705,7 +1705,7 @@
     corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.16, buffer:true, loopDur:60.904, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.98, buffer:true, loopDur:32, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.86, buffer:true, loopDur:37.122, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    theme: { src:(window.__BGM&&window.__BGM[12]&&window.__BGM[13]&&window.__BGM[14]&&window.__BGM[15]?window.__BGM[12]+window.__BGM[13]+window.__BGM[14]+window.__BGM[15]:''), comp:0.9, buffer:true, loopDur:190.507, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    theme: { src:(window.__BGM&&window.__BGM[12]&&window.__BGM[13]&&window.__BGM[14]&&window.__BGM[15]?window.__BGM[12]+window.__BGM[13]+window.__BGM[14]+window.__BGM[15]:''), comp:0.9, buffer:false, loopDur:190.507 /* theme streams: decoding a 190s song to an AudioBuffer + crossfade copy is ~150MB on phones and timed out into the menu synth (wrong song) */, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k]; f.sceneKey = k;
@@ -1728,6 +1728,16 @@
       if (f.candIdx < f.cands.length) {
         f.el.src = f.cands[f.candIdx]; f.el.load();
         if (audio.gestureSeen) kickFileBgm();
+      } else if (k === 'theme') {
+        /* theme has no synth equivalent: never fall back to another
+           song. Retry the element, then the chunks bypassing cache. */
+        f.candIdx = 0; f.failed = false; f.watchdogFailed = false;
+        setTimeout(function(){
+          if (musicScene() !== 'theme') return;
+          if (f.src && f.el) { f.el.src = f.cands[0]; f.el.load(); }
+          else { f.src = ''; f.loadingChunks = false; loadThemeBgm(true); }
+          if (audio.gestureSeen) kickFileBgm();
+        }, 1500);
       } else {
         f.failed = true;
         document.documentElement.dataset.bgmFile = 'synth-fallback';
@@ -1983,7 +1993,16 @@
     }
     if (!cur) { audio.bgmPending = false;
       document.documentElement.dataset.bgmFile = scene; return false; }
-    if (cur.failed) { audio.bgmPending = false; return false; } /* synth takes over */
+    if (cur.failed) {
+      if (scene === 'theme') {
+        cur.failed = false; cur.watchdogFailed = false;
+        loadThemeBgm(true);
+        audio.bgmPending = true;
+        document.documentElement.dataset.bgmFile = scene;
+        return true; /* wait for the theme itself, never another song */
+      }
+      audio.bgmPending = false; return false;
+    } /* synth takes over */
     if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
       cur.wantSince = 0;
       if (cur.buffer) stopBufferBgm(cur, true);
@@ -1992,6 +2011,11 @@
       return true;
     }
     if (cur.buffer) return syncBufferBgm(scene, cur, inten);
+    if (scene === 'theme' && !cur.src) {
+      audio.bgmPending = true;
+      document.documentElement.dataset.bgmFile = scene;
+      return true;
+    }
     /* match the old music-bus levels: menu sat at musicVol*0.58,
        combat at musicVol*0.34, each times the track compensation;
        endless pause / level-up (inten 0) ducks under the choice UI */
@@ -2011,7 +2035,7 @@
            drop to the synth track now instead of retrying silence.
            NotAllowedError just means "wait for the next gesture" —
            unlockAudio re-kicks inside every tap. */
-        if (err && err.name === 'NotSupportedError') {
+        if (err && err.name === 'NotSupportedError' && scene !== 'theme') {
           cur.failed = true; cur.watchdogFailed = true;
           document.documentElement.dataset.bgmFile = 'synth-fallback';
         }
@@ -2028,7 +2052,7 @@
         cur.wantSince = 0;
       } else if (!cur.wantSince) {
         cur.wantSince = Date.now();
-      } else if (Date.now() - cur.wantSince > 4000 &&
+      } else if (scene !== 'theme' && Date.now() - cur.wantSince > 4000 &&
                  cur.el.readyState < 2) {
         cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
         document.documentElement.dataset.bgmFile = 'synth-fallback';
@@ -2058,16 +2082,31 @@
     }
   });
   setInterval(function(){ if (audio.gestureSeen) kickFileBgm(); }, 400);
-  function loadThemeBgm(){
+  function loadThemeBgm(retry){
     var f = FILE_BGM.theme;
-    if (!f || f.src || f.loadingChunks || f.failed) return;
+    if (!f || f.src || f.loadingChunks) return;
+    f.failed = false;
     f.loadingChunks = true;
-    var done = 0;
+    f.themeTries = (f.themeTries || 0) + (retry ? 1 : 0);
+    var done = 0, dead = false;
     [0,1,2,3].forEach(function(j){
       var sc = document.createElement('script');
-      sc.src = 'assets/bgmv66_' + j + '.js';
-      sc.onload = function(){ if (++done === 4) document.dispatchEvent(new Event('tcs-bgm-ready')); };
-      sc.onerror = function(){ f.failed = true; };
+      sc.src = 'assets/bgmv66_' + j + '.js?v=assets-1' +
+        (f.themeTries ? '&r=' + f.themeTries : '');
+      sc.onload = function(){
+        if (dead) return;
+        if (++done === 4) {
+          f.loadingChunks = false;
+          document.dispatchEvent(new Event('tcs-bgm-ready'));
+        }
+      };
+      sc.onerror = function(){
+        if (dead) return;
+        dead = true; f.loadingChunks = false;
+        setTimeout(function(){
+          if (musicScene() === 'theme') loadThemeBgm(true);
+        }, 1500);
+      };
       document.head.appendChild(sc);
     });
   }
