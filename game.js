@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.395 */
+/* TCS_BUILD v0.3.396 */
 
 (function () {
   'use strict';
@@ -15881,6 +15881,38 @@ return ok;
       bodyOutput() + '），街頭 Lv.' + meta.streetLevel +
       '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與預知未來期間的進度不保留）。不是每個人都能成神。');
   }
+  /* v0.3.396: turning cheat OFF pushes the restored (real) profile
+     to the public card once, right away. While cheat was on the
+     public profile never synced (v0.3.394), but a card inflated
+     before that guard existed would otherwise stay inflated until
+     the next login / friends page / heartbeat — and if the player
+     closes the game right after turning cheat off, opponents keep
+     fighting the full-gear shadow. Fire-and-forget: never blocks
+     the restore, never toasts, no announcement. */
+  function syncProfileAfterCheatOff(){
+    try {
+      if (!meta || meta.cheat) return;
+      if (typeof cloudIsItch === 'function' && cloudIsItch()) return;
+      var go = function(){
+        if (typeof frState !== 'undefined' && frState && frState.profile){
+          frSyncProfile(true);
+          return;
+        }
+        if (typeof frLoadProfile === 'function')
+          frLoadProfile().then(function(){
+            if (!meta.cheat && frState && frState.profile)
+              frSyncProfile(true);
+          }).catch(function(){});
+      };
+      if (typeof cloudUser !== 'undefined' && cloudUser &&
+          typeof cloudDb !== 'undefined' && cloudDb){ go(); return; }
+      /* bound device whose auth has not restored yet this session:
+         restore it (no popup) so the one sync still lands */
+      if (meta.cloudBound && typeof cloudInit === 'function')
+        cloudInit().then(function(){ if (cloudUser && cloudDb) go(); })
+          .catch(function(){});
+    } catch(e) {}
+  }
   function deactivateCheat(){
     if (!meta.cheat) return;
     clearRunSnapshot(); /* mech M1: cheat runs must not settle into normal progress */
@@ -15907,6 +15939,7 @@ return ok;
       try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
       syncUnicornBtn();
       showToast('預知未來模式取消 — 已還原開啟前的進度（裝備、P幣、核心、街頭等級、關卡解鎖回到原樣）');
+      syncProfileAfterCheatOff();
       return;
     }
     /* legacy v80 cheat saves have no snapshot: the original progress was
@@ -15935,6 +15968,7 @@ return ok;
     try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
     syncUnicornBtn();
     showToast('預知未來模式取消 — 已移除預知未來裝備（此存檔開啟預知未來時尚無快照，核心與街頭等級保留現況）');
+    syncProfileAfterCheatOff();
   }
   (function bindUnicorn(){
     var btn = $('unicornBtn'); if (!btn) return;
