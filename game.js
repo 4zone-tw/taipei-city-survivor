@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.343 */
+/* TCS_BUILD v0.3.344 */
 
 (function () {
   'use strict';
@@ -21443,19 +21443,12 @@ return ok;
     ensureAudio();
     if (act === 'open'){ openGuild('startOverlay'); return; }
     if (act === 'join'){
-      if ((g.orgId || (typeof orgState !== 'undefined' && orgState.org)) &&
-          id !== (g.orgGang || (orgState.org && orgState.org.gang))){
-        renderGuild('你已經有組織，先到首頁「組織」離開或解散，才能加入其他幫派。'); return;
-      }
       if (cooldownLeft() > 0){ renderGuild('冷卻中，還要 ' + cooldownLeft() + ' 秒才能加入幫派。'); return; }
       g.id = id; guildLeaveArmed = false; saveMeta(); sfx('levelup');
       renderGuild('已加入「' + GUILDS[id].name + '」。' + GUILDS[id].bonusText(guildProg(id).level).replace(/<[^>]+>/g, '') + ' 下一局結算開始累積貢獻與每日任務。');
       return;
     }
     if (act === 'leave'){
-      if (g.orgId || (typeof orgState !== 'undefined' && orgState.org)){
-        renderGuild('你已經有組織，先到首頁「組織」離開或解散，才能退出幫派。'); return;
-      }
       if (!guildLeaveArmed){ guildLeaveArmed = true; renderGuild('確定要退出「' + GUILDS[g.id].name + '」嗎？再按一次「確定退出」。退出後 18 秒冷卻，等級與好感保留。'); return; }
       var leftName = GUILDS[g.id].name;
       g.id = null; g.cooldownUntil = Date.now() + 18000; guildLeaveArmed = false;
@@ -48343,6 +48336,7 @@ initSocialGift();
     }
     html += codeGiftHtml;
     body.innerHTML = html;
+    if (orgState.org && orgView === 'mine') orgStartChat();
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     if (typeof paintGearIcons === 'function') paintGearIcons(body);
     var cc = $('frCopyCodeBtn');
@@ -48474,7 +48468,9 @@ initSocialGift();
     list:[], listLoaded:false, search:'', gangFilter:'all',
     rulesMissing:false, msg:'', createArm:false, renameArm:false,
     leaveArm:false, disbandArm:false, avatarOpen:false,
-    draftName:null, draftAvatar:'', sent:{} };
+    draftName:null, draftAvatar:'', draftGang:'', chatMsgs:[],
+    chatBusy:false, chatLocked:false, avatarGangArm:'', sent:{} };
+  var orgChatUnsub = null, orgChatOrgId = '', orgChatLastSend = 0;
   function orgMyName(){
     ensureProfile();
     return String(meta.profile.name || '無名傭兵').slice(0, 16);
@@ -48545,7 +48541,7 @@ initSocialGift();
     if (m === 'org-vice-full') return '副組織長最多 ' + ORG_MAX_VICE + ' 位';
     return '操作失敗，請稍後再試';
   }
-  function orgAvatarPickerHTML(gangId, picked){
+  function orgAvatarPickerHTML(gangId, picked, all){
     var cur = orgAvatarById(picked) || orgAllowedAvatars(gangId)[0] ||
       ORG_AVATARS[0];
     var html = '<div class="orgAvatarFold">' +
@@ -48553,16 +48549,17 @@ initSocialGift();
       'aria-expanded="' + (orgState.avatarOpen ? 'true' : 'false') + '">' +
       '<img src="' + cur.img + '" alt="' + cur.name + '">' +
       '<span><b>組織頭像：' + cur.name + '</b><small>' +
-      orgGangName(gangId) + ' ＋ 通用，共 8 款</small></span>' +
+      (all ? '共 16 款；選別幫派頭像，所屬幫派跟著換；通用不換'
+        : orgGangName(gangId) + ' ＋ 通用，共 8 款') + '</small></span>' +
       '<span class="orgFoldArrow">' +
       (orgState.avatarOpen ? '收起 ▴' : '換頭像 ▾') + '</span></button>';
     if (orgState.avatarOpen){
       html += '<div class="orgGrid orgGridSmall">' +
-        orgAllowedAvatars(gangId).map(function(a){
+        (all ? ORG_AVATARS : orgAllowedAvatars(gangId)).map(function(a){
           return '<button type="button" class="orgPick' +
             (a.id === picked ? ' orgPicked' : '') +
             '" data-org-act="avatar" data-id="' + a.id +
-            '" title="' + a.name + (a.gang === 'common' ? ' · 通用' : '') + '">' +
+            '" title="' + a.name + ' · ' + (a.gang === 'common' ? '通用' : orgGangName(a.gang)) + '">' +
             '<img src="' + a.img + '" alt="' + a.name +
             '" loading="lazy" decoding="async"><span>' + a.name +
             '</span></button>';
@@ -48763,13 +48760,12 @@ initSocialGift();
     return '<div class="orgBox"><h3>未處理組織邀請（' +
       orgState.invites.length + '）</h3>' +
       orgState.invites.map(function(inv){
-        var can = !orgState.org && meta.guild && meta.guild.id === inv.gang;
+        var can = !orgState.org;
         return '<div class="orgRow">' + orgAvatarImgHTML(inv.avatar, 48) +
           '<span class="orgRowMain"><b>' + escHtml(inv.orgName || '組織') +
           '</b><small>' + orgGangName(inv.gang) + ' · ' +
           escHtml(inv.fromName || '成員') + ' 邀請你' +
-          (orgState.org ? ' · 你已有組織'
-            : can ? '' : ' · 需先加入' + orgGangName(inv.gang)) +
+          (orgState.org ? ' · 你已有組織' : '') +
           '</small></span>' +
           '<button type="button" class="frBtn frMain" data-org-act="acceptInvite" data-id="' +
           escHtml(inv.id) + '"' + (can && !orgState.busy ? '' : ' disabled') +
@@ -48814,36 +48810,52 @@ initSocialGift();
         (a.status === 'pending' ? '取消申請' : '知道了') + '</button></div>';
     }).join('') + '</div>';
   }
+  function orgBlockedReason(){
+    if (cloudIsItch()) return 'itch 版無法登入 Google，請到正式站創立組織。';
+    if (!cloudUser) return '先綁定 Google 帳號（首頁「人格備份」），才能創立組織。';
+    if (orgState.rulesMissing) return '組織系統啟用中，入口先開放填寫，啟用後就能送出。';
+    if (!frState.profile) return '先啟用舊網聯絡人，才能創立組織。';
+    return '';
+  }
   function orgCreateHTML(){
     var g = ensureGuild();
-    if (!g.id){
-      return '<div class="orgBox"><h3>先選幫派</h3>' +
-        '<p class="frNote">組織在幫派底下。先加入夜櫻會、深網教團或鋼獸幫，' +
-        '才能創立或加入同幫派的組織。</p>' +
-        '<button type="button" class="frBtn frMain frBig" data-org-act="openGuild">' +
-        '去選幫派</button></div>';
-    }
-    var picked = orgDraftAvatarFor(g.id);
+    var gangId = GUILDS[orgState.draftGang] ? orgState.draftGang : '';
+    var picked = gangId ? orgDraftAvatarFor(gangId) : '';
     var name = orgState.draftName != null ? orgState.draftName :
       String(g.orgName || '');
     var cost = cheatFree(ORG_CREATE_P);
     var afford = meta.parts >= cost;
-    return '<div class="orgBox"><h3>創立組織</h3>' +
-      '<p class="frNote">' + orgGangName(g.id) +
-      ' 底下的玩家組織，最多 ' + ORG_MAX_MEMBERS +
-      ' 人。組織不給戰鬥數值，支援還是幫派的事。</p>' +
+    var blocked = orgBlockedReason();
+    var gangBtns = ['sakura','deepnet','steelbeast'].map(function(id){
+      return '<button type="button" class="orgGangBtn' +
+        (gangId === id ? ' isOn' : '') + '" data-org-act="pickGang" ' +
+        'data-id="' + id + '">' + GUILDS[id].name +
+        '<small>' + (id === 'sakura' ? '守三重' :
+          id === 'deepnet' ? '信舊網' : '求生存') + '</small></button>';
+    }).join('');
+    return '<div class="orgBox orgMainBox"><h3>創立組織</h3>' +
+      (blocked ? '<p class="orgWarn">' + blocked + '</p>' : '') +
+      '<p class="frNote">先選組織所屬幫派，頭像照該幫派；' +
+      '組織與你自己的幫派分開，加入組織不用換幫派。最多 ' +
+      ORG_MAX_MEMBERS + ' 人，組織不給戰鬥數值。</p>' +
+      '<div class="orgSubHead">1 · 選幫派</div>' +
+      '<div class="orgGangPick">' + gangBtns + '</div>' +
+      '<div class="orgSubHead">2 · 組織名稱與頭像</div>' +
       '<div class="orgNameRow"><input id="orgNameInput" class="orgNameInput" ' +
       'maxlength="12" placeholder="組織名稱（最多 12 字）" value="' +
       escHtml(name) + '" autocomplete="off"></div>' +
-      orgAvatarPickerHTML(g.id, picked) +
+      (gangId ? orgAvatarPickerHTML(gangId, picked)
+        : '<p class="frNote">選好幫派後，這裡會出現該幫派 4 款＋通用 4 款頭像。</p>') +
       '<div class="orgCost">創立費用 <b>' +
       ORG_CREATE_P.toLocaleString('en-US') + ' P幣</b> · 你有 ' +
       partsLabel() + ' P幣' +
       (afford ? '' : ' · 還差 ' + (cost - meta.parts).toLocaleString('en-US')) +
       '</div>' +
       '<button type="button" class="frBtn frMain frBig" data-org-act="create"' +
-      (afford && !orgState.busy ? '' : ' disabled') + '>' +
-      (orgState.createArm
+      (afford && gangId && !blocked && !orgState.busy ? '' : ' disabled') + '>' +
+      (!gangId ? '先選幫派，再創立組織'
+        : blocked ? '創立組織 · ' + ORG_CREATE_P.toLocaleString('en-US') + ' P幣（尚未啟用）'
+        : orgState.createArm
         ? '確定創立？再按一次扣 ' + ORG_CREATE_P.toLocaleString('en-US') + ' P幣'
         : '創立組織 · ' + ORG_CREATE_P.toLocaleString('en-US') + ' P幣') +
       '</button></div>' +
@@ -48853,7 +48865,8 @@ initSocialGift();
       '<div class="frCodeRow"><input id="orgCodeInput" class="frInput" ' +
       'maxlength="8" placeholder="輸入 8 碼組織邀請碼" value="' +
       escHtml(orgPendingCode()) + '" autocomplete="off">' +
-      '<button type="button" class="frBtn frMain" data-org-act="joinCode">加入</button>' +
+      '<button type="button" class="frBtn frMain" data-org-act="joinCode"' +
+      (blocked ? ' disabled' : '') + '>加入</button>' +
       '</div></div>';
   }
   function orgInviteFriendsHTML(){
@@ -48865,7 +48878,6 @@ initSocialGift();
       var name = p.name || '無名傭兵';
       var on = frOnlineText(p.lastSeen);
       var state = memberIds[f.uid] ? '已是成員'
-        : p.gang !== o.gang ? '不同幫派'
         : orgState.sent[f.uid] ? '✓ 已邀請' : '';
       return '<div class="orgRow">' +
         frIdentityHTML(p, name,
@@ -48931,22 +48943,115 @@ initSocialGift();
             on.on) + btns + '</div>';
       }).join('') + '</div>';
   }
+  function orgChatHTML(){
+    var keep = '';
+    var old = $('orgChatInput');
+    if (old) keep = old.value;
+    return '<div class="orgBox"><h3>組織聊天</h3>' +
+      '<p class="frNote">只有組織成員看得到，保留最近 50 句。</p>' +
+      '<div class="frChatList orgChatList" id="orgChatList">' +
+      (orgState.chatLocked
+        ? '<p class="frEmpty">組織聊天啟用中，請稍後再試。</p>'
+        : '<p class="frEmpty">讀取中…</p>') + '</div>' +
+      '<div class="frChatCompose">' +
+      '<input id="orgChatInput" class="frInput frMsgInput" maxlength="80" ' +
+      'placeholder="傳訊息給組織（最多 80 字）" autocomplete="off" value="' +
+      escHtml(keep) + '"' + (orgState.chatLocked ? ' disabled' : '') + '>' +
+      '<button type="button" class="frBtn frMsgSend" data-org-act="chatSend"' +
+      (orgState.chatBusy || orgState.chatLocked ? ' disabled' : '') + '>' +
+      (orgState.chatBusy ? '傳送中…' : '傳送') + '</button></div></div>';
+  }
+  function orgRenderChatMsgs(){
+    var list = $('orgChatList');
+    if (!list) return;
+    if (orgState.chatLocked){
+      list.innerHTML = '<p class="frEmpty">組織聊天啟用中，請稍後再試。</p>';
+      return;
+    }
+    if (!orgState.chatMsgs.length){
+      list.innerHTML = '<p class="frEmpty">還沒有訊息。傳一句給自己人吧。</p>';
+      return;
+    }
+    list.innerHTML = orgState.chatMsgs.slice(-50).map(function(m){
+      var me = cloudUser && m.from === cloudUser.uid;
+      return '<div class="frMsgRow' + (me ? ' me' : '') + '">' +
+        '<div class="frMsgBubble">' + escHtml(m.text || '') +
+        '<span class="frMsgMeta">' +
+        escHtml(me ? '我' : (m.name || '成員')) +
+        (m.role ? ' · ' + orgRoleName(m.role) : '') + ' · ' +
+        frMsgTime(m.at) + '</span></div></div>';
+    }).join('');
+    list.scrollTop = list.scrollHeight;
+  }
+  function orgStopChat(){
+    if (orgChatUnsub){ try { orgChatUnsub(); } catch(e) {} }
+    orgChatUnsub = null; orgChatOrgId = '';
+  }
+  function orgStartChat(){
+    if (!orgState.org || !cloudUser || !cloudDb) return;
+    if (orgChatUnsub && orgChatOrgId === orgState.org.id){
+      orgRenderChatMsgs(); return;
+    }
+    orgStopChat();
+    orgChatOrgId = orgState.org.id;
+    orgState.chatMsgs = [];
+    orgChatUnsub = orgRef(orgChatOrgId).collection('messages')
+      .orderBy('at', 'desc').limit(50)
+      .onSnapshot(function(snap){
+        var msgs = [];
+        snap.forEach(function(d){
+          var v = d.data() || {};
+          msgs.push({ id:d.id, from:v.from || '', name:v.name || '',
+            role:v.role || '', text:v.text || '', at:v.at || 0 });
+        });
+        msgs.reverse();
+        orgState.chatMsgs = msgs.slice(-50);
+        orgState.chatLocked = false;
+        orgRenderChatMsgs();
+      }, function(err){
+        if (err && err.code === 'permission-denied'){
+          orgState.chatLocked = true;
+          orgStopChat(); orgRenderChatMsgs();
+        }
+      });
+  }
+  function orgSendChat(){
+    if (!orgState.org || !cloudUser || !cloudDb || orgState.chatBusy) return;
+    var inp = $('orgChatInput');
+    var text = inp ? String(inp.value || '').trim() : '';
+    text = Array.from(text).slice(0, 80).join('');
+    if (!text){ showToast('先打幾個字再傳'); return; }
+    var now = Date.now();
+    if (now - orgChatLastSend < 3000){
+      showToast('傳太快了，等一下再傳'); return;
+    }
+    var id = cloudUser.uid + '_' + Math.floor(now / 3000);
+    orgState.chatBusy = true; orgRender(orgState.msg);
+    orgRef(orgState.org.id).collection('messages').doc(id).set({
+      from:cloudUser.uid, name:orgMyName(), role:orgState.role || 'member',
+      text:text, at:now
+    }).then(function(){
+      orgChatLastSend = now; orgState.chatBusy = false;
+      var i2 = $('orgChatInput'); if (i2) i2.value = '';
+      orgRender(orgState.msg);
+    }).catch(function(err){
+      orgState.chatBusy = false;
+      if (err && err.code === 'permission-denied') orgState.chatLocked = true;
+      orgRender(orgState.chatLocked
+        ? '組織聊天啟用中，請稍後再試' : '訊息傳送失敗，請稍後再試');
+    });
+  }
   function orgMineHTML(){
     var o = orgState.org, g = ensureGuild();
     var cur = orgAvatarById(o.avatar) || ORG_AVATARS[0];
-    var mismatch = g.id !== o.gang;
     var html = '<div class="orgBox orgMainBox">' +
       '<div class="orgHead"><img class="orgAvatarBig" src="' + cur.img +
       '" alt="' + cur.name + '"><div class="orgHeadMain"><b>' +
       escHtml(o.name) + '</b><div class="orgMeta">' +
-      orgGangName(o.gang) + ' 底下的組織 · 你是' + orgRoleName(orgState.role) +
+      orgGangName(o.gang) + ' 所屬組織 · 你是' + orgRoleName(orgState.role) +
       '<br>成員 ' + o.memberCount + ' / ' + ORG_MAX_MEMBERS +
       ' · 組織長 ' + escHtml(o.leaderName || '') +
       '<br>組織不給戰鬥數值；支援還是幫派的事。</div></div></div>';
-    if (mismatch)
-      html += '<p class="orgWarn">你目前存檔的幫派是「' + orgGangName(g.id) +
-        '」，跟組織的「' + orgGangName(o.gang) +
-        '」不同。切回同幫派存檔或重新加入同幫派後，才能邀請與管理。</p>';
     if (orgIsLeader()){
       var name = orgState.draftName != null ? orgState.draftName : o.name;
       var cost = cheatFree(ORG_RENAME_P);
@@ -48958,8 +49063,8 @@ initSocialGift();
         (orgState.renameArm ? '確定改名？再按一次'
           : '改名 · ' + ORG_RENAME_P.toLocaleString('en-US') + ' P幣') +
         '</button></div>' +
-        orgAvatarPickerHTML(o.gang, o.avatar) +
-        '<div class="orgNote">改名收 ' +
+        orgAvatarPickerHTML(o.gang, o.avatar, true) +
+        '<div class="orgNote">換頭像免費；選別幫派頭像，組織所屬幫派跟著換，通用頭像不換。改名收 ' +
         ORG_RENAME_P.toLocaleString('en-US') +
         ' P幣，換頭像免費。只有組織長能改名、換頭像、任命副組織長與解散。</div>';
     } else {
@@ -48967,6 +49072,7 @@ initSocialGift();
         '改名、換頭像、任命與解散只有組織長能做。</div>';
     }
     html += '</div>';
+    html += orgChatHTML();
     html += orgApplicationsHTML();
     html += orgInviteFriendsHTML();
     html += orgRosterHTML();
@@ -49005,7 +49111,7 @@ initSocialGift();
       '<button type="button" class="frBtn frMain" data-org-act="search">搜尋</button>' +
       '<button type="button" class="frBtn" data-org-act="refreshList">重新整理</button></div>' +
       '<div class="orgFilters">' + filters + '</div>' +
-      '<p class="frNote">申請後由組織長或副組織長審核；只能申請自己幫派的組織。</p></div>';
+      '<p class="frNote">申請後由組織長或副組織長審核；組織所屬幫派跟你自己的幫派分開，不用換幫派。</p></div>';
     if (!orgState.listLoaded) return html + '<p class="frEmpty">讀取中…</p>';
     if (!rows.length)
       return html + '<p class="frEmpty">找不到符合的組織。換個關鍵字，或創立第一個。</p>';
@@ -49018,7 +49124,6 @@ initSocialGift();
       var state = mine ? '你的組織'
         : orgState.org ? '你已有組織'
         : pending[o.id] ? '申請審核中'
-        : meta.guild.id !== o.gang ? '不同幫派'
         : o.memberCount >= ORG_MAX_MEMBERS ? '已滿員' : '';
       return '<div class="orgRow orgListRow">' +
         orgAvatarImgHTML(o.avatar, 56) +
@@ -49039,35 +49144,30 @@ initSocialGift();
     orgUpdateEntry();
     var head = orgState.msg
       ? '<p class="orgMsg">' + escHtml(orgState.msg) + '</p>' : '';
+    var notice = '';
     if (cloudIsItch()){
-      body.innerHTML = head + '<p class="frEmpty">itch 版無法登入 Google，' +
-        '組織功能請到正式站使用。</p><div class="frRow">' +
-        '<a class="frBtn frMain" target="_blank" rel="noopener noreferrer" ' +
-        'href="https://4zone-tw.github.io/taipei-city-survivor/">到正式站</a></div>';
-      return;
-    }
-    if (!cloudUser){
-      body.innerHTML = head + '<p class="frEmpty">組織需要先綁定 Google 帳號' +
-        '（在首頁「人格備份」裡）。綁定後創立或加入組織，' +
-        '邀請好友與其他玩家。</p>';
-      return;
-    }
-    if (orgState.rulesMissing){
-      body.innerHTML = head + '<p class="frEmpty">組織系統啟用中，請稍後再試。</p>';
-      return;
-    }
-    if (!frState.profile){
-      body.innerHTML = head + '<div class="frBox"><p class="frNote">' +
+      notice = '<div class="orgBox"><p class="frNote">itch 版無法登入 Google，' +
+        '組織功能請到正式站使用；創立組織入口在下方先看得到。</p>' +
+        '<div class="frRow"><a class="frBtn frMain" target="_blank" ' +
+        'rel="noopener noreferrer" ' +
+        'href="https://4zone-tw.github.io/taipei-city-survivor/">到正式站</a></div></div>';
+    } else if (!cloudUser){
+      notice = '<div class="orgBox"><p class="frNote">組織需要先綁定 Google 帳號' +
+        '（在首頁「人格備份」裡）。綁定前也能先看創立組織入口與費用。</p></div>';
+    } else if (orgState.rulesMissing){
+      notice = '<div class="orgBox"><p class="orgWarn">組織系統啟用中，' +
+        '請稍後再送出；創立組織入口在下方。</p></div>';
+    } else if (!frState.profile){
+      notice = '<div class="frBox"><p class="frNote">' +
         '先啟用舊網聯絡人，拿到識別碼與公開名片，才能創立、加入與邀請組織成員。' +
         '不公開 email、Google 姓名或頭像。</p>' +
         '<button type="button" class="frBtn frMain frBig" data-org-act="enable">' +
         '啟用舊網聯絡人</button></div>';
-      return;
     }
-    var html = head + orgInvitesHTML();
-    if (orgView === 'list') html += orgListHTML();
-    else if (orgState.org) html += orgMineHTML();
-    else html += orgMyApplicationsHTML() + orgCreateHTML();
+    var html = head + notice;
+    if (orgView === 'list') html += orgListHTML() + orgInvitesHTML();
+    else if (orgState.org) html += orgMineHTML() + orgInvitesHTML();
+    else html += orgCreateHTML() + orgMyApplicationsHTML() + orgInvitesHTML();
     body.innerHTML = html;
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     if (typeof paintGearIcons === 'function') paintGearIcons(body);
@@ -49091,8 +49191,9 @@ initSocialGift();
     orgCaptureDraft();
     var g = ensureGuild();
     var name = String(orgState.draftName || '').trim().slice(0, 12);
-    var avatar = orgDraftAvatarFor(g.id);
-    if (!g.id) { orgRender('先選幫派，才能創立組織'); return; }
+    var gangId = GUILDS[orgState.draftGang] ? orgState.draftGang : '';
+    var avatar = gangId ? orgDraftAvatarFor(gangId) : '';
+    if (!gangId) { orgRender('先選組織所屬幫派，才能創立組織'); return; }
     if (!name) { orgRender('先替組織取名字'); return; }
     if (orgState.org) { orgRender('你已經有組織了'); return; }
     var cost = cheatFree(ORG_CREATE_P);
@@ -49122,7 +49223,7 @@ initSocialGift();
           });
       };
       return tryCode(5).then(function(code){
-        var org = { name:name, gang:g.id, avatar:avatar,
+        var org = { name:name, gang:gangId, avatar:avatar,
           leaderUid:cloudUser.uid, leaderName:orgMyName(), code:code,
           memberCount:1, viceCount:0,
           createdAt:window.firebase.firestore.FieldValue.serverTimestamp(),
@@ -49135,14 +49236,14 @@ initSocialGift();
         batch.create(cloudDb.collection('orgCodes').doc(code),
           { orgId:orgId, leaderUid:cloudUser.uid });
         batch.update(cloudDb.collection('profiles').doc(cloudUser.uid), {
-          gang:g.id, orgId:orgId, orgRole:'leader', orgGang:g.id,
+          orgId:orgId, orgRole:'leader', orgGang:gangId,
           orgName:name, orgAvatar:avatar });
         return batch.commit().then(function(){
           orgState.org = Object.assign({ id:orgId }, org);
           orgState.role = 'leader'; orgState.loaded = true;
           orgState.draftName = null; orgState.avatarOpen = false;
-          Object.assign(frState.profile, { gang:g.id, orgId:orgId,
-            orgRole:'leader', orgGang:g.id, orgName:name, orgAvatar:avatar });
+          Object.assign(frState.profile, { orgId:orgId,
+            orgRole:'leader', orgGang:gangId, orgName:name, orgAvatar:avatar });
           orgMirrorLocal(); sfx('levelup');
           showToast('組織「' + name + '」創立完成');
           return orgLoad().then(function(){
@@ -49157,7 +49258,6 @@ initSocialGift();
   }
   function orgJoin(orgId, inviteId){
     if (orgState.org) { orgRender('你已經有組織了'); return Promise.resolve(); }
-    if (!meta.guild.id) { orgRender('先選幫派，才能加入組織'); return Promise.resolve(); }
     return orgBusy(function(){
       var ref = orgRef(orgId);
       return cloudDb.runTransaction(function(tx){
@@ -49167,7 +49267,6 @@ initSocialGift();
           if (!r[0].exists) throw new Error('org-gone');
           if (r[1].exists) throw new Error('org-member');
           var o = r[0].data();
-          if (o.gang !== meta.guild.id) throw new Error('org-gang');
           if ((o.memberCount || 0) >= ORG_MAX_MEMBERS)
             throw new Error('org-full');
           tx.set(ref.collection('members').doc(cloudUser.uid),
@@ -49176,7 +49275,7 @@ initSocialGift();
           tx.update(ref, { memberCount:(o.memberCount || 0) + 1,
             updatedAt:window.firebase.firestore.FieldValue.serverTimestamp() });
           tx.update(cloudDb.collection('profiles').doc(cloudUser.uid), {
-            gang:o.gang, orgId:orgId, orgRole:'member', orgGang:o.gang,
+            orgId:orgId, orgRole:'member', orgGang:o.gang,
             orgName:o.name, orgAvatar:o.avatar });
           if (inviteId)
             tx.delete(cloudDb.collection('users').doc(cloudUser.uid)
@@ -49212,7 +49311,6 @@ initSocialGift();
     return orgBusy(function(){
       return orgProfileOf(uid).then(function(p){
         if (!p) throw new Error('org-gone');
-        if (p.gang !== o.gang) throw new Error('org-gang');
         return cloudDb.collection('users').doc(uid)
           .collection('orgInvites').doc(o.id).set({
             orgId:o.id, orgName:o.name, gang:o.gang, avatar:o.avatar,
@@ -49242,7 +49340,6 @@ initSocialGift();
     var o = orgState.list.filter(function(x){ return x.id === orgId; })[0];
     if (!o) return;
     if (orgState.org) { orgRender('你已經有組織了'); return; }
-    if (meta.guild.id !== o.gang) { orgRender(orgErrText(new Error('org-gang'))); return; }
     orgBusy(function(){
       var batch = cloudDb.batch();
       batch.set(orgRef(orgId).collection('applications').doc(cloudUser.uid),
@@ -49338,20 +49435,36 @@ initSocialGift();
   function orgChangeAvatar(avatarId){
     var o = orgState.org;
     if (!o || !orgIsLeader()) return;
-    if (!orgAvatarValid(o.gang, avatarId)){
-      orgRender('這款頭像不屬於組織的幫派'); return;
+    var av = orgAvatarById(avatarId);
+    if (!av){ orgRender('這款頭像不存在'); return; }
+    var newGang = av.gang === 'common' ? o.gang : av.gang;
+    if (newGang !== o.gang && orgState.avatarGangArm !== avatarId){
+      orgState.avatarGangArm = avatarId;
+      orgRender('換「' + av.name + '」會把組織所屬幫派從「' +
+        orgGangName(o.gang) + '」換成「' + orgGangName(newGang) +
+        '」，再按一次同一款頭像確定');
+      return;
     }
+    orgState.avatarGangArm = '';
     orgBusy(function(){
       var batch = cloudDb.batch();
-      batch.update(orgRef(o.id), { avatar:avatarId,
+      batch.update(orgRef(o.id), { avatar:avatarId, gang:newGang,
         updatedAt:window.firebase.firestore.FieldValue.serverTimestamp() });
       batch.update(cloudDb.collection('profiles').doc(cloudUser.uid),
-        { orgAvatar:avatarId });
+        { orgAvatar:avatarId, orgGang:newGang });
       return batch.commit().then(function(){
-        o.avatar = avatarId; orgState.avatarOpen = false;
-        if (frState.profile) frState.profile.orgAvatar = avatarId;
+        var gangChanged = newGang !== o.gang;
+        o.avatar = avatarId; o.gang = newGang;
+        orgState.avatarOpen = false;
+        if (frState.profile){
+          frState.profile.orgAvatar = avatarId;
+          frState.profile.orgGang = newGang;
+        }
         orgMirrorLocal(); sfx('mark');
-        orgRender('組織頭像已換成「' + orgAvatarById(avatarId).name + '」');
+        orgRender(gangChanged
+          ? '組織頭像已換成「' + av.name + '」，所屬幫派跟著換成「' +
+            orgGangName(newGang) + '」'
+          : '組織頭像已換成「' + av.name + '」');
       });
     });
   }
@@ -49485,7 +49598,13 @@ initSocialGift();
       if (orgState.org) orgChangeAvatar(id);
       else { orgState.draftAvatar = id; orgState.avatarOpen = false;
         orgRender('組織頭像選「' + orgAvatarById(id).name + '」'); }
-    } else if (act === 'create') orgCreate();
+    } else if (act === 'pickGang'){
+      orgCaptureDraft(); orgState.draftGang = id;
+      if (!orgAvatarValid(id, orgState.draftAvatar))
+        orgState.draftAvatar = orgDraftAvatarFor(id);
+      orgState.createArm = false; orgRender('組織所屬幫派選「' + orgGangName(id) + '」，頭像照該幫派');
+    } else if (act === 'chatSend') orgSendChat();
+    else if (act === 'create') orgCreate();
     else if (act === 'rename') orgRename();
     else if (act === 'joinCode') orgJoinByCode($('orgCodeInput').value);
     else if (act === 'acceptInvite'){
@@ -49730,14 +49849,14 @@ initSocialGift();
       '<button type="button" data-org-view="list">組織列表</button>' +
       '<button type="button" id="orgRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="orgBody"></div>' +
-      '<p class="lbNote">組織在幫派底下：創立 420,000 P幣、改名 42,000 P幣、最多 20 人與 3 位副組織長。邀請好友或用邀請連結加入，也能在組織列表搜尋申請，由組織長或副組織長審核。</p>' +
+      '<p class="lbNote">創立先選組織所屬幫派，頭像照該幫派；創立 420,000 P幣、改名 42,000 P幣、最多 20 人與 3 位副組織長。組織聊天保留最近 50 句。</p>' +
       '</div>';
     document.body.appendChild(oov);
     $('orgCloseBtn').addEventListener('click', function(){
-      oov.classList.remove('open');
+      orgStopChat(); oov.classList.remove('open');
     });
     oov.addEventListener('click', function(e){
-      if (e.target === oov) oov.classList.remove('open');
+      if (e.target === oov){ orgStopChat(); oov.classList.remove('open'); }
     });
     oov.querySelectorAll('[data-org-view]').forEach(function(b){
       b.addEventListener('click', function(){

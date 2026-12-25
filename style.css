@@ -1551,6 +1551,14 @@
   .orgFilters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
   .orgRoleTag{color:#ffe95e}
   .orgDangerBox{text-align:center}
+  .orgGangPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .orgGangBtn{min-height:58px;padding:9px 6px;border:1.5px solid rgba(255,255,255,.28);
+    background:#0c0c0e;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+  .orgGangBtn small{display:block;margin-top:3px;color:#aeb8c2;font-weight:700}
+  .orgGangBtn.isOn{border-color:#fcee0a;background:rgba(252,238,10,.14);
+    box-shadow:0 0 0 1px #fcee0a}
+  .orgChatList{max-height:320px;min-height:120px}
+  @media(max-width:520px){.orgGangPick{grid-template-columns:1fr}}
   .orgAvatarFold{margin:0 0 12px;border:1px solid rgba(255,255,255,.22);
     background:#0c0c0e}
   .orgAvatarFoldBtn{display:flex;align-items:center;gap:11px;width:100%;
