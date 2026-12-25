@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.401 */
+/* TCS_BUILD v0.3.402 */
 
 (function () {
   'use strict';
@@ -5706,7 +5706,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     });
     pendingSheets = still;
   });
-  loadSheet('hero-samurai',   (window.__A||[])[449],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   (window.__A||[])[450],   0.9375, 0.9625,
     HERO8_ANCH([[0.47,0.385,0.055,2],[0.489,0.377,0,1],[0.478,0.378,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.495,0.39,0,1],[0.43,0.388,0,1]]), 8);
   loadSheet('hero-netrunner', (window.__A||[])[329], 0.9375, 0.9625,
     HERO8_ANCH([[0.517,0.358,0.071,2],[0.419,0.274,0.041,2],[0.435,0.275,0,1],[0.405,0.26,0,1],[0.5,0.5,0,0],[0.587,0.327,0,1],[0.582,0.33,0,1],[0.606,0.336,0,1]]), 8);
@@ -32564,7 +32564,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        edge skin right (0.534). Shift by the measured upper-body
        centroid so the BODY centres on the ring, not the cell. */
     var BI_CX = { 'boss-heavy':0.502, 'boss-human':0.549,
-      'hero-samurai':0.390, 'hero-netrunner':0.507, 'hero-merc':0.498,
+      'hero-samurai':0.428, 'hero-netrunner':0.507, 'hero-merc':0.498,
       'hero-samurai-edge':0.534, 'hero-netrunner-moonrunner':0.499,
       'hero-merc-corpmerc':0.498, 'hero-samurai-protagonist':0.527,
       'hero-netrunner-protagonist':0.513, 'hero-merc-protagonist':0.513 };
