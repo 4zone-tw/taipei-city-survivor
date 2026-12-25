@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.333 */
+/* TCS_BUILD v0.3.334 */
 
 (function () {
   'use strict';
@@ -26312,8 +26312,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var fdmg = raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
-      if (e.type === 'boss' && !e.mirror && e.phase < 3 && (e.phaseT || 0) < 3){ /* 塔王(mirror)不鎖血 */
-        var fFloor = (e.phase === 1 ? 0.665 : 0.335) * e.maxHp;
+      /* v0.3.334 主線王階段鎖血 (Black): 主線三關跨門檻必停在門檻
+         下緣 (65.9% / 32.9%), 逐階段切換, 高輸出不能一波跳過人形
+         演出; 每階段至少 3s 由 Boss 更新的切換門檻守住。無盡維持
+         原 3s 鎖血 (66.5% / 33.5%), 塔王(mirror)不鎖。 */
+      var _mainlineBoss = G.stage && (G.stage.id === 'sanchong' ||
+        G.stage.id === 'corp' || G.stage.id === 'blackwall');
+      if (e.type === 'boss' && !e.mirror && e.phase < 3 &&
+          (_mainlineBoss || (e.phaseT || 0) < 3)){
+        var fFloor = (_mainlineBoss
+          ? (e.phase === 1 ? 0.659 : 0.329)
+          : (e.phase === 1 ? 0.665 : 0.335)) * e.maxHp;
         if (e.hp < fFloor){
           e.hp = fFloor;
           if (G.t - (e.phaseGuardTextT || -9) > 1.2){
@@ -26481,10 +26490,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
-    /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖，HP 不跌破
-       階段門檻（66% / 33%）；第三階段不鎖，最後擊殺直接死。 */
-    if (e.type === 'boss' && !e.mirror && e.phase < 3 && (e.phaseT || 0) < 3){ /* 塔王(mirror)不鎖血 */
-      var phaseFloor = (e.phase === 1 ? 0.665 : 0.335) * e.maxHp;
+    /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖。
+       v0.3.334 主線三關 HP 跨門檻必停在門檻下緣 (65.9% / 32.9%),
+       逐階段切換, 高輸出不能跳過階段與人形演出; 無盡維持原 3s
+       鎖血 (66.5% / 33.5%)。第三階段不鎖, 最後擊殺直接死。 */
+    var _mainlineBoss = G.stage && (G.stage.id === 'sanchong' ||
+      G.stage.id === 'corp' || G.stage.id === 'blackwall');
+    if (e.type === 'boss' && !e.mirror && e.phase < 3 &&
+        (_mainlineBoss || (e.phaseT || 0) < 3)){
+      var phaseFloor = (_mainlineBoss
+        ? (e.phase === 1 ? 0.659 : 0.329)
+        : (e.phase === 1 ? 0.665 : 0.335)) * e.maxHp;
       if (e.hp < phaseFloor){
         e.hp = phaseFloor;
         if (G.t - (e.phaseGuardTextT || -9) > 1.2){
@@ -29708,6 +29724,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       } else if (e.type === 'boss'){
         var frac = e.hp/Math.max(1,e.maxHp);
         var newPhase = frac > 0.66 ? 1 : (frac > 0.33 ? 2 : 3);
+        /* v0.3.334 主線王逐階段切換 (Black): 一次只進一階段, 且每
+           階段至少滿 3s 才切; 血量已停在門檻下緣等切換, 人形演出
+           必觸發, 不會還沒出來王就先死。無盡/塔王照常。 */
+        if (G.stage && (G.stage.id === 'sanchong' ||
+            G.stage.id === 'corp' || G.stage.id === 'blackwall')){
+          if (newPhase > e.phase + 1) newPhase = e.phase + 1;
+          if (newPhase > e.phase && (e.phaseT || 0) + eDt < 3)
+            newPhase = e.phase;
+        }
         /* v0.3.313 艾登人形刀槍 (Black 核准): 人形 = 無盡 spawn 旗標
            或第三關第二階段起; 人形近身決鬥, 機甲招式全部留給機甲 */
         var humanBoss = !!e.humanForm ||
