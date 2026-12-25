@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.289 */
+/* TCS_BUILD v0.3.290 */
 
 (function () {
   'use strict';
@@ -5546,7 +5546,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      lens the art shows (at the face edge, not the head centre),
      back = none. The bowed front/diagonal heads put the lens line
      lower (.42-.50) than the upright profiles (.32-.44). */
-  loadSheet('hero-samurai',   (window.__A||[])[300],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   (window.__A||[])[384],   0.9375, 0.9625,
     HERO8_ANCH([[0.47,0.385,0.055,2],[0.489,0.377,0,1],[0.478,0.378,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.495,0.39,0,1],[0.43,0.388,0,1]]), 8);
   loadSheet('hero-netrunner', (window.__A||[])[329], 0.9375, 0.9625,
     HERO8_ANCH([[0.517,0.358,0.071,2],[0.419,0.274,0.041,2],[0.435,0.275,0,1],[0.405,0.26,0,1],[0.5,0.5,0,0],[0.587,0.327,0,1],[0.582,0.33,0,1],[0.606,0.336,0,1]]), 8);
@@ -5568,7 +5568,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      new-model attack rows (orig row1 / skin row3), same 2160x240 spec.
      drawSheet opts.atk swaps body to these frames while attacking;
      knife pose snaps+hols, gun pose braces+kicks (heroPose atkW). */
-  loadSheet('hero-samurai-atk', (window.__A||[])[348], 0.9375, 0.9625,
+  loadSheet('hero-samurai-atk', (window.__A||[])[385], 0.9375, 0.9625,
     HERO8_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.605,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.395,0,1],[0.552,0.415,0.052,2]]), 8);
   loadSheet('hero-netrunner-atk', (window.__A||[])[365], 0.9375, 0.9625,
     HERO8_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]]), 8);
@@ -32148,7 +32148,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjQiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjg4IiwgInZlcnNpb24iOiAiMC4zLjI4OCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjQiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjkwIiwgInZlcnNpb24iOiAiMC4zLjI5MCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
