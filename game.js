@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.393 */
+/* TCS_BUILD v0.3.394 */
 
 (function () {
   'use strict';
@@ -48959,6 +48959,9 @@ initSocialGift();
     });
   }
   function frSyncProfile(force){
+    /* v0.3.394: cheat on -> never sync the public profile, so a
+       shadow keeps the pre-cheat power/gear snapshot. */
+    if (meta && meta.cheat) return Promise.resolve();
     if (!cloudUser || !cloudDb || !frState.profile) return Promise.resolve();
     if (!force && Date.now() - frLastSync < 60000) return Promise.resolve();
     frLastSync = Date.now();
@@ -48975,6 +48978,7 @@ initSocialGift();
     return out;
   }
   function frEnable(){
+    if (meta && meta.cheat){ showToast('好友系統啟用中，請稍後再試'); return Promise.resolve(); }
     if (!cloudUser || !cloudDb || frState.busy) return Promise.resolve();
     frState.busy = true;
     var tryCode = function(n){
