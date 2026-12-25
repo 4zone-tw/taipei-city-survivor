@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.354 */
+/* TCS_BUILD v0.3.355 */
 
 (function () {
   'use strict';
@@ -47032,13 +47032,13 @@ initSocialGift();
      純函式方便測試; deleteSentinel 由呼叫端給 FieldValue.delete()。 */
   function lbMergeEntry(data, ex, deleteSentinel){
     if (!ex) return data;
-    if ((ex.endlessSec || 0) > (data.endlessSec || 0) && ex.snapEndless)
-      data.snapEndless = ex.snapEndless;
+    if ((ex.endlessSec || 0) > (data.endlessSec || 0))
+      data.snapEndless = ex.snapEndless || '';
     data.endlessSec = Math.max(data.endlessSec || 0, ex.endlessSec || 0);
     var exFloor = ex.towerFloor || 0, myFloor = data.towerFloor || 0;
     if (exFloor > myFloor){
       data.towerFloor = exFloor;
-      if (ex.snapTower) data.snapTower = ex.snapTower;
+      data.snapTower = ex.snapTower || '';
       if (ex.towerAtMs > 0) data.towerAtMs = ex.towerAtMs;
       else if (deleteSentinel) data.towerAtMs = deleteSentinel;
       else delete data.towerAtMs;
@@ -47097,7 +47097,7 @@ initSocialGift();
     if (cloudUser && cloudDb) return Promise.resolve(go()).then(after);
     return cloudInit().then(go).then(after).catch(function(){});
   }
-  function lbCacheKey(season, board){ return 'tcs-lb-' + season + '-' + board; }
+  function lbCacheKey(season, board){ return 'tcs-lb2-' + season + '-' + board; }
   function lbReadCache(season, board){
     try {
       var o = JSON.parse(window.localStorage.getItem(lbCacheKey(season, board)) || 'null');
@@ -47119,6 +47119,35 @@ initSocialGift();
       }
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
     });
+  }
+  /* v0.3.355 (Black): old records have no gear snapshot, so the
+     podium showed no gear icons. Fill those rows with the player's
+     current profile gear (detail labels it 目前裝備, never
+     record-time). Profiles are auth-read: unbound viewers keep the
+     empty slot. Extra reads capped, podium rows first. */
+  function lbFillCurrentGear(rows, board){
+    if (!cloudUser || !cloudDb) return Promise.resolve();
+    var byUid = {}, order = [];
+    rows.forEach(function(r){
+      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      var uid = String(r.id || '').replace(/_[123]$/, '');
+      if (snap || !uid) return;
+      if (!byUid[uid]){
+        if (order.length >= 30) return;
+        byUid[uid] = []; order.push(uid);
+      }
+      byUid[uid].push(r);
+    });
+    if (!order.length) return Promise.resolve();
+    return Promise.all(order.map(function(uid){
+      return cloudDb.collection('profiles').doc(uid).get()
+        .then(function(snap){
+          var p = snap.exists ? (snap.data() || {}) : {};
+          if (p.gearSnap) byUid[uid].forEach(function(r){
+            r.curSnap = String(p.gearSnap).slice(0, 700);
+          });
+        }).catch(function(){});
+    }));
   }
   function lbFetch(board, season, force){
     season = season || lbSeasonId();
@@ -47160,9 +47189,11 @@ initSocialGift();
               snap.size === 100)
             return page(last);
           rows = lbSortRows(rows, board).slice(0, 100);
-          try { window.localStorage.setItem(lbCacheKey(season, board),
-            JSON.stringify({ at:Date.now(), rows:rows })); } catch(e) {}
-          return { rows:rows, cached:false };
+          return lbFillCurrentGear(rows, board).then(function(){
+            try { window.localStorage.setItem(lbCacheKey(season, board),
+              JSON.stringify({ at:Date.now(), rows:rows })); } catch(e) {}
+            return { rows:rows, cached:false };
+          });
         });
       };
       return page(null);
@@ -47253,13 +47284,25 @@ initSocialGift();
     var myId = lbDocId();
     if (!rows.length)
       return '<p class="lbEmpty">尚無上榜紀錄</p>';
+    /* v0.3.355: record snapshot first; old records fall back to the
+       player's current gear, labelled as current in the detail */
+    var snapOf = function(r){
+      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      if (snap) return { snap:snap, current:false };
+      if (r.curSnap) return { snap:r.curSnap, current:true };
+      if (r.id === myId && typeof frSnapOf === 'function')
+        return { snap:frSnapOf(), current:true };
+      return { snap:'', current:false };
+    };
     var detailHTML = function(r){
       var uid = String(r.id || '').replace(/_[123]$/, '');
-      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      var got = snapOf(r);
       return '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
         '" hidden><div class="frSnap">' +
-        '<div class="frSnapHead">刷紀錄當下的角色與裝備</div>' +
-        frSnapHTML(snap, r.cls) +
+        '<div class="frSnapHead">' + (got.current
+          ? '目前裝備（這筆舊紀錄未存當下裝備）'
+          : '刷紀錄當下的角色與裝備') + '</div>' +
+        frSnapHTML(got.snap, r.cls) +
         (r.id === myId ? '' :
           '<div class="frRow">' + frAddBtnHTML(uid, r.name) + '</div>') +
         '</div></li>';
@@ -47269,7 +47312,7 @@ initSocialGift();
       var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
         i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
       var uid = String(r.id || '').replace(/_[123]$/, '');
-      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      var snap = snapOf(r).snap;
       return '<li class="lbRow' + medal + (r.id === myId ? ' lbMine' : '') + '">' +
         '<span class="lbRank">' + (i + 1) + '</span>' + lbAvatarHTML(r) +
         '<span class="lbWho">' +
@@ -47295,10 +47338,16 @@ initSocialGift();
         var r = rows[i];
         var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
         var uid = String(r.id || '').replace(/_[123]$/, '');
-        var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+        var got = snapOf(r);
+        var snap = got.snap;
         var snapObj = frParseSnap(snap);
-        var skin = (snapObj && snapObj.skin) || r.skin || '';
-        var cls = (snapObj && snapObj.cls) || r.cls || 'samurai';
+        var cls = got.current
+          ? (r.cls || (snapObj && snapObj.cls) || 'samurai')
+          : ((snapObj && snapObj.cls) || r.cls || 'samurai');
+        var skin = got.current
+          ? (r.skin || (snapObj && snapObj.cls === cls
+              ? snapObj.skin : '') || '')
+          : ((snapObj && snapObj.skin) || r.skin || '');
         return '<div class="lbPod p' + (i + 1) +
           (r.id === myId ? ' lbMine' : '') + '">' +
           '<div class="lbPodRank">NO.' + (i + 1) + '</div>' +
