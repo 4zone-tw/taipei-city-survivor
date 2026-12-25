@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.305 */
+/* TCS_BUILD v0.3.306 */
 
 (function () {
   'use strict';
@@ -19242,7 +19242,7 @@ return ok;
         : '菁英 / Boss / 結算掉落';
       var elv = slotEnhLevel(slot.id);
       if (elv > 1) hint += '<br>部位強化 Lv.' + elv + ' · 裝上即生效';
-      var emptyInner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>' +
+      var emptyInner = (inDoll ? '' : '<div class="stSlot">' + SLOT_SHORT[slot.id] + '</div>') +
         '<canvas class="stIcon" data-gear-icon="' + slotIconName(slot.id) + '" data-gear-enh="' + elv + '" width="160" height="160" aria-hidden="true"></canvas>' +
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash + enhDot;
@@ -19251,9 +19251,9 @@ return ok;
         : '<button type="button" class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</button>';
     }
     var r = RARITIES[g.rarity];
-    var inner = '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>' +
+    var inner = (inDoll ? '' : '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>') +
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" data-gear-enh="' + slotEnhLevel(slot.id) + '" width="160" height="160" aria-hidden="true"></canvas>' +
-      '<div class="stName">' + gearNameHTML(g) + '</div>' +
+      '<div class="stName" title="' + escHtml(g.name) + '">' + gearNameHTML(g) + '</div>' +
       '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/' + upgradeMaxLv(slot.id) + '</span></div>';
     return inDoll
       ? '<div class="slotWrap slot-' + slot.id + '"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +

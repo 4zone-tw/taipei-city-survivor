@@ -10644,6 +10644,9 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #equipOverlay #equipDoll .slotWrap .slotUpBtn{background:#fcee0a!important;color:#111!important;border:2px solid #111!important;min-height:56px!important;font-size:16px!important;font-weight:900!important;width:100%}
   #equipOverlay #equipDoll .slotWrap .slotUpBtn:disabled{background:#3a3f45!important;color:#cfd6dd!important}
   #invDetail .gearBtn.rerollGearBtn{background:#ff2e9e!important;color:#fff!important;min-height:52px!important;font-size:15px!important;font-weight:900!important}
+  /* v0.3.306 equip card name only (Black: name only, no category, never overflow) */
+  #equipOverlay #equipDoll .slotTile .stName{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.35}
+  #equipOverlay #equipDoll .slotTile .gearNameRarity{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   @media(max-width:640px){
     #equipOverlay #equipDoll{gap:6px!important;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) minmax(0,1fr)!important}
     #equipOverlay #equipDoll .charTile canvas{width:100%!important}
