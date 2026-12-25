@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.392 */
+/* TCS_BUILD v0.3.393 */
 
 (function () {
   'use strict';
@@ -7380,6 +7380,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       zhiyuMod('full_gear') || zhiyuMod('unlock_stages') ||
       zhiyuMod('speed_boost') || zhiyuMod('auto_attack') ||
       zhiyuMod('invincible') || zhiyuMod('lock_zone');
+  }
+  /* 決鬥場模組標記 (Black 2026-12-26, 靜默): 進場/中途切換都
+     鎖定, 結算前關掉不洗白。無敵勝場不計, 任一模組開過不領獎。 */
+  function shadowLatchMods(){
+    if (typeof G === 'undefined' || !G || !G.stage ||
+        G.stage.id !== 'shadow') return;
+    if (zhiyuMod('invincible')) G.shadowInvincibleUsed = true;
+    if (zhiyuAnyMod()) G.shadowModUsed = true;
   }
   /* speed_boost 一鍵加速 (Black 2026-12-22): module ON pins battle
      speed to the game's current maximum (GAME_SPEED_MAX, now 3x;
@@ -16069,6 +16077,7 @@ return ok;
     /* device-local module key changed (program toggled a switch):
        take over live even though the save itself did not change */
     if (zhiyuModRefresh()){
+      if (typeof shadowLatchMods === 'function') shadowLatchMods();
       zhiyuLiveBusy = true;
       try {
         if (zhiyuMod('auto_slowtime')) neuralSlowAuto = true;
@@ -22856,6 +22865,7 @@ return ok;
       p.shield = p.maxShield = Math.round((p.shield || 0) * 2);
       p.shieldBase = Math.round((p.shieldBase || 0) * 2); /* v0.3.385 每幀重算 maxShield 用 shieldBase, 不同步會把決鬥場護盾上限打回原值 */
       G.shadowTarget = shadowPending;
+      shadowLatchMods();
       G.bossFinal = true; G.bossCount = 1;
       G.boss = spawnEnemy('boss', false, { x:p.x, y:p.y - 340 });
       setupMirrorBoss(G.boss, shadowPending);
@@ -33458,11 +33468,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       });
       var key = String(tgt.uid || tgt.name || 'demo');
       var reward = 0, claimedToday = false;
+      if (typeof zhiyuModRefresh === 'function') zhiyuModRefresh();
+      if (typeof shadowLatchMods === 'function') shadowLatchMods();
       if (outcome === 'win'){
-        st2.wins = (st2.wins || 0) + 1;
+        if (!G.shadowInvincibleUsed) st2.wins = (st2.wins || 0) + 1;
         if (st2.claimed[key] === today) claimedToday = true;
-        else if (!meta.cheat && !(typeof zhiyuMod === 'function' &&
-            zhiyuMod('invincible'))){
+        else if (!meta.cheat && !G.shadowModUsed){
           reward = 420; st2.claimed[key] = today; meta.parts += reward;
         }
       } else if (outcome === 'draw') st2.draws = (st2.draws || 0) + 1;
