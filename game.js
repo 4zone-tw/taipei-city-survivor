@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.372 */
+/* TCS_BUILD v0.3.373 */
 
 (function () {
   'use strict';
@@ -14276,9 +14276,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   var slotPayPainted = false;
   document.addEventListener('tcs-assets-ready', function(){
+    /* v0.3.373: standee joins the repaint — slot art used to defer
+       behind menu BGM + idle (v0.3.363), so opening the cabinet early
+       showed old SVG symbols and an empty standee, and this handler
+       repainted reels/paytable but never the girl. Slot art is back
+       at boot priority in the loader; this keeps every surface in
+       sync if art ever lands late again. */
     slotReelEls = null; slotPayPainted = false;
     if ($('slotReels')) slotPaintReels();
     if ($('slotPay')) slotPaintPay();
+    slotPaintStandee();
   });
   function slotPaintPay(){
     var wrap = $('slotPay'); if (!wrap || slotPayPainted) return;
