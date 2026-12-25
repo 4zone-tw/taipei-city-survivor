@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.291 */
+/* TCS_BUILD v0.3.292 */
 
 (function () {
   'use strict';
@@ -5536,6 +5536,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return [0.5, 0.9625, 0.9375, e[0], e[1], e[2], e[3]];
     });
   }
+  /* attack skeleton lock (2026-12-25 Black, all nine sets):
+     per-cell measured [torsoCx, feet, figH] so drawSheet pins the
+     attack cell's own feet line / figure height back onto the idle
+     skeleton with ONE uniform scale — never non-uniform compression.
+     Eye anchors stay measured per attack cell. */
+  function HERO8_ATK_ANCH(eyes, meas){
+    return eyes.map(function(e, i){
+      var m = meas[i] || [0.5, 0.9625, 0.9375];
+      return [m[0], m[1], m[2], e[0], e[1], e[2], e[3]];
+    });
+  }
   /* holo 8-direction heroes generated from the approved frontal art
      (yellow samurai / black long-hair cyan netrunner / orange long-hair
      merc, unified set 2026-12-12). All three sheets share one figure
@@ -5569,26 +5580,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      drawSheet opts.atk swaps body to these frames while attacking;
      knife pose snaps+hols, gun pose braces+kicks (heroPose atkW). */
   loadSheet('hero-samurai-atk', (window.__A||[])[385], 0.9375, 0.9625,
-    HERO8_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.605,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.395,0,1],[0.552,0.415,0.052,2]]), 8);
+    HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.605,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.395,0,1],[0.552,0.415,0.052,2]], [[0.4981,0.9625,0.9375],[0.5,0.9583,0.9583],[0.5,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4981,0.9625,0.9583],[0.5,0.9875,0.9083],[0.4981,0.9625,0.9375]]), 8);
   loadSheet('hero-netrunner-atk', (window.__A||[])[365], 0.9375, 0.9625,
-    HERO8_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]]), 8);
+    HERO8_ATK_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-atk', (window.__A||[])[379], 0.9375, 0.9625,
-    HERO8_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]]), 8);
+    HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9625],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
   loadSheet('hero-samurai-edge-atk', (window.__A||[])[350], 0.9375, 0.9625,
-    HERO8_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]]), 8);
+    HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]], [[0.4981,0.9625,0.9375],[0.5019,0.9583,0.9583],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5000,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4926,0.9917,0.9583],[0.4981,0.9625,0.9625]]), 8);
   loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[378], 0.9375, 0.9625,
-    HERO8_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]]), 8);
+    HERO8_ATK_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]], [[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-corpmerc-atk', (window.__A||[])[380], 0.9375, 0.9625,
-    HERO8_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]]), 8);
+    HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375]]), 8);
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
   loadSheet('hero-samurai-protagonist', (window.__A||[])[322], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[352], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
+  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[352], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
   loadSheet('hero-netrunner-protagonist', (window.__A||[])[373], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[369], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
+  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[369], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
   loadSheet('hero-merc-protagonist', (window.__A||[])[374], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[370], 0.9375, 0.9625, HERO8_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]]), 8);
+  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[370], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
   loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
   loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
@@ -6121,11 +6132,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var o1 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * (1 - k),
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk, atkLock:opts.atkLock };
         var o2 = { face:opts.face, tint:opts.tint, lean:opts.lean,
           rot:opts.rot, sx:opts.sx, sy:opts.sy, alpha:baseA * k,
           glitch:opts.glitch, gSeed:opts.gSeed, frozen:opts.frozen,
-          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk };
+          gCols:opts.gCols, negative:opts.negative, skin:opts.skin, dye:opts.dye, grad:opts.grad, gradPhase:opts.gradPhase, atk:opts.atk, atkLock:opts.atkLock };
         drawSheet(c, key, fi, x, feetY, height, o1);
         drawSheet(c, key, fi + 1, x, feetY, height, o2);
         return true;
@@ -6142,6 +6153,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : (opts.skin && SKIN_SHEET_KEY[opts.skin]
         ? SKIN_SHEET_KEY[opts.skin] : key)) + '-atk';
       if (SHEETS[atkKey] && SHEETS[atkKey].frames) atkSh = SHEETS[atkKey];
+      /* skeleton lock: attack cells draw with their OWN measured
+         torso/feet/height anchors (uniform scale back to the idle
+         skeleton), all classes and skins. */
+      if (atkSh && opts.atkLock && atkSh.anchors && atkSh.anchors[idx])
+        anch = atkSh.anchors[idx];
     }
     var src = atkSh ? (opts.grad ? sheetGradTint(atkSh, idx, null, opts.grad, opts.gradPhase || 0)
         : opts.tint ? sheetTint(atkSh, idx, opts.tint) : atkSh.frames[idx])
@@ -6163,7 +6179,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var gA = Math.min(0.5, 0.24 + gl * 0.14) *
         (opts.alpha != null ? opts.alpha : 1);
       var gBase = { face:opts.face, lean:opts.lean, rot:opts.rot,
-        sx:opts.sx, sy:opts.sy, skin:opts.skin, dye:opts.dye, atk:opts.atk };
+        sx:opts.sx, sy:opts.sy, skin:opts.skin, dye:opts.dye, atk:opts.atk, atkLock:opts.atkLock };
       gBase.alpha = gA; gBase.tint = gCols[0];
       drawSheet(c, key, idx, x - gOff, feetY, height, gBase);
       gBase.alpha = gA * 0.85; gBase.tint = gCols[1];
@@ -32199,7 +32215,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjQiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjkwIiwgInZlcnNpb24iOiAiMC4zLjI5MCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjkyIiwgInZlcnNpb24iOiAiMC4zLjI5MiJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
@@ -36671,7 +36687,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             (5 + Math.sin(wp) * 2.2) * mk;
           rot = (Math.sin(t*1.3) * 0.011) * (1 - mk) +
             (Math.sin(wp) * 0.032) * mk;
-          var dx = sway * p.face, dy = -bob - (p.springZ || 0); /* 二段步騰空: body+weapon+eyes ride heroPose, marker/shadow stay grounded */
+          var dx = sway * p.face, dy = -bob - (p.springZ || 0);
+          /* attack skeleton lock (2026-12-25 Black passed sample,
+             expanded to all skins v0.3.292): hard cut, no body
+             crossfade, procedural deform cut down; motion stays in
+             lunge/recoil + weapon FX. All nine sets (3 originals +
+             Moon Samurai / White Moon / Blackstone / protagonist
+             x3 bodies) carry per-cell measured attack anchors. */
+          var atkLock = true; /* 二段步騰空: body+weapon+eyes ride heroPose, marker/shadow stay grounded */
           var kind = p.atkKind || '';
           var isSlash = kind==='slash' || kind==='slashHeavy' ||
             kind==='iaido' || kind==='twinScythe';
@@ -36682,15 +36705,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                never a frozen pose held to the end. */
             var follow = q > 0.34 ? Math.sin((q - 0.34) / 0.66 * Math.PI * 1.6)
               * (1 - q) : 0;
-            lean += pulse * 20 + follow * 7 * (p.atkSide || 1);
-            rot += (pulse * 0.19 + follow * 0.07) * (p.atkSide || 1);
+            lean += atkLock ? pulse * 8 + follow * 3 * (p.atkSide || 1)
+              : pulse * 20 + follow * 7 * (p.atkSide || 1);
+            rot += atkLock ? (pulse * 0.07 + follow * 0.03) * (p.atkSide || 1)
+              : (pulse * 0.19 + follow * 0.07) * (p.atkSide || 1);
             dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 16;
             dy += Math.sin(p.atkDir || 0) * Math.max(0, pulse) * 6;
             /* hop on the snap, sink into the cut, rise on the coil */
             dy += Math.max(0, pulse) * 2.4 - Math.max(0, -pulse) * 2.6
               - Math.sin(Math.min(q / 0.45, 1) * Math.PI) * 3.2;
-            sx += Math.max(0, pulse) * 0.035; /* v0.3.266 size-jitter cut */
-            sy -= Math.max(0, pulse) * 0.025;
+            sx += Math.max(0, pulse) * (atkLock ? 0.012 : 0.035);
+            sy -= Math.max(0, pulse) * (atkLock ? 0.010 : 0.025);
           } else if (atkP>0 && kind==='gun'){
             /* SMG / shotgun: shoulder kicks back against the shot.
                Nonlinear kick: hard snap at the shot, soft settle —
@@ -36704,8 +36729,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                rolls the torso, each kick jitters, merc pumps with a
                dip-and-rise cycle — alive, not a statue with recoil. */
             var brace = Math.sin(Math.min(q / 0.8, 1) * Math.PI);
-            lean += brace * 6 - kick * 10;
-            rot -= kick * 0.075 + brace * 0.02;
+            lean += atkLock ? brace * 3 - kick * 5 : brace * 6 - kick * 10;
+            rot -= atkLock ? kick * 0.035 + brace * 0.01
+              : kick * 0.075 + brace * 0.02;
             dx -= Math.cos(p.atkDir || 0) * kick * 10;
             dy -= Math.sin(p.atkDir || 0) * kick * 3.5 - kick * 1.8;
             dx += Math.sin(t * 71) * kick * 0.9;
@@ -36714,11 +36740,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               dy += Math.sin(q * Math.PI) * 2.6; /* pump dip */
             else
               dy += Math.sin(t * 47) * kick * 0.5; /* SMG buzz */
-            sx += kick * 0.03; sy -= kick * 0.02;
+            sx += kick * (atkLock ? 0.010 : 0.03); sy -= kick * (atkLock ? 0.008 : 0.02);
           } else if (atkP>0){
             /* wire / hack sweep */
-            lean += pulse * 12;
-            rot += pulse * 0.11 * (p.atkSide || 1);
+            lean += pulse * (atkLock ? 6 : 12);
+            rot += pulse * (atkLock ? 0.05 : 0.11) * (p.atkSide || 1);
             dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 8;
           }
           lean += 16 * K.dash + 13 * K.lunge - 9 * K.hurt +
@@ -36759,11 +36785,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var atkW = 0;
           if (atkP > 0 && (isSlash || kind === 'gun' || kind)){
             function sstep2(a,b,x){ var u=clamp((x-a)/(b-a),0,1); return u*u*(3-2*u); }
-            atkW = isSlash ? sstep2(0,0.12,q) * (1 - sstep2(0.62,0.95,q))
+            atkW = atkLock
+              /* hard cut: attack body at full alpha for the strike
+                 window, then straight back to idle — the two bodies
+                 are never on screen together (no melted double). */
+              ? (q >= 0.03 && q <= (isSlash ? 0.90 : kind === 'gun' ? 0.82 : 0.85) ? 1 : 0)
+              : isSlash ? sstep2(0,0.12,q) * (1 - sstep2(0.62,0.95,q))
               : kind === 'gun' ? sstep2(0,0.07,q) * (1 - sstep2(0.5,0.85,q))
               : sstep2(0,0.14,q) * (1 - sstep2(0.5,0.85,q));
           }
-          _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng, atkW:atkW,
+          _poseCore = { dx:dx, dy:dy, frame:frame, dirAng:p.dirAng, atkW:atkW, atkLock:atkLock,
             atkP:atkP, q:q, pulse:pulse, hh:K.hh,
             moveK:K.move, dashK:K.dash, lungeK:K.lunge, hurtK:K.hurt,
             weakK:K.weak, berserkK:K.berserk, downK:K.down,
@@ -36772,7 +36803,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
-          dirAng:_poseCore.dirAng, atkP:_poseCore.atkP, q:_poseCore.q, atkW:_poseCore.atkW || 0,
+          dirAng:_poseCore.dirAng, atkP:_poseCore.atkP, q:_poseCore.q, atkW:_poseCore.atkW || 0, atkLock:!!_poseCore.atkLock,
           pulse:_poseCore.pulse, hh:_poseCore.hh,
           moveK:_poseCore.moveK, dashK:_poseCore.dashK,
           lungeK:_poseCore.lungeK, hurtK:_poseCore.hurtK,
@@ -36783,7 +36814,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var ps = heroPose(x, feetY, height);
         var hOpts = { face:ps.opts.face, alpha:alpha, tint:tint,
           lean:ps.opts.lean, rot:ps.opts.rot, sx:ps.opts.sx, sy:ps.opts.sy,
-          phase:main ? ps.phase : null, blend:!!main,
+          phase:main ? ps.phase : null, blend:!!main, atkLock:ps.atkLock,
           skin:wornSkinId(p.cls.id) };
         if (main && !tint) {
           /* the original figure, digital-glitch finish: moderate RGB
@@ -36791,6 +36822,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
              berserk (red/yellow), streaking cyan in slow-time */
           hOpts.glitch = p.berserk > 0 ? (REDUCED ? 1.7 : 2.7)
             : (p.neuralSlow > 0 ? 1.1 : 0.65);
+          /* locked attack: glitch near zero so the strike reads as a
+             body, not a torn signal (berserk keeps a reduced tear) */
+          if (ps.atkLock && ps.atkW > 0.5)
+            hOpts.glitch = p.berserk > 0 ? 1.2 : 0.08;
           hOpts.gSeed = 7.7;
           hOpts.gCols = p.berserk > 0 ? ['#ff1744', '#fcee0a']
             : (p.neuralSlow > 0 ? ['#00e5ee', '#fcee0a'] : null);
@@ -36850,19 +36885,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var sh = SHEETS[idleKey] || SHEETS[baseKey];
         var anch = (sh && sh.anchors) ? sh.anchors[ps.frame] : null;
         var atkSh = SHEETS[idleKey + '-atk'];
-        if (anch && atkSh && atkSh.anchors && (ps.atkW || 0) > 0.01){
+        if (anch && atkSh && atkSh.anchors && (ps.atkW || 0) > 0.5){
+          /* hard cut: attack body is the only body on screen, so the
+             eyes take the attack cell's full measured anchor (torso /
+             feet / height + eye point), same transform as drawSheet */
           var aa = atkSh.anchors[ps.frame];
-          if (aa){
-            var wgt = ps.atkW;
-            if ((aa[6] || 0) !== (anch[6] || 0)){
-              if (wgt > 0.5) anch = aa;
-            } else if (anch[6]){
-              anch = [anch[0], anch[1], anch[2],
-                anch[3] + (aa[3] - anch[3]) * wgt,
-                anch[4] + (aa[4] - anch[4]) * wgt,
-                anch[5] + (aa[5] - anch[5]) * wgt, anch[6]];
-            }
-          }
+          if (aa) anch = aa;
         }
         var count = anch ? (anch[6] != null ? anch[6] : 2) : 2;
         if (!count) return; /* back turned: rim tint only, no floating eyes */
@@ -37896,11 +37924,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk});
+                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true});
             }
             function gradGhost(gx, gy, ga){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,
+                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true,
                  grad:gradStops, gradPhase:gradPhase});
             }
             var ghostBoost = (tr.kind === 'neuralSlow' || tr.kind === 'berserk') ? 1 : 0.62;
