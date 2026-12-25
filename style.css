@@ -10408,3 +10408,20 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #startOverlay .panel.wide.homePage .bmLbRow .nodeLabel{font-size:15.5px}
     #startOverlay .panel.wide.homePage .bmLbRow .nodeSub{font-size:9.5px}
   }
+  
+  #banner:not(.resultWin):not(.resultLose){top:11%}
+  #banner:not(.resultWin):not(.resultLose) h2{font-size:clamp(22px,4.6vw,36px)}
+  #banner:not(.resultWin):not(.resultLose) p{font-size:12px}
+  #banner.warnBoss,#banner.warnElite{top:11%}
+  @media(max-width:760px){
+    #banner:not(.resultWin):not(.resultLose){
+      top:calc(188px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      width:min(84vw,400px);padding:8px 12px}
+    #banner:not(.resultWin):not(.resultLose) h2{font-size:20px}
+    #banner:not(.resultWin):not(.resultLose) p{font-size:11px;line-height:1.4}
+    #banner.warnBoss,#banner.warnElite{
+      top:calc(188px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      width:min(84vw,400px);padding:9px 12px 8px}
+    #banner.warnBoss h2{font-size:22px}
+    #banner.warnElite h2{font-size:20px}
+  }
