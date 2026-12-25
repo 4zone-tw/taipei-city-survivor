@@ -10425,3 +10425,25 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     #banner.warnBoss h2{font-size:22px}
     #banner.warnElite h2{font-size:20px}
   }
+
+  
+  .lbPodium{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) minmax(0,1fr)}
+  .lbList{grid-template-columns:minmax(0,1fr)}
+  .lbPod{min-width:0}
+  .lbPod .frAddBtn{width:100%;max-width:100%;box-sizing:border-box;
+    justify-content:center;text-align:center;padding:9px 4px;
+    font-size:13px;line-height:1.25;white-space:normal;
+    overflow-wrap:anywhere}
+  .lbRow{box-sizing:border-box;max-width:100%;min-width:0}
+  .lbRow .frAddBtn{flex:none}
+  .lbWho{min-width:0;overflow:hidden}
+  .lbMeta{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .frBtn{box-sizing:border-box;max-width:100%}
+  .lbBody{overflow-x:hidden}
+  @media(max-width:560px){
+    .lbBody{padding:10px 12px 16px}
+    .lbPod{padding-left:4px;padding-right:4px}
+    .lbPod .frAddBtn{font-size:12.5px;padding:9px 2px}
+    .lbRow{gap:6px;padding:8px}
+    .lbRow .frAddBtn{padding:9px 10px;font-size:13.5px}
+  }
