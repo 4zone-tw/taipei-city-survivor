@@ -657,6 +657,34 @@
   .frBtn.frAddBtn.frIsFriend{color:#9fb4c4;background:rgba(20,28,36,.85);
     border-color:rgba(159,180,196,.55);box-shadow:none;cursor:default}
   .frBtn.frAddBtn:disabled{opacity:1}
+  /* v0.3.330 (Black): daily friend gifts, send/claim buttons must be
+     obvious at a glance like Nikke — big one-tap bar + per-friend buttons */
+  .lbRow.frRowWrap{flex-wrap:wrap}
+  .frGiftPanel{border:2px solid rgba(255,214,10,.8);border-radius:8px;
+    padding:12px;margin-bottom:12px;text-align:center;
+    background:linear-gradient(165deg,rgba(255,214,10,.16),rgba(255,93,162,.10));
+    box-shadow:0 0 18px rgba(255,214,10,.22)}
+  .frGiftTitle{font-size:16px;font-weight:900;letter-spacing:.14em;color:#ffe95e}
+  .frGiftHint{font-size:12.5px;color:#e8f3d8;margin:4px 0 10px;line-height:1.6}
+  .frGiftBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .frBtn.frGiftAll{justify-content:center;font-size:16px;font-weight:900;
+    min-height:54px;padding:12px 8px;border-radius:8px;white-space:nowrap}
+  .frBtn.frGiftClaimAll{color:#1a1200;background:#ffd60a;border-color:#ffd60a;
+    box-shadow:0 0 16px rgba(255,214,10,.55)}
+  .frBtn.frGiftSendAll{color:#04140a;background:#39ff6a;border-color:#39ff6a;
+    box-shadow:0 0 16px rgba(57,255,106,.5)}
+  .frBtn.frGiftClaim{color:#1a1200;background:#ffd60a;border-color:#ffd60a;
+    font-size:14px;min-height:44px;padding:9px 14px;white-space:nowrap;
+    box-shadow:0 0 12px rgba(255,214,10,.5)}
+  .frBtn.frGiftSend{color:#04140a;background:#39ff6a;border-color:#39ff6a;
+    font-size:14px;min-height:44px;padding:9px 14px;white-space:nowrap;
+    box-shadow:0 0 12px rgba(57,255,106,.45)}
+  .frBtn.frGiftDone{color:#9fb4c4;background:rgba(20,28,36,.85);
+    border-color:rgba(159,180,196,.55);box-shadow:none;cursor:default;
+    font-size:14px;min-height:44px;padding:9px 14px;white-space:nowrap}
+  .frBtn.frGiftAll:disabled,.frBtn.frGiftClaim:disabled,
+  .frBtn.frGiftSend:disabled{color:#8fa3b3;background:rgba(24,32,40,.9);
+    border-color:rgba(143,163,179,.45);box-shadow:none;cursor:default;opacity:1}
   .lbNameBtn{background:none;border:0;font:inherit;font-weight:900;color:inherit;cursor:pointer;text-align:left;padding:0}
 
   .lbEmpty{color:#9fb4c4;text-align:center;padding:24px 0}

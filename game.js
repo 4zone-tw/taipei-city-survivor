@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.329 */
+/* TCS_BUILD v0.3.330 */
 
 (function () {
   'use strict';
@@ -46984,7 +46984,9 @@ initSocialGift();
      規則未發布時 permission-denied -> 顯示啟用中, 不報錯擋遊戲。 */
   var frView = 'friends'; /* friends | requests (own page, v0.3.327) */
   var frState = { profile:null, friends:[], requests:[], loaded:false,
-    rulesMissing:false, busy:false };
+    rulesMissing:false, busy:false, gifts:[], sentToday:{},
+    giftBusy:false, giftLocked:false };
+  var FR_GIFT_P = 420; /* v0.3.330 (Black): daily gift per friend */
   var frLastSync = 0, frHeartbeatTimer = 0;
   function frSnapOf(){
     try {
@@ -47121,10 +47123,19 @@ initSocialGift();
   function frLoadAll(){
     if (!cloudUser || !cloudDb) return Promise.resolve();
     var me = cloudDb.collection('users').doc(cloudUser.uid);
+    var today = guildToday(); /* 04:20 Asia/Taipei day key, shared with dailies */
+    var giftOrNull = function(p){ return p.catch(function(){ return null; }); };
     return frLoadProfile().then(function(){
       return Promise.all([
         me.collection('friends').get(),
-        me.collection('requests').get()
+        me.collection('requests').get(),
+        /* v0.3.330 daily gifts: unclaimed inbox (any day) + today's
+           claimed (to show 已領取) + today's sent records. Each gift
+           query fails alone (rules not yet published -> gift panel
+           shows 啟用中, the friend list itself keeps working). */
+        giftOrNull(me.collection('gifts').where('claimed', '==', false).get()),
+        giftOrNull(me.collection('gifts').where('day', '==', today).get()),
+        giftOrNull(me.collection('giftsSent').where('day', '==', today).get())
       ]);
     }).then(function(res){
       var fuids = [], reqs = [];
@@ -47134,6 +47145,23 @@ initSocialGift();
         reqs.push({ uid:d.id, name:v.name || '無名傭兵', at:v.at || 0 });
       });
       frState.requests = reqs;
+      frState.giftLocked = !res[2] || !res[3] || !res[4];
+      var giftMap = {};
+      [res[2], res[3]].forEach(function(snap){
+        if (!snap) return;
+        snap.forEach(function(d){
+          var v = d.data() || {};
+          giftMap[d.id] = { id:d.id, from:v.from || '',
+            name:v.name || '無名傭兵', amount:v.amount || 0,
+            day:v.day || '', claimed:!!v.claimed };
+        });
+      });
+      frState.gifts = Object.keys(giftMap).map(function(k){ return giftMap[k]; });
+      frState.sentToday = {};
+      if (res[4]) res[4].forEach(function(d){
+        var v = d.data() || {};
+        if (v.to) frState.sentToday[v.to] = true;
+      });
       return Promise.all(fuids.map(function(uid){
         return cloudDb.collection('profiles').doc(uid).get()
           .then(function(snap){
@@ -47143,16 +47171,32 @@ initSocialGift();
     }).then(function(friends){
       frState.friends = friends; frState.loaded = true;
       frUpdateReqBadge();
+      frGiftLoginToast();
     }).catch(function(err){ frErr(err); frState.loaded = true; });
+  }
+  function frClaimableGifts(){
+    return frState.gifts.filter(function(g){ return !g.claimed; });
   }
   function frUpdateReqBadge(){
     var b = $('frReqTabBtn');
     if (b) b.textContent = '邀請' +
       (frState.requests.length ? ' (' + frState.requests.length + ')' : '');
     var sub = $('frNodeSub');
+    var claimable = frClaimableGifts();
     if (sub) sub.textContent = frState.requests.length
       ? '有 ' + frState.requests.length + ' 個邀請待處理'
-      : '舊網聯絡人 · 檔案裝備';
+      : claimable.length
+        ? '🎁 有 ' + claimable.length + ' 份好友贈送可領取（共 ' +
+          claimable.length * FR_GIFT_P + ' P幣）'
+        : '舊網聯絡人 · 檔案裝備';
+  }
+  var frGiftToasted = false;
+  function frGiftLoginToast(){
+    var claimable = frClaimableGifts();
+    if (frGiftToasted || !claimable.length || !frState.profile) return;
+    frGiftToasted = true;
+    showToast('🎁 好友送了你 ' + claimable.length + ' 份贈送，共 ' +
+      claimable.length * FR_GIFT_P + ' P幣 — 到首頁「好友」一鍵領取');
   }
   /* v0.3.329: remember sent invites on this device so the button
      keeps showing 已送出 after reopening the leaderboard */
@@ -47195,6 +47239,198 @@ initSocialGift();
         b.disabled = false; b.textContent = '＋ 加好友';
       }
     });
+  }
+  /* ===== v0.3.330 每日好友贈送 (Black: 420P, Nikke-style obvious
+     send/claim buttons) =====
+     Send: one batch writes the receiver inbox doc
+     users/{friend}/gifts/{myUid_day} + my own record
+     users/{me}/giftsSent/{friend_day}; rules only allow create
+     (amount 420, day = today 04:20 key, must be friends), so the
+     same pair cannot send twice in a day even from another device.
+     Claim: transaction flips claimed false->true exactly once, then
+     420 P幣 lands in the current save slot. Unclaimed gifts stay
+     claimable on later days. */
+  function frGiftFrom(uid){
+    var hit = null;
+    frState.gifts.forEach(function(g){
+      if (!g.claimed && g.from === uid) hit = g;
+    });
+    return hit;
+  }
+  function frGiftClaimedToday(uid){
+    var today = guildToday(), hit = false;
+    frState.gifts.forEach(function(g){
+      if (g.claimed && g.from === uid && g.day === today) hit = true;
+    });
+    return hit;
+  }
+  function frSendGift(uid, name, quiet){
+    if (!cloudUser || !cloudDb) return Promise.resolve(false);
+    if (frState.sentToday[uid]) return Promise.resolve(false);
+    ensureProfile();
+    var today = guildToday();
+    var batch = cloudDb.batch();
+    batch.set(cloudDb.collection('users').doc(uid).collection('gifts')
+      .doc(cloudUser.uid + '_' + today), {
+        from:cloudUser.uid,
+        name:String(meta.profile.name || '無名傭兵').slice(0, 16),
+        amount:FR_GIFT_P, day:today, at:Date.now(), claimed:false });
+    batch.set(cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('giftsSent').doc(uid + '_' + today), {
+        to:uid, day:today, at:Date.now() });
+    return batch.commit().then(function(){
+      frState.sentToday[uid] = true;
+      if (!quiet) showToast('💌 已贈送 420 P幣給「' + (name || '對方') + '」');
+      return true;
+    }).catch(function(err){
+      /* already sent today (another device) also lands here: check
+         my own sent record to tell the two failures apart */
+      return cloudDb.collection('users').doc(cloudUser.uid)
+        .collection('giftsSent').doc(uid + '_' + today).get()
+        .then(function(snap){
+          if (snap.exists){
+            frState.sentToday[uid] = true;
+            if (!quiet) showToast('今天已經送過「' + (name || '對方') + '」了');
+          } else {
+            if (err && err.code === 'permission-denied')
+              frState.giftLocked = true;
+            if (!quiet) showToast(frState.giftLocked
+              ? '贈送系統啟用中，請稍後再試'
+              : '贈送失敗，請稍後再試');
+          }
+          return false;
+        }).catch(function(){
+          if (!quiet) showToast('贈送失敗，請稍後再試');
+          return false;
+        });
+    });
+  }
+  function frClaimGift(gift, quiet){
+    if (!cloudUser || !cloudDb || !gift) return Promise.resolve(0);
+    var ref = cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('gifts').doc(gift.id);
+    return cloudDb.runTransaction(function(tx){
+      return tx.get(ref).then(function(snap){
+        if (!snap.exists) throw new Error('gone');
+        var v = snap.data() || {};
+        if (v.claimed) throw new Error('claimed');
+        if (v.amount !== FR_GIFT_P) throw new Error('amount');
+        tx.update(ref, { claimed:true,
+          claimedAt:window.firebase.firestore.FieldValue.serverTimestamp() });
+        return v.amount;
+      });
+    }).then(function(amount){
+      gift.claimed = true;
+      meta.parts = Math.min(999999998,
+        Math.max(0, Math.floor(meta.parts) || 0) + amount);
+      saveMeta();
+      if (typeof updateStreetUI === 'function') updateStreetUI();
+      frUpdateReqBadge();
+      if (!quiet)
+        showToast('🎁 已領取「' + gift.name + '」的贈送 +' + amount + ' P幣');
+      return amount;
+    }).catch(function(err){
+      if (err && err.message === 'claimed'){
+        gift.claimed = true; frUpdateReqBadge();
+        if (!quiet) showToast('這份贈送已經領取過了');
+      } else if (!quiet){
+        showToast(err && err.code === 'permission-denied'
+          ? '贈送系統啟用中，請稍後再試' : '領取失敗，請稍後再試');
+      }
+      return 0;
+    });
+  }
+  function frGiftBusyWrap(job){
+    if (frState.giftBusy) return;
+    frState.giftBusy = true; frRender();
+    job().then(function(){
+      frState.giftBusy = false; frRender();
+    }, function(){
+      frState.giftBusy = false; frRender();
+    });
+  }
+  function frClaimAllGifts(){
+    var list = frClaimableGifts();
+    if (!list.length){ showToast('目前沒有可領取的贈送'); return; }
+    frGiftBusyWrap(function(){
+      var total = 0, count = 0, chain = Promise.resolve();
+      list.forEach(function(g){
+        chain = chain.then(function(){ return frClaimGift(g, true); })
+          .then(function(a){ if (a){ total += a; count++; } });
+      });
+      return chain.then(function(){
+        showToast(count
+          ? '🎁 一鍵領取完成：' + count + ' 份，共 +' + total + ' P幣'
+          : '領取失敗，請稍後再試');
+      });
+    });
+  }
+  function frSendAllGifts(){
+    var list = frState.friends.filter(function(f){
+      return !frState.sentToday[f.uid];
+    });
+    if (!list.length){
+      showToast(frState.friends.length
+        ? '今天已經送過每一位好友了' : '還沒有好友可以贈送');
+      return;
+    }
+    frGiftBusyWrap(function(){
+      var count = 0, chain = Promise.resolve();
+      list.forEach(function(f){
+        var name = (f.profile && f.profile.name) || '無名傭兵';
+        chain = chain.then(function(){ return frSendGift(f.uid, name, true); })
+          .then(function(ok){ if (ok) count++; });
+      });
+      return chain.then(function(){
+        showToast(count
+          ? '💌 一鍵贈送完成：已送給 ' + count + ' 位好友，每位 420 P幣'
+          : '贈送失敗，請稍後再試');
+      });
+    });
+  }
+  function frGiftPanelHTML(){
+    var claimable = frClaimableGifts();
+    var sendable = frState.friends.filter(function(f){
+      return !frState.sentToday[f.uid];
+    }).length;
+    var sentCount = frState.friends.length - sendable;
+    var dis = (frState.giftBusy || frState.giftLocked) ? ' disabled' : '';
+    return '<div class="frGiftPanel">' +
+      '<div class="frGiftTitle">🎁 每日好友贈送</div>' +
+      '<div class="frGiftHint">每位好友每天送對方 <b>420 P幣</b> · 凌晨 4:20 重置<br>' +
+      (frState.giftLocked
+        ? '贈送系統啟用中，請稍後再試'
+        : '可領取 ' + claimable.length + ' 份（共 ' +
+          claimable.length * FR_GIFT_P + ' P幣）· 今日已送 ' +
+          sentCount + ' / ' + frState.friends.length + ' 位好友') +
+      '</div><div class="frGiftBtns">' +
+      '<button type="button" class="frBtn frGiftAll frGiftClaimAll" ' +
+      'id="frClaimAllBtn"' + (claimable.length ? dis : ' disabled') + '>' +
+      (frState.giftBusy ? '領取中…' :
+        '🎁 一鍵領取' + (claimable.length ? ' ×' + claimable.length : '')) +
+      '</button>' +
+      '<button type="button" class="frBtn frGiftAll frGiftSendAll" ' +
+      'id="frSendAllBtn"' + (sendable ? dis : ' disabled') + '>' +
+      (frState.giftBusy ? '贈送中…' :
+        '💌 一鍵贈送' + (sendable ? ' ×' + sendable : '')) +
+      '</button></div></div>';
+  }
+  function frGiftBtnsHTML(f, name){
+    var dis = (frState.giftBusy || frState.giftLocked) ? ' disabled' : '';
+    var html = '';
+    var g = frGiftFrom(f.uid);
+    if (g)
+      html += '<button type="button" class="frBtn frGiftClaim" ' +
+        'data-fr-claim="' + escHtml(g.id) + '"' + dis + '>🎁 領取 420P</button>';
+    else if (frGiftClaimedToday(f.uid))
+      html += '<button type="button" class="frBtn frGiftDone" disabled>✓ 已領取</button>';
+    if (frState.sentToday[f.uid])
+      html += '<button type="button" class="frBtn frGiftDone" disabled>✓ 今日已送</button>';
+    else
+      html += '<button type="button" class="frBtn frGiftSend" ' +
+        'data-fr-gift="' + escHtml(f.uid) + '" data-fr-name="' +
+        escHtml(name) + '"' + dis + '>💌 贈送 420P</button>';
+    return html;
   }
   function frSendRequest(uid, name){
     if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
@@ -47361,7 +47597,7 @@ initSocialGift();
       'maxlength="8" placeholder="輸入朋友的 8 碼識別碼" value="' +
       escHtml(pendingCode) + '" autocomplete="off">' +
       '<button type="button" class="frBtn frMain" id="frAddCodeBtn">加入</button></div>' +
-      '</div>';
+      '</div>' + frGiftPanelHTML();
     if (!frState.friends.length){
       html += '<p class="frEmpty">還沒有好友。把邀請連結傳給朋友，或在排行榜點玩家名字加人。</p>';
     } else {
@@ -47374,6 +47610,7 @@ initSocialGift();
           '<span class="lbName">' + escHtml(name) + '</span>' +
           '<span class="lbMeta">' + escHtml(lbClsName(p.cls) || '') +
           ' · 街頭 Lv.' + (p.streetLevel || 1) + ' · ' + on.txt + '</span>' +
+          frGiftBtnsHTML(f, name) +
           '<button type="button" class="frBtn" data-fr-view="' +
           escHtml(f.uid) + '">檔案</button></li>' +
           '<li class="frDetail" id="frDetail-' + escHtml(f.uid) +
@@ -47400,6 +47637,10 @@ initSocialGift();
     if (cl) cl.addEventListener('click', function(){
       frCopyText(frInviteLink(), '邀請連結已複製，傳給朋友就能加你');
     });
+    var cab = $('frClaimAllBtn');
+    if (cab) cab.addEventListener('click', frClaimAllGifts);
+    var sab = $('frSendAllBtn');
+    if (sab) sab.addEventListener('click', frSendAllGifts);
     var ab = $('frAddCodeBtn');
     if (ab) ab.addEventListener('click', function(){
       var v = $('frCodeInput').value;
@@ -47459,7 +47700,7 @@ initSocialGift();
     if (frState.profile && frState.profile.code)
       jobs.push(cloudDb.collection('codes')
         .doc(frState.profile.code).delete().catch(function(){}));
-    ['friends', 'requests', 'blocks'].forEach(function(col){
+    ['friends', 'requests', 'blocks', 'gifts', 'giftsSent'].forEach(function(col){
       jobs.push(cloudDb.collection('users').doc(uid).collection(col).get()
         .then(function(snap){
           var dels = [];
@@ -47582,7 +47823,7 @@ initSocialGift();
       '<button type="button" data-fr-view="requests" id="frReqTabBtn">邀請</button>' +
       '<button type="button" id="frRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="frBody"></div>' +
-      '<p class="lbNote">識別碼、邀請連結、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
+      '<p class="lbNote">識別碼、邀請連結、每日贈送 420 P幣、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
       '</div>';
     document.body.appendChild(fov);
     $('frCloseBtn').addEventListener('click', function(){
@@ -47600,9 +47841,18 @@ initSocialGift();
       frOpenView(frView);
     });
     $('frBody').addEventListener('click', function(e){
-      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view]') : null;
+      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view],[data-fr-claim],[data-fr-gift]') : null;
       if (!t) return;
-      if (t.hasAttribute('data-fr-accept')){
+      if (t.hasAttribute('data-fr-claim')){
+        var gid = t.getAttribute('data-fr-claim');
+        var gift = frState.gifts.filter(function(g){ return g.id === gid; })[0];
+        if (gift) frGiftBusyWrap(function(){ return frClaimGift(gift, false); });
+      } else if (t.hasAttribute('data-fr-gift')){
+        frGiftBusyWrap(function(){
+          return frSendGift(t.getAttribute('data-fr-gift'),
+            t.getAttribute('data-fr-name'), false);
+        });
+      } else if (t.hasAttribute('data-fr-accept')){
         frAccept(t.getAttribute('data-fr-accept'),
           t.getAttribute('data-fr-name'));
       } else if (t.hasAttribute('data-fr-reject')){
