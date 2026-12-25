@@ -10629,3 +10629,28 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .lbRank{flex:none;min-width:1.6em}
   .lbMeta{flex:none;font-size:11.5px}
   .lbScore{flex:none;white-space:nowrap;font-size:15px}
+
+  /* v0.3.304 equip hologram body (Black: 2077部位環繞, 人體要有腳, 無外套) */
+  #equipOverlay #equipDoll{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr)!important;gap:10px!important;grid-template-areas:"weapon doll nervous" "arms doll os" "armor doll leg"!important;align-items:stretch}
+  #equipOverlay #equipDoll .charTile{grid-area:doll;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;background:radial-gradient(ellipse at 50% 38%,rgba(0,229,238,.14),rgba(4,10,18,.96) 68%);border:1px solid rgba(0,229,238,.55)}
+  #equipOverlay #equipDoll .charTile canvas{width:min(300px,100%)!important}
+  #equipOverlay #equipDoll .charTile .dcMeta{display:block!important;font-size:11.5px;line-height:1.6;text-align:center}
+  #equipOverlay #equipDoll .slot-weapon{grid-area:weapon}#equipOverlay #equipDoll .slot-arms{grid-area:arms}
+  #equipOverlay #equipDoll .slot-armor{grid-area:armor}#equipOverlay #equipDoll .slot-nervous{grid-area:nervous}
+  #equipOverlay #equipDoll .slot-os{grid-area:os}#equipOverlay #equipDoll .legWrap{grid-area:leg}
+  #equipOverlay #equipDoll .slotWrap{position:relative}
+  #equipOverlay #equipDoll .slot-weapon::after,#equipOverlay #equipDoll .slot-arms::after,#equipOverlay #equipDoll .slot-armor::after{content:"";position:absolute;right:-11px;top:34%;width:10px;height:2px;background:#ff2e9e;box-shadow:0 0 6px #ff2e9e}
+  #equipOverlay #equipDoll .slot-nervous::after,#equipOverlay #equipDoll .slot-os::after,#equipOverlay #equipDoll .legWrap::after{content:"";position:absolute;left:-11px;top:34%;width:10px;height:2px;background:#ff2e9e;box-shadow:0 0 6px #ff2e9e}
+  #equipOverlay #equipDoll .slotWrap .slotUpBtn{background:#fcee0a!important;color:#111!important;border:2px solid #111!important;min-height:56px!important;font-size:16px!important;font-weight:900!important;width:100%}
+  #equipOverlay #equipDoll .slotWrap .slotUpBtn:disabled{background:#3a3f45!important;color:#cfd6dd!important}
+  #invDetail .gearBtn.rerollGearBtn{background:#ff2e9e!important;color:#fff!important;min-height:52px!important;font-size:15px!important;font-weight:900!important}
+  @media(max-width:640px){
+    #equipOverlay #equipDoll{gap:6px!important;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) minmax(0,1fr)!important}
+    #equipOverlay #equipDoll .charTile canvas{width:100%!important}
+    #equipOverlay #equipDoll .charTile .dcName{font-size:13px}
+    #equipOverlay #equipDoll .charTile .dcMeta{font-size:10px}
+    #equipOverlay #equipDoll .slotTile{padding:6px 4px!important}
+    #equipOverlay #equipDoll .slotTile .stName{display:block!important;font-size:11px}
+    #equipOverlay #equipDoll .slotTile .stHint{display:none!important}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn{min-height:52px!important;font-size:14px!important;padding:4px 2px!important}
+  }

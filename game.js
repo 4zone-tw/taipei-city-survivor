@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.303 */
+/* TCS_BUILD v0.3.304 */
 
 (function () {
   'use strict';
@@ -19247,7 +19247,7 @@ return ok;
         '<div class="stName">未裝備</div><div class="stHint">' + hint + '</div>';
       var emptyCls = 'slotTile empty' + (enhTierClass(elv) ? ' ' + enhTierClass(elv) : '') + flash + enhDot;
       return inDoll
-        ? '<div class="slotWrap"><div class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</div>' + slotUpBtnHTML(slot) + '</div>'
+        ? '<div class="slotWrap slot-' + slot.id + '"><div class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</div>' + slotUpBtnHTML(slot) + '</div>'
         : '<button type="button" class="' + emptyCls + '"' + area + openAttr + '>' + emptyInner + '</button>';
     }
     var r = RARITIES[g.rarity];
@@ -19256,7 +19256,7 @@ return ok;
       '<div class="stName">' + gearNameHTML(g) + '</div>' +
       '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/' + upgradeMaxLv(slot.id) + '</span></div>';
     return inDoll
-      ? '<div class="slotWrap"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
+      ? '<div class="slotWrap slot-' + slot.id + '"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
         slotUpBtnHTML(slot) + '</div>'
       : '<button type="button" class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + '"' + area + openAttr + '>' + inner + '</button>';
   }
@@ -19268,8 +19268,8 @@ return ok;
       (miss.length
         ? '<br><span class="missingTag">缺：' + miss.map(function(s){ return s.name; }).join('、') + '</span>'
         : '<br><span class="fullTag">五欄位已裝滿</span>');
-    return '<canvas class="dollCanvas" width="340" height="' + (compact ? 364 : 408) + '" aria-hidden="true"></canvas>' +
-      '<div class="dcName" style="color:' + cls.color + '">' + cls.name + '</div>' +
+    return '<canvas class="dollCanvas" width="340" height="' + (compact ? 408 : 408) + '" aria-label="機體全息掃描"></canvas>' +
+      '<div class="dcName" style="color:' + cls.color + '">' + cls.name + ' · 機體掃描</div>' +
       '<div class="dcMeta">' + metaLine + '</div>';
   }
   /* menu character animation: breathing idle most of the cycle, then a
@@ -19407,6 +19407,57 @@ return ok;
       c.restore();
     }
   }
+
+  /* v0.3.304: generic hologram wireframe body for equip page.
+     No face/hair/clothes/identity; feet fully drawn (Black: 人體要有腳). */
+  function drawHoloBody(c,w,h,accent){
+    c.fillStyle='#04101c'; c.fillRect(0,0,w,h);
+    c.strokeStyle='rgba(0,229,238,.13)'; c.lineWidth=1;
+    for(var gx=0;gx<=w;gx+=24){c.beginPath();c.moveTo(gx,0);c.lineTo(gx,h);c.stroke();}
+    for(var gy=0;gy<=h;gy+=24){c.beginPath();c.moveTo(0,gy);c.lineTo(w,gy);c.stroke();}
+    var cx=w/2, top=h*0.045, feetY=h*0.945, bh=feetY-top;
+    function X(u){return cx+u*w*0.30;} function Y(v){return top+v*bh;}
+    c.strokeStyle='#00e5ee'; c.lineWidth=2.4; c.shadowColor='#00e5ee'; c.shadowBlur=7;
+    function path(pts,close){c.beginPath();pts.forEach(function(q,i){i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1]));});if(close)c.closePath();c.stroke();}
+    /* head + neck */
+    c.beginPath(); c.ellipse(cx,Y(0.075),w*0.105,bh*0.075,0,0,6.2832); c.stroke();
+    [0.035,0.075,0.115].forEach(function(v){c.beginPath();c.ellipse(cx,Y(v),w*0.105*Math.sin(Math.acos(Math.min(1,Math.abs(v-0.075)/0.075))||0.2),bh*0.012,0,0,6.2832);c.stroke();});
+    path([[-0.07,0.145],[-0.07,0.185],[0.07,0.185],[0.07,0.145]]);
+    /* torso: shoulders -> waist -> hips, no clothes */
+    path([[-0.52,0.205],[-0.30,0.185],[0.30,0.185],[0.52,0.205],[0.34,0.42],[0.30,0.52],[-0.30,0.52],[-0.34,0.42]],true);
+    /* arms hanging, hands */
+    path([[-0.52,0.205],[-0.66,0.40],[-0.60,0.58],[-0.52,0.60],[-0.44,0.42],[-0.36,0.26]]);
+    path([[0.52,0.205],[0.66,0.40],[0.60,0.58],[0.52,0.60],[0.44,0.42],[0.36,0.26]]);
+    c.beginPath();c.ellipse(X(-0.56),Y(0.625),w*0.045,bh*0.032,0,0,6.2832);c.stroke();
+    c.beginPath();c.ellipse(X(0.56),Y(0.625),w*0.045,bh*0.032,0,0,6.2832);c.stroke();
+    /* legs to ankles + feet (toes forward, fully visible) */
+    path([[-0.30,0.52],[-0.27,0.74],[-0.25,0.925],[-0.08,0.925],[-0.06,0.74],[-0.02,0.55]]);
+    path([[0.30,0.52],[0.27,0.74],[0.25,0.925],[0.08,0.925],[0.06,0.74],[0.02,0.55]]);
+    /* feet: heel at ankle line, sole forward-down to feetY */
+    path([[-0.25,0.925],[-0.27,0.985],[-0.02,0.985],[0.02,0.955],[-0.08,0.925]],true);
+    path([[0.25,0.925],[0.27,0.985],[0.02,0.985],[-0.02,0.955],[0.08,0.925]],true);
+    /* lat/long wireframe slices */
+    c.lineWidth=1.1; c.shadowBlur=0; c.strokeStyle='rgba(0,229,238,.55)';
+    [0.24,0.32,0.40,0.47,0.60,0.72,0.84].forEach(function(v){
+      var half=v<0.52?0.50-(v-0.2)*0.45:0.28;
+      c.beginPath();c.ellipse(cx,Y(v),half*w*0.30,bh*0.014,0,0,6.2832);c.stroke();});
+    [-0.22,-0.11,0,0.11,0.22].forEach(function(u){
+      c.beginPath();c.moveTo(X(u*0.7),Y(0.19));c.quadraticCurveTo(X(u),Y(0.36),X(u*0.85),Y(0.52));c.stroke();});
+    /* pink nodes: head/neck/arm/hand/torso/leg */
+    c.fillStyle='#ff2e9e'; c.shadowColor='#ff2e9e'; c.shadowBlur=9;
+    [[0,0.075],[0,0.17],[-0.60,0.46],[0.56,0.625],[0,0.36],[0.16,0.78]].forEach(function(q){
+      c.beginPath();c.arc(X(q[0]),Y(q[1]),5,0,6.2832);c.fill();});
+    c.shadowBlur=0;
+    /* floor ring under feet + corner brackets */
+    c.strokeStyle='rgba(0,229,238,.8)'; c.lineWidth=2;
+    c.beginPath();c.ellipse(cx,feetY+8,w*0.34,10,0,0,6.2832);c.stroke();
+    c.strokeStyle=accent||'#fcee0a'; c.lineWidth=3;
+    [[8,8,1,1],[w-8,8,-1,1],[8,h-8,1,-1],[w-8,h-8,-1,-1]].forEach(function(q){
+      c.beginPath();c.moveTo(q[0]+q[2]*22,q[1]);c.lineTo(q[0],q[1]);c.lineTo(q[0],q[1]+q[3]*22);c.stroke();});
+    /* scanlines */
+    c.fillStyle='rgba(0,229,238,.06)';
+    for(var sy=0;sy<h;sy+=5)c.fillRect(0,sy,w,1.4);
+  }
   function drawDollCanvases(){
     var key = selectedClass + ':' + chosenStyle().id + ':' +
       ((wornSkinId(selectedClass) || '') + ':') +
@@ -19419,9 +19470,8 @@ return ok;
       cv.setAttribute('data-doll-key', key);
       var c = cv.getContext('2d'), w = cv.width, h = cv.height;
       var accent = CLASSES[selectedClass].color;
-      c.imageSmoothingEnabled = false;
-      drawMenuScene(c, w, h, accent, selectedClass==='samurai'?1:(selectedClass==='netrunner'?2:3));
-      drawMenuHero(c, selectedClass, w/2, h-14, h-30, accent, chosenStyle().id);
+      c.imageSmoothingEnabled = true;
+      drawHoloBody(c, w, h, accent);
     });
   }
   function totalsHTML(){
@@ -19585,7 +19635,7 @@ return ok;
         legTileHTML();
       paintGearIcons(doll); bindLegTile(doll);
       var wm = $('wornMeta');
-      if (wm) wm.textContent = '強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、掉級最低到 Lv.6，拚 Lv.6 失敗保持 Lv.5；無保底，單部位 Lv.5→12 期望約 8 萬 P幣、光 Lv.11→12 約 6.8 萬；武器欄上限 Lv.20，Lv.12→20 成功率 11%→4.5%、失敗90%保持／10%倒退1級不爆裝、+12保底，期望約 1,227 萬 P幣）· 點欄位篩選背包';
+      if (wm) wm.textContent = '點部位卡看背包同部位；黃色「▲ 強化」升級部位（等級綁部位，換裝不掉）；背包點一件裝備可洗練重抽隨機詞綴。';
     }
     /* v0.3.230 light (enhance): leg/weapon picks, street unlocks and
        portraits cannot change from enhancing — the deferred full
@@ -20805,7 +20855,7 @@ return ok;
           : rrAllLocked ? '（至少留一條未鎖定才能洗練）'
           : meta.parts < cost ? '（P幣不足）' : '') + '</button>';
     }
-    var rrBtnHTML = rrBtn('rerollAffix', '洗詞條', rrAffixCost);
+    var rrBtnHTML = rrBtn('rerollAffix', '洗練 · 重抽隨機詞綴種類', rrAffixCost);
     var sigKeys = gearHasSignatureAffixes(g)
       ? g.affixes.map(function(a){ return a.k; }) : null;
     var rrLockHTML = (g.affixes || []).length
@@ -20828,14 +20878,14 @@ return ok;
       '</span><span class="rrMax">這件最高 ' + (rrCeil != null ? rrCeil + '%' : '—') + '</span></div>' +
       '<div class="rerollChips"><span>部位專長 ' +
       slotAffixPool(g.slot).map(function(k){ return STAT_LABEL[k] || k; }).join('／') +
-      '</span><span>完整度＝固定＋四條</span><span>洗詞條 · 換種類</span><span>洗數值 · 換高低</span>' +
+      '</span><span>固定詞綴不變，隨機詞綴才重抽</span><span>洗完新舊二選一，不滿意選回舊的</span><span>想留的詞綴先鎖定，鎖定＝這條不重抽（費用變貴）</span>' +
       '<span>🔒 ' + rrLockN + ' 條 · 費用 ×' + Math.pow(2, rrLockN) + '</span>' +
       (sigKeys ? '<span>招牌詞條</span>' : '') +
       (g.lock ? '<span>已鎖定，先解鎖</span>' : '') +
       (!rrOk ? '<span>無詞條不可洗</span>' : '') + '</div>' +
       rrLockHTML +
       '<span class="rerollCtl">' + rrBtnHTML +
-      rrBtn('rerollValue', '洗數值', rrValueCost) + '</span></div>';
+      rrBtn('rerollValue', '洗練 · 重抽隨機詞綴數值', rrValueCost) + '</span></div>';
     var rrCompareHTML = '';
     if (rrPending){
       var cand = rrPending.candidate;
@@ -32342,7 +32392,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMjkyIiwgInZlcnNpb24iOiAiMC4zLjI5MiJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMzA0IiwgInZlcnNpb24iOiAiMC4zLjMwNCJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
