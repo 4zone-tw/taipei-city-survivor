@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.341 */
+/* TCS_BUILD v0.3.342 */
 
 (function () {
   'use strict';
@@ -10915,6 +10915,83 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
   };
   var GUILD_ORDER = ['sakura','deepnet','steelbeast'];
+  /* ===== ORGANIZATION (v0.3.342, Black): player org under a gang.
+     Gang = faction support/numbers; org = your own people, identity
+     only, no combat stats. Avatar must match your gang or common,
+     so the emblem says which side you stand on. ===== */
+  var ORG_AVATARS = [
+    { id:'sakura-knife', gang:'sakura', name:'櫻瓣刀', img:(window.__A||[])[430] },
+    { id:'bridge-lamp', gang:'sakura', name:'橋頭燈', img:(window.__A||[])[431] },
+    { id:'umbrella-knife', gang:'sakura', name:'雨傘刀', img:(window.__A||[])[432] },
+    { id:'sakura-delete', gang:'sakura', name:'櫻紋刪除', img:(window.__A||[])[433] },
+    { id:'eye-web', gang:'deepnet', name:'單眼蛛網', img:(window.__A||[])[434] },
+    { id:'signal-eye', gang:'deepnet', name:'訊號眼', img:(window.__A||[])[435] },
+    { id:'data-door', gang:'deepnet', name:'數據門', img:(window.__A||[])[436] },
+    { id:'oldnet-node', gang:'deepnet', name:'舊網節點', img:(window.__A||[])[437] },
+    { id:'claw-gear', gang:'steelbeast', name:'獸爪齒輪', img:(window.__A||[])[438] },
+    { id:'bull-horn', gang:'steelbeast', name:'鐵牛角', img:(window.__A||[])[439] },
+    { id:'wall-shield', gang:'steelbeast', name:'牆盾', img:(window.__A||[])[440] },
+    { id:'engine-heart', gang:'steelbeast', name:'引擎心', img:(window.__A||[])[441] },
+    { id:'bridge-slash', gang:'common', name:'橋紅斜線', img:(window.__A||[])[442] },
+    { id:'rain-neon', gang:'common', name:'雨霓虹', img:(window.__A||[])[443] },
+    { id:'cat-bell', gang:'common', name:'貓爪鈴', img:(window.__A||[])[444] },
+    { id:'four-gap-ring', gang:'common', name:'四缺口環', img:(window.__A||[])[445] }
+  ];
+  function orgAvatarById(id){
+    for (var i = 0; i < ORG_AVATARS.length; i++)
+      if (ORG_AVATARS[i].id === id) return ORG_AVATARS[i];
+    return null;
+  }
+  function orgAllowedAvatars(gangId){
+    return ORG_AVATARS.filter(function(a){
+      return a.gang === gangId || a.gang === 'common';
+    });
+  }
+  function orgAvatarValid(gangId, avatarId){
+    var a = orgAvatarById(avatarId);
+    return !!(a && gangId && (a.gang === gangId || a.gang === 'common'));
+  }
+  function orgCurrentAvatar(g){
+    if (g && orgAvatarValid(g.id, g.orgAvatar)) return orgAvatarById(g.orgAvatar);
+    var list = orgAllowedAvatars(g && g.id);
+    return list.length ? list[0] : ORG_AVATARS[0];
+  }
+  function orgAvatarImgHTML(avatarId, size){
+    var a = orgAvatarById(avatarId);
+    if (!a) return '';
+    return '<img class="orgAvatarMini" width="' + (size || 28) +
+      '" height="' + (size || 28) + '" src="' + a.img + '" alt="' +
+      a.name + '" loading="lazy" decoding="async">';
+  }
+  function orgSectionHTML(guild){
+    var g = meta.guild, cur = orgCurrentAvatar(g);
+    var name = String(g.orgName || '').slice(0, 12);
+    var picked = orgAvatarValid(g.id, g.orgAvatar) ? g.orgAvatar : '';
+    return '<div class="equipSection orgSection"><h3>組織</h3>' +
+      '<div class="orgHead"><img class="orgAvatarBig" src="' + cur.img +
+      '" alt="' + cur.name + '"><div class="orgHeadMain">' +
+      '<b>' + (name ? escHtml(name) : '還沒有組織名稱') + '</b>' +
+      '<div class="orgMeta">' + guild.name + ' 底下的組織 · 頭像「' +
+      cur.name + '」' + (picked ? '' : '（尚未選，顯示預設）') +
+      '<br>幫派是勢力支援，組織是自己人；組織不給戰鬥數值。</div>' +
+      '</div></div>' +
+      '<div class="orgNameRow"><input id="orgNameInput" class="orgNameInput" ' +
+      'maxlength="12" placeholder="組織名稱（例如：四界）" value="' +
+      escHtml(name) + '" autocomplete="off">' +
+      '<button type="button" class="gearBtn" data-gact="orgName">儲存名稱</button></div>' +
+      '<div class="orgPickLabel">選組織頭像（' + guild.name + ' ＋ 通用）</div>' +
+      '<div class="orgGrid">' + orgAllowedAvatars(g.id).map(function(a){
+        return '<button type="button" class="orgPick' +
+          (a.id === picked ? ' orgPicked' : '') +
+          '" data-gact="orgAvatar" data-id="' + a.id + '">' +
+          '<img src="' + a.img + '" alt="' + a.name + '" loading="lazy" decoding="async">' +
+          '<span>' + a.name + (a.gang === 'common' ? ' · 通用' : '') +
+          '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="orgNote">先選幫派才能立組織。換幫派後，頭像要重選符合新幫派的款式；' +
+      '組織名稱與頭像會顯示在好友檔案裡。</div></div>';
+  }
+
   var GANG_STORY = {
     sakura_rin:'你的刀，記得你不記得的事。',
     sakura_ken:'拼不過，記得喊我名字。',
@@ -11011,7 +11088,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function defaultGuildState(){
     return { id:null, tokens:0, progress:{}, affinity:{}, milestones:{},
       daily:{ date:'', prog:{}, claimed:{} }, talked:{}, gifted:{},
-      cooldownUntil:0, pendingBoost:null, pendingBoosts:[], support:{}, cosmetics:{}, shopSlot:'weapon', totalContrib:0 };
+      cooldownUntil:0, pendingBoost:null, pendingBoosts:[], support:{}, cosmetics:{}, shopSlot:'weapon', totalContrib:0, orgName:'', orgAvatar:'' };
   }
   var guildTodayCache = '', guildTodayCacheAt = 0;
   function guildToday(){
@@ -11071,6 +11148,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!g.support || typeof g.support !== 'object') g.support = {};
     if (!g.cosmetics || typeof g.cosmetics !== 'object') g.cosmetics = {};
     if (!SLOT_SHORT[g.shopSlot]) g.shopSlot = 'weapon';
+    g.orgName = String(g.orgName || '').slice(0, 12);
+    if (!orgAvatarById(g.orgAvatar)) g.orgAvatar = '';
     /* daily reset at 04:20 Asia/Taipei (guildToday) */
     var today = guildToday();
     if (g.daily.date > today){
@@ -21267,6 +21346,7 @@ return ok;
          already finished — it never completes one for you. Talk is
          not a task: one tap chats with everyone left and the
          affinity lands directly. */
+      html += orgSectionHTML(guild);
       var gi = guildDotInfo();
       html += '<div class="guildOneTap">' +
         '<button type="button" class="gearBtn' + (gi.claimable.length ? ' redDot' : '') +
@@ -21401,6 +21481,25 @@ return ok;
       g.id = null; g.cooldownUntil = Date.now() + 18000; guildLeaveArmed = false;
       saveMeta(); sfx('mark');
       renderGuild('已退出「' + leftName + '」。冷卻 18 秒，之後可加入其他幫派；舊幫派等級與成員好感都保留。');
+      return;
+    }
+    if (act === 'orgAvatar'){
+      if (!g.id){ renderGuild('先選幫派，才能立組織、選組織頭像。'); return; }
+      if (!orgAvatarValid(g.id, id)){
+        renderGuild('這款頭像不屬於你現在的幫派，只能選自己幫派與通用的。'); return;
+      }
+      g.orgAvatar = id; saveMeta(); sfx('mark');
+      if (typeof frSyncProfile === 'function') frSyncProfile(true);
+      renderGuild('組織頭像已換成「' + orgAvatarById(id).name + '」。');
+      return;
+    }
+    if (act === 'orgName'){
+      if (!g.id){ renderGuild('先選幫派，才能立組織。'); return; }
+      var inp = $('orgNameInput');
+      var nm = String((inp && inp.value) || '').trim().slice(0, 12);
+      g.orgName = nm; saveMeta(); sfx('mark');
+      if (typeof frSyncProfile === 'function') frSyncProfile(true);
+      renderGuild(nm ? '組織名稱已儲存：「' + nm + '」。' : '組織名稱已清空。');
       return;
     }
     if (act === 'claim' || act === 'claimAll'){
@@ -47443,6 +47542,10 @@ initSocialGift();
       title:title ? String(title.name || '').slice(0, 32) : '',
       avatar:String(meta.profile.avatar || '').slice(0, 32),
       frame:String(meta.profile.frame || '').slice(0, 32),
+      gang:(meta.guild && GUILDS[meta.guild.id]) ? meta.guild.id : '',
+      orgName:String((meta.guild && meta.guild.orgName) || '').slice(0, 12),
+      orgAvatar:(meta.guild && orgAvatarValid(meta.guild.id, meta.guild.orgAvatar))
+        ? meta.guild.orgAvatar : '',
       code:code || (frState.profile && frState.profile.code) || '',
       power:Math.max(0, Math.floor(bodyOutput()) || 0),
       gearSnap:frSnapOf(),
@@ -47461,10 +47564,19 @@ initSocialGift();
     if (!force && Date.now() - frLastSync < 60000) return Promise.resolve();
     frLastSync = Date.now();
     var data = frProfileData(frState.profile.code);
-    return cloudDb.collection('profiles').doc(cloudUser.uid)
-      .set(data, { merge:true }).then(function(){
+    var ref = cloudDb.collection('profiles').doc(cloudUser.uid);
+    return ref.set(data, { merge:true }).then(function(){
         frState.profile = Object.assign({}, frState.profile, data);
-      }).catch(frErr);
+      }).catch(function(err){
+        /* org fields need the v342 rules; until published, sync the
+           rest so friend profile never breaks over the new keys */
+        var stripped = Object.assign({}, data);
+        delete stripped.gang; delete stripped.orgName;
+        delete stripped.orgAvatar;
+        return ref.set(stripped, { merge:true }).then(function(){
+          frState.profile = Object.assign({}, frState.profile, stripped);
+        }).catch(frErr);
+      });
   }
   function frGenCode(){
     var abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
@@ -48247,6 +48359,13 @@ initSocialGift();
           '" hidden><div class="frSnap">' +
           (p.title ? '<div class="frSnapHead">稱號：' + escHtml(p.title) +
             '</div>' : '') +
+          ((p.orgName || p.orgAvatar)
+            ? '<div class="frSnapHead orgLine">' +
+              orgAvatarImgHTML(p.orgAvatar, 30) +
+              '<span>組織：' + escHtml(p.orgName || '未命名組織') +
+              ((p.gang && GUILDS[p.gang])
+                ? '（' + GUILDS[p.gang].name + '）' : '') +
+              '</span></div>' : '') +
           '<div class="frSnapHead">本季：舊網 ' + fmtTime(p.endlessSec || 0) +
           ' · 遞迴塔 ' + (p.towerFloor || 0) + ' 樓</div>' +
           frSnapHTML(p.gearSnap, p.cls) +
