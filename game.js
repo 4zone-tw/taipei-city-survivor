@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.331 */
+/* TCS_BUILD v0.3.332 */
 
 (function () {
   'use strict';
@@ -17235,6 +17235,14 @@ return ok;
      background instead of an opaque black square. Class cards keep
      the original full portrait; only avatars use the cutouts. */
   var AVATAR_CUTOUTS = {
+    /* v0.3.332 王登場負片反色全身 (manga sheet centre figure,
+       hue-inverted negative3, background keyed out) */
+    negAidenMech:(window.__A||[])[424],
+    negAiden:(window.__A||[])[425],
+    negSamurai:(window.__A||[])[426],
+    negHacker:(window.__A||[])[427],
+    negHeavy:(window.__A||[])[428],
+    negBridge:(window.__A||[])[429],
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
     samurai:(window.__A||[])[383],
@@ -31115,25 +31123,52 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function bossIntroDraw(e, human){
     var cv = $('bossIntroCanvas'); if (!cv) return;
     var c = cv.getContext('2d');
-    c.clearRect(0, 0, 420, 420);
+    c.clearRect(0, 0, 420, 520);
+    /* backlight so the dark negative figure reads on the dark overlay */
+    var glow = c.createRadialGradient(210, 250, 30, 210, 250, 240);
+    glow.addColorStop(0, e.mirror ? 'rgba(190,240,255,.34)'
+                                   : 'rgba(255,120,150,.30)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, 420, 520);
     c.save();
     c.strokeStyle = e.mirror ? 'rgba(255,255,255,.9)' : 'rgba(255,23,68,.9)';
     c.lineWidth = 7;
-    c.beginPath(); c.ellipse(210, 396, 128, 30, 0, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.ellipse(210, 498, 128, 28, 0, 0, Math.PI * 2); c.stroke();
     c.strokeStyle = e.mirror ? 'rgba(0,229,238,.75)' : 'rgba(252,238,10,.75)';
     c.lineWidth = 4;
-    c.beginPath(); c.ellipse(210, 396, 96, 21, 0, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.ellipse(210, 498, 96, 20, 0, 0, Math.PI * 2); c.stroke();
     c.restore();
+    /* v0.3.332: negative-colour full figure (manga sheet centre,
+       hue-inverted). Tower double follows class / Bridge Keeper skin;
+       other skins keep the negative sprite so the skin still reads. */
+    var negKey = null;
+    if (e.mirror){
+      var skin = wornSkinId(e.mCls);
+      if (skin === 'protagonist') negKey = 'negBridge';
+      else if (!skin) negKey = { samurai:'negSamurai',
+        netrunner:'negHacker', merc:'negHeavy' }[e.mCls] || null;
+    } else negKey = human ? 'negAiden' : 'negAidenMech';
+    var nimg = negKey && cutoutImgs[negKey];
+    if (nimg && nimg.naturalWidth){
+      var nh = 478, nw = nh * nimg.naturalWidth / nimg.naturalHeight;
+      c.save();
+      c.globalAlpha = 0.28;
+      try { c.filter = 'hue-rotate(120deg)'; } catch (err) {}
+      c.drawImage(nimg, 210 - nw / 2 - 4, 505 - nh, nw, nh);
+      c.restore();
+      c.drawImage(nimg, 210 - nw / 2, 505 - nh, nw, nh);
+      return;
+    }
     var key, opts = { face:1, glitch:0.9, gSeed:e.seed || 7, frozen:true };
     if (e.mirror){ key = 'hero-' + e.mCls; opts.negative = true;
       opts.skin = wornSkinId(e.mCls); }
     else if (human) key = 'boss-human';
     else { key = 'boss-heavy'; opts.dye = e.bossForm || 'datawall'; }
-    var ok = drawSheet(c, key, 0, 210, 400,
-      (human || e.mirror) ? 336 : 366, opts);
+    var ok = drawSheet(c, key, 0, 210, 505,
+      (human || e.mirror) ? 440 : 470, opts);
     if (!ok && human && cutoutImgs.aidenHuman){
-      var him = cutoutImgs.aidenHuman, hh = 336, hw = hh * 353 / 479;
-      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 400 - hh, hw, hh);
+      var him = cutoutImgs.aidenHuman, hh = 440, hw = hh * 353 / 479;
+      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 505 - hh, hw, hh);
     }
   }
   function showBossIntro(e, human, name, sub, line){
