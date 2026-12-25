@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.378 */
+/* TCS_BUILD v0.3.379 */
 
 (function () {
   'use strict';
@@ -24278,6 +24278,45 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       pas:['overclock','xplearn','firewall','range','power'] },
     merc:{ act:['smart','pulse','turret','quake','swarm'],
       pas:['critup','shield','heart','range','fortress'] } };
+  /* v0.3.379 舊網決鬥場傷害預算 (Black 真機: v378 兩秒打死杜分身):
+     單擊上限是「每次 damageEnemy 呼叫」封頂, 多段技能/連鎖爆炸/
+     暴走連擊每段都吃滿上限, 實際命中密度遠超 v378 估算的 DPS,
+     公式預估不成立。改加每秒傷害預算 (token bucket): 分身每秒
+     最多掉血池的 1/目標擊殺秒數, 目標秒數=110*g (同戰力110秒,
+     r=1/4約68秒, r=16約290秒比血量%), 初始爆發額度2.5秒份。
+     所有傷害路徑 (普攻/技能多段/DoT/固定傷害/連鎖) 都走
+     damageEnemy, 全部吃同一預算, 繞不過。玩家被打同理:
+     目標秒數=95/g, 站樁全吃也不會被多段技能瞬間融化。 */
+  function shadowBudget(e, dmg){
+    if (!e.shadowPk || dmg <= 0) return dmg;
+    var rate = e.maxHp / Math.max(8, e.shadowKillSec || 110);
+    var burst = rate * 2.5, now = (typeof G !== 'undefined' && G) ? G.t : 0;
+    if (e.shadowBudgetAt == null){ e.shadowBudget = burst; e.shadowBudgetAt = now; }
+    else {
+      e.shadowBudget = Math.min(burst,
+        (e.shadowBudget || 0) + rate * Math.max(0, now - e.shadowBudgetAt));
+      e.shadowBudgetAt = now;
+    }
+    var allowed = Math.min(dmg, Math.max(0, e.shadowBudget));
+    e.shadowBudget -= allowed;
+    return allowed;
+  }
+  function shadowPlayerBudget(dmg){
+    if (!G.stage || G.stage.id !== 'shadow' || dmg <= 0) return dmg;
+    var rate = G.player.maxHp / Math.max(8, G.shadowPlayerKillSec || 95);
+    var burst = rate * 2.5, now = G.t;
+    if (G.shadowPlayerBudgetAt == null){
+      G.shadowPlayerBudget = burst; G.shadowPlayerBudgetAt = now;
+    } else {
+      G.shadowPlayerBudget = Math.min(burst,
+        (G.shadowPlayerBudget || 0) +
+        rate * Math.max(0, now - G.shadowPlayerBudgetAt));
+      G.shadowPlayerBudgetAt = now;
+    }
+    var allowed = Math.min(dmg, Math.max(0, G.shadowPlayerBudget));
+    G.shadowPlayerBudget -= allowed;
+    return allowed;
+  }
   function shadowPowerOf(t){
     if (!t) return 300;
     var pw = Math.floor(t.power) || 0;
@@ -24339,6 +24378,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.25),
         0.012, 0.08);
       G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.25), 0.03, 0.16);
+      /* v0.3.379 傷害預算目標秒數: 與 v378 差距表同一條線 */
+      e.shadowKillSec = 110 * clamp(gapK, 0.28, 3.4);
+      e.shadowBudget = null; e.shadowBudgetAt = null;
+      G.shadowPlayerKillSec = 95 / gapK;
+      G.shadowPlayerBudget = null; G.shadowPlayerBudgetAt = null;
     } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
     e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
       : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
@@ -24568,7 +24612,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         newPhase === 3 ? 4.5 : 6);
       ringFx(e.x, e.y, 200, neg, 8); glitchFx(e.x, e.y-44, neg);
     }
-    if (e.phase === 3 && !e.dead)
+    if (e.phase === 3 && !e.dead && !e.shadowPk) /* v0.3.379 決鬥場分身不自燃, 擊殺時間由預算保證 */
       e.hp = Math.max(1, e.hp - e.maxHp * 0.0012 * eDt); /* berserk burns itself */
     /* passive copies ticking */
     var regenLv = e.mPass.regen || 0;
@@ -26657,7 +26701,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        no random spread, no berserk trim — big targets take exactly
        the stated max-HP slice. Boss phase guard below still applies. */
     if (opts.fixed){
-      var fdmg = e.shadowPk ? Math.min(raw * 0.35, e.maxHp * (e.shadowHitCap || 0.02)) : raw;
+      var fdmg = e.shadowPk ? shadowBudget(e, Math.min(raw * 0.35, e.maxHp * (e.shadowHitCap || 0.02))) : raw;
       var fhpBefore = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
       e.hp -= fdmg;
       /* v0.3.334 主線王階段鎖血 (Black): 主線三關跨門檻必停在門檻
@@ -26836,7 +26880,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
-    if (e.shadowPk) dmg = Math.min(dmg * 0.35, e.maxHp * (e.shadowHitCap || 0.02));
+    if (e.shadowPk) dmg = shadowBudget(e, Math.min(dmg * 0.35, e.maxHp * (e.shadowHitCap || 0.02)));
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
     e.hp -= dmg;
     /* Boss 階段鎖血只限第一、二階段：每階段至少 3s，塔王不鎖。
@@ -27970,6 +28014,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.stage && G.stage.id === 'endless')
       hitCapPct = 0.55 + 0.40 * clamp((scaleT(G.t) / 60 - 12) / 8, 0, 1); /* v0.3.291: 95% at 20:00 (was 90%), still never a full-HP one-frame kill */
     dmg = Math.min(dmg, p.maxHp * hitCapPct);
+    if (G.stage && G.stage.id === 'shadow') dmg = shadowPlayerBudget(dmg); /* v0.3.379 */
     if (p.shield > 0){
       absorbed = Math.min(p.shield, dmg);
       var shieldWas = p.shield;
