@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.387 */
+/* TCS_BUILD v0.3.388 */
 
 (function () {
   'use strict';
@@ -18548,21 +18548,16 @@ return ok;
     /* 第一句顯示醒醒, 之後輪替隨機牆字, 醒醒不常駐頂部 */
     var wakeName = '';
     try { wakeName = ensureProfile().name; } catch (e) {}
-    /* 牆字一排不分段: 長句依字數縮字級 (Black 2026-12-24) */
+    /* 牆字統一大字 (Black 2026-12-26 裁): 全部同一大字級, 長句換行
+       不縮小; 真的放不下 (換行後超過兩行) 才看情況縮, 下限 13px */
     function fitWall(text){
       if (!textEl) return;
-      var w = 0;
-      for (var i = 0; i < text.length; i++)
-        w += text.charCodeAt(i) > 255 ? 1 : 0.55;
-      var wall = document.getElementById('homeWall');
-      var avail = (wall ? wall.clientWidth : 340) - 64;
-      var base = window.innerWidth <= 640 ? 23 : 36;
-      var size = Math.max(9, Math.min(base, avail / (w * 1.07)));
-      textEl.style.fontSize = size.toFixed(1) + 'px';
-      /* 牆字別超過框 (Black 2026-12-24): 實測寬度, 溢出就再縮 */
+      var base = window.innerWidth <= 640 ? 20 : 32;
+      var size = base;
+      textEl.style.fontSize = size + 'px';
       var guard = 40;
-      while (guard-- > 0 && size > 9 &&
-             textEl.scrollWidth > textEl.clientWidth) {
+      while (guard-- > 0 && size > 13 &&
+             textEl.scrollHeight > size * 1.3 * 2 + 4) {
         size -= 0.5;
         textEl.style.fontSize = size.toFixed(1) + 'px';
       }
