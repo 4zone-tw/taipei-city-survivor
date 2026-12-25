@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.381 */
+/* TCS_BUILD v0.3.382 */
 
 (function () {
   'use strict';
@@ -24414,9 +24414,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* v0.3.378 舊網決鬥場戰力正規化 (Black): 戰力先算完 (裝備+
          核心+街頭+幫派+稱號全進 bodyOutput/power), 再依差距 r=
          對方/自己 把雙方血池與傷害縮放到目標擊殺時間。
-         差距壓縮 g=r^0.35: 同戰力雙方約 110 秒級, 接近絕不互秒;
-         r=4 約 1.62 倍、r=16 約 2.64 倍、r=64 約 4.29 倍,
-         差距極大才快速擊殺, 單擊上限永遠擋一擊秒。
+         差距曲線 g=r^0.70 (v0.3.382 Black 真機: 壓縮太強, 弱者
+         也被拉長 — 打 20 多等分身不該打這麼久): 同戰力約 110 秒,
+         2 倍內仍不互秒 (r=1/2 約 68 秒、r=2 被打約 59 秒);
+         差距大明顯縮短: r=1/8 約 26 秒、r=1/16 約 16 秒,
+         強分身對稱 (r=8 被打約 22 秒、r=16 約 14 秒)。
+         目標秒數下限 13/12 秒 + 預算爆發額度 2.5 秒, 永遠不
+         一擊秒、不用兩秒; 單擊上限照舊擋一擊秒。
          分身血: 5400*(自己戰力/300)^0.85*g (玩家 DPS 隨戰力
          約 ^0.85 成長, 傷害再壓 x0.35, 同戰力各階約 102-116 秒)。
          分身傷: 跟玩家血池比例掛鉤, 基準血池 2.0%*g/招,
@@ -24425,10 +24429,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var myPw = Math.max(60, bodyOutput() || 300);
       var tgPw = shadowPowerOf(shadowTarget);
       var ratio = tgPw / myPw;
-      var gapK = clamp(Math.pow(ratio, 0.35), 0.28, 4.5);
+      var gapK = clamp(Math.pow(ratio, 0.70), 0.09, 9); /* v0.3.382 改陡 */
       e.hp = e.maxHp = Math.round(
         clamp(5400 * Math.pow(myPw / 300, 0.85), 5400, 70000) *
-        clamp(gapK, 0.28, 3.4));
+        clamp(gapK, 0.09, 3.4)); /* 弱分身血池同步縮小 */
       e.dmg = Math.max(1, (p.maxHp || 300)) * 0.02 * gapK;
       e.shadowRatio = ratio;
       e.shadowGapK = gapK;
@@ -24439,10 +24443,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.shadowHitCap = clamp(0.02 * Math.pow(1 / ratio, 0.25),
         0.012, 0.08);
       G.shadowHitCap = clamp(0.05 * Math.pow(ratio, 0.25), 0.03, 0.16);
-      /* v0.3.379 傷害預算目標秒數: 與 v378 差距表同一條線 */
-      e.shadowKillSec = 110 * clamp(gapK, 0.28, 3.4);
+      /* v0.3.379 傷害預算目標秒數; v0.3.382 曲線改陡 (g=r^0.70),
+         目標秒數夾 13-320 / 12-300, 最快擊殺 = 目標 - 2.5 秒
+         爆發額度, 永遠不一擊秒、不用兩秒。 */
+      e.shadowKillSec = clamp(110 * gapK, 13, 320);
       e.shadowBudget = null; e.shadowBudgetAt = null;
-      G.shadowPlayerKillSec = 95 / gapK;
+      G.shadowPlayerKillSec = clamp(95 / gapK, 12, 300);
       G.shadowPlayerBudget = null; G.shadowPlayerBudgetAt = null;
     } else e.dmg *= 0.72; /* contact toned down: the skills are the pressure now */
     e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
