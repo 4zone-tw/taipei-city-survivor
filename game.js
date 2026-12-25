@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.334 */
+/* TCS_BUILD v0.3.335 */
 
 (function () {
   'use strict';
@@ -47336,6 +47336,13 @@ initSocialGift();
       (frState.requests.length ? ' (' + frState.requests.length + ')' : '');
     var sub = $('frNodeSub');
     var claimable = frClaimableGifts();
+    /* v0.3.335 (Black): pending invites / unclaimed gifts light a
+       red dot on the home Friends entry (and the Invites tab);
+       handling them turns it off. Subtitle text alone was missed. */
+    var frDot = frState.requests.length > 0 || claimable.length > 0;
+    var frBtn = $('frBtn');
+    if (frBtn) frBtn.classList.toggle('redDot', frDot);
+    if (b) b.classList.toggle('redDot', frState.requests.length > 0);
     if (sub) sub.textContent = frState.requests.length
       ? '有 ' + frState.requests.length + ' 個邀請待處理'
       : claimable.length
