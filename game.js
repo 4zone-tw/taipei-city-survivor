@@ -31929,7 +31929,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.endingPrior = _prior2;
           var _end = (_cr2.final || 0) > 0 ? 'consent' : (_prior2 > 0 ? 'return' : 'never');
           G.endingJust = _end; G.endingFresh = !_st.consent.endings[_end]; G.endingRecord = { sanchong:_cy2.sanchong||0, corp:_cy2.corp||0, final:(_cr2.final||0)>0?1:0, runs:(meta.runs||0)+1, kills:G.kills||0 };
-          if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
+          if (!_st.consent.endingRecords || typeof _st.consent.endingRecords !== 'object') _st.consent.endingRecords = {}; _st.consent.endingRecords[_end] = G.endingRecord; if (!_st.consent.endings[_end]){ _st.consent.endings[_end] = 1; G.endingUnlocked = _end; }
           _st.consent.cycle = {}; /* 本輪消耗, 下一結局重新打一輪三關 */
         }
       } } }
