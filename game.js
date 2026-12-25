@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.364 */
+/* TCS_BUILD v0.3.365 */
 
 (function () {
   'use strict';
@@ -5545,6 +5545,42 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         shadeSpriteFrame(cv);
         paintFaceCyberware(cv, key, i, anchors && anchors[i]);
         fr.push(cv);
+      }
+      /* v0.3.365: verify sliced frames actually carry pixels. On some
+         phones a sheet sliced before decode finished (or a filter bake
+         gone wrong) produced fully transparent frames — character and
+         monsters invisible in combat while rings/HUD drew fine. If
+         blank, re-slice raw without shade/paint; if still blank keep
+         frames null so the run-start gate waits / procedural fallback
+         draws, and retry the load once. */
+      function framesHavePixels(list){
+        try {
+          for (var fi = 0; fi < list.length; fi++){
+            var d = list[fi].getContext('2d')
+              .getImageData(0, 0, list[fi].width, list[fi].height).data;
+            for (var pi = 3; pi < d.length; pi += 64)
+              if (d[pi] > 8) return true;
+          }
+        } catch (e) { return true; /* tainted: trust the art */ }
+        return false;
+      }
+      if (!framesHavePixels(fr)){
+        fr = [];
+        for (var ri = 0; ri < nf; ri++){
+          var rcv = document.createElement('canvas');
+          rcv.width = pw; rcv.height = ph;
+          rcv.getContext('2d').drawImage(im, ri * fw, 0, fw, fh, 0, 0, pw, ph);
+          fr.push(rcv);
+        }
+      }
+      if (!framesHavePixels(fr)){
+        if (!sh._retried){
+          sh._retried = true;
+          setTimeout(function(){
+            loadSheet(key, src, fig, feet, anchors, frameCount, prio);
+          }, 800);
+        }
+        return; /* frames stay null: gate/fallback, never invisible */
       }
       /* hero-samurai new sheet: hair split baked in art, no neck-band swap */
       sh.frames = fr; sh.fw = pw; sh.fh = ph;
@@ -12359,7 +12395,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     var sel = stageDiffSel(st.id);
-    row.innerHTML = '<div class="diffHead">選難度<small>越難掉落越好</small></div>' +
+    row.innerHTML = '<div class="diffHead">▼ 選難度（點難度直接開始）<small>越難掉落越好</small></div>' +
       '<div class="diffRow" role="radiogroup" aria-label="「' + st.name + '」難度">' +
       DIFFS.map(function(d){
         var un = diffUnlocked(st.id, d.id), stars = diffStars(st.id, d.id);
@@ -42080,6 +42116,20 @@ skipped:false, seen:{} };
     renderWeaponPick(); syncDeploy();
     deferAfterPaint(function(){ renderLoadout(); }); /* wrap: rAF timestamp != light */
   });
+  function scrollToDiffRow(){
+    /* v0.3.365: difficulty row lives below the third main-stage card
+       (Black 2026-12-20 layout); bring it to the player instead of
+       making a new friend hunt/scroll for it, and flash it once. */
+    deferAfterPaint(function(){
+      var row = $('diffRow'); if (!row) return;
+      try { row.scrollIntoView({ behavior:'smooth', block:'center' }); }
+      catch (e) { row.scrollIntoView(); }
+      row.classList.remove('diffFlash');
+      void row.offsetWidth;
+      row.classList.add('diffFlash');
+      setTimeout(function(){ row.classList.remove('diffFlash'); }, 1600);
+    });
+  }
   $('stageGrid').addEventListener('click',function(ev){
     var card = ev.target.closest ? ev.target.closest('[data-stage]') : null;
     if (!card || card.disabled) return;
@@ -42089,6 +42139,9 @@ skipped:false, seen:{} };
       /* 舊網無難度再點卡片進終端；遞迴塔只用下方「進入同步紀錄」
          按鈕進場，點卡片不誤觸。主線已選卡片只等下方難度。 */
       if (id === 'endless') startRun();
+      else scrollToDiffRow(); /* v0.3.365: already-selected stage (the
+        default 三重) used to do nothing visible — difficulty sits
+        below the third stage card, off-screen on phones */
       return;
     }
     selectedStage = id;
@@ -42096,6 +42149,7 @@ skipped:false, seen:{} };
     meta.stage.selected = selectedStage; saveMeta();
     renderStageGrid();
     if (id === 'endless') startRun(); /* 無難度，點選即進終端 */
+    else scrollToDiffRow();
   });
   $('diffRow').addEventListener('click',function(ev){
     var twReroll = ev.target.closest ? ev.target.closest('[data-tower-reroll]') : null;
