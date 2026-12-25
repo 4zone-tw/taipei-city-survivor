@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.299 */
+/* TCS_BUILD v0.3.300 */
 
 (function () {
   'use strict';
@@ -18722,7 +18722,7 @@ return ok;
         var open = !!pfFoldState.story;
         var h = '<div class="pfFold' + (open ? ' open' : '') + '">' +
           '<button type="button" class="pfFoldHead" data-pf-fold="story" aria-expanded="' + (open?'true':'false') + '">' +
-          '<span class="pfFoldName">第一篇：龍</span>' +
+          '<span class="pfFoldName">故事漫畫 · 第一篇：龍</span>' +
           '<span class="pfFoldMeta">已解鎖 <b>' + unlocked + ' / 3</b>' + (meta.cheat ? '（預知未來）' : '') + '</span>' +
           '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
           '<div class="pfFoldBody" data-pf-fold-body="story"' + (open?'':' hidden') + '>';
@@ -43723,6 +43723,7 @@ Object.assign(I18N, {
          直接入口，首頁只留開始遊戲一個出戰入口；兩種模式照舊
          在「開始遊戲」的選關頁「特殊模式」裡選。 */
       { page:'game', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/></svg>', label:'開始遊戲', sub:'選關卡出戰 · 主線 / 舊網數據區 / 遞迴塔', primary:true },
+      { page:'story', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/><path d="M6.5 8h2M15.5 8h2M6.5 12h2M15.5 12h2"/></svg>', label:'故事漫畫', sub:'第一篇：龍 · 點開一格一格讀' },
       { page:'char', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="7" r="3.4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg>', label:'戰鬥軀體', sub:'選職業與武器' },
       { page:'gear', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 3h6l1 5 4 3-3 10H7L4 11l4-3z"/><path d="M12 11v6"/></svg>', label:'裝備', sub:'穿裝、強化、分解' },
       { page:'skin', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M8 4h8l4 5-3 2v9H7v-9L4 9z"/></svg>', label:'造型', sub:'換衣服，不換人 · 純外觀' },
@@ -43920,6 +43921,7 @@ Object.assign(I18N, {
     else if (page === 'guild'){ ensureAudio(); openGuild('startOverlay'); }
     else if (page === 'clinic'){ ensureAudio(); openClinic('startOverlay'); }
     else if (page === 'blackmarket'){ ensureAudio(); openBlackMarket('startOverlay'); }
+    else if (page === 'story'){ ensureAudio(); pfFoldState.story = true; showMenuPage('profile'); renderProfilePanel(); setTimeout(function(){ var f=document.querySelector('[data-pf-fold="story"]'); if(f) f.scrollIntoView({block:'start'}); },60); }
     else showMenuPage(page);
     /* no fullscreen portal flash: the page switch itself is the feedback,
        and a clip-path repaint over it read as lag on phones */

@@ -8822,7 +8822,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .storyTermBar b{color:var(--story-accent);font-weight:800}.storyTermBar span:last-child{color:#dffaff;text-align:right}
   .storyKicker { position:relative; font:700 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.22em; color:#7dffb0; margin-bottom:7px; }
   .storyStage { position:relative; font-size:clamp(20px,5.4vw,27px); font-weight:900; letter-spacing:.05em; line-height:1.35; margin-bottom:16px; color:#f4fff8; text-shadow:2px 0 rgba(255,45,85,.42),-2px 0 rgba(0,229,238,.42); }
-  .storyLine { position:relative; min-height:7.8em; font-size:16.5px; line-height:1.95; color:#f2fff6; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .storyLine { position:relative; min-height:7.8em; font-size:18px; line-height:1.9; color:#f2fff6; white-space:pre-wrap; overflow-wrap:anywhere; }
   .storyCursor { display:inline-block; width:.62em; height:1.05em; margin-left:3px; vertical-align:-.16em; background:#7dffb0; box-shadow:0 0 10px rgba(125,255,176,.85); animation:storyBlink .82s steps(1) infinite; }
   @keyframes storyBlink { 0%,55%{opacity:1} 56%,100%{opacity:0} }
   .storyHint { position:relative; margin-top:10px; color:rgba(190,255,220,.62); font:600 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.12em; }
@@ -8838,7 +8838,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* stage story comic panels v0.3.120 */
   .storyComic{position:relative;margin:0 0 14px;border:2px solid #111;outline:1px solid var(--story-accent);box-shadow:0 0 22px rgba(255,45,120,.28),0 0 34px rgba(0,229,238,.18);background:#05070d;overflow:hidden}
   .storyComic img{display:block;width:100%;height:min(46vh,430px);object-fit:cover;object-position:center 28%;filter:saturate(1.15)}
-  .storyComicCap{position:absolute;left:10px;right:10px;bottom:10px;padding:9px 11px;background:rgba(5,5,14,.86);border-left:4px solid #ff2d78;color:#fff;font-size:15px;font-weight:800;line-height:1.55;text-shadow:0 1px 3px #000}
+  .storyComicCap{position:absolute;left:10px;right:10px;bottom:10px;padding:9px 11px;background:rgba(5,5,14,.86);border-left:4px solid #ff2d78;color:#fff;font-size:18px;font-weight:800;line-height:1.65;text-shadow:0 1px 3px #000}
   .storyComicMeta{display:flex;justify-content:space-between;align-items:center;margin:-6px 0 12px;color:#9fffd0;font:700 11px ui-monospace,monospace;letter-spacing:.14em}
   .storyDots i{display:inline-block;width:8px;height:8px;margin-left:5px;border:1px solid #7dffb0;transform:rotate(45deg)}
   .storyDots i.on{background:#ff2d78;border-color:#ff2d78;box-shadow:0 0 8px #ff2d78}
@@ -8882,8 +8882,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   /* recommendation badges: never wider than the card (2026-12-20) */
   #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,4vw,16px);letter-spacing:.04em;padding:4px 12px}
   .storyPart { padding:12px 2px; border-top:1px solid rgba(255,255,255,.08); }
-  .storyPart h4 { margin:0 0 8px; font-size:15px; color:#fcee0a; }
-  .storyPart p { margin:0 0 9px; font-size:13.5px; line-height:1.85; color:#d7e6ea; }
+  .storyPart h4 { margin:0 0 10px; font-size:19px; color:#fcee0a; }
+  .storyPart p { margin:0 0 12px; font-size:17px; line-height:1.9; color:#eef7fa; }
   .storyLocked { color:#7d929a; font-size:13px; line-height:1.8; }
 
   /* hidden root-access simulation frame */

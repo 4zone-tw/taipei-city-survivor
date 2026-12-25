@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.299 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.300 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.299-1">
+<link rel="stylesheet" href="style.css?v=0.3.300-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.299-1';
+  var V = '0.3.300-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.299 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.300 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1467,12 +1467,14 @@ window.__tcsBootReady = false;
   Object.assign(I18N, {"攻擊動作對齊修正":"Attack Pose Alignment Fix","三職業與全部造型站姿與攻擊姿勢改以身體中心對齊，轉向與揮刀開槍不再左右跳動，攻擊大小不再忽大忽小。":"Standing and attack poses for all classes and skins now align on the body centre, so turning, slashing and shooting no longer jump sideways, and attack size stays steady."});
   Object.assign(I18N, {"遞迴塔掉落數量調整":"Recursion Tower Drop Count","遞迴塔守門人掉落改為起步 10 件、每 5 樓 +1 件：51 樓起 20 件、101 樓 30 件。紫稀有以上保底件數隨樓層增加（1 樓 2 件、51 樓 7 件、101 樓 12 件），其餘為藍改裝以上，部位平均分布。41 樓起傳說與血紅不朽機率突破舊上限繼續上升（傳說最高 28%、不朽最高 25%）。首通額外 1 件不變。":"The Recursion Tower gatekeeper now drops 10 pieces to start, +1 every 5 floors: 20 pieces from floor 51 and 30 at floor 101. Guaranteed epic-or-better pieces grow with floor (2 at floor 1, 7 at floor 51, 12 at floor 101), the rest are rare-or-better, spread across slots. From floor 41, legendary and immortal chances keep rising past the old caps (legendary up to 28%, immortal up to 25%). The first-clear bonus piece is unchanged."}); Object.assign(I18N, {"角色顯示修正":"Character Display Fix","修復主角造型與駭客攻擊姿勢邊緣殘留碎片的問題。":"Fixed stray fragments at the edges of protagonist-skin and hacker attack poses."});
 Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問題。":"Fixed the protagonist avatar's missing mouth and broken hair and shoulders.","修復主角造型三具軀體卡圖嘴巴偏離臉中心的問題。":"Fixed the protagonist skin mouth sitting off-centre on all three body cards.","頭貼顯示修正":"Avatar Display Fix","修復人物大頭貼下方留白的問題，肩膀貼齊頭貼框底。":"Fixed the blank strip under character avatars; shoulders now sit flush with the avatar frame.","「主角」頭貼改名為「守橋的」。":"The \u201cProtagonist\u201d avatar is renamed \u201cBridge Keeper\u201d.","守橋的":"Bridge Keeper"});
-    var GAME_VERSION = '0.3.299';
+  Object.assign(I18N, {"故事漫畫閱讀":"Story Comic Reading","首頁新增「故事漫畫」入口，點開直接讀第一篇：龍，不用再進檔案找。":"A Story Comic entry now sits on the home screen — open Part One: Dragon directly, no digging through your profile.","漫畫改為一格一格閱讀：手機一欄大圖、旁白字放大，點「開始閱讀」全屏逐格看，左右滑或點兩側換格。":"Comics now read panel by panel: one large column on phones, bigger captions, and a full-screen reader — swipe or tap the sides to turn panels.","故事漫畫":"Story Comic","第一篇：龍 · 點開一格一格讀":"Part One: Dragon · read panel by panel","開始閱讀 ›":"Start Reading ›","左右滑或點兩側換格 · ✕ 關閉":"Swipe or tap the sides to turn panels · ✕ to close","故事漫畫 · 第一篇：龍":"Story Comic · Part One: Dragon"});
+    var GAME_VERSION = '0.3.300';
   /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
      (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
      標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
      EN: Avatar Display Fix / Fixed the Street Samurai avatar's black hair turning transparent. */
   var CHANGELOG = [
+    { version:'公開測試 v0.3.300', date:'2026-12-25', title:'故事漫畫閱讀', items:['首頁新增「故事漫畫」入口，點開直接讀第一篇：龍，不用再進檔案找。','漫畫改為一格一格閱讀：手機一欄大圖、旁白字放大，點「開始閱讀」全屏逐格看，左右滑或點兩側換格。'] },
     { version:'公開測試 v0.3.299', date:'2026-12-25', title:'頭貼顯示修正', items:['修復人物大頭貼下方留白的問題，肩膀貼齊頭貼框底。','「主角」頭貼改名為「守橋的」。'] },
     { version:'公開測試 v0.3.298', date:'2026-12-25', title:'角色顯示修正', items:['修復主角造型三具軀體卡圖嘴巴偏離臉中心的問題。'] },
     { version:'公開測試 v0.3.297', date:'2026-12-25', title:'角色顯示修正', items:['修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問題。'] },
@@ -3493,8 +3495,10 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
       html+='<div class="comicLocked comicArchiveLocked" aria-label="未解鎖">?</div>';
     }
     var _set=unlockedSet();
+    var _first=[1,2,3,4,5,6].filter(function(i){return _set[i];})[0];
+    if(_first) html+='<button type="button" class="comicReadBtn" data-ci="'+_first+'">開始閱讀 ›</button>';
     html+='<div class="comicGallery">'+[1,2,3,4,5,6].map(function(i){
-      return _set[i]?'<figure class="comicCell"><img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6"><figcaption>'+window.__COMIC_CAP[i]+'</figcaption></figure>':'<figure class="comicCell"><div class="comicLocked" aria-label="未解鎖">?</div><figcaption class="comicHint">'+PANEL_HINT[i]+'</figcaption></figure>';}).join('')+'</div>';
+      return _set[i]?'<figure class="comicCell"><img data-ci="'+i+'" src="'+src(i)+'" alt="劇情漫畫 '+i+' / 6"><figcaption><b class="comicNo">第 '+i+' 格</b>'+window.__COMIC_CAP[i]+'</figcaption></figure>':'<figure class="comicCell"><div class="comicLocked" aria-label="未解鎖">?</div><figcaption class="comicHint"><b class="comicNo">第 '+i+' 格</b>'+PANEL_HINT[i]+'</figcaption></figure>';}).join('')+'</div>';
     if(cheat){
       html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
     }else if(unlocked>0){
@@ -3526,7 +3530,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     '<img class="clbImg" alt="劇情漫畫放大">'+
     '<div class="clbBar"><button type="button" class="clbPrev">‹ 上一格</button>'+
     '<span class="clbNo"></span><button type="button" class="clbNext">下一格 ›</button></div>'+
-    '<div class="clbCap"></div><div class="clbHint">點圖或 ✕ 關閉</div>';
+    '<div class="clbCap"></div><div class="clbHint">左右滑或點兩側換格 · ✕ 關閉</div>';
   document.body.appendChild(lb);
   var cur=1;
   function unlockedList(){ var set=unlockedSet(); return [1,2,3,4,5,6].filter(function(i){return set[i];}); }
@@ -3552,7 +3556,11 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   }
   function hide(){ lb.hidden=true; }
   lb.querySelector('.clbClose').addEventListener('click',hide);
-  lb.querySelector('.clbImg').addEventListener('click',hide);
+  function step(d){ var l=unlockedList(); if(cur==='cover'){ if(d>0&&l.length)show(l[0]); return; } var k=l.indexOf(cur); if(k>=0&&l[k+d]!=null)show(l[k+d]); }
+  lb.querySelector('.clbImg').addEventListener('click',function(e){ var r=e.currentTarget.getBoundingClientRect(); step((e.clientX-r.left)<r.width/2?-1:1); });
+  var _tx=null;
+  lb.addEventListener('touchstart',function(e){ _tx=e.changedTouches[0].clientX; },{passive:true});
+  lb.addEventListener('touchend',function(e){ if(_tx==null)return; var dx=e.changedTouches[0].clientX-_tx; _tx=null; if(Math.abs(dx)>48) step(dx<0?1:-1); },{passive:true});
   lb.querySelector('.clbPrev').addEventListener('click',function(){if(cur==='cover')return;var l=unlockedList(),k=l.indexOf(cur);if(k>0)show(l[k-1]);});
   lb.querySelector('.clbNext').addEventListener('click',function(){var l=unlockedList();if(cur==='cover'){if(l.length)show(l[0]);return;}var k=l.indexOf(cur);if(k>=0&&k<l.length-1)show(l[k+1]);});
   document.addEventListener('keydown',function(e){
@@ -3563,7 +3571,7 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     if(e.key==='ArrowRight'){ if(cur==='cover'){if(_l.length)show(_l[0]);} else if(_k>=0&&_k<_l.length-1) show(_l[_k+1]); }
   });
   document.addEventListener('click',function(e){
-    var img=e.target.closest&&e.target.closest('img[data-ci]');
+    var img=e.target.closest&&e.target.closest('[data-ci]');
     if(!img) return;
     e.preventDefault(); e.stopPropagation();
     show(img.dataset.ci==='cover'?'cover':(parseInt(img.dataset.ci,10)||1));
@@ -3585,7 +3593,27 @@ img[data-ci]{cursor:zoom-in}
 #comicLightbox .clbBar button{min-height:44px;padding:8px 16px;border:1px solid #ff2d78;background:#12060f;color:#fff;font-weight:900;cursor:pointer}
 #comicLightbox .clbBar button:disabled{opacity:.3;cursor:default}
 #comicLightbox .clbNo{color:#fcee0a;font-weight:900;letter-spacing:.1em}
-#comicLightbox .clbHint{color:#8ab;font-size:12px;margin-top:8px}
+#comicLightbox .clbHint{color:#a9c6d4;font-size:14px;margin-top:10px}
+.comicReadBtn{display:block;width:100%;min-height:58px;margin:0 0 12px;background:#ff2d78;border:2px solid #000;color:#fff;font:inherit;font-size:20px;font-weight:900;letter-spacing:.14em;cursor:pointer;box-shadow:0 0 22px rgba(255,45,120,.45)}
+.comicGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.comicCell figcaption{font-size:17px;line-height:1.65;color:#f2f8fb;padding:9px 10px;background:rgba(5,8,16,.88);border:1px solid #223;margin-top:0}
+.comicCell figcaption .comicNo{display:block;color:#fcee0a;font-size:13px;letter-spacing:.18em;margin-bottom:3px}
+.comicCapLine{font-size:17px;line-height:1.7}
+.clbCap{font-size:20px;line-height:1.7;max-width:640px;padding:0 8px}
+#comicLightbox .clbBar{order:3;width:100%;max-width:640px;justify-content:space-between;gap:8px}
+#comicLightbox .clbBar button{min-height:56px;padding:10px 18px;font-size:17px;white-space:nowrap}
+#comicLightbox .clbNo{white-space:nowrap}
+#comicLightbox .clbImg{order:1}
+.clbCap{order:2}
+#comicLightbox .clbHint{order:4}
+#comicLightbox .clbNo{font-size:17px}
+#comicLightbox .clbClose{width:52px;height:52px;font-size:22px}
+@media(max-width:640px){.comicGallery{grid-template-columns:1fr;gap:16px}.comicCell figcaption{font-size:17.5px}#comicLightbox{padding:12px}#comicLightbox .clbImg{max-height:58dvh}.clbCap{font-size:20px}}
+.homePage .menuNode[data-node="story"]{grid-column:1/-1;min-height:64px;border-color:rgba(255,45,120,.8);background:linear-gradient(90deg,rgba(255,45,120,.20),rgba(6,10,17,.92) 62%);box-shadow:inset 4px 0 0 #ff2d78,0 0 22px rgba(255,45,120,.35)}
+.homePage .menuNode[data-node="story"] .nodeLabel{color:#ffd7ea;font-size:22px}
+.homePage .menuNode[data-node="story"] .nodeSub{color:#ff9fc6}
+.homePage .menuNode[data-node="story"] .nodePortal{color:#ff7ab0;border-color:rgba(255,45,120,.75);width:44px;height:44px}
+@media(max-width:640px){.homePage .menuNode[data-node="story"]{min-height:60px}.homePage .menuNode[data-node="story"] .nodeLabel{font-size:20px}}
   /* ===== 電腦版選卡左切修復 (Black 2026-12-20 真機照片) =====
      選卡 panel 限寬以視窗寬計算並置中, 不再因捲軸槽/內距把
      左邊卡片推出畫面; 卡片與 grid 允許收縮不撐版。 */
