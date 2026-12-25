@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.340 */
+/* TCS_BUILD v0.3.341 */
 
 (function () {
   'use strict';
@@ -12769,7 +12769,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (G !== run || run.cleared || run.state === 'over' ||
           !run.player || run.player.dead) return;
       if (abort && abort()) return; /* e.g. boss died: retry next run */
-      if (run.state === 'playing' && ask()) return;
+      if (run.state === 'playing' && !bossIntroVisible() && ask()) return;
       if (++tries > 2400) return; /* ~10 min cap, never poll forever */
       setTimeout(poll, 250);
     })();
@@ -29755,11 +29755,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var humanBoss = !!e.humanForm ||
           (G.stage && G.stage.id === 'blackwall' && Math.max(e.phase, newPhase) >= 2);
         e.phaseT = (e.phaseT || 0) + eDt;
-        if (e.humanIntroPending && G.stage && G.stage.id === 'blackwall' &&
-            showBossIntro(e, true, G.stage.bossName + ' · 人形',
+        if (e.humanIntroPending && G.stage && G.stage.id === 'blackwall'){
+          if (showBossIntro(e, true, G.stage.bossName + ' · 人形',
               '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
               '「裝甲只是外殼。現在，面對我。」'))
-          e.humanIntroPending = false;
+            e.humanIntroPending = false;
+          else queueHumanBossIntro(e, G); /* v341: poll outside boss update */
+        }
         if (newPhase > e.phase){
           e.phase = newPhase; e.phaseT = 0;
           if (newPhase === 2 && G.stage && G.stage.id === 'blackwall')
@@ -29782,8 +29784,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
              frame) queue it and retry every boss update until it plays;
              the entrance can no longer be silently dropped. */
           if (humanBoss && newPhase === 2 && G.stage &&
-              G.stage.id === 'blackwall' && !_humanIntro)
+              G.stage.id === 'blackwall' && !_humanIntro){
             e.humanIntroPending = true;
+            /* v0.3.341 (Black): 人形演出被畫面卡住 — the v337 retry lived
+               inside boss update, which never runs while a screen
+               (level-up / pause / consent) holds the game, and is skipped
+               entirely while the boss is puppeted. Poll independently
+               until combat is back and the entrance actually plays. */
+            queueHumanBossIntro(e, G);
+          }
           if (!_humanIntro)
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
             humanBoss ? (newPhase===3 ? '刀槍交替 — 三連斬接後撤點放, 閃身斬連續兩次'
@@ -31238,12 +31247,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     el.hidden = false;
     el.classList.remove('show'); void el.offsetWidth;
     el.classList.add('show');
-    bossIntroDraw(e, human);
-    ensureAudio(); sfx('bossAlarm'); triggerGlitch(true); addShake(10);
-    try { if (navigator.vibrate) navigator.vibrate([60, 45, 100]); }
-    catch (err) {}
+    /* v0.3.341: arm the close timer BEFORE drawing/audio — a throw in
+       either used to leave the translucent entrance layer stuck over
+       the screen with no timer to clear it. */
     clearTimeout(bossIntroTimer);
     bossIntroTimer = setTimeout(function(){ closeBossIntro(true); }, 2350);
+    try { bossIntroDraw(e, human); } catch (err) {
+      if (window.console) console.error('boss intro draw error', err);
+    }
+    try { ensureAudio(); sfx('bossAlarm'); triggerGlitch(true); addShake(10); }
+    catch (err) {}
+    try { if (navigator.vibrate) navigator.vibrate([60, 45, 100]); }
+    catch (err) {}
     return true;
   }
   function closeBossIntro(auto){
@@ -31260,6 +31275,37 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.state = 'playing'; resumeJoy(); /* legacy snapshot compat */
     }
     bossIntroRun = null;
+  }
+  function bossIntroVisible(){
+    var el = $('bossIntro');
+    return !!(el && !el.hidden);
+  }
+  /* v0.3.341 (Black): human-form entrance queue — independent of boss
+     update, so a level-up / pause / consent screen (or a puppeted boss
+     whose update branch is skipped) can no longer swallow it. Polls
+     until combat resumes, then plays it; aborts if the run ends. */
+  function queueHumanBossIntro(e, run){
+    if (!e || e.humanIntroQueued) return;
+    e.humanIntroQueued = true;
+    var tries = 0;
+    (function poll(){
+      if (!e.humanIntroPending){ e.humanIntroQueued = false; return; }
+      if (G !== run || run.cleared || run.state === 'over' ||
+          !run.player || run.player.dead || e.dead){
+        e.humanIntroQueued = false; return;
+      }
+      if (run.state === 'playing' && run.stage &&
+          run.stage.id === 'blackwall' &&
+          showBossIntro(e, true, run.stage.bossName + ' · 人形',
+            '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+            '「裝甲只是外殼。現在，面對我。」')){
+        e.humanIntroPending = false;
+        e.humanIntroQueued = false;
+        return;
+      }
+      if (++tries > 3000){ e.humanIntroQueued = false; return; } /* ~10 min */
+      setTimeout(poll, 200);
+    })();
   }
   if ($('bossIntro'))
     $('bossIntro').addEventListener('click', function(){ closeBossIntro(false); });
@@ -31579,6 +31625,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     return false;
   }
   function openLevelUp(reuseOffer){
+    /* v0.3.341 (Black): 人形演出被畫面卡住 — never open the card screen
+       over a playing boss entrance; wait for it to slide away first.
+       The queued levels stay queued, combat keeps running meanwhile. */
+    if (!G.tutorial && bossIntroVisible()){
+      var _lvRun = G, _lvTries = 0;
+      (function pollLv(){
+        if (G !== _lvRun || _lvRun.state === 'over' ||
+            !_lvRun.player || _lvRun.player.dead) return;
+        if (!bossIntroVisible() &&
+            (_lvRun.state === 'playing' || _lvRun.state === 'levelup')){
+          if (_lvRun.levelQueue > 0) openLevelUp(reuseOffer);
+          return;
+        }
+        if (++_lvTries > 3000) return;
+        setTimeout(pollLv, 200);
+      })();
+      return;
+    }
     if (!G.tutorial && !levelOfferPool().length)
       return autoSettleFullSkillLevels();
     G.state = 'levelup';
@@ -32342,6 +32406,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var updateSettle = reason === 'update';
     var towerTimeout = reason === 'towerTimeout';
     if (G.state==='over') return;
+    closeBossIntro(false); /* v341: never leave the entrance over settlement */
     clearRunSnapshot(); /* settled runs never resume */
     G.state = 'over';
     G.overWallAt = performance.now(); /* watchdog anchor (frame loop) */

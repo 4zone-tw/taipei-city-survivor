@@ -737,7 +737,10 @@
   /* v0.3.333 (Black): boss entrance half-body, centred, slow-mo
      slide-in over live combat — no pause, no tap gate, frame in
      this work's cut-corner / hazard / scanline language. */
-  #bossIntro{position:fixed;inset:0;z-index:90;display:flex;
+  /* v0.3.341 (Black): 人形演出被畫面卡住 — entrance layer sits above
+     every combat screen (consent 220 / update banner 140 / overlays 10),
+     pointer-events stay none so screens under it remain tappable. */
+  #bossIntro{position:fixed;inset:0;z-index:260;display:flex;
     align-items:center;justify-content:center;pointer-events:none;
     background:radial-gradient(ellipse at 50% 44%,rgba(120,4,24,.20),rgba(2,4,8,.42) 72%);
     -webkit-tap-highlight-color:transparent}
