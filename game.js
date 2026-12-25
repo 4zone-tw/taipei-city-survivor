@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.366 */
+/* TCS_BUILD v0.3.367 */
 
 (function () {
   'use strict';
@@ -17503,23 +17503,36 @@ return ok;
   var GANG_AVATAR_GUILD = { gangSakura:'sakura', gangEye:'deepnet',
     gangClaw:'steelbeast' };
   var gangEmblemImgs = {};
-  Object.keys(GANG_AVATAR_GUILD).forEach(function(k){
-    var im = new Image();
-    im.onload = function(){
-      gangEmblemImgs[k] = im;
-      deferAfterPaint(function(){
-        document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
-          paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+  /* v0.3.367: gang emblems defer behind boot (v0.3.363), so at init
+     GUILDS.*.emblem is still undefined and loadAssetImg gave up for
+     good — gang avatars stayed on the fallback eye. Retry on
+     tcs-assets-ready once the deferred chunks land and rebind. */
+  function loadGangEmblems(){
+    Object.keys(GANG_AVATAR_GUILD).forEach(function(k){
+      if (gangEmblemImgs[k]) return;
+      var src = GUILDS[GANG_AVATAR_GUILD[k]].emblem;
+      if (!src) return;
+      var im = new Image();
+      im.onload = function(){
+        gangEmblemImgs[k] = im;
+        deferAfterPaint(function(){
+          document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
+            paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+          });
+          document.querySelectorAll('canvas[data-badge]').forEach(function(cv){
+            paintBadge(cv, cv.getAttribute('data-badge'));
+          });
+          if (typeof paintGuildArt === 'function' && $('guildOverlay'))
+            paintGuildArt($('guildOverlay'));
         });
-        document.querySelectorAll('canvas[data-badge]').forEach(function(cv){
-          paintBadge(cv, cv.getAttribute('data-badge'));
-        });
-      });
-    };
-    im.decoding = 'async';
-    if (meta.profile && meta.profile.avatar === k) loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'high');
-    else scheduleWarm(function(){ loadAssetImg(im, GUILDS[GANG_AVATAR_GUILD[k]].emblem, false, 'low'); });
-  });
+      };
+      im.decoding = 'async';
+      if (meta.profile && meta.profile.avatar === k) loadAssetImg(im, src, false, 'high');
+      else scheduleWarm(function(){ loadAssetImg(im, src, false, 'low'); });
+    });
+  }
+  loadGangEmblems();
+  document.addEventListener('tcs-assets-ready', loadGangEmblems);
   var portraitImgs = {};
   Object.keys(HOLO_PORTRAITS).forEach(function(k){
     var im = new Image();
@@ -21336,6 +21349,22 @@ return ok;
   }
   function paintGuildArt(scope){
     var root = scope || document;
+    /* v0.3.367: gang page badges/member portraits are <img>, not
+       canvas — a page rendered before deferred art landed kept
+       src="undefined" forever. Rebind fills GUILDS; repaint here
+       swaps the real art in. */
+    root.querySelectorAll('img[data-gang-badge]').forEach(function(im){
+      var g = GUILDS[im.getAttribute('data-gang-badge')];
+      if (g && g.emblem && im.getAttribute('src') !== g.emblem) im.src = g.emblem;
+    });
+    root.querySelectorAll('img[data-member-avatar]').forEach(function(im){
+      var id = im.getAttribute('data-member-avatar'), found = null;
+      GUILD_ORDER.forEach(function(gid){
+        GUILDS[gid].members.forEach(function(m){ if (m.id === id) found = m; });
+      });
+      if (found && found.avatar && im.getAttribute('src') !== found.avatar)
+        im.src = found.avatar;
+    });
     root.querySelectorAll('canvas[data-badge]').forEach(function(cv){
       paintBadge(cv, cv.getAttribute('data-badge'));
     });
@@ -21349,7 +21378,8 @@ return ok;
     paintGearIcons(root);
   }
   function badgeHTML(guild){
-    return '<img class="gangBadge" src="' + guild.emblem + '" alt="' +
+    return '<img class="gangBadge" data-gang-badge="' + guild.id +
+      '" src="' + (guild.emblem || '') + '" alt="' +
       guild.name + '圖案" loading="lazy" decoding="async">';
   }
   function cooldownLeft(){
@@ -21441,7 +21471,7 @@ return ok;
           var talked = !!g.talked[m.id], gifted = !!g.gifted[m.id];
           var tier = aff >= 100 ? '生死之交' : aff >= 60 ? '信賴' : aff >= 30 ? '熟識' : aff > 0 ? '點頭之交' : '陌生';
           return '<div class="memberCard' + (talked ? '' : ' redDot') + '" style="--gc:' + guild.color + '"><div class="memberTop">' +
-            '<img class="memberAvatarImg' + (g.cosmetics.frame ? ' guildFrame' : '') + '" src="' + m.avatar + '" alt="' + m.name + '" loading="eager" decoding="sync">' +
+            '<img class="memberAvatarImg' + (g.cosmetics.frame ? ' guildFrame' : '') + '" data-member-avatar="' + m.id + '" src="' + (m.avatar || '') + '" alt="' + m.name + '" loading="eager" decoding="sync">' +
             '<div><div class="mName">' + m.name + '</div><div class="mRole">' + m.role + '</div>' +
             '<div class="mBio">' + m.bio + '</div></div></div>' +
             '<div class="affRow"><span>好感</span><span class="affBar"><i style="width:' + aff + '%"></i></span>' +
@@ -31576,11 +31606,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (guildCdCache.gid !== g.id || guildCdCache.lv !== lv){
       guildCdCache.gid = g.id; guildCdCache.lv = lv;
       chip.style.setProperty('--gc', guild.color);
-      var src = guild.emblem || (window.__A || [])[GUILD_EMBLEM_IDX[g.id]];
-      var img = $('guildCdImg');
-      if (img && src && img.getAttribute('src') !== src) img.src = src;
       chip.title = guild.name + '支援「' + GUILD_SUPPORT[g.id].name + '」Lv.' + lv;
     }
+    /* v0.3.367: emblem may land after first chip paint (deferred art);
+       fill it whenever it appears, not only on guild/level change. */
+    var cdSrc = guild.emblem || (window.__A || [])[GUILD_EMBLEM_IDX[g.id]];
+    var cdImg = $('guildCdImg');
+    if (cdImg && cdSrc && cdImg.getAttribute('src') !== cdSrc) cdImg.src = cdSrc;
     var txt = ready ? '就緒' : Math.ceil(remain) + 's';
     if (guildCdCache.txt !== txt){
       guildCdCache.txt = txt;
