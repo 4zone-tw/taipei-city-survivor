@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.337 */
+/* TCS_BUILD v0.3.338 */
 
 (function () {
   'use strict';
@@ -47162,10 +47162,12 @@ initSocialGift();
      codes/{code} 識別碼對照, users/{uid}/friends|requests|blocks。
      不存 email/姓名/頭像 (Google), 只存遊戲內名稱與外觀裝備。
      規則未發布時 permission-denied -> 顯示啟用中, 不報錯擋遊戲。 */
-  var frView = 'friends'; /* friends | requests (own page, v0.3.327) */
+  var frView = 'friends'; /* friends | requests | chat (own page) */
   var frState = { profile:null, friends:[], requests:[], loaded:false,
     rulesMissing:false, busy:false, gifts:[], sentToday:{},
-    giftBusy:false, giftLocked:false };
+    giftBusy:false, giftLocked:false,
+    unread:{}, msgLocked:false, chatMsgs:[], chatBusy:false };
+  var frChatPeer = null, frChatUnsub = null, frMsgLastSend = 0;
   var FR_GIFT_P = 420; /* v0.3.330 (Black): daily gift per friend */
   var frLastSync = 0, frHeartbeatTimer = 0;
   function frSnapOf(){
@@ -47315,7 +47317,10 @@ initSocialGift();
            shows 啟用中, the friend list itself keeps working). */
         giftOrNull(me.collection('gifts').where('claimed', '==', false).get()),
         giftOrNull(me.collection('gifts').where('day', '==', today).get()),
-        giftOrNull(me.collection('giftsSent').where('day', '==', today).get())
+        giftOrNull(me.collection('giftsSent').where('day', '==', today).get()),
+        /* v0.3.338 short messages: unread flags, one doc per sender.
+           Fails alone until the new rules publish -> msgLocked. */
+        giftOrNull(me.collection('msgUnread').get())
       ]);
     }).then(function(res){
       var fuids = [], reqs = [];
@@ -47342,6 +47347,11 @@ initSocialGift();
         var v = d.data() || {};
         if (v.to) frState.sentToday[v.to] = true;
       });
+      frState.msgLocked = !res[5];
+      frState.unread = {};
+      if (res[5]) res[5].forEach(function(d){
+        frState.unread[d.id] = d.data() || {};
+      });
       return Promise.all(fuids.map(function(uid){
         return cloudDb.collection('profiles').doc(uid).get()
           .then(function(snap){
@@ -47352,6 +47362,7 @@ initSocialGift();
       frState.friends = friends; frState.loaded = true;
       frUpdateReqBadge();
       frGiftLoginToast();
+      frMsgLoginToast();
     }).catch(function(err){ frErr(err); frState.loaded = true; });
   }
   function frClaimableGifts(){
@@ -47366,16 +47377,20 @@ initSocialGift();
     /* v0.3.335 (Black): pending invites / unclaimed gifts light a
        red dot on the home Friends entry (and the Invites tab);
        handling them turns it off. Subtitle text alone was missed. */
-    var frDot = frState.requests.length > 0 || claimable.length > 0;
+    var unreadCount = Object.keys(frState.unread).length;
+    var frDot = frState.requests.length > 0 || claimable.length > 0 ||
+      unreadCount > 0;
     var frBtn = $('frBtn');
     if (frBtn) frBtn.classList.toggle('redDot', frDot);
     if (b) b.classList.toggle('redDot', frState.requests.length > 0);
     if (sub) sub.textContent = frState.requests.length
       ? '有 ' + frState.requests.length + ' 個邀請待處理'
-      : claimable.length
-        ? '🎁 有 ' + claimable.length + ' 份好友贈送可領取（共 ' +
-          claimable.length * FR_GIFT_P + ' P幣）'
-        : '舊網聯絡人 · 檔案裝備';
+      : unreadCount
+        ? '✉ 有 ' + unreadCount + ' 位好友傳短訊給你'
+        : claimable.length
+          ? '🎁 有 ' + claimable.length + ' 份好友贈送可領取（共 ' +
+            claimable.length * FR_GIFT_P + ' P幣）'
+          : '舊網聯絡人 · 檔案裝備';
   }
   var frGiftToasted = false;
   function frGiftLoginToast(){
@@ -47384,6 +47399,13 @@ initSocialGift();
     frGiftToasted = true;
     showToast('🎁 好友送了你 ' + claimable.length + ' 份贈送，共 ' +
       claimable.length * FR_GIFT_P + ' P幣 — 到首頁「好友」一鍵領取');
+  }
+  var frMsgToasted = false;
+  function frMsgLoginToast(){
+    var n = Object.keys(frState.unread).length;
+    if (frMsgToasted || !n || !frState.profile) return;
+    frMsgToasted = true;
+    showToast('✉ 有 ' + n + ' 位好友傳短訊給你 — 到首頁「好友」點短訊看');
   }
   /* v0.3.329: remember sent invites on this device so the button
      keeps showing 已送出 after reopening the leaderboard */
@@ -47619,6 +47641,189 @@ initSocialGift();
         escHtml(name) + '"' + dis + '>💌 贈送 420P</button>';
     return html;
   }
+  /* ===== v0.3.338 好友短訊 (Black) =====
+     One batch writes the same message into both sides'
+     users/{uid}/threads/{peer}/messages/{from_bucket} plus the
+     receiver's users/{peer}/msgUnread/{me} flag. Rules: friends
+     only, blocked cannot send, text 1-80 chars, one message per
+     3-second bucket per pair. Chat view listens live (latest 50)
+     only while open; opening clears the unread flag. Until the
+     new rules publish, msgLocked shows 啟用中 and the friend
+     list / gifts keep working. */
+  var FR_MSG_MAX = 80;
+  function frMsgBtnHTML(f, name){
+    if (frState.msgLocked)
+      return '<button type="button" class="frBtn frMsgBtn" disabled>' +
+        '✉ 短訊啟用中</button>';
+    var un = !!frState.unread[f.uid];
+    return '<button type="button" class="frBtn frMsgBtn' +
+      (un ? ' hasUnread' : '') + '" data-fr-chat="' + escHtml(f.uid) +
+      '" data-fr-name="' + escHtml(name) + '">✉ 短訊' +
+      (un ? '・新' : '') + '</button>';
+  }
+  function frMsgTime(at){
+    var d = new Date(at || 0), now = new Date();
+    var hm = ('0' + d.getHours()).slice(-2) + ':' +
+      ('0' + d.getMinutes()).slice(-2);
+    return (d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() && d.getDate() === now.getDate())
+      ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+  function frStopChat(){
+    if (frChatUnsub){ try { frChatUnsub(); } catch(e) {} frChatUnsub = null; }
+  }
+  function frMarkChatRead(){
+    if (!frChatPeer || !cloudUser || !cloudDb) return;
+    if (!frState.unread[frChatPeer.uid]) return;
+    delete frState.unread[frChatPeer.uid];
+    frUpdateReqBadge();
+    cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('msgUnread').doc(frChatPeer.uid).delete()
+      .catch(function(){});
+  }
+  function frRenderChatMsgs(){
+    var list = $('frChatList');
+    if (!list || !frChatPeer) return;
+    if (!frState.chatMsgs.length){
+      list.innerHTML = '<p class="frEmpty">還沒有短訊。傳一句給他吧。</p>';
+      return;
+    }
+    list.innerHTML = frState.chatMsgs.map(function(m){
+      var me = m.from === cloudUser.uid;
+      return '<div class="frMsgRow' + (me ? ' me' : '') + '">' +
+        '<div class="frMsgBubble">' + escHtml(m.text || '') +
+        '<span class="frMsgMeta">' +
+        escHtml(me ? '我' : frChatPeer.name) + ' · ' +
+        frMsgTime(m.at) + '</span></div></div>';
+    }).join('');
+    list.scrollTop = list.scrollHeight;
+  }
+  function frRenderChat(){
+    var body = $('frBody');
+    if (!body || !frChatPeer) return;
+    var keep = '';
+    var old = $('frMsgInput');
+    if (old) keep = old.value;
+    body.innerHTML =
+      '<div class="frChatHead">' +
+      '<button type="button" class="frBtn" id="frChatBackBtn">← 好友</button>' +
+      '<b>✉ ' + escHtml(frChatPeer.name) + '</b></div>' +
+      '<div class="frChatList" id="frChatList">' +
+      '<p class="frEmpty">讀取中…</p></div>' +
+      '<div class="frChatCompose">' +
+      '<input id="frMsgInput" class="frInput frMsgInput" maxlength="' +
+      FR_MSG_MAX + '" placeholder="傳短訊給朋友（最多 ' + FR_MSG_MAX +
+      ' 字）" autocomplete="off" value="' + escHtml(keep) + '">' +
+      '<button type="button" class="frBtn frMsgSend" id="frMsgSendBtn">' +
+      (frState.chatBusy ? '傳送中…' : '傳送') + '</button></div>' +
+      '<div class="frMsgHint">只能傳給好友；對方封鎖你就傳不出去。' +
+      '短訊即時送達，對方首頁「好友」會亮紅點。</div>';
+    frRenderChatMsgs();
+    var back = $('frChatBackBtn');
+    if (back) back.addEventListener('click', function(){
+      frStopChat(); frChatPeer = null; frView = 'friends';
+      var ov = $('frOverlay');
+      if (ov) ov.querySelectorAll('[data-fr-view]').forEach(function(b){
+        b.classList.toggle('isOn',
+          b.getAttribute('data-fr-view') === 'friends');
+      });
+      frLoadAll().then(frRender);
+    });
+    var send = $('frMsgSendBtn');
+    if (send) send.addEventListener('click', frSendMsg);
+    var inp = $('frMsgInput');
+    if (inp) inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' && !e.isComposing) frSendMsg();
+    });
+  }
+  function frOpenChat(uid, name){
+    if (!cloudUser || !cloudDb){ showToast('先綁定 Google 帳號'); return; }
+    if (frState.msgLocked){
+      showToast('短訊系統啟用中，請稍後再試'); return;
+    }
+    frStopChat();
+    frView = 'chat';
+    frChatPeer = { uid:uid, name:name || '無名傭兵' };
+    frState.chatMsgs = [];
+    var ov = $('frOverlay');
+    if (ov){
+      ov.classList.add('open');
+      ov.querySelectorAll('[data-fr-view]').forEach(function(b){
+        b.classList.remove('isOn');
+      });
+    }
+    frRenderChat();
+    frMarkChatRead();
+    frChatUnsub = cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('threads').doc(uid).collection('messages')
+      .orderBy('at', 'desc').limit(50)
+      .onSnapshot(function(snap){
+        var msgs = [];
+        snap.forEach(function(d){
+          var v = d.data() || {};
+          msgs.push({ id:d.id, from:v.from || '', name:v.name || '',
+            text:v.text || '', at:v.at || 0 });
+        });
+        msgs.reverse();
+        frState.chatMsgs = msgs;
+        frRenderChatMsgs();
+        frMarkChatRead();
+      }, function(err){
+        if (err && err.code === 'permission-denied'){
+          frState.msgLocked = true;
+          showToast('短訊系統啟用中，請稍後再試');
+          frStopChat(); frChatPeer = null; frView = 'friends';
+          frRender();
+        }
+      });
+  }
+  function frSendMsg(){
+    if (!cloudUser || !cloudDb || !frChatPeer || frState.chatBusy) return;
+    var inp = $('frMsgInput');
+    var text = inp ? String(inp.value || '').trim() : '';
+    text = Array.from(text).slice(0, FR_MSG_MAX).join('');
+    if (!text){ showToast('先打幾個字再傳'); return; }
+    var now = Date.now();
+    if (now - frMsgLastSend < 3000){
+      showToast('傳太快了，等一下再傳'); return;
+    }
+    ensureProfile();
+    var myName = String(meta.profile.name || '無名傭兵').slice(0, 16);
+    var peer = frChatPeer.uid;
+    var id = cloudUser.uid + '_' + Math.floor(now / 3000);
+    var data = { from:cloudUser.uid, to:peer, name:myName,
+      text:text, at:now };
+    var batch = cloudDb.batch();
+    batch.set(cloudDb.collection('users').doc(peer)
+      .collection('threads').doc(cloudUser.uid)
+      .collection('messages').doc(id), data);
+    batch.set(cloudDb.collection('users').doc(cloudUser.uid)
+      .collection('threads').doc(peer)
+      .collection('messages').doc(id), data);
+    batch.set(cloudDb.collection('users').doc(peer)
+      .collection('msgUnread').doc(cloudUser.uid),
+      { from:cloudUser.uid, name:myName, at:now });
+    frState.chatBusy = true;
+    var btn = $('frMsgSendBtn');
+    if (btn){ btn.disabled = true; btn.textContent = '傳送中…'; }
+    batch.commit().then(function(){
+      frMsgLastSend = now;
+      frState.chatBusy = false;
+      var i2 = $('frMsgInput');
+      if (i2) i2.value = '';
+      var b2 = $('frMsgSendBtn');
+      if (b2){ b2.disabled = false; b2.textContent = '傳送'; }
+      /* the live listener paints the sent bubble */
+    }).catch(function(err){
+      frState.chatBusy = false;
+      var b2 = $('frMsgSendBtn');
+      if (b2){ b2.disabled = false; b2.textContent = '傳送'; }
+      if (err && err.code === 'permission-denied'){
+        frState.msgLocked = true;
+        showToast('短訊傳不出去（系統啟用中，或對方已移除／封鎖你）');
+      } else showToast('短訊傳送失敗，請稍後再試');
+    });
+  }
   function frSendRequest(uid, name){
     if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
     if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
@@ -47741,6 +47946,7 @@ initSocialGift();
       body.innerHTML = '<p class="frEmpty">好友系統啟用中，請稍後再試。</p>';
       return;
     }
+    if (frView === 'chat' && frChatPeer){ frRenderChat(); return; }
     if (frView === 'requests'){
       if (!frState.requests.length){
         body.innerHTML = '<p class="frEmpty">沒有待處理的邀請。</p>';
@@ -47797,7 +48003,7 @@ initSocialGift();
           '<span class="lbName">' + escHtml(name) + '</span>' +
           '<span class="lbMeta">' + escHtml(lbClsName(p.cls) || '') +
           ' · 街頭 Lv.' + (p.streetLevel || 1) + ' · ' + on.txt + '</span>' +
-          frGiftBtnsHTML(f, name) +
+          frGiftBtnsHTML(f, name) + frMsgBtnHTML(f, name) +
           '<button type="button" class="frBtn" data-fr-view="' +
           escHtml(f.uid) + '">檔案</button></li>' +
           '<li class="frDetail" id="frDetail-' + escHtml(f.uid) +
@@ -47836,6 +48042,8 @@ initSocialGift();
     });
   }
   function frOpenView(view){
+    if (view === 'chat' && frChatPeer){ frRenderChat(); return; }
+    if (view !== 'chat'){ frStopChat(); frChatPeer = null; }
     frView = view;
     var ov = $('frOverlay');
     if (ov){
@@ -47887,8 +48095,22 @@ initSocialGift();
     if (frState.profile && frState.profile.code)
       jobs.push(cloudDb.collection('codes')
         .doc(frState.profile.code).delete().catch(function(){}));
-    ['friends', 'requests', 'blocks', 'gifts', 'giftsSent'].forEach(function(col){
+    ['friends', 'requests', 'blocks', 'gifts', 'giftsSent',
+     'msgUnread'].forEach(function(col){
       jobs.push(cloudDb.collection('users').doc(uid).collection(col).get()
+        .then(function(snap){
+          var dels = [];
+          snap.forEach(function(d){ dels.push(d.ref.delete()); });
+          return Promise.all(dels);
+        }).catch(function(){}));
+    });
+    /* short-message threads with known peers */
+    var peers = {};
+    frState.friends.forEach(function(f){ peers[f.uid] = true; });
+    Object.keys(frState.unread).forEach(function(u){ peers[u] = true; });
+    Object.keys(peers).forEach(function(peer){
+      jobs.push(cloudDb.collection('users').doc(uid)
+        .collection('threads').doc(peer).collection('messages').get()
         .then(function(snap){
           var dels = [];
           snap.forEach(function(d){ dels.push(d.ref.delete()); });
@@ -48010,14 +48232,14 @@ initSocialGift();
       '<button type="button" data-fr-view="requests" id="frReqTabBtn">邀請</button>' +
       '<button type="button" id="frRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="frBody"></div>' +
-      '<p class="lbNote">識別碼、邀請連結、每日贈送 420 P幣、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
+      '<p class="lbNote">識別碼、邀請連結、每日贈送 420 P幣、好友短訊、好友檔案與上線狀態都在這裡；排行榜點玩家名字也能加好友。</p>' +
       '</div>';
     document.body.appendChild(fov);
     $('frCloseBtn').addEventListener('click', function(){
-      fov.classList.remove('open');
+      frStopChat(); fov.classList.remove('open');
     });
     fov.addEventListener('click', function(e){
-      if (e.target === fov) fov.classList.remove('open');
+      if (e.target === fov){ frStopChat(); fov.classList.remove('open'); }
     });
     fov.querySelectorAll('[data-fr-view]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -48028,9 +48250,12 @@ initSocialGift();
       frOpenView(frView);
     });
     $('frBody').addEventListener('click', function(e){
-      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view],[data-fr-claim],[data-fr-gift]') : null;
+      var t = e.target.closest ? e.target.closest('[data-fr-accept],[data-fr-reject],[data-fr-remove],[data-fr-block],[data-fr-view],[data-fr-claim],[data-fr-gift],[data-fr-chat]') : null;
       if (!t) return;
-      if (t.hasAttribute('data-fr-claim')){
+      if (t.hasAttribute('data-fr-chat')){
+        frOpenChat(t.getAttribute('data-fr-chat'),
+          t.getAttribute('data-fr-name'));
+      } else if (t.hasAttribute('data-fr-claim')){
         var gid = t.getAttribute('data-fr-claim');
         var gift = frState.gifts.filter(function(g){ return g.id === gid; })[0];
         if (gift) frGiftBusyWrap(function(){ return frClaimGift(gift, false); });
