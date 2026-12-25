@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.307 */
+/* TCS_BUILD v0.3.308 */
 
 (function () {
   'use strict';
@@ -31810,7 +31810,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
-    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
+    if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ G.nightComicFresh = !_st.cleared[stage.id]; if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
       if (stage.id === 'blackwall' && !meta.cheat){
         var _cr2 = G.consentRun || {}, _cy2 = _st.consent.cycle || {};
         if (('sanchong' in _cy2) && ('corp' in _cy2) && G.consentFinalDone){
@@ -32354,7 +32354,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       $('hud').classList.add('hidden');
       triggerGlitch(true);
       $('overOverlay').classList.add('open');
-      if (G.endingJust && window.__showEnding) window.__showEnding(G.endingJust, G.endingRecord, G.endingFresh);
+      if (G.cleared && window.__showNightComic) window.__showNightComic(stage.id, G.nightComicFresh, G.endingJust, G.endingRecord, G.endingFresh);
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
       /* v0.3.289: cloud-bind prompt after first formal settlement */
