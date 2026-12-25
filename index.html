@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.316 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.317 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.316-1">
+<link rel="stylesheet" href="style.css?v=0.3.317-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.316-1';
+  var V = '0.3.317-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 384, 329, 283, 330, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 415, 11, 417, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 416, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 414, 211, 130, 131, 132, 133, 134, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 384, 329, 283, 330, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 415, 11, 417, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 416, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 414, 211, 130, 131, 132, 133, 134, 418, 419, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.316 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.317 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1469,7 +1469,7 @@ window.__tcsBootReady = false;
 Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問題。":"Fixed the protagonist avatar's missing mouth and broken hair and shoulders.","修復主角造型三具軀體卡圖嘴巴偏離臉中心的問題。":"Fixed the protagonist skin mouth sitting off-centre on all three body cards.","頭貼顯示修正":"Avatar Display Fix","修復人物大頭貼下方留白的問題，肩膀貼齊頭貼框底。":"Fixed the blank strip under character avatars; shoulders now sit flush with the avatar frame.","「主角」頭貼改名為「守橋的」。":"The \u201cProtagonist\u201d avatar is renamed \u201cBridge Keeper\u201d.","守橋的":"Bridge Keeper"});
   Object.assign(I18N, {"故事漫畫閱讀":"Story Comic Reading","首頁新增「故事漫畫」入口，點開直接讀龍，不用再進檔案找。":"A Story Comic entry now sits on the home screen — open Dragon directly, no digging through your profile.","漫畫改為一格一格閱讀：手機一欄大圖、旁白字放大，點「開始閱讀」全屏逐格看，左右滑或點兩側換格。":"Comics now read panel by panel: one large column on phones, bigger captions, and a full-screen reader — swipe or tap the sides to turn panels.","故事漫畫":"Story Comic","龍 · 點開一格一格讀":"Dragon · read panel by panel","開始閱讀 ›":"Start Reading ›","左右滑或點兩側換格 · ✕ 關閉":"Swipe or tap the sides to turn panels · ✕ to close","故事漫畫 · 龍":"Story Comic · Dragon"});
     Object.assign(I18N, {"修復裝備頁守橋的影子顯示為刀客的問題，影子與倒影跟隨造型。":"Fixed the Bridge Keeper shadow on the equipment page showing as the Street Samurai; shadow and reflection now follow the skin.","修復裝備頁角色臉部被故障切片與強光洗白的問題。":"Fixed the equipment-page character face being sliced by a frozen glitch band and washed out by key light.","守橋的未暴走時眼睛改為正常深色，紅眼只在暴走時亮起；造型卡、頭貼與戰鬥同步。":"The Bridge Keeper now has normal dark eyes when not Berserk; red eyes light up only while Berserk, across skin cards, avatar and combat.","修復造型角色與腳下光環沒對齊的問題，光環回到腳下正中。":"Fixed skin characters sitting off-centre from the ground ring; the ring is back under the feet.","修復守橋的等造型背後影子與殘影顏色、位置不跟造型的問題。":"Fixed the shadow and afterimages behind skins such as the Bridge Keeper not matching the skin in colour and position.","故事漫畫位置調整":"Story Comic Placement","「故事漫畫」入口從首頁移到檔案頁最上方，粉色大框點開一格一格讀，分格閱讀保留。":"The Story Comic entry moved from the home screen to the top of your profile page — tap the pink panel to read panel by panel. The panel reader stays.","故事名稱改為「龍」，段落改稱第一夜、第二夜、第三夜。":"The story is now titled Dragon, and its sections are Night One, Night Two, and Night Three.","點開一格一格讀 · 已解鎖 ":"Read panel by panel · Unlocked ","第一夜 · 三重街區":"Night One · Sanchong District","第二夜 · 雨網園區":"Night Two · RainNet Campus","第三夜 · 數據牆邊界":"Night Three · Data Wall Boundary"});
-    var GAME_VERSION = '0.3.316';
+    var GAME_VERSION = '0.3.317';
   /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
      (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
      標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
@@ -1485,7 +1485,9 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
   Object.assign(I18N, {"艾登大頭貼更新":"Aiden Avatar Update","艾登・史密斯大頭貼換上新版人形小人正面頭肩圖，底貼齊頭貼框。":"Aiden Smith's avatar now uses the new human-form front head-and-shoulders art, flush with the bottom of the avatar frame.","艾登人形刀槍與漫畫閱讀修正":"Aiden Human Form: Blade and Gun, Comic Reader Fixes","漫畫閱讀修正：結局重看補齊完整六格（含你的紀錄），多存檔槽結局讀目前存檔，打完關卡與檔案頁用同一個閱讀器（故事文字在圖下面），閱讀器加第一夜／第二夜／第三夜／後篇快速跳轉。":"Comic reader fixes: ending re-reads now include all six panels (with your record), endings read from the active save slot, stage-clear playback and the archive share one reader (story text under each panel), and the reader gains Night One / Night Two / Night Three / Epilogue jump buttons.","艾登人形改為近身決鬥：貼身三連斬、閃身斬、後撤短槍點放與中距離壓制射擊；不再放飛彈、召喚、砸地與扇形彈幕，機甲形態招式不變。":"Aiden's human form now fights up close: a triple slash, a flash slash, retreat point-fire with a short gun, and mid-range suppression shots. No more missiles, summons, ground slams or fan barrages in human form; the mech form is unchanged.","第三關第二階段換人形後貼身打，最終階段刀槍交替；無盡 9:00 後登場的人形艾登全程刀槍。":"In Stage 3 he switches to human form in phase two and alternates blade and gun in the final phase; in Endless, human Aiden arriving after 9:00 fights with blade and gun throughout.","<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：第一階段機甲飛彈與雙層彈幕，第二階段換人形近身——光刃三連斬、閃身斬與短槍點放，最終階段刀槍交替。留緩時對抗他的神經緩時連斬。":"<b>Reach the wall and decide who is in charge.</b><br>Between the red firewall curtain and the data ruins, every signal is noise. Survive to <b>6:30</b> and defeat Aiden Smith: phase one is mech missiles and double-layer barrages; phase two switches to human form up close — triple light-blade slashes, a flash slash and short-gun point-fire, alternating blade and gun in the final phase. Save your slow-time to counter his neural slow-time slashes."});
   Object.assign(I18N, {"艾登人形造型更新":"Aiden Human Form Update","艾登人形 Boss 換上新版小人造型：黑長大衣、綠機械耳機與黃綠眼，八方向持刀，第三關與無盡的人形艾登同步更新。":"Human-form Aiden now uses the new sprite: black long coat, green mechanical earpiece and yellow-green eyes, blade in hand in all eight directions, in both Stage 3 and Endless."});
   Object.assign(I18N, {"造型解鎖修正":"Skin Unlock Fix","修復第三關通關後主角造型「守橋的」未解鎖的問題：第三關通關即解鎖三職業造型，舊存檔自動補上。":"Fixed the Bridge Keeper skin staying locked after clearing Stage 3: clearing Stage 3 now unlocks the skin for all three bodies, and old saves are credited automatically.","第三關通關取得":"Clear Stage 3 to unlock"});
+  Object.assign(I18N, {"漫畫後篇補圖":"Comic Epilogue Panels","第三夜後篇補上「雨還在下」與「你的紀錄」兩格圖，不再出現黑框。":"The Night Three epilogue now has artwork for the “rain is still falling” and “your record” panels — no more black frames."});
   var CHANGELOG = [
+    { version:'公開測試 v0.3.317', date:'2026-12-25', title:'漫畫後篇補圖', items:['第三夜後篇補上「雨還在下」與「你的紀錄」兩格圖，不再出現黑框。'] },
     { version:'公開測試 v0.3.316', date:'2026-12-25', title:'艾登人形造型更新', items:['艾登人形 Boss 換上新版小人造型：黑長大衣、綠機械耳機與黃綠眼，八方向持刀，第三關與無盡的人形艾登同步更新。'] },
     { version:'公開測試 v0.3.315', date:'2026-12-25', title:'造型解鎖修正', items:['修復第三關通關後主角造型「守橋的」未解鎖的問題：第三關通關即解鎖三職業造型，舊存檔自動補上。'] },
     { version:'公開測試 v0.3.314', date:'2026-12-25', title:'艾登大頭貼更新', items:['艾登・史密斯大頭貼換上新版人形小人正面頭肩圖，底貼齊頭貼框。'] },
@@ -3896,7 +3898,7 @@ img[data-ci]{cursor:zoom-in}
 </style>
 <script>
 (function(){
-var IMGS={'common2':function(){return (window.__A||[])[404];},'consent4':function(){return (window.__A||[])[405];},'consent5':function(){return (window.__A||[])[406];},'consent6':function(){return (window.__A||[])[407];},'return4':function(){return (window.__A||[])[408];},'return5':function(){return (window.__A||[])[409];},'return6':function(){return (window.__A||[])[410];},'never4':function(){return (window.__A||[])[411];},'never5':function(){return (window.__A||[])[412];},'never6':function(){return (window.__A||[])[413];}};
+var IMGS={'common1':function(){return (window.__A||[])[418]},'common3':function(){return (window.__A||[])[419]},'common2':function(){return (window.__A||[])[404];},'consent4':function(){return (window.__A||[])[405];},'consent5':function(){return (window.__A||[])[406];},'consent6':function(){return (window.__A||[])[407];},'return4':function(){return (window.__A||[])[408];},'return5':function(){return (window.__A||[])[409];},'return6':function(){return (window.__A||[])[410];},'never4':function(){return (window.__A||[])[411];},'never5':function(){return (window.__A||[])[412];},'never6':function(){return (window.__A||[])[413];}};
 var CAPS={consent:['雨停了。安靜得不像三重。','門口很乾淨。','名字回來了。沒人喊。'],
 return:['手停住了。','「一樣，少辣。」','它還在等。下次再說。'],
 never:['檢查站又往西挪了。','','「守橋的，吃了沒？」']};
@@ -3923,9 +3925,9 @@ ov.addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTo
  if(d<-48)document.getElementById('endingNext').click();else if(d>48)document.getElementById('endingPrev').click();});
 var NIGHTS={sanchong:{name:'第一夜 · 三重街區',panels:[1,2]},corp:{name:'第二夜 · 雨網園區',panels:[3,4]},blackwall:{name:'第三夜 · 數據牆邊界',panels:[5,6]}};
 function endingPanels(end,rec){
- return [{img:null,cap:'雨還在下。',label:'第三夜後篇 · 結局 · '+NAMES[end]},
+ return [{img:'common1',cap:'雨還在下。',label:'第三夜後篇 · 結局 · '+NAMES[end]},
   {img:'common2',cap:'',label:'第三夜後篇 · 結局 · '+NAMES[end]},
-  {img:null,cap:recCap(rec),label:'第三夜後篇 · 你的紀錄'},
+  {img:'common3',cap:recCap(rec),label:'第三夜後篇 · 你的紀錄'},
   {img:end+'4',cap:CAPS[end][0],label:'第三夜後篇 · 結局 · '+NAMES[end]},
   {img:end+'5',cap:CAPS[end][1],label:'第三夜後篇 · 結局 · '+NAMES[end]},
   {img:end+'6',cap:CAPS[end][2]+'\n<small>結局 · '+NAMES[end]+'</small>',label:'第三夜後篇 · 結局 · '+NAMES[end]}];
@@ -3969,9 +3971,9 @@ window.__ENDING_ARCHIVE_PANELS=function(){
  ['consent','return','never'].forEach(function(k){
   if(!en[k])return;
   var lab='第三夜後篇 · 結局 · '+NAMES[k], r=recs[k];
-  out.push({id:'ending:'+k+':0',src:'',cap:'雨還在下。',label:lab+' 1 / 6'});
+  out.push({id:'ending:'+k+':0',src:IMGS.common1(),cap:'雨還在下。',label:lab+' 1 / 6'});
   out.push({id:'ending:'+k+':1',src:IMGS.common2(),cap:'',label:lab+' 2 / 6'});
-  out.push({id:'ending:'+k+':2',src:'',cap:'',label:'第三夜後篇 · 你的紀錄 3 / 6',
+  out.push({id:'ending:'+k+':2',src:IMGS.common3(),cap:'',label:'第三夜後篇 · 你的紀錄 3 / 6',
    paras:r?['第一夜，你'+(r.sanchong?'按了同意':'沒有按')+'。',
             '第二夜，你'+(r.corp?'按了同意':'沒有按')+'。',
             '最後一次，你'+(r.final?'按了':'沒有')+'。',
