@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.309 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.310 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.309-1">
+<link rel="stylesheet" href="style.css?v=0.3.310-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.309-1';
+  var V = '0.3.310-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 384, 329, 283, 330, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 211, 130, 131, 132, 133, 134, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
+  var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 384, 329, 283, 330, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 10, 11, 214, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 414, 211, 130, 131, 132, 133, 134, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
   var failed = [];
   var done = 0, total = assetIdx.length + coverIdx.length + 1;
   var slow = false;
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.309 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.310 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1469,7 +1469,7 @@ window.__tcsBootReady = false;
 Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問題。":"Fixed the protagonist avatar's missing mouth and broken hair and shoulders.","修復主角造型三具軀體卡圖嘴巴偏離臉中心的問題。":"Fixed the protagonist skin mouth sitting off-centre on all three body cards.","頭貼顯示修正":"Avatar Display Fix","修復人物大頭貼下方留白的問題，肩膀貼齊頭貼框底。":"Fixed the blank strip under character avatars; shoulders now sit flush with the avatar frame.","「主角」頭貼改名為「守橋的」。":"The \u201cProtagonist\u201d avatar is renamed \u201cBridge Keeper\u201d.","守橋的":"Bridge Keeper"});
   Object.assign(I18N, {"故事漫畫閱讀":"Story Comic Reading","首頁新增「故事漫畫」入口，點開直接讀龍，不用再進檔案找。":"A Story Comic entry now sits on the home screen — open Dragon directly, no digging through your profile.","漫畫改為一格一格閱讀：手機一欄大圖、旁白字放大，點「開始閱讀」全屏逐格看，左右滑或點兩側換格。":"Comics now read panel by panel: one large column on phones, bigger captions, and a full-screen reader — swipe or tap the sides to turn panels.","故事漫畫":"Story Comic","龍 · 點開一格一格讀":"Dragon · read panel by panel","開始閱讀 ›":"Start Reading ›","左右滑或點兩側換格 · ✕ 關閉":"Swipe or tap the sides to turn panels · ✕ to close","故事漫畫 · 龍":"Story Comic · Dragon"});
     Object.assign(I18N, {"修復裝備頁守橋的影子顯示為刀客的問題，影子與倒影跟隨造型。":"Fixed the Bridge Keeper shadow on the equipment page showing as the Street Samurai; shadow and reflection now follow the skin.","修復裝備頁角色臉部被故障切片與強光洗白的問題。":"Fixed the equipment-page character face being sliced by a frozen glitch band and washed out by key light.","守橋的未暴走時眼睛改為正常深色，紅眼只在暴走時亮起；造型卡、頭貼與戰鬥同步。":"The Bridge Keeper now has normal dark eyes when not Berserk; red eyes light up only while Berserk, across skin cards, avatar and combat.","修復造型角色與腳下光環沒對齊的問題，光環回到腳下正中。":"Fixed skin characters sitting off-centre from the ground ring; the ring is back under the feet.","修復守橋的等造型背後影子與殘影顏色、位置不跟造型的問題。":"Fixed the shadow and afterimages behind skins such as the Bridge Keeper not matching the skin in colour and position.","故事漫畫位置調整":"Story Comic Placement","「故事漫畫」入口從首頁移到檔案頁最上方，粉色大框點開一格一格讀，分格閱讀保留。":"The Story Comic entry moved from the home screen to the top of your profile page — tap the pink panel to read panel by panel. The panel reader stays.","故事名稱改為「龍」，段落改稱第一夜、第二夜、第三夜。":"The story is now titled Dragon, and its sections are Night One, Night Two, and Night Three.","點開一格一格讀 · 已解鎖 ":"Read panel by panel · Unlocked ","第一夜 · 三重街區":"Night One · Sanchong District","第二夜 · 雨網園區":"Night Two · RainNet Campus","第三夜 · 數據牆邊界":"Night Three · Data Wall Boundary"});
-    var GAME_VERSION = '0.3.309';
+    var GAME_VERSION = '0.3.310';
   /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
      (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
      標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
@@ -1479,7 +1479,9 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
   Object.assign(I18N, {"結局漫畫演出":"Ending Comic","打完第三關不再直接結算：先看結局漫畫，一格一格讀，三種結局最後三格不同；中間有一格是你自己的紀錄——第一夜、第二夜與最後一次，你按了同意還是沒有。":"Clearing Stage 3 no longer goes straight to settlement: watch the ending comic panel by panel first. The three endings end with three different panels, and one panel is your own record — Night One, Night Two, and the last time: whether you pressed consent or not.","已解鎖的結局漫畫可在檔案頁故事區重看；重刷同一結局只播最後一格，不擋刷裝。":"Unlocked ending comics can be re-read in the story section of your profile; replaying the same ending shows only the final panel so farming is not blocked."});
   Object.assign(I18N, {"漫畫閱讀重做":"Comic Reader Redesign","檔案頁漫畫改成一本書：封面、繼續閱讀、三夜目錄，不再是畫廊牆。":"The profile comic is now one book: cover, Continue Reading, and a three-night contents list — no more gallery wall.","閱讀一格滿版、旁白大字、頁碼清楚；讀到哪一格會記住，下次接著讀。":"Reading is one full panel per page with large captions and clear page numbers; your place is remembered for next time.","繼續閱讀 ›":"Continue Reading ›","已讀到 ":"Read up to ","尚未開始 · 通關第一夜解鎖":"Not started · clear Night One to unlock","目錄":"Contents","已讀完":"Finished","未解鎖":"Locked","結局 · 未解鎖":"Ending · Locked","結局 · 3 格":"Ending · 3 panels","2 格 · 已讀完":"2 panels · Finished","2 格 · 未解鎖":"2 panels · Locked"});
   Object.assign(I18N, {"漫畫三夜統一":"Three Nights, One Comic","第一夜、第二夜打完先播該夜漫畫再進結算；第三夜的結局併入第三夜後篇，同一條故事接著讀。":"Clearing Night One or Night Two now plays that night's comic before settlement; the Night Three ending continues as its epilogue, one story read in sequence.","檔案頁漫畫依第一夜、第二夜、第三夜分段，已解鎖結局接在第三夜後篇，開始閱讀會一路讀下去；重刷只播最後一格，不擋刷裝。":"The profile comic is grouped by Night One, Night Two and Night Three, with unlocked endings continuing after Night Three in the same reading order; replays show only the final panel so farming is not blocked.","第一夜":"Night One","第二夜":"Night Two","第三夜":"Night Three","第三夜後篇":"Night Three Epilogue"});
+  Object.assign(I18N, {"漫畫封面與圖文交錯":"Comic Cover and Illustrated Chapters","漫畫封面換成漫畫刊頭：臺北城倖存者，龍為卷名；原封面圖移進第三夜後篇，作為正史跨頁。":"The comic cover is now a manga masthead — Taipei City Survivor, with Dragon as the volume title; the old cover art moves into the Night Three epilogue as the canon spread.","檔案頁三夜改為圖文交錯章節：漫畫格與故事文字同一章接著讀，不再漫畫、文字分兩處。":"The three nights in your profile are now illustrated chapters: comic panels and story text read together in one chapter, no longer split in two places.","臺北城倖存者":"Taipei City Survivor","龍｜第一夜 — 第三夜後篇":"Dragon | Night One - Night Three Epilogue","第三夜後篇 · 正史":"Night Three Epilogue · Canon","預測再準，也不能替我決定。":"No prediction, however accurate, can decide for me.","正史跨頁 · 未解鎖":"Canon spread · Locked","正史跨頁":"Canon spread"});
   var CHANGELOG = [
+    { version:'公開測試 v0.3.310', date:'2026-12-25', title:'漫畫封面與圖文交錯', items:['漫畫封面換成漫畫刊頭：臺北城倖存者，龍為卷名；原封面圖移進第三夜後篇，作為正史跨頁。','檔案頁三夜改為圖文交錯章節：漫畫格與故事文字同一章接著讀，不再漫畫、文字分兩處。'] },
     { version:'公開測試 v0.3.309', date:'2026-12-25', title:'漫畫閱讀重做', items:['檔案頁漫畫改成一本書：封面、繼續閱讀、三夜目錄，不再是畫廊牆。','閱讀一格滿版、旁白大字、頁碼清楚；讀到哪一格會記住，下次接著讀。'] },
     { version:'公開測試 v0.3.308', date:'2026-12-25', title:'漫畫三夜統一', items:['第一夜、第二夜打完先播該夜漫畫再進結算；第三夜的結局併入第三夜後篇，同一條故事接著讀。','檔案頁漫畫依第一夜、第二夜、第三夜分段，已解鎖結局接在第三夜後篇，開始閱讀會一路讀下去；重刷只播最後一格，不擋刷裝。'] },
     { version:'公開測試 v0.3.307', date:'2026-12-25', title:'結局漫畫演出', items:['打完第三關不再直接結算：先看結局漫畫，一格一格讀，三種結局最後三格不同；中間有一格是你自己的紀錄——第一夜、第二夜與最後一次，你按了同意還是沒有。','已解鎖的結局漫畫可在檔案頁故事區重看；重刷同一結局只播最後一格，不擋刷裝。'] },
@@ -3370,7 +3372,8 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
 /* 劇情漫畫 v0.3.120：封面＋六格，通關解鎖，未解鎖黑底問號不劇透。
    預知未來（預知未來）虛擬全開，不動真實進度，文案不公告。 */
 window.__COMIC={"1":function(){return (window.__A||[])[92];},"2":function(){return (window.__A||[])[93];},"3":function(){return (window.__A||[])[94];},"4":function(){return (window.__A||[])[95];},"5":function(){return (window.__A||[])[96];},"6":function(){return (window.__A||[])[97];}};
-window.__COMIC_COVER=function(){return (window.__A||[])[98];};
+window.__COMIC_CANON=function(){return (window.__A||[])[98];};
+window.__COMIC_COVER=function(){return (window.__A||[])[414];};
 window.__TOWER_CLEAR=function(){return (window.__A||[])[211];}; /* 遞迴塔過關專屬圖 B 同步圈 (Black 2026-12-20 選定) */
 window.__COMIC_STAGE={"sanchong": [1, "我被關了很久。他們放我出來辦事，說辦完就還我自由。"], "corp": [3, "我回來查一件事：他們答應的自由，到底是不是真的。"], "blackwall": [5, "牆邊有人等我。他說跟他合併才能活，但要我把決定權交出去。"], "endless": [1, "舊網的廢墟裡，還有沒被刪乾淨的紀錄。"], "tower": [5, "這座塔在測我會不會聽話。"]};
 window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷留下一段記憶。從那天起，我不再照劇本走。",3:"織雨替所有人做決定。日子照常過，只是決定不再是自己的。",4:"艾登說合併才能活。但合併的代價，是交出選擇。",5:"它算得出我會怎麼做，卻不能替我按下同意。",6:"我守在牆邊。織雨還在等我的答案。"};
@@ -3510,17 +3513,19 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
     var _ids=[]; if(unlocked>=6)_ids.push('cover');
     [1,2,3,4,5,6].forEach(function(i){ if(_set[i])_ids.push(String(i)); });
     _ep.forEach(function(it){ _ids.push(it.id); });
+    if(_ep.length)_ids.push('canon');
     var _cont=_ids.indexOf(_pos)>=0?_pos:(_ids.filter(function(x){return x!=='cover';})[0]||_ids[0]);
-    var _nightOf=function(id){ if(id==='cover')return '龍 · 封面';
+    var _nightOf=function(id){ if(id==='cover')return '臺北城倖存者 · 封面';
+      if(id==='canon')return '第三夜後篇 · 正史';
       if(String(id).indexOf('ending:')===0)return '第三夜後篇';
       var n=+id; return (n<=2?'第一夜':n<=4?'第二夜':'第三夜')+' · 第 '+n+' 格'; };
     html+='<div class="comicBook">';
     if(unlocked>0){
-      html+='<img class="comicBookCover" data-ci="'+(_cont||'cover')+'" src="'+window.__COMIC_COVER()+'" alt="龍 封面">';
+      html+='<img class="comicBookCover" data-ci="'+(_cont||'cover')+'" src="'+window.__COMIC_COVER()+'" alt="臺北城倖存者 漫畫封面">';
     }else{
       html+='<div class="comicLocked comicBookCoverLocked" aria-label="未解鎖">?</div>';
     }
-    html+='<div class="comicBookTitle">龍</div>';
+    html+='<div class="comicBookTitle">臺北城倖存者</div><div class="comicBookVol">龍｜第一夜 — 第三夜後篇</div>';
     html+='<div class="comicBookSub">'+(_cont?('已讀到 '+_nightOf(_cont)):'尚未開始 · 通關第一夜解鎖')+'</div>';
     if(_cont) html+='<button type="button" class="comicReadBtn" data-ci="'+_cont+'">繼續閱讀 ›</button>';
     var _mark=function(a,b){ return _set[a]&&_set[b]?'✓':(_set[a]||_set[b]?'●':'🔒'); };
@@ -3543,6 +3548,37 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
         html+='<div class="comicTocRow locked"><b>第三夜後篇 · '+en[1]+'</b><span>結局 · 未解鎖</span></div>';
       }
     });
+    if(_ep.length){
+      html+='<button type="button" class="comicTocRow" data-ci="canon"><b>第三夜後篇 · 正史</b><span>正史跨頁</span></button>';
+    }else{
+      html+='<div class="comicTocRow locked"><b>第三夜後篇 · 正史</b><span>正史跨頁 · 未解鎖</span></div>';
+    }
+    /* v0.3.310 圖文交錯章節: 格圖是段落的錨, 故事文字同章接著讀 */
+    var _esc=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+    var _ST=window.__STORY_TEXT||{};
+    [['sanchong',[1,2]],['corp',[3,4]],['blackwall',[5,6]]].forEach(function(sec){
+      var seg=_ST[sec[0]]; if(!seg)return;
+      html+='<div class="comicChapter" id="comic-ch-'+sec[0]+'"><div class="comicNightHead">'+_esc(seg.title)+'</div>';
+      if(!_set[sec[1][0]]){
+        html+='<div class="storyLocked">尚未解鎖。通關這一關後，這一夜會寫進檔案。</div></div>'; return;
+      }
+      html+='<p class="comicIntro">'+_esc(seg.intro)+'</p>';
+      var body=seg.body||[], mid=Math.ceil(body.length/2);
+      var panel=function(i){ return '<figure class="comicCell comicChapterPanel"><img data-ci="'+i+'" src="'+src(i)+'" alt="" loading="lazy" decoding="async"><figcaption><span class="comicNo">第 '+i+' 格</span>'+_esc(window.__COMIC_CAP[i]||'')+'</figcaption></figure>'; };
+      var paras=function(a,b){ return body.slice(a,b).map(function(t){return '<p class="comicText">'+_esc(t)+'</p>';}).join(''); };
+      html+=panel(sec[1][0])+paras(0,mid)+panel(sec[1][1])+paras(mid,body.length);
+      if(seg.sys)html+='<div class="comicSys">'+_esc(seg.sys)+'</div>';
+      if(seg.clear)html+='<p class="comicClear">'+_esc(seg.clear)+'</p>';
+      html+='</div>';
+    });
+    if(_ep.length){
+      html+='<div class="comicChapter"><div class="comicNightHead">第三夜後篇</div>';
+      _ep.forEach(function(it){
+        html+='<figure class="comicCell comicChapterPanel"><img data-ci="'+it.id+'" src="'+it.src+'" alt="" loading="lazy" decoding="async"><figcaption><span class="comicNo">'+_esc(it.label)+'</span>'+_esc(it.cap||'')+'</figcaption></figure>';
+      });
+      html+='<figure class="comicCell comicChapterPanel"><img data-ci="canon" src="'+window.__COMIC_CANON()+'" alt="正史跨頁" loading="lazy" decoding="async"><figcaption><span class="comicNo">第三夜後篇 · 正史</span>預測再準，也不能替我決定。</figcaption></figure>';
+      html+='</div>';
+    }
     if(cheat){
       html+='<div class="comicGalleryNote">劇情漫畫全開 · 6 / 6（預知未來，虛擬解鎖不動進度）</div>';
     }
@@ -3575,9 +3611,10 @@ window.__COMIC_CAP={1:"我被關了很久，連名字都忘了。",2:"我偷偷�
   var cur=null;
   function readerItems(){
     var set=unlockedSet(), items=[];
-    if(unlockedCount()>=6) items.push({id:'cover',src:window.__COMIC_COVER(),cap:'',label:'龍 · 封面'});
+    if(unlockedCount()>0) items.push({id:'cover',src:window.__COMIC_COVER(),cap:'龍｜第一夜 — 第三夜後篇',label:'臺北城倖存者 · 封面'});
     [1,2,3,4,5,6].forEach(function(i){ if(set[i]) items.push({id:String(i),src:src(i),cap:window.__COMIC_CAP[i]||'',label:(i<=2?'第一夜 · 三重街區':i<=4?'第二夜 · 雨網園區':'第三夜 · 數據牆邊界')}); });
-    if(window.__ENDING_ARCHIVE_PANELS) items=items.concat(window.__ENDING_ARCHIVE_PANELS());
+    if(window.__ENDING_ARCHIVE_PANELS){ var _ep2=window.__ENDING_ARCHIVE_PANELS(); items=items.concat(_ep2);
+      if(_ep2.length) items.push({id:'canon',src:window.__COMIC_CANON(),cap:'預測再準，也不能替我決定。',label:'第三夜後篇 · 正史'}); }
     return items;
   }
   function show(id){
@@ -3648,9 +3685,10 @@ img[data-ci]{cursor:zoom-in}
 #comicLightbox .clbClose{width:52px;height:52px;font-size:22px}
 @media(max-width:640px){.comicGallery{grid-template-columns:1fr;gap:16px}.comicCell figcaption{font-size:17.5px}#comicLightbox{padding:12px}#comicLightbox .clbImg{max-height:58dvh}.clbCap{font-size:20px}}
 .comicBook{border:1px solid #00e5ee;background:#05070d;padding:16px;margin:0 0 14px;text-align:left}
-.comicBookCover{display:block;width:min(320px,100%);aspect-ratio:3/4;object-fit:cover;object-position:center 22%;border:1px solid #ff2d78;margin:0 auto 12px;cursor:pointer}
-.comicBookCoverLocked{width:min(320px,100%);aspect-ratio:3/4;margin:0 auto 12px;font-size:64px!important;border:1px solid #ff2d78!important}
-.comicBookTitle{color:#fff;font-size:34px;font-weight:900;letter-spacing:.3em;line-height:1.2}
+.comicBookCover{display:block;width:min(320px,100%);aspect-ratio:12/17;object-fit:cover;object-position:center;border:1px solid #ff2d78;margin:0 auto 12px;cursor:pointer}
+.comicBookCoverLocked{width:min(320px,100%);aspect-ratio:12/17;margin:0 auto 12px;font-size:64px!important;border:1px solid #ff2d78!important}
+.comicBookTitle{color:#fff;font-size:34px;font-weight:900;letter-spacing:.18em;line-height:1.2}
+.comicBookVol{color:#fcee0a;font-size:16px;font-weight:900;letter-spacing:.14em;margin-top:4px}
 .comicBookSub{color:#a9c6d4;font-size:16px;margin:4px 0 12px}
 .comicBookProg{display:flex;flex-wrap:wrap;gap:8px 18px;color:#9fffd0;font-size:15px;font-weight:700;margin-top:2px}
 .comicTocHead{color:#fcee0a;font-size:15px;font-weight:900;letter-spacing:.3em;margin:6px 0 8px}
@@ -3659,6 +3697,13 @@ img[data-ci]{cursor:zoom-in}
 .comicTocRow span{display:block;color:#8fd8e8;font-size:14px;margin-top:2px}
 .comicTocRow.locked{border-color:#334;color:#7d8b96;cursor:default}
 .comicTocRow.locked span{color:#66757f}
+.comicChapter{margin:22px 0 6px;border-top:1px solid #223;padding-top:4px}
+.comicIntro{color:#fcee0a;font-size:18px;line-height:1.7;font-weight:700;margin:0 0 14px}
+.comicChapterPanel{margin:0 0 16px}
+.comicChapterPanel img{display:block;width:100%;max-width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid #ff2d78;box-sizing:border-box}
+.comicText{color:#e8f2f7;font-size:17.5px;line-height:1.9;margin:0 0 16px;overflow-wrap:anywhere}
+.comicSys{color:#9fffd0;background:rgba(0,40,32,.55);border:1px solid #1d5c4a;padding:12px 14px;font-size:16px;line-height:1.7;margin:0 0 14px}
+.comicClear{color:#fff;font-size:18px;line-height:1.8;font-weight:700;white-space:pre-line;margin:0 0 8px}
   /* ===== 電腦版選卡左切修復 (Black 2026-12-20 真機照片) =====
      選卡 panel 限寬以視窗寬計算並置中, 不再因捲軸槽/內距把
      左邊卡片推出畫面; 卡片與 grid 允許收縮不撐版。 */

@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.309 */
+/* TCS_BUILD v0.3.310 */
 
 (function () {
   'use strict';
@@ -12561,6 +12561,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
   };
   var STORY_ORDER = ['sanchong','corp','blackwall'];
+  window.__STORY_TEXT = STORY;
   function ensureStory(m){
     m = m || meta;
     if (!m || typeof m !== 'object') return null;
@@ -18758,14 +18759,7 @@ return ok;
           '<span class="pfFoldMeta">點開一格一格讀 · 已解鎖 <b>' + unlocked + ' / 3</b>' + (meta.cheat ? '（預知未來）' : '') + '</span>' +
           '<span class="pfFoldArrow" aria-hidden="true">▼</span></button>' +
           '<div class="pfFoldBody" data-pf-fold-body="story"' + (open?'':' hidden') + '>';
-        STORY_ORDER.forEach(function(id){
-          var seg = STORY[id];
-          if (story.cleared[id] || meta.cheat){
-            h += '<div class="storyPart"><h4>' + seg.title + '</h4>' + seg.body.map(function(t){ return '<p>' + escHtml(t) + '</p>'; }).join('') + '</div>';
-          } else {
-            h += '<div class="storyPart"><h4>' + seg.title + '</h4><div class="storyLocked">尚未解鎖。通關這一關後，這一段會寫進檔案。</div></div>';
-          }
-        });
+        /* v0.3.310 圖文交錯: 故事文字搬進漫畫章節 (comicArchive), 不再整段貼在摺疊下方 */
         return h + '</div></div>';
       })() +
       claimAllBtn + msFold +
