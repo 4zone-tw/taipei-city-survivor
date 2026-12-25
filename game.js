@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.357 */
+/* TCS_BUILD v0.3.358 */
 
 (function () {
   'use strict';
@@ -8138,12 +8138,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var q = gearQualityValue(g);
     return q == null ? null : Math.round(clamp(q,0,1)*100);
   }
-  /* v0.3.356 gear base stats (Black: 基本屬性數字＋好壞範圍＋神裝最大化).
+  /* v0.3.356 gear base stats; v0.3.358 display correction (Black:
+     show only this item's own range, no cross-rarity ceiling label).
      The slot body itself, before fixed/random affixes: weapon damage,
      armor HP/reduction, etc. Values are stats minus affix/fixed lines.
      Range is the attainable integer roll range for this rarity; quality
-     is where the value landed inside that range. 神裝上限 is the same
-     slot stat at immortal rarity, max roll — the ceiling to chase.
+     is where the value landed inside that range.
      Display only: no stat, drop, wash or balance numbers change. */
   var SLOT_BASE_STATS = {
     weapon:[['atk',4,8]],
@@ -8163,7 +8163,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function baseStatParts(g){
     if (!g || !SLOT_BASE_STATS[g.slot]) return [];
     var mult = (RARITIES[g.rarity] || {}).mult || 1;
-    var godMult = (RARITIES.immortal || {}).mult || 2.6;
     return SLOT_BASE_STATS[g.slot].map(function(def){
       var k = def[0], v = (g.stats && g.stats[k]) || 0;
       (g.affixes || []).forEach(function(a){ if (a && a.k === k) v -= a.v; });
@@ -8176,9 +8175,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var hi = Math.max(lo, Math.round(roll && isFinite(roll.hi)
         ? roll.hi : def[2] * mult));
       var pct = hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) : 1;
-      return { k:k, v:v, lo:lo, hi:hi, pct:pct,
-        godHi:Math.max(1, Math.round(def[2] * godMult)),
-        legacy:!roll };
+      return { k:k, v:v, lo:lo, hi:hi, pct:pct, legacy:!roll };
     }).filter(Boolean);
   }
   function baseStatValueText(r){
@@ -8195,7 +8192,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var q = baseStatQuality(r.pct);
       return (STAT_LABEL[r.k] || r.k) + ' ' + baseStatValueText(r) +
         '（範圍 ' + baseStatRangeText(r) + '，' + q.label + ' ' + q.pct +
-        '%，神裝上限 +' + statDisp(r.k, r.godHi) + statUnitOf(r.k) + '）';
+        '%）';
     }).join(' · ');
   }
   function baseStatsHTML(g){
@@ -8205,16 +8202,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var f = typeof upgradeFactor === 'function' ? upgradeFactor(lv) : 1;
     var rows = parts.map(function(r){
       var q = baseStatQuality(r.pct);
-      var gap = Math.round((r.godHi - r.v) * 10) / 10;
-      var god = gap <= 0
-        ? '<b>已達神裝滿值</b>'
-        : '神裝上限 <b>+' + statDisp(r.k, r.godHi) + statUnitOf(r.k) +
-          '</b> · 離神裝上限差 ' + statDisp(r.k, gap) + statUnitOf(r.k);
       return '<div class="baseStatRow"><div class="baseStatMain"><span>' +
         (STAT_LABEL[r.k] || r.k) + '</span><b>' + baseStatValueText(r) +
         '</b><span class="baseQuality ' + q.cls + '">' + q.label + ' ' +
         q.pct + '%</span></div><div class="baseStatRange">範圍 ' +
-        baseStatRangeText(r) + ' · ' + god + '</div>' +
+        baseStatRangeText(r) + '</div>' +
         '<div class="baseStatBar" aria-hidden="true"><i style="width:' +
         q.pct + '%"></i><em style="left:calc(' + q.pct + '% - 2px)"></em></div></div>';
     }).join('');
@@ -8256,8 +8248,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (STAT_LABEL[o.k] || o.k) + ' ' + baseStatValueText(o) + '（' +
           oq.label + ' ' + oq.pct + '%）→ <b>' + baseStatValueText(n) +
           '</b>（' + nq.label + ' ' + nq.pct + '%）<br><small>範圍 ' +
-          baseStatRangeText(n) + ' · 神裝上限 +' + statDisp(n.k, n.godHi) +
-          statUnitOf(n.k) + '</small></span><span>' + tag + '</span></div>';
+          baseStatRangeText(n) + '</small></span><span>' + tag + '</span></div>';
       }).join('') + '</div>';
   }
   function qualityLabel(pct){
@@ -15369,7 +15360,7 @@ return ok;
           });
       });
     });
-    /* v0.2.71 soft caps with overflow conversion (Black: 神裝上限溢出,
+    /* v0.2.71 soft caps with overflow conversion (Black: top-end overflow,
        洗詞條/+12 後期沒意義): STAT_CAP is now a soft cap, not a wall.
        Points up to the cap count in full; every point beyond it still
        counts at OVERFLOW_RATE, so a better roll / higher enhancement
