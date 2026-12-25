@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.380 */
+/* TCS_BUILD v0.3.381 */
 
 (function () {
   'use strict';
@@ -7722,6 +7722,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function skillEvo(id){
     var sk = skillById(id); if (!sk) return false;
     if (skillLv(id) < 5) return false;
+    /* v0.3.381 舊網決鬥場全滿覺醒 (Black 裁): 雙方配裝技能全滿,
+       覺醒成立 — 就算搭檔被動不在這次配裝五格內也算覺醒。 */
+    if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow')
+      return true;
     return sk.kind === 'passive' || skillLv(sk.pair) >= 3;
   }
   function pairsForPassive(pid){
@@ -22831,11 +22835,12 @@ return ok;
        granted (v0.2.42: street Lv.4 random starting skill replaced by
        +1 skill reroll per run, see skillRerolls above) */
     if (stage.id === 'shadow'){
-      /* v0.3.380 舊網決鬥場配裝: 玩家用自己織雨優先清單前 5+5
-         (不看同步開關), 不足/沒設定用最強組合補齊, 全 Lv.3。
-         分身在前方登場, 4:20 進場即倒數。 */
+      /* v0.3.380/381 舊網決鬥場配裝: 玩家用自己織雨優先清單前 5+5
+         (不看同步開關), 不足/沒設定用最強組合補齊; 技能全滿覺醒
+         (主動 Lv.5 + 被動滿級, Black 裁)。分身在前方登場,
+         4:20 進場即倒數。 */
       var ownBuild = shadowOwnBuild(classId);
-      ownBuild.act.concat(ownBuild.pas).forEach(function(id){ G.skills[id] = 3; });
+      ownBuild.act.concat(ownBuild.pas).forEach(function(id){ G.skills[id] = 5; });
       G.shadowOwnFromList = ownBuild.fromList;
       p.level = 25;
       p.maxHp = Math.round(p.maxHp * 3); p.hp = p.maxHp; /* 防互秒血池 */
@@ -24286,7 +24291,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      選卡); 主動/被動各取清單前 5, 不足用最強組合依序補齊不重複,
      完全沒設定 = 整套最強組合。分身用朋友公開檔案同步的配裝
      (shadowBuild 欄位, 存清單本身前 5+5), 沒資料/舊檔案/排行榜/
-     示範影子 = 最強組合。雙方等級維持 Lv.3。清單技能逐一驗證:
+     示範影子 = 最強組合。雙方技能全滿覺醒 (v0.3.381)。清單技能逐一驗證:
      存在、kind 正確、在該職業技能池內, 非法 id 忽略補齊。 */
   function shadowBuildResolve(clsId, lists){
     var preset = SHADOW_PRESETS[clsId] || SHADOW_PRESETS.samurai;
@@ -24444,16 +24449,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
     e.mSkills = []; e.mPass = {};
     if (shadowTarget){
-      /* v0.3.380: 分身用對方公開檔案配裝 (shadowBuild), 沒資料/
-         舊檔案/排行榜/示範影子用最強組合, 全 Lv.3。 */
+      /* v0.3.380/381: 分身用對方公開檔案配裝 (shadowBuild), 沒資料/
+         舊檔案/排行榜/示範影子用最強組合; 技能全滿覺醒
+         (mSkills Lv.5 + evo, mPass 滿級, Black 裁)。 */
       var preset = shadowBuildResolve(e.mCls,
         shadowBuildDecode(shadowTarget.shadowBuild, e.mCls));
       e.shadowFromList = preset.fromList;
       preset.act.forEach(function(id){
-        e.mSkills.push({ id:id, lv:3, evo:false,
+        e.mSkills.push({ id:id, lv:5, evo:true,
           at: 1.8 + e.mSkills.length * 1.3 });
       });
-      preset.pas.forEach(function(id){ e.mPass[id] = 3; });
+      preset.pas.forEach(function(id){ e.mPass[id] = 5; });
     } else SKILLS.forEach(function(sk){
       var lv = skillLv(sk.id);
       if (!lv) return;
@@ -24531,7 +24537,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sfx('mark');
     if (sk.id === 'hack'){
       /* 數據牆電弧: lightning strikes your spot (lv3+ a second strike) */
-      var strikes = lv >= 3 ? 2 : 1;
+      var strikes = sk.evo ? 3 : (lv >= 3 ? 2 : 1); /* v0.3.381 覺醒三落雷 */
       for (var hi = 0; hi < strikes; hi++){
         var hx = p.x + (hi ? rand(-120,120) : 0), hy = p.y + (hi ? rand(-90,90) : 0);
         G.hazards.push({ x:hx, y:hy, r:82, t:0.55, maxT:0.55,
@@ -24545,9 +24551,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       clawFx(e.x, e.y-18, ang, 195, '#ffffff', 1, true, { tier:2, color2:neg });
       sfx('slashHeavy');
       var tad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      if (d < 205 && tad < 0.85) mirrorHit(e, mirrorDmg(e, 0.72, lv), e.x, e.y);
+      if (d < (sk.evo ? 235 : 205) && tad < 0.85) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.82 : 0.72, lv), e.x, e.y);
     } else if (sk.id === 'smart'){
-      var n = 2 + Math.ceil(lv / 2);
+      var n = 2 + Math.ceil(lv / 2) + (sk.evo ? 2 : 0); /* 覺醒蜂群導彈 */
       for (var mi = 0; mi < n; mi++){
         var ma = ang + (mi - (n-1)/2) * 0.34;
         G.ebullets.push({ owner:e, x:e.x, y:e.y-34, vx:Math.cos(ma)*330, vy:Math.sin(ma)*330,
@@ -24555,7 +24561,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       sfx('shoot');
     } else if (sk.id === 'pulse'){
-      var rad = 190 + lv * 22;
+      var rad = 190 + lv * 22 + (sk.evo ? 34 : 0); /* 覺醒超新星 */
       ringFx(e.x, e.y, rad, neg, 9, { tier:2, color2:'#ffffff' });
       ringFx(e.x, e.y, rad * 0.62, '#ffffff', 6);
       burst(e.x, e.y-20, neg, 18, 380, 0.5, 5);
@@ -24568,7 +24574,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ang + IAIDO_SLASH_TILT, 300, '#ffffff', { tier:2, color2:neg });
       sfx('slashHeavy');
     } else if (sk.id === 'shadow'){
-      var sn = 2 + Math.floor(lv / 2);
+      var sn = 2 + Math.floor(lv / 2) + (sk.evo ? 2 : 0); /* 覺醒千影 */
       for (var si = 0; si < sn; si++){
         var sa = rand(0, Math.PI*2), sx2 = p.x + Math.cos(sa)*rand(30,110),
             sy2 = p.y + Math.sin(sa)*rand(24,84);
@@ -24579,34 +24585,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       sfx('slash');
     } else if (sk.id === 'cyclone'){
-      e.mCycloneT = 2.4; e.mCycloneLv = lv;
+      e.mCycloneT = sk.evo ? 3.2 : 2.4; e.mCycloneLv = lv;
       ringFx(e.x, e.y, 150, neg, 6);
       sfx('slash');
     } else if (sk.id === 'virus'){
       /* v0.2.78 dodgeable: infection blooms at the spot locked during
          windup — step out of the ring and it misses entirely */
       G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
-        y:e.lockY != null ? e.lockY : p.y, r:118, t:0.55, maxT:0.55,
+        y:e.lockY != null ? e.lockY : p.y, r:sk.evo ? 142 : 118, t:0.55, maxT:0.55,
         dmg:0, kind:'mvirus', lv:lv });
       glitchFx(e.lockX || p.x, (e.lockY || p.y)-30, '#39ff6a');
       sfx('zap');
     } else if (sk.id === 'puppet'){
       /* v0.2.78 dodgeable: strings snap to the locked spot, not to you */
       G.hazards.push({ x:e.lockX != null ? e.lockX : p.x,
-        y:e.lockY != null ? e.lockY : p.y, r:104, t:0.5, maxT:0.5,
+        y:e.lockY != null ? e.lockY : p.y, r:sk.evo ? 128 : 104, t:0.5, maxT:0.5,
         dmg:0, kind:'mpuppet', lv:lv });
       sfx('mark');
     } else if (sk.id === 'swarm'){
-      e.mSwarmT = 6.5; e.mSwarmLv = lv; e.mSwarmAt = 0.4;
+      e.mSwarmT = sk.evo ? 8.5 : 6.5; e.mSwarmLv = lv; e.mSwarmAt = 0.4;
       ringFx(e.x, e.y-30, 90, neg, 5);
       sfx('mark');
     } else if (sk.id === 'rift'){
-      e.mRift = { x:p.x, y:p.y, t:1.15, lv:lv, hit:false };
+      e.mRift = { x:p.x, y:p.y, t:sk.evo ? 1.45 : 1.15, lv:lv, hit:false };
       ringFx(p.x, p.y, 128, '#ff1744', 8, { tier:2, color2:'#0a0a0c' });
       glitchFx(p.x, p.y-20, '#ff1744');
       sfx('berserk');
     } else if (sk.id === 'turret'){
-      if (e.mTurrets.length < 2)
+      if (e.mTurrets.length < (sk.evo ? 3 : 2)) /* 覺醒鎮街堡壘三炮塔 */
         e.mTurrets.push({ x:e.x + rand(-70,70), y:e.y + rand(30,80),
           t:9, shootAt:0.7, lv:lv });
       ringFx(e.x, e.y+30, 70, neg, 5);
@@ -24617,7 +24623,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ringFx(e.x, e.y, 240, neg, 7);
       sfx('boom'); addShake(9);
       var ad = Math.abs(((Math.atan2(dy,dx) - ang + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      if (d < 300 && ad < 0.62) mirrorHit(e, mirrorDmg(e, 0.7, lv), e.x, e.y);
+      if (d < (sk.evo ? 340 : 300) && ad < 0.62) mirrorHit(e, mirrorDmg(e, sk.evo ? 0.8 : 0.7, lv), e.x, e.y);
     }
   }
   function mirrorBasic(e, dx, dy, d, ux, uy){
@@ -24703,7 +24709,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (Math.abs(d - oRad) < 34 && e.mOrbitAt <= 0){
         e.mOrbitAt = 0.55;
         slashFx(p.x, p.y-20, Math.atan2(dy,dx), 1.3, 90, neg, 1, true);
-        mirrorHit(e, mirrorDmg(e, 0.4, kat.lv), e.x, e.y);
+        mirrorHit(e, mirrorDmg(e, kat.evo ? 0.48 : 0.4, kat.lv), e.x, e.y);
       }
     }
     if (e.mCycloneT > 0){
@@ -49125,7 +49131,7 @@ initSocialGift();
       '追擊、走位、放該職業技能，攻擊有前搖與預警，走位閃得掉，' +
       '抓它出招後的空檔反打。</p>' +
       '<p class="shadowNote"><b>技能配裝：</b>你用雨網同步系統' +
-      '優先清單（主動前 5＋被動前 5，全部 Lv.3；同步開關只管' +
+      '優先清單（主動前 5＋被動前 5，技能全滿覺醒；同步開關只管' +
       '舊網數據區自動選卡，關著也照清單），沒排滿用該職業最強' +
       '組合補齊，完全沒設定整套用最強組合。分身用對方公開檔案' +
       '的配裝；對方沒設定、舊檔案，或排行榜玩家／示範影子沒有' +
