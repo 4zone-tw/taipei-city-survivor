@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.396 */
+/* TCS_BUILD v0.3.397 */
 
 (function () {
   'use strict';
@@ -1641,6 +1641,10 @@
     'sanchong-synth': { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0, gain:1.25,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
+    /* arena synth fallback only (file track is FILE_BGM.arena) */
+    arena:     { bpm:122, tr:0,  swing:0.09, layer:'market', heat:1,
+      bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
+      kick:[0,7,10], snare:[4,12] },
     corp:      { bpm:128, tr:3,  swing:0.03, layer:'metal', heat:1,
       bass:[0,0,-1,0,0,-1,0,0,-1,0,0,-1,3,-1,5,7],
       kick:[0,4,8,12], snare:[4,12] },
@@ -1668,7 +1672,7 @@
       }
     }
     if (!G || G.state === 'over' || !G.stage) return 'menu';
-    if (G.stage.id === 'shadow') return 'sanchong'; /* v0.3.387 決鬥場專屬曲〈霓虹清街〉(Black 裁: 沒關卡用的那首換到決鬥場, 不再借播雨巷霓虹) */
+    if (G.stage.id === 'shadow') return 'arena'; /* 2026-12-26 Black 核准: Yui〈系統判定死亡〉前 30 秒接決鬥場循環 (4 秒交叉淡化), v0.3.397; 〈霓虹清街〉留電台 */
     if (G.stage.id === 'sanchong') return 'sanchong-synth';
     return MUSIC_TRACKS[G.stage.id] ? G.stage.id : 'sanchong-synth';
   }
@@ -1706,7 +1710,15 @@
     corp: { src:(window.__BGM&&window.__BGM[6]&&window.__BGM[7]?window.__BGM[6]+window.__BGM[7]:''), comp:1.16, buffer:true, loopDur:60.904, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     blackwall: { src:(window.__BGM&&window.__BGM[8]&&window.__BGM[9]?window.__BGM[8]+window.__BGM[9]:''), comp:0.98, buffer:true, loopDur:32, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     tower: { src:(window.__BGM&&window.__BGM[10]&&window.__BGM[11]?window.__BGM[10]+window.__BGM[11]:''), comp:0.86, buffer:true, loopDur:37.122, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    theme: { src:(window.__BGM&&window.__BGM[12]&&window.__BGM[13]&&window.__BGM[14]&&window.__BGM[15]?window.__BGM[12]+window.__BGM[13]+window.__BGM[14]+window.__BGM[15]:''), comp:0.9, buffer:false, loopDur:190.507 /* theme streams: decoding a 190s song to an AudioBuffer + crossfade copy is ~150MB on phones and timed out into the menu synth (wrong song) */, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    theme: { src:(window.__BGM&&window.__BGM[12]&&window.__BGM[13]&&window.__BGM[14]&&window.__BGM[15]?window.__BGM[12]+window.__BGM[13]+window.__BGM[14]+window.__BGM[15]:''), comp:0.9, buffer:false, loopDur:190.507 /* theme streams: decoding a 190s song to an AudioBuffer + crossfade copy is ~150MB on phones and timed out into the menu synth (wrong song) */, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
+    /* Yui〈系統判定死亡〉前 30 秒 (arena-intro30.mp3, 2026-12-26 Black 核准, v0.3.397):
+       comp 0.85 = 響度對齊〈霓虹清街〉(-12.56 vs -13.84 LUFS, comp 0.98 x 0.86);
+       xfade 4 = 尾 4 秒與頭等功率交叉淡化, 循環週期 26 秒 (見 decodeBufferBgm) */
+    arena:   { src:(window.__BGM&&window.__BGM[16]&&window.__BGM[17]?window.__BGM[16]+window.__BGM[17]:''), comp:0.85, buffer:true, loopDur:30, xfade:4 },
+    /* Yui〈系統判定死亡 SYSTEM DEAD〉完整版 (system-dead-1.mp3 183.79s, 2026-12-26 Black 核准, v0.3.397):
+       電台限定, 串流播放不解碼 buffer (183s 解碼約 70MB), split 版 bgmv68 四塊選到才載;
+       comp 0.55 = 響度對齊主畫面 (-8.72 vs -13.63 LUFS, comp 0.96 x 0.57) */
+    'system-dead-full': { src:(window.__BGM&&window.__BGM[18]&&window.__BGM[19]&&window.__BGM[20]&&window.__BGM[21]?window.__BGM[18]+window.__BGM[19]+window.__BGM[20]+window.__BGM[21]:''), comp:0.55, buffer:false, loopDur:183.79, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k]; f.sceneKey = k;
@@ -1729,14 +1741,14 @@
       if (f.candIdx < f.cands.length) {
         f.el.src = f.cands[f.candIdx]; f.el.load();
         if (audio.gestureSeen) kickFileBgm();
-      } else if (k === 'theme') {
-        /* theme has no synth equivalent: never fall back to another
-           song. Retry the element, then the chunks bypassing cache. */
+      } else if (k === 'theme' || k === 'system-dead-full') {
+        /* lazy tracks have no synth equivalent: never fall back to
+           another song. Retry element, then chunks bypassing cache. */
         f.candIdx = 0; f.failed = false; f.watchdogFailed = false;
         setTimeout(function(){
-          if (musicScene() !== 'theme') return;
+          if (musicScene() !== k) return;
           if (f.src && f.el) { f.el.src = f.cands[0]; f.el.load(); }
-          else { f.src = ''; f.loadingChunks = false; loadThemeBgm(true); }
+          else { f.src = ''; f.loadingChunks = false; loadLazyBgm(k, true); }
           if (audio.gestureSeen) kickFileBgm();
         }, 1500);
       } else {
@@ -1759,7 +1771,7 @@
   /* split build loads BGM chunks in idle time after boot; adopt them
      when they arrive (single-file build already has src inline) */
   document.addEventListener('tcs-bgm-ready', function(){
-    var parts = { menu:[0,1], endless:[2,3], sanchong:[4,5], corp:[6,7], blackwall:[8,9], tower:[10,11], theme:[12,13,14,15] }; /* Black 2026-12-21 數據牆/遞迴塔音樂已在源碼互換 (chunk 依出現序), comp/loop/曲名跟音樂走 */
+    var parts = { menu:[0,1], endless:[2,3], sanchong:[4,5], corp:[6,7], blackwall:[8,9], tower:[10,11], theme:[12,13,14,15], arena:[16,17], 'system-dead-full':[18,19,20,21] }; /* Black 2026-12-21 數據牆/遞迴塔音樂已在源碼互換 (chunk 依出現序), comp/loop/曲名跟音樂走 */
     Object.keys(FILE_BGM).forEach(function(k){
       var f = FILE_BGM[k], p = parts[k];
       if (f.src || !window.__BGM || !p.every(function(x){ return window.__BGM[x]; })) return;
@@ -1780,7 +1792,9 @@
     { id:'wall-theme', scene:'theme', title:'牆外還有人', sub:'主題曲' },
     { id:'rain-wait', scene:'menu', title:'雨夜等待', sub:'主畫面' },
     { id:'oldnet-pulse', scene:'endless', title:'舊網脈衝', sub:'舊網數據區' },
-    { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'舊網決鬥場' }, /* v0.3.387 決鬥場專屬曲 */
+    { id:'neon-street', scene:'sanchong', title:'霓虹清街', sub:'4ZONE FM' }, /* v0.3.387 曾為決鬥場曲, 2026-12-26 起決鬥場改播系統判定死亡, 本曲留電台 */
+    { id:'system-dead', scene:'arena', title:'系統判定死亡・決鬥', sub:'舊網決鬥場', author:'Yui' }, /* 作者 Yui, 不標 4ZONE */
+    { id:'system-dead-full', scene:'system-dead-full', title:'系統判定死亡', sub:'完整版', author:'Yui' },
     { id:'rain-alley-neon', scene:'sanchong-synth', title:'雨巷霓虹', sub:'三重街區' },
     { id:'wall-echo', scene:'blackwall', title:'牆外回聲', sub:'數據牆邊界' }, /* 名留關卡只換音樂: 播遞迴深處那首 */
     { id:'data-night', scene:'corp', title:'數據之夜', sub:'雨網園區' },
@@ -1809,14 +1823,15 @@
     var cur = RADIO_TRACKS.filter(function(t){ return t.scene === st.track; })[0] || RADIO_TRACKS[0];
     root.classList.toggle('paused', st.paused);
     var now = document.getElementById('fmNowText');
-    if (now) now.textContent = cur.title + ' · 作者 4ZONE · 4ZONE FM 104.20 · ' + cur.title + ' · 作者 4ZONE · 4ZONE FM 104.20 · ';
+    if (now) { var fmCopy = cur.title + ' · 作者 ' + (cur.author || '4ZONE') + ' · 4ZONE FM 104.20 · ';
+      if (now.dataset.fmCopy !== fmCopy) { now.dataset.fmCopy = fmCopy; now.textContent = fmCopy + fmCopy; } } /* 兩份接續無縫循環, 一份完整跑完才重播; 同曲重繪不重啟 */
     var play = document.getElementById('fmPlay');
     if (play) play.textContent = st.paused ? '▶' : '❚❚';
     var list = document.getElementById('fmList');
     if (list) list.innerHTML = RADIO_TRACKS.map(function(t){
       return '<button type="button" class="fmTrack' + (t.scene === st.track ? ' on' : '') +
         '" data-fm-track="' + t.scene + '" role="option" aria-selected="' +
-        (t.scene === st.track) + '"><span>' + t.title + '</span><small>作者 4ZONE</small></button>';
+        (t.scene === st.track) + '"><span>' + t.title + '</span><small>作者 ' + (t.author || '4ZONE') + '</small></button>';
     }).join('');
   }
   function setRadioTrack(scene){
@@ -1903,19 +1918,35 @@
            with the head (equal-power), so the wrap point blends
            instead of clicking or dropping to silence. Result length
            is want-X; continuity holds at both joins. */
-        var X = Math.min(Math.round(0.35 * decoded.sampleRate),
-          Math.floor(want * 0.05));
-        var outLen = want - X;
+        var X = Math.min(Math.round((f.xfade || 0.35) * decoded.sampleRate),
+          Math.floor(want * (f.xfade ? 0.4 : 0.05)));
+        /* Long xfade (arena, 4s): keep the head at the start so the
+           track opens on its first note; the last X seconds blend
+           tail-out / head-in, and playback loops from X (loopStart
+           in syncBufferBgm), giving a want-X period with both joins
+           continuous. Short xfade keeps the rotated-start loop. */
+        var longX = !!(f.xfade && f.xfade > 1);
+        var outLen = longX ? want : want - X;
         var looped = audio.ctx.createBuffer(decoded.numberOfChannels, outLen, decoded.sampleRate);
         for (var ch = 0; ch < decoded.numberOfChannels; ch++) {
           var src = decoded.getChannelData(ch), dst = looped.getChannelData(ch);
-          dst.set(src.subarray(X, want - X), 0);
-          for (var i = 0; i < X; i++) {
-            var w = i / X;
-            dst[outLen - X + i] = src[want - X + i] * Math.cos(w * Math.PI / 2) +
-              src[i] * Math.sin(w * Math.PI / 2);
+          if (longX) {
+            dst.set(src.subarray(0, want - X), 0);
+            for (var i = 0; i < X; i++) {
+              var w = i / X;
+              dst[want - X + i] = src[want - X + i] * Math.cos(w * Math.PI / 2) +
+                src[i] * Math.sin(w * Math.PI / 2);
+            }
+          } else {
+            dst.set(src.subarray(X, want - X), 0);
+            for (var i = 0; i < X; i++) {
+              var w = i / X;
+              dst[outLen - X + i] = src[want - X + i] * Math.cos(w * Math.PI / 2) +
+                src[i] * Math.sin(w * Math.PI / 2);
+            }
           }
         }
+        f.loopStart = longX ? X / decoded.sampleRate : 0;
         f.buf = looped;
         /* race cancel: a decode finishing after the player already
            switched away must not start (or restart) anything */
@@ -1960,6 +1991,7 @@
     if (!cur.srcNode && audio.gestureSeen) {
       var node = audio.ctx.createBufferSource();
       node.buffer = cur.buf; node.loop = true;
+      if (cur.loopStart) { node.loopStart = cur.loopStart; node.loopEnd = cur.buf.duration; }
       node.connect(cur.gainNode);
       var off = (cur.offset || 0) % cur.buf.duration;
       cur.startedAt = audio.ctx.currentTime - off;
@@ -1970,7 +2002,7 @@
     return true;
   }
   function syncFileBgm(scene, inten){
-    if (scene === 'theme') loadThemeBgm(); /* 7.3MB theme loads only when selected */
+    if (scene === 'theme' || scene === 'system-dead-full') loadLazyBgm(scene); /* long tracks load only when selected */
     var cur = FILE_BGM[scene] || null;
     /* load the wanted track only once the player has gestured (or the
        idle warm-up below already fetched the menu track) */
@@ -1995,9 +2027,9 @@
     if (!cur) { audio.bgmPending = false;
       document.documentElement.dataset.bgmFile = scene; return false; }
     if (cur.failed) {
-      if (scene === 'theme') {
+      if (scene === 'theme' || scene === 'system-dead-full') {
         cur.failed = false; cur.watchdogFailed = false;
-        loadThemeBgm(true);
+        loadLazyBgm(scene, true);
         audio.bgmPending = true;
         document.documentElement.dataset.bgmFile = scene;
         return true; /* wait for the theme itself, never another song */
@@ -2012,7 +2044,7 @@
       return true;
     }
     if (cur.buffer) return syncBufferBgm(scene, cur, inten);
-    if (scene === 'theme' && !cur.src) {
+    if ((scene === 'theme' || scene === 'system-dead-full') && !cur.src) {
       audio.bgmPending = true;
       document.documentElement.dataset.bgmFile = scene;
       return true;
@@ -2036,7 +2068,7 @@
            drop to the synth track now instead of retrying silence.
            NotAllowedError just means "wait for the next gesture" —
            unlockAudio re-kicks inside every tap. */
-        if (err && err.name === 'NotSupportedError' && scene !== 'theme') {
+        if (err && err.name === 'NotSupportedError' && scene !== 'theme' && scene !== 'system-dead-full') {
           cur.failed = true; cur.watchdogFailed = true;
           document.documentElement.dataset.bgmFile = 'synth-fallback';
         }
@@ -2053,7 +2085,7 @@
         cur.wantSince = 0;
       } else if (!cur.wantSince) {
         cur.wantSince = Date.now();
-      } else if (scene !== 'theme' && Date.now() - cur.wantSince > 4000 &&
+      } else if (scene !== 'theme' && scene !== 'system-dead-full' && Date.now() - cur.wantSince > 4000 &&
                  cur.el.readyState < 2) {
         cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
         document.documentElement.dataset.bgmFile = 'synth-fallback';
@@ -2083,17 +2115,18 @@
     }
   });
   setInterval(function(){ if (audio.gestureSeen) kickFileBgm(); }, 400);
-  function loadThemeBgm(retry){
-    var f = FILE_BGM.theme;
+  function loadLazyBgm(key, retry){
+    var f = FILE_BGM[key];
     if (!f || f.src || f.loadingChunks) return;
     f.failed = false;
     f.loadingChunks = true;
-    f.themeTries = (f.themeTries || 0) + (retry ? 1 : 0);
+    f.lazyTries = (f.lazyTries || 0) + (retry ? 1 : 0);
     var done = 0, dead = false;
+    var prefix = key === 'theme' ? 'bgmv66' : 'bgmv68';
     [0,1,2,3].forEach(function(j){
       var sc = document.createElement('script');
-      sc.src = 'assets/bgmv66_' + j + '.js?v=assets-1' +
-        (f.themeTries ? '&r=' + f.themeTries : '');
+      sc.src = 'assets/' + prefix + '_' + j + '.js?v=assets-1' +
+        (f.lazyTries ? '&r=' + f.lazyTries : '');
       sc.onload = function(){
         if (dead) return;
         if (++done === 4) {
@@ -2105,7 +2138,7 @@
         if (dead) return;
         dead = true; f.loadingChunks = false;
         setTimeout(function(){
-          if (musicScene() === 'theme') loadThemeBgm(true);
+          if (musicScene() === key) loadLazyBgm(key, true);
         }, 1500);
       };
       document.head.appendChild(sc);
@@ -2115,7 +2148,7 @@
   function preloadRadioBgm(){
     if (bgmPreloadStarted || !audio.ctx || !audio.gestureSeen) return;
     bgmPreloadStarted = true;
-    var queue = ['menu','sanchong','corp','blackwall','tower'];
+    var queue = ['menu','sanchong','corp','blackwall','tower','arena'];
     var next = function(){
       var k = queue.shift(); if (!k) return;
       var f = FILE_BGM[k];

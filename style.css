@@ -8892,7 +8892,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
 #fmRadio.paused .fmEq i{animation-play-state:paused;opacity:.35}
 @keyframes fmEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
 #fmRadio .fmNow{overflow:hidden;flex:1;min-width:0;white-space:nowrap;color:#c8f6ff;font-size:13px;font-weight:800;text-align:left;text-shadow:0 0 8px rgba(0,229,238,.45)}
-#fmRadio .fmNow span{display:inline-block;white-space:nowrap;animation:fmMarquee 9s linear infinite}
+#fmRadio .fmNow span{display:inline-block;width:max-content;min-width:max-content;white-space:nowrap;animation:fmMarquee 9s linear infinite} 
 #fmRadio.paused .fmNow span{animation-play-state:paused}
 @keyframes fmMarquee{to{transform:translateX(-50%)}}
 #fmRadio .fmChevron{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:52px;height:32px;padding:0 8px;background:#fcee0a;color:#05070a;font-size:12px;font-weight:900;letter-spacing:.08em;box-shadow:0 0 12px rgba(252,238,10,.45);transition:transform .18s}
@@ -10084,7 +10084,7 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #startOverlay .panel.wide.homePage #fmRadio .fmEq{display:none}
   #startOverlay .panel.wide.homePage #fmRadio .fmNow{min-width:0;
     overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
-  #startOverlay .panel.wide.homePage #fmRadio .fmNow span{display:inline-block;
+  #startOverlay .panel.wide.homePage #fmRadio .fmNow span{display:inline-block;width:max-content;min-width:max-content;
     overflow:visible;text-overflow:clip;white-space:nowrap;will-change:transform}
   #startOverlay .panel.wide.homePage #fmRadio .fmChevron{white-space:nowrap}
   
