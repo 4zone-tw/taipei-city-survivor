@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.363 */
+/* TCS_BUILD v0.3.364 */
 
 (function () {
   'use strict';
@@ -5518,6 +5518,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return;
     }
     if (typeof src === 'function') src = src();
+    /* v0.3.364: base hero + attack + tutorial punk sheets decode first;
+       a new player tapping straight into the tutorial must never meet
+       a missing character while dozens of menu images decode ahead. */
+    if (/^hero-(samurai|netrunner|merc)(-atk)?$/.test(key) ||
+        /^enemy-(punk|katana|hacker|heavy|sedative)$/.test(key))
+      prio = 'high'; /* enemy calls pass 'low' — force, do not defer */
     var sh = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0,
       anchors:anchors };
     SHEETS[key] = sh;
@@ -17490,7 +17496,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, HOLO_PORTRAITS[k]);
+    im.decoding = 'async'; loadAssetImg(im, HOLO_PORTRAITS[k], false, 'high'); /* v0.3.364 class-card art first */
   });
   /* 造型立繪: each SKINS entry with a portrait loads its own
      re-dressed big art (same face/hair/proportions, clothes only);
@@ -41216,6 +41222,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     beginRun();
   }
   function beginRun(){
+    /* v0.3.364: never start a run (tutorial first) before the chosen
+       character sheet has decoded — boot only waits for asset chunks,
+       image decode is async, so a fast tap used to enter with the
+       character missing/procedural. Wait briefly, then fall back. */
+    var needKeys = ['hero-' + selectedClass,
+      'enemy-punk', 'enemy-katana', 'enemy-hacker', 'enemy-heavy',
+      'enemy-sedative'];
+    if (!beginRun._artWaited &&
+        needKeys.some(function(k){ return !sheetReady(k); })){
+      if (beginRun._artWaiting) return;
+      beginRun._artWaiting = true;
+      showToast('角色載入中…');
+      var waitedMs = 0;
+      var pollArt = function(){
+        waitedMs += 120;
+        if (needKeys.every(function(k){ return sheetReady(k); }) ||
+            waitedMs >= 6000){
+          beginRun._artWaiting = false;
+          beginRun._artWaited = true;
+          beginRun();
+          beginRun._artWaited = false;
+          return;
+        }
+        setTimeout(pollArt, 120);
+      };
+      setTimeout(pollArt, 120);
+      return;
+    }
     var isTutorial = tutRunPending;
     tutRunPending = false;
     if (!isTutorial && !stageUnlocked(selectedStage)){
