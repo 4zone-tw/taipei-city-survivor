@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.360 */
+/* TCS_BUILD v0.3.361 */
 
 (function () {
   'use strict';
@@ -8419,14 +8419,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var sx = (i % 8) * 192, sy = Math.floor(i / 8) * 192;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(gearSheetImg, sx, sy, 192, 192, 3, 3, 90, 90);
-    if (enh >= 5){
-      var n = Math.min(20, enh), step = n > 12 ? 3.9 : 6.4;
-      for (var t = 0; t < n; t++){
-        c.fillStyle = t >= 19 ? '#ffffff' : t >= 17 ? '#fecdd3'
-          : t >= 14 ? '#ff5c6e' : t >= 11 ? '#ff2138' : '#00ff66';
-        c.fillRect(10 + t * step, 91.5, step - 1.2, 3);
-      }
-    }
+    /* No bottom enhancement ticks on texture icons either: at phone
+       size they merged into an unexplained green line (removed
+       v0.3.361; level is read from frame + Lv. label). */
     return true;
   }
   /* sharp neon-noir chart icons on a dark plate: steel silhouette,
