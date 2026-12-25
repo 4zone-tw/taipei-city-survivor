@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.302 */
+/* TCS_BUILD v0.3.303 */
 
 (function () {
   'use strict';
@@ -5594,12 +5594,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
-  loadSheet('hero-samurai-protagonist', (window.__A||[])[322], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[387], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
-  loadSheet('hero-netrunner-protagonist', (window.__A||[])[373], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[388], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
-  loadSheet('hero-merc-protagonist', (window.__A||[])[374], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[389], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
+  loadSheet('hero-samurai-protagonist', (window.__A||[])[393], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-samurai-protagonist-atk', (window.__A||[])[394], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
+  loadSheet('hero-netrunner-protagonist', (window.__A||[])[395], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist-atk', (window.__A||[])[396], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
+  loadSheet('hero-merc-protagonist', (window.__A||[])[397], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-merc-protagonist-atk', (window.__A||[])[398], 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
   loadSheet('hero-protagonist-blade', (window.__A||[])[287], 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', (window.__A||[])[288], 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
   loadSheet('hero-protagonist-gun', (window.__A||[])[289], 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
@@ -5660,7 +5660,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color, skinId, baseKey){
-    var k = idx + '|' + color + '|' + (skinId || '');
+    var k = idx + '|' + color + '|' + (skinId || '') + '|' +
+      (skinSheetReady(skinId, baseKey) ? 1 : 0);
     if (sh.tints[k]) return sh.tints[k];
     var src = skinId ? sheetSkinFrame(sh, idx, skinId, baseKey) : sh.frames[idx];
     var cv = document.createElement('canvas');
@@ -5681,7 +5682,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function sheetGradTint(sh, idx, skinId, stops, phase, baseKey){
     var bucket = Math.max(0, Math.min(4, Math.round(phase * 4)));
     var k = 'grad|' + idx + '|' + (skinId || 'default') + '|' +
-            stops.join(',') + '|' + bucket;
+            stops.join(',') + '|' + bucket + '|' +
+            (skinSheetReady(skinId, baseKey) ? 1 : 0);
     if (!sh.tints) sh.tints = {};
     if (sh.tints[k]) return sh.tints[k];
     var src = skinId ? sheetSkinFrame(sh, idx, skinId, baseKey) : sh.frames[idx];
@@ -5766,6 +5768,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      per frame, like the negative-film frames below. */
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
     moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc' };
+  /* v0.3.303 (Black: 刀客選守橋的影子還是刀客): tint/gradient/negative
+     silhouettes baked before the skin sheet landed used the BASE class
+     frame as fallback and were cached forever — body updated to the
+     skin, shadow stayed the base class. Cache keys now carry skin-sheet
+     readiness, so the fallback bake is never reused after load. */
+  function skinSheetReady(skinId, baseKey){
+    if (!skinId) return true;
+    var k = skinId === 'protagonist' && baseKey
+      ? baseKey + '-protagonist' : SKIN_SHEET_KEY[skinId];
+    var sh = k && SHEETS[k];
+    return !!(sh && sh.frames);
+  }
   function sheetSkinFrame(sh, idx, skinId, baseKey){
     var skinKey = skinId === 'protagonist' && baseKey
       ? baseKey + '-protagonist' : SKIN_SHEET_KEY[skinId];
@@ -6116,7 +6130,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function sheetNegative(sh, idx, skin, baseKey){
     var cache = sh.negFrames = sh.negFrames || {};
-    var cacheKey = (skin || 'base') + ':' + idx;
+    var cacheKey = (skin || 'base') + ':' + idx + ':' +
+      (skinSheetReady(skin, baseKey) ? 1 : 0);
     if (cache[cacheKey]) return cache[cacheKey];
     var src = skin ? sheetSkinFrame(sh, idx, skin, baseKey) : sh.frames[idx],
         cv = document.createElement('canvas');
@@ -16579,17 +16594,17 @@ return ok;
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[390],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[399],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[391],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[400],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'任一結局通關取得', prog:function(){ var e = meta.story && meta.story.consent && meta.story.consent.endings; return [(e && (e.consent || e.return || e.never)) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[392],
+      avatar:'protagonistSkin', portrait:(window.__A||[])[401],
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
@@ -17203,7 +17218,7 @@ return ok;
     samurai:(window.__A||[])[383],
     netrunner:(window.__A||[])[317],
     merc:(window.__A||[])[318],
-    protagonist:(window.__A||[])[328],
+    protagonist:(window.__A||[])[402],
     nicai:(window.__A||[])[26],
     medic:(window.__A||[])[27],
     /* 艾登・史密斯（裝甲模式） (原機甲版頭貼) + 人形小人去背
@@ -17220,7 +17235,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:(window.__A||[])[338],
-    moonRunner:(window.__A||[])[360], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[328],
+    moonRunner:(window.__A||[])[360], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[402],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:(window.__A||[])[65],
@@ -19353,24 +19368,30 @@ return ok;
     c.restore();
     if (sheetReady('hero-' + clsId)){
       c.imageSmoothingEnabled = false;
-      drawSheet(c, 'hero-' + clsId, 0, cx, feetY + 4, fh,
-        { face:1, alpha:0.16, tint:accent, sy:-0.30, skin:wornSkinId(clsId) });
       var menuFx = skinFx(clsId);
-      drawSheet(c, 'hero-' + clsId, 0, cx - 3, feetY, fh * 1.004,
-        { face:1, alpha:0.30, tint:menuFx ? menuFx.trail : '#ff2e9e',
+      /* v0.3.303 (Black: 裝備頁守橋的臉白破、影子偏): the frozen glitch
+         slice sat across the face, +-3px chromatic ghosts read as an
+         offset shadow at doll size, the reflection wore the class
+         accent (samurai yellow) instead of the skin, and the key light
+         washed the face white. Doll/home/class cards now draw the skin
+         clean: ghosts hug at +-1.5px, reflection in skin colour. */
+      drawSheet(c, 'hero-' + clsId, 0, cx, feetY + 4, fh,
+        { face:1, alpha:0.14, sy:-0.30, skin:wornSkinId(clsId),
+          tint:menuFx ? menuFx.trailDeep : accent });
+      drawSheet(c, 'hero-' + clsId, 0, cx - 1.5, feetY, fh * 1.004,
+        { face:1, alpha:0.16, tint:menuFx ? menuFx.trail : '#ff2e9e',
           skin:wornSkinId(clsId) });
-      drawSheet(c, 'hero-' + clsId, 0, cx + 3, feetY, fh * 1.004,
-        { face:1, alpha:0.30, tint:menuFx ? menuFx.ghost : '#00e5ee',
+      drawSheet(c, 'hero-' + clsId, 0, cx + 1.5, feetY, fh * 1.004,
+        { face:1, alpha:0.16, tint:menuFx ? menuFx.ghost : '#00e5ee',
           skin:wornSkinId(clsId) });
       drawSheet(c, 'hero-' + clsId, 0, cx, feetY, fh,
-        { face:1, glitch:0.55, gSeed:clsId.length * 3.3, frozen:true,
-          skin:wornSkinId(clsId) });
+        { face:1, skin:wornSkinId(clsId) });
       c.save();
       c.globalCompositeOperation = 'lighter';
       var key = c.createRadialGradient(cx, feetY-fh*0.86, 0,
         cx, feetY-fh*0.62, fh*0.62);
-      key.addColorStop(0,'rgba(255,244,214,.16)');
-      key.addColorStop(0.55, accent+'12');
+      key.addColorStop(0,'rgba(255,244,214,.07)');
+      key.addColorStop(0.55, accent+'08');
       key.addColorStop(1,'rgba(0,0,0,0)');
       c.fillStyle = key;
       c.fillRect(cx-fh*0.5, feetY-fh, fh, fh);
@@ -19390,6 +19411,8 @@ return ok;
     var key = selectedClass + ':' + chosenStyle().id + ':' +
       ((wornSkinId(selectedClass) || '') + ':') +
       (sheetReady('hero-' + selectedClass) ? 1 : 0) + ':' +
+      (skinSheetReady(wornSkinId(selectedClass),
+        'hero-' + selectedClass) ? 1 : 0) + ':' +
       SLOTS.map(function(sl){ return meta.equipped[sl.id] || '-'; }).join(',');
     document.querySelectorAll('.dollCanvas').forEach(function(cv){
       if (cv.getAttribute('data-doll-key') === key) return;
