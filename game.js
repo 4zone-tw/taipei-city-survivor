@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.389 */
+/* TCS_BUILD v0.3.390 */
 
 (function () {
   'use strict';
@@ -24367,6 +24367,81 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      (45->20@1/16), r>1 取倒數對稱。擊殺目標秒數 = 110*g,
      被打目標秒數 = 110/g, 夾 12-320; 最快 = 目標-2.5 秒
      爆發額度, 永遠不一擊秒、不用兩秒。 */
+  /* v0.3.390 固定競技場邊界 (Black 真機: 隨機地圖只是換主題,
+     世界仍是無限捲動, 可以一直跑): 圓心在雙方出生點中間
+     (玩家 0,0 / 分身 0,-340), 半徑 600。雙方所有位移
+     (移動/緩時衝刺/技能滑步/彈簧腿/裂縫拉扯/分身衝刺/
+     擊退) 最後都夾回圈內, 只消掉向外速度分量, 沿牆滑行
+     不黏死。補血與分身炮塔也夾在圈內, 不刷到圈外搶不到。
+     只限決鬥場, 主線/無盡/遞迴塔移動不變。 */
+  var SHADOW_ARENA = { x:0, y:-170, r:600 };
+  function shadowArenaClamp(o, pad){
+    if (!o || typeof G === 'undefined' || !G || !G.stage ||
+        G.stage.id !== 'shadow') return false;
+    var dx = o.x - SHADOW_ARENA.x, dy = o.y - SHADOW_ARENA.y;
+    var d = Math.sqrt(dx * dx + dy * dy), maxD = SHADOW_ARENA.r - (pad || 24);
+    if (!(d > maxD)) return false;
+    var ux = dx / d, uy = dy / d;
+    o.x = SHADOW_ARENA.x + ux * maxD;
+    o.y = SHADOW_ARENA.y + uy * maxD;
+    var vr = (o.vx || 0) * ux + (o.vy || 0) * uy;
+    if (vr > 0){ o.vx -= ux * vr; o.vy -= uy * vr; }
+    var kr = (o.kx || 0) * ux + (o.ky || 0) * uy;
+    if (kr > 0){ o.kx -= ux * kr; o.ky -= uy * kr; }
+    return true;
+  }
+  function shadowArenaPoint(x, y, pad){
+    var o = { x:x, y:y };
+    shadowArenaClamp(o, pad);
+    return o;
+  }
+  function drawShadowArena(t, vx0, vx1, vy0, vy1){
+    if (!G || !G.stage || G.stage.id !== 'shadow') return;
+    var cx = SHADOW_ARENA.x, cy = SHADOW_ARENA.y, r = SHADOW_ARENA.r;
+    var p = G.player, boss = G.boss;
+    var pd = p ? Math.sqrt(dist2(p.x, p.y, cx, cy)) : 0;
+    var bd = boss && !boss.dead ? Math.sqrt(dist2(boss.x, boss.y, cx, cy)) : 0;
+    var near = Math.max(pd, bd) > r - 110;
+    var pulse = 0.72 + Math.sin(t * (near ? 7 : 2.4)) * (near ? 0.28 : 0.12);
+    ctx.save();
+    /* 圈外壓暗: 隨機地圖主題還在, 但一眼看得出那邊不是場地 */
+    ctx.beginPath();
+    ctx.rect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(2,3,10,.58)';
+    ctx.fill('evenodd');
+    /* 外暈 + 主牆 + 流動虛線內圈 */
+    ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(139,111,232,' + (0.16 * pulse) + ')';
+    ctx.lineWidth = 14; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = near ? 'rgba(255,46,120,' + pulse + ')'
+      : 'rgba(0,200,216,' + (0.78 * pulse) + ')';
+    ctx.lineWidth = near ? 5 : 4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r - 13, 0, Math.PI * 2);
+    ctx.setLineDash([20, 16]); ctx.lineDashOffset = -t * 34;
+    ctx.strokeStyle = 'rgba(215,196,255,.55)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.setLineDash([]);
+    /* 牆柱刻度: 24 根短柱, 跑到哪邊都看得到牆 */
+    ctx.strokeStyle = 'rgba(215,196,255,.8)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (var ai = 0; ai < 24; ai++){
+      var aa = ai / 24 * Math.PI * 2;
+      ctx.moveTo(cx + Math.cos(aa) * (r - 18), cy + Math.sin(aa) * (r - 18));
+      ctx.lineTo(cx + Math.cos(aa) * (r + 10), cy + Math.sin(aa) * (r + 10));
+    }
+    ctx.stroke();
+    /* 場心標記 */
+    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,200,216,.28)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 48, cy); ctx.lineTo(cx - 18, cy);
+    ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 48, cy);
+    ctx.moveTo(cx, cy - 48); ctx.lineTo(cx, cy - 18);
+    ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 48);
+    ctx.stroke();
+    ctx.restore();
+  }
   function shadowGapK(ratio){
     /* v0.3.389 競技場差距陡度 (Black 真機: 低戰力與差不多戰力
        扣血速度一樣, 預算壓平): 血池與擊殺秒數原本同乘 gapK,
@@ -24975,9 +25050,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       glitchFx(p.x, p.y-20, '#ff1744');
       sfx('berserk');
     } else if (sk.id === 'turret'){
-      if (e.mTurrets.length < (sk.evo ? 3 : 2)) /* 覺醒鎮街堡壘三炮塔 */
-        e.mTurrets.push({ x:e.x + rand(-70,70), y:e.y + rand(30,80),
-          t:9, shootAt:0.7, lv:lv });
+      if (e.mTurrets.length < (sk.evo ? 3 : 2)){ /* 覺醒鎮街堡壘三炮塔 */
+        var _mt = { x:e.x + rand(-70,70), y:e.y + rand(30,80),
+          t:9, shootAt:0.7, lv:lv };
+        shadowArenaClamp(_mt, 36); /* 炮塔不架到圈外 */
+        e.mTurrets.push(_mt);
+      }
       ringFx(e.x, e.y+30, 70, neg, 5);
       sfx('mark');
     } else if (sk.id === 'quake'){
@@ -25410,13 +25488,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!hasHeal && G.t >= G.shadowHealAt && G.boss && !G.boss.dead){
         var mx = (G.player.x + G.boss.x) / 2, my = (G.player.y + G.boss.y) / 2;
         var ha = rand(0, Math.PI * 2);
+        var hp2 = shadowArenaPoint(mx + Math.cos(ha) * 240,
+          my + Math.sin(ha) * 170, 56); /* 補血不刷出圈外 */
         G.pickups.push({ kind:'heal', shadowHeal:true,
-          x:mx + Math.cos(ha) * 240, y:my + Math.sin(ha) * 170,
-          t:0, vx:0, vy:0 });
+          x:hp2.x, y:hp2.y, t:0, vx:0, vy:0 });
         G.shadowHealAt = G.t + 30;
         showToast('補血出現 — 分身也會去搶！');
-        ringFx(mx + Math.cos(ha) * 240, my + Math.sin(ha) * 170,
-          90, '#37e08b', 5);
+        ringFx(hp2.x, hp2.y, 90, '#37e08b', 5);
       }
       return;
     }
@@ -30429,6 +30507,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       p.vx += dvdx; p.vy += dvdy;
       p.x += p.vx * dt; p.y += p.vy * dt;
     }
+    shadowArenaClamp(p, 24); /* 決鬥場邊界: 移動/衝刺/滑步/彈簧腿全夾回圈內 */
     var speedMag = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
     p.moving = speedMag > 26 || p.dashTime > 0 || p.lungeT > 0 || p.springT > 0;
     /* 彈簧腿蓄力: running charges it (input held + near full speed),
@@ -31411,6 +31490,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var faceStep = clamp(faceDiff, -eDt*11, eDt*11);
       e.faceAng += faceStep;
       e.x+=(vx+e.kx)*eDt; e.y+=(vy+e.ky)*eDt;
+      if (e.shadowPk) shadowArenaClamp(e, 42); /* 分身移動/衝刺/擊退不離圈 */
       if (Math.abs(e.kx)+Math.abs(e.ky)>190 && Math.random()<0.8)
         trailParticle(e.x+rand(-7,7),e.y+rand(-8,6),isMech(e)?'#ffb74d':'#c2183a');
       e.kx*=Math.pow(0.004,eDt); e.ky*=Math.pow(0.004,eDt);
@@ -31878,6 +31958,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     G.shake = Math.max(0, G.shake - dt*16);
     G.flash = Math.max(0, G.flash - dt*2.4);
+    if (G.stage && G.stage.id === 'shadow'){
+      shadowArenaClamp(p, 24);
+      if (G.boss) shadowArenaClamp(G.boss, 42);
+    }
     G.camX = p.x - W/2; G.camY = p.y - H/2;
     if (G.tutorial && G.state === 'playing') tutDirector(dt);
     updateHud();
@@ -37546,6 +37630,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* visible world bounds: anything outside is not drawn at all */
       var vx0=camX-120, vx1=camX+W+120, vy0=camY-150, vy1=camY+H+100;
       function offView(x,y){ return x<vx0 || x>vx1 || y<vy0 || y>vy1; }
+      drawShadowArena(t, vx0, vx1, vy0, vy1); /* 固定競技場圈牆, 角色下層 */
       /* missile target markers render in the telegraph pass below */
       /* XP chips (v0.2.124, Black: 地圖跟經驗道具亂): chips get a
          reserved palette the maps never use — tier1 vivid green,
@@ -42406,7 +42491,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       tutGuideShow('move');
     } else if (G.stage.id === 'shadow') showBanner('舊網決鬥場 開打',
       '對手是「' + G.stage.bossName + '」— 照朋友公開檔案生成的分身，不是真人即時。' +
-      '本場地圖「' + (G.stage.mapName || '') + '」（每場隨機）。' +
+      '本場地圖「' + (G.stage.mapName || '') + '」（每場隨機），' +
+      '場地是固定圓圈，雙方都跑不出圈。' +
       '限時 4:20 進場即倒數：打倒分身提前勝，自己倒下提前敗；' +
       '時間到比剩餘血量百分比，多者勝。');
     else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
@@ -49783,7 +49869,14 @@ initSocialGift();
     var body = $('shadowBody'); if (!body) return;
     shadowListTargets = {};
     var st = shadowPkState();
-    var html = '<p class="shadowNote"><b>打的是分身，不是真人即時。</b>' +
+    /* v0.3.390 (Black): 說明字太多不擺最前面 — 對手清單先出,
+       說明收進最下面的折疊, 要看的人再打開。 */
+    var notes = '<details class="shadowDetails">' +
+      '<summary>決鬥場說明（點開看）</summary>' +
+      '<p class="shadowNote"><b>場地邊界：</b>固定圓形競技場，' +
+      '雙方都跑不出圈；地圖每場隨機換主題，圈牆位置不變。' +
+      '補血也只刷在圈內。</p>' +
+      '<p class="shadowNote"><b>打的是分身，不是真人即時。</b>' +
       '分身照朋友公開檔案（職業、造型、裝備、街頭等級）生成，AI 操作：' +
       '追擊、走位、放該職業技能，攻擊有前搖與預警，走位閃得掉，' +
       '抓它出招後的空檔反打。</p>' +
@@ -49814,7 +49907,8 @@ initSocialGift();
       '多者勝。雙方血池放大、傷害壓縮，同戰力不會幾秒互秒。' +
       '贏得 420 P幣，同一位朋友每天領一次。你的戰績：' +
       (st.wins || 0) + ' 勝 ' + (st.losses || 0) + ' 敗 ' +
-      (st.draws || 0) + ' 平。</p>';
+      (st.draws || 0) + ' 平。</p></details>';
+    var html = '';
     var friends = (frState.friends || []).filter(function(f){
       return f && f.profile; });
     if (friends.length){
@@ -49842,6 +49936,7 @@ initSocialGift();
     shadowListTargets[demo.uid] = demo;
     html += '<div class="frListHead"><b>示範影子</b></div>' +
       shadowRowHTML(demo, '與你同戰力');
+    html += notes; /* 說明折疊放最下面 */
     body.innerHTML = html;
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
     if (typeof paintGearIcons === 'function') paintGearIcons(body);

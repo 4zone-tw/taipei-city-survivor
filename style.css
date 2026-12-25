@@ -10462,6 +10462,13 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   .shadowRow .shadowName{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shadowRow .shadowMeta{font-size:12px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shadowNote{font-size:13px;line-height:1.65;opacity:.92;overflow-wrap:anywhere}
+  .shadowDetails{margin-top:14px;border:1px solid rgba(179,136,255,.45);
+    border-radius:10px;padding:2px 12px 8px;background:rgba(36,23,67,.35);
+    box-sizing:border-box;max-width:100%}
+  .shadowDetails summary{cursor:pointer;min-height:44px;display:flex;
+    align-items:center;font-weight:800;color:#d7c4ff;font-size:14px;
+    list-style-position:outside}
+  .shadowDetails .shadowNote{margin:8px 0}
   
   #shadowOverlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;
     justify-content:center;padding:16px;background:rgba(2,3,8,.78);
