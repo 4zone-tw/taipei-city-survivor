@@ -10277,6 +10277,31 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #levelOverlay .levelHead h2{font-size:18px;margin:1px 0}
 }
 
+  
+  #levelOverlay #cards:has(.zhiyuRec,.autoPickRec){padding-top:20px}
+  #levelOverlay #cards .card:is(.zhiyuRec,.autoPickRec){overflow:visible}
+  #levelOverlay #cards .card:is(.zhiyuRec,.autoPickRec) .zhiyuRecBadge{
+    top:-15px;z-index:6;max-width:calc(100% - 8px);overflow:visible;
+    text-overflow:clip;line-height:1.25}
+  @media(max-width:760px){
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4):has(.zhiyuRec,.tutRec,.autoPickRec){
+      --skillCardH:clamp(128px,calc((100dvh - 190px)/4),176px);
+      padding-top:20px;gap:14px}
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4) .card:is(.zhiyuRec,.tutRec,.autoPickRec){
+      overflow:visible}
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4) .zhiyuRecBadge{
+      top:-15px;font-size:clamp(12px,3.6vw,13.5px);letter-spacing:.02em;
+      padding:3px 12px}
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4) .card .tagRow{
+      flex-wrap:wrap;row-gap:2px;overflow:visible}
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4) .card .tagRow>span{
+      font-size:10.5px;letter-spacing:0;padding:1px 5px}
+    #levelOverlay #cards:is(.n1,.n2,.n3,.n4) .card .lvTag{
+      font-size:11px;letter-spacing:0;white-space:normal;text-align:right;
+      line-height:1.2;min-width:0}
+  }
+
+
 
   
   .slotTile.enh1,.invCell.enh1{border-color:var(--rc);border-width:2px;
