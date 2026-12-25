@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.336 */
+/* TCS_BUILD v0.3.337 */
 
 (function () {
   'use strict';
@@ -856,12 +856,12 @@
       sweepTo, filterType, when, q, bus === audio.sfxGain ? voiceDone : null, true);
   }
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
-  var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
+  var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, bossAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
     crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
   var SFX_THROTTLE = { slotTick:70, slotCoin:80, hit:85, kill:110, crit:130, boom:180, hurt:220, shoot:110,
     gun:95, slash:110, twinScythe:120, zap:130, gem:120, dash:180, mark:160, hackBoom:170, reflect:110,
-    bladeWind:240, nuke:350, sedativeAlarm:5000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
+    bladeWind:240, nuke:350, sedativeAlarm:5000, bossAlarm:4000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
      per layer) or offline into a buffer (normal path: playback is a
      single buffer source, so a 9-layer sound costs one voice) */
@@ -921,6 +921,19 @@
           0.055 - kp * 0.008, (2600 + kp * 700) * pitch, kp * 0.028);
       beep2(rand(420, 520) * pitch, 0.09, 'triangle', 0.07, 190 * pitch, 0.02); }
     else if (name === 'boom') { thump2(96, 0.4, 0.65); noise2(0.38, 420, 0.34, 70, 'lowpass', 0, 0.5); burst2(0.16, 1500, 0.1, 300); }
+    else if (name === 'bossAlarm') { /* v0.3.337 (Black): 王出場警報音 —
+         WARNING klaxon two-tone (880/587 square, detuned saw shadow)
+         three blasts over a sub thump + landing boom; distinct from the
+         sedative low drone, reads as an alarm, not an explosion. */
+      for (var ba = 0; ba < 3; ba++){
+        var bd = ba * 0.42;
+        beep2(880, 0.20, 'square', 0.085, 880, bd);
+        beep2(587, 0.20, 'square', 0.085, 587, bd + 0.20);
+        beep2(880 * 1.007, 0.20, 'sawtooth', 0.030, 880 * 1.007, bd);
+        beep2(587 * 1.007, 0.20, 'sawtooth', 0.030, 587 * 1.007, bd + 0.20);
+      }
+      thump2(72, 0.55, 0.7, 0); thump2(96, 0.4, 0.55, 0.84);
+      noise2(0.4, 420, 0.26, 70, 'lowpass', 0.84, 0.5); }
     else if (name === 'nuke') { /* v0.2.210 micro-nuke screen clear:
          siren-ish charge blip, white-hot crack, deep sub boom that
          rolls out long, radiation crackle tail */
@@ -1342,7 +1355,7 @@
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
     stageClear:1.7, stageFail:1.9, bossKill:1.4, victory:1.95, defeat:2.1,
     slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
-    slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85,
+    slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85, bossAlarm:1.75,
     immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0, catLeave:1.15 };
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
@@ -24557,8 +24570,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.stage.id === 'tower')
       cap = Math.min(cap, (perf.level===0 ? 54 : (perf.level===1 ? 70 : 86)) *
         Math.min(qCap, 1.25));
+    /* v0.3.337 (Black): 清怪停刷 — while the boss is alive on main
+       stages / tower, regular spawns, encirclement rings and elites
+       stop; clear what is on screen, then it is you and the boss.
+       The boss's own summon skill and berserk sedative hunt stay.
+       Endless keeps spawning (its boss repeats every 3 minutes). */
+    var bossStopSpawn = !!(G.boss && !G.boss.dead && G.stage &&
+      (G.stage.time || G.stage.id === 'tower'));
+    if (bossStopSpawn){ G.spawnAt = Math.max(G.spawnAt, 0.5);
+      if (G.ringAt < t + 8) G.ringAt = t + 8;
+      if (G.eliteAt < t + 8) G.eliteAt = t + 8; }
     G.spawnAt -= dt;
-    if (G.spawnAt <= 0 && G.enemies.length < cap){
+    if (!bossStopSpawn && G.spawnAt <= 0 && G.enemies.length < cap){
       var interval = clamp(1.0 - st*0.0026 - Math.max(0,st-300)*0.0007, 0.13, 1.0) / spawnMult / (1 + 0.10*(G.fresh||0)) / (1 + (G.pressure || 0) * 0.45 * pressureDecay()) * (st < 90 ? 1.14 - 0.14*st/90 : 1); /* opening pressure, denser while 白手起家 */
       if (overdriveOn(st)){
         var odIntervalK = Math.max(0.34, 0.58 - overdriveMin(st) * 0.04);
@@ -24604,7 +24627,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('mark');
     }
     /* scheduled encirclement ring: a full faction circle closes in */
-    if (t >= G.ringAt){
+    if (!bossStopSpawn && t >= G.ringAt){
       var ringN = (st < 200 ? 14 : (st < 330 ? 18 : 23)) +
         Math.round(9 * endlessQtyK(st)); /* v0.3.202: ring 23 -> 32 at weapon Lv.20 past 15:00, ramped from 10:00 */
       /* ring must fit under the cap whole — it used to overshoot by 23 */
@@ -24630,7 +24653,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       triggerGlitch(false); sfx('mark');
       }
     }
-    if (t >= G.eliteAt){
+    if (!bossStopSpawn && t >= G.eliteAt){
       /* v0.3.202 second step: elite pairs ramp in 10:00-15:00;
          past 15:00 at weapon Lv.20 a pair every ~20s (interval
          19->20s and second-elite chance scale with qtyK, so the
@@ -29732,6 +29755,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var humanBoss = !!e.humanForm ||
           (G.stage && G.stage.id === 'blackwall' && Math.max(e.phase, newPhase) >= 2);
         e.phaseT = (e.phaseT || 0) + eDt;
+        if (e.humanIntroPending && G.stage && G.stage.id === 'blackwall' &&
+            showBossIntro(e, true, G.stage.bossName + ' · 人形',
+              '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+              '「裝甲只是外殼。現在，面對我。」'))
+          e.humanIntroPending = false;
         if (newPhase > e.phase){
           e.phase = newPhase; e.phaseT = 0;
           if (newPhase === 2 && G.stage && G.stage.id === 'blackwall')
@@ -29749,6 +29777,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             showBossIntro(e, true, G.stage.bossName + ' · 人形',
               '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
               '「裝甲只是外殼。現在，面對我。」');
+          /* v0.3.337 (Black): 人形演出又沒看到 — if the guard refused
+             (level-up card / pause / death pending at the transition
+             frame) queue it and retry every boss update until it plays;
+             the entrance can no longer be silently dropped. */
+          if (humanBoss && newPhase === 2 && G.stage &&
+              G.stage.id === 'blackwall' && !_humanIntro)
+            e.humanIntroPending = true;
           if (!_humanIntro)
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
             humanBoss ? (newPhase===3 ? '刀槍交替 — 三連斬接後撤點放, 閃身斬連續兩次'
@@ -31166,7 +31201,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       opts.skin = wornSkinId(e.mCls); }
     else if (human) key = 'boss-human';
     else { key = 'boss-heavy'; opts.dye = e.bossForm || 'datawall'; }
-    var ok = drawSheet(c, key, 0, 210, 500,
+    /* v0.3.337 (Black): 角色沒置中 — sheet anchor x is the cell centre
+       (0.5) but the figure body is not: samurai body sits left of its
+       katana (upper-body centroid 0.390), boss-human right (0.549),
+       edge skin right (0.534). Shift by the measured upper-body
+       centroid so the BODY centres on the ring, not the cell. */
+    var BI_CX = { 'boss-heavy':0.502, 'boss-human':0.549,
+      'hero-samurai':0.390, 'hero-netrunner':0.507, 'hero-merc':0.498,
+      'hero-samurai-edge':0.534, 'hero-netrunner-moonrunner':0.499,
+      'hero-merc-corpmerc':0.498, 'hero-samurai-protagonist':0.527,
+      'hero-netrunner-protagonist':0.513, 'hero-merc-protagonist':0.513 };
+    var effKey = key;
+    if (opts.skin) effKey = opts.skin === 'protagonist'
+      ? key + '-protagonist' : (SKIN_SHEET_KEY[opts.skin] || key);
+    var cellW = 440 / 0.9375 * 270 / 240;
+    var cxOff = ((BI_CX[effKey] != null ? BI_CX[effKey] : 0.5) - 0.5) * cellW;
+    var ok = drawSheet(c, key, 0, 210 - cxOff, 500,
       440, opts);
     if (!ok && human && cutoutImgs.aidenHuman){
       var him = cutoutImgs.aidenHuman, hh = 440, hw = hh * 353 / 479;
@@ -31189,7 +31239,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     el.classList.remove('show'); void el.offsetWidth;
     el.classList.add('show');
     bossIntroDraw(e, human);
-    ensureAudio(); sfx('boom'); triggerGlitch(true); addShake(10);
+    ensureAudio(); sfx('bossAlarm'); triggerGlitch(true); addShake(10);
     try { if (navigator.vibrate) navigator.vibrate([60, 45, 100]); }
     catch (err) {}
     clearTimeout(bossIntroTimer);
