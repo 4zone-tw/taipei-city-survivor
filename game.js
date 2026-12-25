@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.312 */
+/* TCS_BUILD v0.3.313 */
 
 (function () {
   'use strict';
@@ -11085,7 +11085,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.55, dmgMult:1.28, bossMult:1.96, /* allfix: 1.78 -> 1.55, stage diff no longer fully stacks on the 5:00+ time wall */
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:790,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
-      desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：紅青故障殘影與數據碎片環繞，神經緩時連斬更密、彈幕雙層——留緩時對抗連斬。' },
+      desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：第一階段機甲飛彈與雙層彈幕，第二階段換人形近身——光刃三連斬、閃身斬與短槍點放，最終階段刀槍交替。留緩時對抗他的神經緩時連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
@@ -29646,6 +29646,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       } else if (e.type === 'boss'){
         var frac = e.hp/Math.max(1,e.maxHp);
         var newPhase = frac > 0.66 ? 1 : (frac > 0.33 ? 2 : 3);
+        /* v0.3.313 艾登人形刀槍 (Black 核准): 人形 = 無盡 spawn 旗標
+           或第三關第二階段起; 人形近身決鬥, 機甲招式全部留給機甲 */
+        var humanBoss = !!e.humanForm ||
+          (G.stage && G.stage.id === 'blackwall' && Math.max(e.phase, newPhase) >= 2);
         e.phaseT = (e.phaseT || 0) + eDt;
         if (newPhase > e.phase){
           e.phase = newPhase; e.phaseT = 0;
@@ -29659,11 +29663,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               meta.cheat ? 0 : 600);
           }
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
-            e.bossForm === 'mk2' ? '飛彈艙全開 — 齊射與召喚加密'
+            humanBoss ? (newPhase===3 ? '刀槍交替 — 三連斬接後撤點放, 閃身斬連續兩次'
+              : '換人形 — 光刃貼身, 短槍補中距離, 不再放飛彈')
+              : (e.bossForm === 'mk2' ? '飛彈艙全開 — 齊射與召喚加密'
               : (e.bossForm === 'datawall' ? '故障加深 — 神經緩時連斬加密'
-              : '近身壓迫升級 — 衝鋒與重擊加密'), 'boss');
+              : '近身壓迫升級 — 衝鋒與重擊加密')), 'boss');
           triggerGlitch(true); sfx('berserk'); addShake(9);
-          e.missileAt = Math.min(e.missileAt,0.7); e.summonAt = Math.min(e.summonAt,1.2);
+          if (humanBoss){
+            if (e.state==='windup' || e.state==='charge' || e.state==='slamWind') e.state='';
+            e.hTripleAt = Math.min(e.hTripleAt == null ? 0.8 : e.hTripleAt, 0.8);
+            e.hFlashAt = Math.min(e.hFlashAt == null ? 1.6 : e.hFlashAt, 1.6);
+          } else {
+            e.missileAt = Math.min(e.missileAt,0.7); e.summonAt = Math.min(e.summonAt,1.2);
+          }
           e.neuralSlowAt = Math.min(e.neuralSlowAt==null?9:e.neuralSlowAt, newPhase===3?4.5:6);
           ringFx(e.x,e.y,220,'#ff1744',8); glitchFx(e.x,e.y-44,'#ff1744');
         }
@@ -29678,7 +29690,96 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         e.chargeAt-=eDt; e.missileAt-=eDt; e.summonAt-=eDt; e.slamAt-=eDt; e.shootAt-=eDt;
         e.neuralSlowAt=(e.neuralSlowAt==null?9:e.neuralSlowAt)-eDt;
         e.stateT-=eDt;
-        if (e.state==='windup'){
+        if (e.hTripleAt == null){ e.hTripleAt=0.7; e.hFlashAt=1.8; e.hGunAt=2.6;
+          e.hSuppressAt=5.5; e.hKiteT=0; e.hSlashIdx=0; e.hShots=0; e.hShotT=0; }
+        e.hTripleAt-=eDt; e.hFlashAt-=eDt; e.hGunAt-=eDt; e.hSuppressAt-=eDt;
+        var humanSlash = function(idx){
+          var offs=[-0.45,0.45,0], sa=e.hLockAng+offs[idx];
+          slashFx(e.x,e.y-26,sa,1.6,150,'#b6ff2e',1,true);
+          glitchFx(e.x+Math.cos(sa)*70,e.y-36+Math.sin(sa)*40,'#39ff6a'); sfx('slash');
+          var pa=Math.atan2(dy,dx);
+          var pdiff=Math.abs(((pa-sa+Math.PI*3)%(Math.PI*2))-Math.PI);
+          if (d<150 && pdiff<0.87) hurtPlayer(e.dmg*0.55,e.x,e.y);
+        };
+        var humanShot = function(heavy){
+          var lead=p.moving?0.22:0;
+          var tx=p.x+(p.moving?Math.cos(p.moveAng)*playerSpeed()*lead:0);
+          var ty=p.y-18+(p.moving?Math.sin(p.moveAng)*playerSpeed()*lead:0);
+          var sa=Math.atan2(ty-(e.y-34),tx-e.x)+rand(-0.035,0.035);
+          var spd=heavy?430:640;
+          var eb={ owner:e,x:e.x+Math.cos(sa)*26,y:e.y-34+Math.sin(sa)*12,
+            vx:Math.cos(sa)*spd,vy:Math.sin(sa)*spd,
+            dmg:e.dmg*(heavy?0.7:0.4),life:2.6,kind:heavy?'hHeavy':'hGun',
+            color:heavy?'#d8ff5e':'#39ff6a' };
+          if (heavy) eb.psych=6;
+          G.ebullets.push(eb);
+          burst(eb.x,eb.y,'#baffd2',5,220,0.25,4); sfx('shoot');
+        };
+        if (humanBoss && e.state==='hTripleWind'){
+          vx=ux*16; vy=uy*16; e.glitchT=Math.max(e.glitchT,0.08);
+          if (e.stateT<=0){ e.state='hTriple'; e.hSlashIdx=0; e.hShotT=0; e.stateT=0.66; }
+        } else if (humanBoss && e.state==='hTriple'){
+          vx=ux*e.speed*0.55; vy=uy*e.speed*0.55;
+          e.hShotT-=eDt;
+          if (e.hSlashIdx<3 && e.hShotT<=0){
+            humanSlash(e.hSlashIdx); e.hSlashIdx++; e.hShotT=0.22;
+          }
+          if (e.hSlashIdx>=3 && e.hShotT<=0){
+            if (e.phase===3){ /* 刀槍交替: 第三刀接後撤點放 2 發 */
+              e.state='hGunWind'; e.stateT=0.25; e.hShots=2; e.hGunMode='retreat';
+              e.lockDx=ux; e.lockDy=uy;
+            } else { e.state='recover'; e.stateT=0.45; }
+          }
+        } else if (humanBoss && e.state==='hFlashWind'){
+          vx=-ux*20; vy=-uy*20; e.glitchT=Math.max(e.glitchT,0.08);
+          if (e.stateT<=0){ e.state='hFlash'; e.stateT=0.42; e.hFlashHit=false;
+            e.hFlashX=e.x; e.hFlashY=e.y; sfx('slashHeavy'); }
+        } else if (humanBoss && e.state==='hFlash'){
+          vx=e.lockDx*1250; vy=e.lockDy*1250;
+          trailParticle(e.x+rand(-14,14),e.y-rand(4,52),'#39ff6a');
+          trailParticle(e.x+rand(-14,14),e.y-rand(4,52),'#b6ff2e');
+          if (!e.hFlashHit){
+            var fx=p.x-e.hFlashX, fy=p.y-e.hFlashY;
+            var proj=fx*e.lockDx+fy*e.lockDy;
+            var perp=Math.abs(fx*e.lockDy-fy*e.lockDx);
+            if (proj>-30 && proj<560 && perp<35+p.r){
+              e.hFlashHit=true; hurtPlayer(e.dmg*0.9,e.x,e.y);
+              slashFx(p.x,p.y-24,Math.atan2(e.lockDy,e.lockDx),1.6,150,'#b6ff2e',1,true);
+            }
+          }
+          if (e.stateT<=0){ e.state='hSlide'; e.stateT=0.35; }
+        } else if (humanBoss && e.state==='hSlide'){
+          var slideK=Math.max(0,e.stateT/0.35);
+          vx=e.lockDx*340*slideK; vy=e.lockDy*340*slideK;
+          if (e.stateT<=0){
+            if (e.phase===3 && e.hFlashLeft>0){ e.hFlashLeft--;
+              e.state='hFlashWind'; e.stateT=0.5; e.lockDx=ux; e.lockDy=uy;
+              e.hLockAng=Math.atan2(uy,ux);
+              showToast(G.stage.bossName + '閃身斬再來一次 — 離開綠線！');
+            } else { e.state='recover'; e.stateT=0.4; }
+          }
+        } else if (humanBoss && e.state==='hGunWind'){
+          vx=-ux*30; vy=-uy*30;
+          if (e.stateT<=0){
+            e.state=e.hGunMode==='suppress' ? 'hSuppress' : 'hRetreat';
+            e.stateT=e.hGunMode==='suppress' ? 1.05 : 0.62; e.hShotT=0;
+            e.hHeavyDone=false;
+          }
+        } else if (humanBoss && e.state==='hRetreat'){
+          vx=-ux*430-uy*90; vy=-uy*430+ux*90;
+          e.hShotT-=eDt;
+          if (e.hShots>0 && e.hShotT<=0){ humanShot(false); e.hShots--; e.hShotT=0.16; }
+          if (e.stateT<=0){ e.state='recover'; e.stateT=0.35; }
+        } else if (humanBoss && e.state==='hSuppress'){
+          vx=ux*10; vy=uy*10; e.hShotT-=eDt;
+          if (e.hShots>0 && e.hShotT<=0){ humanShot(false); e.hShots--;
+            e.hShotT=e.hShots>0 ? 0.18 : 0.42; }
+          else if (e.hShots<=0 && !e.hHeavyDone && e.hShotT<=0){
+            humanShot(true); e.hHeavyDone=true;
+            showToast(G.stage.bossName + '壓制重彈 — 命中推高崩壞值！');
+          }
+          if (e.stateT<=0){ e.state='recover'; e.stateT=0.4; }
+        } else if (e.state==='windup'){
           vx=-ux*26; vy=-uy*26; e.glitchT=Math.max(e.glitchT,0.08);
           if (e.stateT<=0){ e.state='charge'; e.stateT=(e.phase===3?0.82:0.72)*(e.bossForm==='mk2'?0.9:1); e.charging=e.stateT; sfx('berserk'); }
         } else if (e.state==='charge'){
@@ -29701,7 +29802,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           vx=ux*14; vy=uy*14; e.glitchT=Math.max(e.glitchT,0.1);
           if (Math.random()<0.8) trailParticle(e.x+rand(-30,30),e.y-rand(0,70),Math.random()<0.5?'#ff8a80':'#ff1744');
           if (e.stateT<=0){
-            e.state='neuralSlowDash'; e.stateT=(e.phase===3?2.0:1.7)*(e.bossForm==='datawall'?1.18:(e.bossForm==='street'?0.88:1));
+            e.state='neuralSlowDash'; e.hSlowLeft=e.phase===3?4:3; e.stateT=humanBoss?(e.phase===3?2.55:2.0):(e.phase===3?2.0:1.7)*(e.bossForm==='datawall'?1.18:(e.bossForm==='street'?0.88:1));
             e.dashT=0; e.neuralSlowDashAt=0.12;
             triggerGlitch(true); sfx('slashHeavy');
             ringFx(e.x,e.y,150,'#ff8a80',7); ringFx(e.x,e.y,96,'#ff1744',6);
@@ -29716,43 +29817,57 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else {
             /* orbit in fast, re-aim at the player's predicted spot */
             vx=(ux-uy*0.55)*380; vy=(uy+ux*0.55)*380;
-            if (e.neuralSlowDashAt<=0 && e.stateT>0.25){
+            if (e.neuralSlowDashAt<=0 && e.stateT>0.25 && (!humanBoss || e.hSlowLeft>0)){
               var aimX=p.x+(p.moving?Math.cos(p.moveAng)*playerSpeed()*0.32:0);
               var aimY=p.y+(p.moving?Math.sin(p.moveAng)*playerSpeed()*0.32:0);
               var adx=aimX-e.x, ady=aimY-e.y, ad=Math.sqrt(adx*adx+ady*ady)||1;
               e.lockDx=adx/ad; e.lockDy=ady/ad;
-              e.dashT=0.30; e.neuralSlowDashAt=e.bossForm==='datawall'?0.5:0.64;
-              slashFx(e.x,e.y-24,Math.atan2(e.lockDy,e.lockDx),1.5,150,'#ff1744',1,true);
+              e.dashT=0.30; e.neuralSlowDashAt=humanBoss?0.55:(e.bossForm==='datawall'?0.5:0.64); if (humanBoss) e.hSlowLeft--;
+              slashFx(e.x,e.y-24,Math.atan2(e.lockDy,e.lockDx),1.5,150,humanBoss?'#b6ff2e':'#ff1744',1,true);
               glitchFx(e.x,e.y-40,'#ff2e63'); sfx('slash');
             }
           }
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.75; e.dashT=0;
-            e.neuralSlowAt=(e.phase===3?8:(e.phase===2?9.5:11.5))*(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1))*(e.threatCd||1);
+            e.neuralSlowAt=(e.phase===3?8:(e.phase===2?9.5:11.5))*(humanBoss?1:(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1)))*(e.threatCd||1);
             showToast(G.stage.bossName + '神經緩時結束 — 反擊窗口！');
           }
         } else if (e.state==='recover'){
           vx=ux*e.speed*0.35; vy=uy*e.speed*0.35;
           if (e.stateT<=0) e.state='';
-        } else {
-          var bSpd=e.speed*(e.phase===3?1.3:1.05);
-          vx=ux*bSpd; vy=uy*bSpd;
+        } else if (humanBoss) {
+          var hSpd=e.speed*(e.phase===3?1.3:1.05)*1.16;
+          vx=ux*hSpd; vy=uy*hSpd;
+          var awayDot=p.moving?(Math.cos(p.moveAng)*ux+Math.sin(p.moveAng)*uy):0;
+          if (d>420 && d<700 && awayDot>0.35) e.hKiteT+=eDt;
+          else e.hKiteT=Math.max(0,e.hKiteT-eDt*1.5);
           if (e.neuralSlowAt<=0 && d>170 && d<740 && !enemySlowBusy(e)){
             e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
             showToast('▲ ' + G.stage.bossName + '開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
-            dmgText(e.x,e.y-96,'神經緩時',true,'#ff5252');
+            dmgText(e.x,e.y-96,'神經緩時',true,'#39ff6a');
             triggerGlitch(true); sfx('berserk'); addShake(8);
-            ringFx(e.x,e.y,190,'#ff1744',8); glitchFx(e.x,e.y-48,'#ff2e63');
-          } else if (d<150 && e.slamAt<=0){
-            e.state='slamWind'; e.stateT=0.58; e.slamAt=(e.phase===3?3.4:4.4)*(e.bossForm==='street'?0.72:(e.bossForm==='mk2'?0.9:1))*(e.threatCd||1);
-            showToast(G.stage.bossName + '重擊蓄勢 — 離開紅圈！'); sfx('mark');
-          } else if (d>215 && d<680 && e.chargeAt<=0){
-            e.state='windup'; e.stateT=0.65; e.lockDx=ux; e.lockDy=uy;
-            e.chargeAt=(e.phase===3?3.6:4.6)*(e.bossForm==='street'?0.68:(e.bossForm==='mk2'?1.25:0.92))*(e.threatCd||1);
-            showToast(G.stage.bossName + '衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
+            ringFx(e.x,e.y,190,'#39ff6a',8); glitchFx(e.x,e.y-48,'#b6ff2e');
+          } else if (d<190 && e.hTripleAt<=0){
+            e.state='hTripleWind'; e.stateT=0.32; e.lockDx=ux; e.lockDy=uy;
+            e.hLockAng=Math.atan2(uy,ux);
+            e.hTripleAt=(e.phase===3?2.3:2.6)*(e.threatCd||1);
+            showToast(G.stage.bossName + '貼身三連斬 — 橫移出扇形！'); sfx('mark');
+          } else if (d<130 && e.hGunAt<=0){
+            e.state='hGunWind'; e.stateT=0.25; e.hShots=3; e.hGunMode='retreat';
+            e.lockDx=ux; e.lockDy=uy; e.hGunAt=3.2*(e.threatCd||1);
+            showToast(G.stage.bossName + '後撤掏槍 — 看綠色瞄準點！'); sfx('mark');
+          } else if (d>260 && d<560 && e.hFlashAt<=0){
+            e.state='hFlashWind'; e.stateT=0.5; e.lockDx=ux; e.lockDy=uy;
+            e.hLockAng=Math.atan2(uy,ux); e.hFlashLeft=e.phase===3?1:0;
+            e.hFlashAt=(e.phase===3?3.2:3.8)*(e.threatCd||1);
+            showToast(G.stage.bossName + '閃身斬鎖定 — 離開綠線！'); sfx('mark');
+          } else if (d>420 && d<700 && e.hKiteT>2.5 && e.hSuppressAt<=0){
+            e.state='hGunWind'; e.stateT=0.25; e.hShots=2; e.hGunMode='suppress';
+            e.lockDx=ux; e.lockDy=uy; e.hSuppressAt=7*(e.threatCd||1); e.hKiteT=0;
+            showToast(G.stage.bossName + '中距離壓制射擊 — 別直線跑！'); sfx('mark');
           }
         }
-        if (e.missileAt<=0 && e.state!=='charge' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
+        if (!humanBoss && e.missileAt<=0 && e.state!=='charge' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
           /* signature missile volley: red ground circles, 1.05s to walk out.
              One locks the player's predicted spot, the rest ring around with
              gaps — always dodgeable by moving, never a guaranteed hit. */
@@ -29770,7 +29885,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           burst(e.x+46,e.y-84,'#ff1744',7,260,0.4,5);
           showToast(G.stage.bossName + '飛彈齊射 — 離開地面紅圈！'); sfx('mark');
         }
-        if (e.summonAt<=0 && G.enemies.length<64 && e.state!=='neuralSlowDash'){
+        if (!humanBoss && e.summonAt<=0 && G.enemies.length<64 && e.state!=='neuralSlowDash'){
           e.summonAt=(e.phase===3?9:12)*(e.bossForm==='mk2'?0.68:(e.bossForm==='street'?1.3:1))*(e.threatCd||1);
           var sumType=e.bossForm==='street'?'punk':(e.bossForm==='datawall'?'hacker':'corp');
           spawnEnemy(sumType,false,{x:e.x-90,y:e.y+40});
@@ -29778,7 +29893,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (e.bossForm==='mk2' || e.phase>=3) spawnEnemy('drone',false,{x:e.x,y:e.y-90});
           showToast(G.stage.bossName + (e.bossForm==='mk2'?'召喚雨網保安':(e.bossForm==='datawall'?'召喚深網駭客':'召喚街頭混混'))); glitchFx(e.x,e.y-50,'#ff1744');
         }
-        if (e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' &&
+        if (!humanBoss && e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' &&
             e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind'){
           e.shootAt=(e.phase===3?2.5:3.0)*(e.bossForm==='datawall'?0.82:1)*(e.threatCd||1);
           var fan=(e.phase===3?14:(e.phase===2?11:8))+(e.bossForm==='mk2'?3:(e.bossForm==='street'?-2:0));
@@ -30054,7 +30169,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var faceTx = vx, faceTy = vy;
       if (e.state==='windup' || e.state==='scatterWind' ||
           e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' ||
-          e.state==='neuralSlowWind'){
+          e.state==='neuralSlowWind' || e.state==='hTripleWind' || e.state==='hFlashWind' ||
+          e.state==='hFlash' || e.state==='hGunWind' || e.state==='hSuppress'){
         faceTx = e.lockDx; faceTy = e.lockDy;
       }
       var faceSp = Math.sqrt(faceTx*faceTx + faceTy*faceTy);
@@ -30067,7 +30183,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (Math.abs(e.kx)+Math.abs(e.ky)>190 && Math.random()<0.8)
         trailParticle(e.x+rand(-7,7),e.y+rand(-8,6),isMech(e)?'#ffb74d':'#c2183a');
       e.kx*=Math.pow(0.004,eDt); e.ky*=Math.pow(0.004,eDt);
-      if (d<e.r+p.r && e.touchCd<=0 && p.hurtCd<=0 && (e.puppetT || 0) <= 0 && (e.entranceGraceT || 0) <= 0){
+      if (d<e.r+p.r && e.touchCd<=0 && p.hurtCd<=0 && (e.puppetT || 0) <= 0 && (e.entranceGraceT || 0) <= 0 && e.state!=='hTriple' && e.state!=='hFlash' && e.state!=='hSlide'){
         /* contact i-frames: long early so a surround cannot melt you
            before the first upgrade; merc (beginner) keeps the longest */
         var earlyK = G.t<90 ? 1 - G.t/90 : 0;
@@ -30276,6 +30392,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (dist2(eb.x,eb.y,p.x,p.y) < (p.r+6)*(p.r+6)){
         hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
           eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null);
+        if (eb.psych) addPsych(eb.psych);
         if (eb.kind==='hack'){
           addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
           if (!G.hackToastAt || G.t-G.hackToastAt>7){
@@ -32758,10 +32875,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var face = e.x < p.x ? 1 : -1;
     var name = ENEMY_SPRITE[e.type] || 'punk';
     var ePose, winding = e.state==='windup' || e.state==='scatterWind' ||
-      e.state==='slamWind' || e.state==='neuralSlowWind' || e.state==='mWind';
+      e.state==='slamWind' || e.state==='neuralSlowWind' || e.state==='mWind' ||
+      e.state==='hTripleWind' || e.state==='hFlashWind' || e.state==='hGunWind';
     if (e.flash > 0.06) ePose = 'hurt';
     else if (winding) ePose = (e.stateT || 0) < 0.22 ? 'atk1' : 'atk0';  /* raise, then hold */
-    else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='mDash') ePose = 'atk2';
+    else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='mDash' || e.state==='hFlash' || e.state==='hTriple') ePose = 'atk2';
     else if (e.state==='recover') ePose = 'atk3';
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
@@ -32990,13 +33108,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          狀態擺動; 純繪製, 招式/判定不變。面向朝上時在身後先畫。 */
       function drawAidenBlade(){
         if (!humanForm) return;
-        var swing = winding ? -0.95
-          : ((e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash') ? 0.75
+        var swing = e.state==='hTriple' ? [-0.85,0.85,0.1][Math.min(2,e.hSlashIdx||0)]
+          : (e.state==='hGunWind' || e.state==='hRetreat' || e.state==='hSuppress') ? 0.15
+          : winding ? -0.95
+          : ((e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='hFlash') ? 0.75
           : (e.state==='recover' ? 0.35 : 0.55 + Math.sin(t * 3 + e.seed) * 0.08));
         var ba = eFaceAng + swing;
         var hx = bodyX + Math.cos(eFaceAng) * 30 * 104 / 140; /* 光刃隨人形104同步縮 */
         var hy = bodyFeetY - bodyH * 0.40 + Math.sin(eFaceAng) * 12 * 104 / 140;
-        var bl = 78 * 104 / 140, tx = hx + Math.cos(ba) * bl, ty = hy + Math.sin(ba) * bl * 0.86;
+        var bl = (e.state==='hTripleWind' || e.state==='hTriple' ? 96 : 78) * 104 / 140, tx = hx + Math.cos(ba) * bl, ty = hy + Math.sin(ba) * bl * 0.86;
         var pxn = -Math.sin(ba), pyn = Math.cos(ba);
         c.save();
         c.globalCompositeOperation = 'lighter';
@@ -33017,6 +33137,46 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         c.beginPath(); c.arc(hx, hy, 5 * 104 / 140, 0, Math.PI * 2); c.fill();
         c.restore();
       }
+      function drawAidenGun(){
+        if (!humanForm) return;
+        if (e.state!=='hGunWind' && e.state!=='hRetreat' && e.state!=='hSuppress') return;
+        var ga=Math.atan2((p.y-18)-(bodyFeetY-bodyH*0.42),p.x-bodyX);
+        var gx=bodyX-Math.sin(eFaceAng)*20+Math.cos(ga)*16;
+        var gy=bodyFeetY-bodyH*0.42+Math.cos(eFaceAng)*8+Math.sin(ga)*8;
+        c.save(); c.translate(gx,gy); c.rotate(ga);
+        c.fillStyle='#15181a'; c.fillRect(0,-3.5,27,7);
+        c.fillRect(4,3,6,10); c.fillStyle='#2c3336'; c.fillRect(20,-2.5,8,5);
+        c.fillStyle='#39ff6a'; c.beginPath(); c.arc(29,0,2.6,0,Math.PI*2); c.fill();
+        c.restore();
+        if (e.state==='hGunWind'){
+          c.save(); c.strokeStyle='rgba(57,255,106,0.85)'; c.lineWidth=2;
+          c.beginPath(); c.arc(p.x,p.y-18,9+Math.sin(t*18)*2,0,Math.PI*2); c.stroke();
+          c.fillStyle='#39ff6a'; c.beginPath(); c.arc(p.x,p.y-18,3,0,Math.PI*2); c.fill();
+          c.restore();
+        }
+      }
+      function drawHumanTelegraph(){
+        if (!humanForm) return;
+        c.save();
+        if (e.state==='hFlashWind'){
+          c.lineCap='round';
+          c.strokeStyle='rgba(57,255,106,0.16)'; c.lineWidth=70;
+          c.beginPath(); c.moveTo(bodyX,bodyFeetY-24);
+          c.lineTo(bodyX+e.lockDx*560,bodyFeetY-24+e.lockDy*560); c.stroke();
+          c.strokeStyle='rgba(182,255,46,0.9)'; c.lineWidth=3;
+          c.beginPath(); c.moveTo(bodyX,bodyFeetY-24);
+          c.lineTo(bodyX+e.lockDx*560,bodyFeetY-24+e.lockDy*560); c.stroke();
+        } else if (e.state==='hTripleWind'){
+          var la=e.hLockAng==null?eFaceAng:e.hLockAng;
+          c.fillStyle='rgba(57,255,106,0.13)';
+          c.strokeStyle='rgba(182,255,46,0.75)'; c.lineWidth=2;
+          c.beginPath(); c.moveTo(bodyX,bodyFeetY-26);
+          c.arc(bodyX,bodyFeetY-26,150,la-0.87,la+0.87); c.closePath();
+          c.fill(); c.stroke();
+        }
+        c.restore();
+      }
+      drawHumanTelegraph();
       if (Math.sin(eFaceAng) < -0.35) drawAidenBlade();
       /* hurt flash: solid white, then a red silhouette fading out —
          distinct from the constant RGB glitch around it */
@@ -33029,6 +33189,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           drawBody(bodyX, bodyFeetY, 0.16, ENEMY_WASH[e.type]);
       }
       if (Math.sin(eFaceAng) >= -0.35) drawAidenBlade();
+      drawAidenGun();
     } else {
       /* drone / fallback: faction rim + red hostile outline stamps */
       c.save(); c.shadowColor = ENEMY_TYPES[e.type].color;
