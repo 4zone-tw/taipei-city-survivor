@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.292 */
+/* TCS_BUILD v0.3.293 */
 
 (function () {
   'use strict';
@@ -5584,7 +5584,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('hero-netrunner-atk', (window.__A||[])[365], 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-atk', (window.__A||[])[379], 0.9375, 0.9625,
-    HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9625],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
+    HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
   loadSheet('hero-samurai-edge-atk', (window.__A||[])[350], 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]], [[0.4981,0.9625,0.9375],[0.5019,0.9583,0.9583],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5000,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4926,0.9917,0.9583],[0.4981,0.9625,0.9625]]), 8);
   loadSheet('hero-netrunner-moonrunner-atk', (window.__A||[])[378], 0.9375, 0.9625,
@@ -26040,7 +26040,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     evoFxTimer = setTimeout(function(){ el.classList.remove('on'); }, 650);
   }
   function setAtk(kind,dur,side,dir){
-    var p=G.player; p.atkKind=kind; p.atkAnim=dur; p.atkDur=dur;
+    var p=G.player;
+    /* P1 jitter fix v0.3.293: a chained attack (previous swing still
+       running) starts at q=0.03, inside the hard-cut window, so the
+       body never flashes one idle frame between strikes. A fresh
+       attack from idle keeps the short coil frame. */
+    var chain = p.atkAnim > 0;
+    p.atkKind=kind; p.atkAnim=chain ? dur*0.97 : dur; p.atkDur=dur;
     if (side) p.atkSide=side;
     if (dir!=null) p.atkDir=dir;
   }
@@ -29247,8 +29253,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                   : (edgeFx ? 'edge' : 'speed'));
       var tLife = p.dashTime > 0 ? 0.65 : ((p.lungeT > 0 || p.springT > 0) ? 0.45
                   : (p.neuralSlow > 0 ? 0.7 : (p.berserk > 0 ? 0.85 : 0.42)));
-      p.trail.push({ x:p.x, y:p.y + 4 - (p.springZ || 0), face:p.face, dir:dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
-        walk:p.walkPhase, kind:tKind, atk:p.atkAnim > 0,
+      /* P1 jitter fix: ghost attack pose follows the SAME hard-cut
+         window as the body (q 0.03..0.90 slash / 0.82 gun / 0.85
+         other, not while downed), not atkAnim>0 for the whole swing */
+      var lp = p._lastPose || null;
+      var aq = p.atkAnim > 0 ? 1 - clamp(p.atkAnim/(p.atkDur||0.26),0,1) : -1;
+      var ak = p.atkKind || '';
+      var aSlash = ak==='slash' || ak==='slashHeavy' || ak==='iaido' || ak==='twinScythe';
+      var aEnd = aSlash ? 0.90 : ak==='gun' ? 0.82 : 0.85;
+      var atkBody = aq >= 0.03 && aq <= aEnd && !p.dead &&
+        !((p.rescueDownT || 0) > 0.05) && !(lp && lp.downK > 0.45);
+      p.trail.push({ x:p.x, y:p.y + 4 + (lp ? lp.dy : -(p.springZ || 0)), face:p.face, dir:lp ? lp.frame : dirIndex(p.dirAng != null ? p.dirAng : p.moveAng), life:tLife, maxLife:tLife,
+        walk:p.walkPhase, kind:tKind, atk:atkBody,
+        lean:lp ? lp.lean : 10, rot:lp ? lp.rot : 0, sx:lp ? lp.sx : 1,
+        sy:lp ? lp.sy : 1, hh:lp ? lp.hh : 64, skin:wornSkinId(p.cls.id),
         ang:p.dashTime > 0 ? Math.atan2(p.dashDy, p.dashDx) :
               (p.lungeT > 0 ? Math.atan2(p.lungeDy, p.lungeDx) :
               (p.springT > 0 ? Math.atan2(p.springDy, p.springDx) : p.moveAng)),
@@ -36800,6 +36818,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             weakK:K.weak, berserkK:K.berserk, downK:K.down,
             phase:null,
             opts:{ face:1, lean:lean * Math.cos(p.dirAng), rot:rot, sx:sx, sy:sy } };
+          /* P1 jitter fix: trail stamps reuse the exact pose the body
+             was drawn with (lean/rot/sx/sy/dy/height/frame/down) */
+          p._lastPose = { lean:_poseCore.opts.lean, rot:rot, sx:sx, sy:sy,
+            dy:dy, hh:K.hh, frame:frame, downK:K.down, atkW:atkW };
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
@@ -36885,7 +36907,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var sh = SHEETS[idleKey] || SHEETS[baseKey];
         var anch = (sh && sh.anchors) ? sh.anchors[ps.frame] : null;
         var atkSh = SHEETS[idleKey + '-atk'];
-        if (anch && atkSh && atkSh.anchors && (ps.atkW || 0) > 0.5){
+        if (anch && atkSh && atkSh.frames && atkSh.anchors && (ps.atkW || 0) > 0.5 && (ps.downK || 0) <= 0.45){
           /* hard cut: attack body is the only body on screen, so the
              eyes take the attack cell's full measured anchor (torso /
              feet / height + eye point), same transform as drawSheet */
@@ -37904,7 +37926,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var split = 2 + (1 - trFrac) * 5;
           var gScale = (tr.s || 1.2) * (0.92 + trFrac * 0.08);
           if (heroArtReady()){
-            var gh = 64 * (tr.s||1.2) / 1.2;
+            var gh = tr.hh || 64 * (tr.s||1.2) / 1.2; /* stamped body height */
             var gFrame = tr.dir != null ? tr.dir : dirIndex(tr.ang || 0);
             /* v0.3.218 gradient afterimage: fresh ghost teal-green,
                ageing through violet to magenta-red; silhouette is
@@ -37924,11 +37946,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,tint:gt,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true});
+                {face:1,alpha:ga,tint:gt,lean:tr.lean!=null?tr.lean:10,rot:tr.rot||0,sx:tr.sx||1,sy:tr.sy||1,skin:'skin' in tr?tr.skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true});
             }
             function gradGhost(gx, gy, ga){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
-                {face:1,alpha:ga,lean:10,skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true,
+                {face:1,alpha:ga,lean:tr.lean!=null?tr.lean:10,rot:tr.rot||0,sx:tr.sx||1,sy:tr.sy||1,skin:'skin' in tr?tr.skin:wornSkinId(p.cls.id),atk:!!tr.atk,atkLock:true,
                  grad:gradStops, gradPhase:gradPhase});
             }
             var ghostBoost = (tr.kind === 'neuralSlow' || tr.kind === 'berserk') ? 1 : 0.62;

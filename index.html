@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.292 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.293 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.292-1">
+<link rel="stylesheet" href="style.css?v=0.3.293-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.292-1';
+  var V = '0.3.293-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -603,7 +603,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.292 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.293 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1462,14 +1462,15 @@ window.__tcsBootReady = false;
   Object.assign(I18N, {"平衡與載入整理":"Balance and Loading Cleanup","菁英重裝砸地傷害下修、預警時間加長，不再比 Boss 更痛。":"Elite heavy ground-slam damage reduced with a longer telegraph; it no longer hits harder than bosses.","遞迴塔深層守門人傷害曲線平滑，41 樓起不再突然變弱。":"Deep Recursion Tower gatekeeper damage curve smoothed; floor 41 onward no longer suddenly gets weaker.","清除未使用的舊素材，載入更輕。":"Removed unused old assets for lighter loading.","itch 版有新版本時會提示前往正式站更新。":"The itch build now prompts you to the official site when a new version is out."});
   Object.assign(I18N, {"新手引導與顯示修正":"Tutorial and Display Fixes","手動":"Manual","第 3 局解鎖":"Unlocks after Run 3","新手教學完成後直接選關出戰，雲端綁定提示改在第一場正式關卡結算後才出現，只提示一次。":"After the tutorial you go straight to stage select; the cloud-bind prompt now appears only once, after your first formal run settles.","戰鬥中攻擊與緩時開關可按住拖曳瞄準，輕點仍切換開關；攻擊開關改標示「手動／自動」，教學結束停在自動攻擊。":"In combat, press-and-drag on the attack and slow toggles to aim; a light tap still toggles. The attack toggle now reads Manual/Auto, and the tutorial ends on Auto Attack.","教學點閃電階段箭頭改指向緩時按鈕，15 秒未按自動進入下一階段，不再卡住。":"The tutorial lightning arrow now points at the slow-time button, and the step auto-advances after 15 seconds instead of stalling.","教學第一次選卡只留技能效果，推薦標示移到卡片內，標題完整顯示。":"The first tutorial skill pick shows only the effect line, the recommendation badge sits inside the card, and the title displays in full.","封面新手入口簡化為開始戰鬥與先看主畫面；教學完成頁幫派選項標示第 3 局解鎖。":"The new-player cover now offers just Start Battle and See Home First; the tutorial-finish gang option is marked as unlocking after Run 3.","修復主角與街頭武士大頭貼顯示問題。":"Fixed protagonist and Street Samurai avatar display."});
   Object.assign(I18N, {"舊網數據區後期牆調整":"Old Net Data Zone Late-Wall Tuning","舊網數據區 15:00 後訊號牆逐段陡升，18:00–20:00 敵人血量、傷害與數量明顯加壓，20:00 獎勵封頂後繼續複利上升，不再只看武器強化等級；18:00 後回血效率逐步下降。15:00 前曲線不變。":"In the Old Net Data Zone the signal wall now steepens in steps past 15:00: enemy HP, damage and numbers press much harder from 18:00-20:00 and keep compounding past the 20:00 reward cap, no longer scaled by weapon enhancement alone; healing efficiency falls off past 18:00. The curve before 15:00 is unchanged."});
-  Object.assign(I18N, {"攻擊動作顯示修正":"Attack Pose Display Fix","修復攻擊時角色身體變形、雙影重疊的問題：三職業與全部造型攻擊姿勢與站姿對齊，揮刀開槍不再融成兩個人。":"Fixed the body warping and double-image overlap while attacking: attack poses for all classes and skins now line up with the standing pose, so slashing and shooting no longer melt into two figures."});
+  Object.assign(I18N, {"攻擊動作跳動修正":"Attack Pose Jitter Fix","連續攻擊不再閃回站姿，殘影姿勢與本體一致，倒地時暴走紅眼位置修正，重裝左上攻擊大小修正。":"Chained attacks no longer flash back to the standing pose, afterimages now match the body pose, berserk eye position while downed is fixed, and the Heavy up-left attack size is corrected."}); Object.assign(I18N, {"攻擊動作顯示修正":"Attack Pose Display Fix","修復攻擊時角色身體變形、雙影重疊的問題：三職業與全部造型攻擊姿勢與站姿對齊，揮刀開槍不再融成兩個人。":"Fixed the body warping and double-image overlap while attacking: attack poses for all classes and skins now line up with the standing pose, so slashing and shooting no longer melt into two figures."});
   Object.assign(I18N, {"刀客戰鬥顯示修正":"Street Samurai Combat Display Fix","修復街頭武士戰鬥八方向與攻擊動作左半黑髮變透明的問題，黑髮與黑衣完整顯示。":"Fixed the Street Samurai's black hair turning transparent in combat directions and attack poses; black hair and outfit now display solid."});
-  var GAME_VERSION = '0.3.292';
+  var GAME_VERSION = '0.3.293';
   /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
      (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
      標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
      EN: Avatar Display Fix / Fixed the Street Samurai avatar's black hair turning transparent. */
   var CHANGELOG = [
+    { version:'公開測試 v0.3.293', date:'2026-12-25', title:'攻擊動作跳動修正', items:['連續攻擊不再閃回站姿，殘影姿勢與本體一致，倒地時暴走紅眼位置修正，重裝左上攻擊大小修正。'] },
     { version:'公開測試 v0.3.292', date:'2026-12-25', title:'攻擊動作顯示修正', items:['修復攻擊時角色身體變形、雙影重疊的問題：三職業與全部造型攻擊姿勢與站姿對齊，揮刀開槍不再融成兩個人。'] },
     { version:'公開測試 v0.3.291', date:'2026-12-25', title:'舊網數據區後期牆調整', items:['舊網數據區 15:00 後訊號牆逐段陡升，18:00–20:00 敵人血量、傷害與數量明顯加壓，20:00 獎勵封頂後繼續複利上升，不再只看武器強化等級；18:00 後回血效率逐步下降。15:00 前曲線不變。'] },
     { version:'公開測試 v0.3.290', date:'2026-12-24', title:'刀客戰鬥顯示修正', items:['修復街頭武士戰鬥八方向與攻擊動作左半黑髮變透明的問題，黑髮與黑衣完整顯示。'] },
