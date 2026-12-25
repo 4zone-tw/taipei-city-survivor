@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.344 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.345 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -76,12 +76,12 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family="Noto Sans TC"&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.344-1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
+<link rel="stylesheet" href="style.css?v=0.3.345-1">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.344-1';
+  var V = '0.3.345-1';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -93,8 +93,18 @@ window.__tcsBootReady = false;
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
   var assetIdx = [2, 66, 3, 222, 223, 224, 225, 226, 384, 329, 283, 330, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 415, 11, 417, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 446, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 416, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 92, 93, 94, 95, 96, 97, 98, 414, 211, 422, 423, 130, 131, 132, 133, 134, 418, 419, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
+  /* Loading split (2026-12-25 Black: entering feels laggy): art that is
+     only read when a sub-page opens (entry art, slot / clinic art,
+     core icons, comic and
+     ending panels) no longer gates boot. It loads in idle time after
+     the menu BGM, then tcs-assets-ready fires again so the DOM imgs /
+     gear / slot painters that listen for it fill in. Unpicked covers
+     are not loaded at all this session (the picked character's other
+     crop is deferred, for orientation changes). */
+  var deferredIdx = [211,422,423, 222,223,224,225,226, 66,
+    92,93,94,95,96,97,98,414, 418,419,404,405,406,407,408,409,410,411,412,413];
   var failed = [];
-  var done = 0, total = assetIdx.length + coverIdx.length + 1;
+  var done = 0, total = 1;
   var slow = false;
   var lastProgress = Date.now();
   /* v0.3.206: a genuine stall (no chunk finished for 30s, or game.js
@@ -242,12 +252,21 @@ window.__tcsBootReady = false;
     var first = (pick && typeof pick.src === 'number') ? pick.src : coverIdx[0];
     /* Cover goes first in the queue but no longer gates the rest:
        a hung cover chunk used to freeze all loading with no progress. */
+    var deferredSet = {};
+    deferredIdx.forEach(function(i){ deferredSet[i] = 1; });
     var queue = [first].concat(
-      coverIdx.filter(function(i){ return i !== first; }), assetIdx
+      assetIdx.filter(function(i){ return !deferredSet[i]; })
     ).map(function(i){ return 'assets/a' + i + '.js?v=' + AV; });
-    queue.push('assets/core.js?v=' + AV);
+    total = queue.length + 1; /* + game.js */
+    /* game.js downloads in parallel with the art instead of only
+       starting after every chunk lands (it still executes last) */
+    try {
+      var pre = document.createElement('link');
+      pre.rel = 'preload'; pre.as = 'script'; pre.href = 'game.js?v=' + V;
+      document.head.appendChild(pre);
+    } catch (e) {}
     var coverUrl = 'assets/a' + first + '.js?v=' + AV;
-    pool(queue, 4, true, function(url, ok){
+    pool(queue, 6, true, function(url, ok){
       if (url === coverUrl && ok && pick && window.__A && window.__A[first]) {
         pick.src = window.__A[first];
         document.dispatchEvent(new Event('tcs-cover-ready'));
@@ -292,15 +311,45 @@ window.__tcsBootReady = false;
       var idle = window.requestIdleCallback ||
         function(fn){ setTimeout(fn, 1200); };
       idle(function(){
-        pool(['assets/bgmv30_0.js?v=' + AV, 'assets/bgmv30_1.js?v=' + AV,
-              'assets/bgmv31_0.js?v=' + AV, 'assets/bgmv31_1.js?v=' + AV,
-              'assets/bgmv32_0.js?v=' + AV, 'assets/bgmv32_1.js?v=' + AV,
-              'assets/bgmv53_0.js?v=' + AV, 'assets/bgmv53_1.js?v=' + AV,
-              'assets/bgmv64_0.js?v=' + AV, 'assets/bgmv64_1.js?v=' + AV,
-              'assets/bgmv65_0.js?v=' + AV, 'assets/bgmv65_1.js?v=' + AV], 2, false)
-          .then(function(){
-            document.dispatchEvent(new Event('tcs-bgm-ready'));
-          });
+        /* Menu track first so the first tap gets music, then the
+           deferred art, then the remaining tracks one at a time:
+           loading ~9MB of BGM chunks at once behind the home screen
+           was part of the entering lag. tcs-bgm-ready fires after
+           each track; the game adopts whichever tracks have landed
+           and synth-falls-back for the rest until they arrive. */
+        var bgmReady = function(){
+          document.dispatchEvent(new Event('tcs-bgm-ready'));
+        };
+        var deferredUrls = deferredIdx.filter(function(i){
+          return assetIdx.indexOf(i) >= 0;
+        }).map(function(i){ return 'assets/a' + i + '.js?v=' + AV; });
+        if (pick) [pick.tall, pick.wide].forEach(function(i){
+          if (typeof i === 'number' && i !== first)
+            deferredUrls.push('assets/a' + i + '.js?v=' + AV);
+        });
+        deferredUrls.push('assets/core.js?v=' + AV);
+        pool(['assets/bgmv30_0.js?v=' + AV, 'assets/bgmv30_1.js?v=' + AV], 2, false)
+          .then(function(){ bgmReady();
+            return pool(deferredUrls, 2, false);
+          }).then(function(){
+            if (pick && window.__A) {
+              if (typeof pick.tall === 'number' && window.__A[pick.tall]) pick.tall = window.__A[pick.tall];
+              if (typeof pick.wide === 'number' && window.__A[pick.wide]) pick.wide = window.__A[pick.wide];
+            }
+            document.dispatchEvent(new Event('tcs-assets-ready'));
+            var rest = [['bgmv32_0','bgmv32_1'],['bgmv53_0','bgmv53_1'],
+                        ['bgmv64_0','bgmv64_1'],['bgmv65_0','bgmv65_1'],
+                        ['bgmv31_0','bgmv31_1']];
+            var chain = Promise.resolve();
+            rest.forEach(function(pair){
+              chain = chain.then(function(){
+                return pool(pair.map(function(n){
+                  return 'assets/' + n + '.js?v=' + AV;
+                }), 2, false).then(bgmReady);
+              });
+            });
+            return chain;
+          }).catch(function(){});
       });
     });
   }
@@ -613,7 +662,7 @@ window.__tcsBootReady = false;
               </g>
             </svg>
           </button>
-          <span class="verCredit">公開測試 v0.3.344 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.345 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -1479,11 +1528,12 @@ window.__tcsBootReady = false;
 Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問題。":"Fixed the protagonist avatar's missing mouth and broken hair and shoulders.","修復主角造型三具軀體卡圖嘴巴偏離臉中心的問題。":"Fixed the protagonist skin mouth sitting off-centre on all three body cards.","頭貼顯示修正":"Avatar Display Fix","修復人物大頭貼下方留白的問題，肩膀貼齊頭貼框底。":"Fixed the blank strip under character avatars; shoulders now sit flush with the avatar frame.","「主角」頭貼改名為「守橋的」。":"The \u201cProtagonist\u201d avatar is renamed \u201cBridge Keeper\u201d.","守橋的":"Bridge Keeper"});
   Object.assign(I18N, {"故事漫畫閱讀":"Story Comic Reading","首頁新增「故事漫畫」入口，點開直接讀龍，不用再進檔案找。":"A Story Comic entry now sits on the home screen — open Dragon directly, no digging through your profile.","漫畫改為一格一格閱讀：手機一欄大圖、旁白字放大，點「開始閱讀」全屏逐格看，左右滑或點兩側換格。":"Comics now read panel by panel: one large column on phones, bigger captions, and a full-screen reader — swipe or tap the sides to turn panels.","故事漫畫":"Story Comic","龍 · 點開一格一格讀":"Dragon · read panel by panel","開始閱讀 ›":"Start Reading ›","左右滑或點兩側換格 · ✕ 關閉":"Swipe or tap the sides to turn panels · ✕ to close","故事漫畫 · 龍":"Story Comic · Dragon"});
     Object.assign(I18N, {"修復裝備頁守橋的影子顯示為刀客的問題，影子與倒影跟隨造型。":"Fixed the Bridge Keeper shadow on the equipment page showing as the Street Samurai; shadow and reflection now follow the skin.","修復裝備頁角色臉部被故障切片與強光洗白的問題。":"Fixed the equipment-page character face being sliced by a frozen glitch band and washed out by key light.","守橋的未暴走時眼睛改為正常深色，紅眼只在暴走時亮起；造型卡、頭貼與戰鬥同步。":"The Bridge Keeper now has normal dark eyes when not Berserk; red eyes light up only while Berserk, across skin cards, avatar and combat.","修復造型角色與腳下光環沒對齊的問題，光環回到腳下正中。":"Fixed skin characters sitting off-centre from the ground ring; the ring is back under the feet.","修復守橋的等造型背後影子與殘影顏色、位置不跟造型的問題。":"Fixed the shadow and afterimages behind skins such as the Bridge Keeper not matching the skin in colour and position.","故事漫畫位置調整":"Story Comic Placement","「故事漫畫」入口從首頁移到檔案頁最上方，粉色大框點開一格一格讀，分格閱讀保留。":"The Story Comic entry moved from the home screen to the top of your profile page — tap the pink panel to read panel by panel. The panel reader stays.","故事名稱改為「龍」，段落改稱第一夜、第二夜、第三夜。":"The story is now titled Dragon, and its sections are Night One, Night Two, and Night Three.","點開一格一格讀 · 已解鎖 ":"Read panel by panel · Unlocked ","第一夜 · 三重街區":"Night One · Sanchong District","第二夜 · 雨網園區":"Night Two · RainNet Campus","第三夜 · 數據牆邊界":"Night Three · Data Wall Boundary"});
-    var GAME_VERSION = '0.3.344';
+    var GAME_VERSION = '0.3.345';
   /* 待下次推 (Black 2026-12-24 排下次推不單推): 街頭武士大頭貼左半黑髮透明已修
      (AVATAR_CUTOUTS.samurai + HOLO_PORTRAITS.samurai 兩張), 下次推版公告併入:
      標題「頭貼顯示修正」項目「修復街頭武士大頭貼左半黑髮變透明的問題。」
      EN: Avatar Display Fix / Fixed the Street Samurai avatar's black hair turning transparent. */
+  Object.assign(I18N, {"載入優化":"Loading Optimization","進遊戲載入變輕：漫畫、結局、進關圖與拉霸等子頁面素材改為進首頁後背景補齊，不再全部擋在封面載入；沒抽到的封面圖不再下載。主畫面音樂先載，其餘音樂逐首補上，進首頁不再一次卡住。":"Lighter loading: comic, ending, entry and slot art now fill in behind the home screen instead of blocking the cover load, and unpicked covers are no longer downloaded. Menu music loads first and the rest follow one by one, so entering the home screen no longer hitches all at once."});
   Object.assign(I18N, {"裝備欄人體修正":"Equipment Body Fix","裝備頁全息人體重做為細密線框人體，照設計圖呈現；不穿衣服、腳掌完整，中央欄位填滿不再留空。":"The equipment hologram body is redrawn as a fine wireframe body matching the design; no clothes, complete feet, and the centre column now fills its space with no empty gap.","裝備欄改版":"Equipment Screen Redesign","裝備頁中央改為全息線框人體，部位卡環繞身體、引線連到對應位置；人體不穿衣服、有腳，不再顯示呼吸角色與影子。":"The equipment page now centres a hologram wireframe body with slot cards around it and leader lines to each body part; the body wears no clothes, has feet, and the breathing character and its shadow are gone.","部位強化改為黃底大按鈕「▲ 強化」，點部位卡其他位置篩選背包，兩種點擊分開。":"Slot enhancement is now a big yellow ▲ Enhance button; tapping elsewhere on a slot card filters the backpack — the two taps are separate.","背包洗練改講白話：固定詞綴不變、隨機詞綴重抽，洗完新舊二選一，想留的先鎖定。":"Backpack reroll now speaks plainly: fixed affixes stay, random affixes redraw, then you pick new or old; lock what you want to keep first."});
   Object.assign(I18N, {"裝備名稱顯示修正":"Equipment Name Display Fix","裝備頁部位卡改為只顯示裝備名稱，不再顯示分類；長名稱在卡片內省略，不會超出框外。":"Equipment slot cards now show only the gear name, without the category; long names are shortened inside the card and never overflow."});
   Object.assign(I18N, {"結局漫畫演出":"Ending Comic","打完第三關不再直接結算：先看結局漫畫，一格一格讀，三種結局最後三格不同；中間有一格是你自己的紀錄——第一夜、第二夜與最後一次，你按了同意還是沒有。":"Clearing Stage 3 no longer goes straight to settlement: watch the ending comic panel by panel first. The three endings end with three different panels, and one panel is your own record — Night One, Night Two, and the last time: whether you pressed consent or not.","已解鎖的結局漫畫可在檔案頁故事區重看；重刷同一結局只播最後一格，不擋刷裝。":"Unlocked ending comics can be re-read in the story section of your profile; replaying the same ending shows only the final panel so farming is not blocked."});
@@ -1519,6 +1569,7 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
   Object.assign(I18N, {"人形登場演出修正":"Human-Form Entrance Fix","修復第三關艾登換人形時登場演出被升級選卡、暫停或同意畫面卡住、看不到的問題：演出改為排隊等畫面關閉後立刻播出，升級選卡與同意畫面也會等演出播完才開，不再互相蓋住。演出層移到所有戰鬥畫面之上，播完保證自動收起，不會卡在畫面上。":"Fixed Aiden's human-form entrance in Stage 3 being swallowed by the level-up card, pause or consent screen: the entrance now queues and plays as soon as the screen closes, and the card and consent screens wait for the entrance to finish instead of covering it. The entrance layer now sits above every combat screen and always clears itself when done.","組織頭像":"Organization Avatars","幫派頁新增「組織」：先選幫派，再替你的組織取名字、選頭像。頭像共十六款，夜櫻會、深網教團、鋼獸幫各四款，另有四款通用，只能選自己幫派與通用的，一眼看得出站哪邊。組織名稱與頭像會顯示在好友檔案裡。組織不給戰鬥數值——支援還是幫派的事，組織是自己人。":"The gang page now has an Organization section: pick your gang first, then name your organization and choose its avatar. Sixteen avatars in all — four each for Sakurakai, Deepnet and Steelbeast, plus four common ones. You can only pick your own gang\u2019s and the common ones, so the emblem says which side you stand on. Your organization name and avatar show in your friend profile. Organizations give no combat stats — support stays with the gang; the organization is your own people.","組織獨立入口與邀請加入":"Organization Entry, Invites and Applications","組織改為首頁獨立入口：先選幫派，再花 420,000 P幣創立組織，改名 42,000 P幣，最多 20 人，可任命 3 位副組織長。成員可以邀請好友、輸入玩家代碼邀請，或複製組織邀請連結給其他玩家；也能在組織列表搜尋名稱、組織長或邀請碼並申請加入，由組織長或副組織長審核。組織頭像改為折疊小格，點「換頭像」才展開，四缺口環頭像置中修正。":"Organizations now have their own home entry: pick a gang, then found an organization for 420,000 P-Coins. Renaming costs 42,000 P-Coins. Up to 20 members and 3 vice leaders. Invite friends, invite by player code, or share an organization invite link; or search the organization list by name, leader or code and apply, reviewed by the leader or a vice leader. Organization avatars fold into a small picker, and the four-gap ring avatar is centred."});
   Object.assign(I18N, {"組織創立、聊天與管理":"Organization Creation, Chat and Management","修復點進「組織」看不到創立入口的問題：我的組織頁一打開，最上方先顯示「創立組織」，先選組織所屬幫派，頭像照該幫派 4 款加通用 4 款，再填名稱創立（420,000 P幣）。組織與玩家自己的幫派分開，加入組織不用換幫派、退出幫派也不被組織擋。組織頁有管理、成員名冊、頭像、組織長與 3 位副組織長職位，並新增組織聊天，保留最近 50 句。組織長換頭像時選到別幫派頭像，組織所屬幫派跟著換；通用頭像不換幫派。":"Fixed the organization page hiding the creation entry: My Organization opens with Create Organization at the top. Pick the organization's gang first; its avatar follows that gang (four gang emblems plus four common), then name it and found it for 420,000 P-Coins. Organizations are separate from your own gang: joining one does not require switching gangs, and leaving a gang is not blocked by your organization. The page includes management, the member roster, avatars, leader and three vice-leader roles, and organization chat keeping the latest 50 messages. When the leader picks another gang's emblem, the organization's gang changes with it; common emblems keep the current gang."});
   var CHANGELOG = [
+{ version:'公開測試 v0.3.345', date:'2026-12-25', title:'載入優化', items:['進遊戲載入變輕：漫畫、結局、進關圖與拉霸等子頁面素材改為進首頁後背景補齊，不再全部擋在封面載入；沒抽到的封面圖不再下載。主畫面音樂先載，其餘音樂逐首補上，進首頁不再一次卡住。'] },
 { version:'公開測試 v0.3.344', date:'2026-12-25', title:'組織創立、聊天與管理', items:['修復點進「組織」看不到創立入口的問題：我的組織頁一打開，最上方先顯示「創立組織」，先選組織所屬幫派，頭像照該幫派 4 款加通用 4 款，再填名稱創立（420,000 P幣）。組織與玩家自己的幫派分開，加入組織不用換幫派、退出幫派也不被組織擋。組織頁有管理、成員名冊、頭像、組織長與 3 位副組織長職位，並新增組織聊天，保留最近 50 句。'] },
 { version:'公開測試 v0.3.343', date:'2026-12-25', title:'組織獨立入口與邀請加入', items:['組織改為首頁獨立入口：先選幫派，再花 420,000 P幣創立組織，改名 42,000 P幣，最多 20 人，可任命 3 位副組織長。成員可以邀請好友、輸入玩家代碼邀請，或複製組織邀請連結給其他玩家；也能在組織列表搜尋名稱、組織長或邀請碼並申請加入，由組織長或副組織長審核。組織頭像改為折疊小格，點「換頭像」才展開，四缺口環頭像置中修正。'] },
 { version:'公開測試 v0.3.342', date:'2026-12-25', title:'組織頭像', items:['幫派頁新增「組織」：先選幫派，再替你的組織取名字、選頭像。頭像共十六款，夜櫻會、深網教團、鋼獸幫各四款，另有四款通用，只能選自己幫派與通用的，一眼看得出站哪邊。組織名稱與頭像會顯示在好友檔案裡。組織不給戰鬥數值——支援還是幫派的事，組織是自己人。'] },
