@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.296 */
+/* TCS_BUILD v0.3.297 */
 
 (function () {
   'use strict';
@@ -17186,7 +17186,7 @@ return ok;
     samurai:(window.__A||[])[383],
     netrunner:(window.__A||[])[317],
     merc:(window.__A||[])[318],
-    protagonist:(window.__A||[])[297],
+    protagonist:(window.__A||[])[328],
     nicai:(window.__A||[])[26],
     medic:(window.__A||[])[27],
     /* 艾登・史密斯（裝甲模式） (原機甲版頭貼) + 人形小人去背
