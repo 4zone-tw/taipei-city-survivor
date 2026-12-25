@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.398 */
+/* TCS_BUILD v0.3.399 */
 
 (function () {
   'use strict';
@@ -35422,7 +35422,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   function neonSignCanvas(text, color, vertical) {
     var key = text + '|' + color + '|' + (vertical ? 'v' : 'h');
     if (neonSignCache[key]) return neonSignCache[key];
-    var font = '700 17px "DotGothic16","Noto Sans TC",sans-serif';
+    var font = '700 17px "Noto Sans TC",sans-serif';
     ctx.save(); ctx.font = font;
     var tw = ctx.measureText(text).width; ctx.restore();
     var pw = vertical ? 38 : Math.ceil(tw) + 30;
@@ -35570,7 +35570,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       c.fillRect(x + w / 2 - 3, yTop - 34, 6, 36);
       c.fillStyle = 'rgba(255,23,68,.85)';
       c.beginPath(); c.arc(x + w / 2, yTop - 38, 4, 0, Math.PI * 2); c.fill();
-      c.font = '900 40px "DotGothic16",monospace';
+      c.font = '900 40px "Share Tech Mono","Noto Sans TC",monospace';
       c.textAlign = 'center';
       c.fillStyle = 'rgba(255,90,120,.16)';
       c.fillText('∞', x + w / 2, yTop + bh * 0.52);
@@ -35748,7 +35748,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       c.save();
       c.translate(x + w / 2, yTop + bh * (0.34 + bgRand(seed, 720) * 0.3));
       c.rotate((bgRand(seed, 721) - 0.5) * 0.14);
-      c.font = '900 46px "DotGothic16",monospace';
+      c.font = '900 46px "Share Tech Mono","Noto Sans TC",monospace';
       c.textAlign = 'center';
       c.fillStyle = 'rgba(255,90,120,.13)';
       c.fillText(themeId === 'endless'
@@ -36312,7 +36312,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.textAlign = 'center';
     /* the floor number: the biggest thing on the panel */
     var numSize = fl >= 100 ? 30 : fl >= 10 ? 38 : 44;
-    ctx.font = '900 ' + numSize + 'px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.font = '900 ' + numSize + 'px "Noto Sans TC",sans-serif';
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.88)';
     ctx.strokeText(String(fl), cx, py + 14 + numSize * .92);
     var ng = ctx.createLinearGradient(0, py + 14, 0, py + 14 + numSize);
@@ -36471,7 +36471,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.fillStyle = 'rgba(240,255,244,.35)'; ctx.fillRect(x - 13, y - 33, 26, 2);
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 8, y - 30, 16, 3);
     ctx.fillStyle = 'rgba(240,255,244,.78)';
-    ctx.font = '700 13px "DotGothic16","Noto Sans TC",sans-serif';
+    ctx.font = '700 13px "Noto Sans TC",sans-serif';
     ctx.textAlign = 'center'; ctx.fillText('郵', x, y - 8);
     ctx.restore();
   }
@@ -36495,7 +36495,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ctx.globalAlpha = 0.16; ctx.strokeStyle = '#7fd8ff'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(x, y - 6, 58, 20, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 0.2; ctx.fillStyle = '#7fd8ff';
-      ctx.font = '700 20px "DotGothic16",monospace'; ctx.textAlign = 'center';
+      ctx.font = '700 20px "Share Tech Mono","Noto Sans TC",monospace'; ctx.textAlign = 'center';
       ctx.fillText('H', x, y);
     } else {
       ctx.globalAlpha = 0.82;
@@ -36533,7 +36533,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.strokeStyle = 'rgba(255,90,120,.4)'; ctx.lineWidth = 2;
     ctx.strokeRect(-26, -88, 52, 24);
     ctx.fillStyle = 'rgba(255,138,160,.75)';
-    ctx.font = '700 13px "DotGothic16",monospace'; ctx.textAlign = 'center';
+    ctx.font = '700 13px "Share Tech Mono","Noto Sans TC",monospace'; ctx.textAlign = 'center';
     ctx.fillText('404', 0, -71);
     ctx.restore();
   }
@@ -36865,7 +36865,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             }
             if (h > 0.8) {
               ctx.fillStyle = 'rgba(255,120,150,.22)';
-              ctx.font = '700 15px "DotGothic16",monospace';
+              ctx.font = '700 15px "Share Tech Mono","Noto Sans TC",monospace';
               ctx.textAlign = 'center';
               ctx.fillText('∞', sx + 64, sy + 30);
             }
@@ -37394,13 +37394,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ctx.beginPath(); ctx.arc(px - 56, fy - 29, 13, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(255,214,110,.9)';
       ctx.beginPath(); ctx.arc(px - 56, fy - 29, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '700 26px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.font = '700 26px "Noto Sans TC",sans-serif';
       ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(245,250,255,.95)';
       ctx.fillText('警察局', px + 16, fy - 20);
       /* police parking bay in front */
       ctx.strokeStyle = 'rgba(90,160,255,.35)'; ctx.lineWidth = 3;
       ctx.strokeRect(px - fw * 0.34, py + 10, fw * 0.68, 26);
-      ctx.font = '700 13px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.font = '700 13px "Noto Sans TC",sans-serif';
       ctx.fillStyle = 'rgba(160,205,255,.45)'; ctx.fillText('警用', px, py + 28);
     } else if (kind === 'rechao') {
       R(fx, fy, fw, fh, 'rgba(42,21,12,.95)');
@@ -37446,10 +37446,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       R(fx - 2, fy - 46, fw + 4, 7, 'rgba(24,160,90,.9)');
       R(fx - 2, fy - 39, fw + 4, 5, 'rgba(255,140,40,.9)');
       R(fx - 2, fy - 34, fw + 4, 4, 'rgba(40,110,220,.85)');
-      ctx.font = '700 25px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.font = '700 25px "Noto Sans TC",sans-serif';
       ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(8,80,64,.95)';
       ctx.fillText('便利商店', px - 18, fy - 12);
-      ctx.font = '700 15px "DotGothic16",monospace';
+      ctx.font = '700 15px "Share Tech Mono","Noto Sans TC",monospace';
       ctx.fillStyle = 'rgba(220,70,50,.9)'; ctx.fillText('24H', px + fw * 0.36, fy - 13);
     } else if (kind === 'bento') {
       R(fx, fy, fw, fh, 'rgba(44,31,18,.95)');
@@ -37514,7 +37514,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ctx.restore();
       drawNeonSign('KTV', '#ff7ac8', px - 24, fy - 28, seed, t, false, 1.35, 0.9);
       ctx.save(); ctx.globalAlpha = 0.85;
-      ctx.font = '700 19px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.font = '700 19px "Noto Sans TC",sans-serif';
       ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(168,236,247,.9)';
       ctx.fillText('歡唱', px + 34, fy - 20);
       ctx.restore();
@@ -37576,7 +37576,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         R(mx2 + 4, fy + 68, 22, 16, 'rgba(6,9,13,.95)');
       }
       R(fx + fw - 44, fy + 22, 34, fh - 22, 'rgba(160,230,255,.14)'); /* door */
-      ctx.font = '700 14px "DotGothic16",monospace'; ctx.textAlign = 'center';
+      ctx.font = '700 14px "Share Tech Mono","Noto Sans TC",monospace'; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(168,236,247,.85)';
       ctx.fillText('24H', fx + fw - 27, fy + 16);
       ctx.restore();
@@ -37599,7 +37599,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       R(px - 34, fy - 2, 68, 22, 'rgba(90,24,24,.95)'); /* plaque */
       ctx.strokeStyle = 'rgba(255,214,110,.8)'; ctx.lineWidth = 2;
       ctx.strokeRect(px - 34, fy - 2, 68, 22);
-      ctx.font = '700 17px "DotGothic16","Noto Sans TC",sans-serif';
+      ctx.font = '700 17px "Noto Sans TC",sans-serif';
       ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,224,150,.95)';
       ctx.fillText('宮廟', px, fy + 14);
       for (i = 0; i < 2; i++) { /* lanterns */
@@ -39382,10 +39382,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* tag + distance */
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillStyle = col;
-          ctx.font = '900 ' + (big ? 17 : 18) + 'px "DotGothic16","Noto Sans TC",sans-serif';
+          ctx.font = '900 ' + (big ? 17 : 18) + 'px "Noto Sans TC",sans-serif';
           ctx.fillText(mk.e.sedLeader ? '組長' : TAGS[mk.kind], 0, 6);
           ctx.fillStyle = 'rgba(255,255,255,.95)';
-          ctx.font = '700 12px "DotGothic16",monospace';
+          ctx.font = '700 12px "Share Tech Mono","Noto Sans TC",monospace';
           ctx.fillText(Math.round(mk.dist / 10) + 'm', 0, 17);
           ctx.restore();
         }
@@ -40346,7 +40346,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.beginPath();
           ctx.ellipse(p.x, p.y - 18, fwRx, fwRy, 0, 0, Math.PI * 2);
           ctx.clip();
-          ctx.font = '13px "DotGothic16",monospace';
+          ctx.font = '13px "Share Tech Mono","Noto Sans TC",monospace';
           ctx.textAlign = 'center';
           var fwGlyphs = '01アイウエオカキクケコサシスセソタチツテト<>/|=+*#$';
           var fwStep = perf.level === 0 ? 24 : (fwLvD >= 3 ? 15 : 18);
@@ -41772,7 +41772,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
       /* code glyphs */
       ctx.save();
-      ctx.font = '14px "DotGothic16",monospace';
+      ctx.font = '14px "Share Tech Mono","Noto Sans TC",monospace';
       for (var ci = 0; ci < G.codeFx.length; ci++) {
         var cf = G.codeFx[ci];
         ctx.globalAlpha = clamp(cf.life / cf.maxLife, 0, 1) * 0.65;
@@ -41877,8 +41877,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var txNum = typeof tx.val === 'number';
         var txBase = !txNum ? 14.5 : (tx.crit ? 28 : (tx.val >= 5000 ? 19 : 15));
         ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
-          (txNum ? 'px "Orbitron","Share Tech Mono",monospace'
-                 : 'px "DotGothic16","Noto Sans TC",sans-serif');
+          (txNum ? 'px "Share Tech Mono","Noto Sans TC",monospace'
+                 : 'px "Noto Sans TC",sans-serif');
         if (txNum && fxLoad < 2){
           var gOff = tx.crit ? 2.5 : 1.5;
           ctx.fillStyle = 'rgba(255,0,80,.75)';
@@ -41959,7 +41959,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       c.fillStyle = 'rgba(6,6,8,.92)'; c.fillRect(w - 46, 14, 34, 76);
       c.strokeStyle = neon; c.lineWidth = 3; c.strokeRect(w - 44.5, 15.5, 31, 73);
       c.fillStyle = '#f4f4ec';
-      c.font = '24px "DotGothic16","Noto Sans TC",sans-serif';
+      c.font = '24px "Noto Sans TC",sans-serif';
       c.textAlign = 'center';
       var word = clsId === 'samurai' ? '刀' : (clsId === 'netrunner' ? '網' : '傭');
       c.fillText(word, w - 29, 48); c.fillText('夜', w - 29, 80);
