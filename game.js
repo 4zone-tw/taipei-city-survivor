@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.355 */
+/* TCS_BUILD v0.3.356 */
 
 (function () {
   'use strict';
@@ -8138,27 +8138,127 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var q = gearQualityValue(g);
     return q == null ? null : Math.round(clamp(q,0,1)*100);
   }
-  /* base-stat values of a piece (stats minus affix/fixed lines),
-     displayed merged into the fixed row instead of as own rows */
+  /* v0.3.356 gear base stats (Black: 基本屬性數字＋好壞範圍＋神裝最大化).
+     The slot body itself, before fixed/random affixes: weapon damage,
+     armor HP/reduction, etc. Values are stats minus affix/fixed lines.
+     Range is the attainable integer roll range for this rarity; quality
+     is where the value landed inside that range. 神裝上限 is the same
+     slot stat at immortal rarity, max roll — the ceiling to chase.
+     Display only: no stat, drop, wash or balance numbers change. */
+  var SLOT_BASE_STATS = {
+    weapon:[['atk',4,8]],
+    arms:[['atk',3,6],['crit',1,3]],
+    nervous:[['speed',2,4],['psychRes',4,8]],
+    armor:[['hp',8,16],['armor',2,4]],
+    os:[['xp',5,10],['atk',2,4]]
+  };
+  var BASE_STAT_SHORT = { atk:'傷害', crit:'暴擊', speed:'移速',
+    psychRes:'暴走', hp:'生命', armor:'減傷', xp:'經驗' };
+  function baseStatQuality(pct01){
+    var pct = Math.round(clamp(pct01 == null ? 0 : pct01, 0, 1) * 100);
+    return { pct:pct, label:qualityLabel(pct),
+      cls:pct >= 100 ? 'qPerfect' : pct >= 85 ? 'qGreat' :
+        pct >= 55 ? 'qGood' : pct >= 25 ? 'qFair' : 'qPoor' };
+  }
   function baseStatParts(g){
-    var parts = [];
-    if (!g || !g.rolls) return parts;
-    Object.keys(g.rolls).forEach(function(k){
-      var v = (g.stats && g.stats[k]) || 0;
+    if (!g || !SLOT_BASE_STATS[g.slot]) return [];
+    var mult = (RARITIES[g.rarity] || {}).mult || 1;
+    var godMult = (RARITIES.immortal || {}).mult || 2.6;
+    return SLOT_BASE_STATS[g.slot].map(function(def){
+      var k = def[0], v = (g.stats && g.stats[k]) || 0;
       (g.affixes || []).forEach(function(a){ if (a && a.k === k) v -= a.v; });
       if (validFixedAffix(g) && g.fixedAffix.k === k) v -= g.fixedAffix.v;
-      parts.push({ k:k, v:Math.round(v*10)/10,
-        lo:g.rolls[k].lo, hi:g.rolls[k].hi, pct:g.rolls[k].pct });
-    });
-    return parts;
+      v = Math.round(v * 10) / 10;
+      if (!(v > 0)) return null;
+      var roll = g.rolls && g.rolls[k];
+      var lo = Math.max(1, Math.round(roll && isFinite(roll.lo)
+        ? roll.lo : def[1] * mult));
+      var hi = Math.max(lo, Math.round(roll && isFinite(roll.hi)
+        ? roll.hi : def[2] * mult));
+      var pct = hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) : 1;
+      return { k:k, v:v, lo:lo, hi:hi, pct:pct,
+        godHi:Math.max(1, Math.round(def[2] * godMult)),
+        legacy:!roll };
+    }).filter(Boolean);
+  }
+  function baseStatValueText(r){
+    return '+' + statDisp(r.k, r.v) + statUnitOf(r.k);
+  }
+  function baseStatRangeText(r){
+    return statDisp(r.k, r.lo) + '–' + statDisp(r.k, r.hi) +
+      statUnitOf(r.k);
   }
   function baseStatsText(g){
     var parts = baseStatParts(g);
     if (!parts.length) return '';
-    return '底材 ' + parts.map(function(r){
-      return (STAT_LABEL[r.k] || r.k) + ' +' + statDisp(r.k, r.v) +
-        statUnitOf(r.k);
+    return '基本屬性 ' + parts.map(function(r){
+      var q = baseStatQuality(r.pct);
+      return (STAT_LABEL[r.k] || r.k) + ' ' + baseStatValueText(r) +
+        '（範圍 ' + baseStatRangeText(r) + '，' + q.label + ' ' + q.pct +
+        '%，神裝上限 +' + statDisp(r.k, r.godHi) + statUnitOf(r.k) + '）';
     }).join(' · ');
+  }
+  function baseStatsHTML(g){
+    var parts = baseStatParts(g);
+    if (!parts.length) return '';
+    var lv = typeof slotEnhLevel === 'function' ? slotEnhLevel(g.slot) : 1;
+    var f = typeof upgradeFactor === 'function' ? upgradeFactor(lv) : 1;
+    var rows = parts.map(function(r){
+      var q = baseStatQuality(r.pct);
+      var gap = Math.round((r.godHi - r.v) * 10) / 10;
+      var god = gap <= 0
+        ? '<b>已達神裝滿值</b>'
+        : '神裝上限 <b>+' + statDisp(r.k, r.godHi) + statUnitOf(r.k) +
+          '</b> · 離神裝上限差 ' + statDisp(r.k, gap) + statUnitOf(r.k);
+      return '<div class="baseStatRow"><div class="baseStatMain"><span>' +
+        (STAT_LABEL[r.k] || r.k) + '</span><b>' + baseStatValueText(r) +
+        '</b><span class="baseQuality ' + q.cls + '">' + q.label + ' ' +
+        q.pct + '%</span></div><div class="baseStatRange">範圍 ' +
+        baseStatRangeText(r) + ' · ' + god + '</div>' +
+        '<div class="baseStatBar" aria-hidden="true"><i style="width:' +
+        q.pct + '%"></i><em style="left:calc(' + q.pct + '% - 2px)"></em></div></div>';
+    }).join('');
+    var weaponNote = g.slot === 'weapon'
+      ? '<div class="weaponWeightNote">武器比重最大：五部位以武器本體傷害為核心' +
+        (typeof isClassWeapon === 'function' && isClassWeapon(g)
+          ? ' · 職業武器額外傷害 +14%' : '') +
+        ' · 武器部位可強化至 +20</div>'
+      : '';
+    var note = lv > 1
+      ? '<div class="baseStatsNote">部位強化 Lv.' + lv +
+        ' 後基本屬性：' + parts.map(function(r){
+          var ev = Math.round(r.v * f * 2) / 2;
+          return (STAT_LABEL[r.k] || r.k) + ' +' + statDisp(r.k, ev) +
+            statUnitOf(r.k);
+        }).join(' · ') + '（只算部位本體，不含詞綴）</div>'
+      : '';
+    return '<div class="baseStatsBox' + (g.slot === 'weapon' ? ' weaponBase' : '') +
+      '"><div class="baseStatsHead"><b>基本屬性' +
+      (g.slot === 'weapon' ? ' · 武器核心' : '') + '</b>' +
+      '<small>部位本體 · 不含固定／隨機詞綴 · 落點越右越好</small></div>' +
+      rows + weaponNote + note + '</div>';
+  }
+  function baseStatsCompareHTML(oldG, newG){
+    var oldParts = baseStatParts(oldG), newByKey = {};
+    baseStatParts(newG).forEach(function(r){ newByKey[r.k] = r; });
+    if (!oldParts.length) return '';
+    return '<div class="baseCompareBox"><b>基本屬性變化</b>' +
+      oldParts.map(function(o){
+        var n = newByKey[o.k]; if (!n) return '';
+        var oq = baseStatQuality(o.pct), nq = baseStatQuality(n.pct);
+        var dv = Math.round((n.v - o.v) * 10) / 10;
+        var tag = dv > 0 ? '<span class="rcTag up">▲ +' + statDisp(o.k, dv) +
+            statUnitOf(o.k) + '</span>'
+          : dv < 0 ? '<span class="rcTag down">▼ ' + statDisp(o.k, dv) +
+            statUnitOf(o.k) + '</span>'
+          : '<span class="rcTag same">＝ 相同</span>';
+        return '<div class="baseCompareRow"><span>' +
+          (STAT_LABEL[o.k] || o.k) + ' ' + baseStatValueText(o) + '（' +
+          oq.label + ' ' + oq.pct + '%）→ <b>' + baseStatValueText(n) +
+          '</b>（' + nq.label + ' ' + nq.pct + '%）<br><small>範圍 ' +
+          baseStatRangeText(n) + ' · 神裝上限 +' + statDisp(n.k, n.godHi) +
+          statUnitOf(n.k) + '</small></span><span>' + tag + '</span></div>';
+      }).join('') + '</div>';
   }
   function qualityLabel(pct){
     if (pct == null) return '';
@@ -10539,8 +10639,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '・' + (STAT_LABEL[fa.k] || fa.k) + ' +' + statDisp(fa.k, fa.v) +
       statUnitOf(fa.k) + '</span>' +
       rangeBarHTML(fa, g, 'fixed') +
-      (baseStatsText(g)
-        ? '<span class="fixedBaseStats">' + baseStatsText(g) + '</span>' : '') +
       '<span class="rrKind fixed">洗不動</span></div>';
   }
   function gearNameHTML(g){
@@ -13324,7 +13422,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<div class="bmMeta">' + equipSlotName(g.slot) +
         ' · 完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) : 50) + '%</div>' +
         weaponTagHTML(g, true) + '</div></div>' +
-        fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag +
+        baseStatsHTML(g) + fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag +
         (item.reserved ? '<span class="bmReserveTag">已預留 · 刷新保留</span>' : '') + '</div>' +
         '<div class="bmPriceRow"><span class="bmPrice">P幣 ' + finalPrice + '</span>' +
         (((item.mult || 1) !== 1 || newcomer)
@@ -20132,6 +20230,18 @@ return ok;
     return q >= 0.85 ? 'S' : q >= 0.65 ? 'A' : q >= 0.4 ? 'B' : 'C';
   }
   function mainStatHTML(g){
+    var parts = baseStatParts(g);
+    if (parts.length){
+      return parts.map(function(r){
+        var q = baseStatQuality(r.pct);
+        return '<span class="cellBaseStat' +
+          (g.slot === 'weapon' ? ' weaponCore' : '') + '">' +
+          (g.slot === 'weapon' ? '核心傷害' :
+            (BASE_STAT_SHORT[r.k] || STAT_LABEL[r.k] || r.k)) + ' <b>' +
+          baseStatValueText(r) + '</b> <em class="' + q.cls + '">' +
+          q.label + '</em></span>';
+      }).join('');
+    }
     var st = effectiveStats(g), best = null, bestW = -1;
     Object.keys(st).forEach(function(k){
       var w = st[k] * (STAT_WEIGHT[k] || 1);
@@ -20156,6 +20266,7 @@ return ok;
     var r = RARITIES[g.rarity], equipped = meta.equipped[g.slot] === g.id;
     var picked = !!(pickMode && !equipped && pickIds[g.id]);
     var label = g.name + '，稀有度' + rarityTierLabel(g.rarity) + '，' + equipSlotName(g.slot) +
+      (baseStatsText(g) ? '，' + baseStatsText(g) : '') +
       '，完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) + '%' : '—') +
       (equipped ? '，目前穿戴中' : '') +
       (pickMode
@@ -20729,19 +20840,13 @@ return ok;
   function rollBarsHTML(g){
     var pct = gearQualityPct(g), ceil = gearCeilingPct(g, []);
     var rows = [];
-    /* base stats merge into the fixed row (one fixed line total) */
+    /* v0.3.356: base stats render in their own 基本屬性 block;
+       roll bars keep fixed + washable affix lines only */
     if (validFixedAffix(g)){
       var fa2 = g.fixedAffix;
       rows.push({ k:fa2.k, kind:'fixed',
-        label:'固定・' + fa2.name + ' ' + STAT_LABEL[fa2.k] +
-          (baseStatsText(g)
-            ? '<small class="fixedBaseStats">' + baseStatsText(g) + '</small>' : ''),
+        label:'固定・' + fa2.name + ' ' + STAT_LABEL[fa2.k],
         v:fa2.v, lo:fa2.lo, hi:fa2.hi, pct:fa2.pct });
-    } else if (baseStatsText(g)){
-      rows.push({ k:baseStatParts(g)[0].k, kind:'fixed',
-        label:'<small class="fixedBaseStats">' + baseStatsText(g) + '</small>',
-        v:baseStatParts(g)[0].v, lo:baseStatParts(g)[0].lo,
-        hi:baseStatParts(g)[0].hi, pct:baseStatParts(g)[0].pct });
     }
     (g.affixes || []).forEach(function(a){
       rows.push({ k:a.k, kind:'wash', label:a.name + ' ' + STAT_LABEL[a.k],
@@ -20964,9 +21069,8 @@ return ok;
           (STAT_LABEL[g.fixedAffix.k] || g.fixedAffix.k) + ' +' +
           statDisp(g.fixedAffix.k, g.fixedAffix.v) + '</span>' +
           rangeBarHTML(g.fixedAffix, g, 'fixed') +
-          (baseStatsText(g)
-            ? '<span class="fixedBaseStats">' + baseStatsText(g) + '</span>' : '') +
           '<span class="rrKind fixed">洗不動</span></div>' : '';
+      rowsHTML += baseStatsCompareHTML(g, candGear);
       var candByKey = {}, oldByKey = {};
       /* per-row power: apply rows one by one and read the actual
          body-power step, so the rows sum to the headline delta
@@ -21067,7 +21171,7 @@ return ok;
         (g.rerolls ? ' · 已洗練 ' + g.rerolls + ' 次' : '') +
         (g.lock ? ' · 已鎖定' : '') +
         (g.pin ? ' · 已固定穿戴（一鍵換最好不換）' : '') + '</div>' +
-      statsChipsHTML(g) + fixedAffixHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
+      statsChipsHTML(g) + baseStatsHTML(g) + fixedAffixHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
       '</div></div>' +
       (equipped
         ? '<div class="compareBox"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
