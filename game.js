@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.304 */
+/* TCS_BUILD v0.3.305 */
 
 (function () {
   'use strict';
@@ -19268,7 +19268,7 @@ return ok;
       (miss.length
         ? '<br><span class="missingTag">缺：' + miss.map(function(s){ return s.name; }).join('、') + '</span>'
         : '<br><span class="fullTag">五欄位已裝滿</span>');
-    return '<canvas class="dollCanvas" width="340" height="' + (compact ? 408 : 408) + '" aria-label="機體全息掃描"></canvas>' +
+    return '<canvas class="dollCanvas" width="340" height="720" aria-label="機體全息掃描"></canvas>' +
       '<div class="dcName" style="color:' + cls.color + '">' + cls.name + ' · 機體掃描</div>' +
       '<div class="dcMeta">' + metaLine + '</div>';
   }
@@ -19408,55 +19408,34 @@ return ok;
     }
   }
 
-  /* v0.3.304: generic hologram wireframe body for equip page.
-     No face/hair/clothes/identity; feet fully drawn (Black: 人體要有腳). */
+  /* v0.3.305: detailed hologram wireframe body (matches approved preview;
+     v304 procedural stick figure was too crude vs preview - Black).
+     No clothes/face/hair/identity; feet complete. Canvas tall so the
+     centre column fills the three slot rows, no empty space below. */
+  var HOLO_BODY_URI = (window.__A||[])[403];
+  var _holoBodyImg = null;
   function drawHoloBody(c,w,h,accent){
-    c.fillStyle='#04101c'; c.fillRect(0,0,w,h);
-    c.strokeStyle='rgba(0,229,238,.13)'; c.lineWidth=1;
-    for(var gx=0;gx<=w;gx+=24){c.beginPath();c.moveTo(gx,0);c.lineTo(gx,h);c.stroke();}
-    for(var gy=0;gy<=h;gy+=24){c.beginPath();c.moveTo(0,gy);c.lineTo(w,gy);c.stroke();}
-    var cx=w/2, top=h*0.045, feetY=h*0.945, bh=feetY-top;
-    function X(u){return cx+u*w*0.30;} function Y(v){return top+v*bh;}
-    c.strokeStyle='#00e5ee'; c.lineWidth=2.4; c.shadowColor='#00e5ee'; c.shadowBlur=7;
-    function path(pts,close){c.beginPath();pts.forEach(function(q,i){i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1]));});if(close)c.closePath();c.stroke();}
-    /* head + neck */
-    c.beginPath(); c.ellipse(cx,Y(0.075),w*0.105,bh*0.075,0,0,6.2832); c.stroke();
-    [0.035,0.075,0.115].forEach(function(v){c.beginPath();c.ellipse(cx,Y(v),w*0.105*Math.sin(Math.acos(Math.min(1,Math.abs(v-0.075)/0.075))||0.2),bh*0.012,0,0,6.2832);c.stroke();});
-    path([[-0.07,0.145],[-0.07,0.185],[0.07,0.185],[0.07,0.145]]);
-    /* torso: shoulders -> waist -> hips, no clothes */
-    path([[-0.52,0.205],[-0.30,0.185],[0.30,0.185],[0.52,0.205],[0.34,0.42],[0.30,0.52],[-0.30,0.52],[-0.34,0.42]],true);
-    /* arms hanging, hands */
-    path([[-0.52,0.205],[-0.66,0.40],[-0.60,0.58],[-0.52,0.60],[-0.44,0.42],[-0.36,0.26]]);
-    path([[0.52,0.205],[0.66,0.40],[0.60,0.58],[0.52,0.60],[0.44,0.42],[0.36,0.26]]);
-    c.beginPath();c.ellipse(X(-0.56),Y(0.625),w*0.045,bh*0.032,0,0,6.2832);c.stroke();
-    c.beginPath();c.ellipse(X(0.56),Y(0.625),w*0.045,bh*0.032,0,0,6.2832);c.stroke();
-    /* legs to ankles + feet (toes forward, fully visible) */
-    path([[-0.30,0.52],[-0.27,0.74],[-0.25,0.925],[-0.08,0.925],[-0.06,0.74],[-0.02,0.55]]);
-    path([[0.30,0.52],[0.27,0.74],[0.25,0.925],[0.08,0.925],[0.06,0.74],[0.02,0.55]]);
-    /* feet: heel at ankle line, sole forward-down to feetY */
-    path([[-0.25,0.925],[-0.27,0.985],[-0.02,0.985],[0.02,0.955],[-0.08,0.925]],true);
-    path([[0.25,0.925],[0.27,0.985],[0.02,0.985],[-0.02,0.955],[0.08,0.925]],true);
-    /* lat/long wireframe slices */
-    c.lineWidth=1.1; c.shadowBlur=0; c.strokeStyle='rgba(0,229,238,.55)';
-    [0.24,0.32,0.40,0.47,0.60,0.72,0.84].forEach(function(v){
-      var half=v<0.52?0.50-(v-0.2)*0.45:0.28;
-      c.beginPath();c.ellipse(cx,Y(v),half*w*0.30,bh*0.014,0,0,6.2832);c.stroke();});
-    [-0.22,-0.11,0,0.11,0.22].forEach(function(u){
-      c.beginPath();c.moveTo(X(u*0.7),Y(0.19));c.quadraticCurveTo(X(u),Y(0.36),X(u*0.85),Y(0.52));c.stroke();});
-    /* pink nodes: head/neck/arm/hand/torso/leg */
-    c.fillStyle='#ff2e9e'; c.shadowColor='#ff2e9e'; c.shadowBlur=9;
-    [[0,0.075],[0,0.17],[-0.60,0.46],[0.56,0.625],[0,0.36],[0.16,0.78]].forEach(function(q){
-      c.beginPath();c.arc(X(q[0]),Y(q[1]),5,0,6.2832);c.fill();});
-    c.shadowBlur=0;
-    /* floor ring under feet + corner brackets */
-    c.strokeStyle='rgba(0,229,238,.8)'; c.lineWidth=2;
-    c.beginPath();c.ellipse(cx,feetY+8,w*0.34,10,0,0,6.2832);c.stroke();
-    c.strokeStyle=accent||'#fcee0a'; c.lineWidth=3;
-    [[8,8,1,1],[w-8,8,-1,1],[8,h-8,1,-1],[w-8,h-8,-1,-1]].forEach(function(q){
-      c.beginPath();c.moveTo(q[0]+q[2]*22,q[1]);c.lineTo(q[0],q[1]);c.lineTo(q[0],q[1]+q[3]*22);c.stroke();});
-    /* scanlines */
-    c.fillStyle='rgba(0,229,238,.06)';
-    for(var sy=0;sy<h;sy+=5)c.fillRect(0,sy,w,1.4);
+    c.fillStyle='#030a14'; c.fillRect(0,0,w,h);
+    function paint(img){
+      var dh=h*0.985, dw=dh*img.naturalWidth/img.naturalHeight;
+      if(dw>w*0.98){dw=w*0.98; dh=dw*img.naturalHeight/img.naturalWidth;}
+      c.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+      /* pink leg node for cyber-leg leader line */
+      c.fillStyle='#ff2e9e'; c.shadowColor='#ff2e9e'; c.shadowBlur=10;
+      c.beginPath(); c.arc(w*0.60,h*0.80,5,0,6.2832); c.fill(); c.shadowBlur=0;
+      c.strokeStyle=accent||'#fcee0a'; c.lineWidth=3;
+      [[8,8,1,1],[w-8,8,-1,1],[8,h-8,1,-1],[w-8,h-8,-1,-1]].forEach(function(q){
+        c.beginPath();c.moveTo(q[0]+q[2]*22,q[1]);c.lineTo(q[0],q[1]);c.lineTo(q[0],q[1]+q[3]*22);c.stroke();});
+      c.fillStyle='rgba(0,229,238,.05)';
+      for(var sy=0;sy<h;sy+=5)c.fillRect(0,sy,w,1.2);
+    }
+    if(_holoBodyImg && _holoBodyImg.complete && _holoBodyImg.naturalWidth) paint(_holoBodyImg);
+    else {
+      if(!_holoBodyImg){ _holoBodyImg=new Image(); _holoBodyImg.src=HOLO_BODY_URI; }
+      _holoBodyImg.onload=function(){ drawDollCanvases(); };
+      c.strokeStyle='rgba(0,229,238,.5)'; c.lineWidth=2;
+      c.strokeRect(14,14,w-28,h-28);
+    }
   }
   function drawDollCanvases(){
     var key = selectedClass + ':' + chosenStyle().id + ':' +
@@ -19464,6 +19443,7 @@ return ok;
       (sheetReady('hero-' + selectedClass) ? 1 : 0) + ':' +
       (skinSheetReady(wornSkinId(selectedClass),
         'hero-' + selectedClass) ? 1 : 0) + ':' +
+      ((_holoBodyImg && _holoBodyImg.complete && _holoBodyImg.naturalWidth) ? 1 : 0) + ':' +
       SLOTS.map(function(sl){ return meta.equipped[sl.id] || '-'; }).join(',');
     document.querySelectorAll('.dollCanvas').forEach(function(cv){
       if (cv.getAttribute('data-doll-key') === key) return;
