@@ -10342,3 +10342,31 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   @media (prefers-reduced-motion:reduce){
     .slotTile.enh18::before,.slotTile.enh20::before,.slotTile.enh20::after{animation:none!important}
   }
+
+  
+  #startOverlay .panel.wide.homePage .bmLbRow{display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .bmLbRow .menuNode{width:100%;
+    min-width:0;box-sizing:border-box;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    gap:5px;padding:10px 4px;min-height:92px;overflow:hidden}
+  #startOverlay .panel.wide.homePage .bmLbRow .menuNode::after{display:none}
+  #startOverlay .panel.wide.homePage .bmLbRow .menuNode>span:last-child{
+    display:block;width:100%;min-width:0}
+  #startOverlay .panel.wide.homePage .bmLbRow .nodePortal{
+    width:36px;height:36px;flex:none}
+  #startOverlay .panel.wide.homePage .bmLbRow .nodeLabel{display:block;
+    font-size:17px;letter-spacing:.08em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  #startOverlay .panel.wide.homePage .bmLbRow .nodeSub{display:block;
+    width:100%;max-width:100%;font-size:10.5px;letter-spacing:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    word-break:keep-all;margin-top:3px}
+  #startOverlay .panel.wide.homePage .bmLbRow .lbTestTag{
+    font-size:9px;letter-spacing:.04em;padding:1px 4px}
+  @media(max-width:380px){
+    #startOverlay .panel.wide.homePage .bmLbRow{gap:6px}
+    #startOverlay .panel.wide.homePage .bmLbRow .nodeLabel{font-size:15.5px}
+    #startOverlay .panel.wide.homePage .bmLbRow .nodeSub{font-size:9.5px}
+  }

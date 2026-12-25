@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.361 */
+/* TCS_BUILD v0.3.362 */
 
 (function () {
   'use strict';
@@ -32933,7 +32933,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
 
 
   /* Bridge for the update-check script (separate IIFE below): it polls
-     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMzA0IiwgInZlcnNpb24iOiAiMC4zLjMwNCJ9 and, when a newer build appears mid-run, must
+     data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMzYyIiwgInZlcnNpb24iOiAiMC4zLjM2MiJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
