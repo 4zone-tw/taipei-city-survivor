@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.367 */
+/* TCS_BUILD v0.3.368 */
 
 (function () {
   'use strict';
@@ -17502,18 +17502,20 @@ return ok;
      in paintGangEmblem, retired.) */
   var GANG_AVATAR_GUILD = { gangSakura:'sakura', gangEye:'deepnet',
     gangClaw:'steelbeast' };
-  var gangEmblemImgs = {};
+  var gangEmblemImgs = {}; var gangEmblemPending = {};
   /* v0.3.367: gang emblems defer behind boot (v0.3.363), so at init
      GUILDS.*.emblem is still undefined and loadAssetImg gave up for
      good — gang avatars stayed on the fallback eye. Retry on
      tcs-assets-ready once the deferred chunks land and rebind. */
   function loadGangEmblems(){
     Object.keys(GANG_AVATAR_GUILD).forEach(function(k){
-      if (gangEmblemImgs[k]) return;
+      if (gangEmblemImgs[k] || gangEmblemPending[k]) return;
       var src = GUILDS[GANG_AVATAR_GUILD[k]].emblem;
       if (!src) return;
+      gangEmblemPending[k] = 1;
       var im = new Image();
       im.onload = function(){
+        delete gangEmblemPending[k];
         gangEmblemImgs[k] = im;
         deferAfterPaint(function(){
           document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
@@ -17526,9 +17528,12 @@ return ok;
             paintGuildArt($('guildOverlay'));
         });
       };
+      im.onerror = function(){ delete gangEmblemPending[k]; };
       im.decoding = 'async';
-      if (meta.profile && meta.profile.avatar === k) loadAssetImg(im, src, false, 'high');
-      else scheduleWarm(function(){ loadAssetImg(im, src, false, 'low'); });
+      /* v0.3.368: emblems are boot art again; load high directly.
+         scheduleWarm/low left the avatar picker on the fallback eye
+         on Black's phone even after v0.3.367 retry landed. */
+      loadAssetImg(im, src, false, 'high');
     });
   }
   loadGangEmblems();
@@ -18153,6 +18158,7 @@ return ok;
   }
   function paintPlayerAvatar(cv, id){
     if (!cv) return;
+    if (GANG_AVATAR_GUILD[id] && !gangEmblemImgs[id]) loadGangEmblems();
     var c = cv.getContext('2d');
     var W = cv.width;
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -21349,6 +21355,7 @@ return ok;
   }
   function paintGuildArt(scope){
     var root = scope || document;
+    loadGangEmblems(); /* v0.3.368: opening gang page actively loads */
     /* v0.3.367: gang page badges/member portraits are <img>, not
        canvas — a page rendered before deferred art landed kept
        src="undefined" forever. Rebind fills GUILDS; repaint here
