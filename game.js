@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.318 */
+/* TCS_BUILD v0.3.319 */
 
 (function () {
   'use strict';
@@ -40905,8 +40905,18 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
     clearRunSnapshot(); syncResumePanel();
     showToast('上一局已放棄 — 選關卡開始新的一局');
   });
+  /* v0.3.319 Black: 死亡禁止暫停直接結算 — dead, or hp<=0 with no
+     save-rescue on the way, must never be parked in the pause overlay
+     (visibilitychange / pause button / error guard all funnel here).
+     A save-rescue in flight keeps hp>0 and may still pause normally. */
+  function deathSettlePending(){
+    if (!G || !G.player) return false;
+    if (G.player.dead) return true;
+    return G.player.hp <= 0 && !(G.rescue && G.rescue.mode === 'save');
+  }
   function pauseGame(){
     if (!G) return;
+    if (deathSettlePending()) return;
     /* collapsed skill pick: game is already frozen, but pause/leave
        must still work — remember to return to the pick, not combat */
     var fromPick = G.state==='levelup' &&
@@ -40931,6 +40941,14 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
   }
   function resumeGame(){
     if (!G || G.state!=='paused') return;
+    /* already parked dead (pre-v319 state / any other path): settle,
+       never hand control back to a corpse that can still attack */
+    if (deathSettlePending()){
+      G.pauseFromLevelup = false;
+      showOverlay(null);
+      gameOver();
+      return;
+    }
     if (G.pauseFromLevelup){
       G.pauseFromLevelup = false;
       G.state='levelup';
@@ -42459,19 +42477,26 @@ skipped:false, seen:{} };
        a settled run whose panel never opened gets it opened. Audio
        runs on its own scheduler, so without this a stall reads as
        'screen frozen, sound continues' forever. */
-    if (G && G.state==='playing' && G.player && G.player.dead){
+    if (G && (G.state==='playing' || G.state==='paused') &&
+        G.player && G.player.dead){
       if (!G.deathWallAt) G.deathWallAt = ts;
-      else if (ts - G.deathWallAt > 6000 && !document.hidden) gameOver();
+      else if (ts - G.deathWallAt > 6000 && !document.hidden){
+        showOverlay(null); /* paused-dead insurance: settle, don't park */
+        gameOver();
+      }
     }
     /* v0.2.215 death soft-lock guard: hp hit 0 but the lethal-hit
        chain never flipped dead (or an update/draw error froze the
        world mid-death) — after a short wall-clock grace, enter the
        normal death-rescue presentation instead of hanging forever. */
-    if (G && G.state==='playing' && G.player && !G.player.dead &&
-        G.player.hp <= 0 && !(G.rescue && G.rescue.mode === 'save')){
+    if (G && (G.state==='playing' || G.state==='paused') && G.player &&
+        !G.player.dead && G.player.hp <= 0 &&
+        !(G.rescue && G.rescue.mode === 'save')){
       if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
-      else if (ts - G.zeroHpWallAt > 800 && !document.hidden)
-        startDeathRescue(!!G.player.backupUsed);
+      else if (ts - G.zeroHpWallAt > 800 && !document.hidden){
+        if (G.state === 'paused'){ showOverlay(null); gameOver(); }
+        else startDeathRescue(!!G.player.backupUsed);
+      }
     } else if (G) G.zeroHpWallAt = 0;
     if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
       var ovEl = $('overOverlay');
@@ -42517,10 +42542,10 @@ skipped:false, seen:{} };
           perf.updateErrStreak = (perf.updateErrStreak || 0) + 1;
           suppressHud = false;
           if (G && G.state === 'playing' &&
-              (G.player.dead || ts - (perf.updateErrAt || ts) > 1800)){
+              (deathSettlePending() || ts - (perf.updateErrAt || ts) > 1800)){
             perf.updateErrStreak = 0; perf.updateErrAt = 0;
             if (G.pending) G.pending.length = 0;
-            if (G.player.dead) gameOver();
+            if (deathSettlePending()) gameOver();
             else {
               /* a live run is never settled by an error: snapshot +
                  pause, player resumes or retreats by choice */
@@ -42563,7 +42588,7 @@ skipped:false, seen:{} };
           if (G && G.state === 'playing' &&
               ts - (perf.drawErrAt || ts) > 2500){
             perf.drawErrStreak = 0; perf.drawErrAt = 0;
-            if (G.player && G.player.dead) gameOver();
+            if (deathSettlePending()) gameOver();
             else {
               saveRunSnapshot(); saveMeta();
               pauseGame();
