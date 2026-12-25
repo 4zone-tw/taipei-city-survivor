@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.384 */
+/* TCS_BUILD v0.3.385 */
 
 (function () {
   'use strict';
@@ -22845,6 +22845,7 @@ return ok;
       p.level = 25;
       p.maxHp = Math.round(p.maxHp * 3); p.hp = p.maxHp; /* 防互秒血池 */
       p.shield = p.maxShield = Math.round((p.shield || 0) * 2);
+      p.shieldBase = Math.round((p.shieldBase || 0) * 2); /* v0.3.385 每幀重算 maxShield 用 shieldBase, 不同步會把決鬥場護盾上限打回原值 */
       G.shadowTarget = shadowPending;
       G.bossFinal = true; G.bossCount = 1;
       G.boss = spawnEnemy('boss', false, { x:p.x, y:p.y - 340 });
@@ -24502,7 +24503,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* v0.3.384: 原始傷害 2%->4% 血池, 扣完減傷後仍高於預算
          上限, 站樁威脅由預算目標秒數決定 (之前原始 DPS 低於
          預算, 實際比目標慢一截, 打人沒感覺)。 */
-      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.04 * gapK;
+      e.dmg = Math.max(1, (p.maxHp || 300)) * 0.06 * gapK; /* v0.3.385 4%->6%: Black 真機幾乎沒扣血, 原始傷害要高過護盾回復+吸血再生, 預算仍封頂站樁秒數 */
       G.shadowPlayerPool = p.maxHp + (p.shield || 0);
       G.shadowHealCredit = 0; e.shadowHealCredit = 0;
       e.shadowRatio = ratio;
@@ -28189,7 +28190,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
     }
-    var dmg = raw * (1 - effArmor()) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
+    /* v0.3.385 決鬥場減傷減半: 滿裝減傷 58%+堡壘把分身傷害吃到沒感覺,
+       PK 內護甲只生效一半, 裝備差距仍在但每下看得到扣血。 */
+    var _armorEff = effArmor() *
+      ((G.stage && G.stage.id === 'shadow') ? 0.5 : 1);
+    var dmg = raw * (1 - _armorEff) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
     if (p.fortressT > 0) p.fortressFlashT = 0.18;
     /* P0 2026-12-24 single-hit cap: no one hit (shield+HP combined)
        takes more than 55% max HP — tower mirror skills hit 93-117%
@@ -28213,7 +28218,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           SHADOW_SLOW_GAIN_K * (_boss.mSlowGain || 1));
     }
     if (p.shield > 0){
-      absorbed = Math.min(p.shield, dmg);
+      /* v0.3.385 決鬥場護盾最多吸收一半: 護盾回復約30/秒與預算掉血
+         同量級, 全吸收時血完全不掉 (Black 真機幾乎沒扣血)。
+         一半穿透到血, 每下看得到血掉; 護盾仍擋一半有價值。 */
+      absorbed = Math.min(p.shield, dmg *
+        ((G.stage && G.stage.id === 'shadow') ? 0.5 : 1));
       var shieldWas = p.shield;
       p.shield -= absorbed; dmg -= absorbed;
       if (!hasFx('wallNerve'))
@@ -30157,7 +30166,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       p.shield = clamp(p.shield + dt*((shLv>=5?30:14) +
         (p.cls.id==='merc' ? 6 + classCoreEff('merc') * 2 : 0) +
         (p.anchorActive ? 18 : 0) +
-        (mercSlowShield ? 25 : 0)), 0, p.maxShield);
+        (mercSlowShield ? 25 : 0)) *
+        /* v0.3.385 決鬥場護盾回復放慢到 35%: 原回復量把分身威脅全吃掉 */
+        ((G.stage && G.stage.id === 'shadow') ? 0.35 : 1), 0, p.maxShield);
       if (G.stage && G.stage.id === 'shadow' && p.shield > _shBefore)
         G.shadowHealCredit = Math.min((G.shadowPlayerPool || p.maxHp) * 0.12,
           (G.shadowHealCredit || 0) + (p.shield - _shBefore));
@@ -31597,7 +31608,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         G.hudBossTopAt = nowMs;
         var hudTopEl = hudEl('hudTop');
         if (hudTopEl){
-          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 8;
+          /* v0.3.385: 血條往上避開中央角色區 (Black 真機 PK 血條太低擋角色):
+             不再掛 HUD 底邊下方, 上移約44px (手機)/36px (桌面) 與 HUD
+             下緣重疊一截, 血條瘦身後底邊手機約220px、桌面約190px。 */
+          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 8 -
+            (window.innerWidth <= 760 ? 44 : 36);
           /* v0.2.118: tutorial elite phase shows the guide strip
              and this bar together — bar stacks below the strip */
           var tutGuideEl = hudEl('tutGuide');

@@ -10473,3 +10473,19 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #shadowCloseBtn{min-width:44px;min-height:44px;font:inherit;font-size:17px;
     font-weight:900;color:#e6dcff;background:rgba(36,23,67,.85);
     border:1.5px solid rgba(139,111,232,.75);border-radius:6px;cursor:pointer}
+  
+  #bossWrap{top:calc(140px + env(safe-area-inset-top,0px));padding:5px 12px 7px}
+  #bossName{font-size:12px}
+  #bossSub{font-size:10px}
+  #bossBar{height:10px;margin-top:3px}
+  body:has(#banner.show) #bossWrap{opacity:.16}
+  @media(max-width:760px){
+    #bossWrap{top:calc(172px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)));
+      padding:4px 10px 6px}
+    #bossName{font-size:11px}
+    #bossSub{font-size:9.5px}
+    #bossBar{height:8px}
+    #runLootWrap,#guildCdChip{transition:top .25s}
+    body:has(#bossWrap.show) #runLootWrap{top:calc(226px + var(--hud-off,0px))}
+    body:has(#bossWrap.show) #guildCdChip{top:calc(226px + var(--hud-off,0px))}
+  }
