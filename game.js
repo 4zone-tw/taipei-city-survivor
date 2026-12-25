@@ -11560,6 +11560,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var so = {}, sk2;
       for (sk2 in SHADOW_STAGE) so[sk2] = SHADOW_STAGE[sk2];
       so.diffId = 'shadow'; so.diffName = '分身戰';
+      /* v0.3.376 (Black): 每場隨機地圖, 從既有五張地圖抽一張 */
+      var _maps = ['sanchong','corp','blackwall','endless','tower'];
+      so.mapId = _maps[Math.floor(Math.random() * _maps.length)];
+      so.mapName = stageById(so.mapId).name;
       so.spawnMult = 0; so.eliteMult = 0; so.spdMult = 1; so.legChance = 0;
       if (shadowPending){
         so.bossName = shadowPending.name + ' · 影子分身';
@@ -31239,7 +31243,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var timerEl = hudEl('timer');
       if (timerEl) timerEl.classList.toggle('towerLow', remain <= 60 && !G.cleared);
     } else hudText('timer', fmtTime(G.t));
-    hudText('mapNamePlate', G.stage ? (G.stage.id === 'shadow' ? '舊網決鬥場 · 分身戰' : G.stage.id === 'tower'
+    hudText('mapNamePlate', G.stage ? (G.stage.id === 'shadow' ? '舊網決鬥場 · ' + (G.stage.mapName || '分身戰') : G.stage.id === 'tower'
       ? G.stage.name + ' · ' + (G.stage.floor || 1) + '樓' : G.stage.name) : '');
     hudText('waveLabel', phaseLabel(G.t) +
       (G.stage && G.stage.id === 'tower' && G.towerMods && G.towerMods.length
@@ -34399,7 +34403,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
   };
   function bgThemeId() {
-    var id = (G && G.stage) ? G.stage.id : selectedStage;
+    var id = (G && G.stage) ? (G.stage.mapId || G.stage.id) : selectedStage;
     return BG_THEMES[id] ? id : 'endless';
   }
   function bgRand(seed, i) { return hash2(seed * 1.37 + i * 17.13, i * 3.71 - seed * 0.91); }
@@ -41618,6 +41622,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       tutGuideShow('move');
     } else if (G.stage.id === 'shadow') showBanner('舊網決鬥場 開打',
       '對手是「' + G.stage.bossName + '」— 照朋友公開檔案生成的分身，不是真人即時。' +
+      '本場地圖「' + (G.stage.mapName || '') + '」（每場隨機）。' +
       '限時 4:20 進場即倒數：打倒分身提前勝，自己倒下提前敗；' +
       '時間到比剩餘血量百分比，多者勝。');
     else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
