@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.335 */
+/* TCS_BUILD v0.3.336 */
 
 (function () {
   'use strict';
@@ -17237,12 +17237,6 @@ return ok;
   var AVATAR_CUTOUTS = {
     /* v0.3.332 王登場負片反色全身 (manga sheet centre figure,
        hue-inverted negative3, background keyed out) */
-    negAidenMech:(window.__A||[])[424],
-    negAiden:(window.__A||[])[425],
-    negSamurai:(window.__A||[])[426],
-    negHacker:(window.__A||[])[427],
-    negHeavy:(window.__A||[])[428],
-    negBridge:(window.__A||[])[429],
     zhiyu:(window.__A||[])[99],
     rainnet:(window.__A||[])[75],
     samurai:(window.__A||[])[383],
@@ -31163,37 +31157,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     c.lineWidth = 4;
     c.beginPath(); c.ellipse(210, 498, 96, 20, 0, 0, Math.PI * 2); c.stroke();
     c.restore();
-    /* v0.3.332: negative-colour full figure (manga sheet centre,
-       hue-inverted). Tower double follows class / Bridge Keeper skin;
-       other skins keep the negative sprite so the skin still reads. */
-    var negKey = null;
-    if (e.mirror){
-      var skin = wornSkinId(e.mCls);
-      if (skin === 'protagonist') negKey = 'negBridge';
-      else if (!skin) negKey = { samurai:'negSamurai',
-        netrunner:'negHacker', merc:'negHeavy' }[e.mCls] || null;
-    } else negKey = human ? 'negAiden' : 'negAidenMech';
-    var nimg = negKey && cutoutImgs[negKey];
-    if (nimg && nimg.naturalWidth){
-      var nh = 760, nw = nh * nimg.naturalWidth / nimg.naturalHeight; /* half-body: centred, shoulders overflow, waist cut */
-      c.save();
-      c.globalAlpha = 0.28;
-      try { c.filter = 'hue-rotate(120deg)'; } catch (err) {}
-      c.drawImage(nimg, 210 - nw / 2 - 5, 18, nw, nh);
-      c.restore();
-      c.drawImage(nimg, 210 - nw / 2, 14, nw, nh);
-      return;
-    }
+    /* v0.3.336 (Black): every boss entrance uses the in-game sprite
+       (small figure) — manga-sheet figures removed, quality did not
+       hold up enlarged. Mirror = player's class + worn skin, negative;
+       Aiden mech/human = boss sprites. Full body, centred on the ring. */
     var key, opts = { face:1, glitch:0.9, gSeed:e.seed || 7, frozen:true };
     if (e.mirror){ key = 'hero-' + e.mCls; opts.negative = true;
       opts.skin = wornSkinId(e.mCls); }
     else if (human) key = 'boss-human';
     else { key = 'boss-heavy'; opts.dye = e.bossForm || 'datawall'; }
-    var ok = drawSheet(c, key, 0, 210, 714,
-      700, opts);
+    var ok = drawSheet(c, key, 0, 210, 500,
+      440, opts);
     if (!ok && human && cutoutImgs.aidenHuman){
-      var him = cutoutImgs.aidenHuman, hh = 700, hw = hh * 353 / 479;
-      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 14, hw, hh);
+      var him = cutoutImgs.aidenHuman, hh = 440, hw = hh * 353 / 479;
+      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 60, hw, hh);
     }
   }
   function showBossIntro(e, human, name, sub, line){

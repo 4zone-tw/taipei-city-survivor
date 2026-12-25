@@ -688,7 +688,7 @@
   #bossIntro.mirror .biKicker{color:#00e5ee}
   #bossIntroCanvas{position:relative;z-index:1;width:min(88vw,400px,52dvh);height:auto;display:block;
     margin:0 auto;filter:drop-shadow(0 10px 22px rgba(0,0,0,.75))}
-  #bossIntroName{position:relative;z-index:2;margin:-34px 0 4px;font-size:clamp(28px,7.8vw,42px);
+  #bossIntroName{position:relative;z-index:2;margin:-8px 0 4px;font-size:clamp(28px,7.8vw,42px);
     font-weight:900;letter-spacing:.06em;color:#fff;
     text-shadow:3px 3px 0 #c4002e,0 0 22px rgba(255,23,68,.55)}
   #bossIntroSub{position:relative;z-index:2;margin:0;color:#cfe3ee;font-size:14.5px;line-height:1.55}
