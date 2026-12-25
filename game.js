@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.339 */
+/* TCS_BUILD v0.3.340 */
 
 (function () {
   'use strict';
@@ -46963,6 +46963,8 @@ initSocialGift();
         streetLevel: Math.min(999, Math.max(1, meta.streetLevel || 1)),
         skin: (typeof wornSkinId === 'function' &&
           wornSkinId(selectedClass)) || '',
+        avatar: String(meta.profile.avatar || '').slice(0, 32),
+        frame: String(meta.profile.frame || '').slice(0, 32),
         snapEndless: lb.snapEndless || '',
         snapTower: lb.snapTower || '',
         updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
@@ -46978,7 +46980,8 @@ initSocialGift();
         /* v325 rules not yet published: retry without snapshot
            fields so scores still post under the old rules */
         var legacy = Object.assign({}, data);
-        delete legacy.skin; delete legacy.snapEndless;
+        delete legacy.skin; delete legacy.avatar; delete legacy.frame;
+        delete legacy.snapEndless;
         delete legacy.snapTower;
         return ref.set(legacy, { merge:true }).catch(function(){});
       });
@@ -47037,7 +47040,8 @@ initSocialGift();
               towerFloor:v.towerFloor || 0,
               towerAtMs:Math.max(0, Math.floor(v.towerAtMs) || 0),
               cls:v.cls || '', streetLevel:v.streetLevel || 1,
-              skin:v.skin || '', snapEndless:v.snapEndless || '',
+              skin:v.skin || '', avatar:v.avatar || '',
+              frame:v.frame || '', snapEndless:v.snapEndless || '',
               snapTower:v.snapTower || '' });
           });
           if (boundary === null && rows.length >= 100)
@@ -47106,32 +47110,111 @@ initSocialGift();
     return cls === 'samurai' ? '刀客' : cls === 'netrunner' ? '駭客' :
       cls === 'merc' ? '重裝' : '';
   }
+  /* v0.3.340 (Black): leaderboard avatar = the player's own chosen
+     avatar + frame (stored on the entry); old entries fall back to
+     the class face. Top 3 also get the sprite figure in worn skin. */
+  function lbAvatarHTML(r){
+    var frame = /^[A-Za-z0-9_-]{1,32}$/.test(r.frame || '') ? r.frame : 'neon';
+    return '<span class="lbAvatarWrap">' +
+      '<canvas class="lbAvatar" data-pavatar="' +
+      frAvatarId({ avatar:r.avatar, cls:r.cls }) +
+      '" data-pframe="' + frame + '" data-pbg="void" width="128" height="128"' +
+      ' role="img" aria-label="' + escHtml(r.name) + '的頭像"></canvas></span>';
+  }
+  function lbPaintFigures(scope){
+    var root = scope || document;
+    root.querySelectorAll('canvas[data-lb-sprite]').forEach(function(cv){
+      var cls = cv.getAttribute('data-lb-sprite');
+      var skin = cv.getAttribute('data-lb-skin') || '';
+      var c = cv.getContext('2d');
+      c.clearRect(0, 0, cv.width, cv.height);
+      var glow = c.createRadialGradient(cv.width/2, cv.height*0.52, 8,
+        cv.width/2, cv.height*0.52, cv.width*0.52);
+      glow.addColorStop(0, 'rgba(190,240,255,.30)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = glow; c.fillRect(0, 0, cv.width, cv.height);
+      c.strokeStyle = 'rgba(252,238,10,.8)'; c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(cv.width/2, cv.height-8, cv.width*0.34, 7, 0, 0, Math.PI*2);
+      c.stroke();
+      if (typeof drawSheet === 'function')
+        drawSheet(c, 'hero-' + cls, 0, cv.width/2, cv.height-8,
+          cv.height-16, { face:1, skin:skin || undefined, frozen:true });
+    });
+  }
   function lbRenderRows(rows, board){
     var myId = lbDocId();
     if (!rows.length)
       return '<p class="lbEmpty">尚無上榜紀錄</p>';
-    return '<ol class="lbList">' + rows.map(function(r, i){
-      var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
-      var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
-        i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
+    var detailHTML = function(r){
       var uid = String(r.id || '').replace(/_[123]$/, '');
       var snap = board === 'tower' ? r.snapTower : r.snapEndless;
-      return '<li class="lbRow' + medal + (r.id === myId ? ' lbMine' : '') + '">' +
-        '<span class="lbRank">' + (i + 1) + '</span>' +
-        '<button type="button" class="lbName lbNameBtn" data-lb-expand="' +
-        escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
-        '<span class="lbMeta">' + escHtml(lbClsName(r.cls)) +
-        ' · 街頭 Lv.' + (r.streetLevel || 1) + '</span>' +
-        '<span class="lbScore">' + score + '</span>' +
-        (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</li>' +
-        '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
+      return '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
         '" hidden><div class="frSnap">' +
         '<div class="frSnapHead">刷紀錄當下的角色與裝備</div>' +
         frSnapHTML(snap, r.cls) +
         (r.id === myId ? '' :
           '<div class="frRow">' + frAddBtnHTML(uid, r.name) + '</div>') +
         '</div></li>';
-    }).join('') + '</ol>';
+    };
+    var rowHTML = function(r, i){
+      var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
+      var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
+        i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
+      var uid = String(r.id || '').replace(/_[123]$/, '');
+      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      return '<li class="lbRow' + medal + (r.id === myId ? ' lbMine' : '') + '">' +
+        '<span class="lbRank">' + (i + 1) + '</span>' + lbAvatarHTML(r) +
+        '<span class="lbWho">' +
+        '<button type="button" class="lbName lbNameBtn" data-lb-expand="' +
+        escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
+        '<span class="lbMeta">' + escHtml(lbClsName(r.cls)) +
+        ' · 街頭 Lv.' + (r.streetLevel || 1) + '</span>' +
+        frGearIconsHTML(snap) + '</span>' +
+        '<span class="lbScore">' + score + '</span>' +
+        (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</li>' +
+        detailHTML(r);
+    };
+    /* v0.3.340 (Black): top 3 on a podium — 2nd left, champion
+       centre and taller, 3rd right; sprite figure in worn skin,
+       avatar, score and gear icons on the card. Tap name for the
+       full gear detail, same as list rows. */
+    var podHTML = '';
+    if (rows.length >= 2){
+      var order = rows.length >= 3 ? [1, 0, 2] : [1, 0];
+      podHTML = '<div class="lbPodium">' + order.map(function(i){
+        var r = rows[i];
+        var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
+        var uid = String(r.id || '').replace(/_[123]$/, '');
+        var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+        var snapObj = frParseSnap(snap);
+        var skin = (snapObj && snapObj.skin) || r.skin || '';
+        var cls = (snapObj && snapObj.cls) || r.cls || 'samurai';
+        return '<div class="lbPod p' + (i + 1) +
+          (r.id === myId ? ' lbMine' : '') + '">' +
+          '<div class="lbPodRank">NO.' + (i + 1) + '</div>' +
+          '<canvas class="lbPodSprite" data-lb-sprite="' + escHtml(cls) +
+          '" data-lb-skin="' + escHtml(skin) + '" width="192" height="216"' +
+          ' role="img" aria-label="' + escHtml(r.name) + '的小人造型"></canvas>' +
+          '<div class="lbPodStep"></div>' + lbAvatarHTML(r) +
+          '<button type="button" class="lbPodName" data-lb-expand="' +
+          escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
+          '<div class="lbPodMeta">' + escHtml(lbClsName(cls)) + ' · ' +
+          escHtml(frSkinName(skin, cls)) + ' · 街頭 Lv.' +
+          (r.streetLevel || 1) + '</div>' +
+          '<div class="lbPodScore">' + score + '</div>' +
+          frGearIconsHTML(snap) +
+          (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</div>';
+      }).join('') + '</div>' +
+      '<ol class="lbList">' + rows.slice(0, Math.min(3, rows.length))
+        .map(detailHTML).join('') + '</ol>';
+    }
+    var rest = rows.length >= 2 ? rows.slice(3) : rows;
+    var restHTML = rest.length ? '<ol class="lbList">' +
+      rest.map(function(r, j){
+        return rowHTML(r, rows.length >= 2 ? j + 3 : j);
+      }).join('') + '</ol>' : '';
+    return podHTML + restHTML;
   }
   function lbOpen(force){
     var ov = $('lbOverlay');
@@ -47151,6 +47234,9 @@ initSocialGift();
       body.innerHTML = (r.stale || r.error
         ? '<p class="lbNote">讀取排行榜失敗，顯示上次快取</p>' : '') +
         lbRenderRows(r.rows, lbBoard);
+      if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
+      if (typeof paintGearIcons === 'function') paintGearIcons(body);
+      lbPaintFigures(body);
     });
     lbOnLogin();
   }
@@ -47176,13 +47262,19 @@ initSocialGift();
       var gear = SLOTS.map(function(slot){
         var g = gearById(meta.equipped[slot.id]);
         return g ? [slot.id, String(g.name || '').slice(0, 24),
-          g.rarity || 'common', slotEnhLevel(slot.id)] : [slot.id, '', '', 0];
+          g.rarity || 'common', slotEnhLevel(slot.id),
+          (typeof gearIconName === 'function' ? gearIconName(g) : '')]
+          : [slot.id, '', '', 0, ''];
       });
       var snap = { cls:selectedClass,
         skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
         power:Math.max(0, Math.floor(bodyOutput()) || 0), gear:gear };
       var s = JSON.stringify(snap);
-      return s.length <= 700 ? s : s.slice(0, 700);
+      if (s.length > 700){ /* never store truncated JSON */
+        snap.gear.forEach(function(row){ row.length = 4; });
+        s = JSON.stringify(snap);
+      }
+      return s.length <= 700 ? s : '';
     } catch(e) { return ''; }
   }
   function frParseSnap(s){
@@ -47218,17 +47310,41 @@ initSocialGift();
     var d = (typeof skinDef === 'function') ? skinDef(skin, cls) : null;
     return d ? d.name : skin;
   }
+  /* v0.3.340 (Black): equipment shows its icon, not only its name.
+     Snapshot row[4] = gearIconName at record time; older snapshots
+     fall back to the slot icon so no row is ever blank. */
+  function frGearIconHTML(row, cls){
+    var icon = (row && typeof row[4] === 'string' &&
+      /^[A-Za-z0-9_-]{1,32}$/.test(row[4])) ? row[4]
+      : (typeof slotIconName === 'function' ? slotIconName(row[0]) : 'crate');
+    var rar = ['common','rare','epic','legendary','immortal']
+      .indexOf(row[2]) >= 0 ? row[2] : 'common';
+    return '<canvas class="' + (cls || 'frGearIcon') +
+      '" data-gear-icon="' + icon + '" data-gear-rarity="' + rar +
+      '" data-gear-enh="' + (Math.max(0, Math.min(20,
+        Math.floor(row[3]) || 0))) +
+      '" width="120" height="120" aria-hidden="true"></canvas>';
+  }
+  function frGearIconsHTML(snapStr){
+    var o = frParseSnap(snapStr);
+    if (!o) return '';
+    var icons = o.gear.filter(function(row){ return row[1]; })
+      .map(function(row){ return frGearIconHTML(row, 'lbGearIcon'); }).join('');
+    return icons ? '<span class="lbGearIcons">' + icons + '</span>' : '';
+  }
   function frSnapHTML(snapStr, fallbackCls){
     var o = frParseSnap(snapStr);
     if (!o) return '<p class="frEmpty">尚無裝備紀錄（新版後刷出的紀錄會附上）</p>';
     var rows = o.gear.map(function(row){
       var slot = SLOTS.filter(function(x){ return x.id === row[0]; })[0];
       var slotName = slot ? slot.name : row[0];
-      if (!row[1]) return '<div class="frGearRow"><span>' + escHtml(slotName) +
+      if (!row[1]) return '<div class="frGearRow">' +
+        frGearIconHTML(row) + '<span>' + escHtml(slotName) +
         '</span><span class="frGearNone">未裝備</span></div>';
       var col = (typeof HD_RARITY_COLOR !== 'undefined' &&
         HD_RARITY_COLOR[row[2]]) || '#e6e8ea';
-      return '<div class="frGearRow"><span>' + escHtml(slotName) + '</span>' +
+      return '<div class="frGearRow">' + frGearIconHTML(row) +
+        '<span>' + escHtml(slotName) + '</span>' +
         '<span style="color:' + col + '">' + escHtml(row[1]) +
         (row[3] ? ' +' + row[3] : '') + '</span>' +
         '<span class="frGearRar">' +
@@ -48009,6 +48125,7 @@ initSocialGift();
           escHtml(r.uid) + '">拒絕</button></li>';
       }).join('') + '</ol>';
       if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
+      if (typeof paintGearIcons === 'function') paintGearIcons(body);
       return;
     }
     /* friends view */
@@ -48079,6 +48196,7 @@ initSocialGift();
     html += codeGiftHtml;
     body.innerHTML = html;
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
+    if (typeof paintGearIcons === 'function') paintGearIcons(body);
     var cc = $('frCopyCodeBtn');
     if (cc) cc.addEventListener('click', function(){
       frCopyText(frState.profile.code, '識別碼已複製');
