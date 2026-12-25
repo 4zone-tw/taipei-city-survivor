@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.330 */
+/* TCS_BUILD v0.3.331 */
 
 (function () {
   'use strict';
@@ -22678,7 +22678,8 @@ return ok;
     return !!(G && !G.tutorial && !G.settled &&
       G.t > 3 && G.player && !G.player.dead && G.player.hp > 0 &&
       (G.state === 'playing' || G.state === 'paused' ||
-       G.state === 'levelup' || G.state === 'consent'));
+       G.state === 'levelup' || G.state === 'consent' ||
+       G.state === 'bossintro'));
   }
   var runSaveRawCache = null, runSaveCache = undefined;
   function saveRunSnapshot(){
@@ -24687,7 +24688,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           (G.boss.mSkills || []).forEach(function(ms){ ms.at += 0.8; });
         }
       }
-      showBanner(G.stage.bossName,
+      /* v0.3.331: entrance moment replaces the banner on main stages
+         and the tower; endless keeps the banner exactly as before */
+      var _biLine = G.boss.mirror
+        ? '它用的是你的技能：' + mirrorSkillNames(G.boss) +
+          '。打倒它，攻下第' + (G.stage.floor || 1) + '樓！'
+        : (STORY[G.stage.id] ? '「' + STORY[G.stage.id].boss + '」' : '');
+      var _biShown = showBossIntro(G.boss, false, G.stage.bossName,
+        G.stage.bossSub, _biLine);
+      if (!_biShown) showBanner(G.stage.bossName,
         (STORY[G.stage.id] ? '「' + STORY[G.stage.id].boss + '」 · ' : '') + (G.boss.mirror
           ? G.stage.bossSub + ' — 它用的是你的技能：' + mirrorSkillNames(G.boss) +
             '。打倒它，攻下第' + (G.stage.floor || 1) + '樓！'
@@ -29707,6 +29716,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             setTimeout(function(){ queueFinalConsentAsk(_boss, _run); },
               meta.cheat ? 0 : 600);
           }
+          /* v0.3.331: mech breaks -> human form gets its own entrance */
+          var _humanIntro = humanBoss && newPhase === 2 &&
+            G.stage && G.stage.id === 'blackwall' &&
+            showBossIntro(e, true, G.stage.bossName + ' · 人形',
+              '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+              '「裝甲只是外殼。現在，面對我。」');
+          if (!_humanIntro)
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
             humanBoss ? (newPhase===3 ? '刀槍交替 — 三連斬接後撤點放, 閃身斬連續兩次'
               : '換人形 — 光刃貼身, 短槍補中距離, 不再放飛彈')
@@ -31089,6 +31105,82 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      優先級：resultWin/resultLose（插隊並清隊列）> boss/elite 警告
      （排在一般橫幅前）> 一般（FIFO）。隊列上限 4 條，滿了先丟
      最舊的一般橫幅；全是警告時丟棄新進的一般橫幅。 */
+  /* ===== v0.3.331 王登場演出 (Black): main stages + tower mirror
+     pause for a Nikke-style entrance — boss look, name, one line,
+     tap to continue, auto-continue so it can never soft-lock.
+     Endless （舊網） never calls this. Aiden mech at spawn, human
+     form again when the mech breaks (stage 3 phase 2); the tower
+     mirror wears the player's chosen class + skin, negative. */
+  var bossIntroTimer = null, bossIntroRun = null;
+  function bossIntroDraw(e, human){
+    var cv = $('bossIntroCanvas'); if (!cv) return;
+    var c = cv.getContext('2d');
+    c.clearRect(0, 0, 420, 420);
+    c.save();
+    c.strokeStyle = e.mirror ? 'rgba(255,255,255,.9)' : 'rgba(255,23,68,.9)';
+    c.lineWidth = 7;
+    c.beginPath(); c.ellipse(210, 396, 128, 30, 0, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = e.mirror ? 'rgba(0,229,238,.75)' : 'rgba(252,238,10,.75)';
+    c.lineWidth = 4;
+    c.beginPath(); c.ellipse(210, 396, 96, 21, 0, 0, Math.PI * 2); c.stroke();
+    c.restore();
+    var key, opts = { face:1, glitch:0.9, gSeed:e.seed || 7, frozen:true };
+    if (e.mirror){ key = 'hero-' + e.mCls; opts.negative = true;
+      opts.skin = wornSkinId(e.mCls); }
+    else if (human) key = 'boss-human';
+    else { key = 'boss-heavy'; opts.dye = e.bossForm || 'datawall'; }
+    var ok = drawSheet(c, key, 0, 210, 400,
+      (human || e.mirror) ? 336 : 366, opts);
+    if (!ok && human && cutoutImgs.aidenHuman){
+      var him = cutoutImgs.aidenHuman, hh = 336, hw = hh * 353 / 479;
+      c.drawImage(him, 77, 26, 353, 479, 210 - hw / 2, 400 - hh, hw, hh);
+    }
+  }
+  function showBossIntro(e, human, name, sub, line){
+    if (!G || G.state !== 'playing' || G.tutorial) return false;
+    if (!G.stage || !(G.stage.time || G.stage.id === 'tower')) return false;
+    if (deathSettlePending()) return false;
+    var el = $('bossIntro'); if (!el) return false;
+    bossIntroRun = G;
+    G.state = 'bossintro'; suspendJoy(); stopNeuralSlowHum();
+    $('bossIntroName').textContent = name || '';
+    $('bossIntroSub').textContent = sub || '';
+    var ln = $('bossIntroLine');
+    ln.textContent = line || ''; ln.style.display = line ? '' : 'none';
+    el.hidden = false;
+    el.classList.remove('show'); void el.offsetWidth;
+    el.classList.add('show');
+    bossIntroDraw(e, human);
+    ensureAudio(); sfx('boom'); triggerGlitch(true); addShake(10);
+    try { if (navigator.vibrate) navigator.vibrate([60, 45, 100]); }
+    catch (err) {}
+    clearTimeout(bossIntroTimer);
+    bossIntroTimer = setTimeout(function(){ closeBossIntro(true); }, 6000);
+    return true;
+  }
+  function closeBossIntro(auto){
+    if (auto && document.hidden){
+      /* never resume combat behind a hidden tab; re-arm instead */
+      clearTimeout(bossIntroTimer);
+      bossIntroTimer = setTimeout(function(){ closeBossIntro(true); }, 1000);
+      return;
+    }
+    var el = $('bossIntro');
+    if (el){ el.hidden = true; el.classList.remove('show'); }
+    clearTimeout(bossIntroTimer); bossIntroTimer = null;
+    if (G && G === bossIntroRun && G.state === 'bossintro'){
+      G.state = 'playing'; resumeJoy();
+    }
+    bossIntroRun = null;
+  }
+  if ($('bossIntro'))
+    $('bossIntro').addEventListener('click', function(){ closeBossIntro(false); });
+  document.addEventListener('keydown', function(ev){
+    if (G && G.state === 'bossintro' &&
+        (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape')){
+      ev.preventDefault(); closeBossIntro(false);
+    }
+  });
   function showBanner(title, sub, kind){
     var item = { title:title, sub:sub || '', kind:kind || '' };
     if (kind === 'resultWin' || kind === 'resultLose'){

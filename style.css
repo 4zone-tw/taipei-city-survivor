@@ -657,6 +657,31 @@
   .frBtn.frAddBtn.frIsFriend{color:#9fb4c4;background:rgba(20,28,36,.85);
     border-color:rgba(159,180,196,.55);box-shadow:none;cursor:default}
   .frBtn.frAddBtn:disabled{opacity:1}
+  /* v0.3.331 (Black): boss entrance — combat pauses, boss slams in
+     with name + one line, tap to continue (Nikke-style). Main stages
+     + tower mirror only, endless untouched. */
+  #bossIntro{position:fixed;inset:0;z-index:90;display:flex;
+    align-items:center;justify-content:center;cursor:pointer;
+    background:radial-gradient(ellipse at 50% 42%,rgba(120,4,24,.42),rgba(2,4,8,.88) 68%);
+    -webkit-tap-highlight-color:transparent}
+  #bossIntro[hidden]{display:none}
+  #bossIntro .biInner{text-align:center;padding:16px;max-width:94vw}
+  #bossIntro.show .biInner{animation:biSlam .42s cubic-bezier(.16,1.4,.3,1)}
+  @keyframes biSlam{0%{transform:scale(1.55);opacity:0}
+    60%{transform:scale(.96);opacity:1}100%{transform:scale(1);opacity:1}}
+  .biKicker{color:#ff2e4d;font-weight:900;letter-spacing:.42em;
+    font-size:15px;text-shadow:0 0 14px rgba(255,23,68,.8)}
+  #bossIntroCanvas{width:min(64vw,300px);height:auto;display:block;
+    margin:2px auto 0;filter:drop-shadow(0 10px 22px rgba(0,0,0,.75))}
+  #bossIntroName{margin:2px 0 4px;font-size:clamp(26px,7.4vw,40px);
+    font-weight:900;letter-spacing:.06em;color:#fff;
+    text-shadow:3px 3px 0 #c4002e,0 0 22px rgba(255,23,68,.55)}
+  #bossIntroSub{margin:0;color:#cfe3ee;font-size:14.5px;line-height:1.55}
+  #bossIntroLine{margin:10px 0 0;color:#ffe95e;font-size:17px;
+    font-weight:700;line-height:1.6;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  .biTap{margin-top:20px;color:#9fd8e8;font-size:14px;letter-spacing:.3em;
+    animation:biBlink 1.1s ease-in-out infinite}
+  @keyframes biBlink{0%,100%{opacity:.35}50%{opacity:1}}
   /* v0.3.330 (Black): daily friend gifts, send/claim buttons must be
      obvious at a glance like Nikke — big one-tap bar + per-friend buttons */
   .lbRow.frRowWrap{flex-wrap:wrap}
