@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.356 */
+/* TCS_BUILD v0.3.357 */
 
 (function () {
   'use strict';
@@ -11266,7 +11266,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:360, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
-      desc:'<b>深層同步測試場，守門的是負片分身。</b><br>雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。<b>三關主線三種難度全部通關才開放</b>，進塔花<b>核心碎片</b>，整局<b>限時 6 分鐘</b>：擊殺推進<b>同步進度</b>，菁英掉螢光綠<b>進度球</b>，進度滿 <b>100%</b> 守門人登場，打快它早出；<b>逾時未殺守門人＝同步逾時失敗</b>，碎片不退、裝備不給。每局有<b>同步修飾</b>（進場前看得到，可花碎片重抽）。<b>塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片</b>：小怪不掉錢不掉裝備，裝備只有守門人掉，一次 10 件起、樓層越高件數越多（51 樓 20 件、101 樓 30 件），傳說／不朽機率隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。' }
+      desc:'<b>深層同步測試場，守門的是負片分身。</b><br>雨網集團把意識同步進一座塔——每一層的守門人，都照你的紀錄生成。<b>三關主線三種難度全部通關才開放</b>，進塔花<b>核心碎片</b>，整局<b>限時 6 分鐘</b>：擊殺推進<b>同步進度</b>，菁英掉螢光綠<b>進度球</b>、<b>40%</b> 掉裝備（每局最多 6 件），進度滿 <b>100%</b> 守門人登場，打快它早出；<b>逾時未殺守門人＝同步逾時失敗</b>，碎片不退、裝備不給。每局有<b>同步修飾</b>（進場前看得到，可花碎片重抽）。<b>塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片</b>：普通小怪不掉錢不掉裝備；菁英 40% 掉藍改裝以上（每局最多 6 件），守門人必掉一大批，一次 12 件起、樓層越高件數越多（51 樓 24 件、101 樓 37 件），傳說／不朽機率比菁英更高並隨樓層往上。前五樓熱身，第六樓起深層同步開始、強度逐樓爬升。' }
   ];
   /* 遞迴塔改版 (Black 2026-12-21): 深層同步就是遞迴塔本身, 取代
      舊爬塔, 不是第二入口。整座塔鎖住: 三關主線 x 三難度全部通關
@@ -12277,7 +12277,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ? '<div class="stStars">' + (tw.best
               ? '最高攻下 第' + tw.best + '樓 · 已解鎖至第' + tw.unlocked + '樓'
               : '尚未攻下一樓 · 從第 1 樓開始') +
-            ' · 限時 6 分鐘 · 裝備只有守門人掉</div>'
+            ' · 限時 6 分鐘 · 菁英 40% 掉裝、守門人必掉</div>'
           : (st.time
             ? '<div class="stStars">' + starHTML(stars) +
               (stars ? ' ' + diffById(stageDiffSel(st.id)).name + '已通關'
@@ -12338,7 +12338,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (tw.best
             ? '你的塔進度保留不沒收：最高攻下第' + tw.best + '樓、已解鎖至第' + tw.unlocked +
               '樓，造型與成就照舊；全破三關三難度後就能回來繼續爬。'
-            : '全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、裝備只有守門人掉。') +
+            : '全破之後從第 1 樓開始：進塔花核心碎片、限時 6 分鐘、菁英 40% 掉裝、守門人必掉。') +
           '</div></div>';
         return;
       }
@@ -12392,11 +12392,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '本樓強度（等效第' + eff.effFloor + '樓）：敵人血量 <b>×' + eff.diff.toFixed(2) +
         '</b> · 傷害 <b>×' + eff.dmgMult.toFixed(2) +
         '</b> · Boss <b>×' + eff.bossMult.toFixed(2) + '</b> · 數量 <b>×' + eff.spawnMult.toFixed(2) + '</b><br>' +
-        '<b>塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片</b>：小怪不掉錢不掉裝備，裝備只有守門人掉 — ' +
-        '守門人一次掉 <b>' + eff.towerGearCount + ' 件</b>（' +
+        '<b>塔內打裝備與街頭聲望最快、沒有 P幣與核心碎片</b>：普通小怪不掉錢不掉裝備；菁英 <b>40%</b> 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽）。守門人必掉且機率更高 — ' +
+        '一次掉 <b>' + eff.towerGearCount + ' 件</b>（' +
         RARITIES[eff.clearRarity].name + '以上保底 ' + eff.towerEpicCount +
-        ' 件、其餘改裝以上；傳說 ' +
-        Math.round((0.04 + eff.legChance / 2) * 100) + '%）· 血紅不朽 ' +
+        ' 件、其餘改裝以上；主件傳說 ' +
+        Math.round((0.08 + eff.legChance * 0.6) * 100) + '%）· 血紅不朽 ' +
         (eff.immortalChance*100).toFixed(1) +
         '%。件數起步 12 件、每 4 樓 +1（51 樓 24 件、101 樓 37 件），41 樓起傳說與不朽機率再往上。<br>' +
         (tw.floor > tw.best
@@ -12536,7 +12536,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (goal) goal.textContent = st.id === 'tower'
       ? '遞迴塔 · 第' + st.floor + '樓 · 進塔核心碎片 ' +
         ((meta.cheat || zhiyuMod('infinite_resource')) ? 0 : towerEntryCost(st.floor)) +
-        ' · 限時 6 分鐘 · 裝備只有守門人掉' +
+        ' · 限時 6 分鐘 · 菁英 40% 掉裝、守門人必掉' +
         (st.floor > towerState().best ? ' · 首通另有裝備' : ' · 已攻下')
       : st.time
       ? st.name + ' · ' + st.diffName + ' · 掉落 ×' + st.loot +
@@ -20658,7 +20658,7 @@ return ok;
       '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12</b>黑紅電弧；等級綁格子，換裝／分解不掉）</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
-      '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網與遞迴塔小怪不掉裝備（舊網給 P幣與核心碎片、塔裝備只有守門人掉）' +
+      '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網小怪不掉裝備（給 P幣與核心碎片）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
       ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
@@ -22736,7 +22736,7 @@ return ok;
       /* 塔改版局內狀態: 修飾照進場前預覽那組, 限時 6 分鐘 */
       towerMods: stage.id === 'tower'
         ? ensureTowerPreview(stage.floor || 1).slice() : [],
-      towerLimit: TOWER_TIME_LIMIT, towerPaid:0, towerTimeout:false,
+      towerLimit: TOWER_TIME_LIMIT, towerPaid:0, towerTimeout:false, towerEliteGearDrops:0,
       modObeyDmg:1, towerRecId:null, modSealedId:null, modSealAt:0,
       rainZones:[], rainZoneAt:6, negativeSpawned:false,
       boss:null, bossCount:0, bossKills:0,
@@ -24818,7 +24818,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ? '詞綴「' + spawnedElite.affixName + '」：' + spawnedElite.affixDesc + '。'
           : '') +
         '血厚攻高，有專屬技能：衝鋒／砸地／散射，看紅色預警閃避' +
-        (G.stage.id === 'tower' ? '，打倒掉進度球' :
+        (G.stage.id === 'tower' ? '，打倒掉進度球，40% 掉裝備' :
          G.stage.time ? '，打倒它有裝備' : ''), 'elite');
       /* packed street: skip the fullscreen glitch layer on elite
          arrival, keep banner + shake + ring (v0.2.161) */
@@ -26974,24 +26974,40 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          legendary, never guaranteed). Mainline keeps prior rates. */
       var lateDrop = G.stage && (G.stage.diffId === 'nightmare' || isTower);
       var hardDrop = G.stage && G.stage.diffId === 'hard';
+      /* v0.3.357 (Black): tower elites drop gear too, gatekeeper
+         stays clearly higher. Elite: 40% base, gear-drop bonus
+         capped at 55%, max 6 elite pieces per run (anti-drag farm
+         while avoiding the progress orbs), rare-or-better with
+         epic chance 25% at F1 rising to 40% at F101, never
+         legendary/immortal. Sedation squad and mini-mirror in the
+         tower still drop no gear. Gatekeeper: guaranteed
+         towerGearCount pieces as before, main-piece legendary
+         raised to 8% + legChance x 0.6 (F1 11%, F51 ~29.8%,
+         F101 ~36.8%); immortal roll unchanged. */
+      var towerElite = isTower && e.elite && e.type !== 'sedative' && !e.miniMirror;
       var eliteDropChance = e.type === 'sedative'
         ? (isEndless ? 0.10 : (isTower ? 0.15 : (towerAllCleared(meta) ? 0.15 : 0.4))) /* v0.3.328 veterans: mainline sedative gear down, newcomers unchanged */
-        : (isEndless ? 0.35 : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68)));
-      var eliteEpicChance = (isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2);
-      var dropCap = isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85);
-      /* 分工定死 (Black 2026-12-21): 無盡完全沒裝備; 塔小怪
-         (菁英/鎮靜組/小負片) 不掉裝備不掉錢, 裝備只有王掉;
-         主線三關照舊。 */
+        : (isEndless ? 0.35 : (isTower ? 0.40 : (lateDrop ? 0.78 : (hardDrop ? 0.72 : 0.68))));
+      var eliteEpicChance = towerElite
+        ? Math.min(0.40, 0.25 + (((G.stage && G.stage.floor) || 1) - 1) * 0.0015)
+        : ((isEndless || lateDrop) ? 0.32 : (hardDrop ? 0.26 : 0.2));
+      var dropCap = towerElite ? 0.55 : (isEndless ? 0.45 : (lateDrop ? 0.9 : 0.85));
       var gearDrops = !isEndless && !e.miniMirror &&
-        (isTower ? e.type === 'boss'
+        (isTower ? (e.type === 'boss' ||
+            (towerElite && (G.towerEliteGearDrops || 0) < 6 &&
+             Math.random() < Math.min(dropCap,
+               eliteDropChance + (p.gearDropRate||0)/100)))
          : (e.type==='boss' ||
             Math.random() < Math.min(dropCap,
               eliteDropChance + (p.gearDropRate||0)/100)));
+      var bossLegChance = isTower
+        ? 0.08 + ((G.stage && G.stage.legChance) || 0) * 0.6
+        : 0.04 + ((G.stage && (G.stage.bossLegChance != null
+            ? G.stage.bossLegChance : G.stage.legChance)) || 0) * 0.5;
       var drop = gearDrops ? addGearDrop(e.type==='boss'
-        ? (Math.random() < 0.04 + ((G.stage && (G.stage.bossLegChance != null
-            ? G.stage.bossLegChance : G.stage.legChance)) || 0)*0.5
-            ? 'legendary' : 'epic')
+        ? (Math.random() < bossLegChance ? 'legendary' : 'epic')
         : (Math.random()<eliteEpicChance ? 'epic' : 'rare')) : null;
+      if (towerElite && drop) G.towerEliteGearDrops = (G.towerEliteGearDrops || 0) + 1;
       /* gear + parts land on the street as glowing pickups; walk close and
          they magnet-fly to you. Gear is already banked to inventory, the
          pickup claims it into this run's settlement list. */
@@ -45398,7 +45414,7 @@ guide.innerHTML =
 '<details><summary>黑市 — 高價裝備、賭骰與拉霸</summary>' +
 '<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
 '<details><summary>遞迴塔與舊網數據區 — 後期挑戰</summary>' +
-'<p>通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，裝備只有守門人掉，塔內沒有 P幣與核心碎片。</p></details>' +
+'<p>通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、不掉裝備。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，菁英 40% 掉裝備（每局最多 6 件），守門人必掉 12–37 件且傳說／不朽機率更高，塔內沒有 P幣與核心碎片。</p></details>' +
 '<details><summary>神經崩壞與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
