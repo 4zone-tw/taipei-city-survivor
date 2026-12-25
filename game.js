@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.405 */
+/* TCS_BUILD v0.3.406 */
 
 (function () {
   'use strict';
@@ -5724,6 +5724,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      pink/blue band on 白月行者 was the reported hacker-skin defect). */
   loadSheet('hero-samurai-edge', function(){ return (window.__A||[])[330]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.51,0.385,0.055,2],[0.489,0.377,0,1],[0.522,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.52,0.375,0,1],[0.43,0.388,0,1]]), 8);
+  /* 舊網刀狂 (2026-12-26 Black: 逐格生16張拼): v9 skull head,
+     yellow code-flame, black armour, flaming katana. Sixteen
+     individually generated cells (8 idle + 8 attack) in frame
+     order [down,down-left,left,up-left,up,up-right,right,
+     down-right], white background keyed out, normalised to
+     270x240 cells; per-cell torso/figH/eye anchors measured
+     from the assembled cells (back cells: no berserk eyes). */
+  loadSheet('hero-samurai-deathknight', function(){ return (window.__A||[])[455]; }, 0.9375, 0.9625, [[0.51,0.9625,0.9375,0.441,0.458,0,1],[0.52,0.9625,0.9375,0.444,0.44,0,1],[0.56,0.9625,0.9375,0.422,0.369,0,1],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.46,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.602,0.428,0,1],[0.51,0.9625,0.9375,0.533,0.467,0,1]], 8);
+  loadSheet('hero-samurai-deathknight-atk', function(){ return (window.__A||[])[456]; }, 0.9375, 0.9625, [[0.49,0.9625,0.9375,0.422,0.45,0,1],[0.5,0.9625,0.9375,0.401,0.463,0,1],[0.58,0.9625,0.8458,0.419,0.492,0,1],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.605,0.446,0,1],[0.47,0.9625,0.9125,0.563,0.425,0,1],[0.51,0.9625,0.9375,0.433,0.433,0,1]], 8);
   loadSheet('hero-netrunner-moonrunner', function(){ return (window.__A||[])[377]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.516,0.357,0.07,2],[0.43,0.281,0.035,2],[0.428,0.281,0,1],[0.399,0.264,0,1],[0.5,0.5,0,0],[0.585,0.327,0,1],[0.58,0.33,0,1],[0.606,0.338,0,1]]), 8);
   loadSheet('hero-merc-corpmerc', function(){ return (window.__A||[])[303]; }, 0.9375, 0.9625,
@@ -5921,7 +5930,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (Z over V, one vertical line through both). Baked lazily once
      per frame, like the negative-film frames below. */
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
-    moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc' };
+    moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc',
+    deathknight:'hero-samurai-deathknight' };
   /* v0.3.303 (Black: 刀客選守橋的影子還是刀客): tint/gradient/negative
      silhouettes baked before the skin sheet landed used the BASE class
      frame as fallback and were cached forever — body updated to the
@@ -16422,6 +16432,8 @@ return ok;
       prog:function(){ return [meta.streetLevel || 1, 30]; } },
     { id:'edgeSamurai', name:'月球武士', cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; } },
+    { id:'deathKnight', name:'舊網刀狂', cond:'遞迴塔攻下第 70 樓',
+      prog:function(){ return [towerBestFloor(), 70]; } },
     { id:'moonRunner', name:'白月行者', cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; } },
     { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
@@ -16875,6 +16887,15 @@ return ok;
       fx:{ trail:'#ffd60a', trailHi:'#fff0a0', trailDeep:'#f0bc00',
            ghost:'#1edc5a', ghostCore:'#e1ffeb', ghostPale:'#b8ffd0',
            mark:'zv', eyeLine:'#ffd60a' } },
+    { id:'deathknight', cls:'samurai', name:'舊網刀狂',
+      desc:'系統判定死亡，他沒同意。',
+      cond:'遞迴塔攻下第 70 樓',
+      prog:function(){ return [towerBestFloor(), 70]; },
+      avatar:'deathKnight', avatarFrame:'recursion', avatarBg:'void',
+      portrait:(window.__A||[])[452],
+      fx:{ trail:'#ffb300', trailHi:'#fff3b0', trailDeep:'#7a2e00',
+           ghost:'#ffd60a', ghostCore:'#fff8e1', ghostPale:'#ffe082',
+           mark:'skull', eyeLine:'#ff1744' } },
     { id:'moonrunner', cls:'netrunner', name:'白月行者',
       desc:'短銀白髮、黑白網行者服、粉彩霓虹線與月牙記號——牆外沒有人能攔她。',
       cond:'開啟神經緩時 30 次',
@@ -17550,7 +17571,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:(window.__A||[])[338],
-    moonRunner:(window.__A||[])[360], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[402],
+    moonRunner:(window.__A||[])[360], deathKnight:(window.__A||[])[452], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[402],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     bajiu:(window.__A||[])[65],
@@ -17742,7 +17763,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -18433,6 +18454,11 @@ return ok;
         drawClassAvatar(c, eimg, 'samurai', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
+    } else if (id === 'deathKnight'){
+      /* 舊網刀狂大頭貼: head+chest crop of the cutout portrait,
+         cutout-only like the other skin avatars */
+      var dkimg = cutoutImgs.deathKnight;
+      if (dkimg){ drawClassAvatar(c, dkimg, 'samurai', m, iw, W, [256, 335, 340]); drew = true; }
     } else if (id === 'moonRunner'){
       /* 白月行者: head+chest crop of the cutout re-dressed portrait,
          same cutout-only rule as 月球武士 (no opaque fallback);
@@ -40010,6 +40036,37 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.restore();
             return;
           }
+          if (edgeFxD.mark === 'skull'){
+            /* 舊網刀狂記號: flaming skull — cranium, jaw teeth,
+               red eye sockets, code-flame licks on top */
+            ctx.globalAlpha = ma * 0.45; ctx.fillStyle = edgeFxD.trail;
+            ctx.beginPath(); ctx.arc(mx, my - 1*ms, 10.6*ms, 0, 6.2832); ctx.fill();
+            ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.ghostPale;
+            ctx.beginPath(); ctx.arc(mx, my - 2*ms, 7.6*ms, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+            ctx.fillRect(mx - 4.6*ms, my - 2.6*ms, 9.2*ms, 6.4*ms);
+            ctx.fillStyle = '#140a02';
+            ctx.beginPath(); ctx.arc(mx - 3.2*ms, my - 1.6*ms, 2.1*ms, 0, 6.2832); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx + 3.2*ms, my - 1.6*ms, 2.1*ms, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = '#ff1744';
+            ctx.beginPath(); ctx.arc(mx - 3.2*ms, my - 1.6*ms, 0.9*ms, 0, 6.2832); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx + 3.2*ms, my - 1.6*ms, 0.9*ms, 0, 6.2832); ctx.fill();
+            ctx.strokeStyle = '#140a02'; ctx.lineWidth = Math.max(1, 1.1*ms);
+            ctx.beginPath();
+            [-2.6, 0, 2.6].forEach(function(tx){
+              ctx.moveTo(mx + tx*ms, my + 1.4*ms); ctx.lineTo(mx + tx*ms, my + 3.8*ms);
+            });
+            ctx.stroke();
+            ctx.strokeStyle = edgeFxD.trail; ctx.lineWidth = Math.max(1, 1.6*ms);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            [[-5,-8.5,-6.5,-12],[-1.8,-9.6,-2.4,-13.4],[1.8,-9.6,2.6,-13],[5,-8.5,6.8,-11.6]].forEach(function(f){
+              ctx.moveTo(mx + f[0]*ms, my + f[1]*ms);
+              ctx.quadraticCurveTo(mx + f[2]*ms, my + (f[1]+f[3])/2*ms, mx + f[2]*0.7*ms, my + f[3]*ms);
+            });
+            ctx.stroke();
+            ctx.restore();
+            return;
+          }
           /* 月球武士 ZV: Z over V, one straight line through both */
           ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           [[3.4, edgeFxD.ghost, ma * 0.75], [1.6, edgeFxD.ghostCore, ma]]
@@ -40053,6 +40110,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               gradStops = ['#8a929e', '#4a505c', '#17171d'];
             if (edgeFxD && edgeFxD.mark === 'bridge')
               gradStops = ['#0a0508', '#8f1028', '#ff1744'];
+            if (edgeFxD && edgeFxD.mark === 'skull')
+              gradStops = ['#7a2e00', '#ff7a00', '#ffd60a'];
             var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
