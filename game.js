@@ -14626,9 +14626,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         return '<button type="button" class="slotBetBtn' +
           (amount === slotBet ? ' on' : '') + '" data-slot-bet="' + amount +
           '"' + ((slotSpinning || locked) ? ' disabled' : '') +
-          ' aria-pressed="' + (amount === slotBet) + '"><b>' + amount +
-          '</b><small>' + (locked ? 'Lv.' + SLOT_BET_UNLOCK[amount] + '解鎖' : 'P幣') +
-          '</small></button>';
+          ' aria-pressed="' + (amount === slotBet) + '"><b>' + amount + '</b>' +
+          (locked ? '<small>Lv.' + SLOT_BET_UNLOCK[amount] + '解鎖</small>' : '') +
+          '</button>';
       }).join('');
     var spinBtn = $('slotSpinBtn');
     var afford = meta.cheat || zhiyuMod('infinite_resource') || meta.parts >= slotBet;
