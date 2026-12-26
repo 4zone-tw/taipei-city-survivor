@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.442 */
+/* TCS_BUILD v0.3.443 */
 
 (function () {
   'use strict';
@@ -43858,7 +43858,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
           (dch ? ' ' + chipStars(dch.lv) : '') + '</div>' +
           '<div class="clDetailDesc">' + (dch ? detailDef.desc
-            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出，九片等機率。') + '</div>' +
+            : (detailDef.unlockFloor && towerBestFloor() < detailDef.unlockFloor
+                ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
+                : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · 重複片 ×' + dch.dup +
               (deq ? ' · 已裝在身上' : '')
@@ -43884,10 +43886,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '" id="clCard-' + def.id + '" data-clinic-detail="' + def.id +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
             '<span class="clCardName">' + (ch ? def.name : '？？？') + '</span>' +
+            (equipped ? '<span class="clEqBadge">已裝</span>' : '') +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
-              '<span class="clCardSub">' + (equipped ? '已裝在身上' : def.fam) + '</span>'
-              : '<span class="clCardSub">還沒抽到 · 點看怎麼取得</span>') +
+              '<span class="clCardSub">' + (ch.lv >= 5 ? '滿星' : '重複片 ×' + ch.dup) + '</span>'
+              : '<span class="clCardSub">' + (def.unlockFloor && towerBestFloor() < def.unlockFloor
+                  ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '還沒抽到') + '</span>') +
             '</button>';
         });
         html += '</div>';
