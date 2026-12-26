@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.465 */
+/* TCS_BUILD v0.3.466 */
 
 (function () {
   'use strict';
@@ -30615,7 +30615,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               y:p.y + Math.sin(shdAng0) * 52, ang:shdAng0,
               life:shdDur, maxLife:shdDur, age:0, persistent:true,
               idx:sci2, n:shdN, lv:shdLv, atkT:0.12 * sci2, atkAnim:0,
-              evo:shdEvo, cls:shdCls, col:shdCol, face:1, seed:sci2 * 1.7 });
+              evo:shdEvo, cls:shdCls, skin:wornSkinId(shdCls) || 0, col:shdCol, face:1, seed:sci2 * 1.7 });
             glitchFx(p.x + Math.cos(shdAng0) * 74,
               p.y + Math.sin(shdAng0) * 52 - 20, shdCol, { tier:2 });
           }
@@ -35075,7 +35075,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     else if (o.moving) poseName = 'run' + (Math.floor((o.walk || 0) / (Math.PI / 4)) % 8);
     else poseName = 'idle' + (Math.floor(t * 2.2) % 4);
     var img = hdImage('hero', clsId, poseName, !!o.berserk, o.clean ? null : hdGearInfo(),
-      wornSkinId(clsId) || 0);
+      o.skinId != null ? o.skinId : (wornSkinId(clsId) || 0));
     /* dx / leanFx are facing-relative; sx/sy squash around the feet */
     var dx = 0, leanFx = 0, sx = 1, sy = 1, bobY = 0, rec = o.recoil || 0;
     if ((o.hurt || 0) > 0){
@@ -35202,7 +35202,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       for (var ho3 = 0; ho3 < heroOffs2.length; ho3++)
         drawHD(c, img, o.x + lean + heroOffs2[ho3][0], gy0 + heroOffs2[ho3][1], s, face, 1, '#05070a', fx);
     }
-    drawHD(c, img, o.x + lean, gy0, s, face,
+    if (o.ghost && o.ghostSkin){
+      /* v0.3.466 (Black): clone keeps the worn skin's own colours —
+         class-colour hologram silhouette only as offset rim behind,
+         body itself untinted so the skin reads at a glance */
+      var gA = o.alpha != null ? o.alpha : 1;
+      drawHD(c, img, o.x + lean - face * 2, gy0, s, face, gA * 0.55, o.ghost, fx);
+      drawHD(c, img, o.x + lean + face * 2, gy0 - 1, s, face, gA * 0.35, '#ffffff', fx);
+      drawHD(c, img, o.x + lean, gy0, s, face, gA, null, fx);
+    } else drawHD(c, img, o.x + lean, gy0, s, face,
       o.alpha != null ? o.alpha : 1, o.ghost || null, fx);
     if (!o.ghost && o.weak && !o.topOnly)
       drawHD(c, img, o.x + lean, gy0, s, face, 0.3, '#8a94a2', fx);
@@ -39285,7 +39293,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           atk:sfx2.persistent ? clamp((sfx2.atkAnim || 0) / 0.34, 0.08, 0.9) : clamp(1 - sfxK, 0.15, 0.85),
           atkKind:sfx2.cls === 'samurai' ? 'slash'
             : (sfx2.cls === 'merc' ? 'gun' : 'hack'),
-          t:t + (sfx2.seed || 0), alpha:(sfx2.persistent ? 0.52 : 0.72) * sfxK * sfxFlicker, ghost:sfxCol });
+          t:t + (sfx2.seed || 0), alpha:(sfx2.persistent ? 0.82 : 0.88) * sfxK * sfxFlicker, ghost:sfxCol, ghostSkin:true, skinId:(sfx2.skin != null ? sfx2.skin : (wornSkinId(sfx2.cls) || 0)) });
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         var slices = crowdLoad() >= 2 ? 6 : 10;
