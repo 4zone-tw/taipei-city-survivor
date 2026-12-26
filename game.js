@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.417 */
+/* TCS_BUILD v0.3.418 */
 
 (function () {
   'use strict';
@@ -17591,10 +17591,12 @@ return ok;
      avatars are retired; saved ids that no longer exist fall back to
      the samurai via ensureProfile(). */
   var AVATAR_FRAME = { samurai:0, netrunner:0, merc:0 }; /* SD sheet frame */
-  var AVATAR_ENEMY = { /* id -> [sheetKey, head centre xFrac] */
-    punk:['enemy-punk',0.5], sakura:['enemy-katana',0.5],
-    eye:['enemy-hacker',0.5], claw:['enemy-heavy',0.5],
-    boss:['boss-heavy',0.55], sedative:['enemy-sedative',0.5] };
+  var AVATAR_ENEMY = { /* id -> [sheetKey, head centre xFrac, crop side frac]
+     v0.3.418: side measured per enemy so heads match the shared
+     size and the eye line lands on the same line */
+    punk:['enemy-punk',0.56,0.64], sakura:['enemy-katana',0.56,0.72],
+    eye:['enemy-hacker',0.56,0.62], claw:['enemy-heavy',0.56,0.76],
+    boss:['boss-heavy',0.55,0.64], sedative:['enemy-sedative',0.56,0.60] };
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
@@ -18400,9 +18402,14 @@ return ok;
      on the 512 cutouts instead: face centre x on the tile centre,
      glasses line at 56% of the opening, hair width 84% of the
      opening for every class/skin — same size, centred. */
+  /* v0.3.418 (Black: 都對齊): class cutouts are chibi full bodies,
+     so anchor 415 left the head tiny next to the protagonist.
+     Measured hair width / eye line per art; dy puts the eye line
+     on the shared 56% opening line, hair = 88% of the opening. */
   var CLASS_AVATAR_ANCHOR = {
-    samurai:[256, 335, 415], netrunner:[256, 335, 415], merc:[256, 335, 415]
+    samurai:[275, 190, 225], netrunner:[258, 200, 235], merc:[255, 205, 242]
   };
+  var CLASS_AVATAR_DY = { samurai:0.647, netrunner:0.575, merc:0.534 };
   var SKIN_AVATAR_ANCHOR = [256, 335, 415];
   function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride, dyOff){
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
@@ -18519,12 +18526,17 @@ return ok;
         drawAvatarNorm(c, gimg, 0, 0, gimg.naturalWidth, gimg.naturalHeight, m, m, iw, iw);
         drew = true;
       }
-    } else if (id === 'dragon' || id === 'rainnet' || id === 'zhiyu' ||
+    } else if (id === 'zhiyu' && cutoutImgs.zhiyu){
+      /* v0.3.418: 織雨 is a person, not an emblem — anchored head
+         like everyone else (whole-figure norm read small) */
+      drawClassAvatar(c, cutoutImgs.zhiyu, 'samurai', m, iw, W, [256, 332, 268], 0.119);
+      drew = true;
+    } else if (id === 'dragon' || id === 'rainnet' ||
                id === 'endNever' || id === 'endReturn'){
       /* 結局頭像不用織雨形象: 從沒按=獨角獸圖騰 / 回頭=眼睛圖騰 */
       var dimg = cutoutImgs[id];
       if (dimg){
-        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw, id === 'zhiyu');
+        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw, false);
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
@@ -18591,11 +18603,12 @@ return ok;
         if (id === 'bajiu'){
           drawAvatarNorm(c, wimg, 0, 0, wimg.naturalWidth, wimg.naturalHeight, m, m, iw, iw);
         } else {
-          var wcrop = { medic:[0.143, 0, 0.714], promi:[0.165, 0, 0.670],
-                        nicai:[0.190, 0.078, 0.625] }[id];
-          var ww = wimg.naturalWidth;
-          drawAvatarNorm(c, wimg, wcrop[0] * ww, wcrop[1] * ww,
-            wcrop[2] * ww, wcrop[2] * ww, m, m, iw, iw, true);
+          /* v0.3.418: anchored heads (448 art, anchor in 512 space);
+             crop+norm left 妮彩/普蘿米 small next to the protagonist */
+          var wanch = { medic:[[255, 171, 291], 0.467],
+                        promi:[[243, 197, 306], 0.368],
+                        nicai:[[255, 211, 190], 0.72] }[id];
+          drawClassAvatar(c, wimg, 'samurai', m, iw, W, wanch[0], wanch[1]);
         }
         drew = true;
       }
@@ -18604,22 +18617,24 @@ return ok;
          裁切, 底貼齊框底; 舊 aidenHuman 全身圖保留給 Boss 人形
          備援模型, 不再當大頭貼 */
       var himg = cutoutImgs.aidenAvatar || cutoutImgs.aidenHuman;
-      c.drawImage(himg, 0, 0, himg.naturalWidth, himg.naturalHeight, m + iw * 0.03, m + iw * 0.06, iw * 0.94, iw * 0.94);
+      /* v0.3.418: same anchor spec as every person avatar (was
+         whole image at 94%, head read small and high) */
+      drawClassAvatar(c, himg, 'samurai', m, iw, W, [252, 288, 325], 0.133);
       drew = true;
     } else if (id === 'boss' && cutoutImgs.boss){
       /* 艾登・史密斯（裝甲模式）大頭貼: head crop of the armor cutout
          portrait, green visor centred, tie knot in frame; crop
          measured on the 724x900 portrait */
       var bimg = cutoutImgs.boss, bw = bimg.naturalWidth, bh = bimg.naturalHeight;
-      var bside = bw * 0.56;
-      drawAvatarNorm(c, bimg, bw * 0.26, bh * 0.06, bside, bside, m, m, iw, iw, true);
+      var bside = bw * 0.50; /* v0.3.418: crop centred on the visor */
+      drawAvatarNorm(c, bimg, bw * 0.33, bh * 0.01, bside, bside, m, m, iw, iw, true);
       drew = true;
     } else if (id !== 'boss' && AVATAR_ENEMY[id]){
       /* enemy 大頭貼: tight head crop of the holo8 sheet front frame.
          Boss never falls back here; its final cutout crop differs. */
       var spec = AVATAR_ENEMY[id], sh = SHEETS[spec[0]];
       if (sh && sh.frames){
-        var fr = sh.frames[0], side = fr.height * 0.64;
+        var fr = sh.frames[0], side = fr.height * (spec[2] || 0.64);
         var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
         drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw, true);
         drew = true;
@@ -18628,7 +18643,7 @@ return ok;
       var pimg = cutoutImgs[id];
       var crop = AVATAR_HEAD_CROP[id];
       if (pimg && CLASS_AVATAR_ANCHOR[id]){
-        drew = drawClassAvatar(c, pimg, id, m, iw, W);
+        drew = drawClassAvatar(c, pimg, id, m, iw, W, null, CLASS_AVATAR_DY[id] || 0);
       } else if (pimg && crop){
         /* 大頭貼 straight from the approved big art, face filling frame;
            cutout version lets the chosen background show around it */
@@ -46600,6 +46615,283 @@ Object.assign(I18N, {
       meta.newbieGuide = {};
     if (!meta.newbieGuide[key]){ meta.newbieGuide[key] = true; saveMeta(); }
   }
+
+  /* ===== v0.3.418 mandatory system guide (Black 2026-12-26) =====
+     Mobile-game style: when a system unlocks, the screen dims,
+     the one target is circled, everything else is blocked, and
+     the tour only advances when the player taps it. Tutorial end
+     forces an explicit class pick first. Only saves born with the
+     newbie stamp are guided; veterans/cheat/imported saves never
+     see it. Every step has a fallback so a missing/disabled/
+     unaffordable target can never trap the player. Clinic is not
+     guided yet (Black: 診所晚點). */
+  var sysTour = null;
+  function tourEligible(){
+    return !meta.cheat && meta.newbieGate === true &&
+      (meta.runs || 0) <= 3 && !(meta.stats && (meta.stats.clears || 0) >= 4);
+  }
+  function tourDone(key){ return !!(meta.newbieGuide && meta.newbieGuide[key]); }
+  function tourDom(){
+    var el = $('sysTour');
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'sysTour';
+    el.innerHTML = '<div id="sysTourRing"></div>' +
+      '<div id="sysTourBubble" role="status" aria-live="polite">' +
+      '<div class="stTitle"></div><div class="stText"></div>' +
+      '<div class="stStep"></div>' +
+      '<button type="button" id="sysTourOk" hidden>知道了</button></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', tourClick, true);
+    $('sysTourOk').addEventListener('click', function(ev){
+      ev.stopPropagation(); tourAdvance();
+    });
+    document.addEventListener('keydown', function(ev){
+      if (sysTour && (ev.key === 'Escape' || ev.key === 'Enter'))
+        { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+    window.addEventListener('resize', function(){ if (sysTour) tourPlace(); });
+    document.addEventListener('scroll', function(){
+      if (sysTour) tourPlace();
+    }, true);
+    return el;
+  }
+  function tourStep(){ return sysTour && sysTour.steps[sysTour.idx]; }
+  function tourTargetEl(step){
+    if (!step || !step.target) return null;
+    var el = typeof step.target === 'function' ? step.target()
+             : document.querySelector(step.target);
+    return (el && el.offsetParent !== null) ? el : el;
+  }
+  function tourPlace(){
+    var step = tourStep(); if (!step) return;
+    var ring = $('sysTourRing'), bub = $('sysTourBubble');
+    var el = tourTargetEl(step);
+    if (!el){ ring.style.display = 'none';
+      bub.style.top = ''; bub.style.bottom = '18px'; return; }
+    var r = el.getBoundingClientRect(), pad = 6;
+    ring.style.display = '';
+    ring.style.left = (r.left - pad) + 'px';
+    ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px';
+    ring.style.height = (r.height + pad * 2) + 'px';
+    var below = r.bottom + 16, bh = bub.offsetHeight || 130;
+    if (step.bubbleBottom){ bub.style.top = ''; bub.style.bottom = '14px'; return; }
+    if (below + bh < window.innerHeight){
+      bub.style.top = below + 'px'; bub.style.bottom = '';
+    } else {
+      bub.style.top = Math.max(10, r.top - bh - 16) + 'px';
+      bub.style.bottom = '';
+    }
+  }
+  function tourShow(){
+    var step = tourStep();
+    var el = tourDom(); el.classList.add('on');
+    if (!step){ tourFinish(); return; }
+    el.querySelector('.stTitle').textContent = step.title;
+    el.querySelector('.stText').textContent = step.text;
+    el.querySelector('.stStep').textContent =
+      (sysTour.idx + 1) + ' / ' + sysTour.steps.length;
+    var ok = $('sysTourOk');
+    var _t = tourTargetEl(step);
+    /* confirm is only a fallback: while a live target exists the
+       player must tap the circled spot, not the bubble */
+    ok.hidden = !step.confirm || !!(_t && !_t.disabled);
+    if (step.confirm) ok.textContent = step.confirm;
+    var target = tourTargetEl(step);
+    if (target && target.scrollIntoView){
+      try { target.scrollIntoView({ block:'center', behavior:'instant' }); }
+      catch (e) { target.scrollIntoView(); }
+    }
+    requestAnimationFrame(tourPlace);
+    setTimeout(tourPlace, 120); setTimeout(tourPlace, 420);
+  }
+  function tourStart(key, steps){
+    if (sysTour || !steps.length) return false;
+    sysTour = { key:key, steps:steps, idx:0 };
+    tourShow();
+    return true;
+  }
+  function tourAdvance(){
+    if (!sysTour) return;
+    sysTour.idx++;
+    if (sysTour.idx >= sysTour.steps.length){ tourFinish(); return; }
+    var step = tourStep();
+    /* target never appeared (render difference): turn the step
+       into a plain acknowledgement instead of trapping */
+    if (step.target && !step.confirm){
+      var tries = 0;
+      (function waitTarget(){
+        if (!sysTour || tourStep() !== step) return;
+        if (tourTargetEl(step)){ tourShow(); return; }
+        if (++tries > 14){
+          step.confirm = step.confirm || '知道了';
+          step.text += '（找不到按鈕時，先點知道了繼續。）';
+          tourShow(); return;
+        }
+        setTimeout(waitTarget, 160);
+      })();
+      tourShow();
+      return;
+    }
+    tourShow();
+  }
+  function tourFinish(){
+    var key = sysTour && sysTour.key;
+    sysTour = null;
+    var el = $('sysTour'); if (el) el.classList.remove('on');
+    if (key) markGuide(key);
+    refreshNodeLocks();
+    setTimeout(tourMaybeStart, 350);
+  }
+  function tourClick(ev){
+    if (!sysTour) return;
+    var step = tourStep(); if (!step) return;
+    if (ev.target && ev.target.id === 'sysTourOk') return;
+    ev.preventDefault(); ev.stopPropagation();
+    var el = tourTargetEl(step);
+    var hit = false, hitEl = el;
+    if (step.pick){
+      var under = document.elementFromPoint(ev.clientX, ev.clientY);
+      /* overlay is on top: hide it for one hit test */
+      var tour = $('sysTour'); tour.style.display = 'none';
+      under = document.elementFromPoint(ev.clientX, ev.clientY);
+      tour.style.display = '';
+      hitEl = under && under.closest ? under.closest(step.pick) : null;
+      hit = !!hitEl;
+    } else if (el){
+      var r = el.getBoundingClientRect();
+      hit = ev.clientX >= r.left - 8 && ev.clientX <= r.right + 8 &&
+            ev.clientY >= r.top - 8 && ev.clientY <= r.bottom + 8;
+    }
+    if (!hit){
+      var tour2 = $('sysTour');
+      tour2.classList.remove('shake'); void tour2.offsetWidth;
+      tour2.classList.add('shake');
+      return;
+    }
+    if (step.onTap){ step.onTap(hitEl); }
+    else if (hitEl && hitEl.click) hitEl.click();
+    setTimeout(tourAdvance, step.wait || 480);
+  }
+  function tourNode(page){
+    return function(){
+      return document.querySelector('.menuNode[data-node="' + page + '"]');
+    };
+  }
+  function tourFirst(sel){
+    return function(){
+      var list = document.querySelectorAll(sel);
+      for (var i = 0; i < list.length; i++)
+        if (!list[i].disabled) return list[i];
+      return list[0] || null;
+    };
+  }
+  var TOUR_DEFS = [
+    { key:'sysEquip', runs:1, steps:function(){ return [
+      { title:'系統解鎖：裝備', text:'打完第一局，裝備開了。點圈起來的「裝備」。',
+        target:tourNode('gear') },
+      { title:'穿裝備', text:'點一件還沒穿上的裝備，看它比身上這件強多少。',
+        target:tourFirst('[data-inv-cell]:not(.isEquipped)'),
+        confirm:null },
+      { title:'裝備上身', text:'點「裝備上身」，換上它。強化等級綁部位，換裝不掉級。',
+        target:tourFirst('[data-act="equip"]') },
+      { title:'強化部位', text:'點部位格子上的 ▲ 強化一次。強化的是格子，不是這件裝備，之後換更好的裝備等級還在。',
+        target:tourFirst('[data-slot-upgrade]') },
+      { title:'完成', text:'裝備與強化就是這樣。點返回，核心強化也解鎖了。',
+        target:function(){ return $('equipCloseBtn'); } }
+    ]; } },
+    { key:'sysCore', runs:1, steps:function(){ return [
+      { title:'系統解鎖：核心強化', text:'點圈起來的「核心強化」。這是永久加成，死了也不掉。',
+        target:tourNode('core') },
+      { title:'核心加點', text:'點一個亮著的「升級」。P幣與核心碎片打局結算會帶回來。',
+        target:tourFirst('[data-core-up]:not([disabled])') },
+      { title:'完成', text:'核心點好就一直有效。點返回，繼續打下一局。',
+        target:function(){ return $('coreCloseBtn'); } }
+    ]; } },
+    { key:'sysSkin', runs:2, steps:function(){ return [
+      { title:'系統解鎖：造型', text:'點圈起來的「造型」。',
+        target:tourNode('skin') },
+      { title:'換造型，不換人', text:'造型純外觀、無數值，同一張臉同一動作。解鎖後點「換上」就換，隨時能換回原造型。',
+        target:tourFirst('[data-skin-pick]:not([disabled])'),
+        confirm:'知道了' },
+      { title:'完成', text:'點返回首頁，繼續打下一局。',
+        target:function(){ return $('menuBack'); } }
+    ]; } },
+    { key:'sysGuild', runs:3, steps:function(){ return [
+      { title:'系統解鎖：幫派', text:'打滿三局，幫派開了。點圈起來的「幫派」。',
+        target:tourNode('guild') },
+      { title:'選一個幫派加入', text:'五個幫派各有加成與支援技能，選一個點「加入」。之後能退出換幫派，等級與好感保留。',
+        target:tourFirst('[data-gact="join"]:not([disabled])') },
+      { title:'每天跟成員打招呼', text:'點「一鍵對話」，好感直接入帳；任務獎勵用「一鍵領獎」收。',
+        target:tourFirst('[data-gact="talkAll"]:not([disabled])'),
+        confirm:'知道了' },
+      { title:'完成', text:'點返回，黑市也解鎖了。',
+        target:function(){ return $('guildCloseBtn'); } }
+    ]; } },
+    { key:'sysBlack', runs:3, steps:function(){ return [
+      { title:'系統解鎖：黑市', text:'點圈起來的「黑市」。',
+        target:tourNode('blackmarket') },
+      { title:'黑市拉霸', text:'點「拉霸」分頁看一眼：用P幣賭裝備與折扣，量力而為。商店分頁是直接買。',
+        target:function(){ return $('bmTabSlot'); },
+        confirm:'知道了' },
+      { title:'完成', text:'系統都開了。點返回，之後照你的節奏打。',
+        target:function(){ return $('blackMarketCloseBtn'); } }
+    ]; } }
+  ];
+  function tourMaybeStart(){
+    if (sysTour || !tourEligible()) return;
+    var cover = $('coverGate');
+    if (cover && !cover.classList.contains('gone')) return;
+    if (!$('startOverlay').classList.contains('open')) return;
+    if (typeof menuPage !== 'undefined' && menuPage !== 'home') return;
+    if (!tourDone('classPick')){
+      if (meta.tutorial && (meta.tutorial.done || meta.tutorial.skipped))
+        tourStartClassPick();
+      return;
+    }
+    for (var i = 0; i < TOUR_DEFS.length; i++){
+      var d = TOUR_DEFS[i];
+      if ((meta.runs || 0) >= d.runs && !tourDone(d.key)){
+        tourStart(d.key, d.steps());
+        return;
+      }
+    }
+  }
+  function tourStartClassPick(){
+    showOverlay('startOverlay');
+    showMenuPage('char');
+    var picked = null;
+    tourStart('classPick', [
+      { title:'先選你要玩的職業',
+        text:'教學打完了。點一具軀體：街頭武士（刀客）、網路行者（駭客）、重裝傭兵（重裝，新手推薦）。之後隨時能在「戰鬥軀體」換。',
+        target:function(){ return $('classGrid'); },
+        pick:'.classCard[data-class]', bubbleBottom:true,
+        onTap:function(card){
+          picked = card.getAttribute('data-class');
+          selectedClass = picked;
+          meta.selectedClass = picked;
+          saveMeta();
+          if (typeof syncClassSelection === 'function')
+            syncClassSelection(true);
+        } },
+      { title:'就用這具軀體',
+        text:'選好了就確認。確認後回首頁，點「開始遊戲」打第一局。',
+        confirm:'就用這具軀體',
+        onTap:null }
+    ]);
+    /* confirm step returns home when finished */
+    var iv = setInterval(function(){
+      if (!sysTour){
+        clearInterval(iv);
+        showMenuPage('home');
+      }
+    }, 300);
+  }
+  window.__tcsTourMaybe = tourMaybeStart;
+  window.__tcsTourClassPick = function(){
+    return tourEligible() && !tourDone('classPick');
+  };
+  window.__tcsTourStartClassPick = tourStartClassPick;
   function refreshNodeLocks(){
     var r = meta.runs || 0, guide = meta.newbieGuide || {};
     var banner = $('newbieGuide'), pulsePage = null, text = '';
@@ -46682,7 +46974,8 @@ Object.assign(I18N, {
       renderSkinPage();
     }
     if (name === 'home' && typeof refreshDots === 'function') refreshDots();
-    if (name === 'home') refreshNodeLocks();
+    if (name === 'home'){ refreshNodeLocks();
+      setTimeout(function(){ if (window.__tcsTourMaybe) window.__tcsTourMaybe(); }, 420); }
     /* 遞迴塔預設最高可打樓層: 從首頁進選關且已選塔時, 樓層停在
        最高已解鎖樓; 從選職業等頁面回來不洗掉手動調好的樓層 */
     if (name === 'game'){
@@ -47143,6 +47436,13 @@ function tutFinishRun(skipped){
   sfx(skipped ? 'gem' : 'levelup');
   if (tutReward) setTimeout(function(){ sfx('slotCoin', 1.1); }, 320);
   if (navigator.vibrate && !skipped) navigator.vibrate(35);
+  /* v0.3.418 (Black): tutorial end -> forced class pick first,
+     the three doors only for replays / veterans */
+  if (window.__tcsTourClassPick && window.__tcsTourClassPick()){
+    tutCleanupRun();
+    window.__tcsTourStartClassPick();
+    return;
+  }
   showOverlay('tutDoneOverlay');
 }
 function tutExitToHome(){
