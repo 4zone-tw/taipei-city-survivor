@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.406 */
+/* TCS_BUILD v0.3.407 */
 
 (function () {
   'use strict';
@@ -5732,7 +5732,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      270x240 cells; per-cell torso/figH/eye anchors measured
      from the assembled cells (back cells: no berserk eyes). */
   loadSheet('hero-samurai-deathknight', function(){ return (window.__A||[])[455]; }, 0.9375, 0.9625, [[0.51,0.9625,0.9375,0.441,0.458,0,1],[0.52,0.9625,0.9375,0.444,0.44,0,1],[0.56,0.9625,0.9375,0.422,0.369,0,1],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.46,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.602,0.428,0,1],[0.51,0.9625,0.9375,0.533,0.467,0,1]], 8);
-  loadSheet('hero-samurai-deathknight-atk', function(){ return (window.__A||[])[456]; }, 0.9375, 0.9625, [[0.49,0.9625,0.9375,0.422,0.45,0,1],[0.5,0.9625,0.9375,0.401,0.463,0,1],[0.58,0.9625,0.8458,0.419,0.492,0,1],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.605,0.446,0,1],[0.47,0.9625,0.9125,0.563,0.425,0,1],[0.51,0.9625,0.9375,0.433,0.433,0,1]], 8);
+  loadSheet('hero-samurai-deathknight-atk', function(){ return (window.__A||[])[457]; }, 0.9375, 0.9625, [[0.49,0.9625,0.9375,0.422,0.45,0,1],[0.5,0.9625,0.9375,0.401,0.463,0,1],[0.58,0.9625,0.8458,0.419,0.492,0,1],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.605,0.446,0,1],[0.47,0.9625,0.9125,0.563,0.425,0,1],[0.51,0.9625,0.9375,0.569,0.454,0,1]], 8);
   loadSheet('hero-netrunner-moonrunner', function(){ return (window.__A||[])[377]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.516,0.357,0.07,2],[0.43,0.281,0.035,2],[0.428,0.281,0,1],[0.399,0.264,0,1],[0.5,0.5,0,0],[0.585,0.327,0,1],[0.58,0.33,0,1],[0.606,0.338,0,1]]), 8);
   loadSheet('hero-merc-corpmerc', function(){ return (window.__A||[])[303]; }, 0.9375, 0.9625,
@@ -5932,6 +5932,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
     moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc',
     deathknight:'hero-samurai-deathknight' };
+  /* v0.3.407 (Black: 刀狂比其他造型小): the deathknight cells were
+     normalised counting the yellow code-flame in the figure height,
+     so skull+body landed ~13% smaller than the other blade skins at
+     the same stamped height. Draw the whole cell 12% larger around
+     the pinned feet/torso anchor (uniform, no compression) wherever
+     the combat sheet is stamped: body, attack row, afterimages,
+     aura/outline/reflection silhouettes, negative mirror, boss
+     intro. Portrait/avatar art was measured not small and is not
+     touched. Fixed-size canvases that would clip the flame (podium)
+     pass a fitted height instead. */
+  var SKIN_DRAW_SCALE = { deathknight:1.12 };
+  function skinDrawScale(skinId, baseKey){
+    var k = SKIN_DRAW_SCALE[skinId];
+    if (!k) return 1;
+    return skinSheetReady(skinId, baseKey) ? k : 1;
+  }
   /* v0.3.303 (Black: 刀客選守橋的影子還是刀客): tint/gradient/negative
      silhouettes baked before the skin sheet landed used the BASE class
      frame as fallback and were cached forever — body updated to the
@@ -6387,13 +6403,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         : opts.tint ? sheetTint(atkSh, idx, opts.tint) : atkSh.frames[idx])
       : opts.grad ? sheetGradTint(sh, idx, opts.skin, opts.grad, opts.gradPhase || 0, key)
       : opts.tint ? sheetTint(sh, idx, opts.tint, opts.skin, key)
-      : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.negative ? sheetNegative(sh, idx, opts.skin, key)
+      : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin, key) : sh.frames[idx])));
     var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
-       sub-pixel placement (no rounding) so slow movement glides */
-    var fs = sh.fig / anch[2];
+       sub-pixel placement (no rounding) so slow movement glides.
+       Skin draw scale (v0.3.407 deathknight +12%) multiplies w/h only,
+       never the height argument, so recursive blend/glitch stamps
+       recompute it once instead of compounding. */
+    var fs = sh.fig / anch[2] * skinDrawScale(opts.skin, key);
     var w = cellW * fs * (opts.sx || 1), h = cellH * fs * (opts.sy || 1);
     var gl = (!opts.tint && h > 0) ? (opts.glitch || 0) : 0;
     if (gl >= 0.4) {
@@ -18316,7 +18335,7 @@ return ok;
     samurai:[256, 335, 415], netrunner:[256, 335, 415], merc:[256, 335, 415]
   };
   var SKIN_AVATAR_ANCHOR = [256, 335, 415];
-  function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride){
+  function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride, dyOff){
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
     if (!a || !img) return false;
     var k = img.naturalWidth / 512;
@@ -18329,7 +18348,7 @@ return ok;
        unchanged. */
     var sc = iw * 0.88 / (a[2] * k);
     var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw - dh, dw, dh);
+    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw - dh + (dyOff || 0) * W, dw, dh);
     return true;
   }
   function paintPlayerAvatar(cv, id){
@@ -18455,10 +18474,14 @@ return ok;
         drew = true;
       }
     } else if (id === 'deathKnight'){
-      /* 舊網刀狂大頭貼: head+chest crop of the cutout portrait,
-         cutout-only like the other skin avatars */
-      var dkimg = cutoutImgs.deathKnight;
-      if (dkimg){ drawClassAvatar(c, dkimg, 'samurai', m, iw, W, [256, 335, 340]); drew = true; }
+      /* 舊網刀狂大頭貼: the cutout is a chibi full body (eye at
+         y265/512), so bottom-anchoring it like the head+shoulder
+         skin cutouts floated the half-body high and clipped the
+         flame on the frame. Same scale (anchor 340), shifted down
+         0.18W so the red-eye line sits where the other skin
+         avatars' glasses line sits and the flame stays inside. */
+      var deathKnightImg = cutoutImgs.deathKnight;
+      if (deathKnightImg){ drawClassAvatar(c, deathKnightImg, 'samurai', m, iw, W, [256, 335, 340], 0.18); drew = true; }
     } else if (id === 'moonRunner'){
       /* 白月行者: head+chest crop of the cutout re-dressed portrait,
          same cutout-only rule as 月球武士 (no opaque fallback);
@@ -26736,6 +26759,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     G.fx.push({ kind:'slash', x:x, y:y, ang:ang, arc:arc, r:r, life:life, maxLife:life,
       color:color, side:side||1, heavy:!!heavy, tier:opts.tier||1, color2:opts.color2||null,
       particle:!!opts.particle, wide:!!opts.wide, linger:linger,
+      sweepT:opts.sweepT || 0,
       seed:Math.random()*100 });
   }
   function xSlashFx(x,y,ang,r,color,heavy,opts){
@@ -27214,13 +27238,33 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function drawParticleCut(c, fx, pr, load, isClaw, rScale){
     var wScale = fx.mantis ? 0.85 : (fx.wide ? 1.45 : 1);
     var side = fx.side || 1;
-    var ease = 1 - Math.pow(1 - Math.min(1, pr * 2.4), 3);
+    /* v0.3.407 hard-cut blade light (Black: 硬切刀光): basic katana
+       swings are one clean cut, not a dissolving particle claw —
+       the edge snaps across with the body strike (heroPose pulse
+       completes at q=0.34), holds at full brightness, then cuts
+       off hard. No companion-streak fan, no shard spray, no random
+       gaps eating the arc. Skill/claw arcs keep the old language;
+       neural slow-time still lets the cut hang (linger). */
+    var hardCut = !!fx.particle && !isClaw;
+    var ease;
+    if (hardCut && fx.sweepT){
+      var strikeT = fx.sweepT * 0.34;
+      var hu = Math.max(0, Math.min(1,
+        (pr * fx.maxLife - strikeT * 0.35) / (strikeT * 0.65)));
+      ease = 1 - Math.pow(1 - hu, 4);
+    } else ease = fx.sweepT
+      ? 1 - Math.pow(1 - Math.min(1, pr * fx.maxLife / (fx.sweepT * 0.34)), 3)
+      : 1 - Math.pow(1 - Math.min(1, pr * 2.4), 3);
     /* lingering arc holds full brightness past mid-life, then
        dissolves in the last stretch (half-beat hang) */
-    var fade = fx.linger
+    var fade = (hardCut && !fx.linger)
+      ? (pr < 0.58 ? 1 : (pr < 0.78 ? 1 - (pr - 0.58) / 0.2 : 0))
+      : fx.linger
       ? (pr < 0.55 ? 1 : Math.max(0, 1 - (pr - 0.55) / 0.45))
       : (pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6);
-    var arc = (isClaw || fx.particle) ? Math.PI
+    var arc = hardCut
+      ? Math.min(Math.PI, Math.max(1.35, fx.arc || Math.PI))
+      : (isClaw || fx.particle) ? Math.PI
       : Math.min(Math.PI, Math.max(1.15, fx.arc || Math.PI));
     var fxR = fx.r * (rScale || 1);
     /* mantis arms tilt only slightly inward: both semicircles stay
@@ -27230,13 +27274,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var sweep = fx.ang + side * (ease - 0.5) * arc * 0.14
       + (isClaw ? side * (fx.mantis ? 0.58 : 0.30) : 0);
     var cy0 = fx.y - 22;
-    var grow = 0.94 + ease * 0.09 + pr * 0.05;
+    var grow = hardCut ? 0.97 + ease * 0.05 : 0.94 + ease * 0.09 + pr * 0.05;
     /* companion streaks: [radial offset, width scale, alpha, span] */
-    var streaks = load >= 2
+    var streaks = hardCut
+      ? (load >= 2 ? [[0, 1, 1, 1]] : [[0, 1, 1, 1], [-11, 0.45, 0.55, 0.82]])
+      : load >= 2
       ? [[0, 1, 1, 1], [-12, 0.55, 0.5, 0.8]]
       : [[0, 1, 1, 1], [-13, 0.6, 0.62, 0.84], [10, 0.42, 0.42, 0.66],
          [-25, 0.3, 0.26, 0.52]];
-    var steps = load >= 2 ? 20 : 36;
+    var steps = hardCut ? (load >= 2 ? 24 : 44) : (load >= 2 ? 20 : 36);
     /* dark under-edge first (source-over): a hairline shadow just
        inside the main streak so the white core reads on lit asphalt
        — the black-lens edge of the reference, kept thin. */
@@ -27283,10 +27329,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           /* head brightest, tail dissolves: segments behind the
              travelling head fade and break into gaps as pr grows */
           var behind = Math.max(0, ease * 1.08 - u);
-          if (behind > 0.3 && load < 2 &&
+          if (!hardCut && behind > 0.3 && load < 2 &&
               hash2(fx.seed + s * 17.3 + i * 2.9, Math.floor(pr * 9)) <
                 (behind - 0.3) * (0.35 + pr * 0.9)) continue;
-          var head = (u > ease * 1.08 - 0.16 ? 1 : 0.8)
+          var head = hardCut ? 1
+            : (u > ease * 1.08 - 0.16 ? 1 : 0.8)
             * (1 - Math.min(0.55, behind * 0.85));
           var wBase = (fx.heavy ? 3.6 : 2.9) * st[1] * taper * wScale;
           var a1 = sweep - side * arc / 2 + side * arc * f;
@@ -27321,7 +27368,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* data shards shearing off the arc: square pixels and short
        tangent slivers scattered along the streak, drifting outward
        as the cut dies — the particle trail of the reference. */
-    var shardN = load >= 2 ? 12 : (fx.heavy ? 30 : 24);
+    var shardN = hardCut ? 0 : (load >= 2 ? 12 : (fx.heavy ? 30 : 24)); /* hard cut: no shard spray */
     for (var k = 0; k < shardN; k++){
       var h1 = hash2(fx.seed + k * 7.31, k * 3.97);
       var h2 = hash2(fx.seed + k * 1.73, k * 9.13);
@@ -29288,6 +29335,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!tgt && !manualAimOn()){ p.basicCd=0.1; return; } /* mech M9: manual aim whiffs allowed */
       var ang=manualAimOn()?aimAng:Math.atan2(tgt.y-p.y,tgt.x-p.x);
       faceToward(ang);
+      var slashY = p.y - (wornSkinId(clsId) === 'deathknight' ? 10 : 6); /* v0.3.407: arc centre on the +12% chest */
       if (style==='iai'){
         p.basicCd=1.6/fr; /* 居合間隔 1.6s（擊殺重置見 killEnemy） */
         setAtk('iaido',0.6,1,ang);
@@ -29300,7 +29348,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         startLunge(ang, ld, clamp(ld / 760, 0.13, 0.21), function(){
           if (!G || G.state==='over') return;
           var pp=G.player, bz2=pp.berserk>0;
-          slashFx(pp.x,pp.y-6,ang,1.5,bz2?172:138,'#ffd9a0',1,true,{tier:2,color2:'#e8f0f2',particle:true});
+          slashFx(pp.x,pp.y-(wornSkinId('samurai')==='deathknight'?10:6),ang,1.5,bz2?172:138,'#ffd9a0',1,true,{tier:2,color2:'#e8f0f2',particle:true,sweepT:0.6});
           iaidoFx(pp.x,pp.y-6,ang,bz2?196:162,'#ffffff',{tier:2,color2:'#ffd9a0'});
           sfx('slashHeavy');
           var iaiOpts = { heavy:true, showText:true, spark:'#ffd9a0',
@@ -29319,9 +29367,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         });
       } else if (style==='dual'){
         p.basicCd=0.22/fr; /* v0.2.65 dual atk speed up */
-        var side=(p.combo%2)?-1:1, fourth=(p.combo%4===3);
+        var side=1, fourth=(p.combo%4===3); /* v0.3.407: baked pose is fixed, arc no longer alternates against the katana */
         setAtk('slash',0.3,side,ang);
-        slashFx(p.x,p.y-6,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#e8f0f2',side,fourth,{color2:'#a8ecf7',particle:true});
+        slashFx(p.x,slashY,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#e8f0f2',side,fourth,{color2:'#a8ecf7',particle:true,sweepT:0.3});
         sfx('slash');
         var h2=coneHit(ang,fourth?2.65:2.15,bz?134:108,(fourth?28:17)*bzD,fourth?460:260,
           {heavy:fourth,showText:fourth,spark:'#e8f0f2',sparkN:fourth?18:12,bzScale:1.85});
@@ -29330,15 +29378,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.combo++;
       } else if (style==='odachi'){
         p.basicCd=1.08/fr;
-        var oside=(p.combo%2)?-1:1;
+        var oside=1; /* v0.3.407: same fixed-pose alignment as dual/em */
         /* v0.2.65: every third swing is a charged heavy blow —
            1.8x damage, wider arc, 2 armor-break stacks (normal
            swings apply 1; stacks cap at 3, +8% damage taken each,
            4s). */
         var charged = (p.combo % 3 === 2);
         setAtk('slashHeavy',charged?0.8:0.66,oside,ang);
-        slashFx(p.x,p.y-6,ang,charged?3.4:3.0,bz?(charged?178:156):(charged?150:130),
-          charged?'#ffffff':'#ffb01a',oside,true,{tier:2,color2:'#ffb01a',particle:true});
+        slashFx(p.x,slashY,ang,charged?3.4:3.0,bz?(charged?178:156):(charged?150:130),
+          charged?'#ffffff':'#ffb01a',oside,true,{tier:2,color2:'#ffb01a',particle:true,sweepT:charged?0.8:0.66});
         sfx('slashHeavy'); addShake(charged?11:7);
         if (charged) ringFx(p.x+Math.cos(ang)*80,p.y+Math.sin(ang)*56,84,'#ffb01a',6,{color2:'#ffffff'});
         var h3=coneHit(ang,charged?3.55:3.15,bz?(charged?226:202):(charged?188:164),
@@ -29349,9 +29397,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.combo++;
       } else { /* em: electromagnetic katana, arcs chain off the cut */
         p.basicCd=0.56/fr;
-        var eside=(p.combo%2)?-1:1;
+        var eside=1; /* v0.3.407: same fixed-pose alignment */
         setAtk('slash',0.42,eside,ang);
-        slashFx(p.x,p.y-6,ang,1.9,bz?120:96,'#a8ecf7',eside,false,{tier:2,color2:'#00e5ee',particle:true});
+        slashFx(p.x,slashY,ang,1.9,bz?120:96,'#a8ecf7',eside,false,{tier:2,color2:'#00e5ee',particle:true,sweepT:0.42});
         sfx('slash'); sfx('zap');
         var h4=coneHit(ang,2.1,bz?158:124,30*bzD,340,{spark:'#00c8d8',sparkN:14,bzScale:1.85}); /* v0.2.112 em katana 27->30 */
         if (h4){ G.hitstop=Math.max(G.hitstop,0.024); addShake(6); }
@@ -32672,11 +32720,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       'hero-samurai':0.428, 'hero-netrunner':0.507, 'hero-merc':0.498,
       'hero-samurai-edge':0.534, 'hero-netrunner-moonrunner':0.499,
       'hero-merc-corpmerc':0.498, 'hero-samurai-protagonist':0.527,
-      'hero-netrunner-protagonist':0.513, 'hero-merc-protagonist':0.513 };
+      'hero-netrunner-protagonist':0.513, 'hero-merc-protagonist':0.513,
+      'hero-samurai-deathknight':0.497 };
     var effKey = key;
     if (opts.skin) effKey = opts.skin === 'protagonist'
       ? key + '-protagonist' : (SKIN_SHEET_KEY[opts.skin] || key);
-    var cellW = 440 / 0.9375 * 270 / 240;
+    var cellW = 440 / 0.9375 * 270 / 240 * skinDrawScale(opts.skin, key);
     var cxOff = ((BI_CX[effKey] != null ? BI_CX[effKey] : 0.5) - 0.5) * cellW;
     var ok = drawSheet(c, key, 0, 210 - cxOff, 500,
       440, opts);
@@ -34876,7 +34925,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       } else if (useSheet)
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
           { face:1, alpha:alpha, tint:tint,
-            dye:(e.type==='boss' && !tint) ? (e.bossForm || 'datawall') : null,
+            dye:(e.type==='boss' && !e.mirror && !tint) ? (e.bossForm || 'datawall') : null, /* v0.3.407: mirror boss (negative king / shadow double) never dyes — dye stamped the base class sheet over the worn skin */
             negative:!!e.mirror && !e.shadowPk && !tint,
             skin:e.mirror ? (e.shadowPk ? (e.shadowSkin || null) : wornSkinId(e.mCls)) : null,
             lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
@@ -34895,7 +34944,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       else if (useSheet)
         drawSheet(c, sheetKey, eFrame, e.x + lean, e.y + 12, eH,
           { face:1, alpha:0.14, tint:ENEMY_TYPES[e.type].color,
-            sx:eSx, sy:-0.42 * eSy });
+            skin:e.mirror ? (e.shadowPk ? (e.shadowSkin || null) : wornSkinId(e.mCls)) : null,
+            sx:eSx, sy:-0.42 * eSy }); /* v0.3.407: reflection silhouette follows the mirror skin, not the base class */
       else
         drawHD(c, eImg, e.x + lean, e.y + 12, scale, face, 0.15,
           ENEMY_TYPES[e.type].color, { lean:eLeanFx * 0.4, sx:eSx, sy:-0.48 * eSy });
@@ -38849,9 +38899,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                never a frozen pose held to the end. */
             var follow = q > 0.34 ? Math.sin((q - 0.34) / 0.66 * Math.PI * 1.6)
               * (1 - q) : 0;
-            lean += atkLock ? pulse * 8 + follow * 3 * (p.atkSide || 1)
+            /* v0.3.407 (Black: 刀揮動砍擊不怪): the baked attack cell is
+               one fixed pose, so the swing has to come from the body —
+               lean/rot were too small to read (4deg) and the arc swept
+               on its own. Bigger coil->snap->follow-through, always
+               the same rotational direction as the slash arc. */
+            lean += atkLock ? pulse * 13 + follow * 4 * (p.atkSide || 1)
               : pulse * 20 + follow * 7 * (p.atkSide || 1);
-            rot += atkLock ? (pulse * 0.07 + follow * 0.03) * (p.atkSide || 1)
+            rot += atkLock ? (pulse * 0.16 + follow * 0.05) * (p.atkSide || 1)
               : (pulse * 0.19 + follow * 0.07) * (p.atkSide || 1);
             dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 16;
             dy += Math.sin(p.atkDir || 0) * Math.max(0, pulse) * 6;
@@ -39054,7 +39109,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              transform drawSheet applies: torso/feet pin, uniform figure
              scale, lean shear, hip rotation */
           var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
-          var fs = sh.fig / anch[2];
+          var fs = sh.fig / anch[2] * skinDrawScale(skinId, baseKey); /* v0.3.407: eyes ride the +12% body */
           var w = cellW * fs * ps.opts.sx, h = cellH * fs * ps.opts.sy;
           var lx = (anch[3] - anch[0]) * w;
           var ly = -(anch[1] - anch[4]) * h;
@@ -40180,7 +40235,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               }
             }
             if (edgeFxD && (gFrame === 0 || gFrame === 1 || gFrame === 7))
-              drawSkinMark(tr.x, tr.y - 24, 0.9, trAlpha * 0.85);
+              drawSkinMark(tr.x, tr.y - (tr.skin === 'deathknight' ? 27 : 24),
+                tr.skin === 'deathknight' ? 1.0 : 0.9, trAlpha * 0.85); /* v0.3.407: mark on the +12% chest */
             if (edgeFxD && edgeFxD.mark === 'bridge' && !REDUCED){
               /* 黑牆感: solid black data-wall blocks tear across the
                  black-red silhouette, red edge ticks on block borders */
@@ -40240,7 +40296,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             drawCharacter(ctx, p.cls.id, { x:tr.x, y:tr.y, s:gScale, face:tr.face,
               walk:tr.walk, moving:true, atk:0, t:t,
               alpha:trAlpha * 0.34, ghost:'#7a5cff' });
-            if (edgeFxD) drawSkinMark(tr.x, tr.y - 26, 0.9, trAlpha * 0.85);
+            if (edgeFxD) drawSkinMark(tr.x, tr.y - (tr.skin === 'deathknight' ? 29 : 26), tr.skin === 'deathknight' ? 1.0 : 0.9, trAlpha * 0.85);
             /* glitch bars slicing through the ghost */
             ctx.save();
             ctx.globalAlpha = trAlpha * 0.7;
@@ -48909,7 +48965,8 @@ initSocialGift();
       c.stroke();
       if (typeof drawSheet === 'function')
         drawSheet(c, 'hero-' + cls, 0, cv.width/2, cv.height-8,
-          cv.height-16, { face:1, skin:skin || undefined, frozen:true });
+          (cv.height-16) / skinDrawScale(skin || null, 'hero-' + cls),
+          { face:1, skin:skin || undefined, frozen:true }); /* v0.3.407: fitted height, +12% skin flame stays inside the fixed podium canvas */
     });
   }
   var shadowLbRows = [];
