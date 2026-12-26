@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.435-23">
+<link rel="stylesheet" href="style.css?v=0.3.435-24">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.435-23';
+  var V = '0.3.435-24';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -92,7 +92,7 @@ window.__tcsBootReady = false;
      re-download on slow connections (friend stuck on cover, v0.3.53). */
   var AV = 'assets-1';
   var coverIdx = [0, 1, 34, 35];
-  var assetIdx = [2, 3, 222, 223, 224, 225, 226, 450, 329, 283, 330, 462, 463, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 415, 11, 417, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 452, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 416, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 464, 465, 466, 467, 468, 469, 92, 93, 94, 95, 96, 97, 98, 414, 211, 422, 423, 130, 131, 132, 133, 134, 418, 419, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
+  var assetIdx = [2, 3, 222, 223, 224, 225, 226, 450, 329, 283, 330, 462, 463, 377, 303, 385, 386, 379, 350, 378, 380, 393, 394, 395, 396, 397, 398, 287, 288, 289, 290, 7, 8, 9, 415, 11, 417, 12, 13, 14, 15, 220, 16, 77, 78, 79, 80, 81, 76, 82, 83, 84, 85, 86, 18, 87, 88, 89, 90, 91, 209, 237, 238, 239, 240, 241, 242, 243, 244, 73, 216, 217, 218, 336, 452, 359, 309, 399, 400, 401, 382, 315, 293, 22, 99, 75, 383, 317, 318, 402, 26, 27, 213, 212, 416, 29, 338, 360, 321, 65, 67, 207, 208, 40, 41, 42, 43, 44, 45, 46, 47, 48, 38, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 39, 403, 381, 71, 72, 30, 31, 32, 33, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 221, 169, 170, 171, 172, 173, 174, 210, 176, 177, 205, 179, 180, 206, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 470, 471, 472, 473, 474, 475, 476, 477, 478, 481, 482, 483, 467, 468, 469, 92, 93, 94, 95, 96, 97, 98, 414, 211, 422, 423, 130, 131, 132, 133, 134, 418, 419, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413];
   /* Loading split (2026-12-25 Black: entering feels laggy): art that is
      only read when a sub-page opens (entry art, slot / clinic art,
      core icons, comic and
@@ -434,7 +434,17 @@ window.__tcsBootReady = false;
 
 
 /* ===== v433 clinic remake: scene + plain-language panel, full-bleed ===== */
-#clinicOverlay .equipPanel{display:block!important;width:min(1560px,98vw);margin:0 auto}
+#clinicOverlay{overflow-x:hidden;scrollbar-gutter:auto}
+#clinicOverlay .equipPanel{display:block!important;width:min(1560px,100%);max-width:100%;box-sizing:border-box;margin:0 auto;overflow-x:hidden}
+#clinicOverlay .equipHead{max-width:100%}
+#clinicOverlay .equipHead h2{overflow-wrap:anywhere}
+.clinicLayout{max-width:100%;box-sizing:border-box}
+.clinicLayout>*{min-width:0}
+.clSlots,.clTabs,.clGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.clSlot,.clTab,.clCard{min-width:0;overflow:hidden}
+.clSlotName,.clCardName{overflow-wrap:anywhere}
+.chipStars{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){.clinicLayout{grid-template-columns:minmax(0,38%) minmax(0,1fr)}}
 .clinicLayout{display:grid;grid-template-columns:minmax(400px,44%) minmax(0,1fr);gap:0;
   border:1px solid rgba(55,224,176,.4);background:rgba(3,12,10,.88);overflow:hidden}
 .clinicScene{position:relative;min-height:640px}
@@ -530,6 +540,21 @@ window.__tcsBootReady = false;
   .clCardName{font-size:13.5px}
   .chipStars{font-size:12px}
 }
+/* v435 fullscreen cut fix (Black screenshot): panel fits viewport,
+   scroll only inside overlay, slots/tabs never clip horizontally */
+#clinicOverlay{overflow-x:hidden!important;scrollbar-gutter:auto}
+#clinicOverlay .equipPanel{width:min(1560px,100%)!important;max-width:100%!important;
+  box-sizing:border-box;overflow-x:hidden}
+.clinicLayout{grid-template-columns:minmax(0,44%) minmax(0,1fr);max-width:100%}
+.clinicLayout>*{min-width:0}
+.clSlots,.clTabs,.clGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.clSlot,.clTab,.clCard{min-width:0;overflow:hidden}
+.clSlotName,.clCardName{overflow-wrap:anywhere}
+#clinicOverlay .equipHead{max-width:100%;padding-right:8px}
+#clinicOverlay .equipHead h2{overflow-wrap:anywhere}
+@media(max-width:1100px) and (min-width:901px){
+  .clinicLayout{grid-template-columns:minmax(0,36%) minmax(0,1fr)}}
+@media(max-width:900px){.clinicLayout{grid-template-columns:minmax(0,1fr)}}
 
 /* clinic crate-opening ceremony: unlicensed clinic terminal, rain-night
    neon + medical teal + scanlines + glitch. Legend gold = signal overload. */
