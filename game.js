@@ -43890,7 +43890,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return out + '<span class="lvNum">+' + lv + '</span></span>';
   }
   var clinicReveal = null, clinicOpening = false;
-  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null;
+  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {};
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
@@ -43903,6 +43903,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '<div class="csPlate"><div class="csWho">普蘿米<span>PROMI · 義體醫生</span></div>' +
       '<div class="csLine">' + line + '</div>' +
       '<div class="csMeta">P幣 ' + partsLabel() + ' · 遞迴塔最高第 ' + towerBestFloor() + ' 樓</div></div></div>';
+  }
+  function clinicScrollToMark(id){
+    setTimeout(function(){
+      var el = document.getElementById('clCard-' + id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'center' });
+    }, 60);
   }
   function renderClinic(){
     var body = $('clinicBody'); if (!body) return;
@@ -44032,9 +44038,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         CLINIC_CHIPS.filter(function(d){ return d.fam === f.fam; }).forEach(function(def){
           var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
           html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
-            (equipped ? ' equipped' : '') + '" data-clinic-detail="' + def.id +
+            (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
+            '" id="clCard-' + def.id + '" data-clinic-detail="' + def.id +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
             '<span class="clCardName">' + def.name + '</span>' +
+            (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
               '<span class="clCardSub">' + (equipped ? '已裝在身上' : CLINIC_RARITY_NAMES[ch.rarity]) + '</span>'
               : '<span class="clCardSub">未取得</span>') +
@@ -44088,6 +44096,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     body.querySelectorAll('[data-clinic-detail]').forEach(function(b){
       b.addEventListener('click', function(){
         var def = clinicChipDef(b.getAttribute('data-clinic-detail'));
+        if (def) delete clinicNewMarks[def.id];
         if (def){ clinicFam = def.fam; clinicDetail = def.id; clinicBoxScreen = false; }
         renderClinic();
       });
@@ -44100,7 +44109,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (clinicOpening) return;
         clinicReveal = clinicOpenBox(); /* decided + saved first */
         if (!clinicReveal) return;
+        clinicNewMarks = {};
+        clinicNewMarks[clinicReveal.def.id] = clinicReveal.isNew ? 'NEW 新晶片'
+          : clinicReveal.convertP ? '滿星 +' + clinicReveal.convertP + 'P' : '重複片 +1';
+        clinicBoxScreen = false;
         renderClinic();
+        clinicScrollToMark(clinicReveal.def.id);
         if (typeof refreshDots === 'function') refreshDots();
         clinicGachaShow(clinicReveal.tier, clinicReveal);
       });
@@ -44111,7 +44125,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var results = clinicOpenBoxes(10); /* decided + saved first */
         if (!results) return;
         clinicReveal = results[results.length - 1];
+        clinicNewMarks = {};
+        results.forEach(function(r){
+          clinicNewMarks[r.def.id] = r.isNew ? 'NEW 新晶片'
+            : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複片 +1';
+        });
+        clinicBoxScreen = false;
         renderClinic();
+        clinicScrollToMark(results[0].def.id);
         if (typeof refreshDots === 'function') refreshDots();
         var best = results.some(function(r){ return r.tier === 'legend'; }) ? 'legend'
           : results.some(function(r){ return r.tier === 'fine'; }) ? 'fine' : 'common';
