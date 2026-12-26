@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.413 */
+/* TCS_BUILD v0.3.414 */
 
 (function () {
   'use strict';
@@ -7494,13 +7494,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   zhiyuModRefresh();
   function zhiyuMod(id){ return zhiyuModCache[id] === true; }
-  /* street_99 (Black 2026-12-26, silent): virtual Lv.99 so the
-     halo can be tested before really reaching 99. Only readers
-     below use the effective level; meta.streetLevel is never
-     written, so save/cloud/profile/settlement keep the real
-     level and switching OFF restores it instantly. */
+  /* Virtual Lv.99 (Black 2026-12-26, silent): the origami-unicorn
+     cheat (meta.cheat) AND the Zhiyu street_99 module both count as
+     Lv.99 so the halo can be tested before really reaching 99.
+     Only effective-level readers use it; this helper never writes
+     meta.streetLevel, so save/cloud/profile/settlement keep the
+     real level and switching OFF restores it instantly. */
   function streetLvEff(){
-    return zhiyuMod('street_99') ? 99
+    return ((meta && meta.cheat) || zhiyuMod('street_99')) ? 99
       : Math.max(1, Math.min(99, (meta && meta.streetLevel) || 1));
   }
   function zhiyuAnyMod(){
@@ -16040,7 +16041,7 @@ return ok;
     try{ syncClassSelection(); updateStreetUI(); renderStageGrid(); }catch(e){}
     syncUnicornBtn();
     showToast('預知未來模式開啟 — 三職業最強不朽套裝（完整度100%完美 · 武器強化 +20、其他部位 +12）已入背包（當前職業已裝備，機體戰力 ' +
-      bodyOutput() + '），街頭 Lv.' + meta.streetLevel +
+      bodyOutput() + '），街頭 Lv.' + streetLvEff() +
       '，關卡與難度全解鎖，頭像、邊框、背景、稱號與成就全開，P幣無限、所有花費0。再點獨角獸十下取消，並還原開啟前的進度（P幣與預知未來期間的進度不保留）。不是每個人都能成神。');
   }
   /* v0.3.396: turning cheat OFF pushes the restored (real) profile
@@ -39428,8 +39429,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          yellow / netrunner cyan / merc orange-red), never the skin.
          Cosmetic only. Two layers: 'under' = volumetric pillar,
          light filaments/blades, ground light pool, outer band behind
-         the body; 'top' = front outer arcs over the feet + the 99
-         emblem, so the double marker pass never doubles the ring.
+         the body; 'top' = front outer arcs over the feet only (no
+         overhead 99 emblem — Black 2026-12-26), so the double marker
+         pass never doubles the ring.
          At 99 the hero marker simplifies to the direction chevron
          only (see drawHeroMarker) — replace, never stack. */
       function drawLevel99Halo(alpha, scaleM, cxM, cyM, layer){
@@ -39670,35 +39672,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.fillStyle = '#ffffff';
           ctx.beginPath(); ctx.arc(dx, dy, 0.9 * scaleM, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = nodeCol;
-        }
-        if (front){
-          /* 99 emblem with wing brackets, glitch offsets */
-          var glitch = (!REDUCED && hash2(Math.floor(t * 9), 7) > 0.93) ? 1.6 * scaleM : 0;
-          var ey = cyM - 122 * scaleM;
-          ctx.globalAlpha = alpha * breathe;
-          ctx.strokeStyle = main; ctx.lineWidth = 1.8 * scaleM;
-          ctx.beginPath();
-          ctx.moveTo(cxM - 16 * scaleM, ey + 2 * scaleM); ctx.lineTo(cxM - 34 * scaleM, ey - 3 * scaleM);
-          ctx.moveTo(cxM + 16 * scaleM, ey + 2 * scaleM); ctx.lineTo(cxM + 34 * scaleM, ey - 3 * scaleM);
-          ctx.stroke();
-          ctx.strokeStyle = acc; ctx.lineWidth = 1.2 * scaleM;
-          ctx.beginPath();
-          ctx.moveTo(cxM - 16 * scaleM, ey + 6 * scaleM); ctx.lineTo(cxM - 29 * scaleM, ey + 6 * scaleM);
-          ctx.moveTo(cxM + 16 * scaleM, ey + 6 * scaleM); ctx.lineTo(cxM + 29 * scaleM, ey + 6 * scaleM);
-          ctx.stroke();
-          ctx.font = '900 ' + Math.round(17 * scaleM) + 'px "Share Tech Mono",monospace';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.globalAlpha = alpha * 0.55 * breathe;
-          ctx.fillStyle = acc;
-          ctx.fillText('99', cxM - glitch - 1, ey);
-          ctx.fillStyle = main;
-          ctx.fillText('99', cxM + glitch + 1, ey);
-          ctx.globalAlpha = alpha * breathe;
-          ctx.fillStyle = bright;
-          if (!lite){ ctx.shadowColor = main; ctx.shadowBlur = 10 * scaleM; }
-          ctx.fillText('99', cxM, ey);
-          ctx.shadowBlur = 0;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         }
         ctx.restore();
       }
