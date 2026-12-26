@@ -43555,7 +43555,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     killBoom:(window.__A||[])[477],
     shadowFollow:(window.__A||[])[478]
   };
-  var CLINIC_SCENE = { sceneWide:(window.__A||[])[479], portrait:(window.__A||[])[480] };
+  var CLINIC_SCENE = { sceneWide:(window.__A||[])[481], portrait:(window.__A||[])[482] };
   var CLINIC_RARITY_NAMES = { common:'普通晶片', fine:'精良晶片', legend:'傳說晶片' };
   function chipIconHtml(def, cls){
     return '<img class="' + (cls || 'chipArt') + '" alt="" src="' +
@@ -43899,7 +43899,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   function clinicSceneHtml(line){
     return '<div class="clinicScene">' +
       '<img class="csWide" alt="無牌義體診所：普蘿米站在手術檯旁，雨夜窗外是臺北" src="' + CLINIC_SCENE.sceneWide + '">' +
-      '<img class="csPortrait" alt="" src="' + CLINIC_SCENE.scenePortrait + '">' +
+      '<img class="csPortrait" alt="" src="' + CLINIC_SCENE.portrait + '">' +
       '<div class="csPlate"><div class="csWho">普蘿米<span>PROMI · 義體醫生</span></div>' +
       '<div class="csLine">' + line + '</div>' +
       '<div class="csMeta">P幣 ' + partsLabel() + ' · 遞迴塔最高第 ' + towerBestFloor() + ' 樓</div></div></div>';
@@ -44092,9 +44092,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* crate-opening ceremony (v0.3.423): result decided + saved BEFORE the
      show; tap skips the shake; closing never changes the outcome. */
   var CLINIC_GACHA_ART = {
-    crate:{ common:(window.__A||[])[464],
-      fine:(window.__A||[])[465],
-      legend:(window.__A||[])[466] },
+    crate:{ common:(window.__A||[])[483],
+      fine:(window.__A||[])[483],
+      legend:(window.__A||[])[483] },
     card:{ '緩時系':(window.__A||[])[467],
       '生存系':(window.__A||[])[468],
       '進攻系':(window.__A||[])[469] }
