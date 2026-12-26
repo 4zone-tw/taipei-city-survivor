@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.424 */
+/* TCS_BUILD v0.3.425 */
 
 (function () {
   'use strict';
@@ -49683,6 +49683,150 @@ initSocialGift();
     if (/Macintosh/.test(ua)) return 'Mac';
     return 'Web';
   }
+  /* v0.3.425 單裝置登錄接管 (Black): 一次一台裝置同步。
+     session 資訊放在存檔文件 summary map 內 (activeDevice/
+     activeAt)——Firestore 規則的欄位白名單不含新欄位，但
+     summary 只驗證是 map，所以不需改規則就能上線；舊版
+     client 上傳會把 summary 整包換掉、session 欄位消失，
+     判定退回「無主認領」，優雅降級不壞存檔。
+     新裝置登入: 先下載雲端最新再認領接管，舊裝置下次
+     同步/上傳偵測到 activeDevice 不是自己就停止上傳並
+     提示，可點「在這台接續」反接管 (先下載再認領)。
+     戰鬥中被踢不打斷當局，回主畫面才跳提示，期間不上傳。
+     整包二選一衝突邏輯保留作最後防線，不做欄位合併。 */
+  var cloudKicked = false, cloudKickedPromptPending = false;
+  function cloudDeviceId(){
+    try {
+      var id = window.localStorage.getItem(META_KEY + '-device-id');
+      if (!id){
+        id = 'd' + Date.now().toString(36) + '-' +
+          Math.floor(Math.random() * 0xffffffff).toString(36);
+        window.localStorage.setItem(META_KEY + '-device-id', id);
+      }
+      return id;
+    } catch(e) { return 'd-unknown'; }
+  }
+  function cloudSessionClaimed(uid){
+    try {
+      return window.localStorage.getItem(
+        META_KEY + '-cloud-session-' + uid) === cloudDeviceId();
+    } catch(e) { return false; }
+  }
+  function cloudMarkClaimed(uid){
+    try {
+      window.localStorage.setItem(
+        META_KEY + '-cloud-session-' + uid, cloudDeviceId());
+    } catch(e) {}
+    cloudKicked = false; cloudKickedPromptPending = false;
+  }
+  function cloudOwnerOf(docs){
+    var best = '', bestAt = -1;
+    [1, 2, 3].forEach(function(n){
+      var sm = docs && docs[n] && docs[n].summary;
+      if (sm && sm.activeDevice &&
+          (Number(sm.activeAt) || 0) >= bestAt){
+        bestAt = Number(sm.activeAt) || 0;
+        best = String(sm.activeDevice);
+      }
+    });
+    return best;
+  }
+  /* 純判定（可單測）: claim=無主認領 mine=自己是主裝置
+     takeover=新裝置接管 kicked=曾是主裝置已被接續 */
+  function cloudSessionDecide(owner, me, claimed){
+    if (!owner) return 'claim';
+    if (owner === me) return 'mine';
+    return claimed ? 'kicked' : 'takeover';
+  }
+  function cloudInBattle(){
+    return typeof G !== 'undefined' && G &&
+      (G.state === 'playing' || G.state === 'paused' ||
+       G.state === 'levelup' || G.state === 'consent');
+  }
+  function cloudShowKicked(){
+    if (cloudInBattle()){ cloudKickedPromptPending = true; return; }
+    cloudKickedPromptPending = false;
+    if (typeof askPickConfirm !== 'function') return;
+    if (!$('pickConfirm').hidden){
+      cloudKickedPromptPending = true; return;
+    }
+    askPickConfirm('已在其他裝置接續',
+      '這份人格備份已在其他裝置接續，這台已停止同步，' +
+      '不會把舊進度蓋回去。<br><br>' +
+      '想換回這台玩，點「在這台接續」：會先下載雲端' +
+      '最新進度，再由這台接管同步。',
+      '',
+      function(){
+        var nb = $('pickConfirmNo'), yb = $('pickConfirmYes');
+        if (nb) nb.textContent = '取消';
+        if (yb) yb.textContent = '確認';
+        cloudRetake();
+      },
+      function(){
+        var nb = $('pickConfirmNo'), yb = $('pickConfirmYes');
+        if (nb) nb.textContent = '取消';
+        if (yb) yb.textContent = '確認';
+      });
+    var noBtn = $('pickConfirmNo'), yesBtn = $('pickConfirmYes');
+    if (noBtn) noBtn.textContent = '先這樣';
+    if (yesBtn) yesBtn.textContent = '在這台接續';
+  }
+  function cloudSetKicked(){
+    cloudKicked = true;
+    cloudStatusMsg = '已在其他裝置接續，這台已停止同步' +
+      '（點立即同步可換回這台接續）';
+    cloudShowKicked();
+    if (typeof refreshDots === 'function') refreshDots();
+  }
+  /* 認領接管: 用一槽已下載/已同步的存檔寫入 session，
+     revision 照規則 +1。沒有可寫的槽就只記本機認領，
+     第一次上傳自然帶上 activeDevice。 */
+  function cloudClaimSession(){
+    if (!cloudUser) return Promise.resolve();
+    var order = [activeSlot, 1, 2, 3], pick = 0;
+    for (var i = 0; i < order.length; i++){
+      var n = order[i];
+      if (cloudDocs[n] && cloudDocs[n].payload &&
+          cloudLocalSlot(n).meta){ pick = n; break; }
+    }
+    if (!pick){ cloudMarkClaimed(cloudUser.uid);
+      return Promise.resolve(); }
+    return cloudUploadSlot(pick, { claim:true,
+      forceRev:(cloudDocs[pick].revision || 0) + 1 });
+  }
+  /* 反接管: 先下載雲端三槽最新，再認領。下載覆蓋本機前
+     沿用既有 rolling backup，不靜默丟進度。 */
+  function cloudRetake(){
+    if (!cloudUser || cloudBusy) return;
+    cloudBusy = true; cloudRender('下載雲端最新進度…');
+    var jobs = [1, 2, 3].map(function(n){
+      return cloudDocRef(n).get().then(function(snap){
+        cloudDocs[n] = snap.exists ? snap.data() : null;
+      });
+    });
+    Promise.all(jobs).then(function(){
+      var chain = Promise.resolve();
+      [1, 2, 3].forEach(function(n){
+        if (cloudDocs[n] && cloudDocs[n].payload)
+          chain = chain.then(function(){
+            return cloudDownloadSlot(n); });
+      });
+      return chain;
+    }).then(function(){
+      cloudKicked = false;
+      return cloudClaimSession();
+    }).then(function(){
+      cloudBusy = false;
+      cloudStatusMsg = '已在這台接續，之後由這台同步';
+      cloudRender();
+      if (typeof refreshDots === 'function') refreshDots();
+    }).catch(function(err){
+      cloudBusy = false;
+      cloudStatusMsg = '接續失敗：' + cloudErrText(err) +
+        ' — 本機進度不受影響，稍後再試';
+      cloudRender();
+    });
+  }
   function cloudLoadSdk(){
     if (window.firebase && window.firebase.auth && window.firebase.firestore)
       return Promise.resolve();
@@ -49745,6 +49889,8 @@ initSocialGift();
   }
   function cloudUploadSlot(n, opts){
     opts = opts || {};
+    if (cloudKicked && !opts.claim)
+      return Promise.reject(new Error('kicked'));
     var local = cloudLocalSlot(n);
     if (!local.raw || !local.meta)
       return Promise.reject(new Error('local-empty'));
@@ -49759,18 +49905,44 @@ initSocialGift();
         revision: nextRev,
         fingerprint: local.fp,
         updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-        summary: cloudSummaryOf(local.meta),
+        summary: (function(){
+          var sm = cloudSummaryOf(local.meta);
+          sm.activeDevice = cloudDeviceId();
+          sm.activeAt = Date.now();
+          return sm;
+        })(),
         saveVer: Math.max(Number(local.meta.saveVer) || 0, SAVE_VER),
         deviceLabel: cloudDeviceLabel()
       }).then(function(){
         base.slots[n] = { rev:nextRev, fp:local.fp };
         cloudSaveBase(base);
+        var sm2 = cloudSummaryOf(local.meta);
+        sm2.activeDevice = cloudDeviceId();
+        sm2.activeAt = Date.now();
         cloudDocs[n] = { revision:nextRev, fingerprint:local.fp,
-          summary:cloudSummaryOf(local.meta),
+          summary:sm2,
           deviceLabel:cloudDeviceLabel() };
         delete cloudPending[n];
+        cloudMarkClaimed(cloudUser.uid);
       });
     };
+    if (opts.checkOwner && cloudSessionClaimed(cloudUser.uid)){
+      /* 自動上傳前先確認主裝置還是自己：被接續就停，
+         不把舊進度蓋回雲端。讀失敗就照常上傳，revision
+         規則仍是最後防線。 */
+      var self = this;
+      return cloudDocRef(n).get().then(function(snap){
+        if (snap.exists){
+          var owner = cloudOwnerOf({ 1:snap.data() });
+          if (owner && owner !== cloudDeviceId()){
+            cloudDocs[n] = snap.data();
+            cloudSetKicked();
+            throw new Error('kicked');
+          }
+        }
+        return cloudUploadSlot(n, { forceRev:opts.forceRev });
+      });
+    }
     if (opts.prev && cloudDocs[n] && cloudDocs[n].payload){
       /* 衝突選本機：被覆蓋的雲端份先複製到 slotN_prev */
       var old = cloudDocs[n];
@@ -49863,7 +50035,37 @@ initSocialGift();
       });
     });
     return Promise.all(jobs).then(function(){
+      var owner = cloudOwnerOf(cloudDocs);
+      var mode = cloudSessionDecide(owner, cloudDeviceId(),
+        cloudSessionClaimed(cloudUser.uid));
+      if (mode === 'kicked'){
+        cloudSetKicked();
+        return null;
+      }
+      if (mode === 'takeover' && cloudInBattle()){
+        /* 戰鬥中不換存檔不接管，當局結束後下次同步再接 */
+        cloudStatusMsg = '偵測到其他裝置的雲端進度，' +
+          '這局結束後同步接續';
+        return null;
+      }
       var chain = Promise.resolve(), notes = [];
+      if (mode === 'takeover'){
+        /* 新裝置接管: 先下載雲端三槽最新，再認領。
+           本機舊份進 rolling backup，不靜默丟棄。 */
+        [1, 2, 3].forEach(function(n){
+          if (cloudDocs[n] && cloudDocs[n].payload)
+            chain = chain.then(function(){
+              return cloudDownloadSlot(n); })
+              .then(function(){
+                notes.push(saveSlotName(n) + '已下載'); });
+        });
+        return chain.then(function(){
+          return cloudClaimSession();
+        }).then(function(){
+          cloudStatusMsg = '已接續雲端進度，之後由這台同步' +
+            (notes.length ? '（' + notes.join('、') + '）' : '');
+        });
+      }
       [1, 2, 3].forEach(function(n){
         var local = cloudLocalSlot(n);
         var cloud = cloudDocs[n];
@@ -49911,6 +50113,12 @@ initSocialGift();
       });
       cloudSaveBase(base);
       return chain.then(function(){
+        var pend0 = Object.keys(cloudPending).length;
+        if (!pend0 && mode !== 'mine')
+          return cloudClaimSession();
+        if (!pend0 && mode === 'mine')
+          cloudMarkClaimed(cloudUser.uid);
+      }).then(function(){
         var pend = Object.keys(cloudPending).length;
         if (!pend) cloudUploadFailed = false;
         cloudStatusMsg = pend
@@ -49962,6 +50170,9 @@ initSocialGift();
   }
   function cloudResolve(n, choice){
     if (cloudBusy || !cloudUser) return;
+    if (cloudKicked && choice === 'local'){
+      cloudShowKicked(); return;
+    }
     cloudBusy = true; cloudRender('處理' + saveSlotName(n) + '…');
     var job = Promise.resolve().then(function(){
       if (choice === 'local'){
@@ -50012,7 +50223,11 @@ initSocialGift();
       throw err;
     }).then(function(){
       try { window.localStorage.removeItem(CLOUD_BASE_KEY); } catch(e) {}
+      try { window.localStorage.removeItem(
+        META_KEY + '-cloud-session-' + cloudUser.uid); }
+      catch(e) {}
       cloudUser = null; cloudDocs = {}; cloudPending = {};
+      cloudKicked = false; cloudKickedPromptPending = false;
       cloudBusy = false;
       cloudStatusMsg = '雲端存檔與綁定已刪除，本機進度保留';
       cloudRender();
@@ -50031,7 +50246,9 @@ initSocialGift();
   var cloudUploadInFlight = {}, cloudUploadDirty = {};
   var cloudNoBaseCheckAt = 0, cloudVisibleCheckAt = 0;
   function cloudAutoUpload(force){
-    if (!cloudUser || cloudBusy) return;
+    if (cloudKickedPromptPending && !cloudInBattle())
+      cloudShowKicked();
+    if (!cloudUser || cloudBusy || cloudKicked) return;
     if (!force && typeof G !== 'undefined' && G && G.state === 'playing')
       return;
     var base = cloudLoadBase(cloudUser.uid);
@@ -50049,7 +50266,7 @@ initSocialGift();
       if (local.fp === b.fp) return;
       if (cloudUploadInFlight[n]){ cloudUploadDirty[n] = 1; return; }
       cloudUploadInFlight[n] = 1;
-      cloudUploadSlot(n).then(function(){
+      cloudUploadSlot(n, { checkOwner:true }).then(function(){
         delete cloudUploadInFlight[n];
         if (cloudUploadDirty[n]){
           delete cloudUploadDirty[n];
@@ -50090,6 +50307,8 @@ initSocialGift();
       if (typeof cloudPending !== 'undefined' &&
           Object.keys(cloudPending).length) return true;
       if (cloudUploadFailed) return true;
+      if (typeof cloudKicked !== 'undefined' && cloudKicked)
+        return true;
       var base = null;
       try { base = JSON.parse(
         window.localStorage.getItem(CLOUD_BASE_KEY) || 'null'); }
@@ -50120,7 +50339,8 @@ initSocialGift();
       '<p class="scNote">雲存檔是選用的，不綁定也能玩，進度存在這台裝置。' +
       '綁定後三份人格備份同步到 Google Firebase，換裝置也能接續。' +
       '只存遊戲存檔本身，不把 email、姓名或頭像存進資料庫。' +
-      '登入後會直接讀取雲端進度：這台還沒玩過的槽、或雲端明顯較新時自動下載套用；只有兩台都玩過同一槽且進度分歧時，才會請你自己選要用哪一份，不會自動覆蓋。</p>';
+      '登入後會直接讀取雲端進度：這台還沒玩過的槽、或雲端明顯較新時自動下載套用；只有兩台都玩過同一槽且進度分歧時，才會請你自己選要用哪一份，不會自動覆蓋。' +
+      '雲端同步一次一台裝置：新裝置登入會自動接續，舊裝置會停止同步並收到提示，想換回來點「在這台接續」就好。</p>';
     if (cloudIsItch()){
       html += '<p class="scNote">itch 版無法在頁面內登入 Google，' +
         '請到正式站綁定與同步（itch 與正式站的本機存檔互不相通）。</p>' +
@@ -50194,6 +50414,7 @@ initSocialGift();
     if (out) out.addEventListener('click', function(){
       if (cloudAuth) cloudAuth.signOut();
       cloudUser = null; cloudPending = {};
+      cloudKicked = false; cloudKickedPromptPending = false;
       cloudStatusMsg = '已登出，本機與雲端存檔都保留';
       cloudRender();
     });
@@ -50238,6 +50459,8 @@ initSocialGift();
     setInterval(function(){ cloudAutoUpload(false); }, 5000);
     window.__tcsCloud = { decide:cloudDecide, check:cloudCheck,
       fingerprint:cloudFingerprint,
+      sessionDecide:cloudSessionDecide, ownerOf:cloudOwnerOf,
+      deviceId:cloudDeviceId,
       maybeBindPrompt:maybeCloudBindPrompt };
     /* first entry: once the cover is tapped away and the home
        screen is up, offer binding to brand-new players */
