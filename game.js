@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.439 */
+/* TCS_BUILD v0.3.440 */
 
 (function () {
   'use strict';
@@ -43527,14 +43527,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
 
   /* ===== v0.3.421 義體診所 (Black 2026-12-26 裁決) =====
      晶片改玩法為主; 診所攻下塔20樓開門, 槽位 開門/50/80樓;
-     塔內守門人掉義體晶片箱 (普通/精良/傳說, 樓層決定上限:
-     精良30樓起, 傳說65樓起), 回診所開箱; 9片全通用;
-     升級吃重複片+P幣上限+5. meta.clinic 只記遊戲狀態,
+     塔內守門人掉義體晶片箱, 回診所開箱; 9片全通用, 無稀有度
+     (Black 2026-12-27: 純粹設計晶片技能), 強度只看星級;
+     升星只吃重複片上限5星. meta.clinic 只記遊戲狀態,
      snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
   var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 50, 80];
-  var CLINIC_BOX_TIERS = ['common','fine','legend'];
-  var CLINIC_BOX_NAMES = { common:'普通義體晶片箱', fine:'精良義體晶片箱', legend:'傳說義體晶片箱' };
-  var CLINIC_RARITY_MULT = { common:1, fine:1.6, legend:2.5 };
   var CLINIC_CHIPS = [
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
       desc:'神經緩時結束時放電，電傷周圍敵人。' },
@@ -43567,7 +43564,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     shadowFollow:(window.__A||[])[503]
   };
   var CLINIC_SCENE = { sceneWide:(window.__A||[])[481], portrait:(window.__A||[])[482] };
-  var CLINIC_RARITY_NAMES = { common:'普通晶片', fine:'精良晶片', legend:'傳說晶片' };
   /* v438: degraded entry can run game.js before scene/chip chunks land;
      the tables above then hold undefined forever (blank scene column).
      Rebind live from window.__A when assets arrive / on open. */
@@ -43628,7 +43624,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (!clinicChipDef(id) || !ch || typeof ch !== 'object'){ delete c.chips[id]; return; }
       ch.lv = clamp(Math.floor(Number(ch.lv)) || 0, 0, 5);
       ch.dup = Math.max(0, Math.floor(Number(ch.dup)) || 0);
-      if (!CLINIC_RARITY_MULT[ch.rarity]) ch.rarity = 'common';
+      /* v440 rarity removal (Black 2026-12-27): old fine/legend chips
+         convert to duplicate progress so nobody loses value
+         (fine +10 dup, legend +30 dup; max-star credit pays out
+         250P per dup instead of useless duplicates). One-time:
+         rarity field is deleted, so re-runs never re-grant. */
+      if (ch.rarity === 'fine' || ch.rarity === 'legend'){
+        var credit = ch.rarity === 'legend' ? 30 : 10;
+        if (ch.lv >= 5) meta.parts = (meta.parts || 0) + credit * 250;
+        else ch.dup += credit;
+      }
+      delete ch.rarity;
     });
     if (!Array.isArray(c.slots)) c.slots = [null,null,null];
     c.slots = [0,1,2].map(function(i){
@@ -43649,27 +43655,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return !!(meta.cheat || towerBestFloor() >= CLINIC_SLOT_FLOORS[i]);
   }
   function clinicBoxTotal(){ return ensureClinic().box; }
-  /* rarity is rolled at opening time; higher tower = better odds.
-     Legend capped 1-2% by Black ruling; fine rate carries the EV
-     instead: 1.07 / 1.20 / 1.30 / 1.35 rarity-mult. */
-  function clinicRarityOdds(){
-    var f = towerBestFloor();
-    if (f >= 80) return { common:44, fine:54, legend:2 };
-    if (f >= 65) return { common:52.4, fine:46, legend:1.6 };
-    if (f >= 30) return { common:68.7, fine:30, legend:1.3 };
-    return { common:90, fine:9, legend:1 };
-  }
-  function clinicRarityRoll(c){
-    var o = clinicRarityOdds(), r = Math.random() * 100;
-    return r < o.legend ? 'legend' : (r < o.legend + o.fine ? 'fine' : 'common');
-  }
-  /* equipped chip strength: rarity x upgrade level; 0 = not equipped */
+  /* v440: no rarity. Chip strength is stars only:
+     0-star base x1, +25% per star, max-star x2.25. */
   function chipScale(id){
     if (!meta.clinic) return 0;
     var c = ensureClinic();
     if (c.slots.indexOf(id) < 0) return 0;
     var ch = c.chips[id]; if (!ch) return 0;
-    return (CLINIC_RARITY_MULT[ch.rarity] || 1) * (1 + 0.25 * ch.lv);
+    return 1 + 0.25 * ch.lv;
   }
   /* tower drops: gatekeeper guaranteed, elite 18% (not sedative/mini) */
   function clinicDropRoll(e){
@@ -43679,7 +43672,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        elites no longer drop them. Gear drops untouched. */
     if (e.type !== 'boss') return;
     /* Black 2026-12-27: higher floors, more crates from the gatekeeper
-       (20-49F: 2-4, 50-79F: 3-6, 80F+: 5-8); rarity odds unchanged.
+       (20-49F: 2-4, 50-79F: 3-6, 80F+: 5-8).
        Crates feel generous, the steep duplicate star cost caps maxing. */
     var _fl = G.stage.floor || towerBestFloor();
     var _lo = _fl >= 80 ? 5 : _fl >= 50 ? 3 : 2;
@@ -43693,33 +43686,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     sfx('evo');
     if (typeof refreshDots === 'function') refreshDots();
   }
-  var CLINIC_OVERFLOW_P = { common:250, fine:600, legend:2500 };
+  var CLINIC_OVERFLOW_P = 450; /* max-star duplicate, unified (v440) */
   function clinicOpenBox(){
     var c = ensureClinic();
     if (c.box <= 0) return null;
     c.box--;
-    var tier = clinicRarityRoll(c);
     var def = CLINIC_CHIPS[Math.floor(Math.random() * CLINIC_CHIPS.length)];
-    var owned = c.chips[def.id], isNew = !owned, rarityUp = false, convertP = 0;
-    if (isNew) c.chips[def.id] = { lv:0, dup:0, rarity:tier };
-    else {
-      if (CLINIC_RARITY_MULT[tier] > CLINIC_RARITY_MULT[owned.rarity]){
-        owned.rarity = tier; rarityUp = true;
-      }
-      /* Black 2026-12-27: max-star duplicate auto-converts to P-coins by
-         drawn rarity (250/600/2500, ~484P expected per draw at 80F odds,
-         late-game only, no inflation). A rarity upgrade is the reward
-         instead, no double-dip. Unmaxed duplicates stack as before. */
-      if (owned.lv >= 5 && !rarityUp){
-        convertP = CLINIC_OVERFLOW_P[tier] || 250;
-        meta.parts = (meta.parts || 0) + convertP;
-      } else owned.dup++;
-    }
+    var owned = c.chips[def.id], isNew = !owned, convertP = 0;
+    if (isNew) c.chips[def.id] = { lv:0, dup:0 };
+    else if (owned.lv >= 5){
+      /* max-star duplicate auto-converts to P-coins, flat 450P
+         (between old fine 600 / common 250 expectations, late-game
+         only, no inflation). Unmaxed duplicates stack as before. */
+      convertP = CLINIC_OVERFLOW_P;
+      meta.parts = (meta.parts || 0) + convertP;
+    } else owned.dup++;
     saveMeta();
-    return { def:def, tier:tier, isNew:isNew, rarityUp:rarityUp,
-             convertP:convertP, chip:c.chips[def.id] };
+    return { def:def, isNew:isNew, convertP:convertP, chip:c.chips[def.id] };
   }
-  /* 十連/全開: 結果先決定存檔; 滿10箱保底至少一片精良 */
+  /* 十連/全開: 結果先決定存檔; 滿10箱保底未擁有 (v440 取代精良保底):
+     還有沒抽到的晶片且十連全重複時, 最後一抽換成隨機未擁有. */
   function clinicOpenBoxes(n){
     var c = ensureClinic();
     if (c.box <= 0) return null;
@@ -43730,17 +43716,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (!r) break;
       out.push(r);
     }
-    if (out.length >= 10 && !out.some(function(r){ return r.tier !== 'common'; })){
-      var last = out[out.length - 1];
-      last.tier = 'fine'; last.pityUp = true;
-      if (CLINIC_RARITY_MULT.fine > CLINIC_RARITY_MULT[last.chip.rarity]){
-        last.chip.rarity = 'fine'; last.rarityUp = true;
+    if (out.length >= 10 && !out.some(function(r){ return r.isNew; })){
+      var missing = CLINIC_CHIPS.filter(function(d){ return !c.chips[d.id]; });
+      if (missing.length){
+        var last = out[out.length - 1];
+        /* undo the replaced draw's duplicate / conversion */
+        if (last.convertP) meta.parts = Math.max(0, (meta.parts || 0) - last.convertP);
+        else if (last.chip.dup > 0) last.chip.dup--;
+        var def = missing[Math.floor(Math.random() * missing.length)];
+        c.chips[def.id] = { lv:0, dup:0 };
+        out[out.length - 1] = { def:def, isNew:true, convertP:0,
+          pityNew:true, chip:c.chips[def.id] };
+        saveMeta();
       }
-      if (last.convertP && last.convertP < CLINIC_OVERFLOW_P.fine){
-        meta.parts = (meta.parts || 0) + (CLINIC_OVERFLOW_P.fine - last.convertP);
-        last.convertP = CLINIC_OVERFLOW_P.fine;
-      }
-      saveMeta();
     }
     return out.length ? out : null;
   }
@@ -43957,14 +43945,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       clinicSceneHtml('「神不救人，我救。箱子放桌上，我拆給你看。」') +
       '<div class="clinicPanel">';
     if (clinicBoxScreen){
-      var odds = clinicRarityOdds();
       html += '<section class="clSec"><h3>開晶片箱</h3>' +
         '<p class="clHint">普蘿米：「箱子裡裝的不是晶片，是你還沒付的代價。」</p>' +
         '<div class="clBoxStage"><img alt="義體晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
-        '<div class="clOdds">目前機率（最高第 ' + towerBestFloor() + ' 樓）：普通 ' + odds.common +
-        '% · 精良 ' + odds.fine + '% · 傳說 ' + odds.legend + '%<br>' +
-        '十連至少一片精良；金色傳說約 1-2%，純看運氣<br>' +
+        '<div class="clOdds">九片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
+        '十連保底：還有沒抽到的晶片時，十連至少出一片新的<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
         '升星只吃重複片（1／3／8／20／50 片），不用 P幣；滿星重複片自動換 P幣</div></div>' +
         '<div class="clBoxBtns">' +
@@ -43984,11 +43970,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
         var def = id ? clinicChipDef(id) : null;
         if (def){
-          html += '<button type="button" class="clSlot filled rar-' + c.chips[id].rarity + '" data-clinic-slot="' + i +
+          html += '<button type="button" class="clSlot filled" data-clinic-slot="' + i +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
             '<span class="clSlotName">' + def.name + '</span>' +
             chipStars(c.chips[id].lv) +
-            '<span class="clSlotSub">' + def.fam + ' · <span class="clRar">' + CLINIC_RARITY_NAMES[c.chips[id].rarity] + '</span></span></button>';
+            '<span class="clSlotSub">' + def.fam + '</span></button>';
         } else if (unlocked){
           html += '<button type="button" class="clSlot empty" data-clinic-slot="' + i +
             '"><span class="clEmptyMark">＋</span>' +
@@ -44012,11 +43998,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           html += '<div class="clGrid">';
           owned.forEach(function(def){
             var ch = c.chips[def.id], at = c.slots.indexOf(def.id);
-            html += '<button type="button" class="clCard rar-' + ch.rarity + (at === clinicSlotPick ? ' equipped' : '') +
+            html += '<button type="button" class="clCard' + (at === clinicSlotPick ? ' equipped' : '') +
               '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
               chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
               chipStars(ch.lv) + '<span class="clCardSub">' +
-              (at === clinicSlotPick ? '正在這個槽' : at >= 0 ? '在槽位 ' + (at + 1) + '，點了搬過來' : CLINIC_RARITY_NAMES[ch.rarity]) +
+              (at === clinicSlotPick ? '正在這個槽' : at >= 0 ? '在槽位 ' + (at + 1) + '，點了搬過來' : def.fam) +
               '</span></button>';
           });
           html += '</div>';
@@ -44044,14 +44030,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var dch = c.chips[detailDef.id];
         var deq = c.slots.indexOf(detailDef.id) >= 0;
         var dcost = dch && dch.lv < 5 ? clinicUpgradeCost(dch) : null;
-        html += '<div class="clDetail rar-' + (dch ? dch.rarity : 'common') + '" style="--fc:' + detailDef.col + '">' +
+        html += '<div class="clDetail" style="--fc:' + detailDef.col + '">' +
           chipIconHtml(detailDef, 'chipArt hero' + (dch ? '' : ' sil')) +
           '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
           (dch ? ' ' + chipStars(dch.lv) : '') + '</div>' +
           '<div class="clDetailDesc">' + (dch ? detailDef.desc
-            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出；金色傳說約 1-2%。') + '</div>' +
+            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出；十連保底出一片新的。') + '</div>' +
           '<div class="clDetailSub">' + (dch
-            ? '<span class="clRar">' + CLINIC_RARITY_NAMES[dch.rarity] + '</span> · 重複片 ×' + dch.dup +
+            ? detailDef.fam + ' · 重複片 ×' + dch.dup +
               (deq ? ' · 已裝在身上' : '')
             : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
@@ -44070,14 +44056,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<small>' + f.hint + '</small></div><div class="clGrid">';
         CLINIC_CHIPS.filter(function(d){ return d.fam === f.fam; }).forEach(function(def){
           var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
-          html += '<button type="button" class="clCard' + (ch ? ' rar-' + ch.rarity : ' unowned') +
+          html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
             (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
             '" id="clCard-' + def.id + '" data-clinic-detail="' + def.id +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
             '<span class="clCardName">' + (ch ? def.name : '？？？') + '</span>' +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
-              '<span class="clCardSub">' + (equipped ? '已裝在身上 · <span class="clRar">' + CLINIC_RARITY_NAMES[ch.rarity] + '</span>' : '<span class="clRar">' + CLINIC_RARITY_NAMES[ch.rarity] + '</span>') + '</span>'
+              '<span class="clCardSub">' + (equipped ? '已裝在身上' : def.fam) + '</span>'
               : '<span class="clCardSub">還沒抽到 · 點看怎麼取得</span>') +
             '</button>';
         });
@@ -44149,7 +44135,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         renderClinic();
         clinicScrollToMark(clinicReveal.def.id);
         if (typeof refreshDots === 'function') refreshDots();
-        clinicGachaShow(clinicReveal.tier, clinicReveal);
+        clinicGachaShow(clinicReveal);
       });
     });
     body.querySelectorAll('[data-clinic-ten]').forEach(function(b){
@@ -44167,9 +44153,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         renderClinic();
         clinicScrollToMark(results[0].def.id);
         if (typeof refreshDots === 'function') refreshDots();
-        var best = results.some(function(r){ return r.tier === 'legend'; }) ? 'legend'
-          : results.some(function(r){ return r.tier === 'fine'; }) ? 'fine' : 'common';
-        clinicGachaShowTen(best, results);
+        clinicGachaShowTen(results);
       });
     });
     body.querySelectorAll('[data-clinic-equip]').forEach(function(b){
@@ -44197,16 +44181,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '生存系':(window.__A||[])[468],
       '進攻系':(window.__A||[])[469] }
   };
-  var CLINIC_GACHA_COL = { common:'#c8d6d2', fine:'#4db8ff', legend:'#fcee0a' };
-  function clinicGachaShow(tier, result){
+  function clinicGachaShow(result){
     var old = document.getElementById('clinicGacha');
     if (old) old.parentNode.removeChild(old);
-    var col = CLINIC_GACHA_COL[tier] || '#37e0b0';
+    /* v440: unified teal ceremony; NEW chip gets the big flash */
+    var col = '#37e0b0';
     var ov = document.createElement('div');
     ov.id = 'clinicGacha'; ov.className = 'shaking';
     ov.style.setProperty('--cg', col);
     var parts = '';
-    var pCount = tier === 'legend' ? 46 : 28;
+    var pCount = result.isNew ? 46 : 28;
     for (var i = 0; i < pCount; i++){
       var a = (i / pCount) * Math.PI * 2, d = 110 + (i % 5) * 34;
       parts += '<i class="cgP" style="--dx:' + Math.round(Math.cos(a) * d) +
@@ -44216,7 +44200,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '<div class="cgHead">無牌診所 · 舊網終端</div>' +
       '<div class="cgStage"><div class="cgGlow"></div><div class="cgPillar"></div>' +
       '<div class="cgWave"></div>' + parts +
-      '<img class="cgCrate" alt="" src="' + CLINIC_GACHA_ART.crate[tier] + '"></div>' +
+      '<img class="cgCrate" alt="" src="' + CLINIC_GACHA_ART.crate.fine + '"></div>' +
       '<div class="cgStatus">義體晶片箱解鎖中…</div>';
     document.body.appendChild(ov);
     sfx('slotSpin'); sfx('mark');
@@ -44225,23 +44209,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.remove('shaking'); ov.classList.add('burst');
-      if (tier === 'legend'){ ov.classList.add('legendFlash');
+      if (result.isNew){ ov.classList.add('newFlash');
         sfx('immortalDrop'); sfx('boom'); }
-      else if (tier === 'fine'){ sfx('evo'); sfx('gem'); }
       else sfx('evo');
       var r = result, c = ensureClinic();
-      var tags = '<span class="cgTag">' + CLINIC_RARITY_NAMES[tier] + '</span>';
-      if (r.isNew) tags += '<span class="cgTag new">NEW</span>';
+      var tags = '';
+      if (r.isNew) tags += '<span class="cgTag new">NEW 新晶片</span>';
       else if (r.convertP) tags += '<span class="cgTag">滿星轉換 +' + r.convertP + 'P</span>';
       else tags += '<span class="cgTag">重複 +1（升級素材 ×' + r.chip.dup + '）</span>';
-      if (r.rarityUp) tags += '<span class="cgTag">稀有度提升</span>';
       tags += '<span class="cgTag">' + chipStars(r.chip.lv) + '</span>';
       var stage = ov.querySelector('.cgStage');
       var crate = ov.querySelector('.cgCrate');
       if (crate) crate.style.display = 'none';
       var fam = document.createElement('div');
       fam.className = 'cgFam';
-      fam.textContent = r.def.fam + ' · ' + CLINIC_RARITY_NAMES[tier];
+      fam.textContent = r.def.fam;
       var card = document.createElement('div');
       card.className = 'cgCardWrap';
       card.innerHTML = '<img class="cgCardImg" alt="" src="' +
@@ -44273,7 +44255,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         again.addEventListener('click', function(ev){
           ev.stopPropagation();
           var res2 = clinicOpenBox();
-          if (res2){ clinicReveal = res2; clinicGachaShow(res2.tier, res2); }
+          if (res2){ clinicReveal = res2; clinicGachaShow(res2); }
           renderClinic();
           if (typeof refreshDots === 'function') refreshDots();
         });
@@ -44290,21 +44272,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       btns.appendChild(ok);
       ov.appendChild(btns);
     }
-    timer = setTimeout(reveal, tier === 'legend' ? 1450 : 950);
+    timer = setTimeout(reveal, result.isNew ? 1450 : 950);
     ov.addEventListener('click', function(){ if (!revealed) reveal(); });
   }
   /* 十連快速演出: 十箱連爆 -> 十格卡依序翻開; 點畫面跳過直接總覽 */
-  function clinicGachaShowTen(tier, results){
+  function clinicGachaShowTen(results){
     var old = document.getElementById('clinicGacha');
     if (old) old.parentNode.removeChild(old);
-    var col = CLINIC_GACHA_COL[tier] || '#37e0b0';
+    var col = '#37e0b0';
     var ov = document.createElement('div');
     ov.id = 'clinicGacha';
     ov.style.setProperty('--cg', col);
     var crates = '';
     for (var i = 0; i < results.length; i++)
       crates += '<img alt="" style="animation-delay:' + (i * 45) +
-        'ms" src="' + CLINIC_GACHA_ART.crate[tier] + '">';
+        'ms" src="' + CLINIC_GACHA_ART.crate.fine + '">';
       ov.innerHTML = '<div class="cgSkip">SKIP ▸</div>' +
       '<div class="cgHead">無牌診所 · 義體晶片箱 ×' + results.length + ' 連開</div>' +
       '<div class="cgTenStage"><div class="cgGlow"></div>' +
@@ -44318,9 +44300,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.add('burst');
-      if (tier === 'legend'){ ov.classList.add('legendFlash');
-        sfx('immortalDrop'); sfx('boom'); }
-      else if (tier === 'fine'){ sfx('evo'); sfx('gem'); }
+      if (results.some(function(r){ return r.isNew; })){
+        ov.classList.add('newFlash'); sfx('immortalDrop'); sfx('boom'); }
       else sfx('evo');
       var stage = ov.querySelector('.cgTenStage');
       var grid = document.createElement('div');
@@ -44329,16 +44310,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       results.forEach(function(r, idx){
         if (r.isNew) newCount++;
         var cell = document.createElement('div');
-        cell.className = 'cgTenCell ' + r.tier;
+        cell.className = 'cgTenCell' + (r.isNew ? ' isNew' : '');
         cell.style.animationDelay = (idx * 90) + 'ms';
         cell.innerHTML = '<div class="tcStamp">' +
           (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
           '<img class="tcArt" alt="" src="' + CLINIC_CHIP_ART[r.def.id] + '">' +
           '<div class="tcName">' + r.def.name + '</div>' +
           '<div class="tcStars">' + chipStars(r.chip.lv) + '</div>' +
-          '<div class="tcSub">' + r.def.fam + ' · ' +
-          CLINIC_RARITY_NAMES[r.tier] +
-          (r.rarityUp ? '<br>稀有度提升' : r.convertP ? '<br>滿星轉換 +' + r.convertP + 'P' : '') + '</div>';
+          '<div class="tcSub">' + r.def.fam +
+          (r.convertP ? '<br>滿星轉換 +' + r.convertP + 'P' : '') + '</div>';
         grid.appendChild(cell);
       });
       stage.parentNode.replaceChild(grid, stage);
@@ -44360,9 +44340,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var res2 = clinicOpenBoxes(10);
           if (res2){
             clinicReveal = res2[res2.length - 1];
-            var best2 = res2.some(function(r){ return r.tier === 'legend'; }) ? 'legend'
-              : res2.some(function(r){ return r.tier === 'fine'; }) ? 'fine' : 'common';
-            clinicGachaShowTen(best2, res2);
+            clinicGachaShowTen(res2);
           }
           renderClinic();
           if (typeof refreshDots === 'function') refreshDots();
@@ -44380,7 +44358,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       btns.appendChild(ok);
       ov.appendChild(btns);
     }
-    timer = setTimeout(reveal, tier === 'legend' ? 1100 : 750);
+    timer = setTimeout(reveal, results.some(function(r){ return r.isNew; }) ? 1100 : 750);
     ov.addEventListener('click', function(){ if (!revealed) reveal(); });
   }
   /* ===== v0.3.434 clinic intro (Black 2026-12-27) =====
@@ -44388,7 +44366,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      (Promi line + three things), one free basic chip, then a guided
      equip inside the clinic; done only once the chip is equipped.
      Veterans already past floor 20 get the card once on home /
-     settlement. Gift = slowCharge common: weakest, most intuitive
+     settlement. Gift = slowCharge: weakest, most intuitive
      (kill -> slow-time charge), universal, no damage/survival spike. */
   var CLINIC_INTRO_CHIP = 'slowCharge';
   function clinicIntroPending(){
@@ -44402,7 +44380,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     c.introGift = 1;
     var owned = c.chips[CLINIC_INTRO_CHIP];
     if (owned) owned.dup++; /* already owned: gift becomes a duplicate */
-    else c.chips[CLINIC_INTRO_CHIP] = { lv:0, dup:0, rarity:'common' };
+    else c.chips[CLINIC_INTRO_CHIP] = { lv:0, dup:0 };
     saveMeta();
     return true;
   }
@@ -44433,8 +44411,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
        '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
       '<b>二、</b>把箱子帶回診所開，開出<b>義體晶片</b>。<br>' +
-      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>，只吃重複片不用 P幣——拿到容易、養滿難，越後面吃越多；稀有度分普通、精良、傳說，金色傳說最稀有。<br><br>' +
-      '先送你一片最基礎的<b>「' + def.name + '」</b>（普通）：' + def.desc +
+      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>，只吃重複片不用 P幣——拿到容易、養滿難，越後面吃越多；晶片沒有稀有度，強度只看星級。<br><br>' +
+      '先送你一片最基礎的<b>「' + def.name + '」</b>：' + def.desc +
       (hadChip ? '你已經有了，這片算重複片，留著升星。' : '去診所親手裝上，裝好才算數。'),
       chipIconHtml(def, 'chipArt hero'),
       function(){ openClinic('startOverlay'); },
@@ -44502,7 +44480,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } },
       { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、晶片你自己配。' +
-          '金色傳說約 1–2%，別做夢，慢慢打。」',
+          '九片慢慢集，十連保底出一片新的。」',
         confirm:'裝好了' });
     return tourStart('clinicIntro20', steps);
   }
