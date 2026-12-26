@@ -10639,6 +10639,26 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
   #bossBar{height:10px}
   body:has(#bossWrap.show) #streakChip{top:calc(356px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}}
 
+#pickConfirm{padding:12px}
+.pcPanel{position:relative;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  box-sizing:border-box;padding:18px 16px 14px}
+.pcPreview img,.pcPreview canvas{width:112px;height:112px;object-fit:cover}
+.pcBody{font-size:15px;line-height:1.65}
+.pcBtns{position:sticky;bottom:0;background:#070d11;padding:10px 0 2px}
+#pickConfirmClose{position:absolute;top:6px;right:6px;width:44px;height:44px;z-index:2;
+  font:inherit;font-size:20px;font-weight:900;color:#bfeef5;background:rgba(3,16,22,.94);
+  border:2px solid rgba(0,229,238,.7);cursor:pointer;touch-action:manipulation}
+#sysTourBubble{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  box-sizing:border-box;padding:12px 48px 12px 14px}
+#sysTourClose{position:absolute;top:6px;right:6px;width:44px;height:44px;
+  font:inherit;font-size:20px;font-weight:900;color:#fcee0a;background:rgba(20,16,5,.94);
+  border:2px solid rgba(252,238,10,.75);cursor:pointer;touch-action:manipulation}
+@media(max-width:760px){#sysTourBubble .stTitle{font-size:16px}
+  #sysTourBubble .stText{font-size:14px;line-height:1.55}
+  .pcTitle{font-size:19px;padding:0 40px}}
+
 .barLabel .val{font-variant-numeric:tabular-nums}
 .panel,.equipPanel,.centerPanel{border-color:var(--ui-line);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .clEntry{content-visibility:auto;contain-intrinsic-size:auto 120px}
