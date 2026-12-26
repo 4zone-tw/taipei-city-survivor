@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.412 */
+/* TCS_BUILD v0.3.413 */
 
 (function () {
   'use strict';
@@ -7471,7 +7471,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ZHIYU_MOD_KEY = 'nc-zhiyu-modules-v1';
   var ZHIYU_MOD_IDS = ['infinite_resource','auto_pick','auto_move',
     'auto_slowtime','full_gear','unlock_stages','speed_boost',
-    'auto_attack','invincible','lock_zone'];
+    'auto_attack','invincible','lock_zone','street_99'];
   var zhiyuModCache = {}, zhiyuModCacheRaw = null;
   function zhiyuModRefresh(){
     var raw = null;
@@ -7494,12 +7494,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   zhiyuModRefresh();
   function zhiyuMod(id){ return zhiyuModCache[id] === true; }
+  /* street_99 (Black 2026-12-26, silent): virtual Lv.99 so the
+     halo can be tested before really reaching 99. Only readers
+     below use the effective level; meta.streetLevel is never
+     written, so save/cloud/profile/settlement keep the real
+     level and switching OFF restores it instantly. */
+  function streetLvEff(){
+    return zhiyuMod('street_99') ? 99
+      : Math.max(1, Math.min(99, (meta && meta.streetLevel) || 1));
+  }
   function zhiyuAnyMod(){
     return zhiyuMod('infinite_resource') || zhiyuMod('auto_pick') ||
       zhiyuMod('auto_move') || zhiyuMod('auto_slowtime') ||
       zhiyuMod('full_gear') || zhiyuMod('unlock_stages') ||
       zhiyuMod('speed_boost') || zhiyuMod('auto_attack') ||
-      zhiyuMod('invincible') || zhiyuMod('lock_zone');
+      zhiyuMod('invincible') || zhiyuMod('lock_zone') ||
+      zhiyuMod('street_99');
   }
   /* 決鬥場模組標記 (Black 2026-12-26, 靜默): 進場/中途切換都
      鎖定, 結算前關掉不洗白。無敵勝場不計, 任一模組開過不領獎。 */
@@ -10241,7 +10251,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* v0.3.97 street-level stats; v0.3.326 (Black): crit removed,
      only damage / HP remain. Full growth to Lv.38, half rate after. */
   function streetBonuses(){
-    var lv = Math.max(0, Math.min(99, (meta && meta.streetLevel) || 1) - 1);
+    var lv = streetLvEff() - 1;
     var eff = Math.min(lv, 37) + Math.max(0, lv - 37) / 2;
     return { atk:eff * 0.5, hp:eff * 4, crit:0 };
   }
@@ -20458,16 +20468,16 @@ return ok;
     return { gear:g, autoParts:0 };
   }
   function updateStreetUI(){
-    var streetMax = (meta.streetLevel || 1) >= 99;
+    var streetMax = streetLvEff() >= 99;
     var need = streetXpNext(meta.streetLevel);
     var pct = streetMax ? '100%' : clamp(meta.streetXp/need*100,0,100) + '%';
     var line = streetMax ? '街頭聲望 MAX · 已封頂'
       : '街頭聲望 ' + Math.floor(meta.streetXp) + ' / ' + need + ' · 再 ' + Math.max(0, need-Math.floor(meta.streetXp)) + ' 升級';
-    $('streetLvText').textContent = streetMax ? '99 MAX' : String(meta.streetLevel);
+    $('streetLvText').textContent = streetMax ? '99 MAX' : String(streetLvEff());
     $('streetBarFill').style.width = pct;
     $('streetMetaText').textContent = line;
     $('partsText').textContent = 'P幣 ' + partsLabel();
-    $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
+    $('streetHudText').textContent = 'Lv.' + streetLvEff();
     if ($('shardText')) $('shardText').textContent = '◆ 核心碎片 ' + meta.core.shards;
     if ($('walletParts')) $('walletParts').textContent = partsLabel();
     if ($('walletCoreShards')) $('walletCoreShards').textContent = meta.core.shards;
@@ -23269,7 +23279,7 @@ return ok;
     $('neuralSlowFx').classList.remove('on');
     $('bossNeuralSlowFx').classList.remove('on');
     renderSkillsRow(); updateHud(true);
-    $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
+    $('streetHudText').textContent = 'Lv.' + streetLvEff();
     buildEnemyGrid();
     showBanner('已回到上一局',
       G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') +
@@ -39423,7 +39433,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          At 99 the hero marker simplifies to the direction chevron
          only (see drawHeroMarker) — replace, never stack. */
       function drawLevel99Halo(alpha, scaleM, cxM, cyM, layer){
-        if (!meta || (meta.streetLevel || 1) < 99) return;
+        if (!meta || streetLvEff() < 99) return;
         var PAL = { samurai:['#fcee0a','#ff9600','#fffcc8'],
                     netrunner:['#00e5ee','#0078ff','#d2ffff'],
                     merc:['#ff7a1a','#ff2d1e','#ffe6c8'] };
@@ -39711,7 +39721,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var cxM = p.x + (p._lastPose ? (p._lastPose.swayDx || 0) : 0),
             cyM = p.y + 7;
         drawLevel99Halo(alpha, scaleM, cxM, cyM, layer || 'under');
-        if (meta && (meta.streetLevel || 1) >= 99){
+        if (meta && streetLvEff() >= 99){
           /* 99 replaces the marker: outer band is the anchor, inner
              circle stays empty for state rings; keep only the
              direction chevron, pushed outside the band */
@@ -43253,7 +43263,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     $('classChip').style.borderColor=CLASSES[selectedClass].color;
     $('berserkFx').classList.remove('on'); $('neuralSlowFx').classList.remove('on'); $('bossNeuralSlowFx').classList.remove('on');
     renderSkillsRow(); updateHud(true);
-    $('streetHudText').textContent = 'Lv.' + meta.streetLevel;
+    $('streetHudText').textContent = 'Lv.' + streetLvEff();
     var gg = ensureGuild();
     triggerGlitch(false);
     if (isTutorial){
