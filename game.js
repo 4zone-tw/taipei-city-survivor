@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.469 */
+/* TCS_BUILD v0.3.470 */
 
 (function () {
   'use strict';
@@ -10850,8 +10850,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     g.q = gearQualityValue(g);
     if (g.q == null) g.q = 0.5;
-    /* top rolls lock themselves so bulk cleanup never eats them */
-    if (!fixed && g.q >= 0.85) g.lock = true;
+    /* Black 2026-12-27: only 95%+ auto-locks; 85-94% premium pieces
+       stay unlocked so bag cleanup is not a wall of locks */
+    if (!fixed && g.q >= 0.95) g.lock = true;
     return g;
   }
   /* ---- gear v2 meta: immortal shards + codex of best completeness ---- */
@@ -10862,12 +10863,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     meta.immortalShards = Math.max(0, Math.floor(meta.immortalShards));
     if (!meta.codex || typeof meta.codex !== 'object') meta.codex = {};
     var affixFilled = migrateWeaponStylesInMeta(meta); /* v0.3.266 idempotent */
-    /* five-line completeness migration (once): recompute every owned
-       piece under fixed+washable, auto-lock pieces that newly reach
-       premium (85%+), refresh the codex from the bag. Codex history
-       for dismantled pieces keeps its old-definition best — it can
-       only be beaten, never un-lit. */
-    var qSix = meta.gearQV !== 8; /* five-line completeness recompute + auto-lock once */
+    /* gearQV 9 (Black 2026-12-27): auto-lock threshold 85% -> 95%.
+       One-time pass recomputes completeness, locks 95%+, and unlocks
+       85-94% pieces the old rule auto-locked (manual locks in that
+       band cannot be told apart and are released too; locks under
+       85% are manual-only and stay). Codex history only ever rises. */
+    var qSix = meta.gearQV !== 9;
     if (migrateGearPoolInMeta(meta)) affixFilled = true;
     if (meta.cheatSnapshot && migrateGearPoolInMeta(meta.cheatSnapshot))
       affixFilled = true;
@@ -10878,8 +10879,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (refreshGearName(g)) affixFilled = true;
       if (qSix){
         if (refreshGearQuality(g)) affixFilled = true;
-        if ((gearQualityPct(g) || 0) >= 85 && !g.lock){
-          g.lock = true; affixFilled = true;
+        var qPct9 = gearQualityPct(g) || 0;
+        if (qPct9 >= 95 && !g.lock){ g.lock = true; affixFilled = true; }
+        else if (qPct9 >= 85 && qPct9 < 95 && g.lock){
+          delete g.lock; affixFilled = true;
         }
       }
       registerCodex(g);
@@ -10889,9 +10892,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         if (!it || !it.gear) return;
         if (ensureFixedAffix(it.gear)) affixFilled = true;
         if (refreshGearName(it.gear)) affixFilled = true;
-        if (qSix && refreshGearQuality(it.gear)) affixFilled = true;
+        if (qSix){
+          if (refreshGearQuality(it.gear)) affixFilled = true;
+          var qPct9b = gearQualityPct(it.gear) || 0;
+          if (qPct9b >= 95 && !it.gear.lock){
+            it.gear.lock = true; affixFilled = true;
+          } else if (qPct9b >= 85 && qPct9b < 95 && it.gear.lock){
+            delete it.gear.lock; affixFilled = true;
+          }
+        }
       });
-    if (qSix){ meta.gearQV = 8; affixFilled = true; }
+    if (qSix){ meta.gearQV = 9; affixFilled = true; }
     var pending = meta.rerollPending;
     if (pending && pending.candidate){
       var pendingGear = (meta.inventory || []).filter(function(g){
@@ -10920,6 +10931,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     if (pending && pending.candidate &&
         refreshGearQuality(pending.candidate)) affixFilled = true;
+    if (qSix && pending && pending.candidate){
+      var qPct9c = gearQualityPct(pending.candidate) || 0;
+      if (qPct9c >= 95 && !pending.candidate.lock){
+        pending.candidate.lock = true; affixFilled = true;
+      } else if (qPct9c >= 85 && qPct9c < 95 && pending.candidate.lock){
+        delete pending.candidate.lock; affixFilled = true;
+      }
+    }
     if (pending && pending.candidate && pendingGear &&
         refreshGearName({ rarity:pendingGear.rarity,
           legId:pendingGear.legId, setId:pendingGear.setId,
@@ -10937,6 +10956,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (meta.cheatSnapshot && Array.isArray(meta.cheatSnapshot.inventory))
       meta.cheatSnapshot.inventory.forEach(function(g){
         if (refreshGearName(g)) affixFilled = true;
+        if (qSix){
+          if (refreshGearQuality(g)) affixFilled = true;
+          var qPct9d = gearQualityPct(g) || 0;
+          if (qPct9d >= 95 && !g.lock){ g.lock = true; affixFilled = true; }
+          else if (qPct9d >= 85 && qPct9d < 95 && g.lock){
+            delete g.lock; affixFilled = true;
+          }
+        }
       });
     /* defer: ensureGearV2 also runs mid-script on load, before
        RANKS etc. exist — a synchronous save here crashes the boot */
@@ -20602,7 +20629,7 @@ return ok;
     if (!g.baseName) g.baseName = gearBaseName(g);
     g.name = gearDisplayName(g); /* fixed prefix survives every wash */
     g.rerolls = (g.rerolls || 0) + 1;
-    if (g.q >= 0.85) g.lock = true;
+    if (g.q >= 0.95) g.lock = true; /* 95%+ only, see makeGear */
     if (!opts.deferCodex) registerCodex(g);
   }
   /* is this named piece still wearing its drop signature lines?
@@ -21321,7 +21348,7 @@ return ok;
     if (pickMode){
       $('invBulk').innerHTML =
         '<div class="pickHint"><b>連續選賣中</b>：點背包格連續勾選，再到下方操作列一次分解。' +
-        '穿戴中的不能選；已鎖定、極品（完整度 85%+）與高階藍紫都能選，分解前會列清單確認。' +
+        '穿戴中的不能選；已鎖定與高階藍紫都能選，完整度 95%+ 才自動鎖定，分解前會列清單確認。' +
         '切換部位篩選或排序，已勾選的會保留。</div>';
     } else $('invBulk').innerHTML =
       (autoArm
