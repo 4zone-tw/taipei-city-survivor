@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.457 */
+/* TCS_BUILD v0.3.458 */
 
 (function () {
   'use strict';
@@ -43603,7 +43603,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return { from:from, to:ch.lv, convertP:convertP };
   }
   function chipProgressText(ch){
-    return ch.lv >= 5 ? '滿星' : ch.dup + '/' + CLINIC_STAR_DUP[ch.lv];
+    return ch.lv >= 5 ? '滿星' :
+      '差 ' + (CLINIC_STAR_DUP[ch.lv] - ch.dup) + ' 片升星 · 持有 ' + ch.dup + ' 片';
   }
   function defaultClinic(){
     return { box:0, boxMerged:1, chips:{}, slots:[null,null,null] };
@@ -43950,13 +43951,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   /* ---- clinic UI ---- */
   /* 晶片星級 (Black 2026-12-27): 5 星 = 升級次數 (lv0-5),
-     亮金星已升、暗星未升; 小字保留 +N 輔助判讀。 */
+     亮金星已升、暗星未升; 不加 +N，星級本身就是數字。 */
   function chipStars(lv){
     lv = Math.max(0, Math.min(5, lv || 0));
     var out = '<span class="chipStars">';
     for (var i = 0; i < 5; i++)
       out += '<span class="' + (i < lv ? 'lit' : 'dim') + '">★</span>';
-    return out + '<span class="lvNum">+' + lv + '</span></span>';
+    return out + '</span>';
   }
   var clinicReveal = null, clinicOpening = false;
   var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {}, clinicCollOpen = true;
@@ -43994,10 +43995,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       clinicSceneHtml('「神不救人，我救。箱子放桌上，我拆給你看。」') +
       '<div class="clinicPanel">';
     if (clinicBoxScreen){
-      html += '<section class="clSec"><h3>開走私晶片箱</h3>' +
+      html += '<section class="clSec"><h3>走私晶片箱</h3>' +
         '<p class="clHint">普蘿米：「箱子裡裝的不是改裝晶片，是你還沒付的代價。」</p>' +
         '<div class="clBoxStage"><img alt="走私晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
-        '<div class="clBoxCount">走私晶片箱 ×' + c.box + '</div>' +
+        '<div class="clBoxCount"><span>持有</span><b>×' + c.box + '</b><span>箱</span></div>' +
         '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
@@ -44013,7 +44014,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '</div></section>';
     } else {
       /* 1 改裝插槽 */
-      html += '<section class="clSec clSocketSec"><h3>改裝插槽<small>MOD SOCKETS</small></h3>' +
+      html += '<div class="clStickyHead"><section class="clSec clSocketSec"><h3>改裝插槽<small>MOD SOCKETS</small></h3>' +
         '<p class="clHint">裝進改裝插槽的義體改裝晶片，戰鬥中自動生效。點插槽換晶片。</p><div class="clSlots">';
       for (var i = 0; i < 3; i++){
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
@@ -44023,6 +44024,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '" style="--fc:' + def.col + '"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span>' + chipIconHtml(def) +
             '<span class="clSlotName">' + def.name + '</span>' +
             chipStars(c.chips[id].lv) +
+            '<span class="clNeed">' + chipProgressText(c.chips[id]) + '</span>' +
             '<span class="clSlotSub">' + def.fam + '</span></button>';
         } else if (unlocked){
           html += '<button type="button" class="clSlot empty" data-clinic-slot="' + i +
@@ -44050,7 +44052,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             html += '<button type="button" class="clCard' + (at === clinicSlotPick ? ' equipped' : '') +
               '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
               chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
-              chipStars(ch.lv) + '<span class="clCardSub">' +
+              chipStars(ch.lv) + '<span class="clNeed">' + chipProgressText(ch) + '</span>' +
+              '<span class="clCardSub">' +
               (at === clinicSlotPick ? '正在這個插槽' : at >= 0 ? '在插槽 ' + (at + 1) + '，點了搬過來' : def.fam) +
               '</span></button>';
           });
@@ -44061,15 +44064,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         html += '</div>';
       }
       html += '</section>';
-      /* 2 開走私晶片箱: single entry, tap in to choose */
-      html += '<section class="clSec"><h3>開走私晶片箱</h3>' +
+      /* 2 走私晶片箱: single entry, tap in to choose */
+      html += '<section class="clSec"><h3>走私晶片箱</h3>' +
         '<p class="clHint">塔裡守門人掉箱，點箱子進去開。</p>' +
         '<button type="button" class="clCrateEntry" data-clinic-enter-box="1">' +
         '<img alt="" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<span class="clCrateText"><b>走私晶片箱</b><small>' +
         (c.box > 0 ? '點進去選開一箱 / 十連' : '目前沒有箱子，去塔裡打') +
         '</small></span>' +
-        '<span class="clBadge">×' + c.box + '</span></button></section>';
+        '<span class="clBadge"><small>持有</small><b>×' + c.box + '</b></span></button></section></div>';
       /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
       /* 3 改裝晶片收藏: all nine shown, grouped by family (Black: no tabs) */
       html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">改裝晶片收藏 ' +
@@ -44089,7 +44092,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
                 : '還沒抽到的改裝晶片，效果先保密。塔裡打守門人掉走私晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
           '<div class="clDetailSub">' + (dch
-            ? detailDef.fam + ' · 星級進度 ' + chipProgressText(dch) +
+            ? detailDef.fam + ' · ' + chipProgressText(dch) +
               (deq ? ' · 已裝在改裝插槽' : '')
             : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
@@ -44116,7 +44119,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             (equipped ? '<span class="clEqBadge">已裝</span>' : '') +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
-              '<span class="clCardSub">' + chipProgressText(ch) + '</span>'
+              '<span class="clNeed">' + chipProgressText(ch) + '</span>'
               : '<span class="clCardSub">' + (def.unlockFloor && towerBestFloor() < def.unlockFloor
                   ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '未解鎖') + '</span>') +
             '</button>';
