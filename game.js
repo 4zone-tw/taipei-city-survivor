@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.480 */
+/* TCS_BUILD v0.3.481 */
 
 (function () {
   'use strict';
@@ -44293,7 +44293,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
-        '重複片自動進星級進度，集滿（2／10／30／80／200 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
+        '重複片自動進星級進度，集滿（5／20／50／100／200 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
