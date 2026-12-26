@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.460 */
+/* TCS_BUILD v0.3.461 */
 
 (function () {
   'use strict';
@@ -44110,8 +44110,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '</div></div>';
       } else {
         if (clinicCollOpen){
+        CLINIC_FAMS.forEach(function(fg){
+        html += '<div class="clFamHead" style="--fc:' + fg.col + '">' + fg.fam +
+          '<small>' + fg.hint + '</small></div>';
         html += '<div class="clGrid clGridAll">';
-        CLINIC_CHIPS.forEach(function(def){
+        CLINIC_CHIPS.filter(function(d){ return d.fam === fg.fam; }).forEach(function(def){
           var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
           html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
             (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
@@ -44119,7 +44122,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '" style="--fc:' + def.col + '"><span class="chipArtWrap">' +
             chipIconHtml(def, ch ? '' : 'chipArt sil') + '</span>' +
             '<span class="clCardName">' + (ch ? def.name : '？？？') + '</span>' +
-            '<span class="clCardFam">' + def.fam + '</span>' +
             (equipped ? '<span class="clEqBadge">已裝</span>' : '') +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
@@ -44129,6 +44131,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '</button>';
         });
         html += '</div>';
+        });
         }
       }
       html += '</section>';
