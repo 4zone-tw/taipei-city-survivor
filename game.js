@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.418 */
+/* TCS_BUILD v0.3.419 */
 
 (function () {
   'use strict';
@@ -18406,10 +18406,17 @@ return ok;
      so anchor 415 left the head tiny next to the protagonist.
      Measured hair width / eye line per art; dy puts the eye line
      on the shared 56% opening line, hair = 88% of the opening. */
+  /* v0.3.419 (Black: 大頭半身、比例一樣): class cutouts are
+     chibi full bodies (max hair 229/236/250px in the 512 art).
+     v418 anchors 225-242 zoomed to head+shoulders and clipped hair
+     tops on the frame; 415 would shrink back to a tiny full body.
+     One shared proportion for all three: rendered hair width =
+     66% of the opening, eye line = 56% of the opening, face
+     centred, hair top fully inside, torso/weapon to the waist. */
   var CLASS_AVATAR_ANCHOR = {
-    samurai:[275, 190, 225], netrunner:[258, 200, 235], merc:[255, 205, 242]
+    samurai:[275, 205, 305], netrunner:[258, 200, 315], merc:[255, 205, 333]
   };
-  var CLASS_AVATAR_DY = { samurai:0.647, netrunner:0.575, merc:0.534 };
+  var CLASS_AVATAR_DY = { samurai:0.352, netrunner:0.341, merc:0.293 };
   var SKIN_AVATAR_ANCHOR = [256, 335, 415];
   function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride, dyOff){
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
@@ -18617,9 +18624,10 @@ return ok;
          裁切, 底貼齊框底; 舊 aidenHuman 全身圖保留給 Boss 人形
          備援模型, 不再當大頭貼 */
       var himg = cutoutImgs.aidenAvatar || cutoutImgs.aidenHuman;
-      /* v0.3.418: same anchor spec as every person avatar (was
-         whole image at 94%, head read small and high) */
-      drawClassAvatar(c, himg, 'samurai', m, iw, W, [252, 288, 325], 0.133);
+      /* v0.3.419 (Black: 艾登調小): anchor width 325 -> 382
+         shrinks the portrait ~15%; dy 0.133 -> 0.060 keeps the
+         eye line on the shared 56% opening line. */
+      drawClassAvatar(c, himg, 'samurai', m, iw, W, [252, 288, 382], 0.060);
       drew = true;
     } else if (id === 'boss' && cutoutImgs.boss){
       /* 艾登・史密斯（裝甲模式）大頭貼: head crop of the armor cutout
