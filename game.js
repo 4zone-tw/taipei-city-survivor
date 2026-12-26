@@ -44309,7 +44309,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     var hadChip = !!c.chips[CLINIC_INTRO_CHIP];
     clinicIntroGrant();
-    c.introCardSeen = 1; saveMeta();
+    c.introCardSeen = 1;
+    if (c.slots.some(Boolean)) c.introDone = 1;
+    saveMeta();
     if (typeof refreshDots === 'function') refreshDots();
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
     askPickConfirm('無牌診所開門了',
@@ -44335,7 +44337,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (!$('clinicOverlay').classList.contains('open')) return false;
     clinicIntroGrant();
     var c = ensureClinic();
-    c.introCardSeen = 1; saveMeta();
+    c.introCardSeen = 1;
+    if (c.slots.some(Boolean) &&
+        c.slots.indexOf(CLINIC_INTRO_CHIP) < 0){
+      c.introDone = 1; saveMeta();
+      if (typeof refreshDots === 'function') refreshDots();
+      return false; /* veteran already wearing chips: no forced swap */
+    }
+    saveMeta();
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
     if (c.slots.indexOf(CLINIC_INTRO_CHIP) >= 0){
       c.introDone = 1; saveMeta();
