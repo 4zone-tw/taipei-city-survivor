@@ -3103,7 +3103,7 @@
   
   .profileBar{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:10px 12px;
     border:2px solid rgba(252,238,10,.55);background:rgba(10,12,6,.72);flex-wrap:wrap}
-  .profileBar .pfAvatar{width:52px;height:52px;image-rendering:pixelated;border:2px solid var(--yel,#fcee0a);
+  .profileBar .pfAvatar{width:52px;height:52px;image-rendering:pixelated;border:2px solid rgba(255,255,255,.18);
     background:#10161f;flex:0 0 auto}
   .profileBar .pfMain{flex:1;min-width:180px}
   .profileBar .pfName{font-size:19px;font-weight:900;letter-spacing:.08em;color:#fff;line-height:1.25}
@@ -3234,7 +3234,7 @@
   .gearIconWrap,.card .glyphBig,.skillChip .glyph,.coreIcon{background:radial-gradient(circle at 50% 38%,rgba(255,46,158,.28),rgba(18,10,51,.92) 62%,rgba(2,0,14,.96));
     box-shadow:inset 0 0 0 1px rgba(0,229,238,.35),3px 3px 0 rgba(0,0,0,.65)}
   .pxIcon,.gearIcon,.stIcon,.tIcon,.sIcon{image-rendering:auto}
-  .avatarBtn canvas,.pfAvatar{image-rendering:auto;box-shadow:0 0 0 2px rgba(252,238,10,.75),0 0 14px rgba(255,46,158,.35)}
+  .avatarBtn canvas,.pfAvatar{image-rendering:auto;box-shadow:0 0 14px rgba(255,46,158,.35)}
   .pfAvatar{width:76px;height:76px;flex:0 0 auto}
   .avatarBtn{width:90px}.avatarBtn canvas{width:76px;height:76px}
   @media(max-width:680px){
@@ -3767,7 +3767,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .profileBar{margin:16px 0 0;padding:10px 2px;border:0;flex-wrap:wrap;
     border-top:1px solid rgba(255,255,255,.14);
     border-bottom:1px solid rgba(255,255,255,.14);background:transparent}
-  .profileBar .pfAvatar{width:64px;height:64px;border:2px solid rgba(252,238,10,.85)}
+  .profileBar .pfAvatar{width:64px;height:64px;border:2px solid rgba(255,255,255,.18)}
   .profileBar .pfMain{flex:1 1 calc(100% - 80px);min-width:0}
   .profileBar .pfName{font-size:16px}
   .profileBar .pfRank{font-size:11px;color:#9fb0c0;line-height:1.55}
