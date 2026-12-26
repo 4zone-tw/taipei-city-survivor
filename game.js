@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.472 */
+/* TCS_BUILD v0.3.473 */
 
 (function () {
   'use strict';
@@ -7888,8 +7888,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      金傳說 named + special effect / blood-red immortal class set pieces.
      Multipliers compressed (old legendary x4 -> x2.3) so the gap
      lives in affix quality: a top purple can beat a poor gold.
-     Old saves keep their stored stats untouched; new mults only
-     apply to new drops. */
+     Black 2026-12-27: old gear no longer keeps grandfathered
+     values — migrateGearValuesPiece recomputes every stored piece
+     onto these mults at its own quality position (pct). */
   var RARITIES = {
     common:    { name:'素體', color:'#e8e8e8', mult:1,    tier:1, colorName:'白' },
     rare:      { name:'改裝', color:'#3d8bff', mult:1.35, tier:2, colorName:'藍' },
@@ -10832,7 +10833,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var g = { id:'g'+Date.now().toString(36)+(gearSeq++)+Math.floor(rand(0,9999)),
       slot:slotId, rarity:rarity, level:1, name:name, baseName:baseName,
       stats:stats, rolls:rolls, affixes:affixes, fixedAffix:fixedAffix,
-      tier:tier, poolV:4,
+      tier:tier, poolV:4, valueV:2,
       q: qN ? Math.round(qSum/qN*100)/100 : 0.5, t: Date.now() };
     if (legDef) g.legId = legDef.id;
     if (setDef){ g.setId = setDef.id; }
@@ -10855,6 +10856,91 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!fixed && g.q >= 0.95) g.lock = true;
     return g;
   }
+  /* Black 2026-12-27 舊裝備全部統一新數值: every stored piece is
+     recomputed onto the CURRENT ranges — base stats (SLOT_BASE_STATS
+     x rarity mult), fixed affix and washable affixes (AFFIXES x tier
+     mult x rarity mult x 0.62 x slot mult) — keeping each line's
+     quality position (pct), kind, tier, rarity, name, lock and
+     identity. A washed-to-max line stays maxed, just at the new
+     ceiling; grandfathered super-pieces (old mults) come down to
+     the same table new drops roll on. stats/rolls are rebuilt from
+     the lines so no stale total survives. Per-piece valueV flag:
+     imports/cloud/snapshot/candidate pieces convert whenever they
+     surface in ensureGearV2; new drops and washes are born valueV 2. */
+  function gearLinePct(a){
+    if (a && typeof a.pct === 'number' && isFinite(a.pct))
+      return clamp(a.pct, 0, 1);
+    if (a && isFinite(a.v) && isFinite(a.lo) && isFinite(a.hi) && a.hi > a.lo)
+      return clamp((a.v - a.lo) / (a.hi - a.lo), 0, 1);
+    return 0.5;
+  }
+  function migrateGearValuesPiece(g, target){
+    if (!g || !RARITIES[g.rarity] || !SLOT_BASE_STATS[g.slot]) return false;
+    target = target || g;
+    if (target.valueV === 2) return false;
+    var m = RARITIES[g.rarity].mult;
+    /* tier: stored tier wins; pre-tier pieces infer it from a stored
+       affix ceiling so a deep-farm piece is not flattened to T1 */
+    var tier = (typeof g.tier === 'number' && isFinite(g.tier))
+      ? clamp(g.tier, 1, 5) : null;
+    if (tier == null){
+      var probe = validFixedAffix(target) ||
+        (target.affixes || []).filter(Boolean)[0];
+      var pdef = probe && affixByKey(probe.k);
+      if (pdef && isFinite(probe.hi) && probe.hi > 0){
+        var bestD = Infinity;
+        AFFIX_TIER_MULT.forEach(function(tm, i){
+          var expect = pdef.hi * tm * m * 0.62 * slotAffixMult(g.slot, probe.k);
+          var d = Math.abs(Math.log(probe.hi / expect));
+          if (d < bestD){ bestD = d; tier = i + 1; }
+        });
+      }
+      if (tier == null) tier = 1;
+      if (target === g) g.tier = tier;
+    }
+    var stats = {}, rolls = {};
+    function addStat(k, v){
+      stats[k] = Math.round(((stats[k] || 0) + v) * 10) / 10;
+    }
+    SLOT_BASE_STATS[g.slot].forEach(function(def){
+      var k = def[0], lo = def[1] * m, hi = def[2] * m;
+      var roll = target.rolls && target.rolls[k];
+      var pct;
+      if (roll && typeof roll.pct === 'number' && isFinite(roll.pct))
+        pct = clamp(roll.pct, 0, 1);
+      else {
+        var oldBase = (target.stats && target.stats[k]) || 0;
+        (target.affixes || []).forEach(function(a){
+          if (a && a.k === k) oldBase -= a.v;
+        });
+        if (validFixedAffix(target) && target.fixedAffix.k === k)
+          oldBase -= target.fixedAffix.v;
+        pct = hi > lo ? clamp((oldBase - lo) / (hi - lo), 0, 1) : 0.5;
+      }
+      pct = Math.round(pct * 100) / 100;
+      rolls[k] = { lo:Math.round(lo * 10) / 10,
+        hi:Math.round(hi * 10) / 10, pct:pct };
+      addStat(k, Math.max(1, Math.round(lo + pct * (hi - lo))));
+    });
+    function unifyLine(a){
+      var def = a && affixByKey(a.k);
+      if (!def){ if (a && isFinite(a.v)) addStat(a.k, a.v); return a; }
+      var pct = Math.round(gearLinePct(a) * 100) / 100;
+      var na = poolLineAtPct(def,
+        { slot:g.slot, rarity:g.rarity, tier:tier }, pct);
+      addStat(na.k, na.v);
+      return na;
+    }
+    if (validFixedAffix(target))
+      target.fixedAffix = unifyLine(target.fixedAffix);
+    if (Array.isArray(target.affixes))
+      target.affixes = target.affixes.map(unifyLine);
+    target.stats = stats;
+    target.rolls = rolls;
+    target.valueV = 2;
+    refreshGearQuality(target);
+    return true;
+  }
   /* ---- gear v2 meta: immortal shards + codex of best completeness ---- */
   function ensureGearV2(){
     if (typeof meta === 'undefined' || !meta) return;
@@ -10876,6 +10962,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (migrateRetiredAffixes(g)) affixFilled = true;
       if (normalizeGearAffixCount(g)) affixFilled = true;
       if (ensureFixedAffix(g)) affixFilled = true;
+      if (migrateGearValuesPiece(g)) affixFilled = true;
       if (refreshGearName(g)) affixFilled = true;
       if (qSix){
         if (refreshGearQuality(g)) affixFilled = true;
@@ -10891,6 +10978,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.blackMarket.items.forEach(function(it){
         if (!it || !it.gear) return;
         if (ensureFixedAffix(it.gear)) affixFilled = true;
+        if (migrateGearValuesPiece(it.gear)) affixFilled = true;
         if (refreshGearName(it.gear)) affixFilled = true;
         if (qSix){
           if (refreshGearQuality(it.gear)) affixFilled = true;
@@ -10929,6 +11017,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixFilled = true;
       }
     }
+    if (pending && pending.candidate && pendingGear &&
+        migrateGearValuesPiece(pendingGear, pending.candidate))
+      affixFilled = true;
     if (pending && pending.candidate &&
         refreshGearQuality(pending.candidate)) affixFilled = true;
     if (qSix && pending && pending.candidate){
@@ -10955,6 +11046,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       affixFilled = true;
     if (meta.cheatSnapshot && Array.isArray(meta.cheatSnapshot.inventory))
       meta.cheatSnapshot.inventory.forEach(function(g){
+        if (migrateGearValuesPiece(g)) affixFilled = true;
         if (refreshGearName(g)) affixFilled = true;
         if (qSix){
           if (refreshGearQuality(g)) affixFilled = true;
@@ -15765,7 +15857,7 @@ return ok;
       var sig = selectedClass + '|' + chosenStyle().id + '|' +
         SLOTS.map(function(slot){
           var g = gearById(meta.equipped[slot.id]);
-          return slot.id + ':' + (g ? g.id + '@' + (g.rerolls || 0) + 'p' + (g.poolV || 0) : '-') +
+          return slot.id + ':' + (g ? g.id + '@' + (g.rerolls || 0) + 'p' + (g.poolV || 0) + 'v' + (g.valueV || 0) : '-') +
             ':' + slotEnhLevel(slot.id);
         }).join('|');
       if (scoreFactorsCache.sig === sig && scoreFactorsCache.f)
@@ -15793,7 +15885,7 @@ return ok;
   function gearScore(g){
     if (!g) return 0;
     var factors = scoreFactors();
-    var memoKey = g.id + 'p' + (g.poolV || 0) + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
+    var memoKey = g.id + 'p' + (g.poolV || 0) + 'v' + (g.valueV || 0) + '|' + slotEnhLevel(g.slot) + '|' + selectedClass +
       '|' + chosenStyle().id + /* v0.2.143: same-style +12 in the score, so a style switch must not read a stale memo */
       '|' + (g.rerolls || 0) + /* v0.2.142: reroll changes stats under the same id */
       '|' + (factors._sig || scoreFactorSig(factors)); /* allfix: folded score depends on the worn aggregate */
@@ -15807,7 +15899,7 @@ return ok;
        every backpack cell ask for the same base scores repeatedly
        within one render. */
     var factors = scoreFactors();
-    var memoKey = 'b|' + g.id + 'p' + (g.poolV || 0) + '|' + selectedClass + '|' +
+    var memoKey = 'b|' + g.id + 'p' + (g.poolV || 0) + 'v' + (g.valueV || 0) + '|' + selectedClass + '|' +
       chosenStyle().id + '|' + (g.rerolls || 0) + '|' +
       (factors._sig || scoreFactorSig(factors));
     if (scoreMemo[memoKey] != null) return scoreMemo[memoKey];
@@ -20582,6 +20674,7 @@ return ok;
   function rerollGearStats(g, opts){
     opts = opts || {};
     if (g.poolV !== 4) migrateGearPoolPiece(g); /* fixed+4 trim before washing */
+    migrateGearValuesPiece(g); /* locked lines wash at new values, not grandfathered */
     var mode = opts.mode === 'value' ? 'value' : 'affix';
     var m = RARITIES[g.rarity].mult, tier = clamp(g.tier || 1, 1, 5);
     var lockKeys = opts.lockKeys || (opts.lockKey ? [opts.lockKey] : []);
@@ -20631,7 +20724,7 @@ return ok;
       qSum += a.pct; qN++;
       stats[a.k] = Math.round(((stats[a.k] || 0) + a.v) * 10) / 10;
     });
-    g.stats = stats; g.affixes = affixes; g.poolV = 4;
+    g.stats = stats; g.affixes = affixes; g.poolV = 4; g.valueV = 2;
     g.q = gearQualityValue(g); if (g.q == null) g.q = 0.5;
     if (!g.baseName) g.baseName = gearBaseName(g);
     g.name = gearDisplayName(g); /* fixed prefix survives every wash */
@@ -22678,7 +22771,7 @@ return ok;
         g.name = nc.name; if (nc.baseName) g.baseName = nc.baseName;
         if (nc.fixedAffix) g.fixedAffix = nc.fixedAffix;
         g.stats = nc.stats; g.rolls = nc.rolls; g.affixes = nc.affixes;
-        g.q = nc.q; g.poolV = nc.poolV || 4; if (nc.lock) g.lock = true;
+        g.q = nc.q; g.poolV = nc.poolV || 4; g.valueV = 2; if (nc.lock) g.lock = true;
         registerCodex(g);
         msg = '已換成洗練新組：「' + g.name + '」完整度 ' + gearQualityPct(g) +
           '%（' + qualityLabel(gearQualityPct(g)) + '）· 詞條 ' +
