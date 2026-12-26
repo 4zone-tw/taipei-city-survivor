@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.409 */
+/* TCS_BUILD v0.3.410 */
 
 (function () {
   'use strict';
@@ -23967,12 +23967,26 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      amount and deducts it; outside tower / floors <=64 returns the
      full amount untouched. Burst gains (spray, level-up, rescue,
      guild cover shield) bypass, same as burst heals always did. */
+  /* v0.3.410 (Black): endless past the 20:00 payout cap joins the same
+     sustain bucket — shield regen (奈米壁壘 / 錨定腿 / 重裝緩時 /
+     牆外背心) used to bypass the endless heal falloff entirely, so a
+     reflect+lifesteal build refilled shield+HP forever (杜 47:00 at
+     power 4748). Cap 3.0% max HP/s at 20:00, -0.3pt/min, 1.0% floor.
+     Burst gains (spray, level-up, rescue, guild cover) still bypass,
+     same as the tower rule; berserk healing keeps its own 1.5% cap. */
+  function sustainCapPct(){
+    if (!G.stage) return 0;
+    if (G.stage.id === 'tower' && (G.stage.floor || 0) >= 65)
+      return Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
+    if (G.stage.id === 'endless' && scaleT(G.t) >= 1200)
+      return Math.max(0.01, 0.03 - 0.003 * (scaleT(G.t) / 60 - 20));
+    return 0;
+  }
   function towerSustainAllowed(amount){
     var p = G.player;
     if (!(amount > 0)) return 0;
-    if (!G.stage || G.stage.id !== 'tower' || (G.stage.floor || 0) < 65)
-      return amount;
-    var tCapPct = Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
+    var tCapPct = sustainCapPct();
+    if (!tCapPct) return amount;
     var tCapAmt = p.maxHp * tCapPct;
     var tNow = (typeof G.t === 'number') ? G.t : 0;
     if (p.towerHealLastT == null || tNow < p.towerHealLastT){
@@ -23985,6 +23999,25 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     var allowed = Math.min(amount, p.towerHealTokens || 0);
     p.towerHealTokens -= allowed;
     return allowed;
+  }
+  /* v0.3.410 (Black): reflect damage cap. Thorns/overload/firewall used
+     to reflect a multiple of the enemy's RAW hit; endless raw damage
+     compounds past 20:00, so reflect one-shot everything around the
+     player and its lifesteal refilled HP every 0.4s — the 47-minute
+     loop. Reflect now scales off the damage actually taken (after
+     armor / single-hit cap / shield). Residual seal (Black, same
+     version): the 150% max HP cap applies to the FINAL damage inside
+     damageEnemy, AFTER global multipliers and crit — capping the raw
+     reflect amount first still let globalDmg x crit multiply it back
+     into a screen-clear — and reflect hits (opts.reflect) never feed
+     lifesteal at all: no gear lifesteal, no Blood-Moon, no slow-time
+     samurai lifesteal, no shadow lifesteal, and reflect crits do not
+     trigger crit-proc secondary damage or the rain-line counter.
+     Kill-heal / XP from reflect kills stay (sustain bucket bound).
+     Early game reflect is far below the cap, so normal play is
+     unchanged. */
+  function reflectDmgCapped(amount){
+    return Math.min(amount, G.player.maxHp * 1.5);
   }
   function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
     var p = G.player;
@@ -27623,6 +27656,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function damageEnemy(e, raw, kx, ky, opts){
     if (e.dead) return;
     opts = opts || {};
+    if (opts.reflect) opts.noLifesteal = true; /* v0.3.410: reflect never feeds lifesteal */
     if ((e.puppetT || 0) > 0 && !opts.puppetHit) return; /* your puppet is not a target */
     /* v0.2.218 fixed damage (micro-nuke): raw IS the final damage.
        No executioner/elite/mark/armor/distance multipliers, no crit,
@@ -27687,7 +27721,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var critChance = Math.min(0.85, critRaw + ((G.player.guildBuffT||0) > 0 ? 0.15 : 0));
     /* crit past the 85% cap converts 1:1 into crit damage (cap +20%) */
     var critOverDmg = Math.min(20, Math.max(0, (critRaw - 0.85) * 100));
-    var forcedCrit = !!G.player.nextCrit && !opts.quiet;
+    var forcedCrit = !!G.player.nextCrit && !opts.quiet && !opts.reflect; /* v0.3.410: reflect does not eat the guaranteed crit */
     if (forcedCrit) G.player.nextCrit = false;
     var crit = forcedCrit || Math.random() < critChance;
     var dmg = raw * globalDmg() * (crit ? 2.1 + cuLv*0.12 + (cuLv>=5?0.2:0) + exLv*0.15 +
@@ -27710,9 +27744,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        bar per tick, whatever global / crit multipliers stack on
        top. Normal enemies are uncapped (dotCapFrac 0). */
     if (opts.dotCapFrac) dmg = Math.min(dmg, e.maxHp * opts.dotCapFrac);
+    /* v0.3.410 residual: reflect cap AFTER global multipliers + crit,
+       on the final damage number — not on the raw reflect amount. */
+    if (opts.reflect) dmg = reflectDmgCapped(dmg);
     /* v0.3.15 《雨停之前》: elite/Boss hits feed the line too (throttled
        so multi-hit skills cannot farm it in seconds; boss cadence ~20s) */
-    if (hasFx('set5_samurai') && !G.player.rainLineReady && !opts.noFx && !opts.quiet &&
+    if (hasFx('set5_samurai') && !G.player.rainLineReady && !opts.noFx && !opts.quiet && !opts.reflect &&
         (e.elite || e.type === 'boss' || e.type === 'sedative') &&
         G.t - (G.player.rainLineAt || -9) >= 3){
       G.player.rainLineAt = G.t;
@@ -27726,7 +27763,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        triggering hit's final damage to every enemy (fixed, so it scales
        with gear instead of the old flat number); slash kills do not
        feed the counter (opts.rainLine), preventing chain slashes */
-    if (G.player.rainLineReady && !opts.quiet && !opts.noFx && !opts.rainLine){
+    if (G.player.rainLineReady && !opts.quiet && !opts.noFx && !opts.rainLine && !opts.reflect){
       G.player.rainLineReady = false;
       G.player.rainLineCount = 0;
       G.player.rainSlashT = 0.22;
@@ -27743,7 +27780,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           { noFx:true, heavy:true, fixed:true, rainLine:true });
       });
     }
-    if (crit && !opts.noFx && !opts.quiet){
+    if (crit && !opts.noFx && !opts.quiet && !opts.reflect){ /* v0.3.410: reflect crits spawn no lifesteal-feeding secondaries */
       G.player.guildCritChain = (G.player.guildCritChain || 0) + 1;
       if (G.player.guildCritChain >= 5){ G.player.guildCritChain = 0; tryGuildSupport('crit'); }
       if (hasFx('eyetear')){
@@ -27763,6 +27800,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (nearE) damageEnemy(nearE, dmg * 0.6 / Math.max(0.01, globalDmg()), 0, 0, { noFx:true });
       }
     }
+    /* v0.3.410 (Black): lifesteal counts ACTUAL damage dealt — capped
+       at the target's remaining HP (+ mirror shield), so overkill on a
+       nearly-dead mob and reflect nukes no longer mint full-HP heals. */
+    var lsBase = Math.min(dmg, Math.max(0, e.hp) + (e.mShield || 0));
     /* v0.2.145 redalert sustain: +1.2% lifesteal while under 30% hp */
     var gearLs = (G.player.gearLifesteal || 0) +
       (hasFx('redalert') && G.player.hp < G.player.maxHp * 0.3 ? 1.2 : 0) +
@@ -27770,7 +27811,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       (G.player.neuralSlow > 0 && G.player.cls.id === 'samurai' ? 2 : 0);
     if (gearLs && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal && !e.shadowPk){ /* v0.3.386 決鬥場吸血改照實際傷害, 見 shadowLifesteal */
       var gp = G.player;
-      gp.gearLifeAcc = (gp.gearLifeAcc || 0) + dmg * gearLs/100;
+      gp.gearLifeAcc = (gp.gearLifeAcc || 0) + lsBase * gearLs/100;
       if (gp.gearLifeAcc >= 4){
         var gHeal = Math.floor(gp.gearLifeAcc);
         gp.gearLifeAcc -= gHeal;
@@ -27796,10 +27837,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
     var lsLv = skillLv('lifesteal');
-    if (lsLv && G.player.hp > 0 && !opts.noLifesteal && !e.shadowPk){
+    if (lsLv && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal && !e.shadowPk){ /* v0.3.410: quiet DoT no lifesteal, same as gear */
       /* 噬血義體: heal a fraction of damage dealt, batched for perf */
       var pl = G.player;
-      pl.lifeAcc = (pl.lifeAcc || 0) + dmg * (lsLv >= 5 ? 0.035 : lsLv * 0.0035);
+      pl.lifeAcc = (pl.lifeAcc || 0) + lsBase * (lsLv >= 5 ? 0.035 : lsLv * 0.0035);
       if (pl.lifeAcc >= 4){
         var healAmt = Math.floor(pl.lifeAcc);
         pl.lifeAcc -= healAmt;
@@ -27957,7 +27998,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (d2 < (radius+e.r)*(radius+e.r)){
         var d = Math.sqrt(d2)||1;
         damageEnemy(e, dmg, (e.x-x)/d*260, (e.y-y)/d*260,
-          { noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1 });
+          { noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1,
+            reflect:!!(opts && opts.reflect),
+            noLifesteal:!!(opts && (opts.noLifesteal || opts.reflect)) });
       }
       return false;
     });
@@ -28996,7 +29039,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hasFx('echoArmor') && Math.random() < 0.2){
       p.hurtCd = Math.max(p.hurtCd || 0, 0.5);
       p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5); /* mech M5: 文案「短暫無敵」— bullets/hazards too */
-      explodeAt(p.x, p.y, 130, 24, '#00c8d8', 1);
+      explodeAt(p.x, p.y, 130, 24, '#00c8d8', 1, null, { reflect:true }); /* v0.3.410: counter-burst, no lifesteal */
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       return;
     }
@@ -29058,14 +29101,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (hasFx('set3_merc')){
           p.hurtCd = Math.max(p.hurtCd || 0, 1);
           p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 1); /* mech M5: 文案「短暫無敵 1 秒」 */
-          explodeAt(p.x, p.y, 170, 55, '#ff8a2a', 2);
+          explodeAt(p.x, p.y, 170, 55, '#ff8a2a', 2, null, { reflect:true }); /* v0.3.410: shield-break counter, no lifesteal */
           showToast('不退的牆：護盾震波＋短暫無敵');
         }
         triggerFortress(); /* v0.3.15 shield break opens the wall */
         tryGuildSupport('shieldBreak');
       }
       if (p.shield <= 0 && skillLv('shield')>=5){
-        explodeAt(p.x, p.y, 152, 80, '#fcee0a');
+        explodeAt(p.x, p.y, 152, 80, '#fcee0a', 1, null, { reflect:true }); /* v0.3.410: counter field, no lifesteal */
         showToast('反擊力場爆發！');
       }
     }
@@ -29122,7 +29165,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     sfx('hurt');
     if (hasFx('silent') && dmg > 0)
-      explodeAt(p.x, p.y, 120, raw * 0.8, '#00e65c', 1);
+      explodeAt(p.x, p.y, 120, (dmg + absorbed) * 0.8, '#00e65c', 1, null, { reflect:true }); /* v0.3.410: silent-channel reflect, capped final, no lifesteal */
     if (p.hp > 0 && p.hp < p.maxHp * 0.35){ triggerFortress(); tryGuildSupport('lowHp'); } /* v0.3.15 */
     /* ranged attacker beyond the melee blast ring: thorns/overload
        reflect as a homing shot locked on the shooter instead of
@@ -29135,14 +29178,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       burst(p.x, p.y - 16, '#8a94a2', 12, 320, 0.4, 4);
       burst(p.x, p.y - 16, '#39ff6a', 6, 260, 0.4, 3);
       ringFx(p.x, p.y, 124, '#8a94a2', 5, { tier:2, color2:'#39ff6a' });
+      var thornDmg = (dmg + absorbed) * (0.5 + thLv * 0.22); /* v0.3.410: actual taken; final cap + no lifesteal via opts.reflect */
       if (rangedAttacker)
-        reflectShotAt(rangedAttacker, raw * (0.5 + thLv * 0.22), '#39ff6a');
+        reflectShotAt(rangedAttacker, thornDmg, '#39ff6a');
       else queryEnemies(p.x, p.y, 180, function(e){
         if (e.dead || (e.puppetT || 0) > 0) return false;
         if (dist2(p.x, p.y, e.x, e.y) < 124 * 124){
           var d8 = Math.sqrt(dist2(p.x, p.y, e.x, e.y)) || 1;
-          damageEnemy(e, raw * (0.5 + thLv * 0.22), (e.x - p.x) / d8 * 460, (e.y - p.y) / d8 * 460,
-            { color:'#c9cbce' });
+          damageEnemy(e, thornDmg, (e.x - p.x) / d8 * 460, (e.y - p.y) / d8 * 460,
+            { color:'#c9cbce', reflect:true });
         }
         return false;
       });
@@ -29156,9 +29200,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.t >= (p.fortressReflectAt || 0) && Math.random() < 0.75){
       p.fortressReflectAt = G.t + 0.4;
       var ovRefl = overloadFxColors(p.cls.id);
+      var ovReflDmg = (dmg + absorbed) * 1.2; /* v0.3.410: actual taken; final cap + no lifesteal via opts.reflect */
       if (rangedAttacker)
-        reflectShotAt(rangedAttacker, raw * 1.2, ovRefl.main);
-      else explodeAt(p.x, p.y, 140, raw * 1.2, ovRefl.main, 2, ovRefl.hot);
+        reflectShotAt(rangedAttacker, ovReflDmg, ovRefl.main);
+      else explodeAt(p.x, p.y, 140, ovReflDmg, ovRefl.main, 2, ovRefl.hot, { reflect:true });
       dmgText(p.x, p.y - 52, '超載反彈', false, ovRefl.hot);
       sfx('reflect', 0.8);
       /* 低血超載反彈回血: below 35% HP each reflect restores 1.5% max
@@ -29880,7 +29925,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             damageEnemy(e, firewallTick(fwLv) + e.maxHp * 0.002 * fwLv,
               (e.x - p.x) / d * 120, (e.y - p.y) / d * 120,
               { quiet:true, dotCapFrac: e.type === 'boss' ? 0.0035 :
-                ((e.elite || e.type === 'sedative') ? 0.005 : 0) });
+                ((e.elite || e.type === 'sedative') ? 0.005 : 0.01) }); /* v0.3.410: normal cap 2%/s */
           }
           return false;
         });
@@ -31174,7 +31219,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var burnEff = Math.max(e.burnDps||12, e.maxHp*(e.burnPct||0)/100);
           var dotDmg=((e.poisonT>0?poisonEff:0)+(e.burnT>0?burnEff:0))*0.5;
           if (dotDmg>0) damageEnemy(e,dotDmg,0,0,{quiet:true,noChain:true,
-            dotCapFrac: e.type==='boss' ? 0.006 : ((e.elite||e.type==='sedative') ? 0.01 : 0),
+            dotCapFrac: e.type==='boss' ? 0.006 : 0.01, /* v0.3.410: normal cap 2%/s, elite/sedative unchanged */
             color:e.burnT>0?'#ff7a1a':'#7dff6a'});
           if (e.dead){ G.enemies[i2]=G.enemies[G.enemies.length-1]; G.enemies.pop(); continue; }
         }
@@ -31200,8 +31245,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             e.puppetAtk = 0.5;
             slashFx(e.x, e.y - 10, Math.atan2(pdy, pdx), 1.3, 92, '#ff2e9e', 1, true,
               { tier:2, color2:'#b388ff' });
+            /* v0.3.410: puppet damage capped like reflect — it scaled
+               off the puppet's own enemy damage, which compounds late
+               endless, and fed player lifesteal. Puppet hits no
+               longer lifesteal; kill-heal/XP from puppet kills stay. */
             damageEnemy(puT2, 24 * Math.pow(1.4, (e.puppetLv || 1) - 1) + e.dmg * 1.2,
-              pdx / pd * 420, pdy / pd * 420, { puppetHit:true, slash:true, color:'#ff2e9e' });
+              pdx / pd * 420, pdy / pd * 420, { puppetHit:true, slash:true, color:'#ff2e9e', noLifesteal:true, reflect:true }); /* v0.3.410: puppet cap also after global */
             sfx('slash');
           }
         } else { vx = ux * e.speed * 0.4; vy = uy * e.speed * 0.4; }
@@ -31848,7 +31897,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* hit past the bullet's own pierce = 數據牆核心 extra hit:
              reduced damage, no status/split re-trigger */
           var coreHit = (b.hitCount || 0) >= (b.baseHits || 1);
-          if (b.aoe) explodeAt(b.x,b.y,b.aoe,b.dmg,b.color||'#fcee0a',b.tier||1,b.color2||null,{ bzScale:b.bzScale || 1 });
+          if (b.aoe) explodeAt(b.x,b.y,b.aoe,b.dmg,b.color||'#fcee0a',b.tier||1,b.color2||null,{ bzScale:b.bzScale || 1, reflect:!!b.reflect });
           else {
             sparkFx(en.x,en.y-10,Math.atan2(b.vy,b.vx),b.color||'#ffe9a8',5);
             var kbMul = b.knock ? b.knock/420 : 0.42;
@@ -31864,7 +31913,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               if (++en.shardWinN > 2) hitDmg *= 0.4;
             }
             damageEnemy(en, hitDmg, b.vx*kbMul*0.42/0.42*0.42, b.vy*kbMul*0.42/0.42*0.42,
-              { color:b.color||'#fff6cf', bzScale:b.bzScale || 1 });
+              { color:b.color||'#fff6cf', bzScale:b.bzScale || 1, reflect:!!b.reflect }); /* v0.3.410: reflected bullets never feed lifesteal */
             if (b.knock){ var kbl=Math.sqrt(b.vx*b.vx+b.vy*b.vy)||1;
               en.kx += b.vx/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1));
               en.ky += b.vy/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1)); }
@@ -31955,7 +32004,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var rt=nearestEnemy(eb.x,eb.y,520);
           var ra=rt?Math.atan2(rt.y-eb.y,rt.x-eb.x):Math.atan2(-eb.vy,-eb.vx);
           var rb=allocBullet(eb.x,eb.y,Math.cos(ra)*820,Math.sin(ra)*820,
-            p.berserk>0 ? eb.dmg*2.2+20 : firewallDmg(fwLvR) + eb.dmg*0.8,1.1);
+            p.berserk>0 ? eb.dmg*2.2+20 : firewallDmg(fwLvR) + eb.dmg*0.8,1.1); /* v0.3.410: rb.reflect -> final cap + no lifesteal on hit */
           if (p.berserk<=0 && fwLvR) G.firewallCharges--;
           rb.homing=8; rb.reflect=true; rb.kind='tracer';
           rb.color=p.berserk>0 ? p.cls.color : '#00ff41'; rb.tier=2;
