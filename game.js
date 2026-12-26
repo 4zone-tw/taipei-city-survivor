@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.414 */
+/* TCS_BUILD v0.3.415 */
 
 (function () {
   'use strict';
@@ -39447,22 +39447,41 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var front = layer === 'top';
         var lite = (typeof perf !== 'undefined' && perf.level === 0);
         var breathe = REDUCED ? 1 : 0.9 + 0.1 * Math.sin(t * 2.2);
+        /* v0.3.415 readability: rotating orbit skills (千刃輪盤 gold
+           arcs, same colour family / same ring zone) fight the halo.
+           When one is up the halo yields — pillar/pool/code fade to
+           ~40%, band arcs to ~60% — while ticks/nodes/shards stay
+           crisp so Lv.99 identity never disappears. */
+        var orbitUp = !!(typeof G !== 'undefined' && G.katanaState && G.state !== 'over');
+        var yieldK = orbitUp ? 0.42 : 1;
+        var bandK = orbitUp ? 0.62 : 1;
         ctx.save();
         ctx.lineCap = 'round';
+        if (!front){
+          /* dark contrast edge under the band (source-over, before
+             additive light) so the ring separates from skills/bg */
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = alpha * 0.38;
+          ctx.strokeStyle = '#05070a'; ctx.lineWidth = 5.2 * scaleM;
+          ctx.beginPath(); ctx.ellipse(cxM, cyM, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = alpha * 0.30;
+          ctx.lineWidth = 3.4 * scaleM;
+          ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * 0.76, ry * 0.76, 0, 0, Math.PI * 2); ctx.stroke();
+        }
         ctx.globalCompositeOperation = 'lighter';
         if (!front){
           /* volumetric light pillar: wide soft layers, bright core,
              vertical filaments and side light blades (material
              lighting, strong like the approved preview) */
-          var pillarH = 132 * scaleM;
-          var layers = [[44,0.13],[30,0.19],[17,0.27],[8,0.34]];
+          var pillarH = 116 * scaleM;
+          var layers = [[33,0.08],[23,0.12],[13,0.17],[6,0.22]];
           for (var li = 0; li < layers.length; li++){
             var pw = layers[li][0] * scaleM;
             var pg = ctx.createLinearGradient(0, cyM - pillarH, 0, cyM);
             pg.addColorStop(0, 'rgba(255,255,255,0)');
             pg.addColorStop(0.55, main);
             pg.addColorStop(1, bright);
-            ctx.globalAlpha = alpha * layers[li][1] * breathe;
+            ctx.globalAlpha = alpha * layers[li][1] * breathe * yieldK;
             ctx.fillStyle = pg;
             ctx.beginPath();
             ctx.moveTo(cxM - pw, cyM);
@@ -39479,7 +39498,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var fg = ctx.createLinearGradient(0, cyM - fh, 0, cyM);
             fg.addColorStop(0, 'rgba(255,255,255,0)');
             fg.addColorStop(1, bright);
-            ctx.globalAlpha = alpha * fils[fi][2] * breathe;
+            ctx.globalAlpha = alpha * fils[fi][2] * 0.62 * breathe * yieldK;
             ctx.strokeStyle = fg; ctx.lineWidth = fils[fi][1] * scaleM;
             ctx.beginPath();
             ctx.moveTo(fx, cyM);
@@ -39493,7 +39512,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var steps = [[1,0.16,main],[0.55,0.30,main],[0.25,0.55,bright]];
             for (var bs = 0; bs < steps.length; bs++){
               var bw = blades[bi][2] * steps[bs][0] * scaleM;
-              ctx.globalAlpha = alpha * steps[bs][1] * breathe;
+              ctx.globalAlpha = alpha * steps[bs][1] * 0.66 * breathe * yieldK;
               ctx.fillStyle = steps[bs][2];
               ctx.beginPath();
               ctx.moveTo(bx - bw, cyM);
@@ -39504,21 +39523,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
           /* ground light pool: radial falloff, inner circle stays
              transparent enough to read crystals / drops / warnings */
-          var pool = [[1.18,0.05],[1.02,0.08],[0.84,0.11],[0.62,0.14]];
+          var pool = [[1.18,0.03],[1.02,0.05],[0.84,0.07],[0.62,0.09]];
           for (var pi = 0; pi < pool.length; pi++){
-            ctx.globalAlpha = alpha * pool[pi][1] * breathe;
+            ctx.globalAlpha = alpha * pool[pi][1] * breathe * yieldK;
             ctx.fillStyle = main;
             ctx.beginPath();
             ctx.ellipse(cxM, cyM, rx * pool[pi][0], ry * pool[pi][0], 0, 0, Math.PI * 2);
             ctx.fill();
           }
           /* faint outer band wash (detail lives 0.74-1.0 only) */
-          ctx.globalAlpha = alpha * 0.16;
-          ctx.strokeStyle = main; ctx.lineWidth = rx * 0.26;
+          ctx.globalAlpha = alpha * 0.08 * bandK;
+          ctx.strokeStyle = main; ctx.lineWidth = rx * 0.20;
           ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * 0.87, ry * 0.87, 0, 0, Math.PI * 2); ctx.stroke();
           /* circuit traces outward from the band, pulsing nodes */
           ctx.strokeStyle = main; ctx.lineWidth = 1.1 * scaleM;
-          ctx.globalAlpha = alpha * 0.8;
+          ctx.globalAlpha = alpha * 0.8 * bandK;
           ctx.beginPath();
           var nodePts = [];
           for (var k = 0; k < 12; k++){
@@ -39548,7 +39567,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           for (var ci = 0; ci < codeN; ci++){
             var h1 = hash2(ci, 99), h2 = hash2(ci, 7);
             var rise = REDUCED ? h1 : (h1 + t * 0.055 * (0.6 + h2)) % 1;
-            ctx.globalAlpha = alpha * 0.8 * Math.sin(rise * Math.PI);
+            ctx.globalAlpha = alpha * 0.55 * yieldK * Math.sin(rise * Math.PI);
             ctx.fillText(glyphs[ci % glyphs.length],
               cxM + (h2 - 0.5) * 2 * rx * 1.7,
               cyM - (6 + rise * 118) * scaleM);
@@ -39558,7 +39577,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           for (var si2 = 0; si2 < sparkN; si2++){
             var sh1 = hash2(si2, 31), sh2 = hash2(si2, 57);
             var tw = REDUCED ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 2.4 + si2 * 2.1));
-            ctx.globalAlpha = alpha * 0.85 * tw;
+            ctx.globalAlpha = alpha * 0.6 * yieldK * tw;
             ctx.beginPath();
             ctx.arc(cxM + (sh1 - 0.5) * 2 * rx * 1.8,
                     cyM - (4 + sh2 * 124) * scaleM,
@@ -39572,7 +39591,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         for (var sc = 0; sc < 2; sc++){
           ctx.fillStyle = sc ? acc : main;
           ctx.strokeStyle = bright; ctx.lineWidth = 0.6 * scaleM;
-          ctx.globalAlpha = alpha * 0.95;
+          ctx.globalAlpha = alpha * (orbitUp ? 0.8 : 0.95);
           for (var k2 = 0; k2 < 24; k2++){
             if ((k2 % 6 === 0 ? 1 : 0) !== sc) continue;
             var sa = spin + k2 * Math.PI / 12;
@@ -39601,7 +39620,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var a1 = (set.segs[sg][1] * Math.PI / 180) + spin;
             if (front){
               /* front pass: only the lower half, over the feet */
-              ctx.globalAlpha = alpha * 0.9;
+              ctx.globalAlpha = alpha * 0.62 * bandK;
               ctx.strokeStyle = set.col; ctx.lineWidth = set.w * scaleM;
               ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, 0, Math.PI); ctx.stroke();
               if (set.core){
@@ -39610,9 +39629,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               }
               break;
             }
-            ctx.globalAlpha = alpha * 0.97;
+            ctx.globalAlpha = alpha * 0.92 * bandK;
             ctx.strokeStyle = set.col; ctx.lineWidth = set.w * scaleM;
-            if (set.core && !lite){ ctx.shadowColor = main; ctx.shadowBlur = 9 * scaleM; }
+            if (set.core && !lite){ ctx.shadowColor = main; ctx.shadowBlur = 5 * scaleM; }
             ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, a0, a1); ctx.stroke();
             ctx.shadowBlur = 0;
             if (set.core){
@@ -39642,7 +39661,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.font = '700 ' + Math.max(5, Math.round(6.5 * scaleM)) + 'px "Share Tech Mono",monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = main;
-        ctx.globalAlpha = alpha * 0.9;
+        ctx.globalAlpha = alpha * 0.85 * bandK;
         for (var gk = 0; gk < 24; gk++){
           if (lite && gk % 2) continue;
           var ga = spin * 0.6 + (gk * 15 + 7) * Math.PI / 180;
@@ -39698,6 +39717,45 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* 99 replaces the marker: outer band is the anchor, inner
              circle stays empty for state rings; keep only the
              direction chevron, pushed outside the band */
+          if (layer !== 'top'){
+            /* v0.3.415: original marker + guild halo were swallowed
+               by the 99 early-return (paid totem identity lost).
+               Restore a slim inner version inside the clear zone
+               (rx 34 < band inner 46): segmented arcs at half alpha,
+               guild thin ring / totem sprite scaled to fit. Glass
+               disc / scan / cone stay replaced — clutter. */
+            for (var seg9 = 0; seg9 < 3; seg9++){
+              var segA9 = (REDUCED ? 0 : t * 1.15) + seg9 * Math.PI * 2 / 3;
+              ctx.save();
+              ctx.globalAlpha = alpha * 0.5;
+              ctx.strokeStyle = seg9 === 0 ? '#ffffff' : col;
+              ctx.lineWidth = 2.6 * scaleM;
+              ctx.beginPath();
+              ctx.ellipse(cxM, cyM, rxM, ryM, 0, segA9, segA9 + Math.PI * 0.52);
+              ctx.stroke();
+              ctx.restore();
+            }
+            (function(){
+              var gg9 = (typeof ensureGuild === 'function') ? ensureGuild() : null;
+              if (!gg9 || !gg9.id || !GUILDS[gg9.id]) return;
+              if (!(gg9.cosmetics && gg9.cosmetics.trail)){
+                ctx.save();
+                ctx.globalAlpha = alpha * 0.55;
+                ctx.strokeStyle = GUILDS[gg9.id].color;
+                ctx.lineWidth = 2 * scaleM;
+                ctx.beginPath(); ctx.ellipse(cxM, cyM, rxM * 1.18, ryM * 1.18, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+                return;
+              }
+              var spr9 = guildTotemSprite(gg9.id);
+              if (!spr9) return;
+              var tw9 = rxM * 2.55, th9 = tw9 * 0.5;
+              ctx.save();
+              ctx.globalAlpha = alpha * 0.95;
+              ctx.drawImage(spr9, cxM - tw9 / 2, cyM - th9 / 2, tw9, th9);
+              ctx.restore();
+            })();
+          }
           var ax9 = cxM + Math.cos(dirM) * (54 * scaleM + 16 * scaleM);
           var ay9 = cyM + Math.sin(dirM) * (54 * 0.32 * scaleM + 12 * scaleM);
           ctx.save();
