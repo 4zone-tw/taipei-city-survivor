@@ -43890,7 +43890,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return out + '<span class="lvNum">+' + lv + '</span></span>';
   }
   var clinicReveal = null, clinicOpening = false;
-  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false;
+  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null;
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
@@ -43941,27 +43941,53 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     } else {
       /* 1 身上裝的 */
       html += '<section class="clSec"><h3>身上裝的</h3>' +
-        '<p class="clHint">裝進槽位的晶片，戰鬥中自動生效。</p><div class="clSlots">';
+        '<p class="clHint">裝進槽位的晶片，戰鬥中自動生效。點槽位換晶片。</p><div class="clSlots">';
       for (var i = 0; i < 3; i++){
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
         var def = id ? clinicChipDef(id) : null;
         if (def){
-          html += '<button type="button" class="clSlot filled" data-clinic-detail="' + def.id +
+          html += '<button type="button" class="clSlot filled" data-clinic-slot="' + i +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
             '<span class="clSlotName">' + def.name + '</span>' +
             chipStars(c.chips[id].lv) +
             '<span class="clSlotSub">' + def.fam + ' · ' + CLINIC_RARITY_NAMES[c.chips[id].rarity] + '</span></button>';
         } else if (unlocked){
-          html += '<div class="clSlot empty"><span class="clEmptyMark">＋</span>' +
+          html += '<button type="button" class="clSlot empty" data-clinic-slot="' + i +
+            '"><span class="clEmptyMark">＋</span>' +
             '<span class="clSlotName">空槽</span>' +
-            '<span class="clSlotSub">去下面收藏裝一片</span></div>';
+            '<span class="clSlotSub">點這裡選晶片裝上</span></button>';
         } else {
           html += '<div class="clSlot locked"><span class="clEmptyMark">🔒</span>' +
             '<span class="clSlotName">還沒開槽</span>' +
             '<span class="clSlotSub">攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開啟</span></div>';
         }
       }
-      html += '</div></section>';
+      html += '</div>';
+      if (clinicSlotPick !== null && clinicSlotUnlocked(clinicSlotPick)){
+        var curId = c.slots[clinicSlotPick];
+        html += '<div class="clPick"><div class="clPickHead">選一片裝進槽位 ' +
+          (clinicSlotPick + 1) + '<button type="button" class="clBackBtn" data-clinic-pick-close="1">取消</button></div>';
+        var owned = CLINIC_CHIPS.filter(function(d){ return c.chips[d.id]; });
+        if (!owned.length)
+          html += '<p class="clHint">還沒有晶片 — 先開箱。</p>';
+        else {
+          html += '<div class="clGrid">';
+          owned.forEach(function(def){
+            var ch = c.chips[def.id], at = c.slots.indexOf(def.id);
+            html += '<button type="button" class="clCard' + (at === clinicSlotPick ? ' equipped' : '') +
+              '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
+              chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
+              chipStars(ch.lv) + '<span class="clCardSub">' +
+              (at === clinicSlotPick ? '正在這個槽' : at >= 0 ? '在槽位 ' + (at + 1) + '，點了搬過來' : CLINIC_RARITY_NAMES[ch.rarity]) +
+              '</span></button>';
+          });
+          html += '</div>';
+        }
+        if (curId)
+          html += '<button type="button" class="clBigBtn" data-clinic-pick-off="1">卸下目前這片</button>';
+        html += '</div>';
+      }
+      html += '</section>';
       /* 2 開晶片箱: single entry, tap in to choose */
       html += '<section class="clSec"><h3>開晶片箱</h3>' +
         '<p class="clHint">塔裡守門人掉箱，點箱子進去開。</p>' +
@@ -43972,17 +43998,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '</small></span>' +
         '<span class="clBadge">×' + c.box + '</span></button></section>';
       /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
-      /* 3 晶片收藏: family tabs, detail on tap */
+      /* 3 晶片收藏: all nine shown, grouped by family (Black: no tabs) */
       html += '<section class="clSec"><h3>晶片收藏</h3>' +
-        '<p class="clHint">點一片看效果、裝上或升星。</p><div class="clTabs">';
-      CLINIC_FAMS.forEach(function(f){
-        html += '<button type="button" class="clTab' + (clinicFam === f.fam ? ' on' : '') +
-          '" data-clinic-fam="' + f.fam + '" style="--fc:' + f.col + '">' +
-          f.fam + '<small>' + f.hint + '</small></button>';
-      });
-      html += '</div>';
+        '<p class="clHint">九片全在這裡。點一片看效果、裝上或升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
-      if (detailDef && detailDef.fam === clinicFam){
+      if (detailDef){
         var dch = c.chips[detailDef.id];
         var deq = c.slots.indexOf(detailDef.id) >= 0;
         var dcost = dch && dch.lv < 5 ? clinicUpgradeCost(dch) : null;
@@ -44006,8 +44026,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<button type="button" class="clBackBtn" data-clinic-detail-back="1">← 回收藏</button>' +
           '</div></div>';
       } else {
-        html += '<div class="clGrid">';
-        CLINIC_CHIPS.filter(function(d){ return d.fam === clinicFam; }).forEach(function(def){
+        CLINIC_FAMS.forEach(function(f){
+        html += '<div class="clFamHead" style="--fc:' + f.col + '">' + f.fam +
+          '<small>' + f.hint + '</small></div><div class="clGrid">';
+        CLINIC_CHIPS.filter(function(d){ return d.fam === f.fam; }).forEach(function(def){
           var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
           html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
             (equipped ? ' equipped' : '') + '" data-clinic-detail="' + def.id +
@@ -44019,6 +44041,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '</button>';
         });
         html += '</div>';
+        });
       }
       html += '</section>';
     }
@@ -44034,6 +44057,33 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       b.addEventListener('click', function(){
         clinicFam = b.getAttribute('data-clinic-fam'); clinicDetail = null; renderClinic();
       });
+    });
+    body.querySelectorAll('[data-clinic-slot]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var i = parseInt(b.getAttribute('data-clinic-slot'), 10);
+        clinicSlotPick = (clinicSlotPick === i ? null : i);
+        renderClinic();
+      });
+    });
+    body.querySelectorAll('[data-clinic-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var cc = ensureClinic(), id = b.getAttribute('data-clinic-pick');
+        if (clinicSlotPick === null || !cc.chips[id]) return;
+        var at = cc.slots.indexOf(id);
+        if (at >= 0) cc.slots[at] = null;
+        cc.slots[clinicSlotPick] = id;
+        clinicSlotPick = null; saveMeta(); sfx('evo'); renderClinic();
+      });
+    });
+    body.querySelectorAll('[data-clinic-pick-off]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var cc = ensureClinic();
+        if (clinicSlotPick !== null) cc.slots[clinicSlotPick] = null;
+        clinicSlotPick = null; saveMeta(); renderClinic();
+      });
+    });
+    body.querySelectorAll('[data-clinic-pick-close]').forEach(function(b){
+      b.addEventListener('click', function(){ clinicSlotPick = null; renderClinic(); });
     });
     body.querySelectorAll('[data-clinic-detail]').forEach(function(b){
       b.addEventListener('click', function(){
