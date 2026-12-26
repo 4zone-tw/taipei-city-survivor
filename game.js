@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.431 */
+/* TCS_BUILD v0.3.432 */
 
 (function () {
   'use strict';
@@ -26877,6 +26877,150 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       maxLife:opts.tier>=3?0.45:0.32, color:color, width:width||4,
       tier:opts.tier||1, color2:opts.color2||null, seed:Math.random()*100 });
   }
+  /* 晶片觸發特效 (Black 2026-12-27 核准強化): 沿用既有銳利電子
+     故障語言 — mote 光點飛向玩家 (緩時延續/擊殺充能/擊殺回盾)、
+     shadow 粉紅殘影斬 (殘影跟打)、totem 圖騰閃現 (緩時放電裂鐘/
+     破盾反擊碎盾, 呼應新晶片圖示象徵)。生成端節流在 chipFxGate,
+     這裡只畫; 降載減拖尾不減主體。 */
+  function drawChipFx(c, fx, pr, load){
+    if (fx.life > fx.maxLife) return; /* delay 還沒到 */
+    var p = G.player, fade = 1 - pr;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'butt'; c.lineJoin = 'miter';
+    if (fx.shape === 'mote'){
+      var e = pr * pr * (3 - 2 * pr); /* smoothstep 飛入 */
+      var tx = p.x, ty = p.y - 34;
+      var mx = fx.x + (tx - fx.x) * e;
+      var my = fx.y + (ty - fx.y) * e - Math.sin(e * Math.PI) * 46;
+      var trail = load >= 2 ? 2 : 5;
+      for (var ti = trail; ti >= 1; ti--){
+        var tp = Math.max(0, pr - ti * 0.045), te = tp * tp * (3 - 2 * tp);
+        var txx = fx.x + (tx - fx.x) * te;
+        var tyy = fx.y + (ty - fx.y) * te - Math.sin(te * Math.PI) * 46;
+        var ts = 7 - ti;
+        c.globalAlpha = fade * 0.5 * (1 - ti / (trail + 1));
+        c.fillStyle = ti % 2 ? '#ffffff' : fx.color;
+        c.fillRect(pxSnap(txx) - ts / 2, pxSnap(tyy) - ts / 2, ts, ts);
+      }
+      /* head: 菱形碎片 + 系別小圖騰 */
+      var hs = 9 + Math.sin(pr * 18) * 2;
+      c.globalAlpha = 0.95;
+      c.fillStyle = fx.color;
+      c.beginPath();
+      c.moveTo(mx, my - hs); c.lineTo(mx + hs * 0.72, my);
+      c.lineTo(mx, my + hs); c.lineTo(mx - hs * 0.72, my);
+      c.closePath(); c.fill();
+      c.fillStyle = '#ffffff';
+      c.fillRect(pxSnap(mx) - 2, pxSnap(my) - 2, 4, 4);
+      c.globalAlpha = 0.9; c.strokeStyle = '#ffffff'; c.lineWidth = 1.8;
+      c.beginPath();
+      if (fx.glyph === 'clock'){ /* 時鐘碎片: 圓 + 指針 */
+        c.arc(mx, my - 16, 7, 0, 6.2832);
+        c.moveTo(mx, my - 16); c.lineTo(mx, my - 22);
+        c.moveTo(mx, my - 16); c.lineTo(mx + 5, my - 13);
+      } else if (fx.glyph === 'bolt'){
+        c.moveTo(mx + 3, my - 24); c.lineTo(mx - 4, my - 13);
+        c.lineTo(mx + 1, my - 13); c.lineTo(mx - 3, my - 4);
+      } else { /* shield chevron */
+        c.moveTo(mx - 7, my - 20); c.lineTo(mx, my - 25);
+        c.lineTo(mx + 7, my - 20); c.lineTo(mx + 7, my - 12);
+        c.lineTo(mx, my - 6); c.lineTo(mx - 7, my - 12);
+        c.closePath();
+      }
+      c.stroke();
+      if (pr > 0.86){ /* 抵達脈衝 */
+        var ap = (pr - 0.86) / 0.14;
+        c.globalAlpha = (1 - ap) * 0.85;
+        c.strokeStyle = fx.color; c.lineWidth = 3;
+        c.beginPath();
+        c.ellipse(tx, ty + 18, 16 + ap * 34, (16 + ap * 34) * 0.42, 0, 0, 6.2832);
+        c.stroke();
+      }
+    } else if (fx.shape === 'shadow'){
+      /* 粉紅殘影: 玩家剪影瞬移到目標旁斬擊後消散 */
+      var inA = pr < 0.18 ? pr / 0.18 : 1;
+      var outA = pr > 0.62 ? Math.max(0, 1 - (pr - 0.62) / 0.38) : 1;
+      var alpha = inA * outA;
+      var sx = fx.x - fx.face * 44, sy = fx.y + 6;
+      drawCharacter(c, p.cls.id, { x:sx + (pr - 0.3) * fx.face * 26, y:sy,
+        s:1.2, face:fx.face, atk:Math.max(0.05, 1 - pr * 1.5), t:G.t,
+        alpha:alpha * 0.85, ghost:'#ff2e9e' });
+      if (load < 2) drawCharacter(c, p.cls.id, {
+        x:sx - fx.face * 16 + (pr - 0.3) * fx.face * 26, y:sy,
+        s:1.2, face:fx.face, atk:Math.max(0.05, 1 - pr * 1.5), t:G.t,
+        alpha:alpha * 0.35, ghost:'#ff7ac0' });
+      /* 刀光: 斜斬針芒切過目標 */
+      var slashP = Math.min(1, Math.max(0, (pr - 0.12) / 0.4));
+      if (slashP > 0){
+        needleStreak(c, fx.x - fx.face * 58, fx.y - 78,
+          fx.x + fx.face * 58, fx.y + 6, '#ff2e9e',
+          alpha * (1 - slashP * 0.55), 30);
+        needleStreak(c, fx.x - fx.face * 58, fx.y - 78,
+          fx.x + fx.face * 58, fx.y + 6, '#ffffff',
+          alpha * (1 - slashP * 0.4), 9);
+      }
+      for (var gi = 0; gi < (load >= 2 ? 2 : 4); gi++){
+        var gh = hash2(fx.seed + gi * 7.7, gi * 3.1);
+        c.globalAlpha = alpha * 0.7;
+        c.fillStyle = gi % 2 ? '#ffffff' : '#ff2e9e';
+        c.fillRect(pxSnap(sx + (gh - 0.5) * 52) - 14,
+          pxSnap(sy - 52 + gi * 15), 28, 3);
+      }
+    } else if (fx.shape === 'totem'){
+      /* 圖騰閃現: 裂鐘 / 碎盾輪廓在玩家頭上爆開 */
+      var grow = 0.6 + pr * 0.9, R = 54 * grow;
+      var cx = fx.x, cy = fx.y - 96;
+      c.globalAlpha = fade * 0.95;
+      c.strokeStyle = fx.color; c.lineWidth = 4.5;
+      if (fx.glyph === 'clock'){
+        /* 裂鐘: 圓環兩半錯位 + 指針 + 裂紋 */
+        c.beginPath(); c.arc(cx - pr * 9, cy, R, 2.6, 5.9); c.stroke();
+        c.beginPath(); c.arc(cx + pr * 9, cy + pr * 5, R, -0.4, 2.5); c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 3.4;
+        c.beginPath();
+        c.moveTo(cx, cy); c.lineTo(cx, cy - R * 0.72);
+        c.moveTo(cx, cy); c.lineTo(cx + R * 0.52, cy + R * 0.3);
+        c.stroke();
+        c.strokeStyle = fx.color; c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(cx - 4, cy - R); c.lineTo(cx + 7, cy - R * 0.45);
+        c.lineTo(cx - 6, cy - R * 0.05); c.lineTo(cx + 5, cy + R * 0.5);
+        c.stroke();
+        for (var ai = 0; ai < (load >= 2 ? 4 : 8); ai++){
+          var aa = ai / 8 * 6.2832 + fx.seed;
+          var ar = R * (1.12 + pr * 0.5);
+          c.globalAlpha = fade * 0.8;
+          c.fillStyle = ai % 2 ? '#ffffff' : fx.color;
+          var as2 = 5 - pr * 2;
+          c.fillRect(pxSnap(cx + Math.cos(aa) * ar) - as2 / 2,
+            pxSnap(cy + Math.sin(aa) * ar) - as2 / 2, as2, as2);
+        }
+      } else { /* shield: 碎盾輪廓 + 放射震波 */
+        c.beginPath();
+        c.moveTo(cx - R * 0.72, cy - R * 0.55);
+        c.lineTo(cx, cy - R * 0.92);
+        c.lineTo(cx + R * 0.72, cy - R * 0.55);
+        c.lineTo(cx + R * 0.72, cy + R * 0.18);
+        c.lineTo(cx, cy + R * 0.95);
+        c.lineTo(cx - R * 0.72, cy + R * 0.18);
+        c.closePath(); c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2.8;
+        c.beginPath();
+        c.moveTo(cx - 3, cy - R * 0.9); c.lineTo(cx + 8, cy - R * 0.3);
+        c.lineTo(cx - 7, cy + R * 0.22); c.lineTo(cx + 3, cy + R * 0.9);
+        c.stroke();
+        c.strokeStyle = fx.color; c.lineWidth = 3;
+        c.globalAlpha = fade * 0.75;
+        c.beginPath();
+        c.ellipse(fx.x, fx.y + 6, R * (1.5 + pr * 1.6),
+          R * (1.5 + pr * 1.6) * 0.4, 0, 0, 6.2832);
+        c.stroke();
+      }
+    }
+    c.restore();
+    c.globalAlpha = 1;
+  }
 
   /* 三幫支援形狀語言 (Black 2026-12-20 核准方向): 不再三幫共用
      圓環只換色 — 夜櫻=斜斬、深網=單眼訊號、鋼獸=六角爪痕護盾。
@@ -42451,6 +42595,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } else if (fx.kind === 'ring') {
           drawShockRing(ctx, fx, pr, fxLoad);
+        } else if (fx.kind === 'chipfx') {
+          drawChipFx(ctx, fx, pr, fxLoad);
         } else if (fx.kind === 'guildfx') {
           drawGuildFx(ctx, fx, pr, fxLoad);
         } else if (fx.kind === 'blast') {
@@ -43517,10 +43663,47 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return false;
   }
   /* ---- combat hooks (all read chipScale; unequipped = no-op) ---- */
+  /* 晶片特效節流 (Black 2026-12-27): 高頻擊殺不爆量 — 每型最小
+     間隔 + chipfx 總量上限; 數值/判定不變, 只擋演出。 */
+  function chipFxGate(key, gap){
+    if (!G) return false;
+    G.chipFxAt = G.chipFxAt || {};
+    if (G.t - (G.chipFxAt[key] || -9) < gap) return false;
+    var n = 0;
+    for (var i = 0; i < G.fx.length; i++)
+      if (G.fx[i].kind === 'chipfx') n++;
+    if (n >= 26) return false;
+    G.chipFxAt[key] = G.t;
+    return true;
+  }
+  function chipMote(e, color, glyph, key, gap, big){
+    if (!chipFxGate(key, gap)) return;
+    var count = big ? 3 : 2;
+    for (var i = 0; i < count; i++){
+      var life = 0.42 + i * 0.07;
+      G.fx.push({ kind:'chipfx', shape:'mote', glyph:glyph,
+        x:e.x + rand(-16, 16), y:e.y - e.r * 0.7 + rand(-10, 6),
+        life:life + i * 0.06, maxLife:life, color:color, tier:2,
+        seed:Math.random() * 100 });
+    }
+  }
+  function chipBarPulse(sel){
+    if (!chipFxGate('bar' + sel, 0.35)) return;
+    var el = document.querySelector(sel);
+    if (!el) return;
+    el.classList.add('chipPulse');
+    setTimeout(function(){ el.classList.remove('chipPulse'); }, 260);
+  }
+  function chipTotem(p, color, glyph){
+    G.fx.push({ kind:'chipfx', shape:'totem', glyph:glyph,
+      x:p.x, y:p.y, life:0.5, maxLife:0.5, color:color, tier:3,
+      seed:Math.random() * 100 });
+  }
   function chipOnSlowEnd(){
     var sc = chipScale('slowDischarge'); if (!sc || !G) return;
     var p = G.player;
     explodeAt(p.x, p.y, 170, 55 * sc * (1 + p.level * 0.06), '#00e5ee', 2);
+    chipTotem(p, '#00e5ee', 'clock');
     dmgText(p.x, p.y - 92, '緩時放電', true, '#00e5ee');
   }
   function chipOnShieldBreak(){
@@ -43528,6 +43711,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var p = G.player;
     explodeAt(p.x, p.y, 160, 70 * sc * (1 + p.level * 0.06), '#37e0b0', 2,
       null, { reflect:true });
+    chipTotem(p, '#37e0b0', 'shield');
     dmgText(p.x, p.y - 92, '破盾反擊', true, '#37e0b0');
   }
   function chipOnCrit(e, dmg){
@@ -43539,8 +43723,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (d2 < 280 * 280) pool.push({ ne:ne, d2:d2 });
     });
     pool.sort(function(a, b){ return a.d2 - b.d2; });
+    var chainFrom = e;
     for (var i = 0; i < Math.min(targets, pool.length); i++){
       var ne2 = pool[i].ne;
+      /* 暴擊連鎖閃電鏈: 黃色折線電弧跳躍 (沿用 bolt 主體) */
+      pushBolt({ kind:'bolt', x1:chainFrom.x, y1:chainFrom.y - 18,
+        x2:ne2.x, y2:ne2.y - 18, life:0.24, maxLife:0.24,
+        seed:Math.random() * 100, color:'#fcee0a', tier:2 });
+      chainFrom = ne2;
       ringFx(ne2.x, ne2.y - 10, 44, '#fcee0a', 4);
       damageEnemy(ne2, dmg * 0.35 * sc / Math.max(0.01, globalDmg()),
         0, 0, { noFx:true, quiet:true });
@@ -43554,11 +43744,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
       var cap = neuralSlowTime() + 0.8;
       p.neuralSlow = Math.min(cap, p.neuralSlow + 0.06 * sc * (big ? 3 : 1));
+      chipMote(e, '#00e5ee', 'clock', 'slowExtend', 0.22, big);
+      chipBarPulse('.bar.neuralSlow');
     }
-    if ((sc = chipScale('slowCharge')))
+    if ((sc = chipScale('slowCharge'))){
       addNeuralSlowCharge(sc * (big ? 3 : 1));
-    if ((sc = chipScale('killShield')) && p.hp > 0 && (p.maxShield || 0) > 0)
+      chipMote(e, '#00c8d8', 'bolt', 'slowCharge', 0.22, big);
+      chipBarPulse('.bar.neuralSlow');
+    }
+    if ((sc = chipScale('killShield')) && p.hp > 0 && (p.maxShield || 0) > 0){
       p.shield = Math.min(p.maxShield, (p.shield || 0) + 1.2 * sc * (big ? 5 : 1));
+      chipMote(e, '#37e0b0', 'shield', 'killShield', 0.3, big);
+      chipBarPulse('.bar.shieldBar');
+    }
     if ((sc = chipScale('killBoom')) && !(opts && opts.chipBoom) &&
         (G.chipBoomDepth || 0) < 2){
       G.chipBoomDepth = (G.chipBoomDepth || 0) + 1;
@@ -43578,6 +43776,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (d2 < nd){ nd = d2; near = ne; }
         });
         if (near){
+          /* 殘影跟打: 粉紅殘影瞬移到目標旁斬擊 */
+          G.fx.push({ kind:'chipfx', shape:'shadow',
+            x:near.x, y:near.y, face:(near.x >= p.x ? 1 : -1),
+            life:0.42, maxLife:0.42, color:'#ff2e9e', tier:3,
+            seed:Math.random() * 100 });
           ringFx(near.x, near.y - 14, 58, '#ff2e9e', 5);
           dmgText(near.x, near.y - near.r - 30, '殘影跟打', true, '#ff2e9e');
           damageEnemy(near, 120 * sc * (1 + p.level * 0.06),
