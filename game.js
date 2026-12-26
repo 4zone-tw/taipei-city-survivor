@@ -13573,6 +13573,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     return out;
   }
+  function bmSellLine(g){
+    var pwCur = bodyOutput(), pwNext = bodyPowerWith(g.slot, g), d = pwNext - pwCur;
+    return '換上戰力 ' + pwCur + ' → ' + pwNext +
+      (d > 0 ? ' <b class="bmUp">▲ +' + d + '</b>' : d < 0 ? ' <b class="bmDown">▼ ' + d + '</b>' : ' ＝ 持平');
+  }
   function renderBlackMarket(msg){
     var grid = $('bmGrid'); if (!grid) return;
     var bm = ensureBlackMarket();
@@ -13618,8 +13623,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<div class="bmMeta">' + equipSlotName(g.slot) +
         ' · 完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) : 50) + '%</div>' +
         weaponTagHTML(g, true) + '</div></div>' +
-        baseStatsHTML(g) + fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) + compareSummaryHTML(g) + dealTag +
+        '<div class="bmSell">' + bmSellLine(g) + dealTag +
         (item.reserved ? '<span class="bmReserveTag">已預留 · 刷新保留</span>' : '') + '</div>' +
+        '<button type="button" class="bmDetailBtn" data-bm-detail="' + idx + '">看詳細屬性與換裝比較</button>' +
+        '<div class="bmDetail" id="bmDetail-' + idx + '" hidden>' +
+        baseStatsHTML(g) + fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) +
+        compareSummaryHTML(g) + '</div></div>' +
         '<div class="bmPriceRow"><span class="bmPrice">P幣 ' + finalPrice + '</span>' +
         (((item.mult || 1) !== 1 || newcomer)
           ? '<span class="bmPriceWas">原價 ' + item.price + '</span>' : '') +
@@ -44013,14 +44022,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var deq = c.slots.indexOf(detailDef.id) >= 0;
         var dcost = dch && dch.lv < 5 ? clinicUpgradeCost(dch) : null;
         html += '<div class="clDetail" style="--fc:' + detailDef.col + '">' +
-          chipIconHtml(detailDef, 'chipArt hero') +
-          '<div class="clDetailBody"><div class="clDetailName">' + detailDef.name +
+          chipIconHtml(detailDef, 'chipArt hero' + (dch ? '' : ' sil')) +
+          '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
           (dch ? ' ' + chipStars(dch.lv) : '') + '</div>' +
-          '<div class="clDetailDesc">' + detailDef.desc + '</div>' +
+          '<div class="clDetailDesc">' + (dch ? detailDef.desc
+            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出；金色傳說約 1-2%。') + '</div>' +
           '<div class="clDetailSub">' + (dch
             ? CLINIC_RARITY_NAMES[dch.rarity] + ' · 重複片 ×' + dch.dup +
               (deq ? ' · 已裝在身上' : '')
-            : '還沒取得 — 開箱有機會出') + '</div>' +
+            : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
             '<button type="button" class="clBigBtn" data-clinic-equip="' + detailDef.id + '">' +
             (deq ? '卸下' : '裝上身') + '</button>' +
@@ -44041,11 +44051,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
             '" id="clCard-' + def.id + '" data-clinic-detail="' + def.id +
             '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
-            '<span class="clCardName">' + def.name + '</span>' +
+            '<span class="clCardName">' + (ch ? def.name : '？？？') + '</span>' +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
               '<span class="clCardSub">' + (equipped ? '已裝在身上' : CLINIC_RARITY_NAMES[ch.rarity]) + '</span>'
-              : '<span class="clCardSub">未取得</span>') +
+              : '<span class="clCardSub">還沒抽到 · 點看怎麼取得</span>') +
             '</button>';
         });
         html += '</div>';
@@ -45900,6 +45910,13 @@ skipped:false, seen:{} };
     if (buyBtn && !buyBtn.disabled){
       ensureAudio();
       bmBuy(Number(buyBtn.getAttribute('data-bm-buy')));
+      return;
+    }
+    var detailBtn = ev.target.closest ? ev.target.closest('[data-bm-detail]') : null;
+    if (detailBtn){
+      var dd = $('bmDetail-' + detailBtn.getAttribute('data-bm-detail'));
+      if (dd){ dd.hidden = !dd.hidden;
+        detailBtn.textContent = dd.hidden ? '看詳細屬性與換裝比較' : '收起詳細'; }
       return;
     }
     var reserveBtn = ev.target.closest ? ev.target.closest('[data-bm-reserve]') : null;
