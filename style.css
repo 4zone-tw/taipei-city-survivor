@@ -10627,7 +10627,18 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
   .bigBtn:active,.ghostBtn:active,.gearBtn:active{transform:translate(2px,2px)}
 }
 .bar{border-color:var(--ui-line);background:rgba(0,0,0,.72);box-shadow:inset 0 1px 3px rgba(0,0,0,.85)}
-.bar .fill,#xpBar,#bossFill{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 46%,rgba(0,0,0,.28));box-shadow:none}
+.bar .fill,#xpBar,#bossFill{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(0,0,0,.28)}
+
+#bossWrap{left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));padding:5px 12px 7px}
+#bossName,#bossSub{text-align:center}
+#bossBar{height:11px;margin-top:4px;background:rgba(24,2,8,.88);border:1px solid rgba(255,23,68,.9)}
+#bossFill{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 46%,rgba(0,0,0,.25)),repeating-linear-gradient(90deg,#ff1744 0 12px,#c4002e 12px 14px,#050505 14px 16px)}
+@media(max-width:760px){#bossWrap{left:50%;transform:translateX(-50%);width:calc(100vw - 16px);padding:4px 10px 6px}
+  #bossName{font-size:11px;letter-spacing:.08em;text-align:center}
+  #bossSub{font-size:9.5px;text-align:center}
+  #bossBar{height:10px}
+  body:has(#bossWrap.show) #streakChip{top:calc(356px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}}
+
 .barLabel .val{font-variant-numeric:tabular-nums}
 .panel,.equipPanel,.centerPanel{border-color:var(--ui-line);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .clEntry{content-visibility:auto;contain-intrinsic-size:auto 120px}
