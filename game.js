@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.449 */
+/* TCS_BUILD v0.3.450 */
 
 (function () {
   'use strict';
@@ -43522,9 +43522,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var co = $('clinicOverlay');
     if (co && co.classList.contains('open')) renderClinic();
   });
+  function chipArtSrc(def){
+    return CLINIC_CHIP_ART[def.id] ||
+      'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  }
   function chipIconHtml(def, cls){
     return '<img class="' + (cls || 'chipArt') + '" alt="" src="' +
-      CLINIC_CHIP_ART[def.id] + '">';
+      chipArtSrc(def) + '">';
   }
   function clinicChipDef(id){
     for (var i = 0; i < CLINIC_CHIPS.length; i++)
@@ -44214,7 +44218,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       card.innerHTML = '<img class="cgCardImg" alt="" src="' +
         CLINIC_GACHA_ART.card[r.def.fam] + '">' +
         '<div class="cgStamp">' + (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
-        '<img class="cgChipArt" alt="" src="' + CLINIC_CHIP_ART[r.def.id] + '">' +
+        '<img class="cgChipArt" alt="" src="' + chipArtSrc(r.def) + '">' +
         '<div class="cgCardText"><div class="cgName">' + r.def.name + '</div>' +
         '<div class="cgDesc">' + r.def.desc + '</div></div>';
       var tagRow = document.createElement('div');
@@ -44299,7 +44303,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         cell.style.animationDelay = (idx * 90) + 'ms';
         cell.innerHTML = '<div class="tcStamp">' +
           (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
-          '<img class="tcArt" alt="" src="' + CLINIC_CHIP_ART[r.def.id] + '">' +
+          '<img class="tcArt" alt="" src="' + chipArtSrc(r.def) + '">' +
           '<div class="tcName">' + r.def.name + '</div>' +
           '<div class="tcStars">' + chipStars(r.chip.lv) + '</div>' +
           '<div class="tcSub">' + r.def.fam +
