@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.435 */
+/* TCS_BUILD v0.3.436 */
 
 (function () {
   'use strict';
@@ -43545,15 +43545,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' }
   ];
   var CLINIC_CHIP_ART = {
-    slowDischarge:(window.__A||[])[470],
-    slowExtend:(window.__A||[])[471],
-    slowCharge:(window.__A||[])[472],
-    shieldCounter:(window.__A||[])[473],
-    lowHpSlow:(window.__A||[])[474],
-    killShield:(window.__A||[])[475],
-    critChain:(window.__A||[])[476],
-    killBoom:(window.__A||[])[477],
-    shadowFollow:(window.__A||[])[478]
+    slowDischarge:(window.__A||[])[486],
+    slowExtend:(window.__A||[])[487],
+    slowCharge:(window.__A||[])[488],
+    shieldCounter:(window.__A||[])[489],
+    lowHpSlow:(window.__A||[])[490],
+    killShield:(window.__A||[])[491],
+    critChain:(window.__A||[])[492],
+    killBoom:(window.__A||[])[493],
+    shadowFollow:(window.__A||[])[494]
   };
   var CLINIC_SCENE = { sceneWide:(window.__A||[])[481], portrait:(window.__A||[])[482] };
   var CLINIC_RARITY_NAMES = { common:'普通晶片', fine:'精良晶片', legend:'傳說晶片' };
@@ -43971,13 +43971,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         (c.box > 0 ? '點進去選開一箱 / 十連' : '目前沒有箱子，去塔裡打') +
         '</small></span>' +
         '<span class="clBadge">×' + c.box + '</span></button></section>';
-      if (clinicReveal){
-        var r = clinicReveal;
-        html += '<div class="clinicReveal">' + chipIconHtml(r.def, 'chipArt big') +
-          '<b>' + (r.isNew ? '新晶片' : r.convertP ? '滿星轉換 +' + r.convertP + 'P' : '重複片') + '：' + r.def.name + '</b> ' +
-          chipStars(r.chip.lv) + '（' + CLINIC_RARITY_NAMES[r.tier] + '）' +
-          '<div>' + r.def.desc + '</div></div>';
-      }
+      /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
       /* 3 晶片收藏: family tabs, detail on tap */
       html += '<section class="clSec"><h3>晶片收藏</h3>' +
         '<p class="clHint">點一片看效果、裝上或升星。</p><div class="clTabs">';
