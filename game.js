@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.458 */
+/* TCS_BUILD v0.3.459 */
 
 (function () {
   'use strict';
@@ -2225,11 +2225,11 @@
         return; }
       decodeBufferBgm(f);
       var wait = setInterval(function(){
-        if (!f.decoding) { clearInterval(wait); setTimeout(next, 250); }
+        if (!f.decoding) { clearInterval(wait); setTimeout(next, 1500); }
       }, 200);
     };
-    if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 3000 });
-    else setTimeout(next, 800);
+    if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 12000 });
+    else setTimeout(next, 6000);
   }
   document.addEventListener('tcs-bgm-ready', function(){ preloadRadioBgm(); });
   function kick(t, vol) {
