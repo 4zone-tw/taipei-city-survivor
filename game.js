@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.428 */
+/* TCS_BUILD v0.3.429 */
 
 (function () {
   'use strict';
@@ -49766,6 +49766,15 @@ initSocialGift();
      戰鬥中被踢不打斷當局，回主畫面才跳提示，期間不上傳。
      整包二選一衝突邏輯保留作最後防線，不做欄位合併。 */
   var cloudKicked = false, cloudKickedPromptPending = false;
+  /* v0.3.429 即時踢出 (Black: 不能夠直接踢掉嗎): 登入後對
+     一份存檔文件開 onSnapshot 監聽, 新裝置接管寫入
+     activeDevice 後舊裝置幾秒內偵測、停上傳並提示, 不等
+     下次同步檢查。只監聽一文件 (認領寫入的代表槽),
+     登出/被踢/刪除即取消; 監聽失敗優雅降級回同步檢查
+     偵測, 不壞存檔。Firestore 計費: 監聽建立讀 1 次,
+     之後文件每次變更讀 1 次 (自己上傳也算), 無變更不計
+     讀取; 免費額度每日 5 萬次讀取, 一台裝置一天上傳
+     數百次也遠低於額度。 */
   function cloudDeviceId(){
     try {
       var id = window.localStorage.getItem(META_KEY + '-device-id');
@@ -49789,6 +49798,10 @@ initSocialGift();
         META_KEY + '-cloud-session-' + uid, cloudDeviceId());
     } catch(e) {}
     cloudKicked = false; cloudKickedPromptPending = false;
+    if (typeof cloudKickedEdgeHint === 'function')
+      cloudKickedEdgeHint(false);
+    if (typeof cloudSessionListenStart === 'function')
+      cloudSessionListenStart();
   }
   function cloudOwnerOf(docs){
     var best = '', bestAt = -1;
@@ -49815,8 +49828,10 @@ initSocialGift();
        G.state === 'levelup' || G.state === 'consent');
   }
   function cloudShowKicked(){
-    if (cloudInBattle()){ cloudKickedPromptPending = true; return; }
+    if (cloudInBattle()){ cloudKickedPromptPending = true;
+      cloudKickedEdgeHint(true); return; }
     cloudKickedPromptPending = false;
+    cloudKickedEdgeHint(false);
     if (typeof askPickConfirm !== 'function') return;
     if (!$('pickConfirm').hidden){
       cloudKickedPromptPending = true; return;
@@ -49842,8 +49857,70 @@ initSocialGift();
     if (noBtn) noBtn.textContent = '先這樣';
     if (yesBtn) yesBtn.textContent = '在這台接續';
   }
+  function cloudKickedEdgeHint(show){
+    try {
+      var el = document.getElementById('cloudKickedEdge');
+      if (!show){ if (el) el.style.display = 'none'; return; }
+      if (!el){
+        el = document.createElement('div');
+        el.id = 'cloudKickedEdge';
+        el.textContent = '已在其他裝置接續 · 這台已停止同步';
+        el.style.cssText = 'position:fixed;left:50%;top:8px;' +
+          'transform:translateX(-50%);z-index:9999;' +
+          'background:rgba(10,14,18,.88);color:#fcee0a;' +
+          'border:1px solid rgba(252,238,10,.55);' +
+          'padding:5px 12px;font-size:12px;font-weight:700;' +
+          'letter-spacing:.06em;pointer-events:none;' +
+          'white-space:nowrap;max-width:94vw;overflow:hidden;' +
+          'text-overflow:ellipsis';
+        document.body.appendChild(el);
+      }
+      el.style.display = 'block';
+    } catch(e) {}
+  }
+  var cloudSessionUnsub = null, cloudSessionSlot = 0;
+  function cloudSessionListenStop(){
+    if (cloudSessionUnsub){
+      try { cloudSessionUnsub(); } catch(e) {}
+      cloudSessionUnsub = null; cloudSessionSlot = 0;
+    }
+  }
+  /* 代表槽: 認領固定寫最小號有雲端存檔的槽, 監聽也聽同一
+     槽, 兩台裝置才會看同一份文件。 */
+  function cloudSessionSlotPick(){
+    for (var n = 1; n <= 3; n++)
+      if (cloudDocs[n] && cloudDocs[n].payload) return n;
+    return activeSlot || 1;
+  }
+  function cloudSessionListenStart(){
+    if (!cloudUser || !cloudDb || cloudKicked) return;
+    if (cloudIsItch()) return;
+    var slot = cloudSessionSlotPick();
+    if (cloudSessionUnsub && cloudSessionSlot === slot) return;
+    cloudSessionListenStop();
+    cloudSessionSlot = slot;
+    try {
+      cloudSessionUnsub = cloudDocRef(slot).onSnapshot(
+        function(snap){
+          if (!cloudUser || cloudKicked) return;
+          if (!snap || !snap.exists) return;
+          var owner = cloudOwnerOf({ 1:snap.data() });
+          if (!owner || owner === cloudDeviceId()) return;
+          /* 曾認領過才算被踢; 新裝置還沒接管時不誤踢,
+             接管流程由 cloudCheck 處理 */
+          if (!cloudSessionClaimed(cloudUser.uid)) return;
+          cloudDocs[slot] = snap.data();
+          cloudSetKicked();
+        },
+        function(){ /* 監聽失敗: 降級回同步檢查偵測 */
+          cloudSessionUnsub = null; cloudSessionSlot = 0;
+        });
+    } catch(e){ cloudSessionUnsub = null; cloudSessionSlot = 0; }
+  }
   function cloudSetKicked(){
     cloudKicked = true;
+    cloudSessionListenStop();
+    if (cloudInBattle()) cloudKickedEdgeHint(true);
     cloudStatusMsg = '已在其他裝置接續，這台已停止同步' +
       '（點立即同步可換回這台接續）';
     cloudShowKicked();
@@ -49854,7 +49931,7 @@ initSocialGift();
      第一次上傳自然帶上 activeDevice。 */
   function cloudClaimSession(){
     if (!cloudUser) return Promise.resolve();
-    var order = [activeSlot, 1, 2, 3], pick = 0;
+    var order = [1, 2, 3], pick = 0; /* v0.3.429 代表槽固定最小號, 即時監聽聽同一槽 */
     for (var i = 0; i < order.length; i++){
       var n = order[i];
       if (cloudDocs[n] && cloudDocs[n].payload &&
@@ -50380,6 +50457,7 @@ initSocialGift();
       try { window.localStorage.removeItem(
         META_KEY + '-cloud-session-' + cloudUser.uid); }
       catch(e) {}
+      cloudSessionListenStop(); cloudKickedEdgeHint(false);
       cloudUser = null; cloudDocs = {}; cloudPending = {};
       cloudKicked = false; cloudKickedPromptPending = false;
       cloudBusy = false;
@@ -50596,6 +50674,7 @@ initSocialGift();
     var out = $('cloudLogoutBtn');
     if (out) out.addEventListener('click', function(){
       if (cloudAuth) cloudAuth.signOut();
+      cloudSessionListenStop(); cloudKickedEdgeHint(false);
       cloudUser = null; cloudPending = {};
       cloudKicked = false; cloudKickedPromptPending = false;
       cloudStatusMsg = '已登出，本機與雲端存檔都保留';
@@ -50654,6 +50733,7 @@ initSocialGift();
     window.__tcsCloud = { decide:cloudDecide, check:cloudCheck,
       fingerprint:cloudFingerprint,
       sessionDecide:cloudSessionDecide, ownerOf:cloudOwnerOf,
+      sessionListenStart:cloudSessionListenStart,
       deviceId:cloudDeviceId,
       maybeBindPrompt:maybeCloudBindPrompt };
     /* first entry: once the cover is tapped away and the home
