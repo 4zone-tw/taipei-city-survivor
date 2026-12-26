@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.443 */
+/* TCS_BUILD v0.3.444 */
 
 (function () {
   'use strict';
@@ -23421,6 +23421,8 @@ return ok;
        skill cooldowns share fireRateMult, so every style eats it */
     return (towerHasMod('overheat') ? 1.25 : 1) * /* 核心過熱: 冷卻 -20% */
       (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
+      ((typeof chipScale === 'function' && chipScale('bloodDance') &&
+        G.player.hp < G.player.maxHp * 0.4) ? 0.12 * chipScale('bloodDance') : 0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
       (G.player.fortressT > 0 ? 1.7 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
@@ -23439,6 +23441,8 @@ return ok;
     if (G.player.berserk > 0) m *= 1.32;
     else if (G.player.weak > 0) m *= 1 - 0.22 * weakPenaltyScale();
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
+    if (typeof chipScale === 'function' && chipScale('bloodDance') &&
+        G.player.hp < G.player.maxHp * 0.4) m *= 1 + 0.12 * chipScale('bloodDance');
     if ((G.player.catSpeedT || 0) > 0) m *= 1.30; /* 虎斑貓: 清醒衝刺 +30% (v0.2.91) */
     if ((G.player.glideT || 0) > 0) m *= 1.25; /* 滑行腿: auto glide burst +25% */
     if ((G.player.guildBuffT || 0) > 0) m *= 1.18; /* 櫻落突襲移速 */
@@ -28030,6 +28034,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var distPE = Math.sqrt(dist2(e.x, e.y, G.player.x, G.player.y));
     if (hasFx('lasttrain')) raw *= 1 + clamp((distPE - 120)/180, 0, 1) * 0.6;
     if (hasFx('wallCore') && distPE < 120) raw *= 1.25;
+    /* batch2 chips: iaido window / overload stacks / mark (additive cap 30%) */
+    var chipForcedCrit = false;
+    if (!opts.quiet && !opts.reflect && typeof chipScale === 'function'){
+      var _p = G.player, _bonus = 0, _sc;
+      if ((_sc = chipScale('iaidoEcho')) && G.t < (_p.chipIaidoUntil || 0)){
+        _p.chipIaidoUntil = 0; raw *= 1 + 0.6 * _sc; chipForcedCrit = true;
+        ringFx(e.x, e.y - 14, 64, '#ff5a3c', 5);
+      }
+      if ((_sc = chipScale('overloadMag'))){
+        if (G.t - (_p.chipOverAt || 0) > 2)
+          _p.chipOver = Math.max(0, (_p.chipOver || 0) - Math.floor((G.t - (_p.chipOverAt || 0) - 2) * 5));
+        _p.chipOverAt = G.t;
+        _p.chipOver = Math.min(_sc > 2 ? 15 : 10, (_p.chipOver || 0) + 1);
+        _bonus += _p.chipOver * (_sc > 2 ? 0.015 : 0.01);
+      }
+      if ((_sc = chipScale('markHunt'))){
+        if (G.t < (e.chipMarkUntil || 0)) _bonus += 0.08 * _sc;
+        if (e.elite || e.type === 'boss' || e.type === 'sedative'){
+          if (G.chipMarkTarget && G.chipMarkTarget !== e) G.chipMarkTarget.chipMarkUntil = 0;
+          G.chipMarkTarget = e; e.chipMarkUntil = G.t + 4;
+          if (chipFxGate('markHunt', 0.5)) ringFx(e.x, e.y - 20, 52, '#ff2e9e', 4);
+        }
+      }
+      if (_bonus) raw *= 1 + Math.min(0.30, _bonus);
+    }
     var cuLv = skillLv('critup');
     /* v0.2.112: total crit chance caps at 85% (gear 75% + critup
        24% + overclock 18% + berserk 22% used to pass 100%, making
@@ -28041,7 +28070,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var critOverDmg = Math.min(20, Math.max(0, (critRaw - 0.85) * 100));
     var forcedCrit = !!G.player.nextCrit && !opts.quiet && !opts.reflect; /* v0.3.410: reflect does not eat the guaranteed crit */
     if (forcedCrit) G.player.nextCrit = false;
-    var crit = forcedCrit || Math.random() < critChance;
+    var crit = forcedCrit || chipForcedCrit || Math.random() < critChance;
     var dmg = raw * globalDmg() * (crit ? 2.1 + cuLv*0.12 + (cuLv>=5?0.2:0) + exLv*0.15 +
       (exLv>=5?0.25:0) + (G.player.gearCritDmg||0)/100 + critOverDmg/100 : 1) * rand(0.9,1.12);
     if (forcedCrit && hasFx('platform')) dmg *= 2;
@@ -29388,6 +29417,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           dmg < p.hp + (p.shield || 0))
         shadowPsychEvent(_boss,
           dmg / Math.max(1, G.shadowPlayerPool || p.maxHp), false);
+    }
+    if (typeof chipScale === 'function'){
+      var _fsc = chipScale('fortressShock');
+      if (_fsc && (p.maxShield || 0) > 0 && (p.shield || 0) >= p.maxShield - 0.01 &&
+          G.t >= (p.chipFortCd || 0)){
+        p.chipFortCd = G.t + 6;
+        explodeAt(p.x, p.y, 140, 30 * _fsc * (1 + p.level * 0.06), '#37e0b0', 2,
+          null, { reflect:true });
+        chipTotem(p, '#37e0b0', 'shield');
+        dmgText(p.x, p.y - 92, '堡壘反震', true, '#37e0b0');
+      }
+      var _rsc = chipScale('steamroller');
+      if (_rsc && attacker && !attacker.dead && p.moving &&
+          G.t >= (attacker.chipRollAt || 0)){
+        attacker.chipRollAt = G.t + 3;
+        var _rd = Math.sqrt(dist2(p.x, p.y, attacker.x, attacker.y)) || 1;
+        damageEnemy(attacker, 45 * _rsc * (1 + p.level * 0.06),
+          attacker.type === 'boss' ? 0 : (attacker.x - p.x) / _rd * 420,
+          attacker.type === 'boss' ? 0 : (attacker.y - p.y) / _rd * 420,
+          { heavy:true });
+        ringFx(attacker.x, attacker.y - 10, 56, '#c97b4a', 5);
+        dmgText(attacker.x, attacker.y - attacker.r - 30, '壓路機', true, '#c97b4a');
+      }
     }
     if (p.shield > 0){
       /* v0.3.385 決鬥場護盾最多吸收一半 -> v0.3.386 最多吸收
@@ -43388,7 +43440,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'killBoom', fam:'進攻系', name:'擊殺爆炸', icon:'✸', col:'#ff8a2a',
       desc:'擊殺時屍體爆炸，傷到周圍敵人。' },
     { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff2e9e',
-      desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' }
+      desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' },
+    /* batch2 (Black approved 2026-12-27): unlockFloor = enters pool */
+    { id:'iaidoEcho', fam:'刀客流', name:'拔刀殘響', icon:'⚔', col:'#ff5a3c', unlockFloor:35,
+      desc:'緩時結束後 2 秒內第一下普攻傷害 +60%、必定暴擊（冷卻 8 秒）。' },
+    { id:'bloodDance', fam:'刀客流', name:'血線舞步', icon:'♥', col:'#ff2e4d', unlockFloor:50,
+      desc:'生命低於 40% 時移速與攻速 +12%。' },
+    { id:'cutChase', fam:'刀客流', name:'斷線追擊', icon:'↯', col:'#00e5ee', unlockFloor:65,
+      desc:'擊殺菁英或王，緩時充能補 50%（冷卻 20 秒）。' },
+    { id:'ricochet', fam:'槍手流', name:'跳彈協議', icon:'➤', col:'#fcee0a', unlockFloor:35,
+      desc:'擊殺時 25% 機率跳彈打附近敵人（每秒最多 2 次）。' },
+    { id:'overloadMag', fam:'槍手流', name:'過載彈匣', icon:'▦', col:'#ff8a2a', unlockFloor:50,
+      desc:'命中疊過載，每層普攻傷害 +1%，上限 10 層，停火掉層。' },
+    { id:'markHunt', fam:'槍手流', name:'標記獵殺', icon:'◎', col:'#ff2e9e', unlockFloor:65,
+      desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。' },
+    { id:'fortressShock', fam:'重裝流', name:'堡壘反震', icon:'⬢', col:'#37e0b0', unlockFloor:35,
+      desc:'護盾全滿時受擊，震波反擊周圍敵人（冷卻 6 秒）。' },
+    { id:'scrapRecycle', fam:'重裝流', name:'廢鐵回收', icon:'♻', col:'#8a94a2', unlockFloor:50,
+      desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
+    { id:'steamroller', fam:'重裝流', name:'壓路機', icon:'⬣', col:'#c97b4a', unlockFloor:65,
+      desc:'移動中撞到敵人造成傷害並擊退（同一敵人 3 秒一次）。' }
   ];
   var CLINIC_CHIP_ART = {
     slowDischarge:(window.__A||[])[495],
@@ -43399,7 +43470,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     killShield:(window.__A||[])[500],
     critChain:(window.__A||[])[501],
     killBoom:(window.__A||[])[502],
-    shadowFollow:(window.__A||[])[503]
+    shadowFollow:(window.__A||[])[503],
+    iaidoEcho:(window.__A||[])[504],
+    bloodDance:(window.__A||[])[505],
+    cutChase:(window.__A||[])[506],
+    ricochet:(window.__A||[])[507],
+    overloadMag:(window.__A||[])[508],
+    markHunt:(window.__A||[])[509],
+    fortressShock:(window.__A||[])[510],
+    scrapRecycle:(window.__A||[])[511],
+    steamroller:(window.__A||[])[512]
   };
   var CLINIC_SCENE = { sceneWide:(window.__A||[])[481], portrait:(window.__A||[])[482] };
   /* v438: degraded entry can run game.js before scene/chip chunks land;
@@ -43413,6 +43493,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       'lowHpSlow','killShield','critChain','killBoom','shadowFollow'];
     for (var i = 0; i < ids.length; i++)
       if (A[495 + i]) CLINIC_CHIP_ART[ids[i]] = A[495 + i];
+    var ids2 = ['iaidoEcho','bloodDance','cutChase','ricochet','overloadMag',
+      'markHunt','fortressShock','scrapRecycle','steamroller'];
+    for (var j = 0; j < ids2.length; j++)
+      if (A[504 + j]) CLINIC_CHIP_ART[ids2[j]] = A[504 + j];
     var wide = document.querySelector('.bmScene .bmWide');
     var port = document.querySelector('.bmScene .bmPort');
     if (wide && A[484] && wide.getAttribute('src') !== A[484]) wide.src = A[484];
@@ -43529,7 +43613,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var c = ensureClinic();
     if (c.box <= 0) return null;
     c.box--;
-    var def = CLINIC_CHIPS[Math.floor(Math.random() * CLINIC_CHIPS.length)];
+    var pool = CLINIC_CHIPS.filter(function(d){
+      return !d.unlockFloor || meta.cheat || towerBestFloor() >= d.unlockFloor; });
+    var def = pool[Math.floor(Math.random() * pool.length)];
     var owned = c.chips[def.id], isNew = !owned, convertP = 0;
     if (isNew) c.chips[def.id] = { lv:0, dup:0 };
     else if (owned.lv >= 5){
@@ -43620,6 +43706,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       seed:Math.random() * 100 });
   }
   function chipOnSlowEnd(){
+    if (G && chipScale('iaidoEcho') && G.t >= (G.player.chipIaidoCd || 0)){
+      G.player.chipIaidoUntil = G.t + 2;
+      G.player.chipIaidoCd = G.t + 8;
+      dmgText(G.player.x, G.player.y - 92, '拔刀殘響', true, '#ff5a3c');
+    }
     var sc = chipScale('slowDischarge'); if (!sc || !G) return;
     var p = G.player;
     explodeAt(p.x, p.y, 170, 55 * sc * (1 + p.level * 0.06), '#00e5ee', 2);
@@ -43708,6 +43799,45 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
     }
+    chipOnKillBatch2(e, opts, big);
+  }
+  function chipOnKillBatch2(e, opts, big){
+    var p = G.player, sc;
+    if (big && (sc = chipScale('cutChase')) && G.t >= (p.chipCutCd || 0) &&
+        (p.chipCutN || 0) < 30){
+      p.chipCutCd = G.t + 20; p.chipCutN = (p.chipCutN || 0) + 1;
+      addNeuralSlowCharge(neuralSlowNeed() * Math.min(1, 0.5 * sc));
+      chipMote(e, '#00e5ee', 'bolt', 'cutChase', 0.3, true);
+      dmgText(p.x, p.y - 92, '斷線追擊', true, '#00e5ee');
+    }
+    if ((sc = chipScale('ricochet')) && !(opts && opts.chipRicochet) &&
+        G.t >= (p.chipRicoAt || 0) && Math.random() < 0.25){
+      var near = null, nd = 320 * 320;
+      G.enemies.forEach(function(ne){
+        if (ne === e || ne.dead || (ne.puppetT || 0) > 0) return;
+        var d2 = dist2(e.x, e.y, ne.x, ne.y);
+        if (d2 < nd){ nd = d2; near = ne; }
+      });
+      if (near){
+        p.chipRicoAt = G.t + 0.5;
+        pushBolt({ kind:'bolt', x1:e.x, y1:e.y - 18, x2:near.x, y2:near.y - 18,
+          life:0.18, maxLife:0.18, seed:Math.random() * 100, color:'#fcee0a', tier:2 });
+        damageEnemy(near, 90 * 0.4 * sc * (1 + p.level * 0.05),
+          (near.x - e.x), (near.y - e.y), { noFx:true, chipRicochet:true });
+      }
+    }
+    if ((sc = chipScale('scrapRecycle')) && p.hp > 0){
+      var amt = 0.15 * sc * (big ? 5 : 1);
+      if (G.t - (p.chipScrapWin || 0) >= 1){ p.chipScrapWin = G.t; p.chipScrapSum = 0; }
+      amt = Math.min(amt, Math.max(0, 3 * sc - (p.chipScrapSum || 0)));
+      if (amt > 0){
+        p.chipScrapSum = (p.chipScrapSum || 0) + amt;
+        if ((p.maxShield || 0) > 0 && (p.shield || 0) < p.maxShield)
+          p.shield = Math.min(p.maxShield, (p.shield || 0) + amt);
+        else applyPlayerHeal(amt * 0.5, false);
+        chipMote(e, '#8a94a2', 'shield', 'scrapRecycle', 0.35, big);
+      }
+    }
   }
   function chipLowHpCheck(){
     var sc = chipScale('lowHpSlow'); if (!sc || !G) return;
@@ -43737,7 +43867,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
-    { fam:'進攻系', col:'#ff8a2a', hint:'殺更快' }
+    { fam:'進攻系', col:'#ff8a2a', hint:'殺更快' },
+    { fam:'刀客流', col:'#ff5a3c', hint:'緩時斬殺' },
+    { fam:'槍手流', col:'#fcee0a', hint:'命中跳轉' },
+    { fam:'重裝流', col:'#37e0b0', hint:'護盾站樁' }
   ];
   function clinicSceneHtml(line){
     return '<div class="clinicScene">' +
@@ -43772,7 +43905,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<p class="clHint">普蘿米：「箱子裡裝的不是晶片，是你還沒付的代價。」</p>' +
         '<div class="clBoxStage"><img alt="義體晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
-        '<div class="clOdds">九片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
+        '<div class="clOdds">已開啟的晶片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
         '升星只吃重複片（1／3／8／20／50 片），不用 P幣；滿星重複片自動換 P幣</div></div>' +
@@ -43847,7 +43980,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
       /* 3 晶片收藏: all nine shown, grouped by family (Black: no tabs) */
       html += '<section class="clSec"><h3>晶片收藏</h3>' +
-        '<p class="clHint">九片全在這裡。點一片看效果、裝上或升星。</p>';
+        '<p class="clHint">十八片全在這裡。點一片看效果、裝上或升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
         var dch = c.chips[detailDef.id];
