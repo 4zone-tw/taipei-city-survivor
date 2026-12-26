@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.476 */
+/* TCS_BUILD v0.3.477 */
 
 (function () {
   'use strict';
@@ -33239,11 +33239,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         G.hudBossTopAt = nowMs;
         var hudTopEl = hudEl('hudTop');
         if (hudTopEl){
-          /* v0.3.385: 血條往上避開中央角色區 (Black 真機 PK 血條太低擋角色):
-             不再掛 HUD 底邊下方, 上移約44px (手機)/36px (桌面) 與 HUD
-             下緣重疊一截, 血條瘦身後底邊手機約220px、桌面約190px。 */
-          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 8 -
-            (window.innerWidth <= 760 ? 44 : 36);
+          /* v0.3.477: 血條置中全寬掛在 HUD 實測底邊下方 6px。
+             舊版上移 44/36px 與 HUD 重疊、手機又靠左縮窄, Black 真機
+             看到名字截斷、位置像沒改; 現在整條在狀態欄與暫停鈕下方,
+             底邊仍在中央角色區上方。 */
+          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 6;
           /* v0.2.118: tutorial elite phase shows the guide strip
              and this bar together — bar stacks below the strip */
           var tutGuideEl = hudEl('tutGuide');
@@ -33263,6 +33263,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             if (G.hudLootTop !== lootTop){
               G.hudLootTop = lootTop;
               lootWrap.style.top = lootTop + 'px';
+              var guildChip = hudEl('guildCdChip');
+              if (guildChip) guildChip.style.top = lootTop + 'px';
             }
           }
         }
@@ -33294,7 +33296,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
     } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false);
       if (G.hudLootTop != null){ G.hudLootTop = null;
-        var _lw = hudEl('runLootWrap'); if (_lw) _lw.style.top = ''; } }
+        var _lw = hudEl('runLootWrap'); if (_lw) _lw.style.top = '';
+        var _gc = hudEl('guildCdChip'); if (_gc) _gc.style.top = ''; } }
   }
   /* compact skill dock: icon + level badge + cooldown ring only. */
   var skillTiles = [];
