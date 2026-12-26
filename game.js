@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.444 */
+/* TCS_BUILD v0.3.445 */
 
 (function () {
   'use strict';
@@ -17284,8 +17284,9 @@ return ok;
       gear:false,
       core:false,
       blackmarket:false,
-      clinic:clinicUnlocked() && (clinicBoxTotal() > 0 ||
-        (typeof clinicIntroPending === 'function' && clinicIntroPending())),
+      /* Black 2026-12-27: clinic dot only for a newly drawn chip not yet
+         seen; unopened crates never light it; entering clinic clears */
+      clinic:clinicUnlocked() && !!(meta.clinic && meta.clinic.newChip),
       profile:achUnclaimed().length > 0 || weeklyClaimable().length > 0,
       skin:false,
       /* v0.3.200 Black: cloud-bind entrance dot until bound
@@ -43617,7 +43618,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       return !d.unlockFloor || meta.cheat || towerBestFloor() >= d.unlockFloor; });
     var def = pool[Math.floor(Math.random() * pool.length)];
     var owned = c.chips[def.id], isNew = !owned, convertP = 0;
-    if (isNew) c.chips[def.id] = { lv:0, dup:0 };
+    if (isNew){ c.chips[def.id] = { lv:0, dup:0 }; c.newChip = true; }
     else if (owned.lv >= 5){
       /* max-star duplicate auto-converts to P-coins, flat 450P
          (between old fine 600 / common 250 expectations, late-game
@@ -43863,7 +43864,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return out + '<span class="lvNum">+' + lv + '</span></span>';
   }
   var clinicReveal = null, clinicOpening = false;
-  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {};
+  var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {}, clinicCollOpen = true;
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
@@ -43979,7 +43980,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<span class="clBadge">×' + c.box + '</span></button></section>';
       /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
       /* 3 晶片收藏: all nine shown, grouped by family (Black: no tabs) */
-      html += '<section class="clSec"><h3>晶片收藏</h3>' +
+      html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">晶片收藏 ' +
+        (clinicCollOpen ? '▾ 收起' : '▸ 展開') + '</button></h3>' +
+        (clinicCollOpen ? '' : '<p class="clHint">十八片收藏，點「展開」看全部。</p>') +
         '<p class="clHint">十八片全在這裡。點一片看效果、裝上或升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
@@ -44009,10 +44012,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<button type="button" class="clBackBtn" data-clinic-detail-back="1">← 回收藏</button>' +
           '</div></div>';
       } else {
-        CLINIC_FAMS.forEach(function(f){
-        html += '<div class="clFamHead" style="--fc:' + f.col + '">' + f.fam +
-          '<small>' + f.hint + '</small></div><div class="clGrid">';
-        CLINIC_CHIPS.filter(function(d){ return d.fam === f.fam; }).forEach(function(def){
+        if (clinicCollOpen){
+        html += '<div class="clGrid clGridAll">';
+        CLINIC_CHIPS.forEach(function(def){
           var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
           html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
             (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
@@ -44028,7 +44030,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '</button>';
         });
         html += '</div>';
-        });
+        }
       }
       html += '</section>';
     }
@@ -44036,6 +44038,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     body.innerHTML = html;
     body.querySelectorAll('[data-clinic-enter-box]').forEach(function(b){
       b.addEventListener('click', function(){ clinicBoxScreen = true; renderClinic(); });
+    });
+    body.querySelectorAll('[data-clinic-coll-toggle]').forEach(function(b){
+      b.addEventListener('click', function(){
+        clinicCollOpen = !clinicCollOpen;
+        if (clinicCollOpen && meta.clinic && meta.clinic.newChip){
+          meta.clinic.newChip = false; saveMeta();
+          if (typeof refreshDots === 'function') refreshDots();
+        }
+        renderClinic();
+      });
     });
     body.querySelectorAll('[data-clinic-back]').forEach(function(b){
       b.addEventListener('click', function(){ clinicBoxScreen = false; renderClinic(); });
@@ -44479,6 +44491,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
   }
   function openClinic(from){
+    if (meta.clinic && meta.clinic.newChip){ meta.clinic.newChip = false; saveMeta(); }
+    if (typeof refreshDots === 'function') refreshDots();
     clinicRebindArt();
     clinicReturnTo=from;
     showOverlay('clinicOverlay');
