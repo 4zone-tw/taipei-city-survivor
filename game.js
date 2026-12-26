@@ -43661,23 +43661,31 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     sfx('evo');
     if (typeof refreshDots === 'function') refreshDots();
   }
+  var CLINIC_OVERFLOW_P = { common:250, fine:600, legend:2500 };
   function clinicOpenBox(){
     var c = ensureClinic();
     if (c.box <= 0) return null;
     c.box--;
     var tier = clinicRarityRoll(c);
     var def = CLINIC_CHIPS[Math.floor(Math.random() * CLINIC_CHIPS.length)];
-    var owned = c.chips[def.id], isNew = !owned, rarityUp = false;
+    var owned = c.chips[def.id], isNew = !owned, rarityUp = false, convertP = 0;
     if (isNew) c.chips[def.id] = { lv:0, dup:0, rarity:tier };
     else {
-      owned.dup++;
       if (CLINIC_RARITY_MULT[tier] > CLINIC_RARITY_MULT[owned.rarity]){
         owned.rarity = tier; rarityUp = true;
       }
+      /* Black 2026-12-27: max-star duplicate auto-converts to P-coins by
+         drawn rarity (250/600/2500, ~484P expected per draw at 80F odds,
+         late-game only, no inflation). A rarity upgrade is the reward
+         instead, no double-dip. Unmaxed duplicates stack as before. */
+      if (owned.lv >= 5 && !rarityUp){
+        convertP = CLINIC_OVERFLOW_P[tier] || 250;
+        meta.parts = (meta.parts || 0) + convertP;
+      } else owned.dup++;
     }
     saveMeta();
     return { def:def, tier:tier, isNew:isNew, rarityUp:rarityUp,
-             chip:c.chips[def.id] };
+             convertP:convertP, chip:c.chips[def.id] };
   }
   /* 十連/全開: 結果先決定存檔; 滿10箱保底至少一片精良 */
   function clinicOpenBoxes(n){
@@ -43695,6 +43703,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       last.tier = 'fine'; last.pityUp = true;
       if (CLINIC_RARITY_MULT.fine > CLINIC_RARITY_MULT[last.chip.rarity]){
         last.chip.rarity = 'fine'; last.rarityUp = true;
+      }
+      if (last.convertP && last.convertP < CLINIC_OVERFLOW_P.fine){
+        meta.parts = (meta.parts || 0) + (CLINIC_OVERFLOW_P.fine - last.convertP);
+        last.convertP = CLINIC_OVERFLOW_P.fine;
       }
       saveMeta();
     }
@@ -43916,7 +43928,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '% · 精良 ' + odds.fine + '% · 傳說 ' + odds.legend + '%<br>' +
         '十連至少一片精良；金色傳說約 1-2%，純看運氣<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
-        '升星只吃重複片（1／3／8／20／50 片），不用 P幣</div></div>' +
+        '升星只吃重複片（1／3／8／20／50 片），不用 P幣；滿星重複片自動換 P幣</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -43962,7 +43974,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (clinicReveal){
         var r = clinicReveal;
         html += '<div class="clinicReveal">' + chipIconHtml(r.def, 'chipArt big') +
-          '<b>' + (r.isNew ? '新晶片' : '重複片') + '：' + r.def.name + '</b> ' +
+          '<b>' + (r.isNew ? '新晶片' : r.convertP ? '滿星轉換 +' + r.convertP + 'P' : '重複片') + '：' + r.def.name + '</b> ' +
           chipStars(r.chip.lv) + '（' + CLINIC_RARITY_NAMES[r.tier] + '）' +
           '<div>' + r.def.desc + '</div></div>';
       }
@@ -44122,6 +44134,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var r = result, c = ensureClinic();
       var tags = '<span class="cgTag">' + CLINIC_RARITY_NAMES[tier] + '</span>';
       if (r.isNew) tags += '<span class="cgTag new">NEW</span>';
+      else if (r.convertP) tags += '<span class="cgTag">滿星轉換 +' + r.convertP + 'P</span>';
       else tags += '<span class="cgTag">重複 +1（升級素材 ×' + r.chip.dup + '）</span>';
       if (r.rarityUp) tags += '<span class="cgTag">稀有度提升</span>';
       tags += '<span class="cgTag">' + chipStars(r.chip.lv) + '</span>';
@@ -44135,7 +44148,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       card.className = 'cgCardWrap';
       card.innerHTML = '<img class="cgCardImg" alt="" src="' +
         CLINIC_GACHA_ART.card[r.def.fam] + '">' +
-        '<div class="cgStamp">' + (r.isNew ? 'NEW' : '重複 +1') + '</div>' +
+        '<div class="cgStamp">' + (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
         '<img class="cgChipArt" alt="" src="' + CLINIC_CHIP_ART[r.def.id] + '">' +
         '<div class="cgCardText"><div class="cgName">' + r.def.name + '</div>' +
         '<div class="cgDesc">' + r.def.desc + '</div></div>';
@@ -44221,13 +44234,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         cell.className = 'cgTenCell ' + tier;
         cell.style.animationDelay = (idx * 90) + 'ms';
         cell.innerHTML = '<div class="tcStamp">' +
-          (r.isNew ? 'NEW' : '重複 +1') + '</div>' +
+          (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
           '<img class="tcArt" alt="" src="' + CLINIC_CHIP_ART[r.def.id] + '">' +
           '<div class="tcName">' + r.def.name + '</div>' +
           '<div class="tcStars">' + chipStars(r.chip.lv) + '</div>' +
           '<div class="tcSub">' + r.def.fam + ' · ' +
           CLINIC_RARITY_NAMES[r.tier] +
-          (r.rarityUp ? '<br>稀有度提升' : '') + '</div>';
+          (r.rarityUp ? '<br>稀有度提升' : r.convertP ? '<br>滿星轉換 +' + r.convertP + 'P' : '') + '</div>';
         grid.appendChild(cell);
       });
       stage.parentNode.replaceChild(grid, stage);
