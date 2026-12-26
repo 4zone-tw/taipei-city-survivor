@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.438 */
+/* TCS_BUILD v0.3.439 */
 
 (function () {
   'use strict';
@@ -16421,7 +16421,7 @@ return ok;
   (function installZhiyuLiveSync(){
     zhiyuLiveLast = zhiyuLiveSnap(meta);
     zhiyuLiveReady = true;
-    setInterval(function(){ zhiyuLiveSync(false); }, 350);
+    setInterval(function(){ if (!document.hidden) zhiyuLiveSync(false); }, 2000);
     window.addEventListener('storage', function(ev){
       if (!ev || !ev.key || ev.key === slotKey(activeSlot) ||
           ev.key === ZHIYU_MOD_KEY)
@@ -18861,6 +18861,7 @@ return ok;
       if (!list.length) return;
       frame420ColonOn = !frame420ColonOn;
       list.forEach(function(cv){
+        if (!cv.offsetParent) return;
         paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
       });
     }, 1000);
