@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.473 */
+/* TCS_BUILD v0.3.474 */
 
 (function () {
   'use strict';
@@ -13951,16 +13951,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:(window.__A||[])[244],
       art:'<g fill="none" stroke="#76ff03" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke-width="3.4"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g></g>' +
         '<text x="32" y="42" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="25" font-weight="900" fill="#2e7d00">P</text>' }
-    ,{ name:'雨滴', color:'#37e0ee', w:0, mult:0, cls:'blankSym',
-      /* v471 blank stop gets a face (Black: 空白改個圖): rain-night
-         neon drop, dark glass body + cyan rim + pink rain streaks.
+    ,{ name:'骷髏', color:'#e8e0d0', w:0, mult:0, cls:'blankSym',
+      /* v474 blank stop skull (Black: 雨滴太不直覺, 改骷髏):
+         bone-white skull, cyan/pink neon rim, one red eye, same
+         badge style as the paying symbols, transparent cutout.
          Still w:0/mult:0, strips and payouts untouched. */
-      art:'<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M32 5 C32 5 13 27 13 40 a19 17 0 0 0 38 0 C51 27 32 5 32 5 Z" fill="#0a1620" stroke="#37e0ee" stroke-width="9" opacity=".35"/>' +
-        '<path d="M32 5 C32 5 13 27 13 40 a19 17 0 0 0 38 0 C51 27 32 5 32 5 Z" fill="#0a1620" stroke="#37e0ee" stroke-width="3.4"/>' +
-        '<path d="M23 34 l-3 9 M32 32 l-3 11 M41 34 l-3 9" stroke="#ff2e9e" stroke-width="3"/>' +
-        '<path d="M24 24 C21 29 19 33 19 38" stroke="#ffffff" stroke-width="2.4" opacity=".9"/>' +
-        '<circle cx="45" cy="47" r="2.4" fill="#fcee0a" stroke="none"/></g>' }
+      img:(window.__A||[])[521],
+      art:'<g><ellipse cx="32" cy="28" rx="19" ry="17" fill="#e8e0d0" stroke="#37e0ee" stroke-width="2.5"/>' +
+        '<rect x="22" y="40" width="20" height="13" rx="4" fill="#e8e0d0" stroke="#ff2e9e" stroke-width="2.5"/>' +
+        '<ellipse cx="25" cy="30" rx="5.5" ry="6.5" fill="#14101e"/>' +
+        '<ellipse cx="39" cy="30" rx="5.5" ry="6.5" fill="#5e0a14"/>' +
+        '<path d="M32 36 l-3 6 h6 Z" fill="#14101e"/>' +
+        '<path d="M27 46 v5 M32 46 v5 M37 46 v5" stroke="#14101e" stroke-width="2"/></g>' }
   ];
   var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000, 5000, 10000]; /* v0.3.202 high bets (Black B) */
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
@@ -14556,6 +14558,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var _ga = window.__A || [], _gi = [73, 216, 217, 218];
     for (var _g = 0; _g < 4; _g++)
       if (_ga[_gi[_g]]) SLOT777_GIRLS[_g].src = _ga[_gi[_g]];
+    /* v474: skull blank-stop rebind, same degraded-entry path */
+    if (_ga[521]) SLOT_SYMBOLS[8].img = _ga[521];
     if ($('slotReels')) slotPaintReels();
     if ($('slotPay')) slotPaintPay();
     slotPaintStandee();
