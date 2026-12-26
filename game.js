@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.477 */
+/* TCS_BUILD v0.3.478 */
 
 (function () {
   'use strict';
@@ -44784,6 +44784,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '重複片自動升星，裝哪幾片你自己配。', confirm:'知道了' } ]);
     }
     clinicFam = def.fam; clinicDetail = null; clinicBoxScreen = false;
+    clinicCollOpen = true; /* 引導目標在收藏裡: 先展開, 不然目標不存在整層卡住 */
     renderClinic();
     var steps = [];
     var emptySlot = [0,1,2].some(function(i){
@@ -45173,6 +45174,8 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
     pickConfirmCb = onConfirm;
     pickConfirmCloseCb = onClose || null;
     $('pickConfirm').hidden = false;
+    var pcPanel = $('pickConfirm').querySelector('.pcPanel');
+    if (pcPanel) pcPanel.scrollTop = 0;
     if (previewHtml) paintSkillIcons($('pickConfirm'));
     ensureAudio(); sfx('gem');
     $('pickConfirmYes').focus();
@@ -45183,6 +45186,10 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
     if (cb) cb();
   });
   $('pickConfirmNo').addEventListener('click',function(){
+    ensureAudio(); sfx('gem');
+    closePickConfirm();
+  });
+  $('pickConfirmClose').addEventListener('click',function(){
     ensureAudio(); sfx('gem');
     closePickConfirm();
   });
@@ -48415,6 +48422,7 @@ Object.assign(I18N, {
     el = document.createElement('div'); el.id = 'sysTour';
     el.innerHTML = '<div id="sysTourRing"></div>' +
       '<div id="sysTourBubble" role="status" aria-live="polite">' +
+      '<button type="button" id="sysTourClose" aria-label="關閉教學">✕</button>' +
       '<div class="stTitle"></div><div class="stText"></div>' +
       '<div class="stStep"></div>' +
       '<button type="button" id="sysTourOk" hidden>知道了</button></div>';
@@ -48423,8 +48431,13 @@ Object.assign(I18N, {
     $('sysTourOk').addEventListener('click', function(ev){
       ev.stopPropagation(); tourAdvance();
     });
+    $('sysTourClose').addEventListener('click', function(ev){
+      ev.stopPropagation(); tourFinish();
+    });
     document.addEventListener('keydown', function(ev){
-      if (sysTour && (ev.key === 'Escape' || ev.key === 'Enter'))
+      if (sysTour && ev.key === 'Escape')
+        { ev.preventDefault(); ev.stopPropagation(); tourFinish(); }
+      else if (sysTour && ev.key === 'Enter')
         { ev.preventDefault(); ev.stopPropagation(); }
     }, true);
     window.addEventListener('resize', function(){ if (sysTour) tourPlace(); });
@@ -48438,7 +48451,12 @@ Object.assign(I18N, {
     if (!step || !step.target) return null;
     var el = typeof step.target === 'function' ? step.target()
              : document.querySelector(step.target);
-    return (el && el.offsetParent !== null) ? el : el;
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    var cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return null;
+    return el;
   }
   function tourPlace(){
     var step = tourStep(); if (!step) return;
@@ -48471,6 +48489,7 @@ Object.assign(I18N, {
       (sysTour.idx + 1) + ' / ' + sysTour.steps.length;
     var ok = $('sysTourOk');
     var _t = tourTargetEl(step);
+    if (step.target && !_t && !step.confirm) step.confirm = '知道了';
     /* confirm is only a fallback: while a live target exists the
        player must tap the circled spot, not the bubble */
     ok.hidden = !step.confirm || !!(_t && !_t.disabled);
@@ -48524,7 +48543,10 @@ Object.assign(I18N, {
   function tourClick(ev){
     if (!sysTour) return;
     var step = tourStep(); if (!step) return;
-    if (ev.target && ev.target.id === 'sysTourOk') return;
+    if (ev.target && (ev.target.id === 'sysTourOk' ||
+        ev.target.id === 'sysTourClose')) return;
+    if (ev.target && ev.target.closest &&
+        ev.target.closest('#sysTourBubble')) return;
     ev.preventDefault(); ev.stopPropagation();
     var el = tourTargetEl(step);
     var hit = false, hitEl = el;
