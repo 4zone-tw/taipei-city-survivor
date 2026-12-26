@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.441 */
+/* TCS_BUILD v0.3.442 */
 
 (function () {
   'use strict';
@@ -43542,8 +43542,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     saveMeta();
     return { def:def, isNew:isNew, convertP:convertP, chip:c.chips[def.id] };
   }
-  /* 十連/全開: 結果先決定存檔; 滿10箱保底未擁有 (v440 取代精良保底):
-     還有沒抽到的晶片且十連全重複時, 最後一抽換成隨機未擁有. */
+  /* 十連/全開: 結果先決定存檔; 純隨機, 無保底 (Black 2026-12-27) */
   function clinicOpenBoxes(n){
     var c = ensureClinic();
     if (c.box <= 0) return null;
@@ -43553,20 +43552,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var r = clinicOpenBox();
       if (!r) break;
       out.push(r);
-    }
-    if (out.length >= 10 && !out.some(function(r){ return r.isNew; })){
-      var missing = CLINIC_CHIPS.filter(function(d){ return !c.chips[d.id]; });
-      if (missing.length){
-        var last = out[out.length - 1];
-        /* undo the replaced draw's duplicate / conversion */
-        if (last.convertP) meta.parts = Math.max(0, (meta.parts || 0) - last.convertP);
-        else if (last.chip.dup > 0) last.chip.dup--;
-        var def = missing[Math.floor(Math.random() * missing.length)];
-        c.chips[def.id] = { lv:0, dup:0 };
-        out[out.length - 1] = { def:def, isNew:true, convertP:0,
-          pityNew:true, chip:c.chips[def.id] };
-        saveMeta();
-      }
     }
     return out.length ? out : null;
   }
@@ -43788,7 +43773,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clBoxStage"><img alt="義體晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
         '<div class="clOdds">九片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
-        '十連保底：還有沒抽到的晶片時，十連至少出一片新的<br>' +
+        '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
         '升星只吃重複片（1／3／8／20／50 片），不用 P幣；滿星重複片自動換 P幣</div></div>' +
         '<div class="clBoxBtns">' +
@@ -43873,7 +43858,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
           (dch ? ' ' + chipStars(dch.lv) : '') + '</div>' +
           '<div class="clDetailDesc">' + (dch ? detailDef.desc
-            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出；十連保底出一片新的。') + '</div>' +
+            : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出，九片等機率。') + '</div>' +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · 重複片 ×' + dch.dup +
               (deq ? ' · 已裝在身上' : '')
@@ -44318,7 +44303,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } },
       { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、晶片你自己配。' +
-          '九片慢慢集，十連保底出一片新的。」',
+          '九片慢慢集，抽到哪片看運氣。」',
         confirm:'裝好了' });
     return tourStart('clinicIntro20', steps);
   }
