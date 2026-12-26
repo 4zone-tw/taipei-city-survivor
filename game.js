@@ -15212,6 +15212,7 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       stats:{ kills:0, eliteKills:0, bossKills:0, clears:0, berserk:0,
         neuralSlow:0, legendaryGot:0, rescued:0, rescueDenied:0,
         catMet:0, slot777:0 },
+      clinic:defaultClinic(),
       profile:{ name:'無名傭兵', avatar:'rainnet', rainnetDefault:1 } };
   }
   var meta = defaultMeta(), bestTime = 0;
@@ -15416,6 +15417,7 @@ migrateMeta(parsed || bakParsed);
             (_wg.immortal ? ' · 不朽碎片 +' + _wg.immortal : ''));
       }
     }, 0);
+  ensureClinic(); /* v0.3.421 舊存檔補 clinic */
   ensureStory(meta); /* 龍 — 舊存檔補 story, 已通關直接解鎖 */
   pinCheatParts(); /* cheat left on last session: P幣 back to ∞ */
   if (meta.cheat) saveMeta(); /* persist pin + legacy balance backup */
@@ -17433,6 +17435,7 @@ return ok;
       gear:false,
       core:false,
       blackmarket:false,
+      clinic:clinicUnlocked() && clinicBoxTotal() > 0,
       profile:achUnclaimed().length > 0 || weeklyClaimable().length > 0,
       skin:false,
       /* v0.3.200 Black: cloud-bind entrance dot until bound
@@ -17450,7 +17453,7 @@ return ok;
     var st;
     try { st = dotState(); } catch (e) { return; }
     var nodeMap = { gear:st.gear, core:st.core, guild:st.guild,
-      blackmarket:st.blackmarket, skin:st.skin, settings:st.settings };
+      blackmarket:st.blackmarket, clinic:st.clinic, skin:st.skin, settings:st.settings };
     document.querySelectorAll('.menuNode[data-node]').forEach(function(b){
       var page = b.getAttribute('data-node');
       /* v0.2.149: a locked entrance never lights its red dot — the
@@ -28108,6 +28111,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (hasFx('glitch') && Math.random() < 0.3) addNeuralSlowCharge(4);
       if (hasFx('origami')) explodeAt(e.x, e.y, 92, dmg * 0.6 / Math.max(0.01, globalDmg()), '#ececea', 1);
       if (hasFx('rainCore')) explodeAt(e.x, e.y, 76, dmg * 0.4 / Math.max(0.01, globalDmg()), '#fcee0a', 1);
+      chipOnCrit(e, dmg);
       if (hasFx('echoCore')){
         var nearE = null, nearD = 260*260;
         G.enemies.forEach(function(ne){
@@ -28433,6 +28437,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (!noKillHeal && lsKill && p.hp > 0)
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
+    chipOnKill(e, opts);
     addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : 1));
     if (!(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
@@ -28629,6 +28634,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ringFx(e.x, e.y, drop.gear.rarity === 'legendary' ? 150 : 105, drCol, 6, { tier:2 });
         sfx(drop.gear.rarity === 'legendary' || drop.gear.rarity === 'epic' ? 'evo' : 'level');
       }
+      clinicDropRoll(e);
       if (drop) showToast(towerDropCount > 1
         ? '守門人掉落裝備 ×' + towerDropCount + ' — 已直接入背包'
         : (e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'鎮靜組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
@@ -29413,6 +29419,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
         triggerFortress(); /* v0.3.15 shield break opens the wall */
         tryGuildSupport('shieldBreak');
+        chipOnShieldBreak();
       }
       if (p.shield <= 0 && skillLv('shield')>=5){
         explodeAt(p.x, p.y, 152, 80, '#fcee0a', 1, null, { reflect:true }); /* v0.3.410: counter field, no lifesteal */
@@ -29525,6 +29532,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         queueHealText(p, applyPlayerHeal(p.maxHp * 0.015 *
           ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false)); /* v0.3.386 決鬥場血池x3, %回血照原池尺度 */
     }
+    chipLowHpCheck();
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
     if (p.hp <= 0){
@@ -30887,6 +30895,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
         if (hasFx('rainNerve')) p.nextCrit = true;
         tryGuildSupport('slowEnd');
+        chipOnSlowEnd();
         /* kills during slow-time may already have refilled the charge */
         if (neuralSlowReady() && !p.neuralSlowReadyNotified){
           p.neuralSlowReadyNotified = true;
@@ -32883,6 +32892,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             G.hudBossTop = bossTop;
             bossWrap.style.top = bossTop + 'px';
           }
+          /* v0.3.421 王血條被切修: 掉落條照王血條實際底邊往下排,
+             不再用固定 top 蓋住名字/副標 (Black 真機決鬥場截圖) */
+          var lootWrap = hudEl('runLootWrap');
+          if (lootWrap){
+            var lootTop = Math.round(
+              bossWrap.getBoundingClientRect().bottom) + 8;
+            if (G.hudLootTop !== lootTop){
+              G.hudLootTop = lootTop;
+              lootWrap.style.top = lootTop + 'px';
+            }
+          }
         }
       }
     }
@@ -32910,7 +32930,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : '') +
         ' · ' + Math.min(Math.ceil(G.boss.hp), Math.round(G.boss.maxHp)) + ' / ' + Math.round(G.boss.maxHp));
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
-    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false); }
+    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false);
+      if (G.hudLootTop != null){ G.hudLootTop = null;
+        var _lw = hudEl('runLootWrap'); if (_lw) _lw.style.top = ''; } }
   }
   /* compact skill dock: icon + level badge + cooldown ring only. */
   var skillTiles = [];
@@ -43338,6 +43360,343 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (document.hidden){ resetJoy(true); slotVoidRefund(); saveMeta(); }
   });
 
+
+  /* ===== v0.3.421 義體診所 (Black 2026-12-26 裁決) =====
+     晶片改玩法為主; 診所攻下塔20樓開門, 槽位 開門/50/80樓;
+     塔內守門人與菁英掉義體箱 (普通/精良/傳說, 樓層決定上限:
+     精良30樓起, 傳說65樓起), 回診所開箱; 9片全通用;
+     升級吃重複片+P幣上限+5. meta.clinic 只記遊戲狀態,
+     snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
+  var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 50, 80];
+  var CLINIC_BOX_TIERS = ['common','fine','legend'];
+  var CLINIC_BOX_NAMES = { common:'普通義體箱', fine:'精良義體箱', legend:'傳說義體箱' };
+  var CLINIC_RARITY_MULT = { common:1, fine:1.6, legend:2.5 };
+  var CLINIC_CHIPS = [
+    { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
+      desc:'神經緩時結束時放電，電傷周圍敵人。' },
+    { id:'slowExtend', fam:'緩時系', name:'緩時延續', icon:'◷', col:'#00e5ee',
+      desc:'緩時中擊殺延長緩時，每次開啟最多延長 0.8 秒。' },
+    { id:'slowCharge', fam:'緩時系', name:'擊殺充能', icon:'↯', col:'#00e5ee',
+      desc:'擊殺額外充能神經緩時，菁英與王給更多。' },
+    { id:'shieldCounter', fam:'生存系', name:'破盾反擊', icon:'✚', col:'#37e0b0',
+      desc:'護盾被打碎時震波反擊周圍敵人。' },
+    { id:'lowHpSlow', fam:'生存系', name:'瀕死緩時', icon:'♥', col:'#37e0b0',
+      desc:'生命低於 25% 時自動開啟緩時並短暫無敵，有冷卻。' },
+    { id:'killShield', fam:'生存系', name:'擊殺回盾', icon:'⬡', col:'#37e0b0',
+      desc:'擊殺回復護盾，菁英與王回更多。' },
+    { id:'critChain', fam:'進攻系', name:'暴擊連鎖', icon:'⚡', col:'#fcee0a',
+      desc:'暴擊時閃電連鎖到附近敵人。' },
+    { id:'killBoom', fam:'進攻系', name:'擊殺爆炸', icon:'✸', col:'#ff8a2a',
+      desc:'擊殺時屍體爆炸，傷到周圍敵人。' },
+    { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff2e9e',
+      desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' }
+  ];
+  function clinicChipDef(id){
+    for (var i = 0; i < CLINIC_CHIPS.length; i++)
+      if (CLINIC_CHIPS[i].id === id) return CLINIC_CHIPS[i];
+    return null;
+  }
+  function defaultClinic(){
+    return { boxes:{ common:0, fine:0, legend:0 }, chips:{}, slots:[null,null,null] };
+  }
+  function ensureClinic(){
+    if (!meta.clinic || typeof meta.clinic !== 'object' || Array.isArray(meta.clinic))
+      meta.clinic = defaultClinic();
+    var c = meta.clinic;
+    if (!c.boxes || typeof c.boxes !== 'object') c.boxes = {};
+    CLINIC_BOX_TIERS.forEach(function(t){
+      c.boxes[t] = Math.max(0, Math.floor(Number(c.boxes[t])) || 0);
+    });
+    if (!c.chips || typeof c.chips !== 'object' || Array.isArray(c.chips)) c.chips = {};
+    Object.keys(c.chips).forEach(function(id){
+      var ch = c.chips[id];
+      if (!clinicChipDef(id) || !ch || typeof ch !== 'object'){ delete c.chips[id]; return; }
+      ch.lv = clamp(Math.floor(Number(ch.lv)) || 0, 0, 5);
+      ch.dup = Math.max(0, Math.floor(Number(ch.dup)) || 0);
+      if (!CLINIC_RARITY_MULT[ch.rarity]) ch.rarity = 'common';
+    });
+    if (!Array.isArray(c.slots)) c.slots = [null,null,null];
+    c.slots = [0,1,2].map(function(i){
+      var id = c.slots[i];
+      return (id && c.chips[id] && clinicSlotUnlocked(i)) ? id : null;
+    });
+    /* one chip, one slot */
+    var seen = {};
+    c.slots = c.slots.map(function(id){
+      if (!id || seen[id]) return null; seen[id] = 1; return id;
+    });
+    return c;
+  }
+  function clinicUnlocked(){
+    return !!(meta.cheat || towerBestFloor() >= CLINIC_OPEN_FLOOR);
+  }
+  function clinicSlotUnlocked(i){
+    return !!(meta.cheat || towerBestFloor() >= CLINIC_SLOT_FLOORS[i]);
+  }
+  function clinicBoxTotal(){
+    var c = ensureClinic();
+    return c.boxes.common + c.boxes.fine + c.boxes.legend;
+  }
+  /* equipped chip strength: rarity x upgrade level; 0 = not equipped */
+  function chipScale(id){
+    if (!meta.clinic) return 0;
+    var c = ensureClinic();
+    if (c.slots.indexOf(id) < 0) return 0;
+    var ch = c.chips[id]; if (!ch) return 0;
+    return (CLINIC_RARITY_MULT[ch.rarity] || 1) * (1 + 0.25 * ch.lv);
+  }
+  function clinicBoxTierRoll(floor, boss){
+    var r = Math.random();
+    if (floor >= 65){
+      var leg = boss ? 0.20 : 0.08, fine = boss ? 0.45 : 0.30;
+      return r < leg ? 'legend' : (r < leg + fine ? 'fine' : 'common');
+    }
+    if (floor >= 30) return r < (boss ? 0.35 : 0.18) ? 'fine' : 'common';
+    return 'common';
+  }
+  /* tower drops: gatekeeper guaranteed, elite 18% (not sedative/mini) */
+  function clinicDropRoll(e){
+    if (!G || !G.stage || G.stage.id !== 'tower' || G.tutorial) return;
+    if (e.shadowPk || e.miniMirror) return;
+    var floor = G.stage.floor || 1, boss = e.type === 'boss';
+    if (!boss && !(e.elite && e.type !== 'sedative')) return;
+    if (!boss && Math.random() >= 0.18) return;
+    var tier = clinicBoxTierRoll(floor, boss);
+    var c = ensureClinic(); c.boxes[tier]++;
+    saveMeta();
+    showToast('掉落' + CLINIC_BOX_NAMES[tier] + ' — 帶回無牌診所開箱');
+    dmgText(e.x, e.y - e.r - 58, '義體箱', true, '#37e0b0');
+    ringFx(e.x, e.y - 10, 90, '#37e0b0', 5);
+    sfx('evo');
+    if (typeof refreshDots === 'function') refreshDots();
+  }
+  function clinicOpenBox(tier){
+    var c = ensureClinic();
+    if (!CLINIC_BOX_NAMES[tier] || c.boxes[tier] <= 0) return null;
+    c.boxes[tier]--;
+    var def = CLINIC_CHIPS[Math.floor(Math.random() * CLINIC_CHIPS.length)];
+    var owned = c.chips[def.id], isNew = !owned;
+    if (isNew) c.chips[def.id] = { lv:0, dup:0, rarity:tier };
+    else {
+      owned.dup++;
+      if (CLINIC_RARITY_MULT[tier] > CLINIC_RARITY_MULT[owned.rarity])
+        owned.rarity = tier;
+    }
+    saveMeta();
+    return { def:def, tier:tier, isNew:isNew, chip:c.chips[def.id] };
+  }
+  function clinicUpgradeCost(ch){
+    return { dup: ch.lv + 1, parts: 200 * Math.pow(2, ch.lv) };
+  }
+  function clinicUpgradeChip(id){
+    var c = ensureClinic(), ch = c.chips[id];
+    if (!ch || ch.lv >= 5) return false;
+    var cost = clinicUpgradeCost(ch);
+    if (ch.dup < cost.dup) return false;
+    var pay = cheatFree(cost.parts);
+    if ((meta.parts || 0) < pay) return false;
+    meta.parts -= pay; ch.dup -= cost.dup; ch.lv++;
+    saveMeta();
+    return true;
+  }
+  function clinicEquipChip(id){
+    var c = ensureClinic();
+    if (!c.chips[id]) return false;
+    var cur = c.slots.indexOf(id);
+    if (cur >= 0){ c.slots[cur] = null; saveMeta(); return true; }
+    for (var i = 0; i < 3; i++){
+      if (clinicSlotUnlocked(i) && !c.slots[i]){
+        c.slots[i] = id; saveMeta(); return true;
+      }
+    }
+    return false;
+  }
+  /* ---- combat hooks (all read chipScale; unequipped = no-op) ---- */
+  function chipOnSlowEnd(){
+    var sc = chipScale('slowDischarge'); if (!sc || !G) return;
+    var p = G.player;
+    explodeAt(p.x, p.y, 170, 55 * sc * (1 + p.level * 0.06), '#00e5ee', 2);
+    dmgText(p.x, p.y - 92, '緩時放電', true, '#00e5ee');
+  }
+  function chipOnShieldBreak(){
+    var sc = chipScale('shieldCounter'); if (!sc || !G) return;
+    var p = G.player;
+    explodeAt(p.x, p.y, 160, 70 * sc * (1 + p.level * 0.06), '#37e0b0', 2,
+      null, { reflect:true });
+    dmgText(p.x, p.y - 92, '破盾反擊', true, '#37e0b0');
+  }
+  function chipOnCrit(e, dmg){
+    var sc = chipScale('critChain'); if (!sc || !G) return;
+    var targets = (sc >= 2.5 ? 3 : 2), pool = [];
+    G.enemies.forEach(function(ne){
+      if (ne === e || ne.dead || (ne.puppetT || 0) > 0) return;
+      var d2 = dist2(e.x, e.y, ne.x, ne.y);
+      if (d2 < 280 * 280) pool.push({ ne:ne, d2:d2 });
+    });
+    pool.sort(function(a, b){ return a.d2 - b.d2; });
+    for (var i = 0; i < Math.min(targets, pool.length); i++){
+      var ne2 = pool[i].ne;
+      ringFx(ne2.x, ne2.y - 10, 44, '#fcee0a', 4);
+      damageEnemy(ne2, dmg * 0.35 * sc / Math.max(0.01, globalDmg()),
+        0, 0, { noFx:true, quiet:true });
+    }
+    if (pool.length) sfx('zap', 1.2);
+  }
+  function chipOnKill(e, opts){
+    if (!G || !meta.clinic) return;
+    var p = G.player, big = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
+    var sc;
+    if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
+      var cap = neuralSlowTime() + 0.8;
+      p.neuralSlow = Math.min(cap, p.neuralSlow + 0.06 * sc * (big ? 3 : 1));
+    }
+    if ((sc = chipScale('slowCharge')))
+      addNeuralSlowCharge(sc * (big ? 3 : 1));
+    if ((sc = chipScale('killShield')) && p.hp > 0 && (p.maxShield || 0) > 0)
+      p.shield = Math.min(p.maxShield, (p.shield || 0) + 1.2 * sc * (big ? 5 : 1));
+    if ((sc = chipScale('killBoom')) && !(opts && opts.chipBoom) &&
+        (G.chipBoomDepth || 0) < 2){
+      G.chipBoomDepth = (G.chipBoomDepth || 0) + 1;
+      explodeAt(e.x, e.y, big ? 130 : 90,
+        (big ? 60 : 30) * sc * (1 + p.level * 0.05), '#ff8a2a', 1,
+        null, { chipBoom:true });
+      G.chipBoomDepth--;
+    }
+    if ((sc = chipScale('shadowFollow'))){
+      p.chipShadowKills = (p.chipShadowKills || 0) + 1;
+      if (p.chipShadowKills >= 8){
+        p.chipShadowKills = 0;
+        var near = null, nd = 520 * 520;
+        G.enemies.forEach(function(ne){
+          if (ne.dead || (ne.puppetT || 0) > 0) return;
+          var d2 = dist2(p.x, p.y, ne.x, ne.y);
+          if (d2 < nd){ nd = d2; near = ne; }
+        });
+        if (near){
+          ringFx(near.x, near.y - 14, 58, '#ff2e9e', 5);
+          dmgText(near.x, near.y - near.r - 30, '殘影跟打', true, '#ff2e9e');
+          damageEnemy(near, 120 * sc * (1 + p.level * 0.06),
+            (near.x - p.x), (near.y - p.y), { heavy:true });
+        }
+      }
+    }
+  }
+  function chipLowHpCheck(){
+    var sc = chipScale('lowHpSlow'); if (!sc || !G) return;
+    var p = G.player;
+    if (p.hp <= 0 || p.hp >= p.maxHp * 0.25) return;
+    if (G.t < (p.chipLowHpAt || 0)) return;
+    p.chipLowHpAt = G.t + Math.max(25, 50 / sc);
+    p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
+    p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5);
+    var fx = $('neuralSlowFx'); if (fx) fx.classList.add('on');
+    showToast('瀕死緩時 — 緩時開啟');
+    ringFx(p.x, p.y, 180, '#37e0b0', 6);
+    sfx('neuralSlowReady');
+  }
+  /* ---- clinic UI ---- */
+  var clinicReveal = null, clinicOpening = false;
+  function renderClinic(){
+    var body = $('clinicBody'); if (!body) return;
+    var line = $('clinicLine');
+    if (!clinicUnlocked()){
+      if (line) line.textContent = '「塔還沒打到 20 樓？先上去，活著回來再說。」';
+      body.innerHTML = '<div class="clinicSign">診所還沒開門<small>LOCKED</small></div>' +
+        '<p class="clinicNote">攻下遞迴塔第 20 樓後開門（目前最高第 ' +
+        towerBestFloor() + ' 樓）。開門後塔內守門人與菁英掉義體箱，帶回來開箱裝晶片。</p>';
+      return;
+    }
+    if (line) line.textContent = '「神不救人，我救。箱子放桌上，我拆給你看。」';
+    var c = ensureClinic(), html = '';
+    html += '<p class="clinicNote">塔內守門人與菁英掉義體箱，帶回來開。' +
+      'P幣 ' + partsLabel() + ' · 最高第 ' + towerBestFloor() + ' 樓</p>';
+    html += '<div class="clinicSlots">';
+    for (var i = 0; i < 3; i++){
+      var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
+      var def = id ? clinicChipDef(id) : null;
+      html += '<div class="clinicSlot' + (unlocked ? '' : ' locked') + '">' +
+        '<div class="csSub">槽位 ' + (i + 1) + '</div>' +
+        '<div class="csName">' + (def ? def.icon + ' ' + def.name +
+          ' +' + c.chips[id].lv : (unlocked ? '空槽' :
+          '攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開槽')) + '</div>' +
+        '<div class="csSub">' + (def ? def.fam : '') + '</div></div>';
+    }
+    html += '</div><div class="clinicBoxes">';
+    CLINIC_BOX_TIERS.forEach(function(t){
+      html += '<button type="button" class="clinicBox ' + t +
+        '" data-clinic-box="' + t + '"' +
+        (c.boxes[t] > 0 && !clinicOpening ? '' : ' disabled') + '>' +
+        '<div class="cbName">▣ ' + CLINIC_BOX_NAMES[t] + ' ×' + c.boxes[t] + '</div>' +
+        '<div>' + (clinicOpening ? '開箱中…' : '開箱') + '</div></button>';
+    });
+    html += '</div>';
+    if (clinicReveal){
+      var r = clinicReveal;
+      html += '<div class="clinicReveal"><div style="font-size:34px;color:' +
+        r.def.col + '">' + r.def.icon + '</div><b>' +
+        (r.isNew ? '新晶片' : '重複片') + '：' + r.def.name + '</b>（' +
+        CLINIC_BOX_NAMES[r.tier] + '）<div>' + r.def.desc + '</div></div>';
+    }
+    html += '<div class="clinicGrid">';
+    CLINIC_CHIPS.forEach(function(def){
+      var ch = c.chips[def.id], equipped = c.slots.indexOf(def.id) >= 0;
+      var cost = ch && ch.lv < 5 ? clinicUpgradeCost(ch) : null;
+      html += '<div class="chipCard' + (ch ? '' : ' unowned') + '">' +
+        '<div class="chHead"><span class="chipIcon" style="color:' + def.col +
+        '">' + def.icon + '</span>' + def.name +
+        (ch ? ' +' + ch.lv : '') + '</div>' +
+        '<div class="chDesc">' + def.fam + ' · ' + def.desc + '</div>' +
+        (ch ? '<div class="chDesc">' + CLINIC_BOX_NAMES[ch.rarity] +
+          ' · 重複片 ×' + ch.dup + (equipped ? ' · 已裝備' : '') + '</div>' +
+          '<button type="button" data-clinic-equip="' + def.id + '">' +
+          (equipped ? '卸下' : '裝上') + '</button>' +
+          (cost ? '<button type="button" data-clinic-up="' + def.id + '"' +
+            (ch.dup >= cost.dup && (meta.parts || 0) >= cheatFree(cost.parts)
+              ? '' : ' disabled') + '>升級（重複片×' + cost.dup +
+            '＋P幣' + cheatFree(cost.parts) + '）</button>' : '<span>+5 滿級</span>')
+        : '<div class="chDesc">未取得</div>') +
+        '</div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+    body.querySelectorAll('[data-clinic-box]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (clinicOpening) return;
+        clinicOpening = true; clinicReveal = null; renderClinic();
+        sfx('slotSpin');
+        setTimeout(function(){
+          clinicOpening = false;
+          clinicReveal = clinicOpenBox(b.getAttribute('data-clinic-box'));
+          if (clinicReveal) sfx(clinicReveal.tier === 'legend' ? 'immortalDrop' : 'evo');
+          renderClinic();
+          if (typeof refreshDots === 'function') refreshDots();
+        }, 650);
+      });
+    });
+    body.querySelectorAll('[data-clinic-equip]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (!clinicEquipChip(b.getAttribute('data-clinic-equip')))
+          showToast('沒有空槽 — 先卸下一片，或攻下更高樓開新槽');
+        renderClinic();
+      });
+    });
+    body.querySelectorAll('[data-clinic-up]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (clinicUpgradeChip(b.getAttribute('data-clinic-up'))) sfx('evo');
+        renderClinic();
+      });
+    });
+  }
+  function clinicTourMaybe(){
+    if (!clinicUnlocked() || tourDone('sysClinic')) return;
+    tourStart('sysClinic', [
+      { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體箱在這裡開，開出的晶片裝進槽位就生效。',
+        target:function(){ return $('clinicBody'); }, confirm:'知道了' },
+      { title:'開箱裝晶片', text:'有箱子就點箱子開；晶片點「裝上」進槽位。重複片留著升級，別急著丟。',
+        target:tourFirst('[data-clinic-box]:not([disabled])'), confirm:'知道了' }
+    ]);
+  }
+
   /* ================= flow / wiring ================= */
   var equipReturnTo='startOverlay', guildReturnTo='startOverlay', clinicReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
@@ -43365,6 +43724,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     clinicReturnTo=from;
     showOverlay('clinicOverlay');
     $('clinicOverlay').scrollTop=0;
+    renderClinic();
+    setTimeout(clinicTourMaybe, 420);
   }
   function openGuild(from){
     guildReturnTo=from;
@@ -46729,7 +47090,7 @@ Object.assign(I18N, {
       { page:'skin', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M8 4h8l4 5-3 2v9H7v-9L4 9z"/></svg>', label:'造型', sub:'換衣服，不換人 · 純外觀' },
       { page:'core', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M12 3l7 9-7 9-7-9z"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>', label:'核心強化', sub:'永久加成，越打越強' },
       { page:'guild', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 15.4c2.9-.4 5.5 1.4 5.5 4.6"/></svg>', label:'幫派', sub:'任務、幫派代幣、專屬加成' },
-      { page:'clinic', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg>', label:'無牌診所', sub:'普蘿米 · 暫停營業' },
+      { page:'clinic', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg>', label:'無牌診所', sub:'普蘿米 · 義體晶片' },
       { page:'blackmarket', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 7h16l-2 12H6z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
       { page:'settings', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>', label:'設定/語言', sub:'音量、語言、存檔、快捷鍵' }
     ];
