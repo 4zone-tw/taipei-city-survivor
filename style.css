@@ -10508,3 +10508,13 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
     body:has(#bossWrap.show) #runLootWrap{top:calc(226px + var(--hud-off,0px))}
     body:has(#bossWrap.show) #guildCdChip{top:calc(226px + var(--hud-off,0px))}
   }
+
+
+.title #unicornBtn{display:inline-block;vertical-align:-.10em;margin-left:.24em;padding:2px}
+.title #unicornBtn svg{width:.74em;height:auto}
+.titleCredit{justify-content:flex-end;margin-top:12px}
+.titleCredit .verCredit{font-size:13px}
+#newbieGuide.veteran{margin:8px 0 2px;padding:5px 10px;font-size:12.5px;
+  font-weight:700;line-height:1.5;color:rgba(252,238,10,.92);
+  background:rgba(252,238,10,.08);border:1px solid rgba(252,238,10,.4);
+  box-shadow:none}
