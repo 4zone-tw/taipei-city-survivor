@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.471 */
+/* TCS_BUILD v0.3.472 */
 
 (function () {
   'use strict';
@@ -11719,8 +11719,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
           Math.pow(1.03, Math.max(0, f - 40)) *
-          Math.pow(1.04, deep65) * Math.pow(1.015, Math.max(0, f - 80)) *
-          Math.pow(1.02, Math.min(21, deep65 * deep65 / 21)) /* v0.3.467 deep mob HP again: quadratic ramp, caps at F85 x1.52 (Black 85F still 2:31 AFK after v464) */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.03, deep65) * Math.pow(1.015, Math.max(0, f - 80)) /* v0.3.472 deep mob HP eased: v464 4%/floor + v467 quadratic (x1.52 at F85) was calibrated on an abnormal legacy gear set (power 12938); normal full set (8094) died at F85 2:11 before the boss spawned. 3%/floor, no quadratic: F85 mob HP /1.86 vs v467, still above pre-v464. Damage curve unchanged. */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -23040,8 +23039,7 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.45 : 1) *
-               Math.pow(1.072, Math.min(21, deep65 * deep65 / 21)) /* v0.3.467 boss deep HP again: with hpM mob factor total x6.5 at F85 (90.8M->~594M), capped past F85 so F101 stays reachable; actual DPS >> sim (atkSpd fold + berserk fire-rate) */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.45 : 1) /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
