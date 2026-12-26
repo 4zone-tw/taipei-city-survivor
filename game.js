@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.440 */
+/* TCS_BUILD v0.3.441 */
 
 (function () {
   'use strict';
@@ -1666,30 +1666,9 @@
      sounds like one world. Pause / level-up keep the stage track at
      the relaxed arrangement; leaving to the menu returns to menu. */
   var MUSIC_TRACKS = {
-    /* menu = main-screen WAITING track: Blade Runner analog
-       electronics meets a industrial-pulse industrial pulse — original
-       composition, no copied melody. C minor at 80 BPM, no swing:
-       huge detuned CS-style pad swells breathing through a slow-LFO
-       filter, a resonant 16th-note sequencer arpeggio (the tech
-       pulse), distorted bass on the 8ths, deep half-time electronic
-       kick, sparse metallic hits, rain wash, and a lone detuned-saw
-       lead holding long notes with dotted echoes (MENU_LEAD below).
-       Shares nothing with the level-up / pause relaxed groove (key,
-       tempo, instruments all differ), so the two cannot be confused.
-       The current combat score is stage 1; later stages get hotter. */
-    menu:      { bpm:80,  tr:0,  swing:0, layer:'blade',
-      bass:[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
-      kick:[], snare:[],
-      chords:[
-        { root:36, tones:[48,51,55,58,62] },  /* Cm9    */
-        { root:36, tones:[48,51,55,58,62] },  /* Cm9    */
-        { root:32, tones:[44,48,51,55,58] },  /* Abmaj9 */
-        { root:39, tones:[46,51,55,58,62] },  /* Ebmaj9 */
-        { root:41, tones:[44,48,51,55,58] },  /* Fm9    */
-        { root:32, tones:[44,48,51,55,58] },  /* Abmaj9 */
-        { root:36, tones:[48,51,55,58,62] },  /* Cm9    */
-        { root:43, tones:[47,51,53,58] }      /* G7#5   */
-      ] },
+    /* v441: menu synth waiting track DELETED (Black 2026-12-27:
+       slow load fell back to an unknown synth song). Main screen
+       plays FILE_BGM.menu (雨夜等待) only; while it loads: silence. */
     sanchong:  { bpm:122, tr:0,  swing:0.09, layer:'market', heat:0,
       bass:[0,-1,0,0,-1,0,-1,7,0,-1,3,-1,0,5,-1,10],
       kick:[0,7,10], snare:[4,12] },
@@ -1810,8 +1789,7 @@
           if (audio.gestureSeen) kickFileBgm();
         }, 1500);
       } else {
-        f.failed = true;
-        document.documentElement.dataset.bgmFile = 'synth-fallback';
+        f.failed = true; /* retry loop waits for this track only */
       }
     });
     /* a watchdog-failed track that later becomes playable (slow
@@ -2009,24 +1987,21 @@
         /* race cancel: a decode finishing after the player already
            switched away must not start (or restart) anything */
         if (audio.gestureSeen && musicScene() === f.sceneKey) kickFileBgm();
-      }, function(){ f.decoding = false; f.failed = true;
-        document.documentElement.dataset.bgmFile = 'synth-fallback'; });
+      }, function(){ f.decoding = false; f.failed = true; f.lastTry = Date.now(); });
     } catch (e) { f.decoding = false; f.failed = true; }
   }
   function syncBufferBgm(scene, cur, inten){
     if (!audio.ctx || !audio.musicFilter) return false;
     decodeBufferBgm(cur);
     if (!cur.buf) {
-      /* Silence while the selected track decodes (Black 2026-12-19):
-         the old synth-cover played a DIFFERENT song first, then the
-         selected one — that read as switching to the wrong track.
-         Only if decoding / chunk arrival stalls >8s do we hand the
-         scene to the synth fallback instead of staying silent. */
-      if (!cur.wantSince) cur.wantSince = Date.now();
-      if (Date.now() - cur.wantSince > 8000) {
-        cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
-        document.documentElement.dataset.bgmFile = 'synth-fallback';
-        return false;
+      /* Silence while the selected track loads/decodes, however long
+         it takes (Black 2026-12-27: slow load must never fall back
+         to an unknown synth song — deleted). Retry decode if a
+         previous attempt failed; chunks arriving re-kick via
+         tcs-bgm-ready. */
+      if (cur.failed && Date.now() - (cur.lastTry || 0) > 3000) {
+        cur.failed = false; cur.watchdogFailed = false;
+        cur.lastTry = Date.now(); decodeBufferBgm(cur);
       }
       audio.bgmPending = true;
       if (audio.musicGain) {
@@ -2084,16 +2059,17 @@
     }
     if (!cur) { audio.bgmPending = false;
       document.documentElement.dataset.bgmFile = scene; return false; }
-    if (cur.failed) {
-      if (scene === 'theme' || scene === 'system-dead-full') {
-        cur.failed = false; cur.watchdogFailed = false;
-        loadLazyBgm(scene, true);
-        audio.bgmPending = true;
-        document.documentElement.dataset.bgmFile = scene;
-        return true; /* wait for the theme itself, never another song */
-      }
-      audio.bgmPending = false; return false;
-    } /* synth takes over */
+    if (cur.failed && !cur.buffer) {
+      /* element tracks (theme / system-dead-full): wait for the track
+         itself, never another song (v441, all file scenes) */
+      cur.failed = false; cur.watchdogFailed = false;
+      loadLazyBgm(scene, true);
+      audio.bgmPending = true;
+      document.documentElement.dataset.bgmFile = scene;
+      return true;
+    }
+    /* buffer tracks: syncBufferBgm waits + retries decode; the synth
+       scheduler stays suppressed — no fallback song exists. */
     if (!audio.musicOn || audio.musicVol <= 0 || document.hidden) {
       cur.wantSince = 0;
       if (cur.buffer) stopBufferBgm(cur, true);
@@ -2126,29 +2102,10 @@
            drop to the synth track now instead of retrying silence.
            NotAllowedError just means "wait for the next gesture" —
            unlockAudio re-kicks inside every tap. */
-        if (err && err.name === 'NotSupportedError' && scene !== 'theme' && scene !== 'system-dead-full') {
+        if (err && err.name === 'NotSupportedError') {
           cur.failed = true; cur.watchdogFailed = true;
-          document.documentElement.dataset.bgmFile = 'synth-fallback';
         }
       });
-    }
-    /* watchdog (v0.1.14): a stalled / undecodable element may never
-       fire 'error' and its play() promise may never settle — without
-       this, syncFileBgm keeps returning true, the synth scheduler
-       stays suppressed, and the scene is silent forever. If the
-       wanted track is not actually playing 4s after the gesture,
-       hand the scene to the synth track; 'canplay' hands it back. */
-    if (audio.gestureSeen) {
-      if (!cur.el.paused && cur.el.readyState >= 2) {
-        cur.wantSince = 0;
-      } else if (!cur.wantSince) {
-        cur.wantSince = Date.now();
-      } else if (scene !== 'theme' && scene !== 'system-dead-full' && Date.now() - cur.wantSince > 4000 &&
-                 cur.el.readyState < 2) {
-        cur.failed = true; cur.watchdogFailed = true; cur.wantSince = 0;
-        document.documentElement.dataset.bgmFile = 'synth-fallback';
-        return false; /* synth track plays this scene, never silence */
-      }
     }
     document.documentElement.dataset.bgmFile = scene;
     return true;
@@ -2326,82 +2283,6 @@
      Blade Runner analog electronics + industrial-pulse industrial pulse,
      original composition. CS-style detuned pad swell, resonant
      sequencer arpeggio, distorted bass pulse, lone saw lead. */
-  var MENU_LEAD = [ /* sparse long-note lead phrase, absolute MIDI;
-                       value = [midi, lengthInSteps] */
-    {},
-    { 0:[67,12] },              /* G4 held            */
-    { 8:[70,8] },               /* Bb4                */
-    { 0:[75,10], 12:[74,4] },   /* Eb5 ... D5         */
-    {},
-    { 0:[72,12] },              /* C5 held            */
-    { 8:[70,8] },               /* Bb4                */
-    { 0:[71,14] }               /* B4 -> resolves to C */
-  ];
-  /* sequencer arpeggio: indices into the chord-tone pool, one per 16th */
-  var MENU_SEQ = [0,2,4,2, 1,2,4,2, 0,2,5,2, 3,2,4,2];
-  function csPadTone(freq, t, dur, vol){
-    /* one chord tone = two saws detuned ±9 cents, slow swell in,
-       through the breathing csPadIn filter — the analog pad wash */
-    if (!audio.ctx || !audio.csPadIn) return;
-    var g = acquireGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol),
-      t + Math.min(1.6, dur * 0.42));
-    g.gain.setValueAtTime(Math.max(0.0002, vol), t + dur * 0.74);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(audio.csPadIn);
-    var left = 2;
-    [-9, 9].forEach(function(det){
-      var o = audio.ctx.createOscillator();
-      o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det;
-      o.connect(g);
-      o.onended = function(){ if (--left === 0) releaseNodes(g, null); };
-      o.start(t); o.stop(t + dur + 0.05);
-    });
-  }
-  function seqNote(midi, t, stepDur, vol, accent){
-    /* short resonant saw blip; accents open the shared filter wider */
-    if (!audio.ctx || !audio.seqIn) return;
-    audio.seqIn.frequency.setTargetAtTime(accent ? 3400 : 1700, t, 0.008);
-    var f = mtof(midi), dur = stepDur * 0.92;
-    var o = audio.ctx.createOscillator(), g = acquireGain();
-    o.type = 'sawtooth'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(audio.seqIn);
-    o.onended = function(){ releaseNodes(g, null); };
-    o.start(t); o.stop(t + dur + 0.03);
-    if (accent) tone(f * 2, dur * 0.6, 'square', vol * 0.3, null, t,
-      audio.seqIn, 0);
-  }
-  function bladeLead(midi, t, dur, vol, stepDur){
-    /* lone detuned-saw lead, slow attack, dotted echoes into the rain */
-    if (!audio.ctx) return;
-    var f = mtof(midi);
-    [-6, 6].forEach(function(det){
-      var o = audio.ctx.createOscillator(), g = acquireGain();
-      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.22);
-      g.gain.setValueAtTime(Math.max(0.0002, vol), t + dur * 0.7);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(audio.leadIn);
-      o.onended = function(){ releaseNodes(g, null); };
-      o.start(t); o.stop(t + dur + 0.05);
-    });
-    tone(f, dur * 0.55, 'sawtooth', vol * 0.32, null, t + stepDur * 3,
-      audio.leadIn, 0);
-    tone(f, dur * 0.4, 'sawtooth', vol * 0.15, null, t + stepDur * 6,
-      audio.leadIn, 0);
-  }
-  /* the hook: one simple, hummable motif shared by menu and combat —
-     D-F-A-G-F-E-D over two bars, answer phrase ends on the leading tone.
-     Bars 3/7 displace it by one 16th (rhythm slips, 失序) and a gaudy
-     detuned 花車 brass stab + night-market noise swell crash in:
-     Katana-ZERO cold underneath, Taiwan street heat on top. */
-  var HOOK_A = { steps:[0,3,6,8,11,14], notes:[24,27,31,29,27,24] };
-  var HOOK_B = { steps:[0,3,6,10,12,14], notes:[24,27,29,27,25,24] };
   function hookNote(midi, t, dur, vol, inten, stepDur){
     var f = mtof(midi);
     if (inten === 0){
@@ -2432,7 +2313,7 @@
       'bandpass', t + dur * 0.2, audio.musicGain, 2.2);
   }
   function scheduleStep(step, t, inten, stepDur, track) {
-    track = track || MUSIC_TRACKS.menu;
+    if (!track) return; /* no synth fallback song (v441) */
     var bar = Math.floor(step / 16) % 8, s16 = step % 16;
     var ch0 = (track.chords || CHORDS)[bar];
     var ch = { root:ch0.root + track.tr,
@@ -2440,50 +2321,6 @@
     var hookBase = 38 + track.tr;
     var lite = perf.level === 0, mid = perf.level <= 1;
     var barDur = stepDur * 16;
-    if (track.layer === 'blade') {
-      /* MAIN-SCREEN WAITING TRACK — handled before every
-         shared layer and returned early, at ANY intensity, so the
-         menu can never fall through into the stage arrangement that
-         level-up / pause use. C minor, 80 BPM, no swing: CS-style
-         pad swell + resonant sequencer arpeggio + distorted bass
-         pulse + half-time electronic kick + metallic hits + rain,
-         lone saw lead on long notes. Original composition. */
-      var arc = bar === 0 ? 0.55 : (bar < 4 ? 0.8 : 1); /* loop builds */
-      if (s16 === 0) {
-        for (var ci2 = 0; ci2 < ch.tones.length; ci2++)
-          csPadTone(mtof(ch.tones[ci2]), t, barDur * 1.1, 0.026);
-        tone(mtof(ch.root), barDur * 1.05, 'sine', 0.11, null, t,
-          audio.musicGain, 0); /* deep analog sub under the pad */
-        noiseHit(barDur * 1.05, 720, 0.005, 520, 'bandpass', t,
-          audio.musicGain, 0.55); /* rain wash */
-        noiseHit(barDur * 1.05, 4300, 0.002, 3400, 'highpass', t,
-          audio.musicGain, 0.7);
-      }
-      /* sequencer arpeggio over the chord tones, accent on quarters */
-      var pool = ch.tones.concat([ch.tones[0] + 12]);
-      var seqMidi = pool[MENU_SEQ[s16] % pool.length] + 12;
-      seqNote(seqMidi, t, stepDur,
-        (s16 % 4 === 0 ? 0.052 : 0.03) * arc, s16 % 4 === 0);
-      /* distorted bass pulse on the 8ths (industrial-pulse pressure) */
-      if (s16 % 2 === 0)
-        bassNote(ch.root + (s16 === 14 ? 10 : 0), t, stepDur * 1.7,
-          (s16 % 4 === 0 ? 0.17 : 0.12) * arc);
-      /* half-time electronic kick + quiet tech ticks, no snare */
-      if (s16 === 0 || s16 === 8) kick(t, 0.34 * arc);
-      if (s16 === 14 && bar >= 4) kick(t, 0.2);
-      if (s16 === 4 || s16 === 12) hat(t, 0.014 * arc, false);
-      /* sparse industrial metal hit, second half of the loop */
-      if (!lite && bar >= 4 && s16 === 12)
-        metalHit(t, 0.032, bar % 2 ? 980 : 740);
-      /* HUD blips at phrase ends — the tech surface waking up */
-      if ((bar === 3 || bar === 7) && s16 === 14) {
-        tone(1568, 0.07, 'square', 0.014, null, t, audio.leadIn, 0);
-        tone(2093, 0.09, 'square', 0.012, null, t + stepDur, audio.leadIn, 0);
-      }
-      var lead = MENU_LEAD[bar][s16];
-      if (lead) bladeLead(lead[0], t, stepDur * lead[1], 0.042, stepDur);
-      return;
-    }
     if (s16 % 2 === 1) t += stepDur * track.swing;
     if (s16 === 0) {
       for (var i = 0; i < ch.tones.length; i++) {
@@ -2605,7 +2442,8 @@
     }
     if (radioPaused()) { audio.nextStep = nowT + 0.08; return; }
     if (!audio.musicOn || document.hidden) { audio.nextStep = nowT + 0.08; return; }
-    var track = MUSIC_TRACKS[audio.scene] || MUSIC_TRACKS.menu;
+    var track = MUSIC_TRACKS[audio.scene];
+    if (!track) { audio.nextStep = nowT + 0.08; return; } /* file scene: silence until its track plays */
     var bpm = (inten === 0 && !document.getElementById('startOverlay').classList.contains('open')) ? Math.min(track.bpm, 92)
       : track.bpm + (inten === 2 ? 10 : 0);
     var stepDur = 60 / bpm / 4;
