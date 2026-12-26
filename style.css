@@ -116,6 +116,9 @@
     font-size:14px; letter-spacing:.14em; padding:9px 18px; transition:opacity .2s; white-space:nowrap;
     clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
   #toast.show { opacity:1; }
+  #ctxReloadBanner { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top,0px)); transform:translateX(-50%); z-index:170; display:flex; gap:12px; align-items:center; max-width:min(92vw,540px); background:rgba(10,4,8,.94); border:1px solid rgba(255,33,56,.75); color:#ffe9ec; font-weight:900; font-size:14px; letter-spacing:.08em; padding:10px 14px; box-shadow:0 0 24px rgba(255,33,56,.35); }
+  #ctxReloadBanner[hidden] { display:none; }
+  #ctxReloadBtn { min-height:44px; padding:8px 16px; border:1px solid #fcee0a; background:#fcee0a; color:#111; font-weight:900; letter-spacing:.08em; cursor:pointer; white-space:nowrap; }
   #joyBase, #joyKnob { position:absolute; left:0; top:0; z-index:6; border-radius:50%; pointer-events:none; display:none; will-change:transform; }
   #joyBase { width:116px; height:116px; border:2px solid rgba(0,200,216,.5); background:rgba(0,200,216,.06); }
   #joyKnob { width:52px; height:52px; background:radial-gradient(circle at 35% 35%,#d8f2f5,#00c8d8 60%,#0090a0);

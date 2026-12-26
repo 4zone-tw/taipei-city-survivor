@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.411 */
+/* TCS_BUILD v0.3.412 */
 
 (function () {
   'use strict';
@@ -540,8 +540,62 @@
      preventDefault on contextlost lets the browser restore it; on
      restore, realloc the backing store and reset transform/state.
      frame() also polls isContextLost() as a fallback. */
-  canvas.addEventListener('contextlost', function(ev){ ev.preventDefault(); });
-  canvas.addEventListener('contextrestored', function(){ resize(true); });
+  /* v0.3.412 (Du report): context lost mid-run (nuke + berserk same
+     frame GPU/memory spike) left DOM HUD alive over a blank canvas
+     while the run kept playing blind, and the old recovery was an
+     endless resize(true) retry with no pause, save or prompt.
+     Now: snapshot + pause + toast immediately; resume is blocked
+     while still lost; if the browser does not restore within 4s,
+     offer reload-and-resume (the run snapshot survives reload). */
+  var ctxLostAt = 0, ctxReloadShown = false;
+  function canvasLost(){ return !!(ctx.isContextLost && ctx.isContextLost()); }
+  function showCtxReload(){
+    var b = document.getElementById('ctxReloadBanner');
+    if (!b) return;
+    var btn = document.getElementById('ctxReloadBtn');
+    if (btn) btn.onclick = function(){
+      try { saveRunSnapshot(); saveMeta(); } catch(e){}
+      location.reload();
+    };
+    b.hidden = false;
+    ctxReloadShown = true;
+  }
+  function hideCtxReload(){
+    ctxReloadShown = false;
+    var b = document.getElementById('ctxReloadBanner');
+    if (b) b.hidden = true;
+  }
+  function onCanvasContextLost(ev){
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (!ctxLostAt) ctxLostAt = performance.now();
+    /* auto quality drops to smooth for this session so the restored
+       context does not walk straight back into the same spike;
+       a manual quality choice is left alone */
+    try { if (perf.quality === 'auto' && perf.level > 0) applyQualityLevel(0, false); } catch(e){}
+    try {
+      if (typeof G !== 'undefined' && G && G.state === 'playing' &&
+          !deathSettlePending()){
+        saveRunSnapshot(); saveMeta();
+        pauseGame();
+        showToast('畫面訊號中斷，已暫停並保存這一局');
+      } else if (typeof G !== 'undefined' && G &&
+          (G.state === 'levelup' || G.state === 'consent' ||
+           G.state === 'bossintro')){
+        saveRunSnapshot(); saveMeta();
+        showToast('畫面訊號中斷，已保存這一局');
+      }
+    } catch(e){}
+  }
+  function onCanvasContextRestored(){
+    var wasLost = !!ctxLostAt;
+    ctxLostAt = 0;
+    hideCtxReload();
+    resize(true);
+    if (wasLost && typeof G !== 'undefined' && G && G.state === 'paused')
+      showToast('畫面已恢復，按繼續戰鬥接著打');
+  }
+  canvas.addEventListener('contextlost', onCanvasContextLost);
+  canvas.addEventListener('contextrestored', onCanvasContextRestored);
   var $ = function (id) { return document.getElementById(id); };
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -10177,13 +10231,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Lv.86 100,380, Lv.100 148,680). Level and banked xp are
        stored separately, so nobody de-levels; banked xp stays,
        only the progress fraction shrinks. */
-    if (lv >= 38){ var d = lv - 38; return 9180 + 700 * d + 25 * d * d; }
+    if (lv >= 38){ var d = lv - 38; var need = 9180 + 700 * d + 25 * d * d;
+      /* v0.3.412 (Black): street cap Lv.99 — 90->95 need x2,
+         95->99 need x3; overflow past 99 is discarded (MAX) */
+      if (lv >= 95) need *= 3; else if (lv >= 90) need *= 2;
+      return need; }
     return lv >= 20 ? 1620 + (lv - 20) * 420 : 100 + (lv - 1) * 80;
   }
   /* v0.3.97 street-level stats; v0.3.326 (Black): crit removed,
      only damage / HP remain. Full growth to Lv.38, half rate after. */
   function streetBonuses(){
-    var lv = Math.max(0, ((meta && meta.streetLevel) || 1) - 1);
+    var lv = Math.max(0, Math.min(99, (meta && meta.streetLevel) || 1) - 1);
     var eff = Math.min(lv, 37) + Math.max(0, lv - 37) / 2;
     return { atk:eff * 0.5, hp:eff * 4, crit:0 };
   }
@@ -15316,8 +15374,8 @@ lastGoodSaveStr = bak;
 saveRecovered = saved ? 'corrupt' : 'missing';
 } else if (saved) saveRecovered = 'lost';
 }
-meta.streetLevel = Math.max(1, Math.floor(meta.streetLevel) || 1);
-meta.streetXp = Math.max(0, Number(meta.streetXp) || 0);
+meta.streetLevel = Math.max(1, Math.min(99, Math.floor(meta.streetLevel) || 1));
+meta.streetXp = meta.streetLevel >= 99 ? 0 : Math.max(0, Number(meta.streetXp) || 0);
 meta.parts = Math.max(0, Math.floor(meta.parts) || 0);
 meta.runs = Math.max(0, Math.floor(meta.runs) || 0);
 meta.inventory = meta.inventory.filter(function(g){
@@ -16243,10 +16301,10 @@ return ok;
           Math.floor(meta.parts || 0) + (sn.parts - last.parts)));
       if (sn.streetLevel !== null && last.streetLevel !== null &&
           sn.streetLevel !== last.streetLevel){
-        meta.streetLevel = Math.max(1, Math.min(999,
+        meta.streetLevel = Math.max(1, Math.min(99,
           Math.floor(meta.streetLevel || 1) +
           (sn.streetLevel - last.streetLevel)));
-        if (sn.streetXp !== null) meta.streetXp = sn.streetXp;
+        if (sn.streetXp !== null) meta.streetXp = meta.streetLevel >= 99 ? 0 : sn.streetXp;
       }
       if (sn.newbieGate !== last.newbieGate) meta.newbieGate = sn.newbieGate;
       /* unlock ledgers by union */
@@ -20400,10 +20458,12 @@ return ok;
     return { gear:g, autoParts:0 };
   }
   function updateStreetUI(){
+    var streetMax = (meta.streetLevel || 1) >= 99;
     var need = streetXpNext(meta.streetLevel);
-    var pct = clamp(meta.streetXp/need*100,0,100) + '%';
-    var line = '街頭聲望 ' + Math.floor(meta.streetXp) + ' / ' + need + ' · 再 ' + Math.max(0, need-Math.floor(meta.streetXp)) + ' 升級';
-    $('streetLvText').textContent = String(meta.streetLevel);
+    var pct = streetMax ? '100%' : clamp(meta.streetXp/need*100,0,100) + '%';
+    var line = streetMax ? '街頭聲望 MAX · 已封頂'
+      : '街頭聲望 ' + Math.floor(meta.streetXp) + ' / ' + need + ' · 再 ' + Math.max(0, need-Math.floor(meta.streetXp)) + ' 升級';
+    $('streetLvText').textContent = streetMax ? '99 MAX' : String(meta.streetLevel);
     $('streetBarFill').style.width = pct;
     $('streetMetaText').textContent = line;
     $('partsText').textContent = 'P幣 ' + partsLabel();
@@ -28170,7 +28230,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (killBig || (killLoad === 0 && killLite === 0))
       ringFx(e.x, e.y, (e.elite||e.type==='sedative')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
-    sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
+    if (!(opts && opts.nuke && killLite === 2 && !killBig))
+      sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
     if (G.streak >= 5 && !REDUCED){
       /* right-edge counter pops on every kill (throttled so a swarm
          does not restart the animation 30x a second), harder every 25 */
@@ -32229,21 +32290,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              screen does not spam hit sfx/text; the nuke owns the
              sound and the flash. */
           showBanner('微型核彈','全場清屏');
-          G.flash = Math.max(G.flash, 0.55);
+          G.flash = Math.max(G.flash, 0.4);
           addShake(14); G.hitstop = Math.max(G.hitstop, 0.09);
-          triggerGlitch(true);
+          triggerGlitch(false);
           sfx('nuke');
           var bombR = Math.hypot(W, H);
           ringFx(p.x,p.y,bombR,'#fcee0a',16,{tier:3,color2:'#ffffff'});
-          ringFx(p.x,p.y,bombR*0.72,'#ff9100',12,{tier:3,color2:'#fcee0a'});
-          ringFx(p.x,p.y,bombR*0.46,'#ff2138',9,{tier:3,color2:'#ffffff'});
           ringFx(p.x,p.y,260,'#ffffff',8,{tier:3,color2:'#fcee0a'});
           blastFx(p.x,p.y,340,'#fcee0a',{tier:3,color2:'#ff9100'});
-          imgFx('nuke', p.x, p.y - 14, Math.min(W, H) * 1.5, 0.8, 0.95, 0, 1.1);
-          burst(p.x,p.y-18,'#ffffff',26,520,0.7,6);
-          burst(p.x,p.y-18,'#fcee0a',34,640,0.9,6);
-          burst(p.x,p.y-18,'#ff9100',24,460,1.0,7);
-          burst(p.x,p.y-18,'#ff2138',16,380,1.1,6);
+          imgFx('nuke', p.x, p.y - 14, Math.min(W, H) * 1.05, 0.8, 0.85, 0, 1.1);
+          burst(p.x,p.y-18,'#ffffff',12,520,0.7,6);
+          burst(p.x,p.y-18,'#fcee0a',16,640,0.9,6);
+          burst(p.x,p.y-18,'#ff9100',10,460,1.0,7);
+          burst(p.x,p.y-18,'#ff2138',6,380,1.1,6);
+          /* v0.3.412: pre-spend the same-frame kill-fx budget so a
+             full-screen clear does not spawn full shatter per mob;
+             elite/Boss kills ignore the budget and stay full */
+          G.killFxT = G.t; G.killFxN = 6;
           var nukeKills = 0;
           G.enemies.slice().forEach(function(ce){
             if (ce.dead || (ce.puppetT || 0) > 0) return;
@@ -32252,7 +32315,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var wasAlive = !ce.dead;
             damageEnemy(ce, target, (ce.x-p.x), (ce.y-p.y),
               { noChain:true, quiet:true, heavy:true, noLifesteal:true,
-                fixed:true, noKillHeal:true, noPsych:true });
+                fixed:true, noKillHeal:true, noPsych:true, nuke:true });
             if (wasAlive && ce.dead) nukeKills++;
           });
           if (nukeKills > 0)
@@ -33938,10 +34001,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (G.cleared && stage.time) meta.stats.clears++;
     var oldLv = meta.streetLevel;
     meta.streetXp += streetXp;
-    while (meta.streetXp >= streetXpNext(meta.streetLevel)){
+    while (meta.streetLevel < 99 &&
+           meta.streetXp >= streetXpNext(meta.streetLevel)){
       meta.streetXp -= streetXpNext(meta.streetLevel);
       meta.streetLevel++;
     }
+    if (meta.streetLevel >= 99) meta.streetXp = 0; /* overflow discarded */
     if (!stage.time && G.t > bestTime) bestTime = G.t; /* 最佳存活只記舊網 */
     /* guild: contribution + daily task progress accumulate at settlement */
     var guildResult = null, gg = ensureGuild();
@@ -34344,7 +34409,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : (result.towerClear && result.towerClear.first && result.towerClear.floor >= 5
             ? '<div><b>★ 頭貼邊框「遞迴框」已解鎖</b> — 檔案頁可換上；攻下第 10 樓再解鎖刀客造型「月球武士」。</div>'
             : '')) +
-        '<div>街頭聲望 <b>+' + result.streetXp + '</b>' +
+        '<div>街頭聲望 ' + (result.newLv >= 99 ? '<b>MAX</b>' : '<b>+' + result.streetXp + '</b>') +
         (result.leveled ? ' — <b>街頭等級升到 Lv.' + result.newLv + '！</b>' +
           (function(){
             var lines = [];
@@ -34354,7 +34419,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               });
             return lines.length ? '<br>' + lines.join('<br>') : '';
           })()
-          : '（街頭 Lv.' + meta.streetLevel + '）') + '</div>' +
+          : (result.newLv >= 99 ? '（街頭 Lv.99 MAX，溢出聲望不累積）'
+             : '（街頭 Lv.' + meta.streetLevel + '）')) + '</div>' +
         (stage.id === 'tower'
           ? '<div>塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>' +
             (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
@@ -39344,7 +39410,289 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         _guildTotemCache[gid] = cv;
         return cv;
       }
-      function drawHeroMarker(alpha, scaleM){
+      /* v0.3.412 (Black): street Lv.99 halo, strong-light material
+         version — outer band detailed, inner circle left empty so
+         berserk / slow-time / charge rings and ground pickups stay
+         readable. Death-knight-scale outer ring + RO-style 99 glow,
+         cyber circuit/code dressing, colour by class (samurai
+         yellow / netrunner cyan / merc orange-red), never the skin.
+         Cosmetic only. Two layers: 'under' = volumetric pillar,
+         light filaments/blades, ground light pool, outer band behind
+         the body; 'top' = front outer arcs over the feet + the 99
+         emblem, so the double marker pass never doubles the ring.
+         At 99 the hero marker simplifies to the direction chevron
+         only (see drawHeroMarker) — replace, never stack. */
+      function drawLevel99Halo(alpha, scaleM, cxM, cyM, layer){
+        if (!meta || (meta.streetLevel || 1) < 99) return;
+        var PAL = { samurai:['#fcee0a','#ff9600','#fffcc8'],
+                    netrunner:['#00e5ee','#0078ff','#d2ffff'],
+                    merc:['#ff7a1a','#ff2d1e','#ffe6c8'] };
+        var pal = PAL[p.cls.id] || PAL.samurai;
+        var hurt = (p.hurtT > 0.16 && Math.sin(t * 40) > -0.2);
+        var main = hurt ? '#ff1744' : pal[0], acc = pal[1], bright = pal[2];
+        var rx = 54 * scaleM, ry = rx * 0.32;
+        var spin = REDUCED ? 0 : t * 0.35;
+        var front = layer === 'top';
+        var lite = (typeof perf !== 'undefined' && perf.level === 0);
+        var breathe = REDUCED ? 1 : 0.9 + 0.1 * Math.sin(t * 2.2);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.globalCompositeOperation = 'lighter';
+        if (!front){
+          /* volumetric light pillar: wide soft layers, bright core,
+             vertical filaments and side light blades (material
+             lighting, strong like the approved preview) */
+          var pillarH = 132 * scaleM;
+          var layers = [[44,0.13],[30,0.19],[17,0.27],[8,0.34]];
+          for (var li = 0; li < layers.length; li++){
+            var pw = layers[li][0] * scaleM;
+            var pg = ctx.createLinearGradient(0, cyM - pillarH, 0, cyM);
+            pg.addColorStop(0, 'rgba(255,255,255,0)');
+            pg.addColorStop(0.55, main);
+            pg.addColorStop(1, bright);
+            ctx.globalAlpha = alpha * layers[li][1] * breathe;
+            ctx.fillStyle = pg;
+            ctx.beginPath();
+            ctx.moveTo(cxM - pw, cyM);
+            ctx.lineTo(cxM - pw * 0.36, cyM - pillarH);
+            ctx.lineTo(cxM + pw * 0.36, cyM - pillarH);
+            ctx.lineTo(cxM + pw, cyM);
+            ctx.closePath(); ctx.fill();
+          }
+          /* light filaments inside the pillar */
+          var fils = [[-30,1.1,0.30,118],[-19,2.0,0.42,128],[-9,0.8,0.55,134],
+                      [0,3.0,0.36,138],[10,1.0,0.50,130],[21,1.8,0.40,122],[32,0.8,0.26,108]];
+          for (var fi = 0; fi < fils.length; fi++){
+            var fx = cxM + fils[fi][0] * scaleM, fh = fils[fi][3] * scaleM;
+            var fg = ctx.createLinearGradient(0, cyM - fh, 0, cyM);
+            fg.addColorStop(0, 'rgba(255,255,255,0)');
+            fg.addColorStop(1, bright);
+            ctx.globalAlpha = alpha * fils[fi][2] * breathe;
+            ctx.strokeStyle = fg; ctx.lineWidth = fils[fi][1] * scaleM;
+            ctx.beginPath();
+            ctx.moveTo(fx, cyM);
+            ctx.lineTo(cxM + fils[fi][0] * 0.45 * scaleM, cyM - fh);
+            ctx.stroke();
+          }
+          /* side light blades, three-step taper */
+          var blades = [[-52,86,5.5],[-38,112,4],[42,104,4.4],[58,78,5.2]];
+          for (var bi = 0; bi < blades.length; bi++){
+            var bx = cxM + blades[bi][0] * scaleM, bh = blades[bi][1] * scaleM;
+            var steps = [[1,0.16,main],[0.55,0.30,main],[0.25,0.55,bright]];
+            for (var bs = 0; bs < steps.length; bs++){
+              var bw = blades[bi][2] * steps[bs][0] * scaleM;
+              ctx.globalAlpha = alpha * steps[bs][1] * breathe;
+              ctx.fillStyle = steps[bs][2];
+              ctx.beginPath();
+              ctx.moveTo(bx - bw, cyM);
+              ctx.lineTo(bx + bw, cyM);
+              ctx.lineTo(bx, cyM - bh * (1 - bs * 0.16));
+              ctx.closePath(); ctx.fill();
+            }
+          }
+          /* ground light pool: radial falloff, inner circle stays
+             transparent enough to read crystals / drops / warnings */
+          var pool = [[1.18,0.05],[1.02,0.08],[0.84,0.11],[0.62,0.14]];
+          for (var pi = 0; pi < pool.length; pi++){
+            ctx.globalAlpha = alpha * pool[pi][1] * breathe;
+            ctx.fillStyle = main;
+            ctx.beginPath();
+            ctx.ellipse(cxM, cyM, rx * pool[pi][0], ry * pool[pi][0], 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          /* faint outer band wash (detail lives 0.74-1.0 only) */
+          ctx.globalAlpha = alpha * 0.16;
+          ctx.strokeStyle = main; ctx.lineWidth = rx * 0.26;
+          ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * 0.87, ry * 0.87, 0, 0, Math.PI * 2); ctx.stroke();
+          /* circuit traces outward from the band, pulsing nodes */
+          ctx.strokeStyle = main; ctx.lineWidth = 1.1 * scaleM;
+          ctx.globalAlpha = alpha * 0.8;
+          ctx.beginPath();
+          var nodePts = [];
+          for (var k = 0; k < 12; k++){
+            var a = (k * 30 + 12) * Math.PI / 180;
+            var x1 = cxM + rx * Math.cos(a), y1 = cyM + ry * Math.sin(a);
+            var x2 = x1 + 10 * scaleM * Math.cos(a), y2 = y1 + 4 * scaleM * Math.sin(a);
+            var x3 = x2 + (Math.cos(a) >= 0 ? 8 : -8) * scaleM;
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y2);
+            nodePts.push([x3, y2, k]);
+          }
+          ctx.stroke();
+          for (var ni = 0; ni < nodePts.length; ni++){
+            var np = nodePts[ni];
+            var pulse = REDUCED ? 0.9 : 0.65 + 0.35 * Math.sin(t * 3 + np[2] * 1.7);
+            ctx.globalAlpha = alpha * pulse;
+            ctx.strokeStyle = bright; ctx.lineWidth = 1 * scaleM;
+            ctx.beginPath(); ctx.arc(np[0], np[1], 1.7 * scaleM, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = bright;
+            ctx.beginPath(); ctx.arc(np[0], np[1], 0.75 * scaleM, 0, Math.PI * 2); ctx.fill();
+          }
+          /* sparse rising code + sparks (not firewall language) */
+          var glyphs = '019';
+          var codeN = lite ? 6 : 12;
+          ctx.font = '700 ' + Math.round(8 * scaleM) + 'px "Share Tech Mono",monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = main;
+          for (var ci = 0; ci < codeN; ci++){
+            var h1 = hash2(ci, 99), h2 = hash2(ci, 7);
+            var rise = REDUCED ? h1 : (h1 + t * 0.055 * (0.6 + h2)) % 1;
+            ctx.globalAlpha = alpha * 0.8 * Math.sin(rise * Math.PI);
+            ctx.fillText(glyphs[ci % glyphs.length],
+              cxM + (h2 - 0.5) * 2 * rx * 1.7,
+              cyM - (6 + rise * 118) * scaleM);
+          }
+          var sparkN = lite ? 10 : 20;
+          ctx.fillStyle = bright;
+          for (var si2 = 0; si2 < sparkN; si2++){
+            var sh1 = hash2(si2, 31), sh2 = hash2(si2, 57);
+            var tw = REDUCED ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 2.4 + si2 * 2.1));
+            ctx.globalAlpha = alpha * 0.85 * tw;
+            ctx.beginPath();
+            ctx.arc(cxM + (sh1 - 0.5) * 2 * rx * 1.8,
+                    cyM - (4 + sh2 * 124) * scaleM,
+                    (sh2 > 0.8 ? 1.5 : 1) * scaleM, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
+        /* --- outer band detail (0.74-1.0), inner circle empty --- */
+        /* blade shards: tapered polygons around the outer ring */
+        for (var sc = 0; sc < 2; sc++){
+          ctx.fillStyle = sc ? acc : main;
+          ctx.strokeStyle = bright; ctx.lineWidth = 0.6 * scaleM;
+          ctx.globalAlpha = alpha * 0.95;
+          for (var k2 = 0; k2 < 24; k2++){
+            if ((k2 % 6 === 0 ? 1 : 0) !== sc) continue;
+            var sa = spin + k2 * Math.PI / 12;
+            if (front && Math.sin(sa) <= 0) continue;
+            var sLen = (k2 % 6 === 0 ? 15 : (k2 % 3 === 0 ? 10.5 : 6.5)) * scaleM;
+            var bx2 = cxM + (rx - 1.5 * scaleM) * Math.cos(sa);
+            var by2 = cyM + (ry - 0.5 * scaleM) * Math.sin(sa);
+            var tx2 = cxM + (rx + sLen) * Math.cos(sa);
+            var ty2 = cyM + (ry + sLen * 0.32) * Math.sin(sa);
+            var px2 = -Math.sin(sa) * 1.8 * scaleM, py2 = Math.cos(sa) * 0.65 * scaleM;
+            ctx.beginPath();
+            ctx.moveTo(bx2 + px2, by2 + py2); ctx.lineTo(tx2, ty2); ctx.lineTo(bx2 - px2, by2 - py2);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+        }
+        /* broken main arcs with white core + bloom, then acc/bright arcs */
+        var arcSets = [
+          { rf:1.0, col:main, w:2.6, core:true, segs:[[-168,-38],[-22,72],[88,196],[212,318]] },
+          { rf:0.895, col:acc, w:1.9, core:false, segs:[[-140,-70],[-5,55],[105,175],[235,305]] },
+          { rf:0.815, col:bright, w:0.9, core:false, segs:[[-95,-20],[35,120],[160,250],[285,350]] }
+        ];
+        for (var as2 = 0; as2 < arcSets.length; as2++){
+          var set = arcSets[as2];
+          for (var sg = 0; sg < set.segs.length; sg++){
+            var a0 = (set.segs[sg][0] * Math.PI / 180) + spin;
+            var a1 = (set.segs[sg][1] * Math.PI / 180) + spin;
+            if (front){
+              /* front pass: only the lower half, over the feet */
+              ctx.globalAlpha = alpha * 0.9;
+              ctx.strokeStyle = set.col; ctx.lineWidth = set.w * scaleM;
+              ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, 0, Math.PI); ctx.stroke();
+              if (set.core){
+                ctx.strokeStyle = bright; ctx.lineWidth = 0.9 * scaleM;
+                ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, 0, Math.PI); ctx.stroke();
+              }
+              break;
+            }
+            ctx.globalAlpha = alpha * 0.97;
+            ctx.strokeStyle = set.col; ctx.lineWidth = set.w * scaleM;
+            if (set.core && !lite){ ctx.shadowColor = main; ctx.shadowBlur = 9 * scaleM; }
+            ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, a0, a1); ctx.stroke();
+            ctx.shadowBlur = 0;
+            if (set.core){
+              ctx.strokeStyle = bright; ctx.lineWidth = 0.9 * scaleM;
+              ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, a0, a1); ctx.stroke();
+            }
+          }
+        }
+        /* 99 ticks inside the band, every 9th longer */
+        for (var tb = 0; tb < 2; tb++){
+          ctx.strokeStyle = bright;
+          ctx.globalAlpha = alpha * 0.95;
+          ctx.lineWidth = (tb ? 1.4 : 0.85) * scaleM;
+          ctx.beginPath();
+          for (var tk = 0; tk < 99; tk++){
+            if ((tk % 9 === 0 ? 1 : 0) !== tb) continue;
+            var ta = spin + tk * Math.PI * 2 / 99;
+            if (front && Math.sin(ta) <= 0) continue;
+            var tr1 = tb ? 0.845 : 0.862, tr2 = 0.935;
+            ctx.moveTo(cxM + rx * tr1 * Math.cos(ta), cyM + ry * tr1 * Math.sin(ta));
+            ctx.lineTo(cxM + rx * tr2 * Math.cos(ta), cyM + ry * tr2 * Math.sin(ta));
+          }
+          ctx.stroke();
+        }
+        /* sparse runes at the band's inner edge */
+        var runes = '01<>/\\=+|#*';
+        ctx.font = '700 ' + Math.max(5, Math.round(6.5 * scaleM)) + 'px "Share Tech Mono",monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = main;
+        ctx.globalAlpha = alpha * 0.9;
+        for (var gk = 0; gk < 24; gk++){
+          if (lite && gk % 2) continue;
+          var ga = spin * 0.6 + (gk * 15 + 7) * Math.PI / 180;
+          if (front && Math.sin(ga) <= 0) continue;
+          ctx.fillText(runes[gk % runes.length],
+            cxM + rx * 0.765 * Math.cos(ga), cyM + ry * 0.765 * Math.sin(ga));
+        }
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        /* 12 diamond nodes on the outer ring; guild colour lives here
+           instead of a second ring */
+        var nodeCol = bright;
+        try {
+          var gg9 = (typeof ensureGuild === 'function') ? ensureGuild() : null;
+          if (gg9 && gg9.id && GUILDS[gg9.id]) nodeCol = GUILDS[gg9.id].color;
+        } catch (e9) {}
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = nodeCol; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8 * scaleM;
+        for (var dk = 0; dk < 12; dk++){
+          var da = spin + dk * Math.PI / 6;
+          if (front && Math.sin(da) <= 0) continue;
+          var dx = cxM + rx * Math.cos(da), dy = cyM + ry * Math.sin(da);
+          var dr = 3 * scaleM;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy - dr); ctx.lineTo(dx + dr * 0.62, dy);
+          ctx.lineTo(dx, dy + dr); ctx.lineTo(dx - dr * 0.62, dy);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(dx, dy, 0.9 * scaleM, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = nodeCol;
+        }
+        if (front){
+          /* 99 emblem with wing brackets, glitch offsets */
+          var glitch = (!REDUCED && hash2(Math.floor(t * 9), 7) > 0.93) ? 1.6 * scaleM : 0;
+          var ey = cyM - 122 * scaleM;
+          ctx.globalAlpha = alpha * breathe;
+          ctx.strokeStyle = main; ctx.lineWidth = 1.8 * scaleM;
+          ctx.beginPath();
+          ctx.moveTo(cxM - 16 * scaleM, ey + 2 * scaleM); ctx.lineTo(cxM - 34 * scaleM, ey - 3 * scaleM);
+          ctx.moveTo(cxM + 16 * scaleM, ey + 2 * scaleM); ctx.lineTo(cxM + 34 * scaleM, ey - 3 * scaleM);
+          ctx.stroke();
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.2 * scaleM;
+          ctx.beginPath();
+          ctx.moveTo(cxM - 16 * scaleM, ey + 6 * scaleM); ctx.lineTo(cxM - 29 * scaleM, ey + 6 * scaleM);
+          ctx.moveTo(cxM + 16 * scaleM, ey + 6 * scaleM); ctx.lineTo(cxM + 29 * scaleM, ey + 6 * scaleM);
+          ctx.stroke();
+          ctx.font = '900 ' + Math.round(17 * scaleM) + 'px "Share Tech Mono",monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.globalAlpha = alpha * 0.55 * breathe;
+          ctx.fillStyle = acc;
+          ctx.fillText('99', cxM - glitch - 1, ey);
+          ctx.fillStyle = main;
+          ctx.fillText('99', cxM + glitch + 1, ey);
+          ctx.globalAlpha = alpha * breathe;
+          ctx.fillStyle = bright;
+          if (!lite){ ctx.shadowColor = main; ctx.shadowBlur = 10 * scaleM; }
+          ctx.fillText('99', cxM, ey);
+          ctx.shadowBlur = 0;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
+        ctx.restore();
+      }
+      function drawHeroMarker(alpha, scaleM, layer){
         /* transparent tech halo: glass disc, segmented rotating arcs,
            scan sweep and corner brackets in class colour + white.
            This is the visual anchor of the whole screen — enemies use
@@ -39362,6 +39710,28 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
            follows bob — it stays grounded. */
         var cxM = p.x + (p._lastPose ? (p._lastPose.swayDx || 0) : 0),
             cyM = p.y + 7;
+        drawLevel99Halo(alpha, scaleM, cxM, cyM, layer || 'under');
+        if (meta && (meta.streetLevel || 1) >= 99){
+          /* 99 replaces the marker: outer band is the anchor, inner
+             circle stays empty for state rings; keep only the
+             direction chevron, pushed outside the band */
+          var ax9 = cxM + Math.cos(dirM) * (54 * scaleM + 16 * scaleM);
+          var ay9 = cyM + Math.sin(dirM) * (54 * 0.32 * scaleM + 12 * scaleM);
+          ctx.save();
+          ctx.translate(ax9, ay9); ctx.rotate(dirM);
+          ctx.globalAlpha = alpha * 0.92; ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(13 * scaleM, 0); ctx.lineTo(-7 * scaleM, -10 * scaleM);
+          ctx.lineTo(-2.5 * scaleM, 0); ctx.lineTo(-7 * scaleM, 10 * scaleM);
+          ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = alpha; ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(13 * scaleM, 0); ctx.lineTo(2 * scaleM, -3.4 * scaleM);
+          ctx.lineTo(5 * scaleM, 0); ctx.lineTo(2 * scaleM, 3.4 * scaleM);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+          return;
+        }
         ctx.save();
         /* glass disc: radial gradient, transparent centre */
         var grad = ctx.createRadialGradient(cxM, cyM, 2, cxM, cyM, rxM * 1.25);
@@ -40373,7 +40743,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         }
         if (G.state === 'over') return;
-        drawHeroMarker(0.85, 0.96);
+        drawHeroMarker(0.85, 0.96, 'under');
         /* 造型拖尾: two pixel ribbons in the skin's colours streaming
            off the hem opposite the motion, longer/brighter on dash,
            lunge and mid-swing; sway rides the stride clock. */
@@ -40778,7 +41148,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (G.state === 'over') return;
         var sHero = (p._poseK ? p._poseK.hh : 56) / 56;
         var bj = berserkJitter();
-        drawHeroMarker(1, 1.02);
+        drawHeroMarker(1, 1.02, 'top');
         if (heroArtReady()){
           var hh2 = heroPose(p.x, p.y + 4, 56).hh;
           /* held weapon: the SD body is weaponless, this single layer is
@@ -42960,6 +43330,11 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
   }
   function resumeGame(){
     if (!G || G.state!=='paused') return;
+    if (canvasLost()){
+      showCtxReload();
+      showToast('畫面還沒恢復，先重新載入續局');
+      return;
+    }
     /* already parked dead (pre-v319 state / any other path): settle,
        never hand control back to a corpse that can still attack */
     if (deathSettlePending()){
@@ -43336,8 +43711,8 @@ refreshTutorialUI();
         m.stats[k] = Math.max(0, Math.floor(m.stats[k]) || 0); });
     /* v0.2.149: imported/old saves without the stamp are veterans */
     m.newbieGate = parsed.newbieGate === undefined ? false : !!parsed.newbieGate;
-    m.streetLevel = Math.max(1, Math.min(999, Math.floor(m.streetLevel) || 1));
-    m.streetXp = Math.max(0, Number(m.streetXp) || 0);
+    m.streetLevel = Math.max(1, Math.min(99, Math.floor(m.streetLevel) || 1));
+    m.streetXp = m.streetLevel >= 99 ? 0 : Math.max(0, Number(m.streetXp) || 0);
     m.parts = Math.max(0, Math.floor(m.parts) || 0);
     m.runs = Math.max(0, Math.floor(m.runs) || 0);
     m.bestTime = Math.max(0, Number(m.bestTime) || 0);
@@ -44504,6 +44879,11 @@ skipped:false, seen:{} };
     }
     var realDt=Math.min(0.05,Math.max(0,(ts-lastTs)/1000));
     lastTs=ts;
+    if (canvasLost()){
+      if (!ctxLostAt) ctxLostAt = ts;
+      if (G && G.state === 'playing') onCanvasContextLost(null);
+      else if (ts - ctxLostAt > 4000) showCtxReload();
+    } else if (ctxLostAt) onCanvasContextRestored();
     /* smooth the frame time: a single long frame (GC, audio, image
        decode) used to move the world 3x as far in one step, reading
        as a teleport. Exponential smoothing spreads the catch-up over
