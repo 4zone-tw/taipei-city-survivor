@@ -1257,6 +1257,8 @@
   .bar.psych.berserk { border-color:#fff; box-shadow:0 0 0 1px #ff1744, 0 0 20px rgba(255,23,68,.95); }
   .barLabel.psych.warn { color:#fff; text-shadow:0 0 10px rgba(255,23,68,.95), 0 1px 4px #000; }
   .bar.neuralSlow { height:9px; border-color:rgba(57,194,215,.65); }
+  .bar.chipPulse { box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 22px rgba(0,229,238,.95) !important; }
+  .bar.shieldBar.chipPulse { box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 22px rgba(55,224,176,.95) !important; }
   #neuralSlowFill { background:repeating-linear-gradient(90deg,#39c2d7 0 8px,#ff003c 8px 11px,#1f6f7a 11px 16px); }
   .bar.neuralSlow.active { border-color:#fff; box-shadow:0 0 0 1px rgba(57,194,215,.9), 0 0 18px rgba(57,194,215,.8); }
   .bar.neuralSlow.ready { border-color:rgba(216,242,245,.9); box-shadow:0 0 12px rgba(57,194,215,.45); }
