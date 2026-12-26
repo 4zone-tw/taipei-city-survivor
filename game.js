@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.434 */
+/* TCS_BUILD v0.3.435 */
 
 (function () {
   'use strict';
@@ -43647,10 +43647,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        elites no longer drop them. Gear drops untouched. */
     if (e.type !== 'boss') return;
     /* Black 2026-12-27: higher floors, more crates from the gatekeeper
-       (20-49F: 1-3, 50-79F: 2-4, 80F+: 3-5); rarity odds unchanged. */
+       (20-49F: 2-4, 50-79F: 3-6, 80F+: 5-8); rarity odds unchanged.
+       Crates feel generous, the steep duplicate star cost caps maxing. */
     var _fl = G.stage.floor || towerBestFloor();
-    var _lo = _fl >= 80 ? 3 : _fl >= 50 ? 2 : 1;
-    var n = _lo + Math.floor(Math.random() * 3);
+    var _lo = _fl >= 80 ? 5 : _fl >= 50 ? 3 : 2;
+    var _span = _fl >= 80 ? 4 : _fl >= 50 ? 4 : 3;
+    var n = _lo + Math.floor(Math.random() * _span);
     var c = ensureClinic(); c.box += n;
     saveMeta();
     showToast('掉落義體晶片箱 ×' + n + ' — 帶回無牌診所開箱');
@@ -43698,17 +43700,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     return out.length ? out : null;
   }
+  /* Black 2026-12-27: star-up eats duplicates only (no P-coins);
+     easy to get a chip, hard to max it: 1/3/8/20/50 = 82 duplicates. */
+  var CLINIC_STAR_DUP = [1, 3, 8, 20, 50];
   function clinicUpgradeCost(ch){
-    return { dup: ch.lv + 1, parts: 200 * Math.pow(2, ch.lv) };
+    return { dup: CLINIC_STAR_DUP[ch.lv] || 50 };
   }
   function clinicUpgradeChip(id){
     var c = ensureClinic(), ch = c.chips[id];
     if (!ch || ch.lv >= 5) return false;
     var cost = clinicUpgradeCost(ch);
     if (ch.dup < cost.dup) return false;
-    var pay = cheatFree(cost.parts);
-    if ((meta.parts || 0) < pay) return false;
-    meta.parts -= pay; ch.dup -= cost.dup; ch.lv++;
+    ch.dup -= cost.dup; ch.lv++;
     saveMeta();
     return true;
   }
@@ -43912,7 +43915,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clOdds">目前機率（最高第 ' + towerBestFloor() + ' 樓）：普通 ' + odds.common +
         '% · 精良 ' + odds.fine + '% · 傳說 ' + odds.legend + '%<br>' +
         '十連至少一片精良；金色傳說約 1-2%，純看運氣<br>' +
-        '守門人掉箱：20–49 樓 1–3 箱 · 50–79 樓 2–4 箱 · 80 樓以上 3–5 箱</div></div>' +
+        '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
+        '升星只吃重複片（1／3／8／20／50 片），不用 P幣</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -43989,8 +43993,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             '<button type="button" class="clBigBtn" data-clinic-equip="' + detailDef.id + '">' +
             (deq ? '卸下' : '裝上身') + '</button>' +
             (dcost ? '<button type="button" class="clBigBtn gold" data-clinic-up="' + detailDef.id + '"' +
-              (dch.dup >= dcost.dup && (meta.parts || 0) >= cheatFree(dcost.parts) ? '' : ' disabled') +
-              '>升星 ★（重複片×' + dcost.dup + '＋P幣' + cheatFree(dcost.parts) + '）</button>'
+              (dch.dup >= dcost.dup ? '' : ' disabled') +
+              '>升星 ★（重複片×' + dcost.dup + '）</button>'
               : '<span class="chipStars"><span class="lit">★★★★★</span> 滿星</span>') +
             '</div>' : '') +
           '<button type="button" class="clBackBtn" data-clinic-detail-back="1">← 回收藏</button>' +
@@ -44316,9 +44320,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
     askPickConfirm('無牌診所開門了',
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
-       '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 1–3 箱，爬越高掉越多，80 樓以上 3–5 箱）。<br>' +
+       '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
       '<b>二、</b>把箱子帶回診所開，開出<b>義體晶片</b>。<br>' +
-      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>；稀有度分普通、精良、傳說，金色傳說最稀有。<br><br>' +
+      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>，只吃重複片不用 P幣——拿到容易、養滿難，越後面吃越多；稀有度分普通、精良、傳說，金色傳說最稀有。<br><br>' +
       '先送你一片最基礎的<b>「' + def.name + '」</b>（普通）：' + def.desc +
       (hadChip ? '你已經有了，這片算重複片，留著升星。' : '去診所親手裝上，裝好才算數。'),
       chipIconHtml(def, 'chipArt hero'),
