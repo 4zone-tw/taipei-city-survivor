@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.407 */
+/* TCS_BUILD v0.3.408 */
 
 (function () {
   'use strict';
@@ -18477,11 +18477,14 @@ return ok;
       /* 舊網刀狂大頭貼: the cutout is a chibi full body (eye at
          y265/512), so bottom-anchoring it like the head+shoulder
          skin cutouts floated the half-body high and clipped the
-         flame on the frame. Same scale (anchor 340), shifted down
-         0.18W so the red-eye line sits where the other skin
-         avatars' glasses line sits and the flame stays inside. */
+         flame on the frame. v0.3.408 (Black: 太小, 跟主角頭比例
+         不對): anchor 230 (=340/1.48) puts skull+flame (~209px
+         wide in the 512 art) at ~96% of the protagonist's head
+         width (~394px hair at anchor 415); dy 0.418W keeps the
+         red eye (y265/512) on the other avatars' glasses line.
+         Flame top / lower body tuck under the frame. */
       var deathKnightImg = cutoutImgs.deathKnight;
-      if (deathKnightImg){ drawClassAvatar(c, deathKnightImg, 'samurai', m, iw, W, [256, 335, 340], 0.18); drew = true; }
+      if (deathKnightImg){ drawClassAvatar(c, deathKnightImg, 'samurai', m, iw, W, [256, 335, 230], 0.418); drew = true; }
     } else if (id === 'moonRunner'){
       /* 白月行者: head+chest crop of the cutout re-dressed portrait,
          same cutout-only rule as 月球武士 (no opaque fallback);
