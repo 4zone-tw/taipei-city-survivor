@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.416 */
+/* TCS_BUILD v0.3.417 */
 
 (function () {
   'use strict';
@@ -11796,7 +11796,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
           Math.pow(1.03, Math.max(0, f - 40)) *
-          Math.pow(1.025, deep65); /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.025, deep65) * Math.pow(1.015, Math.max(0, f - 80)); /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -11807,7 +11807,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ? 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, 22) *
           Math.pow(1.005, Math.min(f - 20, 20)) *
           Math.pow(1.02, Math.max(0, f - 40)) *
-          Math.pow(1.012, deep65) /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
+          Math.pow(1.012, deep65) * Math.pow(1.022 / 1.03224, Math.max(0, f - 80)) /* v0.3.417 mob dmg growth past 80 eased to +2.2%/floor */ /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
         : ef <= 9 ? 1.3 * Math.pow(1.12, ef - 1)
         : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9);
       out.bossMult = 1.4 * hpM * towerBossExtra(f).hp; /* v0.3.213 gatekeeper HP extra past floor 5 */ /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
@@ -22772,7 +22772,7 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65), /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * ((f || 1) >= 80 ? 1.45 : 1), /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
@@ -24047,13 +24047,18 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      same as the tower rule; berserk healing keeps its own 1.5% cap. */
   function sustainCapPct(){
     if (!G.stage) return 0;
-    if (G.stage.id === 'tower' && (G.stage.floor || 0) >= 65)
-      return Math.max(0.02, 0.035 - 0.0005 * (G.stage.floor - 65));
+    if (G.stage.id === 'tower' && (G.stage.floor || 0) >= 65){
+      var _tf = G.stage.floor;
+      /* v0.3.417: flatten past 80 — 2.75%/s at 80, 2.40 at 90, 2.20 at 101 */
+      if (_tf <= 80) return 0.035 - 0.0005 * (_tf - 65);
+      if (_tf <= 90) return 0.0275 - 0.00035 * (_tf - 80);
+      return Math.max(0.022, 0.024 - (0.002 / 11) * (_tf - 90));
+    }
     if (G.stage.id === 'endless' && scaleT(G.t) >= 1200)
       return Math.max(0.01, 0.03 - 0.003 * (scaleT(G.t) / 60 - 20));
     return 0;
   }
-  function towerSustainAllowed(amount){
+  function towerSustainAllowed(amount, isShield){
     var p = G.player;
     if (!(amount > 0)) return 0;
     var tCapPct = sustainCapPct();
@@ -24067,8 +24072,12 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
         (p.towerHealTokens || 0) + tCapAmt * (tNow - p.towerHealLastT));
       p.towerHealLastT = tNow;
     }
-    var allowed = Math.min(amount, p.towerHealTokens || 0);
-    p.towerHealTokens -= allowed;
+    /* v0.3.417: shield regen costs half tokens on tower 80+ so it
+       stops starving lifesteal of the shared bucket */
+    var costK = (isShield && G.stage.id === 'tower' &&
+      (G.stage.floor || 0) >= 80) ? 0.5 : 1;
+    var allowed = Math.min(amount, (p.towerHealTokens || 0) / costK);
+    p.towerHealTokens -= allowed * costK;
     return allowed;
   }
   /* v0.3.410 (Black): reflect damage cap. Thorns/overload/firewall used
@@ -30712,7 +30721,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (hasFx('wallArmor') && (p.stillT || 0) > 0.3){
       if (p.berserk > 0) /* v0.3.13: berserk turns vest regen into shield, not healing; v0.3.405 shield gain shares the tower sustain bucket, burn still bites */
         p.shield += towerSustainAllowed(Math.min(
-          Math.max(0, p.maxShield - p.shield), p.maxHp * 0.005 * dt));
+          Math.max(0, p.maxShield - p.shield), p.maxHp * 0.005 * dt), true);
       else
         applyPlayerHeal(p.maxHp * 0.01 * dt *
           ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false, true, false, true);
@@ -31181,7 +31190,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         (mercSlowShield ? 25 : 0)) *
         /* v0.3.385 決鬥場護盾回復放慢到 35%: 原回復量把分身威脅全吃掉 */
         ((G.stage && G.stage.id === 'shadow') ? 0.35 : 1));
-      p.shield = clamp(p.shield + towerSustainAllowed(_shWant),
+      p.shield = clamp(p.shield + towerSustainAllowed(_shWant, true),
         0, p.maxShield);
       if (G.stage && G.stage.id === 'shadow' && p.shield > _shBefore)
         G.shadowHealCredit = Math.min((G.shadowPlayerPool || p.maxHp) * 0.12,
@@ -46594,7 +46603,8 @@ Object.assign(I18N, {
   function refreshNodeLocks(){
     var r = meta.runs || 0, guide = meta.newbieGuide || {};
     var banner = $('newbieGuide'), pulsePage = null, text = '';
-    if (newbieGateActive()){
+    var _nbGate = newbieGateActive();
+    if (_nbGate){
       if (r === 0){ text = '下一步：點「開始遊戲」打第一局。'; pulsePage = 'game'; }
       else if (r === 1 && !guide.gear){ text = '下一步：點「裝備」，換上更強的裝備。'; pulsePage = 'gear'; }
       else if (r === 1){ text = '下一步：打第 2 局。核心強化已解鎖。'; pulsePage = 'game'; }
@@ -46613,9 +46623,9 @@ Object.assign(I18N, {
         } else if (typeof stageUnlocked === 'function' && stageUnlocked('tower')){
           var _best = (meta.stage && meta.stage.tower && meta.stage.tower.best) || 0;
           text = '下一步：遞迴塔第 ' + (_best + 1) + ' 樓，刷裝備。';
-          pulsePage = 'game';
+          pulsePage = null; /* v0.3.417: veteran strip stays quiet */
         } else {
-          text = '下一步：打主線，解鎖新關卡。'; pulsePage = 'game';
+          text = '下一步：打主線，解鎖新關卡。'; pulsePage = null; /* v0.3.417 quiet */
         }
       } catch (e) {}
     }
@@ -46625,6 +46635,7 @@ Object.assign(I18N, {
           (banner.compareDocumentPosition(menuEl) & 2))
         menuEl.parentElement.insertBefore(banner, menuEl);
       banner.hidden = !text; banner.textContent = text;
+      banner.classList.toggle('veteran', !_nbGate);
     }
     document.querySelectorAll('.menuNode[data-node]').forEach(function(b){
       var page = b.getAttribute('data-node');
