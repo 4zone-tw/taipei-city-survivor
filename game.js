@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.450 */
+/* TCS_BUILD v0.3.451 */
 
 (function () {
   'use strict';
@@ -43514,8 +43514,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (A[516]) CLINIC_CHIP_ART.rescueLink = A[516];
     var wide = document.querySelector('.bmScene .bmWide');
     var port = document.querySelector('.bmScene .bmPort');
-    if (wide && A[513] && wide.getAttribute('src') !== A[513]) wide.src = A[513];
-    if (port && A[514] && port.getAttribute('src') !== A[514]) port.src = A[514];
+    if (wide && A[519] && wide.getAttribute('src') !== A[519]) wide.src = A[519];
+    if (port && A[520] && port.getAttribute('src') !== A[520]) port.src = A[520];
   }
   document.addEventListener('tcs-assets-ready', function(){
     clinicRebindArt();
