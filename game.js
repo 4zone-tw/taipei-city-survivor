@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.470 */
+/* TCS_BUILD v0.3.471 */
 
 (function () {
   'use strict';
@@ -13860,8 +13860,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:(window.__A||[])[244],
       art:'<g fill="none" stroke="#76ff03" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke-width="3.4"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g></g>' +
         '<text x="32" y="42" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="25" font-weight="900" fill="#2e7d00">P</text>' }
-    ,{ name:'空白', color:'#aeb8cc', w:0, mult:0, cls:'blankSym',
-      art:'<g fill="none" stroke="#aeb8cc" stroke-width="4"><path d="M32 10 L54 32 L32 54 L10 32 Z"/><path d="M32 22 L42 32 L32 42 L22 32 Z" stroke-width="3"/></g><path d="M32 28 L36 32 L32 36 L28 32 Z" fill="#aeb8cc"/>' }
+    ,{ name:'雨滴', color:'#37e0ee', w:0, mult:0, cls:'blankSym',
+      /* v471 blank stop gets a face (Black: 空白改個圖): rain-night
+         neon drop, dark glass body + cyan rim + pink rain streaks.
+         Still w:0/mult:0, strips and payouts untouched. */
+      art:'<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M32 5 C32 5 13 27 13 40 a19 17 0 0 0 38 0 C51 27 32 5 32 5 Z" fill="#0a1620" stroke="#37e0ee" stroke-width="9" opacity=".35"/>' +
+        '<path d="M32 5 C32 5 13 27 13 40 a19 17 0 0 0 38 0 C51 27 32 5 32 5 Z" fill="#0a1620" stroke="#37e0ee" stroke-width="3.4"/>' +
+        '<path d="M23 34 l-3 9 M32 32 l-3 11 M41 34 l-3 9" stroke="#ff2e9e" stroke-width="3"/>' +
+        '<path d="M24 24 C21 29 19 33 19 38" stroke="#ffffff" stroke-width="2.4" opacity=".9"/>' +
+        '<circle cx="45" cy="47" r="2.4" fill="#fcee0a" stroke="none"/></g>' }
   ];
   var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000, 5000, 10000]; /* v0.3.202 high bets (Black B) */
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
