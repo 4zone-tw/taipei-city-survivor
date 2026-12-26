@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.427 */
+/* TCS_BUILD v0.3.428 */
 
 (function () {
   'use strict';
@@ -45458,17 +45458,18 @@ skipped:false, seen:{} };
   }
   function redeemCompCode(raw){
     var code = String(raw || '').trim().toUpperCase();
-    var m = code.match(/^COMP1-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
+    var m2 = code.match(/^COMP2-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
+    var m = m2 || code.match(/^COMP1-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
     if (!m) return { ok:false, msg:'補償碼格式不對，確認有完整複製。' };
     var body = code.slice(6, code.length - 9).toLowerCase();
-    if (compCheck(body) !== m[11].toLowerCase())
+    if (compCheck(body) !== m[m2 ? 12 : 11].toLowerCase())
       return { ok:false, msg:'補償碼校驗失敗，可能複製不完整。' };
     if (!meta.compUsed || typeof meta.compUsed !== 'object') meta.compUsed = {};
     var fp = compCheck('used|' + code);
     if (meta.compUsed[fp]) return { ok:false, msg:'這組補償碼已經領過了。' };
     var lv = Math.min(99, +m[1]), xp = +m[2],
         enh = [+m[3], +m[4], +m[5], +m[6], +m[7]],
-        parts = +m[8], tower = +m[9], changed = [];
+        parts = +m[8], tower = +m[9], shards = m2 ? +m[10] : 0, changed = [];
     if (lv > (meta.streetLevel || 1)){
       meta.streetLevel = lv; meta.streetXp = xp;
       changed.push('街頭等級 Lv.' + lv);
@@ -45483,6 +45484,12 @@ skipped:false, seen:{} };
     });
     if (parts > (meta.parts || 0)){
       meta.parts = parts; changed.push('P幣 ' + parts.toLocaleString());
+    }
+    if (shards > 0){
+      if (!meta.core || typeof meta.core !== 'object') meta.core = { shards:0, nodes:{}, spent:{ parts:0, shards:0 } };
+      if (shards > (meta.core.shards || 0)){
+        meta.core.shards = shards; changed.push('核心碎片 ' + shards.toLocaleString());
+      }
     }
     if (tower > towerBestFloor()){
       if (!meta.stage) meta.stage = {};
