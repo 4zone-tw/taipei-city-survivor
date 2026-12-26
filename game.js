@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.475 */
+/* TCS_BUILD v0.3.476 */
 
 (function () {
   'use strict';
@@ -43742,7 +43742,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      (Black 2026-12-27: 純粹設計晶片技能), 強度只看星級;
      升星只吃重複片上限5星. meta.clinic 只記遊戲狀態,
      snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
-  var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 50, 80];
+  var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 40, 60];
   var CLINIC_CHIPS = [
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
       desc:'神經緩時結束時放電，電傷周圍敵人。' },
