@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.433 */
+/* TCS_BUILD v0.3.434 */
 
 (function () {
   'use strict';
@@ -17436,7 +17436,8 @@ return ok;
       gear:false,
       core:false,
       blackmarket:false,
-      clinic:clinicUnlocked() && clinicBoxTotal() > 0,
+      clinic:clinicUnlocked() && (clinicBoxTotal() > 0 ||
+        (typeof clinicIntroPending === 'function' && clinicIntroPending())),
       profile:achUnclaimed().length > 0 || weeklyClaimable().length > 0,
       skin:false,
       /* v0.3.200 Black: cloud-bind entrance dot until bound
@@ -34904,6 +34905,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* v0.3.318 Black: 通關不跳漫畫，結算直接看結算；漫畫回檔案頁點封面讀 */
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
+      /* v434: first floor-20 clear (or veteran catch-up) clinic card */
+      if (typeof clinicIntroCardMaybe === 'function')
+        setTimeout(clinicIntroCardMaybe, 900);
       /* v0.3.289: cloud-bind prompt after first formal settlement */
       if (typeof maybeCloudBindPrompt === 'function')
         setTimeout(maybeCloudBindPrompt, 1600);
@@ -43581,6 +43585,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     c.box = Math.max(0, Math.floor(Number(c.box)) || 0);
     delete c.pity;
+    /* v434 clinic intro (floor-20 first clear): gift/card/done flags
+       live in meta.clinic so cloud sync carries them. */
+    c.introGift = c.introGift ? 1 : 0;
+    c.introCardSeen = c.introCardSeen ? 1 : 0;
+    c.introDone = c.introDone ? 1 : 0;
     if (!c.chips || typeof c.chips !== 'object' || Array.isArray(c.chips)) c.chips = {};
     Object.keys(c.chips).forEach(function(id){
       var ch = c.chips[id];
@@ -43637,7 +43646,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* Black ruling: only the tower gatekeeper (boss) drops chip crates;
        elites no longer drop them. Gear drops untouched. */
     if (e.type !== 'boss') return;
-    var n = 1 + Math.floor(Math.random() * 3); /* gatekeeper: 1-3 crates */
+    /* Black 2026-12-27: higher floors, more crates from the gatekeeper
+       (20-49F: 1-3, 50-79F: 2-4, 80F+: 3-5); rarity odds unchanged. */
+    var _fl = G.stage.floor || towerBestFloor();
+    var _lo = _fl >= 80 ? 3 : _fl >= 50 ? 2 : 1;
+    var n = _lo + Math.floor(Math.random() * 3);
     var c = ensureClinic(); c.box += n;
     saveMeta();
     showToast('掉落義體晶片箱 ×' + n + ' — 帶回無牌診所開箱');
@@ -43898,7 +43911,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
         '<div class="clOdds">目前機率（最高第 ' + towerBestFloor() + ' 樓）：普通 ' + odds.common +
         '% · 精良 ' + odds.fine + '% · 傳說 ' + odds.legend + '%<br>' +
-        '十連至少一片精良；金色傳說約 1-2%，純看運氣</div></div>' +
+        '十連至少一片精良；金色傳說約 1-2%，純看運氣<br>' +
+        '守門人掉箱：20–49 樓 1–3 箱 · 50–79 樓 2–4 箱 · 80 樓以上 3–5 箱</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -44254,7 +44268,122 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     timer = setTimeout(reveal, tier === 'legend' ? 1100 : 750);
     ov.addEventListener('click', function(){ if (!revealed) reveal(); });
   }
+  /* ===== v0.3.434 clinic intro (Black 2026-12-27) =====
+     First clear of tower floor 20 opens the clinic: teaching card
+     (Promi line + three things), one free basic chip, then a guided
+     equip inside the clinic; done only once the chip is equipped.
+     Veterans already past floor 20 get the card once on home /
+     settlement. Gift = slowCharge common: weakest, most intuitive
+     (kill -> slow-time charge), universal, no damage/survival spike. */
+  var CLINIC_INTRO_CHIP = 'slowCharge';
+  function clinicIntroPending(){
+    if (!meta || meta.cheat) return false;
+    if (towerBestFloor() < CLINIC_OPEN_FLOOR) return false;
+    return !ensureClinic().introDone;
+  }
+  function clinicIntroGrant(){
+    var c = ensureClinic();
+    if (c.introGift) return false;
+    c.introGift = 1;
+    var owned = c.chips[CLINIC_INTRO_CHIP];
+    if (owned) owned.dup++; /* already owned: gift becomes a duplicate */
+    else c.chips[CLINIC_INTRO_CHIP] = { lv:0, dup:0, rarity:'common' };
+    saveMeta();
+    return true;
+  }
+  function clinicIntroCardMaybe(tries){
+    tries = tries || 0;
+    if (!clinicIntroPending()) return;
+    var c = ensureClinic();
+    if (c.introCardSeen) return;
+    var cover = $('coverGate');
+    var onHome = $('startOverlay').classList.contains('open') &&
+      (typeof menuPage === 'undefined' || menuPage === 'home');
+    var onSettle = $('overOverlay').classList.contains('open');
+    var busy = (cover && !cover.classList.contains('gone')) ||
+      !$('pickConfirm').hidden || sysTour || (!onHome && !onSettle);
+    if (busy){
+      if (tries < 8) setTimeout(function(){
+        clinicIntroCardMaybe(tries + 1); }, 1200);
+      return;
+    }
+    var hadChip = !!c.chips[CLINIC_INTRO_CHIP];
+    clinicIntroGrant();
+    c.introCardSeen = 1; saveMeta();
+    if (typeof refreshDots === 'function') refreshDots();
+    var def = clinicChipDef(CLINIC_INTRO_CHIP);
+    askPickConfirm('無牌診所開門了',
+      '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
+       '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 1–3 箱，爬越高掉越多，80 樓以上 3–5 箱）。<br>' +
+      '<b>二、</b>把箱子帶回診所開，開出<b>義體晶片</b>。<br>' +
+      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>；稀有度分普通、精良、傳說，金色傳說最稀有。<br><br>' +
+      '先送你一片最基礎的<b>「' + def.name + '」</b>（普通）：' + def.desc +
+      (hadChip ? '你已經有了，這片算重複片，留著升星。' : '去診所親手裝上，裝好才算數。'),
+      chipIconHtml(def, 'chipArt hero'),
+      function(){ openClinic('startOverlay'); },
+      function(){
+        var nb = $('pickConfirmNo'), yb = $('pickConfirmYes');
+        if (nb) nb.textContent = '取消';
+        if (yb) yb.textContent = '確認';
+      });
+    var noBtn = $('pickConfirmNo'), yesBtn = $('pickConfirmYes');
+    if (noBtn) noBtn.textContent = '知道了';
+    if (yesBtn) yesBtn.textContent = '去診所看看';
+  }
+  function clinicIntroEquipTour(){
+    if (!clinicIntroPending()) return false;
+    if (!$('clinicOverlay').classList.contains('open')) return false;
+    clinicIntroGrant();
+    var c = ensureClinic();
+    c.introCardSeen = 1; saveMeta();
+    var def = clinicChipDef(CLINIC_INTRO_CHIP);
+    if (c.slots.indexOf(CLINIC_INTRO_CHIP) >= 0){
+      c.introDone = 1; saveMeta();
+      if (typeof refreshDots === 'function') refreshDots();
+      return tourStart('clinicIntro20', [
+        { title:'已經裝好了', text:'「' + def.name + '」已經在你身上。之後塔王掉箱，帶回來開，' +
+          '重複片升星，裝哪幾片你自己配。', confirm:'知道了' } ]);
+    }
+    clinicFam = def.fam; clinicDetail = null; clinicBoxScreen = false;
+    renderClinic();
+    var steps = [];
+    var emptySlot = [0,1,2].some(function(i){
+      return clinicSlotUnlocked(i) && !c.slots[i]; });
+    if (!emptySlot){
+      var otherId = c.slots.filter(Boolean)[0];
+      var otherDef = clinicChipDef(otherId);
+      steps.push(
+        { title:'槽位滿了', text:'身上槽位滿了。先點「' + (otherDef ? otherDef.name : '這片') +
+            '」，把它卸下來，換上送你的這片。',
+          target:function(){ return document.querySelector('.clSlot.filled'); } },
+        { title:'先卸下', text:'點「卸下」。卸下不會消失，之後隨時能再裝回來。',
+          target:tourFirst('[data-clinic-equip]'),
+          onTap:function(el){
+            if (el) el.click();
+            clinicFam = def.fam; clinicDetail = null; renderClinic();
+          } });
+    }
+    steps.push(
+      { title:'這是送你的晶片', text:'點「' + def.name + '」看它：' + def.desc,
+        target:tourFirst('[data-clinic-detail="' + CLINIC_INTRO_CHIP + '"]') },
+      { title:'親手裝上', text:'點「裝上身」，把它裝進槽位。裝好戰鬥中自動生效。',
+        target:tourFirst('[data-clinic-equip="' + CLINIC_INTRO_CHIP + '"]'),
+        onTap:function(el){
+          if (el) el.click();
+          var cc = ensureClinic();
+          if (cc.slots.indexOf(CLINIC_INTRO_CHIP) >= 0){
+            cc.introDone = 1; saveMeta();
+            if (typeof refreshDots === 'function') refreshDots();
+            sfx('evo');
+          }
+        } },
+      { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、晶片你自己配。' +
+          '金色傳說約 1–2%，別做夢，慢慢打。」',
+        confirm:'裝好了' });
+    return tourStart('clinicIntro20', steps);
+  }
   function clinicTourMaybe(){
+    if (clinicIntroEquipTour()) return;
     if (!clinicUnlocked() || tourDone('sysClinic')) return;
     tourStart('sysClinic', [
       { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體晶片箱在這裡開，開出的晶片裝進槽位就生效。',
@@ -48175,7 +48304,9 @@ Object.assign(I18N, {
     }
     if (name === 'home' && typeof refreshDots === 'function') refreshDots();
     if (name === 'home'){ refreshNodeLocks();
-      setTimeout(function(){ if (window.__tcsTourMaybe) window.__tcsTourMaybe(); }, 420); }
+      setTimeout(function(){ if (window.__tcsTourMaybe) window.__tcsTourMaybe(); }, 420);
+      if (typeof clinicIntroCardMaybe === 'function')
+        setTimeout(clinicIntroCardMaybe, 900); }
     /* 遞迴塔預設最高可打樓層: 從首頁進選關且已選塔時, 樓層停在
        最高已解鎖樓; 從選職業等頁面回來不洗掉手動調好的樓層 */
     if (name === 'game'){
@@ -49210,7 +49341,9 @@ restoreSettings(); syncSoundButtons(); applyVolumes();
 function refreshAfterSlotChange(){
 scoreMemo = {};
 syncUnicornBtn(); updateStreetUI(); syncClassSelection();
-checkSkinCelebration(); /* 已通關過塔10層的玩家追溯解鎖提示 */
+  checkSkinCelebration(); /* 已通關過塔10層的玩家追溯解鎖提示 */
+  if (typeof clinicIntroCardMaybe === 'function')
+    setTimeout(clinicIntroCardMaybe, 900);
 syncSoundButtons(); applyVolumes(); drawPortraits();
 refreshTutorialUI();
 saveLineCache = ''; syncSaveMetaLine(); syncSlotPanel();
