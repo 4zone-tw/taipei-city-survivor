@@ -43893,7 +43893,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (clinicBoxScreen){
       var odds = clinicRarityOdds();
       html += '<section class="clSec"><h3>開晶片箱</h3>' +
-        '<p class="clHint">稀有度開箱當下才決定，塔爬越高，好片機率越高。</p>' +
+        '<p class="clHint">普蘿米：「箱子裡裝的不是晶片，是你還沒付的代價。」</p>' +
         '<div class="clBoxStage"><img alt="義體晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
         '<div class="clOdds">目前機率（最高第 ' + towerBestFloor() + ' 樓）：普通 ' + odds.common +
