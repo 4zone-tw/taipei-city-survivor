@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.423 */
+/* TCS_BUILD v0.3.424 */
 
 (function () {
   'use strict';
@@ -18886,15 +18886,18 @@ return ok;
         : '已達最高階級 · 階級達成過就永久') + '</span></div></div>' +
       '<div class="pfBtnRow">' +
       '<button class="homeSaveBtn' +
-      (!meta.cloudBound &&
-       !/itch\.(io|zone)/.test(window.location.hostname || '')
+      ((!meta.cloudBound &&
+       !/itch\.(io|zone)/.test(window.location.hostname || '')) ||
+       (typeof cloudUnuploaded === 'function' && cloudUnuploaded())
         ? ' redDot' : '') +
       '" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
       '，街頭等級 ' + meta.streetLevel + '">' +
       '<span class="hsCap">人格備份</span>' +
       '<span class="hsName">' + escHtml(pf.name) + '</span>' +
-      '<span class="hsMeta">' + saveSlotName(activeSlot) + '</span>' + backupWarn +
+      '<span class="hsMeta">' + saveSlotName(activeSlot) +
+      (typeof cloudUnuploaded === 'function' && cloudUnuploaded()
+        ? ' · 進度尚未上傳雲端' : '') + '</span>' + backupWarn +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
       '<button class="ghostBtn" id="profileEditBtn" type="button" ' +
       'aria-label="檔案 · 頭貼 / 稱號">' +
@@ -49529,33 +49532,93 @@ initSocialGift();
   function cloudIsItch(){
     return /itch\.(io|zone)/.test(window.location.hostname || '');
   }
-  /* 指紋：去掉 lastSavedAt 再雜湊，否則每次存檔都算有變 */
+  /* 指紋：去掉 lastSavedAt 再雜湊，否則每次存檔都算有變。
+     v0.3.424: 裝置偏好（設定/電台/音量/語言）不算進度改過，
+     調音量換電台不再製造假衝突。指紋加 v2 前綴，舊指紋用
+     cloudFingerprintLegacy 對照遷移，升級不跳假衝突。 */
+  function cloudStripForFp(raw, legacy){
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return null;
+    delete o.lastSavedAt;
+    delete o.zhiyuProgram; /* v0.3.233: device-local, not progress */
+    if (!legacy){
+      delete o.settings; delete o.radio; delete o.audio;
+      delete o.lang;
+    }
+    return JSON.stringify(o);
+  }
   function cloudFingerprint(raw){
     if (!raw) return '';
     try {
-      var o = JSON.parse(raw);
-      if (o && typeof o === 'object'){
-        delete o.lastSavedAt;
-        delete o.zhiyuProgram; /* v0.3.233: device-local, not progress */
-        var stripped = JSON.stringify(o);
+      var stripped = cloudStripForFp(raw, false);
+      if (stripped != null)
+        return 'v2:' + fnv1a(stripped) + ':' + stripped.length;
+    } catch(e) {}
+    return 'v2:' + fnv1a(raw) + ':' + raw.length;
+  }
+  function cloudFingerprintLegacy(raw){
+    if (!raw) return '';
+    try {
+      var stripped = cloudStripForFp(raw, true);
+      if (stripped != null)
         return fnv1a(stripped) + ':' + stripped.length;
-      }
     } catch(e) {}
     return fnv1a(raw) + ':' + raw.length;
+  }
+  /* 舊指紋遷移：base/雲端存的是舊算法指紋時，若與本機舊算法
+     指紋相同，代表同一份存檔，換算成本機新指紋再判定，
+     升級後第一次同步不因算法改變跳衝突。 */
+  function cloudFpNormalize(local, cloudFp, baseFp){
+    var legacy = local && local.raw
+      ? cloudFingerprintLegacy(local.raw) : '';
+    return {
+      cloudFp: (cloudFp && cloudFp === legacy) ? local.fp : cloudFp,
+      baseFp: (baseFp && baseFp === legacy) ? local.fp : baseFp
+    };
   }
   function cloudHasProgress(m){
     return !!(m && ((m.runs || 0) > 0 || (m.bestTime || 0) > 0 ||
       (m.streetLevel || 1) > 1));
   }
+  function cloudSummaryPower(m){
+    /* 機體戰力照遊戲內算法；摘要可能是別槽存檔，暫時換上
+       該槽 meta 計算再換回，不動任何存檔。 */
+    var keepMeta, keepClass;
+    try {
+      if (typeof bodyOutput !== 'function') return 0;
+      if (m === meta) return bodyOutput();
+      keepMeta = meta; keepClass = selectedClass;
+      meta = m;
+      if (m.selectedClass) selectedClass = m.selectedClass;
+      var p = bodyOutput();
+      meta = keepMeta; selectedClass = keepClass;
+      return Math.max(0, Math.floor(p) || 0);
+    } catch(e) {
+      try { if (keepMeta) { meta = keepMeta; selectedClass = keepClass; } }
+      catch(e2) {}
+      return 0;
+    }
+  }
   function cloudSummaryOf(m){
     if (!m || typeof m !== 'object') return { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
-      lastSavedAt:0 };
+      lastSavedAt:0, enh:[], parts:0, towerBest:0, bag:0, power:0 };
+    var enh = (typeof SLOTS !== 'undefined' ? SLOTS : []).map(function(slot){
+      var v = m.slotEnh && typeof m.slotEnh === 'object'
+        ? m.slotEnh[slot.id] : 1;
+      return Math.max(1, Math.min(20, Math.floor(Number(v)) || 1));
+    });
     return {
       name: slotPlayerName(m),
       streetLevel: Math.max(1, Math.floor(m.streetLevel) || 1),
       runs: Math.max(0, Math.floor(m.runs) || 0),
       bestTime: Math.max(0, Math.floor(m.bestTime) || 0),
-      lastSavedAt: Math.max(0, Math.floor(m.lastSavedAt) || 0)
+      lastSavedAt: Math.max(0, Math.floor(m.lastSavedAt) || 0),
+      enh: enh,
+      parts: Math.max(0, Math.floor(Number(m.parts)) || 0),
+      towerBest: Math.max(0, Math.floor(
+        m.stage && m.stage.tower && m.stage.tower.best) || 0),
+      bag: Array.isArray(m.inventory) ? m.inventory.length : 0,
+      power: cloudSummaryPower(m)
     };
   }
   function cloudSummaryText(s, deviceLabel){
@@ -49564,6 +49627,14 @@ initSocialGift();
       (s.streetLevel || 1) + ' · 出戰 ' + (s.runs || 0) + ' 局 · 最佳 ' +
       Math.floor((s.bestTime || 0) / 60) + ':' +
       ('0' + Math.floor((s.bestTime || 0) % 60)).slice(-2) +
+      (Array.isArray(s.enh) && s.enh.length
+        ? '<br>強化 武器/義手/神經/護甲/甲板：' +
+          s.enh.map(function(v){ return '+' + v; }).join(' / ') +
+          ' · 機體戰力 ' + (s.power || 0).toLocaleString('en-US') +
+          '<br>P幣 ' + (s.parts || 0).toLocaleString('en-US') +
+          ' · 遞迴塔最高 ' + (s.towerBest || 0) + ' 樓' +
+          ' · 背包 ' + (s.bag || 0) + ' 件'
+        : '') +
       '<br>最後保存：' + fmtSaveTime(s.lastSavedAt || 0) +
       (deviceLabel ? ' · ' + escHtml(deviceLabel) : '');
   }
@@ -49796,9 +49867,14 @@ initSocialGift();
       [1, 2, 3].forEach(function(n){
         var local = cloudLocalSlot(n);
         var cloud = cloudDocs[n];
+        var norm = cloudFpNormalize(local,
+          cloud ? cloud.fingerprint : '',
+          base.slots[n] ? base.slots[n].fp : '');
+        if (base.slots[n] && norm.baseFp !== base.slots[n].fp)
+          base.slots[n].fp = norm.baseFp;
         var act = cloudDecide(
           { progress:local.progress, fp:local.fp },
-          cloud ? { revision:cloud.revision, fingerprint:cloud.fingerprint }
+          cloud ? { revision:cloud.revision, fingerprint:norm.cloudFp }
                 : null,
           base.slots[n]);
         if (act === 'synced' && cloud){
@@ -49836,15 +49912,19 @@ initSocialGift();
       cloudSaveBase(base);
       return chain.then(function(){
         var pend = Object.keys(cloudPending).length;
+        if (!pend) cloudUploadFailed = false;
         cloudStatusMsg = pend
           ? '有 ' + pend + ' 槽需要你選擇（下方逐槽選，不會自動覆蓋）'
           : '已同步 · ' + new Date().toLocaleTimeString('zh-TW') +
             (notes.length ? '（' + notes.join('、') + '）' : '');
       });
     }).catch(function(err){
+      cloudUploadFailed = true;
       cloudStatusMsg = '同步失敗（' + cloudErrText(err) +
         '）— 本機進度不受影響，稍後再按立即同步';
-    }).then(function(){ cloudBusy = false; cloudRender(); });
+    }).then(function(){ cloudBusy = false; cloudRender();
+      if (typeof refreshDots === 'function') refreshDots();
+      if (typeof renderProfile === 'function') renderProfile(); });
   }
   function cloudErrText(err){
     var c = (err && (err.code || err.message)) || 'unknown';
@@ -49962,6 +50042,10 @@ initSocialGift();
       if (!local.progress) return;
       var b = base.slots[n];
       if (!b || !b.rev){ needCheck = true; return; }
+      if (b.fp !== local.fp &&
+          cloudFpNormalize(local, '', b.fp).baseFp === local.fp){
+        b.fp = local.fp; cloudSaveBase(base); /* 舊指紋遷移 */
+      }
       if (local.fp === b.fp) return;
       if (cloudUploadInFlight[n]){ cloudUploadDirty[n] = 1; return; }
       cloudUploadInFlight[n] = 1;
@@ -49974,6 +50058,9 @@ initSocialGift();
       }).catch(function(){
         delete cloudUploadInFlight[n];
         delete cloudUploadDirty[n];
+        cloudUploadFailed = true;
+        if (typeof refreshDots === 'function') refreshDots();
+        if (typeof renderProfile === 'function') renderProfile();
         cloudCheck(false);
       });
     });
@@ -49989,6 +50076,39 @@ initSocialGift();
     var p = email.split('@');
     return (p[0].length > 2 ? p[0].slice(0, 2) + '***' : '***') +
       (p[1] ? '@' + p[1] : '');
+  }
+  /* v0.3.424 未上傳警示：已綁定但本機進度與上次同步指紋
+     不同，且未登入/衝突待選/上傳失敗時，首頁人格備份
+     入口亮紅點加提示，不再無聲失敗。 */
+  var cloudUploadFailed = false;
+  function cloudUnuploaded(){
+    try {
+      if (typeof meta === 'undefined' || !meta || !meta.cloudBound)
+        return false;
+      if (/itch\.(io|zone)/.test(window.location.hostname || ''))
+        return false;
+      if (typeof cloudPending !== 'undefined' &&
+          Object.keys(cloudPending).length) return true;
+      if (cloudUploadFailed) return true;
+      var base = null;
+      try { base = JSON.parse(
+        window.localStorage.getItem(CLOUD_BASE_KEY) || 'null'); }
+      catch(e) {}
+      if (!base || !base.slots) return false;
+      var loggedIn = typeof cloudUser !== 'undefined' && !!cloudUser;
+      if (loggedIn) return false; /* 自動上傳會處理 */
+      for (var n = 1; n <= 3; n++){
+        var b = base.slots[n];
+        if (!b || !b.rev || !b.fp) continue;
+        var local = cloudLocalSlot(n);
+        if (!local.progress) continue;
+        if (local.fp === b.fp) continue;
+        if (cloudFpNormalize(local, '', b.fp).baseFp === local.fp)
+          continue; /* 只是指紋算法遷移，不是未上傳 */
+        return true;
+      }
+      return false;
+    } catch(e) { return false; }
   }
   function cloudRender(msg){
     var box = $('cloudSaveBox');
@@ -50039,10 +50159,16 @@ initSocialGift();
       var cloud = cloudDocs[n];
       html += '<div class="slotCard"><div class="slotHead">' +
         '<span class="slotName">' + saveSlotName(n) + ' 需要選擇</span></div>' +
-        '<div class="slotSummary">這台裝置：' +
+        '<div class="slotSummary">這台裝置' +
+        (local.meta && cloud && cloud.summary &&
+         (local.meta.lastSavedAt || 0) > (cloud.summary.lastSavedAt || 0)
+          ? '（較新）' : '') + '：' +
         (local.meta ? cloudSummaryText(cloudSummaryOf(local.meta))
                     : '尚未建立進度') +
-        '<br>雲端：' +
+        '<br>雲端' +
+        (local.meta && cloud && cloud.summary &&
+         (cloud.summary.lastSavedAt || 0) > (local.meta.lastSavedAt || 0)
+          ? '（較新）' : '') + '：' +
         (cloud ? cloudSummaryText(cloud.summary, cloud.deviceLabel)
                : '（雲端沒有這槽）') +
         '<br>被覆蓋的那份會保留一份備份，可還原。</div>' +
