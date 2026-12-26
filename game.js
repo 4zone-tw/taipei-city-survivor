@@ -18167,7 +18167,7 @@ return ok;
          Band inset matches the plate frames' ~79% opening so the
          portrait sits the same as every other frame. Breathing
          glow is CSS (frame420Pulse) on the canvas element. */
-      var fg4 = '#166534', mint4 = 'rgba(186,255,210,.45)', band = W * 0.068;
+      var fg4 = '#14532d', mint4 = 'rgba(186,255,210,.30)', band = W * 0.068;
       c.save();
       c.fillStyle = '#070b07';
       c.beginPath();
@@ -18183,7 +18183,7 @@ return ok;
         c.fillRect(W - band * 0.32 - tw, ty, tw, W * 0.045);
       }
       c.shadowBlur = 0;
-      c.strokeStyle = fg4; c.lineWidth = Math.max(1.5, W * 0.016);
+      c.strokeStyle = fg4; c.lineWidth = Math.max(1, W * 0.012);
       c.strokeRect(c.lineWidth / 2, c.lineWidth / 2,
         W - c.lineWidth, W - c.lineWidth);
       c.strokeStyle = mint4; c.lineWidth = Math.max(1, W * 0.010);
@@ -18194,7 +18194,7 @@ return ok;
         c.shadowColor = '#39ff6a';
         c.shadowBlur = W * (frame420ColonOn ? 0.035 : 0.015);
         c.fillStyle = frame420ColonOn ? '#39ff6a' : '#22c55e';
-        var bl = W * 0.13, bt = Math.max(2, W * 0.026);
+        var bl = W * 0.16, bt = Math.max(3, W * 0.045);
         [[0,0,1,1],[W,0,-1,1],[0,W,1,-1],[W,W,-1,-1]].forEach(function(cn){
           c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bl, cn[3] > 0 ? cn[1] : cn[1] - bt, bl, bt);
           c.fillRect(cn[2] > 0 ? cn[0] : cn[0] - bt, cn[3] > 0 ? cn[1] : cn[1] - bl, bt, bl);
