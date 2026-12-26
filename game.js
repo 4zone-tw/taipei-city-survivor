@@ -43636,6 +43636,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return { def:def, tier:tier, isNew:isNew, rarityUp:rarityUp,
              chip:c.chips[def.id] };
   }
+  /* 十連開: 結果全部先決定並存檔, 演出/跳過不影響結果 */
+  function clinicOpenBoxes(tier, n){
+    var c = ensureClinic();
+    if (!CLINIC_BOX_NAMES[tier] || c.boxes[tier] <= 0) return null;
+    n = Math.min(n, c.boxes[tier]);
+    var out = [];
+    for (var i = 0; i < n; i++){
+      var r = clinicOpenBox(tier);
+      if (!r) break;
+      out.push(r);
+    }
+    return out.length ? out : null;
+  }
   function clinicUpgradeCost(ch){
     return { dup: ch.lv + 1, parts: 200 * Math.pow(2, ch.lv) };
   }
@@ -43837,6 +43850,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="cbName">▣ ' + CLINIC_BOX_NAMES[t] + ' ×' + c.boxes[t] + '</div>' +
         '<div>' + (clinicOpening ? '開箱中…' : '開箱') + '</div></button>';
     });
+    html += '</div><div class="clinicTenRow">';
+    CLINIC_BOX_TIERS.forEach(function(t){
+      var n = c.boxes[t];
+      /* >=10 十連開; 不足 10 全開現有數量並標還差幾箱十連 */
+      html += '<button type="button" class="clinicTen ' + t +
+        '" data-clinic-ten="' + t + '"' +
+        (n > 0 && !clinicOpening ? '' : ' disabled') + '>' +
+        (n >= 10 ? '十連開 · ' + CLINIC_BOX_NAMES[t]
+          : n > 0 ? '全開 ×' + n + ' · ' + CLINIC_BOX_NAMES[t] +
+              '（差 ' + (10 - n) + ' 箱十連）'
+          : '十連開 · ' + CLINIC_BOX_NAMES[t] + '（差 10 箱）') +
+        '</button>';
+    });
     html += '</div>';
     if (clinicReveal){
       var r = clinicReveal;
@@ -43876,6 +43902,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         renderClinic();
         if (typeof refreshDots === 'function') refreshDots();
         clinicGachaShow(tier, clinicReveal);
+      });
+    });
+    body.querySelectorAll('[data-clinic-ten]').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (clinicOpening) return;
+        var tier = b.getAttribute('data-clinic-ten');
+        var results = clinicOpenBoxes(tier, 10); /* decided + saved first */
+        if (!results) return;
+        clinicReveal = results[results.length - 1];
+        renderClinic();
+        if (typeof refreshDots === 'function') refreshDots();
+        clinicGachaShowTen(tier, results);
       });
     });
     body.querySelectorAll('[data-clinic-equip]').forEach(function(b){
@@ -43994,6 +44032,95 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ov.appendChild(btns);
     }
     timer = setTimeout(reveal, tier === 'legend' ? 1450 : 950);
+    ov.addEventListener('click', function(){ if (!revealed) reveal(); });
+  }
+  /* 十連快速演出: 十箱連爆 -> 十格卡依序翻開; 點畫面跳過直接總覽 */
+  function clinicGachaShowTen(tier, results){
+    var old = document.getElementById('clinicGacha');
+    if (old) old.parentNode.removeChild(old);
+    var col = CLINIC_GACHA_COL[tier] || '#37e0b0';
+    var ov = document.createElement('div');
+    ov.id = 'clinicGacha';
+    ov.style.setProperty('--cg', col);
+    var crates = '';
+    for (var i = 0; i < results.length; i++)
+      crates += '<img alt="" style="animation-delay:' + (i * 45) +
+        'ms" src="' + CLINIC_GACHA_ART.crate[tier] + '">';
+    ov.innerHTML = '<div class="cgSkip">SKIP ▸</div>' +
+      '<div class="cgHead">無牌診所 · ' + CLINIC_BOX_NAMES[tier] +
+      ' ×' + results.length + ' 連開</div>' +
+      '<div class="cgTenStage"><div class="cgGlow"></div>' +
+      '<div class="cgPillar"></div><div class="cgWave"></div>' +
+      '<div class="cgTenCrates">' + crates + '</div></div>' +
+      '<div class="cgStatus">義體晶片箱連續解鎖中…</div>';
+    document.body.appendChild(ov);
+    sfx('slotSpin'); sfx('mark');
+    var revealed = false, timer = null;
+    function reveal(){
+      if (revealed) return; revealed = true;
+      clearTimeout(timer);
+      ov.classList.add('burst');
+      if (tier === 'legend'){ ov.classList.add('legendFlash');
+        sfx('immortalDrop'); sfx('boom'); }
+      else if (tier === 'fine'){ sfx('evo'); sfx('gem'); }
+      else sfx('evo');
+      var stage = ov.querySelector('.cgTenStage');
+      var grid = document.createElement('div');
+      grid.className = 'cgTenGrid';
+      var newCount = 0;
+      results.forEach(function(r, idx){
+        if (r.isNew) newCount++;
+        var cell = document.createElement('div');
+        cell.className = 'cgTenCell ' + tier;
+        cell.style.animationDelay = (idx * 90) + 'ms';
+        cell.innerHTML = '<div class="tcStamp">' +
+          (r.isNew ? 'NEW' : '重複 +1') + '</div>' +
+          '<div class="tcIcon" style="color:' + r.def.col + '">' +
+          r.def.icon + '</div>' +
+          '<div class="tcName">' + r.def.name + '</div>' +
+          '<div class="tcSub">' + r.def.fam + ' · ' +
+          CLINIC_BOX_NAMES[tier] +
+          (r.rarityUp ? '<br>稀有度提升' : '') + '</div>';
+        grid.appendChild(cell);
+      });
+      stage.parentNode.replaceChild(grid, stage);
+      var skip = ov.querySelector('.cgSkip');
+      if (skip) skip.style.display = 'none';
+      var st = ov.querySelector('.cgStatus');
+      st.textContent = '訊號確認 · ' + results.length + ' 片' +
+        (newCount ? ' · 新晶片 ×' + newCount : '');
+      var c = ensureClinic();
+      var btns = document.createElement('div'); btns.className = 'cgBtns';
+      if (c.boxes[tier] > 0){
+        var again = document.createElement('button');
+        again.className = 'again';
+        again.textContent = c.boxes[tier] >= 10
+          ? '再開十連 ×' + c.boxes[tier]
+          : '全開 ×' + c.boxes[tier];
+        again.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          var res2 = clinicOpenBoxes(tier, 10);
+          if (res2){
+            clinicReveal = res2[res2.length - 1];
+            clinicGachaShowTen(tier, res2);
+          }
+          renderClinic();
+          if (typeof refreshDots === 'function') refreshDots();
+        });
+        btns.appendChild(again);
+      }
+      var ok = document.createElement('button');
+      ok.textContent = '確認';
+      ok.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        ov.parentNode.removeChild(ov);
+        renderClinic();
+        if (typeof refreshDots === 'function') refreshDots();
+      });
+      btns.appendChild(ok);
+      ov.appendChild(btns);
+    }
+    timer = setTimeout(reveal, tier === 'legend' ? 1100 : 750);
     ov.addEventListener('click', function(){ if (!revealed) reveal(); });
   }
   function clinicTourMaybe(){
