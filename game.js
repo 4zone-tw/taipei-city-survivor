@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.462 */
+/* TCS_BUILD v0.3.463 */
 
 (function () {
   'use strict';
@@ -13825,6 +13825,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:(window.__A||[])[244],
       art:'<g fill="none" stroke="#76ff03" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke-width="3.4"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g></g>' +
         '<text x="32" y="42" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="25" font-weight="900" fill="#2e7d00">P</text>' }
+    ,{ name:'空白', color:'#8a93a6', w:0, mult:0, cls:'blankSym',
+      art:'<g fill="none" stroke="#8a93a6" stroke-width="3" opacity=".65"><path d="M32 18 L46 32 L32 46 L18 32 Z"/><circle cx="32" cy="32" r="3" fill="#8a93a6" stroke="none"/></g>' }
   ];
   var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000, 5000, 10000]; /* v0.3.202 high bets (Black B) */
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
@@ -13834,6 +13836,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function slotBetUnlocked(amount){
     var need = SLOT_BET_UNLOCK[amount];
     return need == null || streetAtLeast(need);
+  }
+  /* v463 true reel strips: 21 stops, each paying symbol once +
+     13 blanks, paying symbols spaced so the strip reads while it
+     scrolls. Ghosts above/below are the real neighbouring stops.
+     Internal flag (SLOT_OUTCOMES) + slip correction max 4 stops,
+     pachislot style: manual timing decides whether the flagged
+     symbol is pulled in; auto stop eye-presses for the player.
+     Max return stays the outcome table (~98.98%, luck core aside);
+     missed eye-press only downgrades, never upgrades past flag. */
+  var SLOT_BLANK = 8;
+  var SLOT_STRIPS = [
+    [0,8,8,4,8,7,8,8,2,8,5,8,8,1,8,6,8,8,3,8,8],
+    [3,8,8,6,8,1,8,8,5,8,0,8,8,7,8,2,8,8,4,8,8],
+    [5,8,8,2,8,7,8,8,4,8,1,8,8,3,8,0,8,8,6,8,8]
+  ];
+  var SLOT_SLIP = 4;
+  var slotPos = [0, 7, 14]; /* current strip index per reel */
+  function slotStripSym(i, pos){
+    var strip = SLOT_STRIPS[i], n = strip.length;
+    return strip[((pos % n) + n) % n];
   }
   var slotBet = 10;
   var slotAuto = false; /* false = 手動停 (default), true = 自動停 */
@@ -13854,17 +13876,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var SLOT_OUTCOMES = [
     ['triple',    0.000125, 0], /* 777 x777 — mean wait 8000 spins */
     ['triple',    0.000090, 1], /* BAR x300 */
-    ['triple',    0.000120, 2], /* unicorn x180 */
-    ['triple',    0.000150, 3], /* ouroboros x140 */
-    ['triple',    0.000200, 4], /* katana x100 */
-    ['triple',    0.000260, 5], /* chip x80 */
-    ['triple',    0.000340, 6], /* dice x60 */
-    ['triple',    0.000420, 7], /* P-coin x50 */
+    ['triple',    0.000693, -1], /* generic triple: first landed
+       symbol (2-7) sets it, skilled aim unicorn x180; calibrated
+       so max return stays ~98.98% */
     ['sevenPair', 0.003600, 0], /* x25 */
     ['barPair',   0.008200, 1], /* x12 */
     ['pair',      0.061300, -1], /* ordinary pair x5 — felt small win */
     ['single7',   0.082000, 0], /* x3 — felt small win, not stake back */
-    ['lose',      0.843195, -1]
+    ['lose',      0.843892, -1]
   ];
   /* pick one symbol from candidates by face weight w */
   function slotPickFace(cands){
@@ -13889,57 +13908,53 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      paired symbol, single-7 companions never pair up, and a loss is
      three different faces with no 7 (any 7 or any pair now pays, so
      that is the only losing shape left). */
-  function slotDrawReels(){
-    /* 星骰核心 luck: every winning outcome's weight scales by
-       (1 + luck*0.002), the lose row absorbs the difference. Max
-       luck 15 => x1.03 on wins, theoretical return ~102.0% on
-       the 2026-12-23 local 98.983% base — maxed luck is the one
-       way the machine pays over 100%, by design of the core. */
-    var luckMult = 1 + Math.min(15, coreEff('luckCore')*2)*0.002; /* mech M2 */
-    var r = Math.random(), i, kind = 'lose', sym = -1;
+  function slotDrawFlag(){
+    var luckMult = 1 + Math.min(15, coreEff('luckCore')*2)*0.002;
+    var r = Math.random(), i;
     for (i=0;i<SLOT_OUTCOMES.length;i++){
       r -= SLOT_OUTCOMES[i][0] === 'lose' ? SLOT_OUTCOMES[i][1]
         : SLOT_OUTCOMES[i][1] * luckMult;
-      if (r < 0){ kind = SLOT_OUTCOMES[i][0]; sym = SLOT_OUTCOMES[i][2]; break; }
+      if (r < 0) return { kind:SLOT_OUTCOMES[i][0], sym:SLOT_OUTCOMES[i][2] };
     }
-    var all = [0,1,2,3,4,5,6,7], noSeven = [1,2,3,4,5,6,7];
-    if (kind === 'triple') return [sym, sym, sym];
-    if (kind === 'sevenPair' || kind === 'barPair'){
-      var third = slotPickFace(all.filter(function(v){ return v !== sym; }));
-      return slotShuffle3([sym, sym, third]);
-    }
-    if (kind === 'pair'){
-      var s = slotPickFace([2,3,4,5,6,7]);
-      var t3 = slotPickFace(all.filter(function(v){ return v !== s; }));
-      return slotShuffle3([s, s, t3]);
-    }
-    if (kind === 'single7'){
-      var a = slotPickFace(noSeven);
-      var b = slotPickFace(noSeven.filter(function(v){ return v !== a; }));
-      return slotShuffle3([0, a, b]);
-    }
-    var x = slotPickFace(noSeven);
-    var y = slotPickFace(noSeven.filter(function(v){ return v !== x; }));
-    var z = slotPickFace(noSeven.filter(function(v){ return v !== x && v !== y; }));
-    return slotShuffle3([x, y, z]);
+    return { kind:'lose', sym:-1 };
   }
-  var SLOT777_GIRLS = [{src:(window.__A||[])[73]},{src:(window.__A||[])[216]},{src:(window.__A||[])[217]},{src:(window.__A||[])[218]}];
-  /* v0.3.202: each standee girl speaks for herself — one line on the
-     777 reveal, one on the signboard ticker when swapped in. */
-  var SLOT_GIRL_LINES = [
-    ['「七層紗，一層一層都是你自己想看的。最後一層後面什麼都沒有——那才是你要的。」',
-     '「別盯著我看。盯著看的人，最後都會開口要一樣東西。」',
-     '「你想要的不是我，是『得不到』這件事本身。」'],
-    ['「要我低頭？可以，先證明你值得。證明不了，就自己低。」',
-     '「他們說我不聽話。我只是不聽『他們』的話。」',
-     '「平等不是誰讓誰，是誰都不用跪。」'],
-    ['「盒子打開了，跑掉的都跑了。剩下的那個我留著——它最安靜，也最吵。」',
-     '「好奇心不是罪。罪是打開之後，假裝沒看見。」',
-     '「最壞的都飛走了。你猜，為什麼希望走得最慢？」'],
-    ['「那顆果子我咬了。甜不甜不重要，重要的是——我知道自己在咬什麼。」',
-     '「無知是樂園，知道是流放。我選流放，至少眼睛是開的。」',
-     '「他們怪我讓所有人知道太多。可是，知道有什麼錯？」']
-  ];
+  /* What this reel wants to land, given the flag and faces already
+     down. {sym:n} pull that symbol in; {any:[...]} establish one
+     of these (closest to the press wins, so timing chooses);
+     {avoid:true} land blank/distinct, never an unflagged win. */
+  function slotDesired(i){
+    var run = slotRun, flag = run.flag;
+    var landed = run.landed.filter(function(v){ return v != null; });
+    var ordinary = landed.filter(function(v){ return v >= 2 && v <= 7; });
+    if (flag.kind === 'triple' && flag.sym === 0) return { sym:0 };
+    if (flag.kind === 'triple' && flag.sym === 1) return { sym:1 };
+    if (flag.kind === 'triple')
+      return ordinary.length ? { sym:ordinary[0] } : { any:[2,3,4,5,6,7] };
+    if (flag.kind === 'sevenPair')
+      return landed.filter(function(v){ return v === 0; }).length < 2
+        ? { sym:0 } : { avoid:true };
+    if (flag.kind === 'barPair')
+      return landed.filter(function(v){ return v === 1; }).length < 2
+        ? { sym:1 } : { avoid:true };
+    if (flag.kind === 'pair'){
+      if (ordinary.length >= 2 && ordinary[0] === ordinary[1])
+        return { avoid:true };
+      return ordinary.length ? { sym:ordinary[0] } : { any:[2,3,4,5,6,7] };
+    }
+    if (flag.kind === 'single7')
+      return landed.indexOf(0) >= 0 ? { avoid:true } : { sym:0 };
+    return { avoid:true };
+  }
+  function slotDesiredDist(i){
+    var want = slotDesired(i);
+    if (want.avoid) return 0;
+    for (var k=0;k<SLOT_STRIPS[i].length;k++){
+      var sym = slotStripSym(i, slotPos[i] + k);
+      if (want.sym != null ? sym === want.sym : want.any.indexOf(sym) >= 0)
+        return k;
+    }
+    return 99;
+  }
   function slotGirlLine(idx){
     var pool = SLOT_GIRL_LINES[idx] || [];
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
@@ -14283,13 +14298,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return { mult:777, kind:'jackpot', label:'777', win:[0,1,2] };
     if (a === 1 && b === 1 && c === 1)
       return { mult:300, kind:'bar3', label:'BAR三同', win:[0,1,2] };
-    if (a === b && b === c)
+    if (a === b && b === c && a !== SLOT_BLANK)
       return { mult:SLOT_SYMBOLS[a].mult, kind:'triple',
         label:SLOT_SYMBOLS[a].name + '三同', win:[0,1,2] };
     var pairs = [[0,1],[1,2],[0,2]];
     for (var i=0;i<pairs.length;i++){
       var x = pairs[i][0], y = pairs[i][1];
-      if (reels[x] === reels[y]){
+      if (reels[x] === reels[y] && reels[x] !== SLOT_BLANK){
         if (reels[x] === 0)
           return { mult:25, kind:'sevenPair', label:'77兩同', win:[x,y] };
         if (reels[x] === 1)
@@ -14321,14 +14336,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotSymInner(s) + '</span>';
   }
   function slotReelHTML(symIdx, cls, idx){
-    var s = SLOT_SYMBOLS[symIdx], n = SLOT_SYMBOLS.length;
+    var s = SLOT_SYMBOLS[symIdx];
     return '<div class="slotReel' + (cls ? ' ' + cls : '') +
       '" data-slot-reel="' + idx + '">' +
-      slotGhostHTML((symIdx + 3) % n, 'top') +
+      slotGhostHTML(slotStripSym(idx, slotPos[idx] - 1), 'top') +
       '<span class="slotSym' + (s.cls ? ' ' + s.cls : '') +
       '" data-sym="' + symIdx + '" style="--sc:' + s.color + '">' +
       slotSymInner(s) + '</span>' +
-      slotGhostHTML((symIdx + 5) % n, 'bot') +
+      slotGhostHTML(slotStripSym(idx, slotPos[idx] + 1), 'bot') +
       '<span class="slotNearTag" aria-hidden="true">差一格</span></div>';
   }
   /* v0.2.161 (Black: 轉起來有點卡): reel DOM is cached once and the
@@ -14354,10 +14369,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var cell = slotReelEls[i], reel = cell.reel;
       var cls = 'slotReel' + (classes && classes[i] ? ' ' + classes[i] : '');
       if (reel.className !== cls) reel.className = cls;
-      if (!fast){
-        var gn = SLOT_SYMBOLS.length;
+      {
         for (var gi=0;gi<cell.ghosts.length;gi++){
-          var want = (slotShown[i] + (gi === 0 ? 3 : 5)) % gn;
+          var want = slotStripSym(i, slotPos[i] + (gi === 0 ? -1 : 1));
           if (Number(cell.ghosts[gi].getAttribute('data-ghost')) !== want){
             cell.ghosts[gi].setAttribute('data-ghost', want);
             cell.ghosts[gi].style.setProperty('--sc', SLOT_SYMBOLS[want].color);
@@ -14411,7 +14425,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '777 大獎 <b>×777</b></span>' +
       '<span class="slotPayBar">' + slotPayIcon(1) +
         'BAR三同 二獎 <b>×300</b></span>';
-    for (var i=2;i<SLOT_SYMBOLS.length;i++)
+    for (var i=2;i<8;i++)
       html += '<span>' + slotPayIcon(i) + SLOT_SYMBOLS[i].name +
         '三同 <b>×' + SLOT_SYMBOLS[i].mult + '</b></span>';
     html += '<span class="slotPay77">' + slotPayIcon(0) +
@@ -14604,13 +14618,28 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     autoBtn.classList.toggle('on', slotAuto);
     manualBtn.setAttribute('aria-pressed', String(!slotAuto));
     autoBtn.setAttribute('aria-pressed', String(slotAuto));
-    var hint = $('slotModeHint');
-    if (hint) hint.textContent = (slotAuto
-      ? '三格由左到右自己轉到停，想提早停一樣可以按。'
-      : '三格都不會自己停，按三次、每格時機你決定。') +
-      (coreEff('luckCore') > 0
-        ? ' 星骰核心幸運 +' + Math.min(15, coreEff('luckCore')*2) + '：中獎權重微升。' : '');
   }
+  /* v463 STOP alignment: measure the actual reel rects and place
+     the STOP row exactly under them (same left, width and gap),
+     so buttons sit in front of their own reel at any viewport. */
+  function slotAlignStops(){
+    var reels = $('slotReels'), stops = $('slotStops');
+    if (!reels || !stops || reels.children.length !== 3) return;
+    var deck = stops.parentElement; if (!deck) return;
+    var r0 = reels.children[0].getBoundingClientRect();
+    var r1 = reels.children[1].getBoundingClientRect();
+    var r2 = reels.children[2].getBoundingClientRect();
+    if (!r0.width || !r2.width) return; /* hidden tab */
+    var dr = deck.getBoundingClientRect();
+    var padL = parseFloat(getComputedStyle(deck).paddingLeft) || 0;
+    stops.style.marginLeft = (r0.left - dr.left - padL) + 'px';
+    stops.style.marginRight = '0px';
+    stops.style.width = (r2.right - r0.left) + 'px';
+    stops.style.gap = Math.max(0, r1.left - r0.right) + 'px';
+  }
+  window.addEventListener('resize', function(){
+    if (window.requestAnimationFrame) requestAnimationFrame(slotAlignStops);
+  });
   function updateSlotUI(){
     var betsWrap = $('slotBets'); if (!betsWrap) return;
     if (!$('slotReels').children.length){ slotPaintReels(null); slotPaintBulbs(null); }
@@ -14636,9 +14665,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        each press stops the leftmost reel still turning */
     spinBtn.disabled = bmRolling || (!slotSpinning && !afford);
     spinBtn.textContent = slotSpinning
-      ? 'STOP · 停下一格（剩 ' + slotRemaining() + ' 格）'
-      : (!afford ? 'P幣不足' : 'SPIN · 押 ' + slotBet);
+      ? '停下一格（剩 ' + slotRemaining() + ' 格）'
+      : (!afford ? 'P幣不足' : '轉動');
     slotPaintStreak();
+    slotAlignStops();
+    if (window.requestAnimationFrame) requestAnimationFrame(slotAlignStops);
     if (!slotSpinning) slotPaintBulbs(0); /* idle attract lights */
     var netEl = $('slotNet');
     netEl.textContent = (slotNet > 0 ? '+' : '') + slotNet;
@@ -14664,22 +14695,19 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function slotScheduleAuto(){
     if ((!slotAuto && !(slotRun && slotRun.cheat777)) || !slotSpinning || !slotRun) return;
-    var run = slotRun;
-    slotClearAuto(run);
-    var remaining = [0,1,2].filter(function(i){ return !run.stopped[i]; });
-    if (!remaining.length) return;
-    /* v0.2.161 連拉加速: auto-spin locks reels faster than a
-       hand-picked 自動停; the paired hang stays readable */
+    var run = slotRun, now = Date.now();
     var step = REDUCED ? 260 : (slotAutoSpin ? 480 : 700);
-    var delay = step;
-    if (remaining.length === 1){
-      var down = [0,1,2].filter(function(k){ return run.stopped[k]; });
-      /* paired up: let the last reel hang before it falls */
-      if (run.finalReels[down[0]] === run.finalReels[down[1]])
-        delay = REDUCED ? 420 : (slotAutoSpin ? 1000 : 1400);
-    }
-    var idx = remaining[0];
-    run.autoTimers.push(setTimeout(function(){ slotStopReel(idx, false); }, delay));
+    var remaining = [0,1,2].filter(function(i){ return !run.stopped[i]; });
+    remaining.forEach(function(idx, n){
+      var delay = step * (n + 1);
+      if (remaining.length === 1){
+        var down = [0,1,2].filter(function(k){ return run.stopped[k] && run.landed[k] != null; });
+        if (down.length === 2 && run.landed[down[0]] === run.landed[down[1]] &&
+            run.landed[down[0]] !== SLOT_BLANK)
+          delay = REDUCED ? 420 : (slotAutoSpin ? 1000 : 1500); /* 聽牌吊最後一格 */
+      }
+      run.autoAt[idx] = now + delay;
+    });
   }
   function slotSetMode(auto){
     slotAuto = !!auto;
@@ -14743,14 +14771,22 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     machine.classList.remove('jackpot', 'suspense', 'thunk');
     var cheat777 = !!meta.cheat; /* cheat on: every spin is 777 */
     result.innerHTML = (slotAuto || cheat777)
-      ? '轉起來了——<span class="win">自動停</span>，三格由左到右自己落下，想提早停就按。'
-      : '轉起來了——<span class="win">三格都由你停</span>，想停哪格就按哪格。';
-    var finalReels = cheat777 ? [0, 0, 0] : slotDrawReels();
+      ? '轉起來了——<span class="win">自動停</span>，機台自己目押，想提早停就按。'
+      : '轉起來了——<span class="win">目押停格</span>，看準圖案按下去，滑動補正最多四格。';
+    var flag = cheat777 ? { kind:'triple', sym:0 } : slotDrawFlag();
+    for (var ri=0;ri<3;ri++){
+      slotPos[ri] = Math.floor(Math.random() * SLOT_STRIPS[ri].length);
+      slotShown[ri] = slotStripSym(ri, slotPos[ri]);
+    }
     slotRun = {
       bet: bet,
-      finalReels: finalReels,
-      outcome: slotEval(finalReels),
+      flag: flag,
+      landed: [null, null, null],
+      planned: [null, null, null],
       stopped: [false, false, false],
+      stopping: [false, false, false],
+      slipTimers: [null, null, null],
+      autoAt: [0, 0, 0],
       spinTimer: null,
       bulbTimer: null,
       autoTimers: [],
@@ -14773,15 +14809,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }, 95);
     var spinTickN = 0;
     slotRun.spinTimer = setInterval(function(){
+      if (!slotRun) return;
       spinTickN++;
-      for (var i=0;i<3;i++)
-        if (!slotRun.stopped[i] &&
-            !(slotRun.anticipation === i && spinTickN % 3 !== 0))
-          slotShown[i] = Math.floor(Math.random() * SLOT_SYMBOLS.length);
+      for (var i=0;i<3;i++){
+        if (slotRun.stopped[i]) continue;
+        /* 聽牌: last reel crawls at quarter speed */
+        if (slotRun.anticipation === i && spinTickN % 4 !== 0) continue;
+        slotPos[i] = (slotPos[i] + 1) % SLOT_STRIPS[i].length;
+        slotShown[i] = slotStripSym(i, slotPos[i]);
+      }
       slotPaintReels(slotRun.stopped.map(function(st, i){
         return st ? 'stopped'
           : 'spinning canStop' + (slotRun.anticipation === i ? ' anticipation' : '');
-      }), true); /* fast tick: centre symbols only */
+      }), true);
+      /* auto eye-press: stop when the flagged symbol is inside the
+         slip window and its scheduled time has come */
+      if ((slotAuto || slotRun.cheat777) && slotSpinning){
+        for (var a=0;a<3;a++){
+          if (!slotRun.stopped[a] && slotRun.autoAt[a] &&
+              Date.now() >= slotRun.autoAt[a] &&
+              slotDesiredDist(a) <= SLOT_SLIP){
+            slotStopReel(a, false); break;
+          }
+        }
+      }
     }, fast ? 70 : 64);
     if (!fast) sfx('dash', 0.8);
     slotBuzz(12);
@@ -14798,60 +14849,113 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!slotSpinning || !slotRun || slotRun.stopped[i]) return;
     if (fromUser) slotPullLever(true);
     var run = slotRun;
-    slotClearAuto(run); /* rescheduled below if auto is still on */
     var order = run.stopped.filter(function(st){ return st; }).length;
     run.stopped[i] = true;
-    slotShown[i] = run.finalReels[i];
-    slotPaintReels(run.stopped.map(function(st){
-      return st ? 'stopped' : 'spinning canStop';
-    }));
-    /* stop feel: clunk pitch climbs with each lock, flash burst,
-       cabinet thunk, buzz — 7 / BAR land hotter than the rest */
-    var sym = run.finalReels[i], hot = sym <= 1;
-    slotSfxPlay('stop', 0.92 + order * 0.14, 1);
-    if (hot) setTimeout(function(){ sfx('slotCoin', 1 + order * 0.15); }, 80);
-    slotFlashReel(i, hot);
-    slotBuzz(hot ? [26, 34, 26] : 18);
-    var left = slotRemaining();
-    var machine = $('slotMachine'), result = $('slotResult');
-    if (left === 0){ slotSettle(); return; }
-    if (left === 1){
-      /* two reels down: a matching pair stretches the last decision */
-      var down = [0,1,2].filter(function(k){ return run.stopped[k]; });
-      if (run.finalReels[down[0]] === run.finalReels[down[1]]){
-        machine.classList.add('suspense');
-        run.anticipation = [0,1,2].filter(function(k){ return !run.stopped[k]; })[0];
-        slotPaintReels(run.stopped.map(function(st, i){
-          return st ? 'stopped'
-            : 'spinning canStop' + (run.anticipation === i ? ' anticipation' : '');
-        }));
-        var pairName = SLOT_SYMBOLS[run.finalReels[down[0]]].name;
-        result.innerHTML = '<span class="win">兩個' +
-          (pairName === '7' || pairName === 'BAR' ? ' ' : '') + pairName +
-          '——最後一格，' + (slotAuto ? '吊著你……' : '在你手上……') + '</span>';
-        slotSfxPlay('tease', run.finalReels[down[0]] === 0 ? 1.12 : 1, 0.95);
-        slotBuzz([34, 46, 34, 46, 60]);
+    run.stopping[i] = true;
+    run.autoAt[i] = 0;
+    /* slip correction (max SLOT_SLIP stops): pull the flagged
+       symbol in if it is inside the window; otherwise land on the
+       nearest stop that cannot create an unflagged win — the eye
+       press decides whether the flag pays. */
+    var want = slotDesired(i), slip = -1, k, sym;
+    if (!want.avoid){
+      for (k=0;k<=SLOT_SLIP;k++){
+        sym = slotStripSym(i, slotPos[i] + k);
+        if (want.sym != null ? sym === want.sym : want.any.indexOf(sym) >= 0){
+          slip = k; break;
+        }
+      }
+    }
+    if (slip < 0){
+      for (k=0;k<=SLOT_SLIP;k++){
+        sym = slotStripSym(i, slotPos[i] + k);
+        var clash = run.landed.some(function(v){ return v != null && v === sym; });
+        if (sym === SLOT_BLANK || (sym !== 0 && !clash)){ slip = k; break; }
+      }
+      if (slip < 0) slip = SLOT_SLIP;
+    }
+    run.planned[i] = slotStripSym(i, slotPos[i] + slip);
+    updateSlotUI();
+    var stepsLeft = slip;
+    var finish = function(){
+      if (!slotRun || slotRun !== run) return;
+      run.stopping[i] = false;
+      run.landed[i] = run.planned[i];
+      slotShown[i] = run.landed[i];
+      slotPaintReels(run.stopped.map(function(st, j){
+        return st ? 'stopped'
+          : 'spinning canStop' + (run.anticipation === j ? ' anticipation' : '');
+      }));
+      var landedSym = run.landed[i], hot = landedSym <= 1;
+      slotSfxPlay('stop', 0.92 + order * 0.14, 1);
+      if (hot) setTimeout(function(){ sfx('slotCoin', 1 + order * 0.15); }, 80);
+      slotFlashReel(i, hot);
+      slotBuzz(hot ? [26, 34, 26] : 18);
+      var left = slotRemaining();
+      var machine = $('slotMachine'), result = $('slotResult');
+      if (left === 0){ slotSettle(); return; }
+      if (left === 1){
+        var down = [0,1,2].filter(function(x){ return run.stopped[x] && run.landed[x] != null; });
+        if (down.length === 2 && run.landed[down[0]] === run.landed[down[1]] &&
+            run.landed[down[0]] !== SLOT_BLANK){
+          machine.classList.add('suspense');
+          run.anticipation = [0,1,2].filter(function(x){ return !run.stopped[x]; })[0];
+          slotPaintReels(run.stopped.map(function(st, j){
+            return st ? 'stopped' : 'spinning canStop anticipation';
+          }));
+          var pairName = SLOT_SYMBOLS[run.landed[down[0]]].name;
+          result.innerHTML = '<span class="win">聽牌——兩個' +
+            (pairName === '7' || pairName === 'BAR' ? ' ' : '') + pairName +
+            '，最後一格慢轉，' + (slotAuto ? '吊著你……' : '目押在你手上……') + '</span>';
+          slotSfxPlay('tease', run.landed[down[0]] === 0 ? 1.12 : 1, 0.95);
+          slotBuzz([34, 46, 34, 46, 60]);
+        } else {
+          result.innerHTML = slotAuto
+            ? '停了兩格——<span class="win">最後一格自己落下</span>。'
+            : '停了兩格——<span class="win">最後一格目押決定</span>。';
+        }
       } else {
         result.innerHTML = slotAuto
-          ? '停了兩格——<span class="win">最後一格自己落下</span>。'
-          : '停了兩格——<span class="win">最後一格由你決定</span>。';
+          ? '停了一格，還剩兩格——<span class="win">自己轉到停</span>，想提早停就按。'
+          : '停了一格，還剩兩格——<span class="win">下一格看準再按</span>。';
       }
+      updateSlotUI();
+      slotScheduleAuto();
+    };
+    if (stepsLeft <= 0 || REDUCED){
+      slotPos[i] = (slotPos[i] + stepsLeft) % SLOT_STRIPS[i].length;
+      slotShown[i] = run.planned[i];
+      finish();
     } else {
-      result.innerHTML = slotAuto
-        ? '停了一格，還剩兩格——<span class="win">自己轉到停</span>，想提早停就按。'
-        : '停了一格，還剩兩格——<span class="win">下一格你決定</span>。';
+      run.slipTimers[i] = setInterval(function(){
+        if (!slotRun || slotRun !== run){ clearInterval(run.slipTimers[i]); return; }
+        slotPos[i] = (slotPos[i] + 1) % SLOT_STRIPS[i].length;
+        slotShown[i] = slotStripSym(i, slotPos[i]);
+        slotPaintReels(run.stopped.map(function(st, j){
+          return st ? 'stopped'
+            : 'spinning canStop' + (run.anticipation === j ? ' anticipation' : '');
+        }), true);
+        if (--stepsLeft <= 0){
+          clearInterval(run.slipTimers[i]); run.slipTimers[i] = null;
+          finish();
+        }
+      }, 46);
     }
-    updateSlotUI();
-    slotScheduleAuto();
   }
   function slotSettle(){
     var run = slotRun;
     if (!run) return;
     slotSpinLoopStop();
-    var bet = run.bet, finalReels = run.finalReels, outcome = run.outcome;
+    var bet = run.bet;
+    var finalReels = [0,1,2].map(function(i){
+      return run.landed[i] != null ? run.landed[i]
+        : (run.planned[i] != null ? run.planned[i] : SLOT_BLANK);
+    });
+    var outcome = slotEval(finalReels);
     clearInterval(run.spinTimer);
     clearInterval(run.bulbTimer);
     if (run.tickTimer) clearInterval(run.tickTimer);
+    run.slipTimers.forEach(function(t){ if (t) clearInterval(t); });
     slotClearAuto(run);
     var machine = $('slotMachine'), result = $('slotResult');
     machine.classList.remove('suspense');
@@ -14877,20 +14981,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotPaintReels(classes);
     /* near miss: a pair that missed the triple — park the matching
        symbol on the strip above the odd reel so it reads 一格之差 */
-    var nearMiss = outcome.win.length === 2;
+    var oddReel = outcome.win.length === 2
+      ? [0,1,2].filter(function(i){ return outcome.win.indexOf(i) < 0; })[0] : -1;
+    var nearMiss = oddReel >= 0 &&
+      (slotStripSym(oddReel, slotPos[oddReel] - 1) === finalReels[outcome.win[0]] ||
+       slotStripSym(oddReel, slotPos[oddReel] + 1) === finalReels[outcome.win[0]]);
     if (nearMiss){
-      var odd = [0,1,2].filter(function(i){ return outcome.win.indexOf(i) < 0; })[0];
       var wrap = $('slotReels');
-      if (wrap && wrap.children[odd]){
-        wrap.children[odd].classList.add('nearMiss');
-        var ghost = wrap.children[odd].querySelector('.slotGhost.top');
-        var pairSym = finalReels[outcome.win[0]];
-        if (ghost){
-          ghost.setAttribute('data-ghost', pairSym);
-          ghost.style.setProperty('--sc', SLOT_SYMBOLS[pairSym].color);
-          ghost.innerHTML = slotSymInner(SLOT_SYMBOLS[pairSym]);
-        }
-      }
+      if (wrap && wrap.children[oddReel])
+        wrap.children[oddReel].classList.add('nearMiss');
     }
     slotStreak = outcome.mult > 1 ? slotStreak + 1 : 0;
     slotPaintStreak();
@@ -15001,6 +15100,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var bet = slotRun.bet;
     clearInterval(slotRun.spinTimer);
     clearInterval(slotRun.bulbTimer);
+    if (slotRun.slipTimers) slotRun.slipTimers.forEach(function(t){ if (t) clearInterval(t); });
     if (slotRun.tickTimer) clearInterval(slotRun.tickTimer);
     slotSetAutoSpin(false);
     slotClearWinShow();
