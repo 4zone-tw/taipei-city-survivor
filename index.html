@@ -435,7 +435,7 @@ window.__tcsBootReady = false;
 
 /* ===== v433 clinic remake: scene + plain-language panel, full-bleed ===== */
 #clinicOverlay{overflow-x:hidden;scrollbar-gutter:auto}
-#clinicOverlay .equipPanel{display:block!important;width:min(1560px,100%);max-width:100%;box-sizing:border-box;margin:0 auto;overflow-x:hidden}
+#clinicOverlay .equipPanel{display:block!important;width:min(1280px,100%);max-width:100%;box-sizing:border-box;margin:0 auto;overflow-x:hidden}
 #clinicOverlay .equipHead{max-width:100%}
 #clinicOverlay .equipHead h2{overflow-wrap:anywhere}
 .clinicLayout{max-width:100%;box-sizing:border-box}
@@ -445,9 +445,9 @@ window.__tcsBootReady = false;
 .clSlotName,.clCardName{overflow-wrap:anywhere}
 .chipStars{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){.clinicLayout{grid-template-columns:minmax(0,38%) minmax(0,1fr)}}
-.clinicLayout{display:grid;grid-template-columns:minmax(400px,44%) minmax(0,1fr);gap:0;
+.clinicLayout{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:0;
   border:1px solid rgba(55,224,176,.4);background:rgba(3,12,10,.88);overflow:hidden}
-.clinicScene{position:relative;min-height:640px}
+.clinicScene{position:sticky;top:0;align-self:start;height:min(86vh,780px);min-height:480px}
 .clinicScene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%}
 .clinicScene .csPortrait{display:none}
 .clinicScene:after{content:'';position:absolute;inset:0;
@@ -457,7 +457,7 @@ window.__tcsBootReady = false;
 .csWho span{font-size:11px;letter-spacing:.3em;color:#7df0cf;margin-left:10px}
 .csLine{font-size:16px;font-weight:700;color:#ffe3ee;margin-top:4px;text-shadow:0 1px 8px #000}
 .csMeta{font-size:13px;color:#b8d8cf;margin-top:6px}
-.clinicPanel{padding:20px 22px 26px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.clinicPanel{padding:16px 18px 20px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .clSec h3{font-size:21px;font-weight:900;letter-spacing:.14em;color:#eafff6;margin:0;
   border-left:5px solid #37e0b0;padding-left:10px}
 .clHint{font-size:13px;color:#9fd8c6;margin:5px 0 12px 15px}
@@ -465,8 +465,8 @@ window.__tcsBootReady = false;
 .clSlot{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px 14px;
   background:linear-gradient(180deg,rgba(10,30,26,.92),rgba(4,14,12,.92));
   border:1px solid var(--fc,rgba(140,170,160,.4));color:#eafff6;font-family:inherit;
-  cursor:pointer;text-align:center;min-height:196px;justify-content:center}
-.clSlot .chipArt{width:100%;max-width:168px;aspect-ratio:16/15;object-fit:cover;
+  cursor:pointer;text-align:center;min-height:156px;justify-content:center}
+.clSlot .chipArt{width:100%;max-width:124px;aspect-ratio:16/15;object-fit:cover;
   border:1px solid var(--fc);box-shadow:0 0 18px -4px var(--fc)}
 .clSlotName{font-size:17px;font-weight:900}
 .clSlotSub{font-size:12px;color:#9fd8c6}
@@ -492,7 +492,7 @@ window.__tcsBootReady = false;
   background:linear-gradient(180deg,rgba(10,28,24,.92),rgba(4,13,11,.92));
   border:1px solid var(--fc);color:#eafff6;font-family:inherit;cursor:pointer;text-align:center}
 .clCard .chipArt{width:100%;aspect-ratio:16/15;object-fit:cover;border:1px solid var(--fc)}
-.clCard.unowned{opacity:.48}.clCard.unowned .chipArt{filter:grayscale(.85) brightness(.75)}
+.clCard.unowned{opacity:.85}.clCard.unowned .chipArt{filter:brightness(0) contrast(1.15);opacity:.9}
 .clCard.equipped{box-shadow:0 0 0 2px var(--fc),0 0 20px -6px var(--fc)}
 .clCardName{font-size:16px;font-weight:900}
 .clCardSub{font-size:12px;color:#9fd8c6}
@@ -545,7 +545,7 @@ window.__tcsBootReady = false;
 #clinicOverlay{overflow-x:hidden!important;scrollbar-gutter:auto}
 #clinicOverlay .equipPanel{width:min(1560px,100%)!important;max-width:100%!important;
   box-sizing:border-box;overflow-x:hidden}
-.clinicLayout{grid-template-columns:minmax(0,44%) minmax(0,1fr);max-width:100%}
+.clinicLayout{grid-template-columns:minmax(0,36%) minmax(0,1fr);max-width:100%}
 .clinicLayout>*{min-width:0}
 .clSlots,.clTabs,.clGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .clSlot,.clTab,.clCard{min-width:0;overflow:hidden}
@@ -559,12 +559,12 @@ window.__tcsBootReady = false;
 
 /* ===== v436 black market remake: Nicai scene + plain panel, full-bleed ===== */
 #blackMarketOverlay{overflow-x:hidden!important;scrollbar-gutter:auto}
-#blackMarketOverlay .equipPanel{display:block!important;width:min(1560px,100%)!important;max-width:100%!important;box-sizing:border-box;margin:0 auto;overflow-x:hidden}
-.bmLayout{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:0;margin-top:14px;
+#blackMarketOverlay .equipPanel{display:block!important;width:min(1280px,100%)!important;max-width:100%!important;box-sizing:border-box;margin:0 auto;overflow-x:hidden}
+.bmLayout{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:0;margin-top:14px;
   border:1px solid rgba(255,46,158,.45);background:rgba(14,2,20,.9);overflow:hidden;max-width:100%;box-sizing:border-box}
 .bmLayout>*{min-width:0}
-.bmScene{position:relative;min-height:680px}
-.bmScene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.bmScene{position:sticky;top:0;align-self:start;height:min(86vh,780px);min-height:480px}
+.bmScene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
 .bmScene .bmPort{display:none}
 .bmScene:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(10,0,16,.9) 94%)}
 .bmPlate{position:absolute;left:18px;right:18px;bottom:16px;z-index:2}
@@ -579,10 +579,11 @@ window.__tcsBootReady = false;
 .bmStockHead small{display:block;font-size:12.5px;font-weight:400;letter-spacing:0;color:#ff9fd2;margin-top:4px}
 #blackMarketOverlay[data-bm-tab="slot"] .bmStockHead{display:none}
 .bmGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:1100px) and (min-width:901px){.bmLayout{grid-template-columns:minmax(0,36%) minmax(0,1fr)}}
+@media(max-width:1100px) and (min-width:901px){.bmLayout{grid-template-columns:minmax(0,32%) minmax(0,1fr)}}
 @media(max-width:900px){
   .bmLayout{grid-template-columns:minmax(0,1fr)}
-  .bmScene{min-height:0;height:38vh}
+  .bmScene{position:relative;min-height:0;height:42vh}
+  .bmScene img{object-position:center 22%}
   .bmScene .bmWide{display:none}
   .bmScene .bmPort{display:block}
   .bmWho{font-size:24px}
@@ -597,8 +598,23 @@ window.__tcsBootReady = false;
 .clPickHead{display:flex;justify-content:space-between;align-items:center;gap:10px;
   font-size:17px;font-weight:900;color:#eafff6;margin-bottom:12px}
 .clPick .clBigBtn{margin-top:12px}
+.bmSell{font-size:14.5px;color:#ffd7ee;margin:10px 0 8px}
+.bmSell .bmUp{color:#37e0b0}.bmSell .bmDown{color:#ff5c7a}
+.bmDetailBtn{font-family:inherit;font-size:13px;padding:7px 14px;cursor:pointer;margin-bottom:10px;
+  background:transparent;color:#ff9fd2;border:1px solid rgba(255,122,196,.55)}
+.bmDetail{border-top:1px dashed rgba(255,122,196,.4);padding-top:10px;margin-bottom:10px}
+.bmPanel{padding:4px 16px 18px}
+.bmPanel .bmHero{padding:10px 12px}
+.bmPanel .bmName{font-size:21px}
+.bmPanel .bmRules{font-size:12.5px;line-height:1.65}
+.bmGrid{gap:9px;margin-top:10px}
+.bmCard{padding:10px}
+.bmCard h4{font-size:15px}
+.bmWho{font-size:26px}
+.bmStockHead{font-size:18px;margin-top:14px}
 .clSlot.empty{cursor:pointer;font-family:inherit}
 .clCard.newmark{box-shadow:0 0 0 2px #fcee0a,0 0 26px -4px #fcee0a;animation:clinicPop .5s ease-out}
+.chipArt.sil{filter:brightness(0) contrast(1.15)}
 .clNewBadge{background:#fcee0a;color:#1c1802;font-size:12px;font-weight:900;
   padding:2px 10px;border-radius:999px;letter-spacing:.06em}
 
