@@ -10555,3 +10555,60 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
 #sysTour.shake #sysTourBubble{animation:sysTourShake .3s}
 @keyframes sysTourShake{25%{transform:translateX(calc(-50% - 7px))}
   75%{transform:translateX(calc(-50% + 7px))}}
+
+
+.clinicPanel .clSocketSec{position:relative;
+  background:
+    radial-gradient(circle at 10px 10px,#5b6b62 0 3px,#111815 4px,transparent 5px),
+    radial-gradient(circle at calc(100% - 10px) 10px,#5b6b62 0 3px,#111815 4px,transparent 5px),
+    radial-gradient(circle at 10px calc(100% - 10px),#5b6b62 0 3px,#111815 4px,transparent 5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#5b6b62 0 3px,#111815 4px,transparent 5px),
+    repeating-linear-gradient(90deg,transparent 0 23px,rgba(125,240,207,.05) 23px 24px),
+    linear-gradient(180deg,#1c2622,#0a100e 30%,#060a09);
+  border:2px solid #43564d;padding:12px 14px 14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 2px #040706,inset 0 -18px 28px rgba(0,0,0,.65),0 14px 30px -18px #37e0b0}
+.clSocketSec h3{display:flex;align-items:baseline;gap:10px;color:#a8ffe2!important;
+  text-shadow:0 0 12px rgba(55,224,176,.45)}
+.clSocketSec h3 small{font-size:10px;letter-spacing:.34em;color:#6fae9c;font-weight:700}
+.clSocketSec .clHint{color:#8fc7b4}
+.clSocketSec .clSlot{position:relative;border:2px solid #4a5d54;border-radius:4px;
+  padding:22px 6px 10px;
+  background:
+    radial-gradient(90% 55% at 50% 38%,rgba(0,0,0,.88),transparent 72%),
+    repeating-linear-gradient(90deg,transparent 0 15px,rgba(125,240,207,.08) 15px 16px),
+    repeating-linear-gradient(0deg,transparent 0 15px,rgba(125,240,207,.05) 15px 16px),
+    linear-gradient(180deg,#2a3631,#101713 55%,#070b0a);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.16),inset 0 14px 22px rgba(0,0,0,.85),inset 0 -8px 14px rgba(0,0,0,.7),0 4px 0 #040706}
+.clSocketSec .clSlot:before{content:'';position:absolute;top:6px;left:14px;right:14px;height:8px;
+  background:repeating-linear-gradient(90deg,#d8b84a 0 7px,transparent 7px 13px);
+  opacity:.85;filter:drop-shadow(0 1px 1px #000)}
+.clSocketSec .clSlot:after{content:'';position:absolute;inset:4px;pointer-events:none;background:
+  radial-gradient(circle at 5px 5px,#7d8f85 0 2.5px,#0a0f0d 3.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 5px) 5px,#7d8f85 0 2.5px,#0a0f0d 3.5px,transparent 4.5px),
+  radial-gradient(circle at 5px calc(100% - 5px),#7d8f85 0 2.5px,#0a0f0d 3.5px,transparent 4.5px),
+  radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#7d8f85 0 2.5px,#0a0f0d 3.5px,transparent 4.5px)}
+.clSocketTag{position:absolute;top:16px;left:0;right:0;text-align:center;
+  font-size:8.5px;font-weight:900;letter-spacing:.32em;color:#7fae9d}
+.clSocketSec .clSlot.filled{border-color:var(--fc);
+  background:
+    radial-gradient(95% 60% at 50% 40%,color-mix(in srgb,var(--fc) 26%,transparent),transparent 70%),
+    radial-gradient(90% 55% at 50% 38%,rgba(0,0,0,.82),transparent 74%),
+    repeating-linear-gradient(90deg,transparent 0 15px,color-mix(in srgb,var(--fc) 18%,transparent) 15px 16px),
+    linear-gradient(180deg,#2e3b35,#101713 55%,#070b0a)}
+.clSocketSec .clSlot.filled .chipArt{margin-top:8px;border:2px solid var(--fc);
+  box-shadow:0 6px 0 #030504,0 0 20px -4px var(--fc),inset 0 0 12px rgba(0,0,0,.7)}
+.clSocketSec .clSlot.empty{border-style:solid;color:#9fd8c6}
+.clSocketSec .clSlot.empty .clEmptyMark{margin-top:10px;width:52px;height:52px;display:grid;place-items:center;
+  border:2px dashed #4a6a5c;background:radial-gradient(circle,rgba(0,0,0,.85),rgba(10,18,15,.6));
+  box-shadow:inset 0 8px 16px rgba(0,0,0,.9);font-size:26px;color:#7df0cf}
+.clSocketSec .clSlot.locked{background:
+  repeating-linear-gradient(45deg,#1a201d 0 12px,#0c100e 12px 24px),
+  linear-gradient(180deg,#222a26,#0a0e0c)}
+.clSocketSec .clSlot.locked .clEmptyMark{margin-top:10px;font-size:30px;filter:grayscale(.4)}
+.clSocketSec .clSlot:active{transform:translateY(2px);box-shadow:inset 0 14px 22px rgba(0,0,0,.9),0 1px 0 #040706}
+@media(max-width:900px){
+  .clinicPanel .clSocketSec{padding:10px 8px 10px}
+  .clSocketSec .clSlot{padding:20px 3px 7px}
+  .clSocketTag{top:15px;font-size:7.5px;letter-spacing:.22em}
+  .clSocketSec .clSlot.empty .clEmptyMark{width:44px;height:44px;margin-top:8px}
+}
