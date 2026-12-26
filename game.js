@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.415 */
+/* TCS_BUILD v0.3.416 */
 
 (function () {
   'use strict';
@@ -27715,6 +27715,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       if (!crit && ((crowdLoad() >= 1 && G.texts.length >= 5) ||
           (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) return;
+      /* v0.3.416: crit numbers also yield in a crowd — merging above
+         already folded nearby hits; past the cap the glyph is noise
+         over the player and the red warnings. */
+      if (crit && crowdLoad() >= 1){
+        var _critN = 0;
+        for (var _ci = 0; _ci < G.texts.length; _ci++)
+          if (typeof G.texts[_ci].val === 'number' && G.texts[_ci].crit) _critN++;
+        if (_critN >= 9) return;
+      }
     }
     if (!crit && crowdLoad() >= 2 && G.texts.length >= 4) return;
     /* 超上限先淘汰最舊的非暴擊數字，警告/技能標籤不被數字擠掉 */
@@ -30544,6 +30553,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        first one), so weapons/targeting query that grid; it is rebuilt
        once per step, after enemies move, before bullets */
     G.t += dt;
+    /* v0.3.416 story beats inside the run: one scene line at 75s,
+       one behaviour line at 210s (berserk / slow-time / neither).
+       Short, concrete, no wall text in battle, once per run. */
+    if (!G.tutorial && G.stage && G.stage.id !== 'shadow' &&
+        G.state === 'playing' && !G.cleared){
+      if (!G.storyBeat1 && G.t >= 75){
+        G.storyBeat1 = true;
+        var _beat1 = {
+          sanchong:'終端閃了一下：三重街區，同步率上升。沒人問過這條街。',
+          corp:'園區廣播照常播放。名單上沒有你的名字，監控畫面裡有。',
+          blackwall:'牆邊的燈一盞盞亮。對面的人也在看這邊。',
+          endless:'舊網節點還在回應。刪掉它，先刪掉的是名字。',
+          tower:'模擬紀錄更新：你的打法，它學了一部分。'
+        }[G.stage.id];
+        if (_beat1) showToast(_beat1, 'zhiyu');
+      }
+      if (!G.storyBeat2 && G.t >= 210){
+        G.storyBeat2 = true;
+        showToast((G.berserkCount || 0) > 0
+          ? '崩壞紀錄已上傳。織雨沒有阻止你，它在看你能撐多久。'
+          : ((G.neuralSlowCount || 0) > 0
+            ? '緩時紀錄已上傳。它算得出你的反應，算不出你為什麼停下。'
+            : '你還沒用緩時，也沒暴走。織雨在等你先選。'), 'zhiyu');
+      }
+    }
     /* 塔改版限時: 6 分鐘未殺守門人 = 同步逾時失敗。碎片不退、
        局內掉落照結算 (塔內小怪本來就不掉裝備/錢), 裝備獎勵不給。 */
         if (G.stage && G.stage.id === 'shadow' && !G.cleared &&
@@ -39712,6 +39746,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
            follows bob — it stays grounded. */
         var cxM = p.x + (p._lastPose ? (p._lastPose.swayDx || 0) : 0),
             cyM = p.y + 7;
+        /* v0.3.416 readability: in a crowd the player keeps a dark
+           contrast seat under the feet so the silhouette reads first,
+           decoration second. */
+        if ((layer || 'under') !== 'top' && crowdLoad() >= 1){
+          ctx.save();
+          ctx.globalAlpha = 0.42 * alpha;
+          ctx.fillStyle = '#05070c';
+          ctx.beginPath();
+          ctx.ellipse(cxM, cyM, rxM * 1.18, ryM * 1.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         drawLevel99Halo(alpha, scaleM, cxM, cyM, layer || 'under');
         if (meta && streetLvEff() >= 99){
           /* 99 replaces the marker: outer band is the anchor, inner
@@ -46554,6 +46600,24 @@ Object.assign(I18N, {
       else if (r === 1){ text = '下一步：打第 2 局。核心強化已解鎖。'; pulsePage = 'game'; }
       else if (r === 2 && !guide.core){ text = '下一步：點「核心強化」，升級永久加成。'; pulsePage = 'core'; }
       else { text = '下一步：打第 3 局。打完解鎖幫派與黑市。'; pulsePage = 'game'; }
+    } else {
+      /* v0.3.416: veterans also get one named next step instead of a
+         wall of entrances — claimable rewards first, then tower. */
+      try {
+        var _gi = (typeof guildDotInfo === 'function') ? guildDotInfo() : null;
+        if (_gi && _gi.claimable && _gi.claimable.length){
+          text = '下一步：幫派有獎勵可領。'; pulsePage = 'guild';
+        } else if (((typeof weeklyClaimable === 'function' && weeklyClaimable().length) ||
+                    (typeof achUnclaimed === 'function' && achUnclaimed().length))){
+          text = '下一步：檔案頁有獎勵可領。'; pulsePage = 'profile';
+        } else if (typeof stageUnlocked === 'function' && stageUnlocked('tower')){
+          var _best = (meta.stage && meta.stage.tower && meta.stage.tower.best) || 0;
+          text = '下一步：遞迴塔第 ' + (_best + 1) + ' 樓，刷裝備。';
+          pulsePage = 'game';
+        } else {
+          text = '下一步：打主線，解鎖新關卡。'; pulsePage = 'game';
+        }
+      } catch (e) {}
     }
     if (banner){
       var menuEl = $('nodeMenu');
