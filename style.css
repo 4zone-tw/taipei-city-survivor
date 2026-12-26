@@ -847,6 +847,7 @@
   .clVer time{font-family:"Share Tech Mono",monospace;font-size:12px;color:#9fb4c4}
   .clVer .clLatest{font-size:10px;font-weight:900;letter-spacing:.14em;color:#0a0a0a;
     background:#9dff2e;padding:2px 7px;border-radius:3px}
+  .clMore{display:block;width:100%;margin:14px 0 4px;padding:12px;background:#10161c;color:#9fd8e8;border:1px solid #2a3a44;font-weight:800;cursor:pointer}
   .clTitle{margin-top:8px;font-size:16px;font-weight:900;letter-spacing:.14em;color:#9dff2e}
   .clEntry ul{margin:9px 0 8px;padding:0;list-style:none;display:grid;gap:7px}
   .clEntry li{position:relative;padding-left:18px;font-size:14px;line-height:1.65;color:#e6e8ea}
