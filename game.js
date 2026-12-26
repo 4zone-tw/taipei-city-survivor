@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.422 */
+/* TCS_BUILD v0.3.423 */
 
 (function () {
   'use strict';
@@ -18859,8 +18859,7 @@ return ok;
     var pf = ensureProfile();
     return '<canvas class="pfAvatar" data-pavatar="' + id +
       '" data-pframe="' + pf.frame + '" data-pbg="' + pf.bg + '" width="' + px +
-      '" height="' + px + '" style="border-color:' +
-      (AVATAR_ACCENT[id] || '#fcee0a') + '" aria-hidden="true"></canvas>';
+      '" height="' + px + '" aria-hidden="true"></canvas>';
   }
   function renderProfile(){
     var bar = $('profileBar'); if (!bar) return;
@@ -43364,13 +43363,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
 
   /* ===== v0.3.421 義體診所 (Black 2026-12-26 裁決) =====
      晶片改玩法為主; 診所攻下塔20樓開門, 槽位 開門/50/80樓;
-     塔內守門人與菁英掉義體箱 (普通/精良/傳說, 樓層決定上限:
+     塔內守門人與菁英掉義體晶片箱 (普通/精良/傳說, 樓層決定上限:
      精良30樓起, 傳說65樓起), 回診所開箱; 9片全通用;
      升級吃重複片+P幣上限+5. meta.clinic 只記遊戲狀態,
      snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
   var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 50, 80];
   var CLINIC_BOX_TIERS = ['common','fine','legend'];
-  var CLINIC_BOX_NAMES = { common:'普通義體箱', fine:'精良義體箱', legend:'傳說義體箱' };
+  var CLINIC_BOX_NAMES = { common:'普通義體晶片箱', fine:'精良義體晶片箱', legend:'傳說義體晶片箱' };
   var CLINIC_RARITY_MULT = { common:1, fine:1.6, legend:2.5 };
   var CLINIC_CHIPS = [
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
@@ -43466,7 +43465,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var c = ensureClinic(); c.boxes[tier]++;
     saveMeta();
     showToast('掉落' + CLINIC_BOX_NAMES[tier] + ' — 帶回無牌診所開箱');
-    dmgText(e.x, e.y - e.r - 58, '義體箱', true, '#37e0b0');
+    dmgText(e.x, e.y - e.r - 58, '義體晶片箱', true, '#37e0b0');
     ringFx(e.x, e.y - 10, 90, '#37e0b0', 5);
     sfx('evo');
     if (typeof refreshDots === 'function') refreshDots();
@@ -43476,15 +43475,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (!CLINIC_BOX_NAMES[tier] || c.boxes[tier] <= 0) return null;
     c.boxes[tier]--;
     var def = CLINIC_CHIPS[Math.floor(Math.random() * CLINIC_CHIPS.length)];
-    var owned = c.chips[def.id], isNew = !owned;
+    var owned = c.chips[def.id], isNew = !owned, rarityUp = false;
     if (isNew) c.chips[def.id] = { lv:0, dup:0, rarity:tier };
     else {
       owned.dup++;
-      if (CLINIC_RARITY_MULT[tier] > CLINIC_RARITY_MULT[owned.rarity])
-        owned.rarity = tier;
+      if (CLINIC_RARITY_MULT[tier] > CLINIC_RARITY_MULT[owned.rarity]){
+        owned.rarity = tier; rarityUp = true;
+      }
     }
     saveMeta();
-    return { def:def, tier:tier, isNew:isNew, chip:c.chips[def.id] };
+    return { def:def, tier:tier, isNew:isNew, rarityUp:rarityUp,
+             chip:c.chips[def.id] };
   }
   function clinicUpgradeCost(ch){
     return { dup: ch.lv + 1, parts: 200 * Math.pow(2, ch.lv) };
@@ -43604,12 +43605,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (line) line.textContent = '「塔還沒打到 20 樓？先上去，活著回來再說。」';
       body.innerHTML = '<div class="clinicSign">診所還沒開門<small>LOCKED</small></div>' +
         '<p class="clinicNote">攻下遞迴塔第 20 樓後開門（目前最高第 ' +
-        towerBestFloor() + ' 樓）。開門後塔內守門人與菁英掉義體箱，帶回來開箱裝晶片。</p>';
+        towerBestFloor() + ' 樓）。開門後塔內守門人與菁英掉義體晶片箱，帶回來開箱裝晶片。</p>';
       return;
     }
     if (line) line.textContent = '「神不救人，我救。箱子放桌上，我拆給你看。」';
     var c = ensureClinic(), html = '';
-    html += '<p class="clinicNote">塔內守門人與菁英掉義體箱，帶回來開。' +
+    html += '<p class="clinicNote">塔內守門人與菁英掉義體晶片箱，帶回來開。' +
       'P幣 ' + partsLabel() + ' · 最高第 ' + towerBestFloor() + ' 樓</p>';
     html += '<div class="clinicSlots">';
     for (var i = 0; i < 3; i++){
@@ -43663,15 +43664,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     body.querySelectorAll('[data-clinic-box]').forEach(function(b){
       b.addEventListener('click', function(){
         if (clinicOpening) return;
-        clinicOpening = true; clinicReveal = null; renderClinic();
-        sfx('slotSpin');
-        setTimeout(function(){
-          clinicOpening = false;
-          clinicReveal = clinicOpenBox(b.getAttribute('data-clinic-box'));
-          if (clinicReveal) sfx(clinicReveal.tier === 'legend' ? 'immortalDrop' : 'evo');
-          renderClinic();
-          if (typeof refreshDots === 'function') refreshDots();
-        }, 650);
+        var tier = b.getAttribute('data-clinic-box');
+        clinicReveal = clinicOpenBox(tier); /* decided + saved first */
+        if (!clinicReveal) return;
+        renderClinic();
+        if (typeof refreshDots === 'function') refreshDots();
+        clinicGachaShow(tier, clinicReveal);
       });
     });
     body.querySelectorAll('[data-clinic-equip]').forEach(function(b){
@@ -43688,10 +43686,114 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       });
     });
   }
+
+  /* crate-opening ceremony (v0.3.423): result decided + saved BEFORE the
+     show; tap skips the shake; closing never changes the outcome. */
+  var CLINIC_GACHA_ART = {
+    crate:{ common:(window.__A||[])[464],
+      fine:(window.__A||[])[465],
+      legend:(window.__A||[])[466] },
+    card:{ '緩時系':(window.__A||[])[467],
+      '生存系':(window.__A||[])[468],
+      '進攻系':(window.__A||[])[469] }
+  };
+  var CLINIC_GACHA_COL = { common:'#c8d6d2', fine:'#4db8ff', legend:'#fcee0a' };
+  function clinicGachaShow(tier, result){
+    var old = document.getElementById('clinicGacha');
+    if (old) old.parentNode.removeChild(old);
+    var col = CLINIC_GACHA_COL[tier] || '#37e0b0';
+    var ov = document.createElement('div');
+    ov.id = 'clinicGacha'; ov.className = 'shaking';
+    ov.style.setProperty('--cg', col);
+    var parts = '';
+    var pCount = tier === 'legend' ? 46 : 28;
+    for (var i = 0; i < pCount; i++){
+      var a = (i / pCount) * Math.PI * 2, d = 110 + (i % 5) * 34;
+      parts += '<i class="cgP" style="--dx:' + Math.round(Math.cos(a) * d) +
+        'px;--dy:' + Math.round(Math.sin(a) * d) + 'px"></i>';
+    }
+    ov.innerHTML = '<div class="cgSkip">SKIP ▸</div>' +
+      '<div class="cgHead">無牌診所 · 舊網終端</div>' +
+      '<div class="cgStage"><div class="cgGlow"></div><div class="cgPillar"></div>' +
+      '<div class="cgWave"></div>' + parts +
+      '<img class="cgCrate" alt="" src="' + CLINIC_GACHA_ART.crate[tier] + '"></div>' +
+      '<div class="cgStatus">義體晶片箱解鎖中…</div>';
+    document.body.appendChild(ov);
+    sfx('slotSpin'); sfx('mark');
+    var revealed = false, timer = null;
+    function reveal(){
+      if (revealed) return; revealed = true;
+      clearTimeout(timer);
+      ov.classList.remove('shaking'); ov.classList.add('burst');
+      if (tier === 'legend'){ ov.classList.add('legendFlash');
+        sfx('immortalDrop'); sfx('boom'); }
+      else if (tier === 'fine'){ sfx('evo'); sfx('gem'); }
+      else sfx('evo');
+      var r = result, c = ensureClinic();
+      var tags = '<span class="cgTag">' + CLINIC_BOX_NAMES[tier] + '</span>';
+      if (r.isNew) tags += '<span class="cgTag new">NEW</span>';
+      else tags += '<span class="cgTag">重複 +1（升級素材 ×' + r.chip.dup + '）</span>';
+      if (r.rarityUp) tags += '<span class="cgTag">稀有度提升</span>';
+      var stage = ov.querySelector('.cgStage');
+      var crate = ov.querySelector('.cgCrate');
+      if (crate) crate.style.display = 'none';
+      var fam = document.createElement('div');
+      fam.className = 'cgFam';
+      fam.textContent = r.def.fam + ' · ' + CLINIC_BOX_NAMES[tier];
+      var card = document.createElement('div');
+      card.className = 'cgCardWrap';
+      card.innerHTML = '<img class="cgCardImg" alt="" src="' +
+        CLINIC_GACHA_ART.card[r.def.fam] + '">' +
+        '<div class="cgStamp">' + (r.isNew ? 'NEW' : '重複 +1') + '</div>' +
+        '<div class="cgCardText"><div class="cgName">' + r.def.name + '</div>' +
+        '<div class="cgDesc">' + r.def.desc + '</div></div>';
+      var tagRow = document.createElement('div');
+      tagRow.innerHTML = tags;
+      stage.parentNode.insertBefore(fam, stage.nextSibling);
+      stage.parentNode.insertBefore(card, fam.nextSibling);
+      stage.parentNode.insertBefore(tagRow, card.nextSibling);
+      var skip = ov.querySelector('.cgSkip');
+      if (skip) skip.style.display = 'none';
+      setTimeout(function(){ stage.style.display = 'none'; }, 620);
+      var st = ov.querySelector('.cgStatus');
+      var msg = '訊號確認 · ' + r.def.name, shown = 0;
+      st.textContent = '';
+      var tw = setInterval(function(){
+        shown++; st.textContent = msg.slice(0, shown);
+        if (shown >= msg.length) clearInterval(tw);
+      }, 45);
+      var btns = document.createElement('div'); btns.className = 'cgBtns';
+      if (c.boxes[tier] > 0){
+        var again = document.createElement('button');
+        again.className = 'again';
+        again.textContent = '再開一箱 ×' + c.boxes[tier];
+        again.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          var res2 = clinicOpenBox(tier);
+          if (res2){ clinicReveal = res2; clinicGachaShow(tier, res2); }
+          renderClinic();
+          if (typeof refreshDots === 'function') refreshDots();
+        });
+        btns.appendChild(again);
+      }
+      var ok = document.createElement('button');
+      ok.textContent = '確認';
+      ok.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        ov.parentNode.removeChild(ov);
+        renderClinic();
+        if (typeof refreshDots === 'function') refreshDots();
+      });
+      btns.appendChild(ok);
+      ov.appendChild(btns);
+    }
+    timer = setTimeout(reveal, tier === 'legend' ? 1450 : 950);
+    ov.addEventListener('click', function(){ if (!revealed) reveal(); });
+  }
   function clinicTourMaybe(){
     if (!clinicUnlocked() || tourDone('sysClinic')) return;
     tourStart('sysClinic', [
-      { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體箱在這裡開，開出的晶片裝進槽位就生效。',
+      { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體晶片箱在這裡開，開出的晶片裝進槽位就生效。',
         target:function(){ return $('clinicBody'); }, confirm:'知道了' },
       { title:'開箱裝晶片', text:'有箱子就點箱子開；晶片點「裝上」進槽位。重複片留著升級，別急著丟。',
         target:tourFirst('[data-clinic-box]:not([disabled])'), confirm:'知道了' }
