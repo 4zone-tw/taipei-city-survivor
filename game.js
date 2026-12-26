@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.478 */
+/* TCS_BUILD v0.3.480 */
 
 (function () {
   'use strict';
@@ -39431,15 +39431,43 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ? 0.82 + 0.18 * Math.sin(t * 23 + (sfx2.seed || 0) * 9) : 1;
         var sfxCol = sfx2.cls ? ghostFxColor(sfx2.cls)
           : (sfx2.col || '#00e5ee');
-        /* the clone itself: player's own class silhouette + skin,
-           ghost-tinted in the class colour, mid-attack pose */
-        if (sfx2.cls) drawCharacter(ctx, sfx2.cls, {
-          x:sfx2.x, y:sfx2.y + 4, s:1.24, face:sfx2.face || 1,
-          walk:(sfx2.seed || 0) * 3 + t * 9, moving:true,
-          atk:sfx2.persistent ? clamp((sfx2.atkAnim || 0) / 0.34, 0.08, 0.9) : clamp(1 - sfxK, 0.15, 0.85),
-          atkKind:sfx2.cls === 'samurai' ? 'slash'
-            : (sfx2.cls === 'merc' ? 'gun' : 'hack'),
-          t:t + (sfx2.seed || 0), alpha:(sfx2.persistent ? 0.82 : 0.88) * sfxK * sfxFlicker, ghost:sfxCol, ghostSkin:true, skinId:(sfx2.skin != null ? sfx2.skin : (wornSkinId(sfx2.cls) || 0)) });
+        /* the clone itself (v0.3.479, Black: 影子不是當前角色造型):
+           v466 only passed the skin id into drawCharacter, the
+           programmatic HD painter — a different figure from the
+           sheet art the body actually wears, so the clone never
+           matched the current character/skin. Draw it through
+           drawSheet exactly like the body (hero-<cls> + live worn
+           skin, 8-direction frame, attack row while striking):
+           class-colour hologram rim behind, skin's own colours on
+           top. HD painter stays only as the sheet-not-loaded
+           fallback, same as the body. */
+        if (sfx2.cls){
+          var sfxAlpha = (sfx2.persistent ? 0.82 : 0.88) * sfxK * sfxFlicker;
+          var sfxSkin = wornSkinId(sfx2.cls);
+          if (sheetReady('hero-' + sfx2.cls)){
+            var sfxAtk = sfx2.persistent ? (sfx2.atkAnim || 0) > 0 : true;
+            /* striking: face the strike; hovering: ang is stale
+               (spawn orbit), so face left/right by live face */
+            var sfxFrame = dirIndex(sfxAtk && sfx2.ang != null ? sfx2.ang
+              : ((sfx2.face || 1) < 0 ? Math.PI : 0));
+            var sfxOpts = { face:1, skin:sfxSkin, atk:sfxAtk, atkLock:true };
+            sfxOpts.alpha = sfxAlpha * 0.55; sfxOpts.tint = sfxCol;
+            drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
+              sfx2.x - (sfx2.face || 1) * 2, sfx2.y + 4, 72, sfxOpts);
+            sfxOpts.alpha = sfxAlpha * 0.35; sfxOpts.tint = '#ffffff';
+            drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
+              sfx2.x + (sfx2.face || 1) * 2, sfx2.y + 3, 72, sfxOpts);
+            sfxOpts.alpha = sfxAlpha; sfxOpts.tint = null;
+            drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
+              sfx2.x, sfx2.y + 4, 72, sfxOpts);
+          } else drawCharacter(ctx, sfx2.cls, {
+            x:sfx2.x, y:sfx2.y + 4, s:1.24, face:sfx2.face || 1,
+            walk:(sfx2.seed || 0) * 3 + t * 9, moving:true,
+            atk:sfx2.persistent ? clamp((sfx2.atkAnim || 0) / 0.34, 0.08, 0.9) : clamp(1 - sfxK, 0.15, 0.85),
+            atkKind:sfx2.cls === 'samurai' ? 'slash'
+              : (sfx2.cls === 'merc' ? 'gun' : 'hack'),
+            t:t + (sfx2.seed || 0), alpha:sfxAlpha, ghost:sfxCol, ghostSkin:true, skinId:(sfxSkin || 0) });
+        }
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         var slices = crowdLoad() >= 2 ? 6 : 10;
@@ -43849,9 +43877,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return null;
   }
   /* Black 2026-12-27: duplicates auto-feed star progress; hitting the
-     threshold (1/3/8/20/50) auto-stars, no manual upgrade button.
+     threshold (2/10/30/80/200) auto-stars, no manual upgrade button.
      Existing duplicate stock settles on load via ensureClinic. */
-  var CLINIC_STAR_DUP = [1, 3, 8, 20, 50];
+  var CLINIC_STAR_DUP = [5, 20, 50, 100, 200];
   function clinicSettleChip(ch){
     var from = ch.lv;
     while (ch.lv < 5 && ch.dup >= CLINIC_STAR_DUP[ch.lv]){
@@ -44003,9 +44031,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return out.length ? out : null;
   }
   /* Star-up eats duplicates only (no P-coins), auto-settled:
-     1/3/8/20/50 = 82 duplicates to max. */
+     2/10/30/80/200 = 322 duplicates to max. */
   function clinicUpgradeCost(ch){
-    return { dup: CLINIC_STAR_DUP[ch.lv] || 50 };
+    return { dup: CLINIC_STAR_DUP[ch.lv] || 200 };
   }
   function clinicUpgradeChip(id){
     var c = ensureClinic(), ch = c.chips[id];
@@ -44265,7 +44293,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
-        '重複片自動進星級進度，集滿（1／3／8／20／50 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
+        '重複片自動進星級進度，集滿（2／10／30／80／200 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
