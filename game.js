@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.410 */
+/* TCS_BUILD v0.3.411 */
 
 (function () {
   'use strict';
@@ -24943,6 +24943,30 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
     }
   }
+  /* v0.3.411 PK 緩時充能照實際傷害: 以前在 damageEnemy 用預算封頂
+     前的原始 dmg 充能, 原始傷害可達實際扣血數十倍 (反傷封頂
+     150% 最大生命一發就灌滿), 與 v384 公式「造成傷害佔總池比例」
+     脫鉤。改在實際總池損失確定後充能: 護盾吸收 + 預算後實際
+     扣血 (溢出擊殺部分不算)。分身側 hurtPlayer 本來就照預算後
+     dmg, 只補溢出封頂 (見 hurtPlayer)。 */
+  function shadowSlowChargePlayer(e, dealt){
+    var p = G.player;
+    if (!(dealt > 0) || p.neuralSlow > 0 || p.neuralSlowCd > 0) return;
+    var need = neuralSlowNeed();
+    var wasFull = p.neuralSlowCharge >= need;
+    p.neuralSlowCharge = Math.min(need, p.neuralSlowCharge +
+      dealt / Math.max(1, e.maxHp + (e.mShieldMax || 0)) *
+      SHADOW_SLOW_GAIN_K * (G.shadowSlowGain || 1));
+    if (!wasFull && p.neuralSlowCharge >= need &&
+        !p.neuralSlowReadyNotified){
+      p.neuralSlowReadyNotified = true;
+      if (!neuralSlowAuto){ sfx('neuralSlowReady'); pulseNeuralSlowBtn();
+        showToast('神經緩時充滿 — ' +
+          (matchMedia('(pointer:coarse)').matches ? '點右下按鈕' : '按空白鍵') +
+          '緩時'); }
+      ringFx(p.x, p.y, 74, '#fcee0a', 5);
+    }
+  }
   function shadowPowerOf(t){
     if (!t) return 300;
     var pw = Math.floor(t.power) || 0;
@@ -27818,24 +27842,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         queueHealText(gp, applyPlayerHeal(gHeal, false));
       }
     }
-    if (e.shadowPk && dmg > 0 && G.player.neuralSlow <= 0 &&
-        G.player.neuralSlowCd <= 0){
-      /* v0.3.384 PK 緩時充能: 造成傷害佔分身總池比例 x160 x加成 */
-      var pl2 = G.player, need2 = neuralSlowNeed();
-      var wasFull = pl2.neuralSlowCharge >= need2;
-      pl2.neuralSlowCharge = Math.min(need2, pl2.neuralSlowCharge +
-        dmg / Math.max(1, e.maxHp + (e.mShieldMax || 0)) *
-        SHADOW_SLOW_GAIN_K * (G.shadowSlowGain || 1));
-      if (!wasFull && pl2.neuralSlowCharge >= need2 &&
-          !pl2.neuralSlowReadyNotified){
-        pl2.neuralSlowReadyNotified = true;
-        if (!neuralSlowAuto){ sfx('neuralSlowReady'); pulseNeuralSlowBtn();
-          showToast('神經緩時充滿 — ' +
-            (matchMedia('(pointer:coarse)').matches ? '點右下按鈕' : '按空白鍵') +
-            '緩時'); }
-        ringFx(pl2.x, pl2.y, 74, '#fcee0a', 5);
-      }
-    }
     var lsLv = skillLv('lifesteal');
     if (lsLv && G.player.hp > 0 && !opts.quiet && !opts.noLifesteal && !e.shadowPk){ /* v0.3.410: quiet DoT no lifesteal, same as gear */
       /* 噬血義體: heal a fraction of damage dealt, batched for perf */
@@ -27865,10 +27871,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             distPE < 190){ /* 奈米壁壘滿階破盾反擊照玩家 */
           ringFx(e.x, e.y, 170, '#fcee0a', 7);
           dmgText(e.x, e.y - 92, '分身反擊力場', true, '#fcee0a');
-          hurtPlayer(mirrorDmg(e, 0.5, 5), e.x, e.y, e);
+          hurtPlayer(mirrorDmg(e, 0.5, 5), e.x, e.y, e, { reflect:true }); /* v0.3.411 分身反擊不餵吸血 */
         }
         if (dmg <= 0){
           if (e.shadowPk){ /* 護盾全吸收也是實際造成傷害 */
+            shadowSlowChargePlayer(e, mAbs); /* v0.3.411 照實際吸收充能 */
             shadowLifesteal(mAbs, opts);
             shadowPsychEvent(e, mAbs / Math.max(1, e.maxHp + (e.mShieldMax || 0)), true);
           }
@@ -27889,7 +27896,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         hurtPlayer(e.shadowPk
           ? dmg * (0.5 + thLv * 0.22)
           : e.dmg * 0.14 * (0.7 + thLv * 0.18) * shadowMirrorDmgK(e),
-          e.x, e.y, e);
+          e.x, e.y, e, { reflect:true }); /* v0.3.411 分身荊棘反傷不餵吸血 */
         burst(G.player.x, G.player.y - 20, '#8a94a2', 6, 240, 0.35, 4);
       }
     }
@@ -27897,7 +27904,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       clamp(Math.pow(1 / (e.shadowRatio || 1), 0.35), 0.5, 2.2),
       e.maxHp * (e.shadowHitCap || 0.02))); /* 差距反映在數字: 打弱分身壓縮放寬、打強分身壓更緊 */
     var hpBeforeFrac = clamp(e.hp / Math.max(1, e.maxHp), 0, 1);
+    var shadowHpBefore = e.hp;
     e.hp -= dmg;
+    if (e.shadowPk) /* v0.3.411 緩時充能照實際總池損失, 溢出不算 */
+      shadowSlowChargePlayer(e, shadowShieldAbs +
+        Math.min(dmg, Math.max(0, shadowHpBefore)));
     if (e.shadowPk && e.hp > 0){
       if (dmg > e.maxHp * 0.015){ /* 被重擊立刻反擊, 不是站著挨打 */
         e.mCounterUntil = G.t + 1.2;
@@ -29027,7 +29038,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     sparkFx(p.x, p.y - 20, ra, color, 8, { tier:2 });
     return true;
   }
-  function hurtPlayer(raw, srcX, srcY, attacker){
+  function hurtPlayer(raw, srcX, srcY, attacker, opts){ /* v0.3.411 opts.reflect: 分身反傷不餵吸血 */
     var p = G.player;
     if (zhiyuMod('invincible')) return; /* 織雨 invincible (Black 2026-12-25): no damage, no shield loss, no knockback */
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0 || (p.springInvulnT || 0) > 0) return;
@@ -29069,7 +29080,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           _boss.state !== 'neuralSlowWind' &&
           _boss.state !== 'neuralSlowDash' && (_boss.mSlowCd || 0) <= 0)
         _boss.mSlowCharge = Math.min(_boss.mSlowNeed || 60,
-          (_boss.mSlowCharge || 0) + dmg /
+          (_boss.mSlowCharge || 0) +
+          Math.min(dmg, Math.max(0, p.hp + (p.shield || 0))) / /* v0.3.411 照實際總池損失, 溢出不算 */
           Math.max(1, G.shadowPlayerPool || p.maxHp) *
           SHADOW_SLOW_GAIN_K * (_boss.mSlowGain || 1));
       /* v0.3.386 承受傷害累積雙方崩壞 (照預算後實際總池損失,
@@ -29119,6 +29131,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* 血月噬體照玩家: 實際造成傷害 (血+護盾) 的吸血率, 滿階
        3.5%, 投射物/區域命中都算, 累積 1 點才回數字看得見 */
     if (attacker && attacker.shadowPk && !attacker.dead &&
+        !(opts && opts.reflect) && /* v0.3.411 分身反傷 (荊棘/彈反/破盾反擊) 不餵血月吸血 */
         G.stage && G.stage.id === 'shadow' && dmg + absorbed > 0){
       var _lsLv = attacker.mPass.lifesteal || 0;
       if (_lsLv){
@@ -31888,7 +31901,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             G.ebullets.push({ owner:en, x:en.x, y:en.y - 30,
               vx:Math.cos(fwAng) * 460, vy:Math.sin(fwAng) * 460,
               dmg:mirrorDmg(en, 0.3, en.mPass.firewall) + b.dmg * 0.15,
-              life:2.6, kind:'hack', color:'#00e65c' });
+              life:2.6, kind:'hack', color:'#00e65c', reflect:true }); /* v0.3.411 分身彈反不餵吸血 */
             ringFx(en.x, en.y - 20, 64, '#00e65c', 5);
             dmgText(en.x, en.y - 92, '數據牆彈反', true, '#00e65c');
             sfx('zap');
@@ -32060,7 +32073,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
       if (dist2(eb.x,eb.y,p.x,p.y) < (p.r+6)*(p.r+6)){
         hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
-          eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null);
+          eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null,
+          { reflect:!!eb.reflect }); /* v0.3.411 彈反命中不餵分身吸血 */
         if (eb.psych && !(G.stage && G.stage.id === 'shadow')) addPsych(eb.psych);
         if (eb.kind==='hack'){
           if (!(G.stage && G.stage.id === 'shadow')) addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
