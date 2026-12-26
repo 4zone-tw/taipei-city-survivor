@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.430 */
+/* TCS_BUILD v0.3.431 */
 
 (function () {
   'use strict';
@@ -44370,13 +44370,25 @@ refreshTutorialUI();
     if (!at) return { state:'missing', at:0,
       label:'▲ 尚未備份到裝置外 — 目前進度只存在這台裝置，清瀏覽資料或換手機就會不見。' };
     if (m.backupFingerprint &&
-        m.backupFingerprint !== backupFingerprintOf(m))
+        m.backupFingerprint !== backupFingerprintCached(m))
       return { state:'stale', at:at,
         label:'▲ 備份後又有新進度 — 上次備份到裝置外：' +
           new Date(at).toLocaleString('zh-TW') + '，再下載一次才完整。' };
     return { state:'ok', at:at,
       label:'✓ 已備份到裝置外：' + new Date(at).toLocaleString('zh-TW') +
         '（之後有新進度會提醒再備份）' };
+  }
+  /* v0.3.431 renderProfile 熱路徑: 備份指紋全存檔 stringify+
+     hash 每繪一次太重; 以 lastSavedAt 為鍵快取 (進度變更必經
+     saveMeta 更新 lastSavedAt) */
+  var backupFpCache = { at:-1, fp:'' };
+  function backupFingerprintCached(m){
+    var at = Number(m && m.lastSavedAt) || 0;
+    if (backupFpCache.at === at && backupFpCache.fp)
+      return backupFpCache.fp;
+    var fp = backupFingerprintOf(m);
+    backupFpCache = { at:at, fp:fp };
+    return fp;
   }
   function markExternalBackup(m, ts){
     m.lastExternalBackupAt = ts || Date.now();
@@ -48825,6 +48837,7 @@ window.localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlot));
 } catch(err) {}
 refreshAfterSlotChange();
 refreshBackupStatusUI();
+if (window.__tcsCloudSlotChanged) window.__tcsCloudSlotChanged(0);
 return true;
 } catch(err) {
 rollback();
@@ -48910,10 +48923,25 @@ meta.inventory.length + '。' + fromRef +
 '已自動保存，語言與音量設定不變。', 'ok');
 showToast('已切換到' + targetRef + ' — 街頭 Lv.' + meta.streetLevel);
 }
+/* v0.3.431 切槽時查這槽同步 (自動上傳平常只查目前槽) */
+if (window.__tcsCloudAutoUpload) window.__tcsCloudAutoUpload(true);
 sfx('evo');
 }
 /* ---- delete one slot: two confirm stages ---- */
 var deleteTargetSlot = 0, deleteTargetRef = '';
+function notifyCloudSlotDeleted(n){
+try {
+if (window.__tcsCloudDeleteSlot){ window.__tcsCloudDeleteSlot(n); return; }
+/* 雲端模組未初始化: 先記待刪佇列, 登入同步時補寫墓碑 */
+var hasBase = !!window.localStorage.getItem(META_KEY + '-cloud-base');
+if (!hasBase && !(typeof meta !== 'undefined' && meta && meta.cloudBound)) return;
+var key = META_KEY + '-cloud-deleted-slots';
+var o = {};
+try { o = JSON.parse(window.localStorage.getItem(key) || '{}') || {}; } catch(e) {}
+o[n] = { at:Date.now(), uid:'' };
+window.localStorage.setItem(key, JSON.stringify(o));
+} catch(e) {}
+}
 function closeDeleteFlow(){
 $('saveDeleteConfirm').hidden = true;
 $('saveDeleteFinal').hidden = true;
@@ -49034,6 +49062,7 @@ return;
 }
 saveMsg('✓ 已刪除' + ref + '，此槽現在是未登錄。刪除前備份保留在人格備份卡片，後悔可還原；目前存檔 ' +
 slotRef(activeSlot) + ' 與其他存檔不受影響。', 'ok');
+notifyCloudSlotDeleted(n); /* v0.3.431 同步刪雲端該槽, 不復活 */
 sfx('evo');
 return;
 }
@@ -49042,7 +49071,9 @@ return;
 var fresh = defaultMeta();
 fresh.selectedClass = 'samurai';
 fresh.settings = prefs.settings;
+if (prefs.radio) fresh.radio = prefs.radio;
 fresh.audio = prefs.audio;
+if (snap && snap.cloudBound) fresh.cloudBound = 1;
 fresh.tutorial = { done:false, skipped:false, seen:{} };
 meta = fresh;
 if (typeof zhiyuLiveResetBaseline === 'function') zhiyuLiveResetBaseline(); /* v0.3.232 */
@@ -49068,6 +49099,7 @@ saveMsg('✓ 已刪除' + ref +
 '並重新開始 — 首頁教學卡會帶你走第一場。刪除前備份保留在人格備份卡片，後悔可還原；其他存檔與語言、音量設定不變。', 'ok');
 showMenuPage('home');
 showToast(slotRef(n) + '重新開始 — 後悔的話在人格備份還原刪除前備份。');
+notifyCloudSlotDeleted(n); /* v0.3.431 同步刪雲端該槽, 不復活 */
 sfx('evo');
 });
 /* restore a slot's pre-delete backup: two-step confirm; whatever the
@@ -49115,6 +49147,8 @@ saveMsg('✓ 已還原刪除前備份到' + slotRef(n, m) + '：街頭 Lv.' +
 ' 件裝備。切換到' + slotRef(n, m) + '就能繼續；目前存檔 ' +
 slotRef(activeSlot) + ' 不受影響。', 'ok');
 }
+/* v0.3.431 還原後同步: 墓碑槽的新進度上傳覆蓋墓碑 */
+if (window.__tcsCloudSlotChanged) window.__tcsCloudSlotChanged(n);
 sfx('evo');
 }
 var slotListEl = $('saveSlotList');
@@ -49606,21 +49640,42 @@ initSocialGift();
      v0.3.424: 裝置偏好（設定/電台/音量/語言）不算進度改過，
      調音量換電台不再製造假衝突。指紋加 v2 前綴，舊指紋用
      cloudFingerprintLegacy 對照遷移，升級不跳假衝突。 */
-  function cloudStripForFp(raw, legacy){
+  /* v0.3.431 指紋 v3: saveMeta/匯入的副作用欄位不算進度改過
+     (runGen 每次匯入/切槽 +1、外部備份戳、教學已讀), 否則切槽
+     或備份一次就觸發全量上傳。舊 v2/legacy 指紋在
+     cloudFpNormalize 對照遷移, 升級不跳假衝突。 */
+  function cloudStripForFp(raw, mode){
     var o = JSON.parse(raw);
     if (!o || typeof o !== 'object') return null;
     delete o.lastSavedAt;
     delete o.zhiyuProgram; /* v0.3.233: device-local, not progress */
-    if (!legacy){
+    delete o.zhiyuAssisted;
+    if (mode !== 'legacy'){
       delete o.settings; delete o.radio; delete o.audio;
       delete o.lang;
+    }
+    if (mode === 'v3'){
+      delete o.runGen;
+      delete o.lastExternalBackupAt;
+      delete o.backupFingerprint;
+      if (o.tutorial && typeof o.tutorial === 'object')
+        delete o.tutorial.seen;
     }
     return JSON.stringify(o);
   }
   function cloudFingerprint(raw){
     if (!raw) return '';
     try {
-      var stripped = cloudStripForFp(raw, false);
+      var stripped = cloudStripForFp(raw, 'v3');
+      if (stripped != null)
+        return 'v3:' + fnv1a(stripped) + ':' + stripped.length;
+    } catch(e) {}
+    return 'v3:' + fnv1a(raw) + ':' + raw.length;
+  }
+  function cloudFingerprintV2(raw){
+    if (!raw) return '';
+    try {
+      var stripped = cloudStripForFp(raw, 'v2');
       if (stripped != null)
         return 'v2:' + fnv1a(stripped) + ':' + stripped.length;
     } catch(e) {}
@@ -49629,7 +49684,7 @@ initSocialGift();
   function cloudFingerprintLegacy(raw){
     if (!raw) return '';
     try {
-      var stripped = cloudStripForFp(raw, true);
+      var stripped = cloudStripForFp(raw, 'legacy');
       if (stripped != null)
         return fnv1a(stripped) + ':' + stripped.length;
     } catch(e) {}
@@ -49639,11 +49694,19 @@ initSocialGift();
      指紋相同，代表同一份存檔，換算成本機新指紋再判定，
      升級後第一次同步不因算法改變跳衝突。 */
   function cloudFpNormalize(local, cloudFp, baseFp){
-    var legacy = local && local.raw
-      ? cloudFingerprintLegacy(local.raw) : '';
+    if (!local || !local.raw) return { cloudFp:cloudFp, baseFp:baseFp };
+    if (cloudFp === local.fp && baseFp === local.fp)
+      return { cloudFp:cloudFp, baseFp:baseFp };
+    /* 舊算法指紋只算一次並掛在快取物件上, 不每輪重 parse */
+    if (!local._oldFps)
+      local._oldFps = [cloudFingerprintLegacy(local.raw),
+        cloudFingerprintV2(local.raw)];
+    var olds = local._oldFps;
     return {
-      cloudFp: (cloudFp && cloudFp === legacy) ? local.fp : cloudFp,
-      baseFp: (baseFp && baseFp === legacy) ? local.fp : baseFp
+      cloudFp: (cloudFp && olds.indexOf(cloudFp) >= 0)
+        ? local.fp : cloudFp,
+      baseFp: (baseFp && olds.indexOf(baseFp) >= 0)
+        ? local.fp : baseFp
     };
   }
   function cloudHasProgress(m){
@@ -49972,7 +50035,10 @@ initSocialGift();
     Promise.all(jobs).then(function(){
       var chain = Promise.resolve();
       [1, 2, 3].forEach(function(n){
-        if (cloudDocs[n] && cloudDocs[n].payload)
+        if (cloudIsTombstone(cloudDocs[n]))
+          chain = chain.then(function(){
+            return cloudApplyRemoteDelete(n, cloudDocs[n], null); });
+        else if (cloudDocs[n] && cloudDocs[n].payload)
           chain = chain.then(function(){
             return cloudDownloadSlot(n); });
       });
@@ -50040,10 +50106,18 @@ initSocialGift();
     if (typeof renderProfile === 'function') renderProfile();
     showToast('★ 綁定完成 — 已解鎖專屬頭像框「同步框」，到個人檔案換上');
   }
-  function cloudLocalSlot(n){
-    if (n === activeSlot) saveMeta();
+  /* v0.3.431 效能: raw 未變不重 parse/指紋 (Black 登入後首頁
+     卡頓: 每 5 秒三槽全存檔 parse+指紋+saveMeta 蓋章掃描)。
+     目前槽只在 flush (上傳/手動同步/切背景) 或有待存 timer
+     時 saveMeta, 平常讀已落盤的 raw。 */
+  var cloudLocalCache = {};
+  function cloudLocalSlot(n, flush){
+    if (n === activeSlot && (flush ||
+        (typeof saveTimer !== 'undefined' && saveTimer))) saveMeta();
     var raw = null;
     try { raw = window.localStorage.getItem(slotKey(n)); } catch(e) {}
+    var cached = cloudLocalCache[n];
+    if (cached && cached.raw === raw) return cached;
     var m = null;
     if (raw){ try { m = JSON.parse(raw); } catch(e) { m = null; } }
     if (!validMetaShape(m)) m = null;
@@ -50051,14 +50125,254 @@ initSocialGift();
       delete m.zhiyuProgram;
       raw = JSON.stringify(m);
     }
-    return { raw:raw, meta:m, progress:cloudHasProgress(m),
+    var out = { raw:raw, meta:m, progress:cloudHasProgress(m),
       fp:cloudFingerprint(raw) };
+    cloudLocalCache[n] = out;
+    return out;
+  }
+  /* v0.3.431 刪槽墓碑 (Black: 刪除第二槽下次又跑回來):
+     根因是刪除只刪本機, 雲端那槽還在, 登入同步把空槽當
+     「這台沒玩過」自動下載復活。刪除改寫墓碑文件
+     (summary.deleted, payload 空字串, revision +1, 規則相容
+     不需改規則), 同步見墓碑就清本機該槽 (先留刪除前備份),
+     不再下載復活; 刪後重新開始玩出新進度, 上傳覆蓋墓碑。
+     離線/未登入刪除先記本機佇列, 登入同步時補寫; 雲端
+     已有較新進度 (revision 超過刪除時 base) 不刪, 保護
+     另一台的新進度, 走正常同步判定。 */
+  var CLOUD_DELETED_KEY = META_KEY + '-cloud-deleted-slots';
+  function cloudIsTombstone(doc){
+    return !!(doc && doc.summary && doc.summary.deleted);
+  }
+  function cloudPendingDeletes(){
+    try {
+      var o = JSON.parse(window.localStorage.getItem(
+        CLOUD_DELETED_KEY) || 'null');
+      if (o && typeof o === 'object') return o;
+    } catch(e) {}
+    return {};
+  }
+  function cloudSavePendingDeletes(o){
+    try {
+      if (o && Object.keys(o).length)
+        window.localStorage.setItem(CLOUD_DELETED_KEY,
+          JSON.stringify(o));
+      else window.localStorage.removeItem(CLOUD_DELETED_KEY);
+    } catch(e) {}
+  }
+  function cloudQueueDelete(n){
+    var bound = !!(typeof meta !== 'undefined' && meta &&
+      meta.cloudBound);
+    var hasBase = false;
+    try { hasBase = !!window.localStorage.getItem(CLOUD_BASE_KEY); }
+    catch(e) {}
+    if (!bound && !hasBase && !cloudUser) return false;
+    var o = cloudPendingDeletes();
+    o[n] = { at:Date.now(),
+      uid:cloudUser ? cloudUser.uid : '' };
+    cloudSavePendingDeletes(o);
+    return true;
+  }
+  function cloudTombstoneDoc(rev, at){
+    return {
+      payload: '',
+      revision: rev,
+      fingerprint: 'deleted:' + at,
+      updatedAt: window.firebase.firestore.FieldValue
+        .serverTimestamp(),
+      summary: { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
+        lastSavedAt:at, enh:[], parts:0, towerBest:0, bag:0,
+        power:0, deleted:true, deletedAt:at,
+        activeDevice:cloudDeviceId(), activeAt:Date.now() },
+      saveVer: SAVE_VER,
+      deviceLabel: cloudDeviceLabel()
+    };
+  }
+  function cloudWriteTombstone(n, cur, at, baseOpt){
+    var rev = cur ? ((cur.revision || 0) + 1) : 1;
+    var doc = cloudTombstoneDoc(rev, at || Date.now());
+    return cloudDocRef(n).set(doc).then(function(){
+      return cloudDocRef(n, true).delete().catch(function(){});
+    }).then(function(){
+      var base = baseOpt || cloudLoadBase(cloudUser.uid);
+      base.slots[n] = { rev:rev, fp:cloudLocalSlot(n).fp,
+        deleted:true };
+      if (!baseOpt) cloudSaveBase(base);
+      cloudDocs[n] = doc;
+      cloudPrevDocs[n] = null;
+      delete cloudPending[n];
+      var o = cloudPendingDeletes();
+      if (o[n]){ delete o[n]; cloudSavePendingDeletes(o); }
+      cloudMarkSynced();
+      cloudMarkClaimed(cloudUser.uid);
+      return true;
+    });
+  }
+  /* 刪除當下呼叫: 先入佇列 (離線也記得), 已登入立刻寫墓碑 */
+  function cloudDeleteSlot(n){
+    if (!cloudQueueDelete(n)) return Promise.resolve(false);
+    if (!cloudUser || !cloudDb || cloudBusy || cloudKicked)
+      return Promise.resolve(false);
+    var at = (cloudPendingDeletes()[n] || {}).at || Date.now();
+    return cloudDocRef(n).get().then(function(snap){
+      var cur = snap.exists ? snap.data() : null;
+      if (cloudIsTombstone(cur)){
+        var base0 = cloudLoadBase(cloudUser.uid);
+        base0.slots[n] = { rev:cur.revision || 0,
+          fp:cloudLocalSlot(n).fp, deleted:true };
+        cloudSaveBase(base0);
+        cloudDocs[n] = cur;
+        var o = cloudPendingDeletes();
+        delete o[n]; cloudSavePendingDeletes(o);
+        return true;
+      }
+      var base = cloudLoadBase(cloudUser.uid);
+      var b = base.slots[n];
+      if (cur && cur.payload && !(b && b.rev === cur.revision)){
+        /* 雲端有這台沒同步過的較新進度: 不刪, 走正常同步 */
+        var o2 = cloudPendingDeletes();
+        delete o2[n]; cloudSavePendingDeletes(o2);
+        cloudStatusMsg = saveSlotName(n) +
+          '雲端有較新的進度，沒有刪除雲端那份，先同步確認。';
+        cloudRender();
+        return false;
+      }
+      return cloudWriteTombstone(n, cur, at, null);
+    }).then(function(done){
+      if (done){
+        cloudStatusMsg = saveSlotName(n) +
+          '已刪除，雲端那槽也清掉了，不會再跑回來。';
+        cloudRender();
+        if (typeof refreshDots === 'function') refreshDots();
+        cloudRefreshHomeStatus();
+      }
+      return done;
+    }).catch(function(err){
+      cloudUploadFailed = true;
+      cloudStatusMsg = '刪除雲端那槽失敗：' + cloudErrText(err) +
+        '。登入後會自動再試，不會復活。';
+      cloudRender();
+      return false;
+    });
+  }
+  /* 舊版已刪但沒寫墓碑的槽: 本機空槽 + 刪除前備份存在 +
+     雲端 revision 與 base 相同且不比刪除時間新 = 那次刪除
+     沒同步到雲端, 補記佇列, 這次同步直接寫墓碑不復活。 */
+  function cloudInferPendingDeletes(base){
+    var o = cloudPendingDeletes(), changed = false;
+    [1, 2, 3].forEach(function(n){
+      if (o[n]) return;
+      var local = cloudLocalSlot(n);
+      if (local.progress) return;
+      var cloud = cloudDocs[n];
+      if (!cloud || !cloud.payload || cloudIsTombstone(cloud))
+        return;
+      var b = base && base.slots ? base.slots[n] : null;
+      if (!b || b.rev !== cloud.revision) return;
+      var preAt = 0;
+      try {
+        var pre = JSON.parse(window.localStorage.getItem(
+          slotPredeleteKey(n)) || 'null');
+        if (pre) preAt = Number(pre.lastSavedAt) || 0;
+      } catch(e) {}
+      if (!preAt) return;
+      var cloudAt = cloud.summary
+        ? (Number(cloud.summary.lastSavedAt) || 0) : 0;
+      if (cloudAt > preAt + 1000) return;
+      o[n] = { at:preAt, uid:cloudUser ? cloudUser.uid : '' };
+      changed = true;
+    });
+    if (changed) cloudSavePendingDeletes(o);
+    return o;
+  }
+  function cloudApplyPendingDeletes(base){
+    var o = cloudInferPendingDeletes(base);
+    var chain = Promise.resolve();
+    [1, 2, 3].forEach(function(n){
+      var pend = o[n];
+      if (!pend) return;
+      if (pend.uid && cloudUser && pend.uid !== cloudUser.uid)
+        return;
+      chain = chain.then(function(){
+        var cur = cloudDocs[n];
+        if (cloudIsTombstone(cur)){
+          base.slots[n] = { rev:cur.revision || 0,
+            fp:cloudLocalSlot(n).fp, deleted:true };
+          var oo = cloudPendingDeletes();
+          delete oo[n]; cloudSavePendingDeletes(oo);
+          return null;
+        }
+        var b = base.slots[n];
+        if (cur && cur.payload && !(b && b.rev === cur.revision)){
+          var oo2 = cloudPendingDeletes();
+          delete oo2[n]; cloudSavePendingDeletes(oo2);
+          return null; /* 雲端較新: 不刪, 正常判定 */
+        }
+        return cloudWriteTombstone(n, cur, pend.at, base);
+      });
+    });
+    return chain;
+  }
+  /* 墓碑落地本機: 先把目前進度留成刪除前備份, 再清槽;
+     目前槽重置為新玩家 (保留設定/綁定), 戰鬥中延後。 */
+  function cloudApplyRemoteDelete(n, doc, baseOpt){
+    if (n === activeSlot && cloudInBattle()){
+      cloudSyncDeferred = true;
+      return Promise.resolve(false);
+    }
+    var local = cloudLocalSlot(n, n === activeSlot);
+    try {
+      if (local.raw && local.progress)
+        window.localStorage.setItem(slotPredeleteKey(n), local.raw);
+    } catch(e) {}
+    if (n === activeSlot){
+      var prefs = { settings: meta.settings
+          ? JSON.parse(JSON.stringify(meta.settings)) : {},
+        radio: meta.radio ? JSON.parse(JSON.stringify(meta.radio))
+          : null,
+        audio:{ on:audio.on, musicOn:audio.musicOn,
+          musicVol:audio.musicVol, sfxVol:audio.sfxVol } };
+      var fresh = defaultMeta();
+      fresh.selectedClass = 'samurai';
+      fresh.settings = prefs.settings;
+      if (prefs.radio) fresh.radio = prefs.radio;
+      fresh.audio = prefs.audio;
+      fresh.cloudBound = 1;
+      fresh.tutorial = { done:false, skipped:false, seen:{} };
+      fresh.saveSlot = n;
+      if (typeof clearRunSnapshot === 'function') clearRunSnapshot(n);
+      applyImportedMeta(fresh);
+      meta.cloudBound = 1;
+      saveMeta();
+      if (typeof window.__tcsSyncSlotPanel === 'function')
+        window.__tcsSyncSlotPanel();
+      if (typeof renderProfile === 'function') renderProfile();
+    } else {
+      try {
+        window.localStorage.removeItem(slotKey(n));
+        window.localStorage.removeItem(slotBackupKey(n));
+        window.localStorage.removeItem(slotKey(n) + '-corrupt');
+        window.localStorage.removeItem(slotKey(n) + '-run');
+      } catch(e) {}
+      if (typeof window.__tcsSyncSlotPanel === 'function')
+        window.__tcsSyncSlotPanel();
+    }
+    cloudLocalCache[n] = null;
+    var base = baseOpt || cloudLoadBase(cloudUser.uid);
+    base.slots[n] = { rev:doc ? (doc.revision || 0) : 0,
+      fp:cloudLocalSlot(n).fp, deleted:true };
+    if (!baseOpt) cloudSaveBase(base);
+    delete cloudPending[n];
+    return Promise.resolve(true);
+  }
+  function cloudSlotChanged(n){
+    if (cloudUser && !cloudBusy && !cloudKicked)
+      cloudRequestSync(false);
   }
   function cloudUploadSlot(n, opts){
     opts = opts || {};
     if (cloudKicked && !opts.claim)
       return Promise.reject(new Error('kicked'));
-    var local = cloudLocalSlot(n);
+    var local = cloudLocalSlot(n, true);
     if (!local.raw || !local.meta)
       return Promise.reject(new Error('local-empty'));
     if (local.raw.length > 800000)
@@ -50066,28 +50380,23 @@ initSocialGift();
     var base = cloudLoadBase(cloudUser.uid);
     var baseSlot = base.slots[n] || {};
     var nextRev = opts.forceRev || ((baseSlot.rev || 0) + 1);
+    var uploadSummary = cloudSummaryOf(local.meta);
+    uploadSummary.activeDevice = cloudDeviceId();
+    uploadSummary.activeAt = Date.now();
     var write = function(){
       return cloudDocRef(n).set({
         payload: local.raw,
         revision: nextRev,
         fingerprint: local.fp,
         updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-        summary: (function(){
-          var sm = cloudSummaryOf(local.meta);
-          sm.activeDevice = cloudDeviceId();
-          sm.activeAt = Date.now();
-          return sm;
-        })(),
+        summary: uploadSummary,
         saveVer: Math.max(Number(local.meta.saveVer) || 0, SAVE_VER),
         deviceLabel: cloudDeviceLabel()
       }).then(function(){
         base.slots[n] = { rev:nextRev, fp:local.fp };
         cloudSaveBase(base);
-        var sm2 = cloudSummaryOf(local.meta);
-        sm2.activeDevice = cloudDeviceId();
-        sm2.activeAt = Date.now();
         cloudDocs[n] = { revision:nextRev, fingerprint:local.fp,
-          summary:sm2,
+          summary:uploadSummary,
           deviceLabel:cloudDeviceLabel() };
         delete cloudPending[n];
         cloudMarkSynced();
@@ -50229,12 +50538,18 @@ initSocialGift();
           '這局結束後自動同步接續';
         return null;
       }
+      return cloudApplyPendingDeletes(base).then(function(){
       var chain = Promise.resolve(), notes = [];
       if (mode === 'takeover'){
         /* 新裝置接管: 先下載雲端三槽最新，再認領。
            本機舊份進 rolling backup，不靜默丟棄。 */
         [1, 2, 3].forEach(function(n){
-          if (cloudDocs[n] && cloudDocs[n].payload)
+          if (cloudIsTombstone(cloudDocs[n]))
+            chain = chain.then(function(){
+              return cloudApplyRemoteDelete(n, cloudDocs[n], base); })
+              .then(function(){
+                notes.push(saveSlotName(n) + '已刪除'); });
+          else if (cloudDocs[n] && cloudDocs[n].payload)
             chain = chain.then(function(){
               return cloudDownloadSlot(n); })
               .then(function(){
@@ -50254,8 +50569,34 @@ initSocialGift();
         });
       }
       [1, 2, 3].forEach(function(n){
-        var local = cloudLocalSlot(n);
+        var local = cloudLocalSlot(n, manual && n === activeSlot);
         var cloud = cloudDocs[n];
+        if (cloudIsTombstone(cloud)){
+          var b0 = base.slots[n];
+          if (local.progress && b0 && b0.deleted &&
+              local.fp !== b0.fp){
+            /* 刪後在這台重新玩出新進度: 上傳覆蓋墓碑 */
+            chain = chain.then(function(){
+              return cloudUploadSlot(n,
+                { forceRev:(cloud.revision || 0) + 1 }); })
+              .then(function(){
+                notes.push(saveSlotName(n) + '已上傳'); });
+          } else if (local.progress){
+            if (n === activeSlot && cloudInBattle()){
+              cloudSyncDeferred = true;
+            } else {
+              chain = chain.then(function(){
+                return cloudApplyRemoteDelete(n, cloud, base); })
+                .then(function(){
+                  notes.push(saveSlotName(n) + '已刪除'); });
+            }
+          } else {
+            base.slots[n] = { rev:cloud.revision || 0,
+              fp:local.fp, deleted:true };
+            delete cloudPending[n];
+          }
+          return;
+        }
         var norm = cloudFpNormalize(local,
           cloud ? cloud.fingerprint : '',
           base.slots[n] ? base.slots[n].fp : '');
@@ -50315,13 +50656,18 @@ initSocialGift();
           : (notes.length
             ? '同步完成（' + notes.join('、') + '）' : '');
       });
+      });
     }).catch(function(err){
       cloudUploadFailed = true;
       cloudStatusMsg = '同步失敗：' + cloudErrText(err) +
         '。進度還在這台，不會不見。';
     }).then(function(){ cloudBusy = false; cloudRender();
       if (typeof refreshDots === 'function') refreshDots();
-      if (typeof renderProfile === 'function') renderProfile(); });
+      cloudRefreshHomeStatus();
+      /* 同步進行中才排入的刪除, 現在補寫墓碑 */
+      if (cloudUser && !cloudKicked)
+        Object.keys(cloudPendingDeletes()).forEach(function(k){
+          cloudDeleteSlot(Number(k)); }); });
   }
   function cloudErrText(err){
     /* v0.3.430 白話化: 畫面不顯示英文錯誤碼, 原碼留 console */
@@ -50365,6 +50711,22 @@ initSocialGift();
     }
     return cloudCheck(manual);
   }
+  /* v0.3.431 登入錯峰: 同步先行, 排行榜/好友等同步完成後
+     idle 再載, 不跟 cloudCheck 六份文件讀取堆疊卡首頁 */
+  var cloudLbScheduled = false;
+  function cloudScheduleLbOnLogin(syncPromise){
+    if (cloudLbScheduled) return;
+    cloudLbScheduled = true;
+    Promise.resolve(syncPromise).catch(function(){}).then(function(){
+      var run = function(){
+        cloudLbScheduled = false;
+        if (cloudUser && typeof lbOnLogin === 'function') lbOnLogin();
+      };
+      if (window.requestIdleCallback)
+        requestIdleCallback(run, { timeout:3000 });
+      else setTimeout(run, 2500);
+    });
+  }
   function cloudBind(){
     if (cloudBusy) return;
     cloudBusy = true; cloudRender('開啟 Google 登入…');
@@ -50377,8 +50739,9 @@ initSocialGift();
       cloudBusy = false;
       cloudGrantFrame();
       cloudRender('已綁定，自動同步中…');
-      lbOnLogin();
-      return cloudRequestSync(true);
+      var syncP = cloudRequestSync(true);
+      cloudScheduleLbOnLogin(syncP);
+      return syncP;
     }).catch(function(err){
       cloudBusy = false;
       cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
@@ -50544,7 +50907,7 @@ initSocialGift();
       cloudRender();
     });
   }
-  /* 自動上傳（v0.3.231 Black: 關掉就備份）：每 5 秒比本機指紋
+  /* 自動上傳（v0.3.231 Black: 關掉就備份）：每 20 秒只比目前槽指紋
      與 base，有變就上傳，不讀雲端（省額度）；關閉/切背景時
      force 立即嘗試（戰鬥中也算，先存本機再傳）。被規則擋下
      = 另一台先寫了，轉衝突檢查，永不靜默覆蓋分歧存檔。
@@ -50566,9 +50929,10 @@ initSocialGift();
       return;
     var base = cloudLoadBase(cloudUser.uid);
     var needCheck = false;
-    [1, 2, 3].forEach(function(n){
-      if (cloudPending[n]) return; /* 分歧槽等玩家選，其他槽照傳 */
-      var local = cloudLocalSlot(n);
+    /* v0.3.431 只查目前槽: 其他槽不會自己變, 登入/切槽時查 */
+    [activeSlot].forEach(function(n){
+      if (cloudPending[n]) return; /* 分歧槽等玩家選 */
+      var local = cloudLocalSlot(n, force);
       if (!local.progress) return;
       var b = base.slots[n];
       if (!b || !b.rev){ needCheck = true; return; }
@@ -50590,7 +50954,7 @@ initSocialGift();
         delete cloudUploadDirty[n];
         cloudUploadFailed = true;
         if (typeof refreshDots === 'function') refreshDots();
-        if (typeof renderProfile === 'function') renderProfile();
+        cloudRefreshHomeStatus();
         cloudCheck(false);
       });
     });
@@ -50622,26 +50986,36 @@ initSocialGift();
       if (cloudUploadFailed) return true;
       if (typeof cloudKicked !== 'undefined' && cloudKicked)
         return true;
-      var base = null;
-      try { base = JSON.parse(
-        window.localStorage.getItem(CLOUD_BASE_KEY) || 'null'); }
+      var baseRaw = null;
+      try { baseRaw = window.localStorage.getItem(CLOUD_BASE_KEY); }
       catch(e) {}
+      var base = null;
+      try { base = JSON.parse(baseRaw || 'null'); } catch(e) {}
       if (!base || !base.slots) return false;
       var loggedIn = typeof cloudUser !== 'undefined' && !!cloudUser;
       if (loggedIn) return false; /* 自動上傳會處理 */
+      var localsU = [1, 2, 3].map(function(n){
+        return cloudLocalSlot(n); });
+      var sigU = baseRaw + '|' + localsU.map(function(l){
+        return l.fp + (l.progress ? 'p' : ''); }).join('|');
+      if (cloudUnuploadedCache.sig === sigU)
+        return cloudUnuploadedCache.val;
+      var resultU = false;
       for (var n = 1; n <= 3; n++){
         var b = base.slots[n];
         if (!b || !b.rev || !b.fp) continue;
-        var local = cloudLocalSlot(n);
+        var local = localsU[n - 1];
         if (!local.progress) continue;
         if (local.fp === b.fp) continue;
         if (cloudFpNormalize(local, '', b.fp).baseFp === local.fp)
           continue; /* 只是指紋算法遷移，不是未上傳 */
-        return true;
+        resultU = true; break;
       }
-      return false;
+      cloudUnuploadedCache = { sig:sigU, val:resultU };
+      return resultU;
     } catch(e) { return false; }
   }
+  var cloudUnuploadedCache = { sig:null, val:false };
   /* v0.3.430 狀態判定（純函數，可單測）: 一句話狀態 + 唯一
      主要按鈕。action: bind|sync|retake|choose|none|itch */
   function cloudStatusOf(st){
@@ -50676,28 +51050,38 @@ initSocialGift();
   }
   /* 本機進度與上次同步指紋不同 = 尚未上傳 (登入中也算,
      自動上傳完成後指紋對齊就回到已同步) */
+  /* v0.3.431 快取: renderProfile 每繪一次就重跑三槽是首頁
+     卡頓來源之一; 簽章 (base + 三槽指紋) 未變直接回上次結果 */
+  var cloudHasUnuploadedCache = { sig:null, val:false };
   function cloudHasUnuploaded(){
     try {
       if (typeof meta === 'undefined' || !meta || !meta.cloudBound)
         return false;
       if (cloudIsItch()) return false;
-      var base = null;
-      try { base = JSON.parse(
-        window.localStorage.getItem(CLOUD_BASE_KEY) || 'null'); }
+      var baseRaw = null;
+      try { baseRaw = window.localStorage.getItem(CLOUD_BASE_KEY); }
       catch(e) {}
-      var anyBase = false;
+      var locals = [1, 2, 3].map(function(n){
+        return cloudLocalSlot(n); });
+      var sig = baseRaw + '|' + locals.map(function(l){
+        return l.fp + (l.progress ? 'p' : ''); }).join('|');
+      if (cloudHasUnuploadedCache.sig === sig)
+        return cloudHasUnuploadedCache.val;
+      var base = null;
+      try { base = JSON.parse(baseRaw || 'null'); } catch(e) {}
+      var result = false;
       for (var n = 1; n <= 3; n++){
-        var local = cloudLocalSlot(n);
+        var local = locals[n - 1];
         if (!local.progress) continue;
         var b = base && base.slots ? base.slots[n] : null;
-        if (!b || !b.rev || !b.fp) return true;
-        anyBase = true;
+        if (!b || !b.rev || !b.fp){ result = true; break; }
         if (local.fp === b.fp) continue;
         if (cloudFpNormalize(local, '', b.fp).baseFp === local.fp)
           continue; /* 指紋算法遷移, 不是未上傳 */
-        return true;
+        result = true; break;
       }
-      return false;
+      cloudHasUnuploadedCache = { sig:sig, val:result };
+      return result;
     } catch(e) { return false; }
   }
   function cloudCurrentStatus(){
@@ -50731,6 +51115,22 @@ initSocialGift();
       if (k === 'loggedout') return ' · 未登入';
       return ' · 未綁定';
     } catch(e) { return ''; }
+  }
+  /* v0.3.431 狀態小字只在變化時更新 DOM, 不重繪整個首頁檔案列 */
+  function cloudRefreshHomeStatus(){
+    try {
+      var btn = $('homeSaveBtn');
+      if (!btn) return;
+      var el = btn.querySelector('.hsMeta');
+      if (el){
+        var txt = saveSlotName(activeSlot) + cloudHomeStatusText();
+        if (el.textContent !== txt) el.textContent = txt;
+      }
+      var dot = (!meta.cloudBound && !cloudIsItch()) ||
+        cloudUnuploaded();
+      if (btn.classList.contains('redDot') !== !!dot)
+        btn.classList.toggle('redDot', !!dot);
+    } catch(e) {}
   }
   function cloudRender(msg){
     var box = $('cloudSaveBox');
@@ -50995,7 +51395,7 @@ initSocialGift();
     if (meta.cloudBound && cloudConfigReady(cloudConfig()) && !cloudIsItch()){
       cloudInit().then(function(){
         if (cloudUser){ cloudGrantFrame();
-          cloudRequestSync(false); lbOnLogin(); }
+          cloudScheduleLbOnLogin(cloudRequestSync(false)); }
         else cloudRender();
       }).catch(function(){ cloudRender(); });
     }
@@ -51012,14 +51412,19 @@ initSocialGift();
     window.addEventListener('pagehide', function(){
       cloudAutoUpload(true); /* 關分頁/關瀏覽器前立即備份 */
     });
-    setInterval(function(){ cloudAutoUpload(false); }, 5000);
+    setInterval(function(){ cloudAutoUpload(false); }, 20000);
+    window.__tcsCloudDeleteSlot = cloudDeleteSlot;
+    window.__tcsCloudAutoUpload = cloudAutoUpload;
+    window.__tcsCloudSlotChanged = cloudSlotChanged;
     window.__tcsCloud = { decide:cloudDecide, check:cloudCheck,
       statusOf:cloudStatusOf, currentStatus:cloudCurrentStatus,
       errText:cloudErrText,
       fingerprint:cloudFingerprint,
       sessionDecide:cloudSessionDecide, ownerOf:cloudOwnerOf,
       sessionListenStart:cloudSessionListenStart,
-      deviceId:cloudDeviceId,
+      deviceId:cloudDeviceId, deleteSlot:cloudDeleteSlot,
+      isTombstone:cloudIsTombstone,
+      hasUnuploaded:cloudHasUnuploaded,
       maybeBindPrompt:maybeCloudBindPrompt };
     /* first entry: once the cover is tapped away and the home
        screen is up, offer binding to brand-new players */
