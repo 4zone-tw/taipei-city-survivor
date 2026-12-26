@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.425 */
+/* TCS_BUILD v0.3.426 */
 
 (function () {
   'use strict';
@@ -49662,7 +49662,8 @@ initSocialGift();
     return 'conflict';
   }
   var cloudUser = null, cloudDb = null, cloudAuth = null;
-  var cloudDocs = {}, cloudPending = {}, cloudBusy = false;
+  var cloudDocs = {}, cloudPrevDocs = {}, cloudPending = {}, cloudBusy = false;
+  var cloudRestoreArm = 0; /* v0.3.426 還原上一份: 待確認槽 */
   var cloudStatusMsg = '', cloudDeleteArm = false;
   function cloudLoadBase(uid){
     try {
@@ -50033,7 +50034,13 @@ initSocialGift();
       return cloudDocRef(n).get().then(function(snap){
         cloudDocs[n] = snap.exists ? snap.data() : null;
       });
-    });
+    }).concat([1, 2, 3].map(function(n){
+      /* v0.3.426: 一併讀上一份備份, 人格備份頁顯示還原按鈕;
+         讀失敗不擋同步, 只是不顯示還原 */
+      return cloudDocRef(n, true).get().then(function(snap){
+        cloudPrevDocs[n] = snap.exists ? snap.data() : null;
+      }).catch(function(){ cloudPrevDocs[n] = null; });
+    }));
     return Promise.all(jobs).then(function(){
       var owner = cloudOwnerOf(cloudDocs);
       var mode = cloudSessionDecide(owner, cloudDeviceId(),
@@ -50192,6 +50199,83 @@ initSocialGift();
     }).catch(function(err){
       cloudBusy = false;
       cloudStatusMsg = '處理失敗：' + cloudErrText(err);
+      cloudRender();
+    });
+  }
+  /* v0.3.426 還原上一份雲端存檔 (Black: 杜等級強化掉了):
+     slotN_prev 是衝突覆蓋時自動保留的上一份。還原 =
+     目前雲端份先複製成新的 _prev (可逆), 再把 _prev 寫回
+     該槽 (revision 現值+1, 規則相容), 本機下載並認領。 */
+  function cloudRestorePrev(n){
+    if (!cloudUser || cloudBusy) return;
+    if (cloudInBattle()){
+      cloudStatusMsg = '戰鬥中不能還原存檔，這局結束後再還原';
+      cloudRender(); return;
+    }
+    if (cloudRestoreArm !== n){ cloudRestoreArm = n; cloudRender(); return; }
+    cloudRestoreArm = 0;
+    cloudBusy = true; cloudRender('還原' + saveSlotName(n) + '上一份…');
+    var cur = null, prev = null;
+    Promise.all([
+      cloudDocRef(n).get().then(function(snap){
+        cur = snap.exists ? snap.data() : null; }),
+      cloudDocRef(n, true).get().then(function(snap){
+        prev = snap.exists ? snap.data() : null; })
+    ]).then(function(){
+      if (!prev || !prev.payload) throw new Error('no-prev');
+      var parsed = null;
+      try { parsed = JSON.parse(prev.payload); } catch(e) {}
+      if (!parsed || (Number(parsed.saveVer) || 0) > SAVE_VER)
+        throw new Error('cloud-version');
+      var chain = Promise.resolve();
+      if (cur && cur.payload){
+        chain = chain.then(function(){
+          return cloudDocRef(n, true).set({
+            payload: cur.payload,
+            revision: (prev.revision || 0) + 1,
+            fingerprint: cur.fingerprint || '',
+            updatedAt: window.firebase.firestore.FieldValue
+              .serverTimestamp(),
+            summary: cur.summary || cloudSummaryOf(null),
+            saveVer: cur.saveVer || SAVE_VER,
+            deviceLabel: cur.deviceLabel || ''
+          });
+        });
+      }
+      return chain.then(function(){
+        var sm = cloudSummaryOf(parsed);
+        sm.activeDevice = cloudDeviceId();
+        sm.activeAt = Date.now();
+        var doc = {
+          payload: prev.payload,
+          revision: cur ? ((cur.revision || 0) + 1) : 1,
+          fingerprint: prev.fingerprint || cloudFingerprint(prev.payload),
+          updatedAt: window.firebase.firestore.FieldValue
+            .serverTimestamp(),
+          summary: sm,
+          saveVer: prev.saveVer || SAVE_VER,
+          deviceLabel: cloudDeviceLabel()
+        };
+        return cloudDocRef(n).set(doc).then(function(){
+          cloudDocs[n] = doc;
+          cloudPrevDocs[n] = cur;
+          delete cloudPending[n];
+          cloudKicked = false; cloudKickedPromptPending = false;
+          return cloudDownloadSlot(n);
+        });
+      });
+    }).then(function(){
+      cloudMarkClaimed(cloudUser.uid);
+      cloudBusy = false;
+      cloudStatusMsg = saveSlotName(n) +
+        '已還原上一份雲端存檔（被換下的那份也保留了，可再還原回來）';
+      cloudRender();
+      if (typeof refreshDots === 'function') refreshDots();
+      if (typeof renderProfile === 'function') renderProfile();
+    }).catch(function(err){
+      cloudBusy = false;
+      cloudStatusMsg = '還原失敗：' + cloudErrText(err) +
+        ' — 存檔沒有被動到，稍後再試';
       cloudRender();
     });
   }
@@ -50401,6 +50485,35 @@ initSocialGift();
         'data-cloud-resolve="later" data-slot="' + n + '">先不選，稍後再說</button>' +
         '</div></div>';
     });
+    if (cloudUser && !cloudIsItch()){
+      [1, 2, 3].forEach(function(n){
+        var prev = cloudPrevDocs[n];
+        if (!prev || !prev.payload) return;
+        var cur = cloudDocs[n];
+        html += '<div class="slotCard"><div class="slotHead">' +
+          '<span class="slotName">' + saveSlotName(n) +
+          ' 上一份雲端備份</span></div>' +
+          '<div class="slotSummary">上一份：' +
+          cloudSummaryText(prev.summary, prev.deviceLabel) +
+          '<br>目前雲端：' +
+          (cur ? cloudSummaryText(cur.summary, cur.deviceLabel)
+               : '（雲端沒有這槽）') + '</div>' +
+          '<div class="scRow">' +
+          (cloudRestoreArm === n
+            ? '<button class="gearBtn" type="button" ' +
+              'data-cloud-restore="' + n + '"' +
+              (cloudBusy ? ' disabled' : '') +
+              '>確定還原上一份（覆蓋目前雲端進度）</button>' +
+              '<button class="ghostBtn" type="button" ' +
+              'data-cloud-restore-cancel="1">取消</button>' +
+              '<br>還原後這台會下載上一份進度；目前雲端這份也會保留成備份，還原錯了可以再還原回來。'
+            : '<button class="ghostBtn" type="button" ' +
+              'data-cloud-restore="' + n + '"' +
+              (cloudBusy ? ' disabled' : '') +
+              '>還原上一份雲端存檔…</button>') +
+          '</div></div>';
+      });
+    }
     box.innerHTML = html;
     var bind = $('cloudBindBtn');
     if (bind) bind.addEventListener('click', function(){
@@ -50420,6 +50533,17 @@ initSocialGift();
     });
     var del = $('cloudDeleteBtn');
     if (del) del.addEventListener('click', cloudDeleteAll);
+    box.querySelectorAll('[data-cloud-restore]').forEach(function(b){
+      b.addEventListener('click', function(){
+        ensureAudio(); sfx('gem');
+        cloudRestorePrev(Number(b.getAttribute('data-cloud-restore')));
+      });
+    });
+    box.querySelectorAll('[data-cloud-restore-cancel]').forEach(function(b){
+      b.addEventListener('click', function(){
+        cloudRestoreArm = 0; cloudRender();
+      });
+    });
     box.querySelectorAll('[data-cloud-resolve]').forEach(function(b){
       b.addEventListener('click', function(){
         cloudResolve(Number(b.getAttribute('data-slot')),
