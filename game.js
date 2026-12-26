@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.426 */
+/* TCS_BUILD v0.3.427 */
 
 (function () {
   'use strict';
@@ -45442,6 +45442,69 @@ skipped:false, seen:{} };
         saveMsg(saveCodeErrorText(err), 'err');
         sfx('hurt');
       });
+  });
+  /* v0.3.427 同步補償碼: one-time code restoring progress lost to a
+     sync overwrite. Code carries target values + checksum; redeem
+     only raises values, fingerprint recorded in meta.compUsed so a
+     synced save cannot redeem twice on another device. */
+  function compCheck(body){
+    var h = 0x811c9dc5, str = 'tcs-comp-420-neon-rain|' + body;
+    for (var i = 0; i < str.length; i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+      h = (h ^ (h >>> 13)) >>> 0;
+    }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function redeemCompCode(raw){
+    var code = String(raw || '').trim().toUpperCase();
+    var m = code.match(/^COMP1-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
+    if (!m) return { ok:false, msg:'補償碼格式不對，確認有完整複製。' };
+    var body = code.slice(6, code.length - 9).toLowerCase();
+    if (compCheck(body) !== m[11].toLowerCase())
+      return { ok:false, msg:'補償碼校驗失敗，可能複製不完整。' };
+    if (!meta.compUsed || typeof meta.compUsed !== 'object') meta.compUsed = {};
+    var fp = compCheck('used|' + code);
+    if (meta.compUsed[fp]) return { ok:false, msg:'這組補償碼已經領過了。' };
+    var lv = Math.min(99, +m[1]), xp = +m[2],
+        enh = [+m[3], +m[4], +m[5], +m[6], +m[7]],
+        parts = +m[8], tower = +m[9], changed = [];
+    if (lv > (meta.streetLevel || 1)){
+      meta.streetLevel = lv; meta.streetXp = xp;
+      changed.push('街頭等級 Lv.' + lv);
+    } else if (lv === (meta.streetLevel || 1) && xp > (meta.streetXp || 0)){
+      meta.streetXp = xp; changed.push('街頭經驗');
+    }
+    ['weapon','arms','nervous','armor','os'].forEach(function(slot, i){
+      if (enh[i] > slotEnhLevel(slot)){
+        setSlotEnhLevel(slot, enh[i]);
+        changed.push('強化 +' + enh[i]);
+      }
+    });
+    if (parts > (meta.parts || 0)){
+      meta.parts = parts; changed.push('P幣 ' + parts.toLocaleString());
+    }
+    if (tower > towerBestFloor()){
+      if (!meta.stage) meta.stage = {};
+      if (!meta.stage.tower) meta.stage.tower = {};
+      meta.stage.tower.best = tower;
+      changed.push('遞迴塔 ' + tower + ' 樓');
+    }
+    meta.compUsed[fp] = 1;
+    saveMeta();
+    if (typeof updateStreetUI === 'function') updateStreetUI();
+    if (typeof refreshDots === 'function') refreshDots();
+    return { ok:true, msg: changed.length
+      ? '補償完成：' + changed.join('、') + '。'
+      : '已兌換，目前進度已高於補償數值，沒有需要補的項目。' };
+  }
+  var compBtn = $('compCodeBtn');
+  if (compBtn) compBtn.addEventListener('click', function(){
+    ensureAudio();
+    var r = redeemCompCode($('compCodeText').value);
+    $('compCodeMsg').textContent = r.msg;
+    if (r.ok){ $('compCodeText').value = ''; sfx('evo'); showToast(r.msg); }
+    else sfx('hurt');
   });
   $('saveImportBtn').addEventListener('click',function(){
     ensureAudio();
