@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.459 */
+/* TCS_BUILD v0.3.460 */
 
 (function () {
   'use strict';
@@ -13516,6 +13516,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         (item.reserved ? '<span class="bmReserveTag">已預留 · 刷新保留</span>' : '') + '</div>' +
         '<button type="button" class="bmDetailBtn" data-bm-detail="' + idx + '">看詳細屬性與換裝比較</button>' +
         '<div class="bmDetail" id="bmDetail-' + idx + '" hidden>' +
+        '<div class="bmDetailHead"><div class="gearIconWrap bmDetailIcon' + enhClassAttr(g) + '" style="--rc:' + r.color + '">' +
+        gearIconHTML(g, 'gearIcon', 160) + '</div><div><h4>' + gearNameHTML(g) + '</h4>' +
+        '<span class="rarityTag" style="background:' + r.color + '">' + r.name + '</span>' +
+        '<div class="bmMeta">' + equipSlotName(g.slot) + '</div></div></div>' +
         baseStatsHTML(g) + fixedAffixHTML(g) + '<div class="bmStats">' + statsText(g) +
         compareSummaryHTML(g) + '</div></div>' +
         '<div class="bmPriceRow"><span class="bmPrice">P幣 ' + finalPrice + '</span>' +
