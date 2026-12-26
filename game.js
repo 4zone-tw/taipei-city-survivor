@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.421 */
+/* TCS_BUILD v0.3.422 */
 
 (function () {
   'use strict';
@@ -15417,7 +15417,8 @@ migrateMeta(parsed || bakParsed);
             (_wg.immortal ? ' · 不朽碎片 +' + _wg.immortal : ''));
       }
     }, 0);
-  ensureClinic(); /* v0.3.421 舊存檔補 clinic */
+  /* clinic 補欄位延到初始化尾端: CLINIC_* 常數在後段才定義,
+     這裡直接呼叫會炸掉整個 init (2026-12-26 實機載入失敗) */
   ensureStory(meta); /* 龍 — 舊存檔補 story, 已通關直接解鎖 */
   pinCheatParts(); /* cheat left on last session: P幣 back to ∞ */
   if (meta.cheat) saveMeta(); /* persist pin + legacy balance backup */
@@ -51985,5 +51986,6 @@ initSocialGift();
     $('startOverlay').removeEventListener('pointerdown', warmAudio);
   });
   requestAnimationFrame(frame);
+  try { ensureClinic(); } catch (e) {}
   window.__tcsGameInitDone = true; /* boot loader verifies init ran */
 })();
