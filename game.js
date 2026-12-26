@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.464 */
+/* TCS_BUILD v0.3.465 */
 
 (function () {
   'use strict';
@@ -14104,7 +14104,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? e.target.closest('#slotMachine button') : null;
     if (b && !b.disabled) slotSfxPlay('button', 1, 0.55);
   });
-  var SLOT_GIRL_NAMES = ['莎樂美', '莉莉絲', '潘朵拉', '夏娃']; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
+  var SLOT_GIRL_NAMES = ['莎樂美', '莉莉絲', '潘朵拉', '夏娃'];
+  /* v0.3.465 fix: this declaration was lost — slotPaintStandee threw
+     ReferenceError and killed updateSlotUI before bets/STOP/balance
+     painted, and the assets-ready art injection died at the girls. */
+  var SLOT777_GIRLS = [{src:''}, {src:''}, {src:''}, {src:''}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
   function slotGirlsState(){
     meta.slotGirls = meta.slotGirls || {};
     var g = meta.slotGirls;
@@ -14142,7 +14146,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var cur = g.standee;
     var img = $('slotStandeeImg');
     var showIdx = cur >= 0 ? cur : 0; /* silhouette borrows girl 0's shape */
-    var src = SLOT777_GIRLS[showIdx] && SLOT777_GIRLS[showIdx].src;
+    var src = (typeof SLOT777_GIRLS !== 'undefined' && SLOT777_GIRLS[showIdx]) ? SLOT777_GIRLS[showIdx].src : '';
     if (img && src && img.getAttribute('src') !== src) img.src = src;
     if (img) img.className = 'standeeImg' + (cur >= 0 ? '' : ' locked');
     var name = $('slotStandeeName');
