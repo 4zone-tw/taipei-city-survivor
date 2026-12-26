@@ -2458,6 +2458,15 @@
   .scRow button{flex:1 1 150px;min-height:48px}
   .scMainBtn{font-size:15px}
   
+  .scCloudStatus{font-size:17px;font-weight:900;letter-spacing:.04em;margin-top:8px;color:var(--pale)}
+  .scCloudStatus.ok{color:#39ff6a}
+  .scCloudStatus.warn{color:var(--yel)}
+  .scCloudStatus.bad{color:#ff8a3d}
+  .scMainRow button{flex:1 1 100%}
+  .scMainRow button:disabled{opacity:.55}
+  .scFold{margin-top:10px;border:1px solid rgba(255,255,255,.22);padding:8px 10px}
+  .scFold>summary{cursor:pointer;font-weight:900;letter-spacing:.1em;font-size:13px;color:var(--acid);min-height:32px;line-height:32px}
+  
   .cloudBindBtn{display:inline-flex;align-items:center;
     justify-content:center;gap:10px;text-decoration:none}
   .cloudBindBtn .gLogo{width:20px;height:20px;flex:none;
