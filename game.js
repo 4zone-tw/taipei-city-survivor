@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.455 */
+/* TCS_BUILD v0.3.457 */
 
 (function () {
   'use strict';
@@ -916,7 +916,7 @@
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, bossAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
-    crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
+    crateOpen:3, crateReveal:3, crateRevealNew:3, crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
   var SFX_THROTTLE = { slotTick:70, slotCoin:80, hit:85, kill:110, crit:130, boom:180, hurt:220, shoot:110,
     gun:95, slash:110, twinScythe:120, zap:130, gem:120, dash:180, mark:160, hackBoom:170, reflect:110,
     bladeWind:240, nuke:350, sedativeAlarm:5000, bossAlarm:4000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
@@ -1202,6 +1202,57 @@
       noise2(0.9, 120, 0.16, 70, 'lowpass', 1.68, 0.5);
       thump2(52, 0.68, 0.62, 2.32);
       noise2(0.34, 420, 0.16, 80, 'lowpass', 2.32, 0.6); }
+    else if (name === 'crateOpen') { /* smuggled crate unlock (v457,
+         Black: redo, mechanical with texture): twin latch clunks,
+         ratchet teeth, servo whir rising, pneumatic seal hiss,
+         pressure build under a low machine hum. ~0.95s charge. */
+      thump2(150, 0.14, 0.5); thump2(96, 0.18, 0.42, 0.01);
+      noise2(0.03, 6800, 0.14, 3000, 'highpass', 0, 0.7);
+      noise2(0.06, 2400, 0.13, 900, 'bandpass', 0.004, 1.5);
+      beep2(1870, 0.16, 'sine', 0.045, 1640, 0.01);
+      thump2(138, 0.13, 0.46, 0.16); thump2(88, 0.16, 0.38, 0.17);
+      noise2(0.03, 6200, 0.12, 2800, 'highpass', 0.16, 0.7);
+      beep2(1660, 0.14, 'sine', 0.04, 1460, 0.17);
+      for (var rt = 0; rt < 7; rt++)
+        noise2(0.02, 3600 - rt * 220, 0.085, 1600, 'bandpass', 0.30 + rt * 0.045, 2.4);
+      beep2(210, 0.52, 'sawtooth', 0.045, 640, 0.30);
+      beep2(105, 0.52, 'triangle', 0.10, 320, 0.30);
+      noise2(0.42, 5200, 0.05, 1800, 'bandpass', 0.34, 1.1);
+      noise2(0.30, 900, 0.10, 240, 'lowpass', 0.55, 0.6);
+      thump2(72, 0.34, 0.4, 0.62);
+      beep2(1240, 0.07, 'square', 0.035, 1240, 0.86);
+      beep2(1860, 0.08, 'square', 0.03, 1860, 0.93); }
+    else if (name === 'crateReveal') { /* lid pops (v457): pressure
+         burst, heavy lid clank with inharmonic metal ring, chip
+         seats into the socket with a precise click + soft confirm */
+      noise2(0.16, 4200, 0.16, 900, 'bandpass', 0, 0.9);
+      noise2(0.05, 8200, 0.13, 3600, 'highpass', 0, 0.7);
+      thump2(118, 0.3, 0.62); thump2(64, 0.42, 0.55, 0.012);
+      noise2(0.22, 640, 0.18, 130, 'lowpass', 0, 0.6);
+      var crP = [932, 1397, 2093, 2794], crV = [0.13, 0.09, 0.06, 0.04];
+      for (var cr = 0; cr < 4; cr++)
+        beep2(crP[cr] * pitch, 0.5 - cr * 0.07, 'sine', crV[cr], crP[cr] * 0.94 * pitch, 0.01 + cr * 0.012);
+      noise2(0.025, 5400, 0.11, 2600, 'bandpass', 0.30, 2.2);
+      thump2(210, 0.1, 0.34, 0.30);
+      beep2(1047, 0.22, 'triangle', 0.13, 1047, 0.36);
+      beep2(1568, 0.3, 'sine', 0.09, 1568, 0.36); }
+    else if (name === 'crateRevealNew') { /* NEW / star-up (v457):
+         bigger lid blast, deeper floor hit, brighter ring, rising
+         servo sweep into the seat click - weight, not fanfare */
+      noise2(0.24, 4600, 0.2, 700, 'bandpass', 0, 0.9);
+      noise2(0.07, 8800, 0.16, 3800, 'highpass', 0, 0.7);
+      thump2(96, 0.45, 0.74); thump2(52, 0.65, 0.66, 0.014);
+      noise2(0.36, 540, 0.24, 90, 'lowpass', 0, 0.55);
+      var cnP = [1047, 1568, 2349, 3136, 4186], cnV = [0.16, 0.12, 0.085, 0.055, 0.035];
+      for (var cn2 = 0; cn2 < 5; cn2++)
+        beep2(cnP[cn2] * pitch, 0.75 - cn2 * 0.09, 'sine', cnV[cn2], cnP[cn2] * 0.95 * pitch, 0.012 + cn2 * 0.014);
+      beep2(320, 0.4, 'sawtooth', 0.05, 1280, 0.18);
+      noise2(0.34, 3000, 0.06, 7200, 'bandpass', 0.18, 1.2);
+      noise2(0.03, 5800, 0.13, 2800, 'bandpass', 0.58, 2.2);
+      thump2(196, 0.14, 0.42, 0.58);
+      beep2(1319, 0.34, 'triangle', 0.15, 1319, 0.66);
+      beep2(1976, 0.44, 'sine', 0.10, 1976, 0.66);
+      thump2(84, 0.4, 0.44, 0.66); }
     else if (name === 'slotStop') { /* reel lock (v0.1.19): hard mechanical
          clunk + latch click + metallic ring; pitch climbs per reel so
          the third stop lands highest */
@@ -1412,7 +1463,7 @@
     level:0.52, awaken:0.92, evo:0.82, berserk:0.78, berserkEnd:0.62, cheatHalf:0.62, cheatFull:1.35,
     armTwinScythe:0.38, armWire:0.4, armHeavyFist:0.58, armCannon:0.56, reflect:0.22, die:1.0,
     stageClear:1.7, stageFail:1.9, bossKill:1.4, victory:1.95, defeat:2.1,
-    slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
+    crateOpen:1.15, crateReveal:0.85, crateRevealNew:1.3, slotStop:0.36, slotTease:0.55, slotLever:0.5, slotTick:0.08,
     slotCoin:0.45, slotWin:1.35, slotNear:0.6, sedativeAlarm:2.85, bossAlarm:1.75,
     immortalDrop:1.95, immortalPickup:0.85, catMeow:0.85, catHappy:1.0, catLeave:1.15 };
   function scheduleSfxPrerender(){
@@ -28777,7 +28828,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
       departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
       medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
-    showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降', chipFrac ? '晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了');
+    showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降', chipFrac ? '改裝晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了');
     sfx('rescue'); addShake(6); G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 200, '#ffffff', 8, { tier:3, color2:'#ff2138' });
     burst(p.x, p.y - 16, '#ffffff', 16, 320, 0.6, 4);
@@ -43428,7 +43479,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
 
   /* ===== v0.3.421 義體診所 (Black 2026-12-26 裁決) =====
      晶片改玩法為主; 診所攻下塔20樓開門, 槽位 開門/50/80樓;
-     塔內守門人掉義體晶片箱, 回診所開箱; 9片全通用, 無稀有度
+     塔內守門人掉走私晶片箱, 回診所開箱; 9片全通用, 無稀有度
      (Black 2026-12-27: 純粹設計晶片技能), 強度只看星級;
      升星只吃重複片上限5星. meta.clinic 只記遊戲狀態,
      snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
@@ -43641,8 +43692,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var n = _lo + Math.floor(Math.random() * _span);
     var c = ensureClinic(); c.box += n;
     saveMeta();
-    showToast('掉落義體晶片箱 ×' + n + ' — 帶回無牌診所開箱');
-    dmgText(e.x, e.y - e.r - 58, '義體晶片箱 ×' + n, true, '#37e0b0');
+    showToast('掉落走私晶片箱 ×' + n + ' — 帶回無牌診所開箱');
+    dmgText(e.x, e.y - e.r - 58, '走私晶片箱 ×' + n, true, '#37e0b0');
     ringFx(e.x, e.y - 10, 90, '#37e0b0', 5);
     sfx('evo');
     if (typeof refreshDots === 'function') refreshDots();
@@ -43935,7 +43986,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         clinicSceneHtml('「塔還沒打到 20 樓？先上去，活著回來再說。」') +
         '<div class="clinicPanel"><div class="clinicSign">診所還沒開門<small>LOCKED</small></div>' +
         '<p class="clinicNote">攻下遞迴塔第 20 樓後開門（目前最高第 ' +
-        towerBestFloor() + ' 樓）。開門後塔內守門人掉義體晶片箱，帶回來開箱裝晶片。</p></div></div>';
+        towerBestFloor() + ' 樓）。開門後塔內守門人掉走私晶片箱，帶回來開箱裝改裝晶片。</p></div></div>';
       return;
     }
     var c = ensureClinic(), html = '';
@@ -43943,11 +43994,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       clinicSceneHtml('「神不救人，我救。箱子放桌上，我拆給你看。」') +
       '<div class="clinicPanel">';
     if (clinicBoxScreen){
-      html += '<section class="clSec"><h3>開晶片箱</h3>' +
-        '<p class="clHint">普蘿米：「箱子裡裝的不是晶片，是你還沒付的代價。」</p>' +
-        '<div class="clBoxStage"><img alt="義體晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
-        '<div class="clBoxCount">義體晶片箱 ×' + c.box + '</div>' +
-        '<div class="clOdds">已開啟的晶片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
+      html += '<section class="clSec"><h3>開走私晶片箱</h3>' +
+        '<p class="clHint">普蘿米：「箱子裡裝的不是改裝晶片，是你還沒付的代價。」</p>' +
+        '<div class="clBoxStage"><img alt="走私晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
+        '<div class="clBoxCount">走私晶片箱 ×' + c.box + '</div>' +
+        '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
         '重複片自動進星級進度，集滿（1／3／8／20／50 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
@@ -43961,37 +44012,37 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<button type="button" class="clBackBtn" data-clinic-back="1">← 回診所</button>' +
         '</div></section>';
     } else {
-      /* 1 身上裝的 */
-      html += '<section class="clSec"><h3>身上裝的</h3>' +
-        '<p class="clHint">裝進槽位的晶片，戰鬥中自動生效。點槽位換晶片。</p><div class="clSlots">';
+      /* 1 改裝插槽 */
+      html += '<section class="clSec clSocketSec"><h3>改裝插槽<small>MOD SOCKETS</small></h3>' +
+        '<p class="clHint">裝進改裝插槽的義體改裝晶片，戰鬥中自動生效。點插槽換晶片。</p><div class="clSlots">';
       for (var i = 0; i < 3; i++){
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
         var def = id ? clinicChipDef(id) : null;
         if (def){
           html += '<button type="button" class="clSlot filled" data-clinic-slot="' + i +
-            '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
+            '" style="--fc:' + def.col + '"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span>' + chipIconHtml(def) +
             '<span class="clSlotName">' + def.name + '</span>' +
             chipStars(c.chips[id].lv) +
             '<span class="clSlotSub">' + def.fam + '</span></button>';
         } else if (unlocked){
           html += '<button type="button" class="clSlot empty" data-clinic-slot="' + i +
-            '"><span class="clEmptyMark">＋</span>' +
-            '<span class="clSlotName">空槽</span>' +
-            '<span class="clSlotSub">點這裡選晶片裝上</span></button>';
+            '"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span><span class="clEmptyMark">＋</span>' +
+            '<span class="clSlotName">空插槽</span>' +
+            '<span class="clSlotSub">點這裡選改裝晶片裝上</span></button>';
         } else {
-          html += '<div class="clSlot locked"><span class="clEmptyMark">🔒</span>' +
-            '<span class="clSlotName">還沒開槽</span>' +
+          html += '<div class="clSlot locked"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span><span class="clEmptyMark">🔒</span>' +
+            '<span class="clSlotName">還沒開插槽</span>' +
             '<span class="clSlotSub">攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開啟</span></div>';
         }
       }
       html += '</div>';
       if (clinicSlotPick !== null && clinicSlotUnlocked(clinicSlotPick)){
         var curId = c.slots[clinicSlotPick];
-        html += '<div class="clPick"><div class="clPickHead">選一片裝進槽位 ' +
+        html += '<div class="clPick"><div class="clPickHead">選一片裝進改裝插槽 ' +
           (clinicSlotPick + 1) + '<button type="button" class="clBackBtn" data-clinic-pick-close="1">取消</button></div>';
         var owned = CLINIC_CHIPS.filter(function(d){ return c.chips[d.id]; });
         if (!owned.length)
-          html += '<p class="clHint">還沒有晶片 — 先開箱。</p>';
+          html += '<p class="clHint">還沒有改裝晶片 — 先開箱。</p>';
         else {
           html += '<div class="clGrid">';
           owned.forEach(function(def){
@@ -44000,7 +44051,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
               chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
               chipStars(ch.lv) + '<span class="clCardSub">' +
-              (at === clinicSlotPick ? '正在這個槽' : at >= 0 ? '在槽位 ' + (at + 1) + '，點了搬過來' : def.fam) +
+              (at === clinicSlotPick ? '正在這個插槽' : at >= 0 ? '在插槽 ' + (at + 1) + '，點了搬過來' : def.fam) +
               '</span></button>';
           });
           html += '</div>';
@@ -44010,20 +44061,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         html += '</div>';
       }
       html += '</section>';
-      /* 2 開晶片箱: single entry, tap in to choose */
-      html += '<section class="clSec"><h3>開晶片箱</h3>' +
+      /* 2 開走私晶片箱: single entry, tap in to choose */
+      html += '<section class="clSec"><h3>開走私晶片箱</h3>' +
         '<p class="clHint">塔裡守門人掉箱，點箱子進去開。</p>' +
         '<button type="button" class="clCrateEntry" data-clinic-enter-box="1">' +
         '<img alt="" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
-        '<span class="clCrateText"><b>義體晶片箱</b><small>' +
+        '<span class="clCrateText"><b>走私晶片箱</b><small>' +
         (c.box > 0 ? '點進去選開一箱 / 十連' : '目前沒有箱子，去塔裡打') +
         '</small></span>' +
         '<span class="clBadge">×' + c.box + '</span></button></section>';
       /* v436: no persistent reveal panel (Black) - gacha ceremony already reveals */
-      /* 3 晶片收藏: all nine shown, grouped by family (Black: no tabs) */
-      html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">晶片收藏 ' +
+      /* 3 改裝晶片收藏: all nine shown, grouped by family (Black: no tabs) */
+      html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">改裝晶片收藏 ' +
         (clinicCollOpen ? '▾ 收起' : '▸ 展開') + '</button></h3>' +
-        (clinicCollOpen ? '' : '<p class="clHint">十九片收藏，點「展開」看全部。</p>') +
+        (clinicCollOpen ? '' : '<p class="clHint">十九片改裝晶片收藏，點「展開」看全部。</p>') +
         '<p class="clHint">十九片全在這裡。點一片看效果與星級進度；重複片自動升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
@@ -44036,10 +44087,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<div class="clDetailDesc">' + (dch ? detailDef.desc
             : (detailDef.unlockFloor && towerBestFloor() < detailDef.unlockFloor
                 ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
-                : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
+                : '還沒抽到的改裝晶片，效果先保密。塔裡打守門人掉走私晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · 星級進度 ' + chipProgressText(dch) +
-              (deq ? ' · 已裝在身上' : '')
+              (deq ? ' · 已裝在改裝插槽' : '')
             : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
             '<button type="button" class="clBigBtn" data-clinic-equip="' + detailDef.id + '">' +
@@ -44142,7 +44193,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         clinicReveal = clinicOpenBox(); /* decided + saved first */
         if (!clinicReveal) return;
         clinicNewMarks = {};
-        clinicNewMarks[clinicReveal.def.id] = clinicReveal.isNew ? 'NEW 新晶片'
+        clinicNewMarks[clinicReveal.def.id] = clinicReveal.isNew ? 'NEW 新改裝晶片'
           : clinicReveal.starTo > clinicReveal.starFrom ? '升星 ★' + clinicReveal.starTo
           : clinicReveal.convertP ? '滿星 +' + clinicReveal.convertP + 'P'
           : '進度 ' + clinicReveal.dup + '/' + CLINIC_STAR_DUP[clinicReveal.lv];
@@ -44161,7 +44212,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         clinicReveal = results[results.length - 1];
         clinicNewMarks = {};
         results.forEach(function(r){
-          clinicNewMarks[r.def.id] = r.isNew ? 'NEW 新晶片'
+          clinicNewMarks[r.def.id] = r.isNew ? 'NEW 新改裝晶片'
             : r.starTo > r.starFrom ? '升星 ★' + r.starTo
             : r.convertP ? '滿星 +' + r.convertP + 'P'
             : '進度 ' + r.dup + '/' + CLINIC_STAR_DUP[r.lv];
@@ -44212,20 +44263,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '<div class="cgStage"><div class="cgGlow"></div><div class="cgPillar"></div>' +
       '<div class="cgWave"></div>' + parts +
       '<img class="cgCrate" alt="" src="' + CLINIC_GACHA_ART.crate.fine + '"></div>' +
-      '<div class="cgStatus">義體晶片箱解鎖中…</div>';
+      '<div class="cgStatus">走私晶片箱解鎖中…</div>';
     document.body.appendChild(ov);
-    sfx('slotSpin'); sfx('mark');
+    sfx('crateOpen');
     var revealed = false, timer = null;
     function reveal(){
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.remove('shaking'); ov.classList.add('burst');
       if (result.isNew || result.starTo > result.starFrom){ ov.classList.add('newFlash');
-        sfx('immortalDrop'); sfx('boom'); }
-      else sfx('evo');
+        sfx('crateRevealNew'); }
+      else sfx('crateReveal');
       var r = result, c = ensureClinic();
       var tags = '';
-      if (r.isNew) tags += '<span class="cgTag new">NEW 新晶片</span>';
+      if (r.isNew) tags += '<span class="cgTag new">NEW 新改裝晶片</span>';
       else if (r.starTo > r.starFrom)
         tags += '<span class="cgTag new">自動升星 ★' + r.starFrom + ' → ★' + r.starTo + '</span>';
       else if (r.convertP) tags += '<span class="cgTag">滿星轉換 +' + r.convertP + 'P</span>';
@@ -44302,21 +44353,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       crates += '<img alt="" style="animation-delay:' + (i * 45) +
         'ms" src="' + CLINIC_GACHA_ART.crate.fine + '">';
       ov.innerHTML = '<div class="cgSkip">SKIP ▸</div>' +
-      '<div class="cgHead">無牌診所 · 義體晶片箱 ×' + results.length + ' 連開</div>' +
+      '<div class="cgHead">無牌診所 · 走私晶片箱 ×' + results.length + ' 連開</div>' +
       '<div class="cgTenStage"><div class="cgGlow"></div>' +
       '<div class="cgPillar"></div><div class="cgWave"></div>' +
       '<div class="cgTenCrates">' + crates + '</div></div>' +
-      '<div class="cgStatus">義體晶片箱連續解鎖中…</div>';
+      '<div class="cgStatus">走私晶片箱連續解鎖中…</div>';
     document.body.appendChild(ov);
-    sfx('slotSpin'); sfx('mark');
+    sfx('crateOpen');
     var revealed = false, timer = null;
     function reveal(){
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.add('burst');
       if (results.some(function(r){ return r.isNew || r.starTo > r.starFrom; })){
-        ov.classList.add('newFlash'); sfx('immortalDrop'); sfx('boom'); }
-      else sfx('evo');
+        ov.classList.add('newFlash'); sfx('crateRevealNew'); }
+      else sfx('crateReveal');
       var stage = ov.querySelector('.cgTenStage');
       var grid = document.createElement('div');
       grid.className = 'cgTenGrid';
@@ -44343,7 +44394,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (skip) skip.style.display = 'none';
       var st = ov.querySelector('.cgStatus');
       st.textContent = '訊號確認 · ' + results.length + ' 片' +
-        (newCount ? ' · 新晶片 ×' + newCount : '');
+        (newCount ? ' · 新改裝晶片 ×' + newCount : '');
       var c = ensureClinic();
       var btns = document.createElement('div'); btns.className = 'cgBtns';
       if (c.box > 0){
@@ -44426,9 +44477,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
     askPickConfirm('無牌診所開門了',
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
-       '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
-      '<b>二、</b>把箱子帶回診所開，開出<b>義體晶片</b>。<br>' +
-      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；晶片沒有稀有度，強度只看星級。<br><br>' +
+       '<b>一、</b>塔裡的守門人會掉<b>走私晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
+      '<b>二、</b>把箱子帶回診所開，開出<b>義體改裝晶片</b>。<br>' +
+      '<b>三、</b>改裝晶片裝進改裝插槽就生效，改的是打法。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；改裝晶片沒有稀有度，強度只看星級。<br><br>' +
       '先送你一片最基礎的<b>「' + def.name + '」</b>：' + def.desc +
       (hadChip ? '你已經有了，這片算重複片，自動進星級進度。' : '去診所親手裝上，裝好才算數。'),
       chipIconHtml(def, 'chipArt hero'),
@@ -44472,7 +44523,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var otherId = c.slots.filter(Boolean)[0];
       var otherDef = clinicChipDef(otherId);
       steps.push(
-        { title:'槽位滿了', text:'身上槽位滿了。先點「' + (otherDef ? otherDef.name : '這片') +
+        { title:'改裝插槽滿了', text:'身上改裝插槽滿了。先點「' + (otherDef ? otherDef.name : '這片') +
             '」，把它卸下來，換上送你的這片。',
           target:function(){ return document.querySelector('.clSlot.filled'); } },
         { title:'先卸下', text:'點「卸下」。卸下不會消失，之後隨時能再裝回來。',
@@ -44483,9 +44534,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           } });
     }
     steps.push(
-      { title:'這是送你的晶片', text:'點「' + def.name + '」看它：' + def.desc,
+      { title:'這是送你的改裝晶片', text:'點「' + def.name + '」看它：' + def.desc,
         target:tourFirst('[data-clinic-detail="' + CLINIC_INTRO_CHIP + '"]') },
-      { title:'親手裝上', text:'點「裝上身」，把它裝進槽位。裝好戰鬥中自動生效。',
+      { title:'親手裝上', text:'點「裝上身」，把它裝進改裝插槽。裝好戰鬥中自動生效。',
         target:tourFirst('[data-clinic-equip="' + CLINIC_INTRO_CHIP + '"]'),
         onTap:function(el){
           if (el) el.click();
@@ -44496,7 +44547,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             sfx('evo');
           }
         } },
-      { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、晶片你自己配。' +
+      { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、改裝晶片你自己配。' +
           '九片慢慢集，抽到哪片看運氣。」',
         confirm:'裝好了' });
     return tourStart('clinicIntro20', steps);
@@ -44505,9 +44556,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (clinicIntroEquipTour()) return;
     if (!clinicUnlocked() || tourDone('sysClinic')) return;
     tourStart('sysClinic', [
-      { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體晶片箱在這裡開，開出的晶片裝進槽位就生效。',
+      { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的走私晶片箱在這裡開，開出的改裝晶片裝進改裝插槽就生效。',
         target:function(){ return $('clinicBody'); }, confirm:'知道了' },
-      { title:'開箱裝晶片', text:'有箱子就點箱子進去開；晶片點開看效果，再裝上身。重複片自動進星級進度，集滿自動升星。',
+      { title:'開箱裝改裝晶片', text:'有箱子就點箱子進去開；改裝晶片點開看效果，再裝上身。重複片自動進星級進度，集滿自動升星。',
         target:tourFirst('[data-clinic-enter-box]'), confirm:'知道了' }
     ]);
   }
@@ -47997,7 +48048,7 @@ Object.assign(I18N, {
       { page:'skin', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M8 4h8l4 5-3 2v9H7v-9L4 9z"/></svg>', label:'造型', sub:'換衣服，不換人 · 純外觀' },
       { page:'core', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M12 3l7 9-7 9-7-9z"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>', label:'核心強化', sub:'永久加成，越打越強' },
       { page:'guild', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M13.5 15.4c2.9-.4 5.5 1.4 5.5 4.6"/></svg>', label:'幫派', sub:'任務、幫派代幣、專屬加成' },
-      { page:'clinic', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg>', label:'無牌診所', sub:'普蘿米 · 義體晶片' },
+      { page:'clinic', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg>', label:'無牌診所', sub:'普蘿米 · 義體改裝晶片' },
       { page:'blackmarket', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 7h16l-2 12H6z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>', label:'黑市', sub:'買裝備、賭折扣、拉霸' },
       { page:'settings', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>', label:'設定/語言', sub:'音量、語言、存檔、快捷鍵' }
     ];
