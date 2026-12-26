@@ -16,7 +16,7 @@
    - Only ok responses are cached. &r= (boot retry) bypasses cache match.
    - Activate migration is failure-tolerant and time-boxed; it can never
      block clients.claim. localStorage saves are never touched. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.448-v668';
+var CACHE = 'taipei-survivor-obt-v0.3.449-v669';
 var ASSET_CACHE = 'taipei-survivor-assets-1';
 var ASSET_RE = /(^|\/)assets\/(a\d+|core|bgmv[3456]\d+_\d+)\.js$/;
 var VERSIONED_RE = /(^|\/)(game\.js|style\.css)$/;
@@ -44,8 +44,8 @@ function putKeptAlive(e, cacheName, key, res){
 function precacheShell(){
   var m = /-v(\d+\.\d+\.\d+)-v\d+$/.exec(CACHE);
   var ver = m ? m[1] : '';
-  var urls = ['./index.html', './game.js?v=' + ver + '-37',
-              './style.css?v=' + ver + '-37', './assets/version.json'];
+  var urls = ['./index.html', './game.js?v=' + ver + '-38',
+              './style.css?v=' + ver + '-38', './assets/version.json'];
   return caches.open(CACHE).then(function(c){
     return Promise.all(urls.map(function(u){
       return fetch(u, {cache:'reload'}).then(function(res){
