@@ -2478,6 +2478,19 @@
   @media (prefers-reduced-motion:reduce){
     canvas.pfAvatar[data-pframe="cloudlink"],
     .avatarBtn canvas[data-pframe="cloudlink"]{animation:none}}
+  canvas.pfAvatar[data-pframe="f420"],
+  .avatarBtn canvas[data-pframe="f420"],
+  .settleProfile canvas[data-pframe="f420"]{
+    border-color:#39ff6a !important;
+    animation:frame420Pulse 2.4s ease-in-out infinite}
+  @keyframes frame420Pulse{
+    0%,100%{box-shadow:0 0 0 2px rgba(57,255,106,.5),
+      0 0 8px 1px rgba(57,255,106,.4);filter:brightness(1)}
+    50%{box-shadow:0 0 0 3px rgba(57,255,106,.9),
+      0 0 16px 3px rgba(57,255,106,.7);filter:brightness(1.14)}}
+  @media (prefers-reduced-motion:reduce){
+    canvas.pfAvatar[data-pframe="f420"],
+    .avatarBtn canvas[data-pframe="f420"]{animation:none}}
   .scDangerBtn{background:linear-gradient(90deg,#fcee0a,#ff8a3d);color:#1a0d00}
   .scLabel{display:block;font-size:11.5px;font-weight:900;letter-spacing:.14em;
     color:var(--acid);margin:12px 0 5px}
