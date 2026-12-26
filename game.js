@@ -43816,6 +43816,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     sfx('neuralSlowReady');
   }
   /* ---- clinic UI ---- */
+  /* 晶片星級 (Black 2026-12-27): 5 星 = 升級次數 (lv0-5),
+     亮金星已升、暗星未升; 小字保留 +N 輔助判讀。 */
+  function chipStars(lv){
+    lv = Math.max(0, Math.min(5, lv || 0));
+    var out = '<span class="chipStars">';
+    for (var i = 0; i < 5; i++)
+      out += '<span class="' + (i < lv ? 'lit' : 'dim') + '">★</span>';
+    return out + '<span class="lvNum">+' + lv + '</span></span>';
+  }
   var clinicReveal = null, clinicOpening = false;
   function renderClinic(){
     var body = $('clinicBody'); if (!body) return;
@@ -43838,7 +43847,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       html += '<div class="clinicSlot' + (unlocked ? '' : ' locked') + '">' +
         '<div class="csSub">槽位 ' + (i + 1) + '</div>' +
         '<div class="csName">' + (def ? def.icon + ' ' + def.name +
-          ' +' + c.chips[id].lv : (unlocked ? '空槽' :
+          ' ' + chipStars(c.chips[id].lv) : (unlocked ? '空槽' :
           '攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開槽')) + '</div>' +
         '<div class="csSub">' + (def ? def.fam : '') + '</div></div>';
     }
@@ -43868,7 +43877,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var r = clinicReveal;
       html += '<div class="clinicReveal"><div style="font-size:34px;color:' +
         r.def.col + '">' + r.def.icon + '</div><b>' +
-        (r.isNew ? '新晶片' : '重複片') + '：' + r.def.name + '</b>（' +
+        (r.isNew ? '新晶片' : '重複片') + '：' + r.def.name + '</b> ' +
+        chipStars(r.chip.lv) + '（' +
         CLINIC_BOX_NAMES[r.tier] + '）<div>' + r.def.desc + '</div></div>';
     }
     html += '<div class="clinicGrid">';
@@ -43878,7 +43888,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       html += '<div class="chipCard' + (ch ? '' : ' unowned') + '">' +
         '<div class="chHead"><span class="chipIcon" style="color:' + def.col +
         '">' + def.icon + '</span>' + def.name +
-        (ch ? ' +' + ch.lv : '') + '</div>' +
+        (ch ? ' ' + chipStars(ch.lv) : '') + '</div>' +
         '<div class="chDesc">' + def.fam + ' · ' + def.desc + '</div>' +
         (ch ? '<div class="chDesc">' + CLINIC_BOX_NAMES[ch.rarity] +
           ' · 重複片 ×' + ch.dup + (equipped ? ' · 已裝備' : '') + '</div>' +
@@ -43886,8 +43896,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           (equipped ? '卸下' : '裝上') + '</button>' +
           (cost ? '<button type="button" data-clinic-up="' + def.id + '"' +
             (ch.dup >= cost.dup && (meta.parts || 0) >= cheatFree(cost.parts)
-              ? '' : ' disabled') + '>升級（重複片×' + cost.dup +
-            '＋P幣' + cheatFree(cost.parts) + '）</button>' : '<span>+5 滿級</span>')
+              ? '' : ' disabled') + '>升星 ★（重複片×' + cost.dup +
+            '＋P幣' + cheatFree(cost.parts) + '）</button>'
+            : '<span class="chipStars"><span class="lit">★★★★★</span> 滿星</span>')
         : '<div class="chDesc">未取得</div>') +
         '</div>';
     });
@@ -43978,6 +43989,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (r.isNew) tags += '<span class="cgTag new">NEW</span>';
       else tags += '<span class="cgTag">重複 +1（升級素材 ×' + r.chip.dup + '）</span>';
       if (r.rarityUp) tags += '<span class="cgTag">稀有度提升</span>';
+      tags += '<span class="cgTag">' + chipStars(r.chip.lv) + '</span>';
       var stage = ov.querySelector('.cgStage');
       var crate = ov.querySelector('.cgCrate');
       if (crate) crate.style.display = 'none';
@@ -44078,6 +44090,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<div class="tcIcon" style="color:' + r.def.col + '">' +
           r.def.icon + '</div>' +
           '<div class="tcName">' + r.def.name + '</div>' +
+          '<div class="tcStars">' + chipStars(r.chip.lv) + '</div>' +
           '<div class="tcSub">' + r.def.fam + ' · ' +
           CLINIC_BOX_NAMES[tier] +
           (r.rarityUp ? '<br>稀有度提升' : '') + '</div>';
