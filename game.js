@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.446 */
+/* TCS_BUILD v0.3.447 */
 
 (function () {
   'use strict';
@@ -43443,23 +43443,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff2e9e',
       desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' },
     /* batch2 (Black approved 2026-12-27): unlockFloor = enters pool */
-    { id:'iaidoEcho', fam:'刀客流', name:'拔刀殘響', icon:'⚔', col:'#ff5a3c', unlockFloor:35,
+    { id:'iaidoEcho', fam:'緩時系', name:'拔刀殘響', icon:'⚔', col:'#ff5a3c', unlockFloor:35,
       desc:'緩時結束後 2 秒內第一下普攻傷害 +60%、必定暴擊（冷卻 8 秒）。' },
-    { id:'bloodDance', fam:'刀客流', name:'血線舞步', icon:'♥', col:'#ff2e4d', unlockFloor:50,
+    { id:'bloodDance', fam:'生存系', name:'血線舞步', icon:'♥', col:'#ff2e4d', unlockFloor:50,
       desc:'生命低於 40% 時移速與攻速 +12%。' },
-    { id:'cutChase', fam:'刀客流', name:'斷線追擊', icon:'↯', col:'#00e5ee', unlockFloor:65,
+    { id:'cutChase', fam:'緩時系', name:'斷線追擊', icon:'↯', col:'#00e5ee', unlockFloor:65,
       desc:'擊殺菁英或王，緩時充能補 50%（冷卻 20 秒）。' },
-    { id:'ricochet', fam:'槍手流', name:'跳彈協議', icon:'➤', col:'#fcee0a', unlockFloor:35,
+    { id:'ricochet', fam:'進攻系', name:'跳彈協議', icon:'➤', col:'#fcee0a', unlockFloor:35,
       desc:'擊殺時 25% 機率跳彈打附近敵人（每秒最多 2 次）。' },
-    { id:'overloadMag', fam:'槍手流', name:'過載彈匣', icon:'▦', col:'#ff8a2a', unlockFloor:50,
+    { id:'overloadMag', fam:'進攻系', name:'過載彈匣', icon:'▦', col:'#ff8a2a', unlockFloor:50,
       desc:'命中疊過載，每層普攻傷害 +1%，上限 10 層，停火掉層。' },
-    { id:'markHunt', fam:'槍手流', name:'標記獵殺', icon:'◎', col:'#ff2e9e', unlockFloor:65,
+    { id:'markHunt', fam:'進攻系', name:'標記獵殺', icon:'◎', col:'#ff2e9e', unlockFloor:65,
       desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。' },
-    { id:'fortressShock', fam:'重裝流', name:'堡壘反震', icon:'⬢', col:'#37e0b0', unlockFloor:35,
+    { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0', unlockFloor:35,
       desc:'護盾全滿時受擊，震波反擊周圍敵人（冷卻 6 秒）。' },
-    { id:'scrapRecycle', fam:'重裝流', name:'廢鐵回收', icon:'♻', col:'#8a94a2', unlockFloor:50,
+    { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#8a94a2', unlockFloor:50,
       desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
-    { id:'steamroller', fam:'重裝流', name:'壓路機', icon:'⬣', col:'#c97b4a', unlockFloor:65,
+    { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#c97b4a', unlockFloor:65,
       desc:'移動中撞到敵人造成傷害並擊退（同一敵人 3 秒一次）。' }
   ];
   var CLINIC_CHIP_ART = {
@@ -43868,10 +43868,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
-    { fam:'進攻系', col:'#ff8a2a', hint:'殺更快' },
-    { fam:'刀客流', col:'#ff5a3c', hint:'緩時斬殺' },
-    { fam:'槍手流', col:'#fcee0a', hint:'命中跳轉' },
-    { fam:'重裝流', col:'#37e0b0', hint:'護盾站樁' }
+    { fam:'進攻系', col:'#ff8a2a', hint:'殺更快' }
   ];
   function clinicSceneHtml(line){
     return '<div class="clinicScene">' +
