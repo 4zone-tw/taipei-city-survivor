@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.468 */
+/* TCS_BUILD v0.3.469 */
 
 (function () {
   'use strict';
@@ -2334,6 +2334,13 @@
      Blade Runner analog electronics + industrial-pulse industrial pulse,
      original composition. CS-style detuned pad swell, resonant
      sequencer arpeggio, distorted bass pulse, lone saw lead. */
+  /* the hook: one simple, hummable motif shared by the synth tracks —
+     D-F-A-G-F-E-D over two bars, answer phrase ends on the leading tone.
+     Restored v0.3.469: v441 deleted the menu synth voices and took these
+     definitions with it, so scheduleStep threw on every step and the
+     sanchong combat track (the only synth combat scene) stuttered/broke. */
+  var HOOK_A = { steps:[0,3,6,8,11,14], notes:[24,27,31,29,27,24] };
+  var HOOK_B = { steps:[0,3,6,10,12,14], notes:[24,27,29,27,25,24] };
   function hookNote(midi, t, dur, vol, inten, stepDur){
     var f = mtof(midi);
     if (inten === 0){
