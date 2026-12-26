@@ -2481,13 +2481,7 @@
   canvas.pfAvatar[data-pframe="f420"],
   .avatarBtn canvas[data-pframe="f420"],
   .settleProfile canvas[data-pframe="f420"]{
-    border-color:#39ff6a !important;
-    animation:frame420Pulse 2.4s ease-in-out infinite}
-  @keyframes frame420Pulse{
-    0%,100%{box-shadow:0 0 0 2px rgba(57,255,106,.5),
-      0 0 8px 1px rgba(57,255,106,.4);filter:brightness(1)}
-    50%{box-shadow:0 0 0 3px rgba(57,255,106,.9),
-      0 0 16px 3px rgba(57,255,106,.7);filter:brightness(1.14)}}
+    border-color:#166534 !important}
   @media (prefers-reduced-motion:reduce){
     canvas.pfAvatar[data-pframe="f420"],
     .avatarBtn canvas[data-pframe="f420"]{animation:none}}
