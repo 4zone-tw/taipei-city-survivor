@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.466 */
+/* TCS_BUILD v0.3.468 */
 
 (function () {
   'use strict';
@@ -11685,7 +11685,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
           Math.pow(1.03, Math.max(0, f - 40)) *
-          Math.pow(1.04, deep65) * Math.pow(1.015, Math.max(0, f - 80)) /* v0.3.464 deep mob HP pressure: Black 85F 2:31 boss melted */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.04, deep65) * Math.pow(1.015, Math.max(0, f - 80)) *
+          Math.pow(1.02, Math.min(21, deep65 * deep65 / 21)) /* v0.3.467 deep mob HP again: quadratic ramp, caps at F85 x1.52 (Black 85F still 2:31 AFK after v464) */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -13825,8 +13826,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:(window.__A||[])[244],
       art:'<g fill="none" stroke="#76ff03" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke-width="3.4"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g></g>' +
         '<text x="32" y="42" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="25" font-weight="900" fill="#2e7d00">P</text>' }
-    ,{ name:'空白', color:'#8a93a6', w:0, mult:0, cls:'blankSym',
-      art:'<g fill="none" stroke="#8a93a6" stroke-width="3" opacity=".65"><path d="M32 18 L46 32 L32 46 L18 32 Z"/><circle cx="32" cy="32" r="3" fill="#8a93a6" stroke="none"/></g>' }
+    ,{ name:'空白', color:'#aeb8cc', w:0, mult:0, cls:'blankSym',
+      art:'<g fill="none" stroke="#aeb8cc" stroke-width="4"><path d="M32 10 L54 32 L32 54 L10 32 Z"/><path d="M32 22 L42 32 L32 42 L22 32 Z" stroke-width="3"/></g><path d="M32 28 L36 32 L32 36 L28 32 Z" fill="#aeb8cc"/>' }
   ];
   var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000, 5000, 10000]; /* v0.3.202 high bets (Black B) */
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
@@ -14108,7 +14109,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* v0.3.465 fix: this declaration was lost — slotPaintStandee threw
      ReferenceError and killed updateSlotUI before bets/STOP/balance
      painted, and the assets-ready art injection died at the girls. */
-  var SLOT777_GIRLS = [{src:''}, {src:''}, {src:''}, {src:''}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
+  var SLOT777_GIRLS = [{src:(window.__A||[])[73]}, {src:(window.__A||[])[216]}, {src:(window.__A||[])[217]}, {src:(window.__A||[])[218]}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
   function slotGirlsState(){
     meta.slotGirls = meta.slotGirls || {};
     var g = meta.slotGirls;
@@ -14418,6 +14419,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        at boot priority in the loader; this keeps every surface in
        sync if art ever lands late again. */
     slotReelEls = null; slotPayPainted = false;
+    /* v468: girl art rebind (inline handler cannot reach this var) */
+    var _ga = window.__A || [], _gi = [73, 216, 217, 218];
+    for (var _g = 0; _g < 4; _g++)
+      if (_ga[_gi[_g]]) SLOT777_GIRLS[_g].src = _ga[_gi[_g]];
     if ($('slotReels')) slotPaintReels();
     if ($('slotPay')) slotPaintPay();
     slotPaintStandee();
@@ -22993,7 +22998,8 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.45 : 1) /* v0.3.464 boss deep HP */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.45 : 1) *
+               Math.pow(1.072, Math.min(21, deep65 * deep65 / 21)) /* v0.3.467 boss deep HP again: with hpM mob factor total x6.5 at F85 (90.8M->~594M), capped past F85 so F101 stays reachable; actual DPS >> sim (atkSpd fold + berserk fire-rate) */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
@@ -43719,8 +43725,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return { from:from, to:ch.lv, convertP:convertP };
   }
   function chipProgressText(ch){
-    return ch.lv >= 5 ? '滿星' :
-      '差 ' + (CLINIC_STAR_DUP[ch.lv] - ch.dup) + ' 片升星 · 持有 ' + ch.dup + ' 片';
+    if (ch.lv >= 5) return 'MAX';
+    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    return pad(ch.dup) + '/' + pad(CLINIC_STAR_DUP[ch.lv]);
   }
   function defaultClinic(){
     return { box:0, boxMerged:1, chips:{}, slots:[null,null,null] };
@@ -44216,7 +44223,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             (deq ? '卸下' : '裝上身') + '</button>' +
             '<span class="chipStars">' + (dch.lv >= 5
               ? '<span class="lit">★★★★★</span> 滿星'
-              : '進度 ' + chipProgressText(dch) + '，集滿自動升星') + '</span>' +
+              : chipProgressText(dch)) + '</span>' +
             '</div>' : '') +
           '<button type="button" class="clBackBtn" data-clinic-detail-back="1">← 回收藏</button>' +
           '</div></div>';
