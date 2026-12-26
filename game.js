@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.447 */
+/* TCS_BUILD v0.3.448 */
 
 (function () {
   'use strict';
@@ -16814,7 +16814,7 @@ return ok;
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
       avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
-      portrait:(window.__A||[])[336],
+      portrait:(window.__A||[])[518],
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
               tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
@@ -28764,7 +28764,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       shootAt: side < 0 ? 0.15 : 0.4, ang:-Math.PI/2,
       face:side, walk:0, moving:false, kneel:false };
   }
-  function startRescue(lv){
+  function startRescue(lv, chipFrac){
     var p = G.player;
     p.backupUsed = true;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
@@ -28772,12 +28772,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.hurtCd = Math.max(p.hurtCd || 0, 2.3);
     p.shield = Math.max(p.shield, 40);
     G.ebullets.length = 0;
-    G.rescue = { mode:'save', t:0, lv:lv, frac:0.30 + lv * 0.09, /* v0.2.142: Lv1 39% -> Lv5 75% (was 40->60, dead points) */
+    G.rescue = { mode:'save', t:0, lv:lv, frac:(chipFrac || (0.30 + lv * 0.09)), /* v0.2.142: Lv1 39% -> Lv5 75% (was 40->60, dead points) */
       landT:1.15, verdictT:1.45, departT:11.15, endT:12.7, /* frac below */
       ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
       departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
       medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
-    showBanner('急救小隊空降', '醫療合約生效 — 撐住，他們到了');
+    showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降', chipFrac ? '晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了');
     sfx('rescue'); addShake(6); G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 200, '#ffffff', 8, { tier:3, color2:'#ff2138' });
     burst(p.x, p.y - 16, '#ffffff', 16, 320, 0.6, 4);
@@ -29628,6 +29628,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       }
       var bkLv = skillLv('backup');
       if (bkLv && !p.backupUsed){ startRescue(bkLv); return; }
+      /* v448 rescueLink chip (survival, unlock 65F): once per run,
+         medic squad drags you back. Heal 20% + 6%/star (20-50%),
+         below backup skill Lv5 75% — slot cost + late unlock.
+         Chains after backup skill if both owned (each once). */
+      var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
+      if (_rl && !p.chipRescueUsed){
+        p.chipRescueUsed = true;
+        var _rlLv = Math.round((_rl - 1) / 0.25);
+        startRescue(3, 0.20 + 0.06 * _rlLv); return;
+      }
       /* no contract (never learned it, or already spent this run):
          the squad still drops, checks identity, and leaves */
       startDeathRescue(bkLv > 0);
@@ -43460,7 +43470,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#8a94a2', unlockFloor:50,
       desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#c97b4a', unlockFloor:65,
-      desc:'移動中撞到敵人造成傷害並擊退（同一敵人 3 秒一次）。' }
+      desc:'移動中撞到敵人造成傷害並擊退（同一敵人 3 秒一次）。' },
+    { id:'rescueLink', fam:'生存系', name:'急救聯動', icon:'✚', col:'#37e0b0', unlockFloor:65,
+      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。' }
   ];
   var CLINIC_CHIP_ART = {
     slowDischarge:(window.__A||[])[495],
@@ -43480,16 +43492,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     markHunt:(window.__A||[])[509],
     fortressShock:(window.__A||[])[510],
     scrapRecycle:(window.__A||[])[511],
-    steamroller:(window.__A||[])[512]
+    steamroller:(window.__A||[])[512],
+    rescueLink:(window.__A||[])[516]
   };
-  var CLINIC_SCENE = { sceneWide:(window.__A||[])[481], portrait:(window.__A||[])[482] };
+  var CLINIC_SCENE = { sceneWide:(window.__A||[])[517], portrait:(window.__A||[])[515] };
   /* v438: degraded entry can run game.js before scene/chip chunks land;
      the tables above then hold undefined forever (blank scene column).
      Rebind live from window.__A when assets arrive / on open. */
   function clinicRebindArt(){
     var A = window.__A || [];
-    if (A[481]) CLINIC_SCENE.sceneWide = A[481];
-    if (A[482]) CLINIC_SCENE.portrait = A[482];
+    if (A[517]) CLINIC_SCENE.sceneWide = A[517];
+    if (A[515]) CLINIC_SCENE.portrait = A[515];
     var ids = ['slowDischarge','slowExtend','slowCharge','shieldCounter',
       'lowHpSlow','killShield','critChain','killBoom','shadowFollow'];
     for (var i = 0; i < ids.length; i++)
@@ -43498,10 +43511,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       'markHunt','fortressShock','scrapRecycle','steamroller'];
     for (var j = 0; j < ids2.length; j++)
       if (A[504 + j]) CLINIC_CHIP_ART[ids2[j]] = A[504 + j];
+    if (A[516]) CLINIC_CHIP_ART.rescueLink = A[516];
     var wide = document.querySelector('.bmScene .bmWide');
     var port = document.querySelector('.bmScene .bmPort');
-    if (wide && A[484] && wide.getAttribute('src') !== A[484]) wide.src = A[484];
-    if (port && A[485] && port.getAttribute('src') !== A[485]) port.src = A[485];
+    if (wide && A[513] && wide.getAttribute('src') !== A[513]) wide.src = A[513];
+    if (port && A[514] && port.getAttribute('src') !== A[514]) port.src = A[514];
   }
   document.addEventListener('tcs-assets-ready', function(){
     clinicRebindArt();
@@ -43979,8 +43993,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* 3 晶片收藏: all nine shown, grouped by family (Black: no tabs) */
       html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">晶片收藏 ' +
         (clinicCollOpen ? '▾ 收起' : '▸ 展開') + '</button></h3>' +
-        (clinicCollOpen ? '' : '<p class="clHint">十八片收藏，點「展開」看全部。</p>') +
-        '<p class="clHint">十八片全在這裡。點一片看效果、裝上或升星。</p>';
+        (clinicCollOpen ? '' : '<p class="clHint">十九片收藏，點「展開」看全部。</p>') +
+        '<p class="clHint">十九片全在這裡。點一片看效果、裝上或升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
         var dch = c.chips[detailDef.id];
