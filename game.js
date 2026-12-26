@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.451 */
+/* TCS_BUILD v0.3.452 */
 
 (function () {
   'use strict';
@@ -43535,6 +43535,25 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (CLINIC_CHIPS[i].id === id) return CLINIC_CHIPS[i];
     return null;
   }
+  /* Black 2026-12-27: duplicates auto-feed star progress; hitting the
+     threshold (1/3/8/20/50) auto-stars, no manual upgrade button.
+     Existing duplicate stock settles on load via ensureClinic. */
+  var CLINIC_STAR_DUP = [1, 3, 8, 20, 50];
+  function clinicSettleChip(ch){
+    var from = ch.lv;
+    while (ch.lv < 5 && ch.dup >= CLINIC_STAR_DUP[ch.lv]){
+      ch.dup -= CLINIC_STAR_DUP[ch.lv]; ch.lv++;
+    }
+    var convertP = 0;
+    if (ch.lv >= 5 && ch.dup > 0){
+      convertP = ch.dup * 450; ch.dup = 0;
+      meta.parts = (meta.parts || 0) + convertP;
+    }
+    return { from:from, to:ch.lv, convertP:convertP };
+  }
+  function chipProgressText(ch){
+    return ch.lv >= 5 ? '滿星' : ch.dup + '/' + CLINIC_STAR_DUP[ch.lv];
+  }
   function defaultClinic(){
     return { box:0, boxMerged:1, chips:{}, slots:[null,null,null] };
   }
@@ -43576,6 +43595,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         else ch.dup += credit;
       }
       delete ch.rarity;
+      clinicSettleChip(ch);
     });
     if (!Array.isArray(c.slots)) c.slots = [null,null,null];
     c.slots = [0,1,2].map(function(i){
@@ -43636,6 +43656,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       return !d.unlockFloor || meta.cheat || towerBestFloor() >= d.unlockFloor; });
     var def = pool[Math.floor(Math.random() * pool.length)];
     var owned = c.chips[def.id], isNew = !owned, convertP = 0;
+    var starFrom = owned ? owned.lv : 0, starTo = starFrom;
     if (isNew){ c.chips[def.id] = { lv:0, dup:0 }; c.newChip = true; }
     else if (owned.lv >= 5){
       /* max-star duplicate auto-converts to P-coins, flat 450P
@@ -43643,9 +43664,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          only, no inflation). Unmaxed duplicates stack as before. */
       convertP = CLINIC_OVERFLOW_P;
       meta.parts = (meta.parts || 0) + convertP;
-    } else owned.dup++;
+    } else {
+      owned.dup++;
+      var settled = clinicSettleChip(owned);
+      starTo = settled.to; convertP += settled.convertP;
+    }
     saveMeta();
-    return { def:def, isNew:isNew, convertP:convertP, chip:c.chips[def.id] };
+    var chipNow = c.chips[def.id];
+    return { def:def, isNew:isNew, convertP:convertP, chip:chipNow,
+      starFrom:starFrom, starTo:starTo, lv:chipNow.lv, dup:chipNow.dup };
   }
   /* 十連/全開: 結果先決定存檔; 純隨機, 無保底 (Black 2026-12-27) */
   function clinicOpenBoxes(n){
@@ -43660,9 +43687,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     return out.length ? out : null;
   }
-  /* Black 2026-12-27: star-up eats duplicates only (no P-coins);
-     easy to get a chip, hard to max it: 1/3/8/20/50 = 82 duplicates. */
-  var CLINIC_STAR_DUP = [1, 3, 8, 20, 50];
+  /* Star-up eats duplicates only (no P-coins), auto-settled:
+     1/3/8/20/50 = 82 duplicates to max. */
   function clinicUpgradeCost(ch){
     return { dup: CLINIC_STAR_DUP[ch.lv] || 50 };
   }
@@ -43924,7 +43950,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clOdds">已開啟的晶片等機率，抽到哪片看運氣；晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
-        '升星只吃重複片（1／3／8／20／50 片），不用 P幣；滿星重複片自動換 P幣</div></div>' +
+        '重複片自動進星級進度，集滿（1／3／8／20／50 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -43998,12 +44024,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">晶片收藏 ' +
         (clinicCollOpen ? '▾ 收起' : '▸ 展開') + '</button></h3>' +
         (clinicCollOpen ? '' : '<p class="clHint">十九片收藏，點「展開」看全部。</p>') +
-        '<p class="clHint">十九片全在這裡。點一片看效果、裝上或升星。</p>';
+        '<p class="clHint">十九片全在這裡。點一片看效果與星級進度；重複片自動升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
         var dch = c.chips[detailDef.id];
         var deq = c.slots.indexOf(detailDef.id) >= 0;
-        var dcost = dch && dch.lv < 5 ? clinicUpgradeCost(dch) : null;
         html += '<div class="clDetail" style="--fc:' + detailDef.col + '">' +
           chipIconHtml(detailDef, 'chipArt hero' + (dch ? '' : ' sil')) +
           '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
@@ -44013,16 +44038,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
                 : '還沒抽到的晶片，效果先保密。塔裡打守門人掉義體晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
           '<div class="clDetailSub">' + (dch
-            ? detailDef.fam + ' · 重複片 ×' + dch.dup +
+            ? detailDef.fam + ' · 星級進度 ' + chipProgressText(dch) +
               (deq ? ' · 已裝在身上' : '')
             : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
             '<button type="button" class="clBigBtn" data-clinic-equip="' + detailDef.id + '">' +
             (deq ? '卸下' : '裝上身') + '</button>' +
-            (dcost ? '<button type="button" class="clBigBtn gold" data-clinic-up="' + detailDef.id + '"' +
-              (dch.dup >= dcost.dup ? '' : ' disabled') +
-              '>升星 ★（重複片×' + dcost.dup + '）</button>'
-              : '<span class="chipStars"><span class="lit">★★★★★</span> 滿星</span>') +
+            '<span class="chipStars">' + (dch.lv >= 5
+              ? '<span class="lit">★★★★★</span> 滿星'
+              : '進度 ' + chipProgressText(dch) + '，集滿自動升星') + '</span>' +
             '</div>' : '') +
           '<button type="button" class="clBackBtn" data-clinic-detail-back="1">← 回收藏</button>' +
           '</div></div>';
@@ -44041,7 +44065,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             (equipped ? '<span class="clEqBadge">已裝</span>' : '') +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
-              '<span class="clCardSub">' + (ch.lv >= 5 ? '滿星' : '重複片 ×' + ch.dup) + '</span>'
+              '<span class="clCardSub">' + chipProgressText(ch) + '</span>'
               : '<span class="clCardSub">' + (def.unlockFloor && towerBestFloor() < def.unlockFloor
                   ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '未解鎖') + '</span>') +
             '</button>';
@@ -44119,7 +44143,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (!clinicReveal) return;
         clinicNewMarks = {};
         clinicNewMarks[clinicReveal.def.id] = clinicReveal.isNew ? 'NEW 新晶片'
-          : clinicReveal.convertP ? '滿星 +' + clinicReveal.convertP + 'P' : '重複片 +1';
+          : clinicReveal.starTo > clinicReveal.starFrom ? '升星 ★' + clinicReveal.starTo
+          : clinicReveal.convertP ? '滿星 +' + clinicReveal.convertP + 'P'
+          : '進度 ' + clinicReveal.dup + '/' + CLINIC_STAR_DUP[clinicReveal.lv];
         clinicBoxScreen = false;
         renderClinic();
         clinicScrollToMark(clinicReveal.def.id);
@@ -44136,7 +44162,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         clinicNewMarks = {};
         results.forEach(function(r){
           clinicNewMarks[r.def.id] = r.isNew ? 'NEW 新晶片'
-            : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複片 +1';
+            : r.starTo > r.starFrom ? '升星 ★' + r.starTo
+            : r.convertP ? '滿星 +' + r.convertP + 'P'
+            : '進度 ' + r.dup + '/' + CLINIC_STAR_DUP[r.lv];
         });
         clinicBoxScreen = false;
         renderClinic();
@@ -44149,12 +44177,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       b.addEventListener('click', function(){
         if (!clinicEquipChip(b.getAttribute('data-clinic-equip')))
           showToast('沒有空槽 — 先卸下一片，或攻下更高樓開新槽');
-        renderClinic();
-      });
-    });
-    body.querySelectorAll('[data-clinic-up]').forEach(function(b){
-      b.addEventListener('click', function(){
-        if (clinicUpgradeChip(b.getAttribute('data-clinic-up'))) sfx('evo');
         renderClinic();
       });
     });
@@ -44198,15 +44220,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.remove('shaking'); ov.classList.add('burst');
-      if (result.isNew){ ov.classList.add('newFlash');
+      if (result.isNew || result.starTo > result.starFrom){ ov.classList.add('newFlash');
         sfx('immortalDrop'); sfx('boom'); }
       else sfx('evo');
       var r = result, c = ensureClinic();
       var tags = '';
       if (r.isNew) tags += '<span class="cgTag new">NEW 新晶片</span>';
+      else if (r.starTo > r.starFrom)
+        tags += '<span class="cgTag new">自動升星 ★' + r.starFrom + ' → ★' + r.starTo + '</span>';
       else if (r.convertP) tags += '<span class="cgTag">滿星轉換 +' + r.convertP + 'P</span>';
-      else tags += '<span class="cgTag">重複 +1（升級素材 ×' + r.chip.dup + '）</span>';
-      tags += '<span class="cgTag">' + chipStars(r.chip.lv) + '</span>';
+      else tags += '<span class="cgTag">重複 +1 · 星級進度 ' + r.dup + '/' +
+        CLINIC_STAR_DUP[r.lv] + '</span>';
+      tags += '<span class="cgTag">' + chipStars(r.lv) + '</span>';
       var stage = ov.querySelector('.cgStage');
       var crate = ov.querySelector('.cgCrate');
       if (crate) crate.style.display = 'none';
@@ -44217,7 +44242,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       card.className = 'cgCardWrap';
       card.innerHTML = '<img class="cgCardImg" alt="" src="' +
         CLINIC_GACHA_ART.card[r.def.fam] + '">' +
-        '<div class="cgStamp">' + (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
+        '<div class="cgStamp">' + (r.isNew ? 'NEW' : r.starTo > r.starFrom ? '升星 ★' + r.starTo : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
         '<img class="cgChipArt" alt="" src="' + chipArtSrc(r.def) + '">' +
         '<div class="cgCardText"><div class="cgName">' + r.def.name + '</div>' +
         '<div class="cgDesc">' + r.def.desc + '</div></div>';
@@ -44289,7 +44314,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (revealed) return; revealed = true;
       clearTimeout(timer);
       ov.classList.add('burst');
-      if (results.some(function(r){ return r.isNew; })){
+      if (results.some(function(r){ return r.isNew || r.starTo > r.starFrom; })){
         ov.classList.add('newFlash'); sfx('immortalDrop'); sfx('boom'); }
       else sfx('evo');
       var stage = ov.querySelector('.cgTenStage');
@@ -44302,12 +44327,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         cell.className = 'cgTenCell' + (r.isNew ? ' isNew' : '');
         cell.style.animationDelay = (idx * 90) + 'ms';
         cell.innerHTML = '<div class="tcStamp">' +
-          (r.isNew ? 'NEW' : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
+          (r.isNew ? 'NEW' : r.starTo > r.starFrom ? '升星 ★' + r.starTo
+            : r.convertP ? '滿星 +' + r.convertP + 'P' : '重複 +1') + '</div>' +
           '<img class="tcArt" alt="" src="' + chipArtSrc(r.def) + '">' +
           '<div class="tcName">' + r.def.name + '</div>' +
-          '<div class="tcStars">' + chipStars(r.chip.lv) + '</div>' +
+          '<div class="tcStars">' + chipStars(r.lv) + '</div>' +
           '<div class="tcSub">' + r.def.fam +
-          (r.convertP ? '<br>滿星轉換 +' + r.convertP + 'P' : '') + '</div>';
+          (r.starTo > r.starFrom ? '<br>自動升星 ★' + r.starTo
+            : r.convertP ? '<br>滿星轉換 +' + r.convertP + 'P'
+            : r.isNew ? '' : '<br>進度 ' + r.dup + '/' + CLINIC_STAR_DUP[r.lv]) + '</div>';
         grid.appendChild(cell);
       });
       stage.parentNode.replaceChild(grid, stage);
@@ -44347,7 +44375,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       btns.appendChild(ok);
       ov.appendChild(btns);
     }
-    timer = setTimeout(reveal, results.some(function(r){ return r.isNew; }) ? 1100 : 750);
+    timer = setTimeout(reveal, results.some(function(r){ return r.isNew || r.starTo > r.starFrom; }) ? 1100 : 750);
     ov.addEventListener('click', function(){ if (!revealed) reveal(); });
   }
   /* ===== v0.3.434 clinic intro (Black 2026-12-27) =====
@@ -44368,7 +44396,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (c.introGift) return false;
     c.introGift = 1;
     var owned = c.chips[CLINIC_INTRO_CHIP];
-    if (owned) owned.dup++; /* already owned: gift becomes a duplicate */
+    if (owned){ owned.dup++; clinicSettleChip(owned); } /* gift duplicate auto-feeds stars */
     else c.chips[CLINIC_INTRO_CHIP] = { lv:0, dup:0 };
     saveMeta();
     return true;
@@ -44400,9 +44428,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
        '<b>一、</b>塔裡的守門人會掉<b>義體晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
       '<b>二、</b>把箱子帶回診所開，開出<b>義體晶片</b>。<br>' +
-      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片拿來<b>升星</b>，只吃重複片不用 P幣——拿到容易、養滿難，越後面吃越多；晶片沒有稀有度，強度只看星級。<br><br>' +
+      '<b>三、</b>晶片裝進槽位就生效，改的是打法。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；晶片沒有稀有度，強度只看星級。<br><br>' +
       '先送你一片最基礎的<b>「' + def.name + '」</b>：' + def.desc +
-      (hadChip ? '你已經有了，這片算重複片，留著升星。' : '去診所親手裝上，裝好才算數。'),
+      (hadChip ? '你已經有了，這片算重複片，自動進星級進度。' : '去診所親手裝上，裝好才算數。'),
       chipIconHtml(def, 'chipArt hero'),
       function(){ openClinic('startOverlay'); },
       function(){
@@ -44433,7 +44461,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (typeof refreshDots === 'function') refreshDots();
       return tourStart('clinicIntro20', [
         { title:'已經裝好了', text:'「' + def.name + '」已經在你身上。之後塔王掉箱，帶回來開，' +
-          '重複片升星，裝哪幾片你自己配。', confirm:'知道了' } ]);
+          '重複片自動升星，裝哪幾片你自己配。', confirm:'知道了' } ]);
     }
     clinicFam = def.fam; clinicDetail = null; clinicBoxScreen = false;
     renderClinic();
@@ -44479,7 +44507,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     tourStart('sysClinic', [
       { title:'義體診所開門', text:'普蘿米開始接客了。塔裡打到的義體晶片箱在這裡開，開出的晶片裝進槽位就生效。',
         target:function(){ return $('clinicBody'); }, confirm:'知道了' },
-      { title:'開箱裝晶片', text:'有箱子就點箱子進去開；晶片點開看效果，再裝上身。重複片留著升星，別急著丟。',
+      { title:'開箱裝晶片', text:'有箱子就點箱子進去開；晶片點開看效果，再裝上身。重複片自動進星級進度，集滿自動升星。',
         target:tourFirst('[data-clinic-enter-box]'), confirm:'知道了' }
     ]);
   }
