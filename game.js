@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.445 */
+/* TCS_BUILD v0.3.446 */
 
 (function () {
   'use strict';
@@ -44019,14 +44019,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           html += '<button type="button" class="clCard' + (ch ? '' : ' unowned') +
             (equipped ? ' equipped' : '') + (clinicNewMarks[def.id] ? ' newmark' : '') +
             '" id="clCard-' + def.id + '" data-clinic-detail="' + def.id +
-            '" style="--fc:' + def.col + '">' + chipIconHtml(def) +
+            '" style="--fc:' + def.col + '"><span class="chipArtWrap">' +
+            chipIconHtml(def, ch ? '' : 'chipArt sil') + '</span>' +
             '<span class="clCardName">' + (ch ? def.name : '？？？') + '</span>' +
+            '<span class="clCardFam">' + def.fam + '</span>' +
             (equipped ? '<span class="clEqBadge">已裝</span>' : '') +
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
               '<span class="clCardSub">' + (ch.lv >= 5 ? '滿星' : '重複片 ×' + ch.dup) + '</span>'
               : '<span class="clCardSub">' + (def.unlockFloor && towerBestFloor() < def.unlockFloor
-                  ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '還沒抽到') + '</span>') +
+                  ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '未解鎖') + '</span>') +
             '</button>';
         });
         html += '</div>';
