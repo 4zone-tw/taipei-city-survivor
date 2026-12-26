@@ -1,6 +1,6 @@
 # 臺北城倖存者 Taipei City Survivor
 
-公開測試 v0.3.475 · 作者 4ZONE
+公開測試 v0.3.476 · 作者 4ZONE
 
 © 2026 4ZONE. All rights reserved.
 
