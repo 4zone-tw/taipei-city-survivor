@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.496 */
+/* TCS_BUILD v0.3.497 */
 
 (function () {
   'use strict';
@@ -916,8 +916,8 @@
   function thump(freq, dur, vol, delay) { beep(freq, dur, 'sine', vol, Math.max(34, freq * 0.34), delay || 0); }
   var SFX_PRIO = { immortalDrop:3, immortalPickup:3, awaken:3, berserk:3, sedativeAlarm:3, bossAlarm:3, berserkEnd:3, die:3, stageClear:3, stageFail:3, level:3, evo:3,
     neuralSlow:3, neuralSlowReady:3, neuralSlowEnd:3, hurt:3, cheatHalf:3, cheatFull:3, catMeow:3, catHappy:3, catLeave:3,
-    crateOpen:3, crateReveal:3, crateRevealNew:3, crit:2, kill:2, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
-  var SFX_THROTTLE = { slotTick:70, slotCoin:80, hit:85, kill:110, crit:130, boom:180, hurt:220, shoot:110,
+    crateOpen:3, crateReveal:3, crateRevealNew:3, crit:2, kill:2, killBig:3, boom:2, slashHeavy:2, twinScythe:2, hackBoom:2, nuke:3 };
+  var SFX_THROTTLE = { slotTick:70, slotCoin:80, hit:85, kill:110, killBig:400, crit:130, boom:180, hurt:220, shoot:110,
     gun:95, slash:110, twinScythe:120, zap:130, gem:120, dash:180, mark:160, hackBoom:170, reflect:110,
     bladeWind:240, nuke:350, sedativeAlarm:5000, bossAlarm:4000, immortalDrop:600, immortalPickup:400, catMeow:1200, catHappy:600, catLeave:800 };
   /* one recipe per sound, rendered either live (fallback, pooled + gated
@@ -963,6 +963,10 @@
       noise2(0.14, 640, 0.2, 120, 'lowpass', 0, 0.6);
       beep2(1180, 0.09, 'triangle', 0.1, 540); }
     else if (name === 'kill') { thump2(150 * pitch, 0.18, 0.42); burst2(0.14, 950 * pitch, 0.16, 180);
+      /* v0.3.497 break-through: sub drop + debris scatter after the crack */
+      thump2(82 * pitch, 0.24, 0.4, 0.015);
+      noise2(0.2, 380 * pitch, 0.24, 70, 'lowpass', 0.02, 0.55);
+      noise2(0.13, 2900 * pitch, 0.1, 900 * pitch, 'bandpass', 0.045, 1.1);
       /* shatter crack on the killing blow, pitch climbs with the streak */
       noise2(0.055, 7200 * pitch, 0.14, 2400 * pitch, 'highpass', 0, 0.8);
       noise2(0.09, 3600 * pitch, 0.1, 900 * pitch, 'bandpass', 0.008, 1.5);
@@ -978,6 +982,17 @@
         beep2((1900 + kp * 620 + rand(0, 300)) * pitch, 0.09, 'sine',
           0.055 - kp * 0.008, (2600 + kp * 700) * pitch, kp * 0.028);
       beep2(rand(420, 520) * pitch, 0.09, 'triangle', 0.07, 190 * pitch, 0.02); }
+    else if (name === 'killBig') { /* v0.3.497 elite/boss break: deep
+         sub, wide crack, debris rain — heavier than a normal kill,
+         layered under the voice gate so it cannot clip the mix */
+      thump2(64, 0.5, 0.62); thump2(98, 0.34, 0.5, 0.02);
+      noise2(0.42, 360, 0.34, 55, 'lowpass', 0.01, 0.5);
+      noise2(0.09, 7600, 0.16, 2200, 'highpass', 0, 0.8);
+      noise2(0.16, 3200, 0.14, 700, 'bandpass', 0.03, 1.2);
+      for (var kd = 0; kd < 6; kd++)
+        beep2(rand(1500, 4200), 0.07, 'sine', 0.04, rand(700, 1400),
+          0.08 + kd * 0.055 + rand(0, 0.03));
+      beep2(220, 0.3, 'triangle', 0.12, 55, 0.04); }
     else if (name === 'boom') { thump2(96, 0.4, 0.65); noise2(0.38, 420, 0.34, 70, 'lowpass', 0, 0.5); burst2(0.16, 1500, 0.1, 300); }
     else if (name === 'bossAlarm') { /* v0.3.337 (Black): 王出場警報音 —
          WARNING klaxon two-tone (880/587 square, detuned saw shadow)
@@ -1024,6 +1039,10 @@
       noise2(0.09, 7200, 0.06, 2400, 'highpass', 0, 0.8);
       /* impact layer: the cut LANDS — low thump + metal bite */
       thump2(150, 0.10, 0.30);
+      /* v0.3.497 weight: chest-low landing + tearing band under the edge */
+      thump2(96, 0.16, 0.34, 0.012);
+      noise2(0.11, 620, 0.2, 130, 'lowpass', 0.01, 0.65);
+      noise2(0.07, 2400, 0.12, 700, 'bandpass', 0.018, 1.3);
       beep2(rand(3100, 3600), 0.07, 'square', 0.028, 1400, 0.008);
       /* blade ring + thermal sizzle tail */
       beep2(rand(2300, 2700), 0.14, 'sine', 0.035, 1900, 0.01);
@@ -1034,7 +1053,9 @@
       noise2(0.3, 400, 0.17, 1600, 'bandpass', 0, 0.85);
       noise2(0.24, 2600, 0.24, 300, 'bandpass', 0.03, 1.2);
       noise2(0.14, 5400, 0.1, 900, 'highpass', 0, 0.8);
-      beep2(880, 0.16, 'sawtooth', 0.07, 140); thump2(120, 0.18, 0.4); }
+      beep2(880, 0.16, 'sawtooth', 0.07, 140); thump2(120, 0.18, 0.4);
+      thump2(74, 0.24, 0.42, 0.02);
+      noise2(0.16, 480, 0.24, 90, 'lowpass', 0.025, 0.6); }
     else if (name === 'twinScythe') { thump2(130, 0.13, 0.38);
       noise2(0.2, 720, 0.1, 2900, 'bandpass', 0, 1.0);
       noise2(0.18, 4800, 0.16, 700, 'bandpass', 0.015, 1.7);
@@ -1457,7 +1478,7 @@
   }
   /* pre-render every SFX to a buffer in idle slices after first audio
      unlock — never on the combat main thread path */
-  var SFX_DUR = { shoot:0.16, hit:0.2, crit:0.26, kill:0.34, boom:0.56, hurt:0.32,
+  var SFX_DUR = { shoot:0.16, hit:0.2, crit:0.26, kill:0.42, killBig:0.85, boom:0.56, hurt:0.32,
     gem:0.18, zap:0.24, nuke:1.3, bladeWind:0.34, slash:0.32, slashHeavy:0.42, twinScythe:0.38, gun:0.3,
     mark:0.22, hackBoom:0.32, dash:0.26, neuralSlow:1.2, neuralSlowReady:0.55, neuralSlowEnd:0.85,
     level:0.52, awaken:0.92, evo:0.82, berserk:0.78, berserkEnd:0.62, cheatHalf:0.62, cheatFull:1.35,
@@ -1469,7 +1490,7 @@
   function scheduleSfxPrerender(){
     if (audio.rendering || !window.OfflineAudioContext || !audio.ctx) return;
     audio.rendering = true;
-    var PRIORITY = ['shoot','hit','kill','crit','gem','slash','gun','zap','boom','hurt','dash','level','mark','bladeWind','twinScythe','slashHeavy','hackBoom'];
+    var PRIORITY = ['shoot','hit','kill','killBig','crit','gem','slash','gun','zap','boom','hurt','dash','level','mark','bladeWind','twinScythe','slashHeavy','hackBoom'];
     var names = PRIORITY.filter(function(n){ return SFX_DUR[n]; })
       .concat(Object.keys(SFX_DUR).filter(function(n){ return PRIORITY.indexOf(n) < 0; })), i = 0;
     function idle(fn){
@@ -6939,12 +6960,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
   /* ================= classes & skills ================= */
   var CLASSES = {
-    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:252, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:238, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:228, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:214, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:224, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:202, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -7244,9 +7265,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'critup', kind:'passive', name:'弱點獵殺', evoName:'處刑協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：暴擊率 +24%，暴擊倍率 +0.8。' : '暴擊率與暴擊傷害提升。'; } },
     { id:'xplearn', kind:'passive', name:'記憶竊取晶片', evoName:'全知晶片', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：經驗 +80%，拾取範圍 +300%。' : '經驗值與拾取範圍提升。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：經驗 +80%，拾取範圍 +175%。' : '經驗值與拾取範圍提升（每級拾取 +25%）。'; } },
     { id:'speed', kind:'passive', name:'神經加速器', evoName:'疾風殘影', magenta:false, max:5,
-      desc:function(lv){ return lv>=5 ? '滿階：移速 +45%，緩時 -8 殺，留殘影。' : '移速提升，滿階緩時所需擊殺減少。'; } },
+      desc:function(lv){ return lv>=5 ? '滿階：移速 +45%（常駐移速加成總上限 +60%），緩時 -8 殺，留殘影。' : '移速提升，滿階緩時所需擊殺減少。'; } },
     { id:'shield', kind:'passive', name:'奈米壁壘', evoName:'反擊力場', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：護盾快再生，破裂反擊。' : '獲得可再生護盾，先替你擋傷害。'; } },
     { id:'firewall', kind:'passive', name:'數據牆防壁', evoName:'數據牆絕對防壁', magenta:false, max:5,
@@ -11644,6 +11665,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { parts: 0, shards: 0, gear: 'epic' };
   }
   var selectedStage = 'sanchong';
+  var towerMetaOpen = false; /* v0.3.497 塔樓層說明預設收起, 切樓層保持狀態 */
   /* v0.3.375 舊網決鬥場: pseudo-stage, never in STAGES grid. */
   var SHADOW_TIME_LIMIT = 260; /* 4:20, 進場即倒數 (Black) */
   var shadowPending = null; /* target profile snapshot for next run */
@@ -11949,8 +11971,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       max:15, baseMax:5, tier:'attr', unlock:2, per:'生命上限 +18（Lv.6–10 每級 +9，Lv.11–15 每級 +4.5，滿級 +157.5）',
       fx:function(lv){ return '生命上限 +' + (coreEffLv(this,lv)*18); } },
     { id:'speedCore', group:'核心屬性', kind:'速度核心', name:'疾風核心', icon:'speed', color:'#00c8d8',
-      max:15, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（Lv.6–10 每級 +1%，Lv.11–15 每級 +0.5%，滿級 +17.5%）；Lv.11 起每級拾取範圍 +25%（滿 +125%，拾取不走深層折減）',
-      fx:function(lv){ return '移速 +' + (coreEffLv(this,lv)*2) + '% · 拾取範圍 +' + (Math.max(0,lv-10)*25) + '%'; } },
+      max:15, baseMax:5, tier:'attr', unlock:3, per:'移速 +2%（Lv.6–10 每級 +1%，Lv.11–15 每級 +0.5%，滿級 +17.5%）；Lv.11 起每級拾取範圍 +15%（滿 +75%，拾取不走深層折減）',
+      fx:function(lv){ return '移速 +' + (coreEffLv(this,lv)*2) + '% · 拾取範圍 +' + (Math.max(0,lv-10)*15) + '%'; } },
     { id:'critCore', group:'核心屬性', kind:'暴擊核心', name:'弱點核心', icon:'smart', color:'#fcee0a',
       max:15, baseMax:5, tier:'attr', unlock:4, per:'暴擊率 +1.5%（Lv.6–10 每級 +0.75%，Lv.11–15 每級 +0.375%，滿級 +13.125%）',
       fx:function(lv){ return '暴擊率 +' + (coreEffLv(this,lv)*1.5) + '%'; } },
@@ -12621,7 +12643,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         TOWER_REROLL_COST + ' · 目前 ' + coreShardsLabel() + '）</button></div>' +
         '<button type="button" class="twEnterBtn" data-tower-enter="1">進入深層同步（第' + tw.floor +
         '樓 · 核心碎片 ' + twCost + '）</button>' +
-        '<div class="twMeta">' +
+        '<button type="button" class="twMetaBtn" data-tower-meta="1" aria-expanded="' +
+        (towerMetaOpen ? 'true' : 'false') + '">' +
+        (towerMetaOpen ? '收起樓層說明 ▲' : '樓層說明（要看再點開）▼') + '</button>' +
+        '<div class="twMeta"' + (towerMetaOpen ? '' : ' hidden') + '>' +
         (tw.floor === 5
           ? '<b>◆ 下一樓（第6樓）深層同步開始</b>：前五樓熱身結束，深層同步開始、強度逐樓爬升，先確認配裝再上。<br>'
           : tw.floor === 6
@@ -20172,6 +20197,37 @@ return ok;
           })()
         : '');
   }
+  /* v0.3.497 compare actions: equip + slot enhance side by side
+     (Black: enhance entry must not hide inside the detail sheet).
+     Enhance is slot-bound, so the button shows that slot's level,
+     next cost and chance; same data-slot-upgrade handler as the
+     worn-slot buttons. */
+  function compareEnhBtnHTML(g){
+    var slot = SLOTS.filter(function(x){ return x.id === g.slot; })[0];
+    var lv = slotEnhLevel(g.slot), maxLv = upgradeMaxLv(g.slot);
+    if (lv >= maxLv)
+      return '<button type="button" class="cmpEnhBtn" disabled>▲ 強化 MAX<small>' +
+        equipSlotName(g.slot) + '部位 Lv.' + maxLv + '</small></button>';
+    var fake = { slot:g.slot }, cost = upgradeCost(fake);
+    var chancePct = Math.round(upgradeChance(fake) * 1000) / 10;
+    return '<button type="button" class="cmpEnhBtn" data-slot-upgrade="' + g.slot + '"' +
+      (meta.parts < cost ? ' disabled' : '') +
+      ' title="強化「' + (slot ? slot.name : equipSlotName(g.slot)) + '部位」Lv.' + lv +
+      '→' + (lv + 1) + '，成功率 ' + chancePct + '%，' +
+      cost.toLocaleString('en-US') + ' P幣，換裝保留">' +
+      '▲ 強化 Lv.' + lv + '→' + (lv + 1) +
+      '<small>' + equipSlotName(g.slot) + '部位 · ' + cost.toLocaleString('en-US') +
+      ' P幣 · 成功率 ' + chancePct + '%' +
+      (meta.parts < cost ? ' · P幣不足' : '') + '</small></button>';
+  }
+  function compareActionRowHTML(g){
+    var equipped = meta.equipped[g.slot] === g.id;
+    return '<div class="cmpActionRow">' +
+      (!equipped
+        ? '<button type="button" class="gearBtn equipBtn" data-act="equip" data-id="' + g.id + '">裝備上身</button>'
+        : '<button type="button" class="gearBtn ghost equipBtn" data-act="unequip" data-id="' + g.id + '">卸下</button>') +
+      compareEnhBtnHTML(g) + '</div>';
+  }
   function slotTileHTML(slot, inDoll){
     var g = gearById(meta.equipped[slot.id]);
     var flash = pendingSlotFlash === slot.id ? ' flash' : '';
@@ -21966,9 +22022,10 @@ return ok;
         ? '<div class="compareBox' + enhClassAttr(g) + '"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
           enhTagHTML(g, '穿戴中') + '<span class="recTag good">穿戴中</span></div></div>'
         : compareBoxHTML(g)) +
-      '<div class="enhLine">強化不在這件裝備上——到上方已裝備的「' +
-      equipSlotName(g.slot) + '部位」格子按 ▲ 強化（目前該格 Lv.' + slotLv +
-      '/' + upgradeMaxLv(g.slot) + '）。等級綁格子，換裝、卸下、分解都不掉級，分解不退強化費。</div>';
+      '<div class="enhLine">強化綁在「' + equipSlotName(g.slot) +
+      '部位」格子（目前 Lv.' + slotLv + '/' + upgradeMaxLv(g.slot) +
+      '），下方 ▲ 強化或上方已裝備格子都能按。等級綁格子，換裝、卸下、分解都不掉級，分解不退強化費。</div>' +
+      compareActionRowHTML(g);
     paintGearIcons(sheet);
     if (keepScroll) sheet.scrollTop = keepScroll;
   }
@@ -22030,6 +22087,17 @@ return ok;
     var cells = shown.map(function(g){ return invCellHTML(g); }).join('');
     for (var i = shown.length; i < target; i++) cells += emptySlotHTML();
     $('invGrid').innerHTML = cells;
+    var cmpBar = $('invCompareBar');
+    if (cmpBar){
+      var selGear = invSelectedId ? gearById(invSelectedId) : null;
+      cmpBar.innerHTML = selGear
+        ? (meta.equipped[selGear.slot] === selGear.id
+            ? '<div class="compareBox' + enhClassAttr(selGear) + '"><div class="cbHead"><span>「' +
+              gearNameHTML(selGear) + '」穿戴中 · 能力已計入角色數值</span>' +
+              enhTagHTML(selGear, '穿戴中') + '<span class="recTag good">穿戴中</span></div></div>'
+            : compareBoxHTML(selGear)) + compareActionRowHTML(selGear)
+        : '';
+    }
     if (!shown.length){
       var note = invStrongOnly
         ? '沒有比目前穿戴基礎更強的裝備 — 打更高難度撿更強基礎；部位強化換裝不掉，不用重練。'
@@ -23472,7 +23540,7 @@ return ok;
       /* psychRes key kept for save compat; meaning is now berserk charge:
          gear/guild/core all make the psychosis bar fill FASTER (ult sooner) */
       psychMult: cls.psychMult * (1 + clamp(gear.psychRes + gb.psychRes + cb.psychRes + tb.psychRes,0,90)*1.2/100), /* v0.2.71: 60->90 so soft-cap overflow still counts */ /* berserk-charge gear/core still felt against the slow base */
-      magnet: 190, trail:[], /* v0.2.210 pickup base 140->190 */
+      magnet: 230, trail:[], /* v0.3.497 pickup base 190->230 */
       tri:{ atk:0, hp:0, spd:0 }, lastTri:'', stillT:0, wallCharge:0, backupUsed:false, dead:false, rescueDownT:0, rescueInvulnT:0, thornAt:0,
       /* 義體腿三型簡化版 (v0.3.70): spring auto-leaps while running,
          anchor deploys while standing, glide charges by near misses.
@@ -23882,11 +23950,31 @@ return ok;
     var rf = skillLv('rapidfire');
     return fireRateMult() * (1 + rf*0.08 + (rf>=5?0.12:0));
   }
+  /* v0.3.497 move/pickup balance (Black): permanent move-speed
+     bonuses (gear/guild/core/title at run start, 神經加速器, tri
+     levels, dual-wield footwork, dice roll) cap at +60% over class
+     base; temporary states multiply after that, with a hard 420
+     ceiling so late-game stacking stays readable. */
+  var MOVE_SPEED_BONUS_CAP = 1.60;
+  var MOVE_SPEED_HARD_CAP = 420;
+  function cappedMoveSpeed(base, permanentMult, temporaryMult){
+    return Math.min(MOVE_SPEED_HARD_CAP,
+      base * Math.min(MOVE_SPEED_BONUS_CAP, Math.max(0, permanentMult)) *
+      temporaryMult);
+  }
+  function pickupRadiusFor(base, xl, gearPickup, deepLv, anchor){
+    return base * (1 + xl*0.25 + (xl>=5?0.50:0) +
+      (gearPickup||0)/100 + deepLv*0.15) * (anchor ? 1.25 : 1);
+  }
   function playerSpeed(){
     var sp = skillLv('speed');
-    var m = (1 + sp*0.08 + (sp>=5?0.05:0)) * (1 + (G.player.tri ? G.player.tri.spd * 0.01 : 0));
+    var base = (G.player.cls && G.player.cls.speed) || G.player.speed || 1;
+    var permanent = (G.player.speed / base) *
+      (1 + sp*0.08 + (sp>=5?0.05:0)) *
+      (1 + (G.player.tri ? G.player.tri.spd * 0.01 : 0));
     if (G.player.cls && G.player.cls.id === 'samurai' && G.player.weaponStyle === 'dual')
-      m *= 1.10; /* v0.2.65 dual-wield footwork */
+      permanent *= 1.10; /* v0.2.65 dual-wield footwork */
+    var m = 1;
     if (G.player.berserk > 0) m *= 1.32;
     else if (G.player.weak > 0) m *= 1 - 0.22 * weakPenaltyScale();
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
@@ -23896,16 +23984,14 @@ return ok;
     if ((G.player.glideT || 0) > 0) m *= 1.25; /* 滑行腿: auto glide burst +25% */
     if ((G.player.guildBuffT || 0) > 0) m *= 1.18; /* 櫻落突襲移速 */
     if (inRainZone()) m *= 0.80; /* 雨勢加劇: 站雨裡移速 -20% */
-    return G.player.speed * m;
+    return cappedMoveSpeed(base, permanent, m);
   }
   function magnetRadius(){
     var xl = skillLv('xplearn');
-    /* v0.3.72: 神經加速器 no longer adds pickup range (move speed and
-       slow-time charge kept). Pickup now comes from 記憶竊取晶片
-       (max +300%), 疾風核心 deep levels, gear and 錨定腿 only. */
-    return G.player.magnet * (1 + xl*0.40 + (xl>=5?1.0:0) +
-      (G.player.gearPickup||0)/100 + coreDeepLv('speedCore')*0.25) *
-      (G.player.anchorActive ? 1.25 : 1); /* 錨定腿展開: pickup +25% */
+    /* v0.3.497: base 230, 記憶竊取 max +175%, 疾風核心 deep max
+       +75% — full build lands near 805 before gear/anchor. */
+    return pickupRadiusFor(G.player.magnet, xl, G.player.gearPickup,
+      coreDeepLv('speedCore'), G.player.anchorActive);
   }
 
 
@@ -25631,8 +25717,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var spLv = e.mPass.speed || 0;
     var gearK = (G.player.speed || cls.speed) /
       Math.max(1, (CLASSES[G.player.cls.id] || cls).speed);
-    return clamp(cls.speed * gearK *
-      (1 + spLv * 0.08 + (spLv >= 5 ? 0.05 : 0)), 170, 400);
+    return clamp(cls.speed * Math.min(MOVE_SPEED_BONUS_CAP, gearK *
+      (1 + spLv * 0.08 + (spLv >= 5 ? 0.05 : 0))), 170, 400);
   }
   function setupMirrorBoss(e, shadowTarget){
     var p = G.player;
@@ -26284,7 +26370,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (healPk && frac < 0.85){
         var hdx = healPk.x - e.x, hdy = healPk.y - e.y;
         var hd = Math.sqrt(hdx*hdx + hdy*hdy) || 1;
-        if (hd < 46 * (1 + Math.min(1.2, (e.mPass.xplearn || 0) * 0.24))){ /* 記憶竊取晶片拾取範圍全效果 (競技場上限 2.2 倍) */
+        if (hd < 46 * (1 + Math.min(0.7, (e.mPass.xplearn || 0) * 0.14))){ /* 記憶竊取晶片拾取範圍全效果 (競技場上限 1.7 倍) */
           G.pickups.splice(G.pickups.indexOf(healPk), 1);
           var hAmt = Math.min(e.maxHp * 0.08, e.maxHp - e.hp);
           if (e.mBerserk > 0) /* v0.3.386 暴走中搶到補血也照回血保留打折 */
@@ -26818,21 +26904,34 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (crit || slash) sparkFx(ox, oy, ang, mech ? '#ffd54a' : '#ff8fa8', crit ? 10 : 6);
   }
   /* kill shatter: body breaks into pixel chunks that fly, bounce, settle */
-  function chunkBurst(e){
+  /* v0.3.497 break-apart (Black: 擊破斬殺感): every kill now throws
+     body chunks, not only elites. Direction follows how it died —
+     samurai cuts throw chunks along the cut, merc fire blasts them
+     radially with a forward bias, netrunner deletes them upward as
+     data. lite tiers keep the same-frame swarm budget. */
+  function chunkBurst(e, lite){
+    lite = lite || 0;
     var mech = isMech(e);
     var palette = [ENEMY_TYPES[e.type].color, ENEMY_TYPES[e.type].color,
       '#ffffff', '#e6eef5', mech ? '#ffd54a' : '#2b3038'];
-    var n = Math.max(4, Math.round(((e.elite || e.type==='boss') ? 32 : 16) * fxScale()));
+    var big = !!(e.elite || e.type==='boss' || e.type==='sedative');
+    var clsId = G.player && G.player.cls ? G.player.cls.id : '';
+    var killAng = Math.atan2(e.y - G.player.y, e.x - G.player.x);
+    var n = Math.max(3, Math.round((big ? 40 : 15) * fxScale() *
+      (lite === 2 ? 0.25 : lite === 1 ? 0.55 : 1)));
     if (G.parts.length > partCapEff()*0.75) n = Math.ceil(n / 2);
     for (var i=0;i<n;i++){
       if (G.parts.length >= partCapEff()) return;
-      var a = rand(0,Math.PI*2), sp = rand(110, e.type==='boss' ? 520 : 410);
-      var life = rand(0.6, 1.2);
+      var a, sp = rand(150, e.type==='boss' ? 620 : big ? 520 : 460);
+      if (clsId === 'samurai') a = killAng + rand(-0.85, 0.85);
+      else if (clsId === 'netrunner') a = -Math.PI/2 + rand(-0.9, 0.9);
+      else a = rand(0,Math.PI*2) * 0.55 + killAng * 0.45 + rand(-0.5,0.5);
+      var life = rand(0.55, big ? 1.35 : 1.05);
       G.parts.push(Object.assign(allocPart(), { x:e.x+rand(-e.r,e.r)*0.7, y:e.y-e.r*0.6+rand(-8,8),
-        vx:Math.cos(a)*sp, vy:Math.sin(a)*sp*0.65 - rand(60,240),
+        vx:Math.cos(a)*sp, vy:Math.sin(a)*sp*0.65 - rand(80,300),
         life:life, maxLife:life,
         color:palette[Math.floor(rand(0,palette.length))],
-        size:rand(4.5, e.type==='boss' ? 11 : 9), grav:840,
+        size:rand(5, e.type==='boss' ? 14 : big ? 12 : 10), grav:840,
         kind:'chunk', floorY:e.y + rand(2,24), bounce:2, settled:false }));
     }
   }
@@ -27218,7 +27317,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.closePath(); c.fill();
       c.fillStyle = '#ffffff';
       c.fillRect(pxSnap(mx) - 2, pxSnap(my) - 2, 4, 4);
-      c.globalAlpha = 0.9; c.strokeStyle = '#ffffff'; c.lineWidth = 1.8;
+      c.globalAlpha = 0.75; c.strokeStyle = '#ffffff'; c.lineWidth = 2.8;
       c.beginPath();
       if (fx.glyph === 'clock'){ /* 時鐘碎片: 圓 + 指針 */
         c.arc(mx, my - 16, 7, 0, 6.2832);
@@ -27237,7 +27336,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (pr > 0.86){ /* 抵達脈衝 */
         var ap = (pr - 0.86) / 0.14;
         c.globalAlpha = (1 - ap) * 0.85;
-        c.strokeStyle = fx.color; c.lineWidth = 3;
+        c.strokeStyle = fx.color; c.lineWidth = 6;
         c.beginPath();
         c.ellipse(tx, ty + 18, 16 + ap * 34, (16 + ap * 34) * 0.42, 0, 0, 6.2832);
         c.stroke();
@@ -27265,9 +27364,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           fx.x + fx.face * 58, fx.y + 6, '#ffffff',
           alpha * (1 - slashP * 0.4), 9);
       }
-      for (var gi = 0; gi < (load >= 2 ? 2 : 4); gi++){
+      for (var gi = 0; gi < (load >= 2 ? 1 : 2); gi++){
         var gh = hash2(fx.seed + gi * 7.7, gi * 3.1);
-        c.globalAlpha = alpha * 0.7;
+        c.globalAlpha = alpha * 0.28;
         c.fillStyle = gi % 2 ? '#ffffff' : '#ff2e9e';
         c.fillRect(pxSnap(sx + (gh - 0.5) * 52) - 14,
           pxSnap(sy - 52 + gi * 15), 28, 3);
@@ -27277,17 +27376,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var grow = 0.6 + pr * 0.9, R = 54 * grow;
       var cx = fx.x, cy = fx.y - 96;
       c.globalAlpha = fade * 0.95;
-      c.strokeStyle = fx.color; c.lineWidth = 4.5;
+      c.strokeStyle = fx.color; c.lineWidth = 8.5;
       if (fx.glyph === 'clock'){
         /* 裂鐘: 圓環兩半錯位 + 指針 + 裂紋 */
         c.beginPath(); c.arc(cx - pr * 9, cy, R, 2.6, 5.9); c.stroke();
         c.beginPath(); c.arc(cx + pr * 9, cy + pr * 5, R, -0.4, 2.5); c.stroke();
-        c.strokeStyle = '#ffffff'; c.lineWidth = 3.4;
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4.6;
         c.beginPath();
         c.moveTo(cx, cy); c.lineTo(cx, cy - R * 0.72);
         c.moveTo(cx, cy); c.lineTo(cx + R * 0.52, cy + R * 0.3);
         c.stroke();
-        c.strokeStyle = fx.color; c.lineWidth = 2.6;
+        c.globalAlpha = fade * 0.3; c.strokeStyle = fx.color; c.lineWidth = 3;
         c.beginPath();
         c.moveTo(cx - 4, cy - R); c.lineTo(cx + 7, cy - R * 0.45);
         c.lineTo(cx - 6, cy - R * 0.05); c.lineTo(cx + 5, cy + R * 0.5);
@@ -27310,13 +27409,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         c.lineTo(cx, cy + R * 0.95);
         c.lineTo(cx - R * 0.72, cy + R * 0.18);
         c.closePath(); c.stroke();
-        c.strokeStyle = '#ffffff'; c.lineWidth = 2.8;
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4.2;
         c.beginPath();
         c.moveTo(cx - 3, cy - R * 0.9); c.lineTo(cx + 8, cy - R * 0.3);
         c.lineTo(cx - 7, cy + R * 0.22); c.lineTo(cx + 3, cy + R * 0.9);
         c.stroke();
-        c.strokeStyle = fx.color; c.lineWidth = 3;
-        c.globalAlpha = fade * 0.75;
+        c.strokeStyle = fx.color; c.lineWidth = 6.5;
+        c.globalAlpha = fade * 0.4;
         c.beginPath();
         c.ellipse(fx.x, fx.y + 6, R * (1.5 + pr * 1.6),
           R * (1.5 + pr * 1.6) * 0.4, 0, 0, 6.2832);
@@ -27610,9 +27709,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var f = i / steps, f2 = (i + 1) / steps;
         var taper = Math.pow(Math.sin((f + f2) / 2 * Math.PI), 0.7);
         if (taper < 0.05) continue;
-        c.globalAlpha = alpha * (pass ? 0.42 + taper * 0.34 : 0.3); /* v0.3.218 white-core peak compressed */
-        c.strokeStyle = pass && taper > 0.72 ? '#ffffff' : color;
-        c.lineWidth = Math.max(0.7, width * taper * (pass ? 0.45 : 1.15));
+        /* v0.3.497 weight: thick coloured body (8-14px at the belly)
+           under a white core; width capped so legacy 30px callers
+           do not blow out */
+        var wCap = Math.min(width, 7);
+        c.globalAlpha = alpha * (pass ? 0.55 + taper * 0.4 : 0.24);
+        c.strokeStyle = pass && taper > 0.55 ? '#ffffff' : color;
+        c.lineWidth = Math.max(0.8, taper * (pass ? wCap * 0.52 : wCap * 1.9));
         c.beginPath();
         c.moveTo(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f);
         c.lineTo(x1 + (x2 - x1) * f2, y1 + (y2 - y1) * f2);
@@ -27623,7 +27726,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     c.globalAlpha = 1;
   }
   function drawAuraRing(c, cx, cy, rx, ry, color, alpha, t, seed, width){
-    var segs = 14, rot = (REDUCED ? 0 : t * 0.55) + (seed || 0);
+    var segs = 10, rot = (REDUCED ? 0 : t * 0.55) + (seed || 0);
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'butt';
@@ -27632,20 +27735,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var h = hash2((seed || 0) + i * 3.7, i * 1.3);
         if (h < 0.14) continue;
         var a0 = rot + i / segs * 6.2832, a1 = rot + (i + 0.66) / segs * 6.2832;
-        c.globalAlpha = alpha * (pass ? 0.5 + h * 0.5 : 0.26);
+        c.globalAlpha = alpha * (pass ? 0.42 + h * 0.34 : 0.16);
         c.strokeStyle = pass && i % 4 === 0 ? '#ffffff' : color;
-        c.lineWidth = Math.max(1.1, (width || 3) * (pass ? 0.5 : 1.25) * (0.7 + h * 0.5));
+        c.lineWidth = Math.max(1.2, (width || 3) * (pass ? 0.85 : 2.1) * (0.7 + h * 0.5));
         c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, a0, a1); c.stroke();
       }
     }
     /* shear ticks riding the rim, angled like claw marks */
-    for (var k = 0; k < 8; k++){
-      var ta = -rot * 0.7 + k / 8 * 6.2832;
+    for (var k = 0; k < 4; k++){
+      var ta = -rot * 0.7 + k / 4 * 6.2832;
       var tx = cx + Math.cos(ta) * rx, ty = cy + Math.sin(ta) * ry;
       var ux = -Math.sin(ta), uy = Math.cos(ta) * (ry / Math.max(1, rx));
-      c.globalAlpha = alpha * 0.75;
+      c.globalAlpha = alpha * 0.28;
       c.strokeStyle = k % 3 === 0 ? '#ffffff' : color;
-      c.lineWidth = 1.6;
+      c.lineWidth = 2.6;
       c.beginPath();
       c.moveTo(tx - ux * 5, ty - uy * 5);
       c.lineTo(tx + ux * 7 + Math.cos(ta) * 3, ty + uy * 7 + Math.sin(ta) * 2);
@@ -27670,7 +27773,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.beginPath(); c.ellipse(fx.x, cy, rr * 0.96, rr * sq * 0.96, 0, 0, 6.2832); c.fill();
     }
     /* echo rings trailing inside the leading edge */
-    var echoes = fx.tier >= 3 ? [0.8, 0.58, 0.38] : (fx.tier >= 2 ? [0.78, 0.52] : [0.74]);
+    var echoes = fx.tier >= 3 ? [0.78, 0.52] : [0.74]; /* v0.3.497 fewer echo rings */
     for (var e = 0; e < echoes.length; e++){
       var er = rr * echoes[e];
       if (er < 8) continue;
@@ -27681,7 +27784,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       for (var ei2 = 0; ei2 < eSegs; ei2++){
         var eh = hash2(seed + e * 13.1 + ei2 * 4.3, ei2 * 1.7);
         if (eh < 0.22) continue;
-        c.globalAlpha = fade * (0.34 - e * 0.09) * (0.45 + eh * 0.55);
+        c.globalAlpha = fade * (0.2 - e * 0.06) * (0.45 + eh * 0.55);
         c.strokeStyle = ei2 % 4 === 0 ? (fx.color2 || fx.color)
           : (e % 2 ? (fx.color2 || fx.color) : fx.color);
         c.lineWidth = Math.max(1, (fx.width || 4) * (0.42 - e * 0.1) * (0.6 + eh * 0.7));
@@ -27702,28 +27805,28 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var a0 = rot + i / segs * 6.2832;
         var a1 = rot + (i + 0.68) / segs * 6.2832;
         if (pass === 0){
-          c.globalAlpha = fade * 0.32;
+          c.globalAlpha = fade * 0.26;
           c.strokeStyle = fx.color;
-          c.lineWidth = (fx.width || 4) * 1.7;
+          c.lineWidth = Math.min(14, (fx.width || 4) * 3.1);
         } else {
-          c.globalAlpha = fade * (0.55 + h * 0.45);
-          c.strokeStyle = i % 3 === 0 ? (fx.color2 || fx.color)
+          c.globalAlpha = fade * (0.6 + h * 0.4);
+          c.strokeStyle = i % 3 === 0 ? '#ffffff'
             : (i % 3 === 1 ? fx.color : (fx.color2 || fx.color));
-          c.lineWidth = Math.max(1.4, (fx.width || 4) * 0.55);
+          c.lineWidth = Math.max(3, (fx.width || 4) * 1.05);
         }
         c.beginPath(); c.ellipse(fx.x, cy, rr, rr * sq, 0, a0, a1); c.stroke();
       }
     }
     /* radial shard ticks shearing off the rim */
-    var ticks = load >= 2 ? 8 : 14;
+    var ticks = load >= 2 ? 5 : 8;
     for (var k = 0; k < ticks; k++){
       var h2 = hash2(seed + k * 7.9, k * 2.9);
       if (h2 < 0.2) continue;
       var ta = seed * 2 + k / ticks * 6.2832 + pr * 0.35;
       var rIn = rr * (0.93 + h2 * 0.05), rOut = rr * (1.04 + h2 * 0.1) + pr * 12;
-      c.globalAlpha = fade * (0.4 + h2 * 0.55);
+      c.globalAlpha = fade * (0.22 + h2 * 0.3);
       c.strokeStyle = k % 3 === 0 ? (fx.color2 || fx.color) : fx.color;
-      c.lineWidth = h2 > 0.6 ? 2.4 : 1.4;
+      c.lineWidth = h2 > 0.6 ? 3.4 : 2.4;
       /* tick shears tangentially as it leaves the rim: claw mark,
          not a radial spoke */
       var shear = 0.16 + h2 * 0.14;
@@ -27774,12 +27877,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     c.fillStyle = '#ffffff';
     c.beginPath(); c.ellipse(fx.x, cy, coreR * 0.34, coreR * sq * 0.34, 0, 0, 6.2832); c.fill();
     /* needle spokes: thin tapered rays, seeded lengths */
-    var spokes = load >= 2 ? 8 : (fx.tier >= 3 ? 16 : 12);
+    var spokes = load >= 2 ? 6 : (fx.tier >= 3 ? 12 : 9);
     for (var i = 0; i < spokes; i++){
       var h = hash2(fx.seed + i * 5.3, i * 2.1);
       var a = fx.seed + i / spokes * 6.2832 + (h - 0.5) * 0.3;
       var len = fx.r * (0.55 + h * 0.65) * (0.4 + 0.6 * ease);
-      var wid = (fx.tier >= 3 ? 5 : 4) * (0.5 + h * 0.7) * fade;
+      var wid = (fx.tier >= 3 ? 9.5 : 7.5) * (0.5 + h * 0.7) * fade;
       var px = -Math.sin(a), py = Math.cos(a) * sq;
       var tx = fx.x + Math.cos(a) * len, ty = cy + Math.sin(a) * len * sq;
       c.globalAlpha = fade * (0.5 + h * 0.5);
@@ -27797,16 +27900,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var rh = hash2(fx.seed + ri3 * 6.1, ri3 * 2.3);
         if (rh < 0.25) continue;
         var ra3 = fx.seed + ri3 / rimSegs * 6.2832 + pr * 0.4;
-        c.globalAlpha = fade * (0.35 + rh * 0.5);
+        c.globalAlpha = fade * (0.2 + rh * 0.3);
         c.strokeStyle = ri3 % 3 === 0 ? '#ffffff' : fx.color;
-        c.lineWidth = 1.4 + rh * 1.4;
+        c.lineWidth = 3 + rh * 2.2;
         c.beginPath();
         c.ellipse(fx.x, cy, fx.r * ease, fx.r * ease * sq, 0, ra3, ra3 + 0.34);
         c.stroke();
       }
     }
     /* data shards blown outward */
-    var shards = load >= 2 ? 10 : 20;
+    var shards = load >= 2 ? 6 : 12;
     for (var k = 0; k < shards; k++){
       var h2 = hash2(fx.seed + k * 9.1, k * 4.7);
       var h3 = hash2(fx.seed + k * 1.9, k * 8.3);
@@ -27818,7 +27921,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       c.globalAlpha = fade * (0.4 + h3 * 0.6);
       c.fillStyle = k % 4 === 0 ? '#ffffff' : (k % 2 ? fx.color : (fx.color2 || fx.color));
       if (h3 > 0.55 && load < 2){ /* radial sliver, not just a square */
-        c.strokeStyle = c.fillStyle; c.lineWidth = 1.8;
+        c.strokeStyle = c.fillStyle; c.lineWidth = 3.4;
         c.beginPath();
         c.moveTo(sx - Math.cos(sa) * 6, sy - Math.sin(sa) * 6 * sq);
         c.lineTo(sx + Math.cos(sa) * 8, sy + Math.sin(sa) * 8 * sq);
@@ -27851,13 +27954,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var taper = Math.pow(1 - Math.abs(f), 0.6);
           if (taper < 0.05) continue;
           if (pass === 0){
-            c.globalAlpha = fade * 0.3;
+            c.globalAlpha = fade * 0.24;
             c.strokeStyle = li ? (fx.color2 || fx.color) : fx.color;
-            c.lineWidth = ((fx.heavy ? 9 : 7) * taper + 1) * wScale;
+            c.lineWidth = ((fx.heavy ? 14 : 11) * taper + 1) * wScale;
           } else {
             c.globalAlpha = fade * (0.5 + taper * 0.5);
             c.strokeStyle = taper > 0.72 ? '#ffffff' : (li ? (fx.color2 || '#ffffff') : fx.color);
-            c.lineWidth = Math.max(0.8, (fx.heavy ? 3.4 : 2.7) * taper * wScale);
+            c.lineWidth = Math.max(1, (fx.heavy ? 5 : 4.2) * taper * wScale);
           }
           c.beginPath();
           c.moveTo(cx + ux * half * f, cy + uy * half * f);
@@ -27868,9 +27971,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* companion hairline riding beside the main cut, claw-rake style */
       if (load < 2){
         var cOff = li ? -7 : 7;
-        c.globalAlpha = fade * 0.4;
+        c.globalAlpha = fade * 0.16;
         c.strokeStyle = fx.color;
-        c.lineWidth = 1.2 * wScale;
+        c.lineWidth = 2 * wScale;
         c.beginPath();
         c.moveTo(cx - ux * half * 0.72 - Math.sin(la) * cOff,
           cy - uy * half * 0.72 + Math.cos(la) * cOff * 0.86);
@@ -27879,7 +27982,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         c.stroke();
       }
       /* fragments shearing off the line */
-      if (load < 2) for (var k = 0; k < 7; k++){
+      if (load < 2) for (var k = 0; k < 4; k++){
         var h = hash2((fx.seed || 3) + li * 31 + k * 7.7, k * 3.1);
         var hf = h * 2 - 1;
         var drift = pr * (10 + h * 22);
@@ -27895,7 +27998,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* centre flash cross */
     var fl = (fx.tier >= 3 ? 16 : 12) * fade;
     c.globalAlpha = fade;
-    c.strokeStyle = '#ffffff'; c.lineWidth = 2 * wScale;
+    c.strokeStyle = '#ffffff'; c.lineWidth = 3.6 * wScale;
     c.beginPath();
     c.moveTo(cx - fl, cy); c.lineTo(cx + fl, cy);
     c.moveTo(cx, cy - fl); c.lineTo(cx, cy + fl);
@@ -27904,7 +28007,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     c.globalAlpha = 1;
   }
   function drawSparkFx(c, fx, pr, load){
-    var n = Math.min(fx.n || 6, load >= 2 ? 6 : 14);
+    var n = Math.min(fx.n || 6, load >= 2 ? 5 : 10);
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'butt';
@@ -27917,14 +28020,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* tapered needle: fat at the root, point at the tip, with a
          white-hot centre segment */
       var x2 = x1 + Math.cos(a) * len, y2 = y1 + Math.sin(a) * len * 0.85;
-      c.globalAlpha = (1 - pr) * 0.5;
+      c.globalAlpha = (1 - pr) * 0.32;
       c.strokeStyle = fx.color;
-      c.lineWidth = h > 0.6 ? 3.2 : 2.2;
+      c.lineWidth = h > 0.6 ? 6.5 : 4.8;
       c.beginPath(); c.moveTo(x1, y1);
       c.lineTo(x1 + (x2 - x1) * 0.55, y1 + (y2 - y1) * 0.55); c.stroke();
       c.globalAlpha = (1 - pr) * 0.95;
       c.strokeStyle = i % 2 ? '#ffffff' : fx.color;
-      c.lineWidth = h > 0.6 ? 1.8 : 1.2;
+      c.lineWidth = h > 0.6 ? 3 : 2.2;
       c.beginPath();
       c.moveTo(x1 + (x2 - x1) * 0.3, y1 + (y2 - y1) * 0.3);
       c.lineTo(x2, y2); c.stroke();
@@ -27966,11 +28069,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var coreCol = fx.bw ? '#0a0a0c'
         : (strand === 2 ? (fx.color2 || '#ff003c') : '#ffffff');
       for (var pass = 0; pass < 2; pass++){
-        c.globalAlpha = fade * (strand === 0 ? (pass ? 0.95 : 0.4) : (pass ? 0.6 : 0.25));
+        c.globalAlpha = fade * (strand === 0 ? (pass ? 0.95 : 0.3) : (pass ? 0.42 : 0.16));
         c.strokeStyle = pass ? coreCol : mainCol;
         c.lineWidth = strand === 0
-          ? (pass ? (fx.tier >= 3 ? 2.2 : 1.7) : (fx.tier >= 3 ? 5.5 : 4.2))
-          : (pass ? 1.3 : 3);
+          ? (pass ? (fx.tier >= 3 ? 3.8 : 3.2) : (fx.tier >= 3 ? 12 : 9.5))
+          : (pass ? 2 : 5.5);
         c.beginPath();
         pts.forEach(function(pt, pi){
           if (pi === 0) c.moveTo(pt[0], pt[1]); else c.lineTo(pt[0], pt[1]);
@@ -27987,15 +28090,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
                  + px * (fh - 0.5) * 14;
           var my = pts[fk2][1] + Math.sin(fa) * fl2 * 0.55
                  + py * (fh - 0.5) * 14;
-          c.globalAlpha = fade * 0.55;
-          c.strokeStyle = mainCol; c.lineWidth = 2.6;
+          c.globalAlpha = fade * 0.28;
+          c.strokeStyle = mainCol; c.lineWidth = 3.6;
           c.beginPath(); c.moveTo(pts[fk2][0], pts[fk2][1]);
           c.lineTo(mx, my);
           c.lineTo(pts[fk2][0] + Math.cos(fa) * fl2,
                    pts[fk2][1] + Math.sin(fa) * fl2);
           c.stroke();
-          c.globalAlpha = fade * 0.8;
-          c.strokeStyle = coreCol; c.lineWidth = 1.2;
+          c.globalAlpha = fade * 0.5;
+          c.strokeStyle = coreCol; c.lineWidth = 1.8;
           c.beginPath(); c.moveTo(pts[fk2][0], pts[fk2][1]);
           c.lineTo(mx, my); c.stroke();
         }
@@ -28005,12 +28108,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     [[fx.x1, fx.y1], [fx.x2, fx.y2]].forEach(function(ep, ei){
       var fl3 = 9 * fade + 3;
       c.globalAlpha = fade * 0.9;
-      c.strokeStyle = '#ffffff'; c.lineWidth = 1.8;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 3.2;
       c.beginPath();
       c.moveTo(ep[0] - fl3, ep[1]); c.lineTo(ep[0] + fl3, ep[1]);
       c.moveTo(ep[0], ep[1] - fl3); c.lineTo(ep[0], ep[1] + fl3);
       c.stroke();
-      if (load < 2) for (var g = 0; g < 3; g++){
+      if (load < 2) for (var g = 0; g < 2; g++){
         var gh = hash2(fx.seed + ei * 17 + g * 6.3, g + Math.floor(pr * 8));
         c.globalAlpha = fade * 0.7;
         c.fillStyle = fx.bw ? (g % 2 ? '#0a0a0c' : '#ff1744')
@@ -28077,11 +28180,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var grow = hardCut ? 0.97 + ease * 0.05 : 0.94 + ease * 0.09 + pr * 0.05;
     /* companion streaks: [radial offset, width scale, alpha, span] */
     var streaks = hardCut
-      ? (load >= 2 ? [[0, 1, 1, 1]] : [[0, 1, 1, 1], [-11, 0.45, 0.55, 0.82]])
+      ? (load >= 2 ? [[0, 1, 1, 1]] : [[0, 1, 1, 1], [-11, 0.45, 0.28, 0.82]])
       : load >= 2
-      ? [[0, 1, 1, 1], [-12, 0.55, 0.5, 0.8]]
-      : [[0, 1, 1, 1], [-13, 0.6, 0.62, 0.84], [10, 0.42, 0.42, 0.66],
-         [-25, 0.3, 0.26, 0.52]];
+      ? [[0, 1, 1, 1], [-12, 0.55, 0.26, 0.8]]
+      : [[0, 1, 1, 1], [-13, 0.6, 0.3, 0.84], [10, 0.42, 0.18, 0.66],
+         [-25, 0.3, 0.12, 0.52]];
     var steps = hardCut ? (load >= 2 ? 24 : 44) : (load >= 2 ? 20 : 36);
     /* dark under-edge first (source-over): a hairline shadow just
        inside the main streak so the white core reads on lit asphalt
@@ -28101,7 +28204,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var dr2 = (fxR * (0.9 + 0.1 * Math.sin(df4 * Math.PI)) - 4) * grow;
         c.globalAlpha = fade * 0.5 * dTaper;
         c.strokeStyle = '#05070a';
-        c.lineWidth = ((fx.heavy ? 4.6 : 3.8) * dTaper + 1) * wScale;
+        c.lineWidth = ((fx.heavy ? 7.5 : 6) * dTaper + 1) * wScale;
         c.beginPath();
         c.moveTo(fx.x + Math.cos(da1) * dr1, cy0 + Math.sin(da1) * dr1 * 0.86);
         c.lineTo(fx.x + Math.cos(da2) * dr2, cy0 + Math.sin(da2) * dr2 * 0.86);
@@ -28135,7 +28238,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var head = hardCut ? 1
             : (u > ease * 1.08 - 0.16 ? 1 : 0.8)
             * (1 - Math.min(0.55, behind * 0.85));
-          var wBase = (fx.heavy ? 3.6 : 2.9) * st[1] * taper * wScale;
+          var wBase = (fx.heavy ? 5.4 : 4.6) * st[1] * taper * wScale;
           var a1 = sweep - side * arc / 2 + side * arc * f;
           var a2 = sweep - side * arc / 2 + side * arc * fNext;
           /* companion offsets converge toward the tips, claw-rake style */
@@ -28148,18 +28251,18 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var x2 = fx.x + Math.cos(a2) * rNext * grow;
           var y2 = cy0 + Math.sin(a2) * rNext * grow * 0.86;
           if (pass === 0){
-            c.globalAlpha = fade * st[2] * head * (fx.linger ? 0.5 : 0.34);
+            c.globalAlpha = fade * st[2] * head * (fx.linger ? 0.42 : 0.27);
             /* lingering katana arc: white core over a violet halo
                (mantis red arcs keep their colour, timing only) */
             c.strokeStyle = (fx.linger && !fx.mantis)
               ? (s % 2 ? '#3d7bff' : '#8a3ffc')
               : (s === 1 ? (fx.color2 || fx.color) : fx.color);
-            c.lineWidth = wBase * 2.7 + 1.2 * wScale;
+            c.lineWidth = Math.min(14, wBase * 2.9 + 1.6 * wScale);
           } else {
             c.globalAlpha = fade * st[2] * head * (0.55 + 0.45 * taper);
             c.strokeStyle = s === 0 ? '#ffffff'
               : (s === 1 ? (fx.color2 || fx.color) : fx.color);
-            c.lineWidth = Math.max(0.6, wBase);
+            c.lineWidth = Math.max(0.9, wBase * 0.72);
           }
           c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
         }
@@ -28168,7 +28271,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* data shards shearing off the arc: square pixels and short
        tangent slivers scattered along the streak, drifting outward
        as the cut dies — the particle trail of the reference. */
-    var shardN = hardCut ? 0 : (load >= 2 ? 12 : (fx.heavy ? 30 : 24)); /* hard cut: no shard spray */
+    var shardN = hardCut ? 0 : (load >= 2 ? 7 : (fx.heavy ? 16 : 12)); /* hard cut: no shard spray */
     for (var k = 0; k < shardN; k++){
       var h1 = hash2(fx.seed + k * 7.31, k * 3.97);
       var h2 = hash2(fx.seed + k * 1.73, k * 9.13);
@@ -28188,9 +28291,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (h2 > 0.62){ /* tangent sliver */
         var tx = -Math.sin(a3) * side, ty = Math.cos(a3) * side * 0.86;
         var len = 8 + h1 * 15 * (0.4 + taper3);
-        c.globalAlpha = alpha3 * 0.9;
+        c.globalAlpha = alpha3 * 0.55;
         c.strokeStyle = col3;
-        c.lineWidth = (h1 > 0.5 ? 2 : 1.3) * wScale;
+        c.lineWidth = (h1 > 0.5 ? 3.2 : 2.2) * wScale;
         c.beginPath();
         c.moveTo(px - tx * len / 2, py - ty * len / 2);
         c.lineTo(px + tx * len / 2, py + ty * len / 2);
@@ -28218,14 +28321,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (hLen > 1){
         c.globalAlpha = 0.9 * fade;
         c.strokeStyle = '#ffffff';
-        c.lineWidth = 1.6;
+        c.lineWidth = 3;
         c.beginPath();
         c.moveTo(hx - hLen, hy - hLen * 0.6); c.lineTo(hx + hLen, hy + hLen * 0.6);
         c.moveTo(hx - hLen * 0.6, hy + hLen); c.lineTo(hx + hLen * 0.6, hy - hLen);
         c.stroke();
-        c.globalAlpha = 0.5 * fade;
+        c.globalAlpha = 0.3 * fade;
         c.strokeStyle = fx.color;
-        c.lineWidth = 3.4;
+        c.lineWidth = 5.5;
         c.beginPath();
         c.moveTo(hx - hLen * 0.6, hy); c.lineTo(hx + hLen * 0.6, hy);
         c.stroke();
@@ -28931,7 +29034,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.killFxN++;
       killLite = G.killFxN > 5 ? 2 : G.killFxN > 2 ? 1 : 0;
     }
-    if (killBig) chunkBurst(e);
+    chunkBurst(e, killBig ? 0 : killLite); /* v0.3.497 every kill breaks apart */
     holoShatter(e, killLite); /* 資料消滅: every kill deletes like data */
     if (killBig || (killLoad === 0 && killLite === 0))
       sprayHit(e, rand(0,Math.PI*2), killBig, true);
@@ -28948,6 +29051,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ringFx(e.x, e.y, (e.elite||e.type==='sedative')?110:58 + streakTier * 10, ENEMY_TYPES[e.type].color, 4);
     if (!(opts && opts.nuke && killLite === 2 && !killBig))
       sfx('kill', 1 + Math.min(G.streak, 80) * 0.016);
+    if (killBig) sfx('killBig'); /* v0.3.497 elite/boss break layer */
     if (G.streak >= 5 && !REDUCED){
       /* right-edge counter pops on every kill (throttled so a swarm
          does not restart the animation 30x a second), harder every 25 */
@@ -28960,7 +29064,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         chip.classList.add(G.streak % 25 === 0 ? 'mega' : 'pop');
       }
     }
-    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(10); G.hitstop = Math.max(G.hitstop,0.05); triggerBlackFlash('eliteKill'); }
+    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(e.type==='boss' ? 14 : 11); G.hitstop = Math.max(G.hitstop, e.type==='boss' ? 0.085 : 0.065); triggerBlackFlash('eliteKill'); }
     else if (G.streak > 0 && G.streak % 35 === 0) triggerBlackFlash('multiKill');
     else if (opts && (opts.heavy || opts.slash) && G.t - (G.lastKillStop || -9) > 0.32){
       G.lastKillStop = G.t; G.hitstop = Math.max(G.hitstop, 0.02); /* heavy kill beat */
@@ -34106,7 +34210,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     else if (s.id==='lifesteal'){ d('命中吸血', (cur*0.35).toFixed(2)+'%', next>=5?'3.50%':(next*0.35).toFixed(2)+'%'); d('擊殺回復', cur*0.5, next>=5?5:next*0.5); }
     else if (s.id==='critup'){ d('暴擊率', '+'+(cur*4)+'%', '+'+(next*4+(next>=5?4:0))+'%'); d('暴擊倍率', '+'+(cur*0.12).toFixed(2), '+'+(next*0.12+(next>=5?0.2:0)).toFixed(2)); }
-    else if (s.id==='xplearn'){ d('經驗值', '+'+(cur*12)+'%', '+'+(next*12+(next>=5?20:0))+'%'); d('拾取範圍', '+'+(cur*40+(cur>=5?100:0))+'%', '+'+(next*40+(next>=5?100:0))+'%'); }
+    else if (s.id==='xplearn'){ d('經驗值', '+'+(cur*12)+'%', '+'+(next*12+(next>=5?20:0))+'%'); d('拾取範圍', '+'+(cur*25+(cur>=5?50:0))+'%', '+'+(next*25+(next>=5?50:0))+'%'); }
     else if (s.id==='power'){ d('全傷害', '+'+Math.round((powerMultFor(cur)-1)*100)+'%',
       '+'+Math.round((powerMultFor(next)-1)*100)+'%'); out.push('普攻＋全部技能 <b>一起變痛</b>'); }
     else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
@@ -39824,14 +39928,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         drawAuraRing(ctx, p.x, cyQ, ks.rad, ks.rad * squashQ, '#ffb01a',
           kTierD >= 3 ? 0.5 : 0.36, ks.rot * 0.22, 3.7, 6.8);
         drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.86, ks.rad * squashQ * 0.86,
-          '#ffcf3a', 0.24, -ks.rot * 0.16, 8.9, 4.8);
+          '#ffcf3a', 0.12, -ks.rot * 0.16, 8.9, 4.8);
         if (kTierD >= 3) {
           var pulseQ = 1 + Math.sin(t * 9) * 0.04;
           drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.62 * pulseQ,
             ks.rad * 0.62 * squashQ * pulseQ, '#ff5a7a', 0.42,
             -ks.rot * 0.3, 5.1, 6.0);
           drawAuraRing(ctx, p.x, cyQ, ks.rad * 1.14 * pulseQ,
-            ks.rad * 1.14 * squashQ * pulseQ, '#ffcf3a', 0.22,
+            ks.rad * 1.14 * squashQ * pulseQ, '#ffcf3a', 0.11,
             ks.rot * 0.12, 11.3, 4.4);
         }
         var rings = kTierD >= 3
@@ -43170,7 +43274,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var lk = pr / 0.30;
             ctx.globalAlpha = 0.25 + lk * 0.65;
             ctx.strokeStyle = fx.color;
-            ctx.lineWidth = (3.2 - lk * 2.0) * iW;
+            ctx.lineWidth = (4.6 - lk * 2.6) * iW;
             ctx.setLineDash([14, 10]);
             ctx.lineDashOffset = -pr * 220;
             ctx.beginPath(); ctx.moveTo(iX0, iY0); ctx.lineTo(iX1, iY1); ctx.stroke();
@@ -43178,7 +43282,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             /* end bracket closing in */
             var brk = 26 - lk * 16;
             ctx.globalAlpha = 0.9;
-            ctx.strokeStyle = fx.color2; ctx.lineWidth = 2.5 * iW;
+            ctx.strokeStyle = fx.color2; ctx.lineWidth = 3.8 * iW;
             ctx.beginPath();
             ctx.moveTo(iX1 + iPx * brk, iY1 + iPy * brk);
             ctx.lineTo(iX1, iY1);
@@ -43215,20 +43319,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 iX0 + iPx * hOff + iUx * fx.r * 0.12,
                 iY0 + iPy * hOff + iUy * fx.r * 0.12,
                 iX1 + iPx * hOff * 0.35, iY1 + iPy * hOff * 0.35,
-                hg < 0 ? fx.color : fx.color2, 0.55 * flash, 4.5 * iW);
+                hg < 0 ? fx.color : fx.color2, 0.26 * flash, 4.5 * iW);
             }
             /* shards + perpendicular shear ticks along the line */
             if (flash > 0.2 && fxLoad < 2){
               ctx.save();
               ctx.globalCompositeOperation = 'lighter';
-              for (var tk2 = 1; tk2 <= 9; tk2++){
-                var tf = tk2 / 10;
+              for (var tk2 = 1; tk2 <= 5; tk2++){
+                var tf = tk2 / 6;
                 var tx3 = fx.x + iUx * fx.r * tf, ty3 = fx.y - 24 + iUy * fx.r * tf;
                 var tH = hash2(tk2 * 7.7, fx.r);
                 var tLen = ((1 - tf) * 24 + 6) * flash * (0.6 + tH * 0.7);
-                ctx.globalAlpha = 0.75 * flash;
+                ctx.globalAlpha = 0.4 * flash;
                 ctx.strokeStyle = tk2 % 3 === 0 ? fx.color2 : '#ffffff';
-                ctx.lineWidth = 1.8 * iW;
+                ctx.lineWidth = 3 * iW;
                 ctx.beginPath();
                 ctx.moveTo(tx3 + iPx * tLen, ty3 + iPy * tLen);
                 ctx.lineTo(tx3 - iPx * tLen * 0.45, ty3 - iPy * tLen * 0.45);
@@ -43252,7 +43356,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.lineCap = 'butt';
-          var glN = fx.tier>=3 ? (fxLoad>=2?6:11) : 8;
+          var glN = fx.tier>=3 ? (fxLoad>=2?5:8) : 6;
           for (var gli = 0; gli < glN; gli++) {
             var gw = (14 + hash2(fx.seed, gli) * 42) * (1 - pr * 0.35);
             var gx2 = fx.x - gw / 2 + (hash2(gli, fx.seed) - 0.5) * 36;
@@ -43261,7 +43365,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               : fx.color;
             /* RGB-split fringe */
             if (fxLoad < 2){
-              ctx.globalAlpha = (1 - pr) * 0.4;
+              ctx.globalAlpha = (1 - pr) * 0.22;
               ctx.fillStyle = gli % 2 ? '#00e5ee' : '#ff2e9e';
               ctx.fillRect(pxSnap(gx2) + 3, pxSnap(gy3), pxSnap(gw), 2.4);
             }
@@ -43276,11 +43380,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.closePath(); ctx.fill();
           }
           if (fxLoad < 2){
-            for (var gv = 0; gv < 4; gv++){
+            for (var gv = 0; gv < 2; gv++){
               var gvX = fx.x + (hash2(fx.seed + gv * 9.1, gv) - 0.5) * 52;
-              ctx.globalAlpha = (1 - pr) * 0.55;
+              ctx.globalAlpha = (1 - pr) * 0.28;
               ctx.strokeStyle = gv % 2 ? fx.color : '#ffffff';
-              ctx.lineWidth = 1.4;
+              ctx.lineWidth = 2.6;
               ctx.beginPath();
               ctx.moveTo(gvX, fx.y - 38); ctx.lineTo(gvX + (gv - 1.5) * 3, fx.y + 8);
               ctx.stroke();
@@ -44604,6 +44708,83 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       out += '<span class="' + (i < lv ? 'lit' : 'dim') + '">★</span>';
     return out + '</span>';
   }
+  /* v0.3.497 (Black): chip detail star preview. Every row is computed
+     from lv with the same formulas the combat hooks use
+     (sc = 1 + 0.25*lv, chipScale), never hard-coded end values, so a
+     balance change in a hook formula must be mirrored here. Damage rows
+     are base values before level/global multipliers. */
+  function chipStarRows(id, lv){
+    var sc = 1 + 0.25 * lv;
+    function n(v, d){ return (Math.round(v * Math.pow(10, d || 0)) /
+      Math.pow(10, d || 0)).toString(); }
+    switch (id){
+      case 'slowDischarge': return [['放電傷害（基礎）', n(55 * sc)],
+        ['放電半徑', '170']];
+      case 'slowExtend': return [['擊殺延長緩時', n(0.06 * sc, 3) + ' 秒'],
+        ['菁英／王延長', n(0.18 * sc, 3) + ' 秒'],
+        ['單次開啟延長上限', '+0.8 秒']];
+      case 'slowCharge': return [['擊殺充能量', '×' + n(sc, 2)],
+        ['菁英／王充能量', '×' + n(3 * sc, 2)]];
+      case 'shieldCounter': return [['震波傷害（基礎）', n(70 * sc)],
+        ['震波半徑', '160']];
+      case 'lowHpSlow': return [['冷卻', n(55 - 6 * lv) + ' 秒'],
+        ['無敵時間', n(0.5 + 0.1 * lv, 1) + ' 秒'],
+        ['觸發後生命', '1']];
+      case 'killShield': return [['擊殺回盾', n(1.2 * sc, 2)],
+        ['菁英／王回盾', n(6 * sc, 1)]];
+      case 'critChain': return [['連鎖目標', (lv >= 4 ? 3 : 2) + ' 名'],
+        ['連鎖傷害', '暴傷 ×' + n(30 * sc, 1) + '%']];
+      case 'killBoom': return [['爆炸傷害（基礎）', n(30 * sc)],
+        ['菁英／王爆炸傷害（基礎）', n(60 * sc)]];
+      case 'shadowFollow': return [['殘影傷害（基礎）', n(120 * sc)],
+        ['觸發間隔', '每 8 殺']];
+      case 'iaidoEcho': return [['第一下普攻傷害', '+' + n(60 * sc) + '%'],
+        ['觸發窗口', '2 秒'], ['冷卻', '8 秒']];
+      case 'bloodDance': return [['移速／攻速（生命低於 65%）',
+        '+' + n(12 * sc, 1) + '%']];
+      case 'cutChase': return [['緩時充能補充',
+        n(Math.min(100, 40 * sc)) + '%'], ['冷卻', '15 秒']];
+      case 'ricochet': return [['跳彈傷害（基礎）', n(36 * sc, 1)],
+        ['觸發機率', '25%'], ['觸發上限', '每秒 2 次']];
+      case 'overloadMag': return [['每層普攻傷害', '+' + n(0.8 * sc, 2) + '%'],
+        ['12 層合計', '+' + n(Math.min(22, 9.6 * sc), 1) + '%（上限 +22%）']];
+      case 'markHunt': return [['標記目標受傷', '+' + n(8 * sc, 1) + '%'],
+        ['標記時間', '4 秒']];
+      case 'fortressShock': return [['震波傷害（基礎）', n(30 * sc)],
+        ['冷卻', '6 秒']];
+      case 'scrapRecycle': return [['擊殺回盾', n(0.15 * sc, 3)],
+        ['菁英／王回盾', n(0.75 * sc, 2)],
+        ['每秒回復上限', n(3 * sc, 2)],
+        ['護盾滿時回血', '回復量的一半']];
+      case 'steamroller': return [['反震傷害（基礎）', n(45 * sc)],
+        ['同一敵人間隔', '3 秒']];
+      case 'rescueLink': return [['救援回血', '生命上限 ' + n(20 + 6 * lv) + '%'],
+        ['次數', '一局一次']];
+    }
+    return [['效果倍率', '×' + n(sc, 2)]];
+  }
+  function chipStarPreviewHtml(def, lv, owned){
+    lv = Math.max(0, Math.min(5, lv || 0));
+    var cols = owned
+      ? (lv >= 5 ? [{ lv:5, label:'現在（滿星）', cls:'max' }]
+                 : [{ lv:lv, label:'現在 ' + lv + ' 星', cls:'' },
+                    { lv:lv + 1, label:'下一星 ' + (lv + 1) + ' 星', cls:'next' },
+                    { lv:5, label:'滿星 5 星', cls:'max' }])
+      : [{ lv:0, label:'0 星', cls:'' },
+         { lv:5, label:'滿星 5 星', cls:'max' }];
+    var rowsByCol = cols.map(function(c){ return chipStarRows(def.id, c.lv); });
+    var html = '<div class="clStarPrev"><h4>升星預覽</h4><table><thead><tr><th>項目</th>' +
+      cols.map(function(c){ return '<th>' + c.label + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    rowsByCol[0].forEach(function(row, ri){
+      html += '<tr><td>' + row[0] + '</td>' + cols.map(function(c, ci){
+        return '<td class="' + c.cls + '">' + rowsByCol[ci][ri][1] + '</td>';
+      }).join('') + '</tr>';
+    });
+    html += '</tbody></table><div class="clStarNote">每升一星效果 +25%（滿星 ×2.25）；' +
+      '傷害為基礎值，實戰再吃等級與全域倍率。</div></div>';
+    return html;
+  }
   var clinicReveal = null, clinicOpening = false;
   var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {}, clinicCollOpen = true;
   var clinicCrateArm = 0, clinicCrateArmTimer = null, clinicShardMsg = '';
@@ -44782,6 +44963,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             : (detailDef.unlockFloor && towerBestFloor() < detailDef.unlockFloor
                 ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
                 : '還沒抽到的改裝晶片，效果先保密。塔裡打守門人掉走私晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
+          chipStarPreviewHtml(detailDef, dch ? dch.lv : 0, !!dch) +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · ' + chipProgressText(dch) +
               (deq ? ' · 已裝在' + detailDef.fam + '插槽' : '')
@@ -46389,6 +46571,15 @@ skipped:false, seen:{} };
     else scrollToDiffRow();
   });
   $('diffRow').addEventListener('click',function(ev){
+    var twMetaBtn = ev.target.closest ? ev.target.closest('[data-tower-meta]') : null;
+    if (twMetaBtn){
+      towerMetaOpen = !towerMetaOpen;
+      var twMetaEl = $('diffRow').querySelector('.towerPick .twMeta');
+      if (twMetaEl) twMetaEl.hidden = !towerMetaOpen;
+      twMetaBtn.setAttribute('aria-expanded', towerMetaOpen ? 'true' : 'false');
+      twMetaBtn.textContent = towerMetaOpen ? '收起樓層說明 ▲' : '樓層說明（要看再點開）▼';
+      return;
+    }
     var twReroll = ev.target.closest ? ev.target.closest('[data-tower-reroll]') : null;
     if (twReroll){
       ensureAudio();
