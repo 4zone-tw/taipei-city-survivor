@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.490 */
+/* TCS_BUILD v0.3.491 */
 
 (function () {
   'use strict';
@@ -33463,11 +33463,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     for (var i = 0; i < 3; i++){
       var id = c.slots[i];
       if (!clinicSlotUnlocked(i)){
-        cells += '<span class="chipHudTile locked" title="改裝插槽 ' +
-          (i + 1) + ' 尚未開啟">🔒</span>';
+        cells += '<span class="chipHudTile locked" style="--fc:' +
+          CLINIC_SLOT_FAMS[i].col + '" title="改裝插槽 ' + (i + 1) +
+          '（' + CLINIC_SLOT_FAMS[i].fam + '）尚未開啟">🔒</span>';
       } else if (!id){
-        cells += '<span class="chipHudTile empty" title="改裝插槽 ' +
-          (i + 1) + ' 空著">·</span>';
+        cells += '<span class="chipHudTile empty" style="--fc:' +
+          CLINIC_SLOT_FAMS[i].col + '" title="改裝插槽 ' + (i + 1) +
+          '（' + CLINIC_SLOT_FAMS[i].fam + '）空著">·</span>';
       } else {
         var def = clinicChipDef(id), ch = c.chips[id] || { lv:0 };
         cells += '<span class="chipHudTile" data-chip-hud="' + id +
@@ -44010,6 +44012,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      升星只吃重複片上限5星. meta.clinic 只記遊戲狀態,
      snapshotMeta 全量複製 meta 故雲端/匯出自動帶上. */
   var CLINIC_OPEN_FLOOR = 20, CLINIC_SLOT_FLOORS = [20, 40, 60];
+  /* v0.3.491 (Black ruling): one family per socket, left to right
+     attack / slow-time / survival. No more three-of-a-kind builds. */
+  var CLINIC_SLOT_FAMS = [
+    { fam:'進攻系', col:'#ff8a2a' },
+    { fam:'緩時系', col:'#00e5ee' },
+    { fam:'生存系', col:'#37e0b0' }
+  ];
+  function clinicSlotFam(i){ return CLINIC_SLOT_FAMS[i]; }
+  function clinicChipSlotIndex(def){
+    if (!def) return -1;
+    for (var i = 0; i < 3; i++)
+      if (CLINIC_SLOT_FAMS[i].fam === def.fam) return i;
+    return -1;
+  }
   var CLINIC_CHIPS = [
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
       desc:'神經緩時結束時放電，電傷周圍敵人。' },
@@ -44131,8 +44147,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function chipProgressText(ch){
     if (ch.lv >= 5) return 'MAX';
-    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
-    return pad(ch.dup) + '/' + pad(CLINIC_STAR_DUP[ch.lv]);
+    return ch.dup + '/' + CLINIC_STAR_DUP[ch.lv];
   }
   function defaultClinic(){
     return { box:0, boxMerged:1, chips:{}, slots:[null,null,null] };
@@ -44178,10 +44193,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       clinicSettleChip(ch);
     });
     if (!Array.isArray(c.slots)) c.slots = [null,null,null];
+    /* v0.3.491 family lock migration: a chip sitting in the wrong
+       family's socket comes off and returns to the collection (stars
+       kept, nothing lost); names queue for a one-time notice. */
+    var famRemoved = [];
     c.slots = [0,1,2].map(function(i){
       var id = c.slots[i];
+      var def = id ? clinicChipDef(id) : null;
+      if (id && c.chips[id] && clinicSlotUnlocked(i) && def &&
+          def.fam !== CLINIC_SLOT_FAMS[i].fam){
+        famRemoved.push(def.name); return null;
+      }
       return (id && c.chips[id] && clinicSlotUnlocked(i)) ? id : null;
     });
+    if (famRemoved.length){
+      c.famNotice = (Array.isArray(c.famNotice) ? c.famNotice : [])
+        .concat(famRemoved);
+    }
     /* one chip, one slot */
     var seen = {};
     c.slots = c.slots.map(function(id){
@@ -44196,6 +44224,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return !!(meta.cheat || towerBestFloor() >= CLINIC_SLOT_FLOORS[i]);
   }
   function clinicBoxTotal(){ return ensureClinic().box; }
+  /* one-time notice after the family-lock migration unseated chips */
+  function clinicFamNoticeMaybe(){
+    if (!meta || !meta.clinic) return;
+    var c = ensureClinic();
+    if (!Array.isArray(c.famNotice) || !c.famNotice.length) return;
+    var names = c.famNotice.slice();
+    c.famNotice = []; saveMeta();
+    showToast('改裝插槽改各限一個家族（左進攻、中緩時、右生存）：「' +
+      names.join('、') + '」已卸下回收藏，星等保留。去診所重新配。');
+  }
   /* v440: no rarity. Chip strength is stars only:
      0-star base x1, +25% per star, max-star x2.25. */
   function chipScale(id){
@@ -44286,12 +44324,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (!c.chips[id]) return false;
     var cur = c.slots.indexOf(id);
     if (cur >= 0){ c.slots[cur] = null; saveMeta(); return true; }
-    for (var i = 0; i < 3; i++){
-      if (clinicSlotUnlocked(i) && !c.slots[i]){
-        c.slots[i] = id; saveMeta(); return true;
-      }
-    }
-    return false;
+    /* v0.3.491: only the chip's own family socket accepts it;
+       equipping swaps out whatever sits there. */
+    var i = clinicChipSlotIndex(clinicChipDef(id));
+    if (i < 0 || !clinicSlotUnlocked(i)) return false;
+    c.slots[i] = id; saveMeta(); return true;
   }
   /* ---- combat hooks (all read chipScale; unequipped = no-op) ---- */
   /* 晶片特效節流 (Black 2026-12-27): 高頻擊殺不爆量 — 每型最小
@@ -44558,32 +44595,38 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     } else {
       /* 1 改裝插槽 */
       html += '<div class="clStickyHead"><section class="clSec clSocketSec"><h3>改裝插槽<small>MOD SOCKETS</small></h3>' +
-        '<p class="clHint">裝進改裝插槽的義體改裝晶片，戰鬥中自動生效。點插槽換晶片。</p><div class="clSlots">';
+        '<p class="clHint">三個插槽各限一個家族：左進攻、中緩時、右生存。裝上戰鬥中自動生效，點插槽換晶片。</p><div class="clSlots">';
       for (var i = 0; i < 3; i++){
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
         var def = id ? clinicChipDef(id) : null;
+        var sf = CLINIC_SLOT_FAMS[i];
+        var tag = '<span class="clSocketTag">SOCKET 0' + (i+1) + ' · ' +
+          sf.fam + '</span>';
         if (def){
           html += '<button type="button" class="clSlot filled" data-clinic-slot="' + i +
-            '" style="--fc:' + def.col + '"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span>' + chipIconHtml(def) +
+            '" style="--fc:' + sf.col + '">' + tag + chipIconHtml(def) +
             '<span class="clSlotName">' + def.name + '</span>' +
             chipStars(c.chips[id].lv) +
             '<span class="clNeed">' + chipProgressText(c.chips[id]) + '</span>' +
-            '<span class="clSlotSub">' + def.fam + '</span></button>';
+            '<span class="clSlotSub">' + sf.fam + '插槽</span></button>';
         } else if (unlocked){
           html += '<button type="button" class="clSlot empty" data-clinic-slot="' + i +
-            '"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span><span class="clEmptyMark">＋</span>' +
+            '" style="--fc:' + sf.col + '">' + tag + '<span class="clEmptyMark">＋</span>' +
             '<span class="clSlotName">空插槽</span>' +
-            '<span class="clSlotSub">點這裡選改裝晶片裝上</span></button>';
+            '<span class="clSlotSub">點這裡選' + sf.fam + '晶片裝上</span></button>';
         } else {
-          html += '<div class="clSlot locked"><span class="clSocketTag">SOCKET 0' + (i+1) + '</span><span class="clEmptyMark">🔒</span>' +
+          html += '<div class="clSlot locked" style="--fc:' + sf.col + '">' + tag +
+            '<span class="clEmptyMark">🔒</span>' +
             '<span class="clSlotName">還沒開插槽</span>' +
-            '<span class="clSlotSub">攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開啟</span></div>';
+            '<span class="clSlotSub">攻下第 ' + CLINIC_SLOT_FLOORS[i] + ' 樓開啟 · ' +
+            sf.fam + '</span></div>';
         }
       }
       html += '</div>';
       if (clinicSlotPick !== null && clinicSlotUnlocked(clinicSlotPick)){
         var curId = c.slots[clinicSlotPick];
-        html += '<div class="clPick"><div class="clPickHead">選一片裝進改裝插槽 ' +
+        html += '<div class="clPick"><div class="clPickHead">選一片' +
+          CLINIC_SLOT_FAMS[clinicSlotPick].fam + '晶片裝進改裝插槽 ' +
           (clinicSlotPick + 1) + '<button type="button" class="clBackBtn" data-clinic-pick-close="1">取消</button></div>';
         var owned = CLINIC_CHIPS.filter(function(d){ return c.chips[d.id]; });
         if (!owned.length)
@@ -44592,12 +44635,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           html += '<div class="clGrid">';
           owned.forEach(function(def){
             var ch = c.chips[def.id], at = c.slots.indexOf(def.id);
+            var wrongFam = def.fam !== CLINIC_SLOT_FAMS[clinicSlotPick].fam;
             html += '<button type="button" class="clCard' + (at === clinicSlotPick ? ' equipped' : '') +
+              (wrongFam ? ' wrongFam' : '') +
               '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
               chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
               chipStars(ch.lv) + '<span class="clNeed">' + chipProgressText(ch) + '</span>' +
               '<span class="clCardSub">' +
-              (at === clinicSlotPick ? '正在這個插槽' : at >= 0 ? '在插槽 ' + (at + 1) + '，點了搬過來' : def.fam) +
+              (wrongFam ? def.fam + ' · 裝不進這個插槽'
+                : at === clinicSlotPick ? '正在這個插槽' : def.fam) +
               '</span></button>';
           });
           html += '</div>';
@@ -44636,11 +44682,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 : '還沒抽到的改裝晶片，效果先保密。塔裡打守門人掉走私晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · ' + chipProgressText(dch) +
-              (deq ? ' · 已裝在改裝插槽' : '')
+              (deq ? ' · 已裝在' + detailDef.fam + '插槽' : '')
             : '取得方式：守門人掉箱 → 診所開箱') + '</div>' +
           (dch ? '<div class="clDetailBtns">' +
             '<button type="button" class="clBigBtn" data-clinic-equip="' + detailDef.id + '">' +
-            (deq ? '卸下' : '裝上身') + '</button>' +
+            (deq ? '卸下'
+              : clinicSlotUnlocked(clinicChipSlotIndex(detailDef))
+                ? '裝上身'
+                : detailDef.fam + '插槽未開啟') + '</button>' +
             '<span class="chipStars">' + (dch.lv >= 5
               ? '<span class="lit">★★★★★</span> 滿星'
               : chipProgressText(dch)) + '</span>' +
@@ -44683,6 +44732,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     body.querySelectorAll('[data-clinic-coll-toggle]').forEach(function(b){
       b.addEventListener('click', function(){
         clinicCollOpen = !clinicCollOpen;
+        if (clinicCollOpen){ clinicNewMarks = {}; }
         if (clinicCollOpen && meta.clinic && meta.clinic.newChip){
           meta.clinic.newChip = false; saveMeta();
           if (typeof refreshDots === 'function') refreshDots();
@@ -44709,6 +44759,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       b.addEventListener('click', function(){
         var cc = ensureClinic(), id = b.getAttribute('data-clinic-pick');
         if (clinicSlotPick === null || !cc.chips[id]) return;
+        var pdef = clinicChipDef(id);
+        if (!pdef || pdef.fam !== CLINIC_SLOT_FAMS[clinicSlotPick].fam){
+          showToast('這個插槽只裝' + CLINIC_SLOT_FAMS[clinicSlotPick].fam +
+            '晶片 —「' + (pdef ? pdef.name : id) + '」是' +
+            (pdef ? pdef.fam : '') + '，裝不進去');
+          return;
+        }
         var at = cc.slots.indexOf(id);
         if (at >= 0) cc.slots[at] = null;
         cc.slots[clinicSlotPick] = id;
@@ -44741,11 +44798,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (clinicOpening) return;
         clinicReveal = clinicOpenBox(); /* decided + saved first */
         if (!clinicReveal) return;
+        /* v491 Black: marks are for new chips only; auto star-up /
+           progress / overflow show in the reveal and leave no mark
+           that needs a detail tap to clear */
         clinicNewMarks = {};
-        clinicNewMarks[clinicReveal.def.id] = clinicReveal.isNew ? 'NEW 新改裝晶片'
-          : clinicReveal.starTo > clinicReveal.starFrom ? '升星 ★' + clinicReveal.starTo
-          : clinicReveal.convertP ? '滿星 +' + clinicReveal.convertP + 'P'
-          : '進度 ' + clinicReveal.dup + '/' + CLINIC_STAR_DUP[clinicReveal.lv];
+        if (clinicReveal.isNew)
+          clinicNewMarks[clinicReveal.def.id] = 'NEW 新改裝晶片';
         clinicBoxScreen = false;
         renderClinic();
         clinicScrollToMark(clinicReveal.def.id);
@@ -44761,10 +44819,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         clinicReveal = results[results.length - 1];
         clinicNewMarks = {};
         results.forEach(function(r){
-          clinicNewMarks[r.def.id] = r.isNew ? 'NEW 新改裝晶片'
-            : r.starTo > r.starFrom ? '升星 ★' + r.starTo
-            : r.convertP ? '滿星 +' + r.convertP + 'P'
-            : '進度 ' + r.dup + '/' + CLINIC_STAR_DUP[r.lv];
+          if (r.isNew) clinicNewMarks[r.def.id] = 'NEW 新改裝晶片';
         });
         clinicBoxScreen = false;
         renderClinic();
@@ -44775,8 +44830,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     });
     body.querySelectorAll('[data-clinic-equip]').forEach(function(b){
       b.addEventListener('click', function(){
-        if (!clinicEquipChip(b.getAttribute('data-clinic-equip')))
-          showToast('沒有空槽 — 先卸下一片，或攻下更高樓開新槽');
+        var eid = b.getAttribute('data-clinic-equip');
+        if (!clinicEquipChip(eid)){
+          var edef = clinicChipDef(eid);
+          var esi = clinicChipSlotIndex(edef);
+          showToast(edef && esi >= 0 && !clinicSlotUnlocked(esi)
+            ? edef.fam + '插槽攻下第 ' + CLINIC_SLOT_FLOORS[esi] +
+              ' 樓開啟 — 先收在收藏裡'
+            : '這片現在裝不上');
+        }
         renderClinic();
       });
     });
@@ -44983,9 +45045,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      (Promi line + three things), one free basic chip, then a guided
      equip inside the clinic; done only once the chip is equipped.
      Veterans already past floor 20 get the card once on home /
-     settlement. Gift = slowCharge: weakest, most intuitive
-     (kill -> slow-time charge), universal, no damage/survival spike. */
-  var CLINIC_INTRO_CHIP = 'slowCharge';
+     settlement. Gift = killBoom (v0.3.491 family lock: socket 01 is
+     attack, so the gift must be an attack chip to equip at floor 20;
+     kill -> corpse explodes is just as intuitive and universal.
+     Players already granted slowCharge keep it and get killBoom too
+     via introGift2, so the guided equip never dead-ends.) */
+  var CLINIC_INTRO_CHIP = 'killBoom';
   function clinicIntroPending(){
     if (!meta || meta.cheat) return false;
     if (towerBestFloor() < CLINIC_OPEN_FLOOR) return false;
@@ -44993,8 +45058,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function clinicIntroGrant(){
     var c = ensureClinic();
-    if (c.introGift) return false;
-    c.introGift = 1;
+    if (c.introGift && c.introGift2) return false;
+    if (c.introGift && c.chips[CLINIC_INTRO_CHIP]){ c.introGift2 = 1; return false; }
+    c.introGift = 1; c.introGift2 = 1;
     var owned = c.chips[CLINIC_INTRO_CHIP];
     if (owned){ owned.dup++; clinicSettleChip(owned); } /* gift duplicate auto-feeds stars */
     else c.chips[CLINIC_INTRO_CHIP] = { lv:0, dup:0 };
@@ -45028,7 +45094,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
        '<b>一、</b>塔裡的守門人會掉<b>走私晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，65–79 樓 5–8 箱，80 樓以上 8–12 箱）。<br>' +
       '<b>二、</b>把箱子帶回診所開，開出<b>義體改裝晶片</b>。<br>' +
-      '<b>三、</b>改裝晶片裝進改裝插槽就生效，改的是打法。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；改裝晶片沒有稀有度，強度只看星級。<br><br>' +
+      '<b>三、</b>改裝晶片裝進改裝插槽就生效，改的是打法。三個插槽各限一個家族：左進攻、中緩時、右生存。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；改裝晶片沒有稀有度，強度只看星級。<br><br>' +
       '先送你一片最基礎的<b>「' + def.name + '」</b>：' + def.desc +
       (hadChip ? '你已經有了，這片算重複片，自動進星級進度。' : '去診所親手裝上，裝好才算數。'),
       chipIconHtml(def, 'chipArt hero'),
@@ -45061,21 +45127,22 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (typeof refreshDots === 'function') refreshDots();
       return tourStart('clinicIntro20', [
         { title:'已經裝好了', text:'「' + def.name + '」已經在你身上。之後塔王掉箱，帶回來開，' +
-          '重複片自動升星，裝哪幾片你自己配。', confirm:'知道了' } ]);
+          '重複片自動升星。三個插槽各限一個家族：左進攻、中緩時、右生存，你自己配。', confirm:'知道了' } ]);
     }
     clinicFam = def.fam; clinicDetail = null; clinicBoxScreen = false;
     clinicCollOpen = true; /* 引導目標在收藏裡: 先展開, 不然目標不存在整層卡住 */
     renderClinic();
     var steps = [];
-    var emptySlot = [0,1,2].some(function(i){
-      return clinicSlotUnlocked(i) && !c.slots[i]; });
+    var giftSlot = clinicChipSlotIndex(def);
+    var emptySlot = giftSlot >= 0 && clinicSlotUnlocked(giftSlot) &&
+      !c.slots[giftSlot];
     if (!emptySlot){
       var otherId = c.slots.filter(Boolean)[0];
       var otherDef = clinicChipDef(otherId);
       steps.push(
         { title:'改裝插槽滿了', text:'身上改裝插槽滿了。先點「' + (otherDef ? otherDef.name : '這片') +
             '」，把它卸下來，換上送你的這片。',
-          target:function(){ return document.querySelector('.clSlot.filled'); } },
+          target:function(){ return document.querySelectorAll('.clSlot')[giftSlot]; } },
         { title:'先卸下', text:'點「卸下」。卸下不會消失，之後隨時能再裝回來。',
           target:tourFirst('[data-clinic-equip]'),
           onTap:function(el){
@@ -45086,7 +45153,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     steps.push(
       { title:'這是送你的改裝晶片', text:'點「' + def.name + '」看它：' + def.desc,
         target:tourFirst('[data-clinic-detail="' + CLINIC_INTRO_CHIP + '"]') },
-      { title:'親手裝上', text:'點「裝上身」，把它裝進改裝插槽。裝好戰鬥中自動生效。',
+      { title:'親手裝上', text:'點「裝上身」，把它裝進左邊的進攻系插槽。裝好戰鬥中自動生效。',
         target:tourFirst('[data-clinic-equip="' + CLINIC_INTRO_CHIP + '"]'),
         onTap:function(el){
           if (el) el.click();
@@ -45098,7 +45165,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } },
       { title:'裝好了', text:'普蘿米：「這樣才像話。之後王掉箱、你開箱、改裝晶片你自己配。' +
-          '九片慢慢集，抽到哪片看運氣。」',
+          '十九片慢慢集，抽到哪片看運氣。中間緩時槽 40 樓開、右邊生存槽 60 樓開。」',
         confirm:'裝好了' });
     return tourStart('clinicIntro20', steps);
   }
@@ -45119,6 +45186,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (id && typeof sysHintOverlay === 'function') sysHintOverlay(id);
     /* leaving the black market mid-spin (any path) voids + refunds */
     if (id !== 'blackMarketOverlay') slotVoidRefund();
+    if (id !== 'clinicOverlay' && $('clinicOverlay').classList.contains('open')){
+      clinicNewMarks = {};
+      if (meta.clinic && meta.clinic.newChip) meta.clinic.newChip = false;
+    }
     if (id){ triggerGlitch(false); saveMeta(); /* flush deferred gear save */ }
     ['startOverlay','equipOverlay','guildOverlay','clinicOverlay','coreOverlay','blackMarketOverlay','levelOverlay','pauseOverlay','overOverlay','tutDoneOverlay'].forEach(function(x){
       $(x).classList.toggle('open',x===id);
@@ -45137,7 +45208,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
   }
   function openClinic(from){
+    clinicNewMarks = {};
     if (meta.clinic && meta.clinic.newChip){ meta.clinic.newChip = false; saveMeta(); }
+    setTimeout(clinicFamNoticeMaybe, 350);
     if (typeof refreshDots === 'function') refreshDots();
     clinicRebindArt();
     clinicReturnTo=from;
@@ -49066,6 +49139,8 @@ Object.assign(I18N, {
     if (name === 'home' && typeof refreshDots === 'function') refreshDots();
     if (name === 'home'){ refreshNodeLocks();
       setTimeout(function(){ if (window.__tcsTourMaybe) window.__tcsTourMaybe(); }, 420);
+      if (typeof clinicFamNoticeMaybe === 'function')
+        setTimeout(clinicFamNoticeMaybe, 700);
       if (typeof clinicIntroCardMaybe === 'function')
         setTimeout(clinicIntroCardMaybe, 900); }
     /* 遞迴塔預設最高可打樓層: 從首頁進選關且已選塔時, 樓層停在
