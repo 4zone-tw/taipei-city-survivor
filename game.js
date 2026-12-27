@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.494 */
+/* TCS_BUILD v0.3.495 */
 
 (function () {
   'use strict';
@@ -11503,13 +11503,41 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     return out;
   }
-  /* 進場前預覽修飾: 選樓/重抽時定住, 進塔照這組打; 進塔後清掉,
-     下一局重新抽。換樓層重抽 (修飾數量隨樓層變)。 */
-  var towerPreview = null;
+  /* v0.3.495 進場前預覽修飾每層鎖定 (Black 發現上下樓可免費洗):
+     首次看到某層時抽定並存進存檔, 上下樓/重開遊戲都不變,
+     只有付費重抽或進塔打完一局後才重擲。 */
+  function towerPreviewMap(){
+    var t = towerState();
+    if (!t.previewMods || typeof t.previewMods !== 'object' || Array.isArray(t.previewMods))
+      t.previewMods = {};
+    return t.previewMods;
+  }
+  function validTowerMods(f, mods){
+    if (!Array.isArray(mods) || mods.length !== towerModCount(f)) return false;
+    var seen = {};
+    for (var i = 0; i < mods.length; i++){
+      if (!towerModDef(mods[i]) || seen[mods[i]]) return false;
+      seen[mods[i]] = 1;
+    }
+    return true;
+  }
   function ensureTowerPreview(f){
-    if (!towerPreview || towerPreview.floor !== f)
-      towerPreview = { floor:f, mods:rollTowerMods(f) };
-    return towerPreview.mods;
+    f = Math.max(1, Math.floor(f) || 1);
+    var map = towerPreviewMap();
+    if (!validTowerMods(f, map[f])){
+      map[f] = rollTowerMods(f);
+      saveMeta();
+    }
+    return map[f];
+  }
+  function rerollTowerPreview(f){
+    f = Math.max(1, Math.floor(f) || 1);
+    towerPreviewMap()[f] = rollTowerMods(f);
+    return towerPreviewMap()[f];
+  }
+  function clearTowerPreview(){
+    towerState().previewMods = {};
+    saveMeta();
   }
   function towerHasMod(id){
     return !!(typeof G !== 'undefined' && G && G.towerMods &&
@@ -21421,7 +21449,7 @@ return ok;
       '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網數據區全程不掉裝備，菁英／Boss／鎮靜組也不掉（給 P幣與核心碎片，結算倍率 15:00 ×9.5、20:00 封頂 ×12.0）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
-      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
+      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件，或診所 20 換 1 走私晶片箱）</div>';
   }
   /* v0.2.163 連續選賣 (Black): tick pieces one after another and
      dismantle the whole selection at once. Deliberate per-piece
@@ -23584,7 +23612,7 @@ return ok;
     }
     for (var i=0;i<36;i++) G.rain.push({ x:rand(0,2000), y:rand(0,1200), s:rand(520,860), l:rand(12,26) });
     buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
-    if (stage.id === 'tower') towerPreview = null; /* 本局修飾已定, 下一局重抽 */
+    if (stage.id === 'tower') clearTowerPreview(); /* 本局修飾已定, 下一局重抽 */
     runLatchMods(); /* 排行榜: 進場模組狀態鎖定本局 */
     return G;
   }
@@ -44578,6 +44606,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   var clinicReveal = null, clinicOpening = false;
   var clinicFam = '緩時系', clinicDetail = null, clinicBoxScreen = false, clinicSlotPick = null, clinicNewMarks = {}, clinicCollOpen = true;
+  var clinicCrateArm = 0, clinicCrateArmTimer = null, clinicShardMsg = '';
   var CLINIC_FAMS = [
     { fam:'緩時系', col:'#00e5ee', hint:'緩時打法' },
     { fam:'生存系', col:'#37e0b0', hint:'活下來' },
@@ -44596,6 +44625,25 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var el = document.getElementById('clCard-' + id);
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'center' });
     }, 60);
+  }
+  /* Black 2026-12-27: immortal shards get a crate outlet —
+     20 shards = 1 smuggled chip crate, exchanged at the clinic
+     crate screen so the crates can be opened right away. */
+  var IMMORTAL_CRATE_COST = 20;
+  function immortalCrateExchange(n){
+    if (n !== 1 && n !== 10) return { ok:false, reason:'qty' };
+    ensureGearV2();
+    var cost = IMMORTAL_CRATE_COST * n;
+    var free = !!(meta.cheat || zhiyuMod('infinite_resource'));
+    if (!free && (meta.immortalShards || 0) < cost)
+      return { ok:false, reason:'shards', cost:cost,
+        lack:cost - (meta.immortalShards || 0) };
+    if (!free) meta.immortalShards -= cost;
+    var c = ensureClinic();
+    c.box = Math.max(0, Math.floor(Number(c.box)) || 0) + n;
+    saveMeta();
+    return { ok:true, n:n, cost:free ? 0 : cost,
+      shards:meta.immortalShards || 0, box:c.box };
   }
   function renderClinic(){
     var body = $('clinicBody'); if (!body) return;
@@ -44628,6 +44676,24 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         (c.box >= 10 ? '十連開' : c.box > 0 ? '全開 ×' + c.box + '（差 ' + (10 - c.box) + ' 箱十連）' : '十連開（沒箱子）') +
         '</button>' +
         '<button type="button" class="clBackBtn" data-clinic-back="1">← 回診所</button>' +
+        '</div>' +
+        '<div class="clShardExchange"><h4>○ 不朽碎片兌換走私晶片箱</h4>' +
+        '<p>持有不朽碎片 <b>' + immortalShardsLabel() + '</b> · 20 個換 1 箱，換到的箱子直接進上方持有量，馬上能開。套裝集滿後碎片不用再囤。</p>' +
+        '<div class="clShardBtns">' +
+        [1, 10].map(function(n){
+          var cost = IMMORTAL_CRATE_COST * n;
+          var free = !!(meta.cheat || zhiyuMod('infinite_resource'));
+          var lack = free ? 0 : Math.max(0, cost - (meta.immortalShards || 0));
+          var armed = clinicCrateArm === n;
+          return '<button type="button" class="clShardBtn' +
+            (armed ? ' armed' : '') + (lack ? ' lack' : '') +
+            '" data-clinic-shard-crate="' + n + '">' +
+            (armed ? '確定換 ' + n + ' 箱？再點一次（扣 ' + cost + ' 碎片）'
+              : lack ? '換 ' + n + ' 箱（' + cost + ' 碎片 · 差 ' + lack + '）'
+              : '換 ' + n + ' 箱（' + cost + ' 不朽碎片）') + '</button>';
+        }).join('') +
+        '</div>' +
+        (clinicShardMsg ? '<div class="clShardMsg" role="status">' + clinicShardMsg + '</div>' : '') +
         '</div></section>';
     } else {
       /* 1 改裝插槽 */
@@ -44764,6 +44830,37 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     body.innerHTML = html;
     body.querySelectorAll('[data-clinic-enter-box]').forEach(function(b){
       b.addEventListener('click', function(){ clinicBoxScreen = true; renderClinic(); });
+    });
+    body.querySelectorAll('[data-clinic-shard-crate]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var n = Number(b.getAttribute('data-clinic-shard-crate'));
+        var cost = IMMORTAL_CRATE_COST * n;
+        var free = !!(meta.cheat || zhiyuMod('infinite_resource'));
+        if (!free && (meta.immortalShards || 0) < cost){
+          clinicCrateArm = 0;
+          clinicShardMsg = '不朽碎片不足：換 ' + n + ' 箱要 ' + cost +
+            ' 個，還差 ' + (cost - (meta.immortalShards || 0)) + ' 個，沒有扣除。';
+          renderClinic(); return;
+        }
+        if (clinicCrateArm !== n){
+          clinicCrateArm = n;
+          clinicShardMsg = '再點一次確認：扣 ' + cost +
+            ' 不朽碎片，換走私晶片箱 ×' + n + '。';
+          clearTimeout(clinicCrateArmTimer);
+          clinicCrateArmTimer = setTimeout(function(){
+            if (clinicCrateArm === n){ clinicCrateArm = 0; clinicShardMsg = ''; renderClinic(); }
+          }, 6000);
+          renderClinic(); return;
+        }
+        clinicCrateArm = 0; clearTimeout(clinicCrateArmTimer);
+        var got = immortalCrateExchange(n);
+        clinicShardMsg = got.ok
+          ? '兌換成功：走私晶片箱 +' + got.n + '（持有 ×' + got.box +
+            '），剩餘不朽碎片 ' + immortalShardsLabel() + '。'
+          : '不朽碎片不足，沒有扣除。';
+        if (got.ok && typeof sfx === 'function') sfx('evo');
+        renderClinic();
+      });
     });
     body.querySelectorAll('[data-clinic-coll-toggle]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -46301,8 +46398,7 @@ skipped:false, seen:{} };
         return;
       }
       if (!meta.cheat && !zhiyuMod('infinite_resource')) meta.core.shards -= TOWER_REROLL_COST;
-      towerPreview = { floor:towerState().floor,
-        mods:rollTowerMods(towerState().floor) };
+      rerollTowerPreview(towerState().floor);
       saveMeta(); sfx('gem');
       renderStageGrid();
       return;
