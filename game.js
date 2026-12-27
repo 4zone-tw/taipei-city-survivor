@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.509 */
+/* TCS_BUILD v0.3.510 */
 
 (function () {
   'use strict';
@@ -17382,9 +17382,13 @@ return ok;
       prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; },
       avatar:'neoRunner', avatarFrame:'circuit', avatarBg:'void',
       portrait:(window.__A||[])[524],
-      fx:{ trail:'#26262e', trailHi:'#8a929e', trailDeep:'#08080c',
-           ghost:'#17171d', ghostCore:'#a8b2be', ghostPale:'#4a505c',
-           mark:'blackstone', eyeLine:'#a8b2be' } },
+      /* 綠色代碼雨影子 (Black 2026-12-28): the shadow is falling
+         green code — afterimage silhouette deep green with glyph
+         columns raining through it, trail/halo/reflection green.
+         Body stays all black; berserk red eyes unchanged. */
+      fx:{ trail:'#00e639', trailHi:'#b6ffd0', trailDeep:'#003b12',
+           ghost:'#00c853', ghostCore:'#eaffea', ghostPale:'#69f0ae',
+           mark:'coderain', eyeLine:'#a8b2be' } },
     { id:'corpmerc', cls:'merc', name:'黑石傭兵',
       desc:'公測慶祝贈送。堅若磐石。原造型的紅色全換成黑色——黑髮、黑墨鏡、黑裝甲，移動拖出黑色殘影。',
       cond:'公開測試慶祝贈送',
@@ -18244,7 +18248,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', neoRunner:'#8a929e', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', neoRunner:'#00e639', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -41759,6 +41763,27 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.restore();
             return;
           }
+          if (edgeFxD.mark === 'coderain'){
+            /* 代碼雨記號: three falling glyph columns on a dark plate */
+            ctx.globalAlpha = ma * 0.85; ctx.fillStyle = '#021a08';
+            ctx.fillRect(mx - 9*ms, my - 10*ms, 18*ms, 20*ms);
+            ctx.strokeStyle = '#00e639'; ctx.lineWidth = Math.max(1, 1.1*ms);
+            ctx.strokeRect(mx - 9*ms, my - 10*ms, 18*ms, 20*ms);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.font = '700 ' + Math.max(6, 7.5*ms) + 'px monospace';
+            var crGlyphs = 'ﾊﾐﾋｳｼﾅﾓﾆｻ';
+            for (var crC = 0; crC < 3; crC++){
+              for (var crR = 0; crR < 3; crR++){
+                var crHead = crR === 2;
+                ctx.globalAlpha = ma * (crHead ? 1 : 0.45 + crR * 0.25);
+                ctx.fillStyle = crHead ? '#eaffea' : '#00ff41';
+                ctx.fillText(crGlyphs[(crC * 3 + crR) % crGlyphs.length],
+                  mx + (crC - 1) * 6*ms, my + (crR - 1) * 6.5*ms);
+              }
+            }
+            ctx.restore();
+            return;
+          }
           if (edgeFxD.mark === 'blackstone'){
             /* 黑石記號: faceted black diamond, grey rim + pale core */
             function stonePath(cx2, cy2, R){
@@ -41859,6 +41884,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                          : ['#2ee6a8', '#7a5cff', '#ff2e6e']);
             if (edgeFxD && edgeFxD.mark === 'blackstone')
               gradStops = ['#8a929e', '#4a505c', '#17171d'];
+            if (edgeFxD && edgeFxD.mark === 'coderain')
+              gradStops = ['#003b12', '#00c853', '#00ff41'];
             if (edgeFxD && edgeFxD.mark === 'bridge')
               gradStops = ['#0a0508', '#8f1028', '#ff1744'];
             if (edgeFxD && edgeFxD.mark === 'skull')
@@ -41886,6 +41913,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               var splitB = edgeFxD ? gradStops[2] : '#a02fff';
               if (edgeFxD && edgeFxD.mark === 'blackstone'){
                 splitA = '#8a929e'; splitB = '#23232c';
+              }
+              if (edgeFxD && edgeFxD.mark === 'coderain'){
+                splitA = '#00ff41'; splitB = '#003b12';
               }
               if (edgeFxD && edgeFxD.mark === 'bridge'){
                 splitA = '#0a0508'; splitB = '#ff1744';
@@ -41915,6 +41945,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                   ctx.restore();
                 }
               }
+            } else if (edgeFxD && edgeFxD.mark === 'coderain'){
+              /* 綠色代碼雨影子: solid deep-green silhouette, bright
+                 green offset edge, gradient core — glyph rain below */
+              ghost(tr.x, tr.y, Math.min(1, trAlpha * 1.1) * ghostBoost, '#021a08');
+              ghost(tr.x + perpX * split, tr.y + perpY * split,
+                trAlpha * 0.8 * ghostBoost, '#00ff41');
+              gradGhost(tr.x, tr.y, trAlpha * 0.5 * ghostBoost);
             } else if (edgeFxD && edgeFxD.mark === 'bridge'){
               /* 實色殘影 (造型專屬原則, 黑石黑殘影先例): solid
                  black-red silhouette, not a translucent tint */
@@ -41950,6 +41987,42 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 ctx.globalAlpha = trAlpha * 0.85;
                 ctx.fillStyle = '#ff1744';
                 ctx.fillRect(pxSnap(bwX), pxSnap(bwY + bwH), bwW * 0.55, 1.6);
+              }
+              ctx.restore();
+            }
+            if (edgeFxD && edgeFxD.mark === 'coderain'){
+              /* 代碼雨: glyph columns fall through the shadow
+                 silhouette (ellipse-clipped to the body), bright
+                 head glyph, green tail. Deterministic per column. */
+              ctx.save();
+              ctx.beginPath();
+              ctx.ellipse(tr.x, tr.y - gh * 0.48, gh * 0.36, gh * 0.54,
+                0, 0, Math.PI * 2);
+              ctx.clip();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.font = '700 8px monospace';
+              var crChars = '01ﾊﾐﾋｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇ';
+              var crCols = crowdLoad() >= 2 ? 5 : 8;
+              var crSpan = gh * 1.08;
+              for (var crI = 0; crI < crCols; crI++){
+                var crX = tr.x + (crI - (crCols - 1) / 2) * 8.5;
+                var crSeed = hash2(crI * 13.7 + ti * 3.1, ti * 7.3);
+                var crSpeed = REDUCED ? 0 : 46 + crSeed * 54;
+                var crHeadY = tr.y - gh
+                  + ((crSeed * crSpan + t * crSpeed) % crSpan);
+                for (var crJ = 0; crJ < 6; crJ++){
+                  var crY = crHeadY - crJ * 9;
+                  if (crY < tr.y - gh - 4 || crY > tr.y + 4) continue;
+                  ctx.globalAlpha = trAlpha * (crJ === 0 ? 0.95
+                    : 0.72 - crJ * 0.11) * ghostBoost;
+                  ctx.fillStyle = crJ === 0 ? '#eaffea' : '#00ff41';
+                  var crCh = crChars[Math.floor(hash2(
+                    crI * 31.7 + crJ * 7.9,
+                    Math.floor((t * crSpeed + crSeed * 90) / 9) + ti)
+                    * crChars.length) % crChars.length];
+                  ctx.fillText(crCh, crX, crY);
+                }
               }
               ctx.restore();
             }
