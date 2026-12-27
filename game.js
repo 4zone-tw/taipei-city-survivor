@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.498 */
+/* TCS_BUILD v0.3.499 */
 
 (function () {
   'use strict';
@@ -23362,7 +23362,7 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.45 : 1) /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.25 : 1) * Math.pow(0.955817, Math.max(0, (f || 1) - 80)) /* v0.3.499 tower boss balance (Black full-gear 85F wall): 80F step x1.45 -> x1.25 and post-80 boss HP growth +9.85%/floor -> +5%/floor (0.955817 = 1.05/1.098537, boss-only; mob hpM untouched). Gatekeeper HP ~85F 74.1M -> 51.0M, 90F 118.5M -> 65.0M, 101F 333M -> 111M. */ /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
