@@ -2865,6 +2865,8 @@
   .towerPick .twFloor{font-family:"Share Tech Mono","Noto Sans TC",monospace;font-size:24px;font-weight:900;color:#ff4060;
     min-width:104px;text-align:center;letter-spacing:.06em}
   .towerPick .twMeta{margin-top:7px;font-size:12.5px;line-height:1.75;color:#ffd3dc}
+  .towerPick .twMetaBtn{pointer-events:auto;cursor:pointer;display:block;width:100%;margin-top:9px;min-height:44px;padding:9px 12px;text-align:left;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:.08em;color:#ffd3dc;background:rgba(60,4,18,.55);border:1.5px solid rgba(255,64,96,.55)}
+  .towerPick .twMetaBtn:active{transform:translateY(1px)}
   .towerPick .twMeta b{color:#fff}
   .towerPick .twMods{margin-top:9px;border:1px solid rgba(255,64,96,.45);background:rgba(255,0,60,.08);padding:9px 11px;font-size:13px;line-height:1.7;color:#ffd3dc}
   .towerPick .twMods>b{color:#fff;letter-spacing:.08em}

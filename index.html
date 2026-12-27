@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.496 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.497 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.496-85">
+<link rel="stylesheet" href="style.css?v=0.3.497-86">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.496-85';
+  var V = '0.3.497-86';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -503,6 +503,18 @@ window.__tcsBootReady = false;
 .clDetailName{font-size:24px;font-weight:900;color:#fff}
 .clDetailDesc{font-size:15.5px;line-height:1.75;color:#dff5ec;margin:8px 0}
 .clDetailSub{font-size:13px;color:#9fd8c6;margin-bottom:14px}
+/* v0.3.497 chip star preview: current -> next -> max, values computed
+   from the same star multiplier the combat hooks read (1 + 0.25*lv). */
+.clStarPrev{margin:0 0 14px;border:1px solid color-mix(in srgb,var(--fc) 55%,transparent);
+  background:rgba(4,18,16,.72);padding:10px 12px}
+.clStarPrev h4{margin:0 0 8px;font-size:13px;letter-spacing:.14em;color:var(--fc)}
+.clStarPrev table{width:100%;border-collapse:collapse;font-size:12.5px;color:#dff5ec}
+.clStarPrev th,.clStarPrev td{padding:5px 4px;text-align:right;border-top:1px solid rgba(159,216,198,.16);white-space:normal;word-break:break-word}
+.clStarPrev th:first-child,.clStarPrev td:first-child{text-align:left;white-space:normal;color:#9fd8c6;min-width:64px}
+.clStarPrev thead th{border-top:0;color:#fff;font-size:12.5px}
+.clStarPrev td.next{color:#fcee0a;font-weight:800}
+.clStarPrev td.max{color:#37e0b0;font-weight:800}
+.clStarPrev .clStarNote{margin-top:7px;font-size:11.5px;line-height:1.5;color:#8fb8aa}
 .clDetailBtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .clBigBtn{font-family:inherit;font-size:16px;font-weight:900;padding:12px 22px;cursor:pointer;
   background:#37e0b0;color:#02120c;border:1px solid #37e0b0}
@@ -1720,6 +1732,96 @@ window.__tcsBootReady = false;
       grid-template-columns:27px 1fr 33px;padding:3px 9px;column-gap:3px}
     #bottomDock #battleToggleStack .saState{font-size:10.5px}
   }
+
+  /* v0.3.497 equip page layout (Black approved mock 2026-12-27):
+     desktop left big doll + five worn slots + power, right bag 8-up
+     with a compare strip (equip + enhance side by side, cost/level
+     shown); mobile sticky doll window + five worn, bag 5-up small
+     cells, compare card bottom row equip + enhance. Existing icons,
+     doll canvas, save and numbers untouched. */
+  #invCompareBar{display:none}
+  .cmpActionRow{display:flex;gap:8px;margin-top:10px}
+  .cmpActionRow .gearBtn,.cmpActionRow .cmpEnhBtn{flex:1 1 0;min-height:54px;
+    font-size:15px;font-weight:900;box-sizing:border-box}
+  .cmpActionRow .cmpEnhBtn{background:#fcee0a;color:#111;border:2px solid #111;
+    cursor:pointer;line-height:1.35;padding:6px 8px}
+  .cmpActionRow .cmpEnhBtn small{display:block;font-size:11.5px;font-weight:800}
+  .cmpActionRow .cmpEnhBtn:disabled{background:#3a3f45;color:#cfd6dd;cursor:default}
+  .cmpDelta.up{color:#39ff6a!important}
+  .cmpDelta.down{color:#ff4d5e!important}
+  @media(min-width:900px){
+    #equipOverlay .equipPanel{width:min(1440px,97vw);
+      grid-template-columns:480px minmax(0,1fr);column-gap:18px}
+    #equipOverlay .wornSection{position:sticky;top:12px}
+    #equipOverlay #equipDoll{grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      grid-template-areas:"doll doll doll" "weapon arms armor" "nervous os leg"!important;
+      gap:8px!important}
+    #equipOverlay #equipDoll .charTile canvas{width:min(185px,54%)!important}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn{min-height:50px!important;
+      font-size:14px!important}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn.ghost{min-height:40px!important}
+    #equipOverlay .invGrid{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:104px;
+      padding:6px 4px 7px;gap:1px}
+    #equipOverlay .invCell .cellIcon{width:min(38px,78%);margin:3px auto 2px}
+    #equipOverlay .invCell .cellName{font-size:11.5px;line-height:1.3;min-height:0}
+    #equipOverlay .invCell .cellMain,
+    #equipOverlay .invCell .cellDelta{font-size:10.5px;line-height:1.35}
+    #equipOverlay .invCell .cellMeta{display:none}
+    #equipOverlay .invCell .rarityPips{display:none}
+    #invCompareBar{display:block;position:sticky;bottom:10px;z-index:6;
+      margin-top:10px;padding:10px 12px;background:rgba(3,10,8,.97);
+      border:1px solid rgba(0,255,102,.55);
+      box-shadow:0 -8px 22px rgba(0,0,0,.55)}
+    #invCompareBar:empty{display:none}
+    #invCompareBar .compareBox{margin-top:0}
+    #invDetail .cmpActionRow{display:none}
+  }
+  @media(max-width:899px){
+    #equipOverlay .wornSection{position:sticky;top:6px;z-index:7}
+    #equipOverlay #equipDoll{grid-template-columns:82px repeat(3,minmax(0,1fr))!important;
+      grid-template-areas:"doll weapon arms armor" "doll nervous os leg"!important;
+      gap:5px!important;align-items:stretch}
+    #equipOverlay #equipDoll .charTile{padding:5px 3px}
+    #equipOverlay #equipDoll .charTile canvas{width:min(62px,96%)!important}
+    #equipOverlay #equipDoll .charTile .dcName{font-size:10px;margin-top:2px;
+      letter-spacing:0;text-align:center;max-width:100%;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap}
+    #equipOverlay #equipDoll .charTile .dcMeta{display:none!important}
+    #equipOverlay #equipDoll .slotTile{padding:5px 3px!important;min-height:0}
+    #equipOverlay #equipDoll .slotTile .stIcon{width:26px;height:26px;margin:2px auto 1px}
+    #equipOverlay #equipDoll .slotTile .stName{font-size:10.5px!important;line-height:1.25}
+    #equipOverlay #equipDoll .slotTile .stMeta{display:none}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn{min-height:38px!important;
+      font-size:11px!important;padding:3px 2px!important;line-height:1.3}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn .upSub{display:none}
+    #equipOverlay #equipDoll .slotWrap .slotUpBtn.ghost{display:none}
+    #equipOverlay #equipDoll .legWrap{display:flex;flex-direction:column;gap:4px}
+    #equipOverlay #equipDoll .legSwitch .legBtn{flex:1;min-height:34px}
+    #equipOverlay #equipDoll .legTile{display:flex;align-items:center;gap:6px;
+      padding:3px 6px!important}
+    #equipOverlay #equipDoll .legTile .stIcon{width:22px;height:22px;margin:0}
+    #equipOverlay #equipDoll .legTile .stMeta{display:none}
+    #equipOverlay #equipDoll .legSwitch{display:flex;gap:4px;flex:1}
+    #equipOverlay .invGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:94px;
+      padding:5px 3px 6px;gap:1px}
+    #equipOverlay .invCell .cellIcon{width:min(28px,70%);margin:2px auto 1px}
+    #equipOverlay .invCell .cellName{font-size:10px;line-height:1.25;min-height:0}
+    #equipOverlay .invCell .cellMain{font-size:9.5px}
+    #equipOverlay .invCell .cellDelta{font-size:9px;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    #equipOverlay .invCell .cellMeta,#equipOverlay .invCell .rarityPips{display:none}
+    #invDetail .cmpActionRow{position:sticky;bottom:0;z-index:8;
+      margin:10px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+      background:rgba(3,10,8,.98);border-top:1px solid rgba(0,255,102,.55)}
+  }
+  @media(max-width:380px){
+    #equipOverlay #equipDoll{grid-template-columns:70px repeat(3,minmax(0,1fr))!important;gap:4px!important}
+    #equipOverlay .invGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:88px}
+    #equipOverlay .invCell .cellName{font-size:9.5px}
+  }
 </style>
 </head>
 <body>
@@ -2065,7 +2167,7 @@ window.__tcsBootReady = false;
           </button></h1>
         <div class="titleEn" aria-hidden="true">TAIPEI&nbsp;CITY&nbsp;<span>SURVIVOR</span><i class="titleSlash"></i><i class="titleSlash red"></i></div>
         <div class="titleCredit">
-          <span class="verCredit">公開測試 v0.3.496 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.497 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -2390,6 +2492,7 @@ window.__tcsBootReady = false;
         </div>
         <div id="invEmptyNote"></div>
         <div class="invGrid" id="invGrid" aria-label="背包格子"></div>
+        <div id="invCompareBar" aria-label="裝備比較"></div>
       </div>
       <div class="equipSection" id="codexSection">
         <h3>圖鑑 · 不朽兌換<small>收集到就點亮，未收集灰暗；○ 不朽碎片（血紅，跟核心碎片不同）60 個指定換一件套裝</small></h3>
@@ -2935,8 +3038,8 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
     Object.assign(I18N, {"舊網決鬥場差距比例": "Old Net Arena Gap Ratio", "舊網決鬥場差距比例定版：同戰力擊殺約 110 秒，強方差 4 倍約 45 秒、差 16 倍約 20 秒，雙向對稱——你打弱分身快，強分身打你也快，弱打強反向拉長。2 倍內差距仍不會互秒，永遠不一擊秒。配裝全滿覺醒、4:20、補血搶奪、隨機地圖與 420 P幣獎勵不變。": "Old Net Arena gap ratio finalized: at equal power a kill takes about 110 seconds; the stronger side at 4x power finishes in about 45 seconds, at 16x in about 20 seconds — symmetric both ways, so you drop a weaker double fast, a stronger double drops you fast, and fighting up stretches out. Within a 2x gap neither side melts the other, and it is never a one-shot. Maxed awakened loadouts, the 4:20 limit, heal contesting, random maps and the 420 P-coin reward are unchanged."});
     Object.assign(I18N, {"戰鬥血條與決鬥場威脅修正": "Combat Health Bar and Arena Threat Fix", "戰鬥血條位置修正：Boss 與舊網決鬥場分身的血條往上移並瘦身，手機與桌面都不再壓住畫面中央的角色；血條出現時手機掉落按鈕與幫派支援圖示下移一列讓位，戰鬥橫幅出現時血條淡出不搶畫面。": "Combat health bar position fix: the Boss and Old Net Arena double health bar moved up and slimmed down on phone and desktop, so it no longer covers the character at screen centre. While the bar is up, the phone loot button and gang support icon shift down a row to clear it, and the bar fades out while a combat banner is showing.", "舊網決鬥場威脅修正：分身傷害提高，決鬥場內護盾最多吸收一半傷害、護甲減傷只生效一半、護盾回復放慢——每下都看得到血掉，護盾不能把傷害全吃掉。站樁全吃仍約 110 秒級倒（同戰力），走位閃招拉長時間，差距比例與獎勵不變。": "Old Net Arena threat fix: the double hits harder, shields absorb at most half of each hit in the arena, armour reduction counts at half, and shield regeneration is slower — every hit visibly takes health, shields can no longer eat everything. Standing still and eating it all still drops you in about 110 seconds at equal power; dodging stretches it out. Gap ratio and rewards are unchanged."});
     Object.assign(I18N, {"舊網決鬥場威脅與緩時充能": "Old Net Arena Threat and Slow-Time Charge", "舊網決鬥場威脅與緩時充能：分身傷害對齊實際掉血（含護盾與吸血再生），同戰力站樁全吃約 110 秒倒、走位閃掉攻擊明顯拉長但有壓迫感，不再打人沒感覺。神經緩時雙方同一套交戰充能：造成傷害累積，充滿分身自動放（有前搖預警）、你照手動／自動設定放；持續、需求與冷卻照各自職業與配裝加成（神經加速器、氮冷協議、緩時核心、裝備緩流充能）。配裝全滿覺醒、差距比例、4:20、補血搶奪與 420 P幣獎勵不變。": "Old Net Arena threat and slow-time charge: the double's damage now tracks your actual pool loss including shield and sustain healing — at equal power standing still and eating everything drops you in about 110 seconds, while dodging stretches it out under real pressure. Neural slow-time now uses one shared combat charge rule for both sides: dealing damage charges it, the double fires automatically when full (with a windup warning), and you fire by your manual/auto setting. Duration, requirement and cooldown follow each side's class and build bonuses (Neural Accelerator, Coolant Protocol, slow-time core, gear charge). Maxed awakened loadouts, the gap ratio, 4:20, heal contesting and the 420 P-coin reward are unchanged.", "神經緩時：": "Neural slow-time: ", "雙方靠交戰充能": "Both sides charge it by fighting ", "（造成傷害累積），充滿分身自動放、你照手動／自動設定放；": "(dealing damage builds charge); the double fires automatically when full, you fire by your manual/auto setting; ", "持續時間照各自職業與加成。分身開緩時有前搖預警，": "duration follows each side's class and bonuses. The double's slow-time has a windup warning — ", "保持移動或開你的緩時對抗。": "keep moving or answer with your own slow-time."});
-    var GAME_VERSION = '0.3.496';
-Object.assign(I18N, {"醫療契約晶片改名": "Medical Contract Chip Rename", "醫療契約": "Medical Contract", "高級醫療合約，急救小隊白金會員專屬。致命傷時小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。買得起的人，倒下有人來撈；買不起的，躺著等系統判定。": "Premium medical contract, rescue-squad platinum members only. On a fatal hit the squad rushes in and drags you back: once per run, clears enemy bullets, brief invulnerability, more healing at higher stars. If you can afford it, someone fishes you out when you go down. If you can't, you lie there waiting for the system to call it.", "多一條命的生存系晶片「急救聯動」改名「醫療契約」：效果、星等與已擁有的晶片都不變，收藏、插槽、詳情與開箱畫面同步新名字。": "The extra-life survival chip Rescue Link is now named Medical Contract. Its effect, stars and chips you already own are unchanged; the collection, sockets, details and crate screens all show the new name."});
+    var GAME_VERSION = '0.3.497';
+Object.assign(I18N, {"遞迴塔樓層說明可收起與裝備欄排法": "Collapsible Tower Floor Details and Equipment Layout", "裝備欄排法更新：電腦版左邊角色放大、五個穿戴部位與機體戰力，右邊背包一列 8 格，點裝備下方直接出對比條，升綠降紅，裝備與強化按鈕並排（強化顯示等級與費用）；手機版上排角色小窗與五個穿戴部位固定不捲走，背包一列 5 小格，點裝備對比卡從下彈出，底部裝備與強化並排。強化入口不藏進詳情，已裝備格子的強化按鈕也保留。": "Equipment page layout update: on desktop the character is larger on the left with the five worn slots and body power, the bag on the right is 8 cells per row, and tapping a piece shows a compare strip below with green up / red down deltas and Equip + Enhance side by side (enhance shows level and cost). On mobile the character window and five worn slots stay fixed at the top, the bag is 5 small cells per row, and tapping a piece opens the compare card from the bottom with Equip + Enhance at its foot. The enhance entry is not hidden inside details; the worn-slot enhance buttons remain.", "遞迴塔選樓畫面下方的樓層說明改為可收起：預設收起，要看再點「樓層說明」展開，切換樓層時保持展開或收起狀態，不再閃一下就消失。": "The floor details under the Recursion Tower floor picker are now collapsible: collapsed by default, tap Floor Details to expand, and the open/closed state stays put when switching floors instead of flashing and vanishing.", "樓層說明（要看再點開）▼": "Floor details (tap to open) ▼", "遞迴塔樓層說明可收起、裝備欄排法與晶片升星預覽": "Collapsible Tower Floor Details, Equipment Layout and Chip Star Preview", "晶片收藏點開新增升星預覽：現在星級、下一星與滿星的數值逐項並排（傷害、冷卻、倍率等照該片實際變動項），還沒抽到的晶片顯示 0 星到滿星，先看清養滿差多少。": "Opening a chip in the collection now shows a star preview: current, next-star and max-star values side by side (damage, cooldown, multipliers — whatever that chip actually scales), and chips you do not own yet show 0-star to max-star so you can see what maxing one is worth.", "升星預覽": "Star Preview", "放電傷害（基礎）": "Discharge damage (base)", "放電半徑": "Discharge radius", "擊殺延長緩時": "Slow extension per kill", "菁英／王延長": "Elite/boss extension", "單次開啟延長上限": "Extension cap per activation", "擊殺充能量": "Charge per kill", "菁英／王充能量": "Elite/boss charge", "震波傷害（基礎）": "Shockwave damage (base)", "震波半徑": "Shockwave radius", "冷卻": "Cooldown", "無敵時間": "Invulnerability", "觸發後生命": "HP after trigger", "擊殺回盾": "Shield per kill", "菁英／王回盾": "Elite/boss shield", "連鎖目標": "Chain targets", "連鎖傷害": "Chain damage", "爆炸傷害（基礎）": "Explosion damage (base)", "菁英／王爆炸傷害（基礎）": "Elite/boss explosion damage (base)", "殘影傷害（基礎）": "Afterimage damage (base)", "觸發間隔": "Trigger interval", "第一下普攻傷害": "First basic attack damage", "觸發窗口": "Trigger window", "移速／攻速（生命低於 65%）": "Move/attack speed (below 65% HP)", "緩時充能補充": "Slow-time charge refill", "跳彈傷害（基礎）": "Ricochet damage (base)", "觸發機率": "Trigger chance", "觸發上限": "Trigger cap", "每層普攻傷害": "Basic damage per stack", "12 層合計": "12 stacks total", "標記目標受傷": "Marked target damage taken", "標記時間": "Mark duration", "每秒回復上限": "Recovery cap per second", "護盾滿時回血": "Heal when shield full", "反震傷害（基礎）": "Reflect damage (base)", "同一敵人間隔": "Per-enemy interval", "救援回血": "Rescue heal", "次數": "Uses", "效果倍率": "Effect multiplier", "現在（滿星）": "Now (max)", "項目": "Stat", "滿星 5 星": "Max 5 stars", "0 星": "0 stars", "每升一星效果 +25%（滿星 ×2.25）；傷害為基礎值，實戰再吃等級與全域倍率。": "Each star adds +25% effect (max x2.25); damage shown is the base value before level and global multipliers.", "收起樓層說明 ▲": "Hide floor details ▲", "醫療契約晶片改名": "Medical Contract Chip Rename", "醫療契約": "Medical Contract", "高級醫療合約，急救小隊白金會員專屬。致命傷時小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。買得起的人，倒下有人來撈；買不起的，躺著等系統判定。": "Premium medical contract, rescue-squad platinum members only. On a fatal hit the squad rushes in and drags you back: once per run, clears enemy bullets, brief invulnerability, more healing at higher stars. If you can afford it, someone fishes you out when you go down. If you can't, you lie there waiting for the system to call it.", "多一條命的生存系晶片「急救聯動」改名「醫療契約」：效果、星等與已擁有的晶片都不變，收藏、插槽、詳情與開箱畫面同步新名字。": "The extra-life survival chip Rescue Link is now named Medical Contract. Its effect, stars and chips you already own are unchanged; the collection, sockets, details and crate screens all show the new name."});
 Object.assign(I18N, {"手機戰鬥介面收邊修正": "Mobile Combat HUD Edge Fix", "手機戰鬥畫面收邊：左上狀態欄、右上計時與對手資訊、擊殺／P幣／等級標籤、地圖名牌、暫停與倍速按鈕全部收進畫面，不再被右邊切掉或互相擠壓；決鬥場、街道、無盡與遞迴塔共用同一套修正。": "Mobile combat HUD pulled inside the screen: the top-left status panel, top-right timer and opponent info, kill / P-coin / level tags, map plate, pause and speed buttons no longer clip at the right edge or squeeze each other. The arena, street, endless and Recursive Tower share the same fix.", "王血條文字不再截斷：名字與說明在手機上完整換行顯示，掉落與支援倒數框跟著血條底邊排，不壓字。": "Boss bar text no longer truncates: the name and description wrap in full on phones, and the loot and support countdown boxes stack below the bar instead of covering its text.", "右下自動開關框收進安全邊距：攻擊自動、緩時開關與充能百分比不再貼著螢幕右緣，跟緩時圓鈕拉開距離。": "The bottom-right auto toggle box now sits inside the safe margin: attack auto, slow-time toggle and charge percentage no longer hug the right screen edge, with clear space from the slow-time button.", "戰鬥標籤底色加深：場景裡的綠色符號透上來時，標籤文字不再被洗掉看不清。": "Combat tags have a deeper backing, so green symbols from the scene no longer wash the tag text out."});
 Object.assign(I18N, {"四部位強化上限開放至 Lv.20":"All Slots Enhancement Cap Raised to Lv.20","義臂、神經束、護甲、甲板四部位強化上限由 Lv.12 開放至 Lv.20，五部位上限一致。Lv.12→20 費用、成功率、失敗規則與屬性倍率全部照武器：單次費用 5,190 至 32,727 P幣（失敗照扣），成功率 11% 降至 4.5%，失敗 90% 保持、10% 倒退 1 級，不爆裝，Lv.12 為保底；每升一級屬性約 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）。Lv.15 紅色角甲、Lv.18 白熱電弧、Lv.20 白熱核心強化框同步套用到四部位。已升到 Lv.12 的部位可直接繼續拚，不用重練。":"The arms, nervous system, armor and deck slots now enhance to Lv.20, matching the weapon slot. Fees, success rates, failure rules and stat factor from Lv.12 to Lv.20 all follow the weapon: 5,190 to 32,727 P-Coins per attempt (kept on failure), success rate falling from 11% to 4.5%, failure 90% hold / 10% drop one level, never breaks, Lv.12 floor; stats grow about x1.22 per level to about x22.67 at Lv.20 (about x4.62 at Lv.12). The Lv.15 red corner armour, Lv.18 white-hot arc and Lv.20 white-hot core frames now apply to all four slots. Slots already at Lv.12 can push on directly.","五部位皆可強化至 +20":"all five slots enhance to +20","可繼續拚 Lv.13–20":"can push on to Lv.13-20","部位強化 Lv.":"Slot enhancement Lv."});
 Object.assign(I18N, {"刀客持刀手修正":"Blade Grip Hand Fix","刀客持刀手修正：正面改回角色右手握刀，刀身往畫面右下斜，與選角立繪一致；排行榜、戰鬥正面、好友與決鬥分身同步，半黑半黃髮邊不變。":"Blade grip hand fix: the front-facing Blade holds the katana in his right hand again, blade slanting down to the right of the screen, matching the character-select portrait; leaderboard, combat front, friends and duel doubles are in sync. The half-black, half-yellow hair sides are unchanged."});
@@ -3039,7 +3142,9 @@ Object.assign(I18N, {"緩時控制整理":"Slow-Time Controls Tidied","戰鬥畫
   Object.assign(I18N, {"開關狀態字往左收：「自動」「ON」離按鈕右緣留明顯內距，不再貼邊；攻擊、緩時標籤位置不變。":"Toggle state text pulled left: Auto and ON now keep a clear inset from the button's right edge instead of hugging it; the Attack and Slow labels stay where they were."});
   Object.assign(I18N, {"自動開關字體換成本作銳利機械風：攻擊、自動、緩時、ON 加粗斜切描邊，跟戰鬥介面同一種味道；只有右下開關改，其他文字不變。":"The auto toggles get the game's sharp mechanical type treatment: Attack, Auto, Slow and ON are extra-bold, skewed and outlined to match the combat HUD. Only the bottom-right toggles change; all other text stays as it was."});
   Object.assign(I18N, {"電腦版戰鬥底欄縮到內容寬度置中，自動開關移到最右邊，左右不再留大片空白。":"The desktop battle dock now shrinks to its content width and centers, with the auto toggles at the far right instead of wide empty sides.","遞迴塔修飾鎖定與不朽碎片兌換":"Tower Modifier Lock and Immortal Shard Exchange","不朽碎片新增出口：到無牌診所走私晶片箱畫面，20 個不朽碎片換 1 個走私晶片箱，可一次換 1 箱或 10 箱，換到直接進持有量馬上開。60 個換指定不朽套裝件不變。":"Immortal Shards get a new outlet: on the clinic crate screen, trade 20 Immortal Shards for 1 Smuggled Chip Crate, 1 or 10 at a time; exchanged crates go straight into your stock to open right away. Trading 60 for a chosen Immortal set piece is unchanged.","遞迴塔修飾鎖定":"Recursion Tower Modifier Lock","遞迴塔同步修飾改為每層鎖定：上下切換樓層或重開遊戲都不會重抽同一層的修飾，想換修飾請用付費重抽；進塔打完一局後，下一局重新抽。":"Recursion Tower sync modifiers are now locked per floor: switching floors or reopening the game no longer rerolls the same floor. Use the paid reroll to change them; after a tower run, the next run rolls fresh."});
+  Object.assign(I18N, {"遞迴塔樓層說明可收起、裝備欄排法、晶片升星預覽、移速拾取平衡與打擊感強化":"Collapsible Tower Floor Details, Equipment Layout, Chip Star Preview, Move/Pickup Balance and Impact Feel","打擊感強化：技能特效改粗細分層，主體加粗帶白芯與外光暈，陪襯細線減半壓暗，常駐光環只留一圈看得清的，畫面不再糊成一團。敵人被打死會整隻碎裂飛散：武士斬殺沿刀路噴碎塊、傭兵擊殺往外爆、駭客擊殺化成數據往上刪，菁英與 Boss 爆得更大並有短頓幀。砍擊音效加破空與低頻落地層，擊破加爆裂與碎片散落聲，菁英擊破更重。":"Impact feel pass: skill effects now layer thick over thin — heavy bodies with white cores and outer glow, companion hairlines halved and dimmed, and persistent auras reduced to one readable ring, so the screen stops turning to mush. Enemies now break apart when killed: samurai cuts throw chunks along the blade path, mercenary kills blast outward, netrunner kills delete upward as data, and elites/bosses burst bigger with a short hitstop. Slash audio gains a wind-tear and low landing layer; kills add a break crack and debris scatter, with a heavier elite break.","移速與拾取平衡：三職業基礎移速降約一成（武士 228、駭客 214、傭兵 202），常駐移速加成總上限 +60%，暴走、緩時等暫時加速另算但總移速上限 420，後期不再快到看不清。拾取基礎半徑 190→230，前期不用專程跑去撿；記憶竊取晶片滿階拾取 +175%、疾風核心深層滿 +75%，滿配拾取半徑約 805，不再站著吸全場。":"Move and pickup balance: base move speed drops about 10% for all classes (Samurai 228, Netrunner 214, Mercenary 202), permanent move-speed bonuses cap at +60% total, and temporary boosts like Berserk and Slow-Time still apply on top with a hard 420 ceiling, so late-game speed stays readable. Base pickup radius rises 190 to 230 so early drops no longer need a detour; Memory-Theft Chip caps at +175% pickup and deep Gale Core at +75%, putting a full build near 805 radius instead of vacuuming the whole screen from one spot.","滿階：經驗 +80%，拾取範圍 +175%。":"Max rank: XP +80%, pickup range +175%.","經驗值與拾取範圍提升（每級拾取 +25%）。":"XP and pickup range up (+25% pickup per rank).","滿階：移速 +45%（常駐移速加成總上限 +60%），緩時 -8 殺，留殘影。":"Max rank: move speed +45% (permanent move-speed bonuses cap at +60% total), Slow-Time needs 8 fewer kills, leaves afterimages.","移速 +2%（Lv.6–10 每級 +1%，Lv.11–15 每級 +0.5%，滿級 +17.5%）；Lv.11 起每級拾取範圍 +15%（滿 +75%，拾取不走深層折減）":"Move speed +2% (Lv.6-10: +1% per level, Lv.11-15: +0.5% per level, max +17.5%); from Lv.11, pickup range +15% per level (max +75%, no deep-level reduction on pickup)"});
   var CHANGELOG = [
+    { version:'公開測試 v0.3.497', date:'2026-12-27', title:'遞迴塔樓層說明可收起、裝備欄排法、晶片升星預覽、移速拾取平衡與打擊感強化', items:['打擊感強化：技能特效改粗細分層，主體加粗帶白芯與外光暈，陪襯細線減半壓暗，常駐光環只留一圈看得清的，畫面不再糊成一團。敵人被打死會整隻碎裂飛散：武士斬殺沿刀路噴碎塊、傭兵擊殺往外爆、駭客擊殺化成數據往上刪，菁英與 Boss 爆得更大並有短頓幀。砍擊音效加破空與低頻落地層，擊破加爆裂與碎片散落聲，菁英擊破更重。','移速與拾取平衡：三職業基礎移速降約一成（武士 228、駭客 214、傭兵 202），常駐移速加成總上限 +60%，暴走、緩時等暫時加速另算但總移速上限 420，後期不再快到看不清。拾取基礎半徑 190→230，前期不用專程跑去撿；記憶竊取晶片滿階拾取 +175%、疾風核心深層滿 +75%，滿配拾取半徑約 805，不再站著吸全場。','裝備欄排法更新：電腦版左邊角色放大、五個穿戴部位與機體戰力，右邊背包一列 8 格，點裝備下方直接出對比條，升綠降紅，裝備與強化按鈕並排（強化顯示等級與費用）；手機版上排角色小窗與五個穿戴部位固定不捲走，背包一列 5 小格，點裝備對比卡從下彈出，底部裝備與強化並排。強化入口不藏進詳情，已裝備格子的強化按鈕也保留。','遞迴塔選樓畫面下方的樓層說明改為可收起：預設收起，要看再點「樓層說明」展開，切換樓層時保持展開或收起狀態，不再閃一下就消失。','晶片收藏點開新增升星預覽：現在星級、下一星與滿星的數值逐項並排（傷害、冷卻、倍率等照該片實際變動項），還沒抽到的晶片顯示 0 星到滿星，先看清養滿差多少。'] },
     { version:'公開測試 v0.3.496', date:'2026-12-27', title:'醫療契約晶片改名', items:['多一條命的生存系晶片「急救聯動」改名「醫療契約」：效果、星等與已擁有的晶片都不變，收藏、插槽、詳情與開箱畫面同步新名字。'] },
     { version:'公開測試 v0.3.495', date:'2026-12-27', title:'遞迴塔修飾鎖定與不朽碎片兌換', items:['電腦版戰鬥底欄縮到內容寬度置中，自動開關移到最右邊，左右不再留大片空白。','不朽碎片新增出口：到無牌診所走私晶片箱畫面，20 個不朽碎片換 1 個走私晶片箱，可一次換 1 箱或 10 箱，換到直接進持有量馬上開。60 個換指定不朽套裝件不變。','遞迴塔同步修飾改為每層鎖定：上下切換樓層或重開遊戲都不會重抽同一層的修飾，想換修飾請用付費重抽；進塔打完一局後，下一局重新抽。'] },
     { version:'公開測試 v0.3.494', date:'2026-12-27', title:'右下開關框收邊', items:['自動開關字體換成本作銳利機械風：攻擊、自動、緩時、ON 加粗斜切描邊，跟戰鬥介面同一種味道；只有右下開關改，其他文字不變。','右下自動開關框整理：移除充能百分比列（緩時按鈕本身已有充能數字與充能環），開關框只剩攻擊自動與緩時兩列，整框往左收進安全邊距，按鈕裡的「自動」「ON」等字不再貼右緣被切。','技能空格清理：主動與被動還沒選到的空格不再顯示「雨」字或圓點，乾淨空著。','開關狀態字往左收：「自動」「ON」離按鈕右緣留明顯內距，不再貼邊；攻擊、緩時標籤位置不變。'] },
@@ -5177,8 +5282,8 @@ Object.assign(I18N, {"緩時控制整理":"Slow-Time Controls Tidied","戰鬥畫
     ['.mBio',55,2],['.stageDetail',90,2],['.clEntry ul',90,2],
     ['.fgNote',70,2],['.coreNote',70,2],['.tDesc',80,2],
     ['.scDesc',80,2],['.diffNote',70,2],['.armNote',70,2],
-    ['.walletNote',70,2],['.starNote',70,2],['.rerollNote',70,2],
-    ['.twMeta',90,2]
+    ['.walletNote',70,2],['.starNote',70,2],['.rerollNote',70,2]
+    /* .twMeta 不在此: v0.3.497 改內建可收起, 自動收合會切樓閃全文再夾兩行 */
   ];
   function scan(){
     /* phone-lag pass: HUD text mutations queued a 24-selector full
