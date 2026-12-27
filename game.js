@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.493 */
+/* TCS_BUILD v0.3.494 */
 
 (function () {
   'use strict';
@@ -33326,10 +33326,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       hudCache.dashRing = ringQ;
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
-    hudText('dashPct', ringQ + '%');
-    var slowPctRow = hudEl('slowPctRow');
-    hudClass(slowPctRow, 'ready', p.neuralSlow <= 0 && !cooling && ready);
-    hudClass(slowPctRow, 'active', p.neuralSlow > 0);
     hudText('dashLabel', p.neuralSlow > 0 ? '緩時中'
       : (cooling ? '冷卻' : (ready ? '就緒' : '緩時')));
     hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
@@ -33601,9 +33597,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       while (cells.length < 5)
         cells.push(autoPickActive()
           ? '<span class="skillChip empty zhiyuAssist kind-' + kind +
-            '" title="織雨輔助中 — 升級照你的優先清單自動選卡">雨</span>'
+            '" title="織雨輔助中 — 升級照你的優先清單自動選卡"></span>'
           : '<span class="skillChip empty kind-' + kind +
-            '" title="尚未選' + cap + '技能">·</span>');
+            '" title="尚未選' + cap + '技能"></span>');
       return '<div class="skillRowLine"><span class="skillRowCap ' + capCls +
         '">' + cap + '</span>' + cells.join('') + '</div>';
     }
