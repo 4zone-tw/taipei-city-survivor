@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.501 */
+/* TCS_BUILD v0.3.502 */
 
 (function () {
   'use strict';
@@ -16643,6 +16643,13 @@ return ok;
           Math.floor(meta.streetLevel || 1) +
           (sn.streetLevel - last.streetLevel)));
         if (sn.streetXp !== null) meta.streetXp = meta.streetLevel >= 99 ? 0 : sn.streetXp;
+        /* v0.3.502 (Black 2026-12-27): external level edits
+           (+-1/+10/down-to-1) latch the current run off the
+           leaderboard, same as any module; arena rewards too. */
+        if (typeof G !== 'undefined' && G && G.stage){
+          G.modUsed = true;
+          if (G.stage.id === 'shadow') G.shadowModUsed = true;
+        }
       }
       if (sn.newbieGate !== last.newbieGate) meta.newbieGate = sn.newbieGate;
       /* unlock ledgers by union */
