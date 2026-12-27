@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.492 */
+/* TCS_BUILD v0.3.493 */
 
 (function () {
   'use strict';
@@ -25676,6 +25676,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.speed = clamp(playerSpeed() * (0.92 + (shadowTarget ? 0.08
       : towerBossExtra(G.stage && G.stage.floor).spd)), 158, 340); /* v0.3.213 gatekeeper speed by floor */
     e.mSkills = []; e.mPass = {};
+    e.mChips = []; /* v0.3.493 arena fairness: the double carries no mod
+      chips, matching the player's chips being disabled in the arena */
     if (shadowTarget){
       /* v0.3.380/381: 分身用對方公開檔案配裝 (shadowBuild), 沒資料/
          舊檔案/排行榜/示範影子用最強組合; 技能全滿覺醒
@@ -30066,8 +30068,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     var bkLv = skillLv('backup');
     if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return true; }
-    var _rl = (typeof chipScale === 'function' &&
-      !(G.stage && G.stage.id === 'shadow')) ? chipScale('rescueLink') : 0;
+    var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
+    /* arena: chipScale returns 0 for every chip (v0.3.493) */
     if (_saveLeft && _rl && !p.chipRescueUsed){
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
       p.chipRescueUsed = true; chipHudPulse('rescueLink');
@@ -33370,8 +33372,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* v0.2.117: boss bar hangs below the HUD columns, never over
        them. HUD height varies (arm row, phone wrap),
        so measure it — throttled, only while the bar is up. */
-    if ((G.boss && !G.boss.dead) ||
-        (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead)){
+    var bossShown = (G.boss && !G.boss.dead) ||
+        (G.tutorial && G.tutorial.elite && !G.tutorial.elite.dead);
+    if (true){ /* v0.3.493: loot/guild row always anchored below
+       HUD (or boss bar) — fixed CSS top overlapped the taller
+       phone HUD when no boss was up */
       var nowMs = performance.now();
       if (!G.hudBossTopAt || nowMs - G.hudBossTopAt > 400){
         G.hudBossTopAt = nowMs;
@@ -33381,7 +33386,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              舊版上移 44/36px 與 HUD 重疊、手機又靠左縮窄, Black 真機
              看到名字截斷、位置像沒改; 現在整條在狀態欄與暫停鈕下方,
              底邊仍在中央角色區上方。 */
-          var bossTop = Math.round(hudTopEl.getBoundingClientRect().bottom) + 6;
+          var hudBottom = Math.round(hudTopEl.getBoundingClientRect().bottom);
+          var bossTop = hudBottom + 6;
           /* v0.2.118: tutorial elite phase shows the guide strip
              and this bar together — bar stacks below the strip */
           var tutGuideEl = hudEl('tutGuide');
@@ -33396,8 +33402,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              不再用固定 top 蓋住名字/副標 (Black 真機決鬥場截圖) */
           var lootWrap = hudEl('runLootWrap');
           if (lootWrap){
-            var lootTop = Math.round(
-              bossWrap.getBoundingClientRect().bottom) + 8;
+            /* v0.3.493: boss name/sub may wrap to two lines on
+               phones, so re-measure the bar bottom every tick —
+               loot/guild row must never sit under the bar text */
+            var lootTop = Math.max(hudBottom, bossShown
+              ? Math.round(bossWrap.getBoundingClientRect().bottom)
+              : 0) + 8;
             if (G.hudLootTop !== lootTop){
               G.hudLootTop = lootTop;
               lootWrap.style.top = lootTop + 'px';
@@ -33432,10 +33442,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : '') +
         ' · ' + Math.min(Math.ceil(G.boss.hp), Math.round(G.boss.maxHp)) + ' / ' + Math.round(G.boss.maxHp));
       hudClass(hudEl('bossNeuralSlowFx'), 'on', bossNeuralSlow);
-    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false);
-      if (G.hudLootTop != null){ G.hudLootTop = null;
-        var _lw = hudEl('runLootWrap'); if (_lw) _lw.style.top = '';
-        var _gc = hudEl('guildCdChip'); if (_gc) _gc.style.top = ''; } }
+    } else { hudClass(bossWrap, 'show', false); hudClass(hudEl('bossNeuralSlowFx'), 'on', false); }
   }
   /* compact skill dock: icon + level badge + cooldown ring only. */
   var skillTiles = [];
@@ -33468,6 +33475,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (!c.slots.some(function(id){ return !!id; }) &&
         !clinicSlotUnlocked(0)) return '';
     var cells = '';
+    var arenaOff = !!(G && G.stage && G.stage.id === 'shadow');
     for (var i = 0; i < 3; i++){
       var id = c.slots[i];
       if (!clinicSlotUnlocked(i)){
@@ -33480,15 +33488,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '（' + CLINIC_SLOT_FAMS[i].fam + '）空著">·</span>';
       } else {
         var def = clinicChipDef(id), ch = c.chips[id] || { lv:0 };
-        cells += '<span class="chipHudTile" data-chip-hud="' + id +
+        cells += '<span class="chipHudTile' + (arenaOff ? ' arenaOff' : '') +
+          '" data-chip-hud="' + id +
           '" style="--fc:' + def.col + '" title="' + def.name + ' ★' +
-          ch.lv + '">' + chipIconHtml(def, 'chipHudArt') +
+          ch.lv + (arenaOff ? '（決鬥場晶片停用）' : '') + '">' +
+          chipIconHtml(def, 'chipHudArt') +
           '<span class="chipHudCd"></span>' +
           '<span class="chipHudStar">★' + ch.lv + '</span></span>';
       }
     }
     return '<div class="skillRowLine chipHudLine">' +
-      '<span class="skillRowCap chipCap">晶片</span>' + cells + '</div>';
+      '<span class="skillRowCap chipCap">' + (arenaOff ? '晶片停用' : '晶片') + '</span>' + cells + '</div>';
   }
   function chipHudCooldown(id, p){
     /* returns [remaining, total] seconds, or null */
@@ -33503,6 +33513,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function updateChipHud(){
     if (!G || !G.player) return;
+    if (G.stage && G.stage.id === 'shadow') return; /* v493 arena chips off */
     var tiles = G._chipHudTiles;
     if (!tiles || !tiles.length) return;
     var p = G.player;
@@ -44079,7 +44090,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a', unlockFloor:65,
       desc:'移動中被敵人撞上時反震傷害並擊退對方（王不擊退，同一敵人 3 秒一次）。' },
     { id:'rescueLink', fam:'生存系', name:'急救聯動', icon:'✚', col:'#37e0b0', unlockFloor:65,
-      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。舊網決鬥場不生效。' }
+      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。' }
   ];
   var CLINIC_CHIP_ART = {
     slowDischarge:(window.__A||[])[495],
@@ -44261,6 +44272,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* v440: no rarity. Chip strength is stars only:
      0-star base x1, +25% per star, max-star x2.25. */
   function chipScale(id){
+    /* v0.3.493 (Black ruling): Old Net Arena chips are all off, both
+       sides — every chip effect reads chipScale, so this one gate
+       disables triggers, passives and stat bonuses in the arena.
+       The shadow double never carries chips (skills only). */
+    if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow')
+      return 0;
     if (!meta.clinic) return 0;
     var c = ensureClinic();
     if (c.slots.indexOf(id) < 0) return 0;
@@ -44619,7 +44636,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     } else {
       /* 1 改裝插槽 */
       html += '<div class="clStickyHead"><section class="clSec clSocketSec"><h3>改裝插槽<small>MOD SOCKETS</small></h3>' +
-        '<p class="clHint">三個插槽各限一個家族：左進攻、中緩時、右生存。裝上戰鬥中自動生效，點插槽換晶片。</p><div class="clSlots">';
+        '<p class="clHint">三個插槽各限一個家族：左進攻、中緩時、右生存。裝上戰鬥中自動生效（舊網決鬥場晶片停用，雙方都不算），點插槽換晶片。</p><div class="clSlots">';
       for (var i = 0; i < 3; i++){
         var unlocked = clinicSlotUnlocked(i), id = c.slots[i];
         var def = id ? clinicChipDef(id) : null;
@@ -45441,7 +45458,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '本場地圖「' + (G.stage.mapName || '') + '」（每場隨機），' +
       '場地是固定圓圈，雙方都跑不出圈。' +
       '限時 4:20 進場即倒數：打倒分身提前勝，自己倒下提前敗；' +
-      '時間到比剩餘血量百分比，多者勝。');
+      '時間到比剩餘血量百分比，多者勝。決鬥場晶片停用，雙方都不算改裝晶片。');
     else showBanner(G.stage.name + (G.stage.diffName ? ' · ' + G.stage.diffName : '') + ' 開打',
       (G.stage.id === 'tower'
         ? '限時 6 分鐘 — 擊殺推進同步進度，滿 100% ' + G.stage.bossName +
@@ -54740,6 +54757,9 @@ initSocialGift();
       '不打折，單擊上限不變不會互秒，結束進虛弱。決鬥場' +
       '暴走不空降鎮靜組。護盾只擋一小部分傷害，吸血與再生' +
       '照決鬥場比例算，每下都明確扣血。</p>' +
+      '<p class="shadowNote"><b>晶片停用：</b>決鬥場內改裝晶片全部停用，' +
+      '你裝的三片不觸發、沒有被動加成，分身也不帶晶片，雙方公平。' +
+      '戰鬥晶片列會灰階標示停用。</p>' +
       '<p class="shadowNote"><b>職業平衡：</b>決鬥場內《預測不等於決定》改寫限 1 次（場外仍 3 次）；刀客傷害超出每秒上限的部分，20% 轉成後續額度，不再全被上限吃掉；重裝分身的不動明王移動中也以一半速率累積。</p>' +
       '<p class="shadowNote"><b>競技場邏輯：</b>分身被動照玩家' +
       '全效果（暴擊、範圍、攻速、護盾、再生、防壁彈反、荊棘、' +
