@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.513 */
+/* TCS_BUILD v0.3.514 */
 
 (function () {
   'use strict';
@@ -20345,7 +20345,8 @@ return ok;
     var inner = (inDoll ? '' : '<div class="stSlot">' + SLOT_SHORT[slot.id] + ' · ' + r.name + '</div>') +
       '<canvas class="stIcon" data-gear-icon="' + gearIconName(g) + '" data-gear-rarity="' + g.rarity + '" data-gear-enh="' + slotEnhLevel(slot.id) + '" width="160" height="160" aria-hidden="true"></canvas>' +
       '<div class="stName" title="' + escHtml(g.name) + '">' + gearNameHTML(g) + '</div>' +
-      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/' + upgradeMaxLv(slot.id) + '</span></div>';
+      '<div class="stMeta"><span class="enhLv ' + enhTierClass(slotEnhLevel(slot.id)) + '">部位 Lv.' + slotEnhLevel(slot.id) + '/' + upgradeMaxLv(slot.id) + '</span></div>' +
+      '<div class="stScore">評分 <b>' + gearScore(g) + '</b></div>';
     return inDoll
       ? '<div class="slotWrap slot-' + slot.id + '"><div class="slotTile rarity-' + g.rarity + enhClassAttr(g) + flash + enhDot + '"' + area + openAttr + '>' + inner + '</div>' +
         slotUpBtnHTML(slot) + '</div>'
@@ -21192,6 +21193,7 @@ return ok;
     var label = g.name + '，稀有度' + rarityTierLabel(g.rarity) + '，' + equipSlotName(g.slot) +
       (baseStatsText(g) ? '，' + baseStatsText(g) : '') +
       '，完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) + '%' : '—') +
+      '，評分 ' + gearScore(g) +
       '，部位強化 Lv.' + slotEnhLevel(g.slot) + '/' + upgradeMaxLv(g.slot) +
       (equipped ? '，目前穿戴中' : '') +
       (pickMode
@@ -21229,6 +21231,7 @@ return ok;
       (qPct != null ? '<span class="qTag' + (qPct >= 85 ? ' qTop' : '') + '">' +
         qualityLabel(qPct) + ' ' + qPct + '%</span>' : '') + '</span>' +
       '</span>' +
+      '<span class="cellScore">評分 <b>' + gearScore(g) + '</b></span>' +
       (pickMode
         ? (g.lock && !equipped ? '<span class="pickLock">已鎖定</span>' : '') +
           '<span class="pickValue">' + (equipped ? '穿戴中不能選賣'
