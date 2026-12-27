@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.499 */
+/* TCS_BUILD v0.3.500 */
 
 (function () {
   'use strict';
@@ -44212,26 +44212,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       desc:'擊殺時屍體爆炸，傷到周圍敵人。' },
     { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff8a2a',
       desc:'每擊殺 8 名敵人，殘影自動追打最近的敵人。' },
-    /* batch2 (Black approved 2026-12-27): unlockFloor = enters pool */
-    { id:'iaidoEcho', fam:'緩時系', name:'拔刀殘響', icon:'⚔', col:'#00e5ee', unlockFloor:35,
+    /* batch2 chips; floor gates removed v0.3.500 (Black): all 19 in crate pool, deep-tower pressure untouched */
+    { id:'iaidoEcho', fam:'緩時系', name:'拔刀殘響', icon:'⚔', col:'#00e5ee',
       desc:'緩時結束後 2 秒內第一下普攻傷害 +60%、必定暴擊（冷卻 8 秒）。' },
-    { id:'bloodDance', fam:'生存系', name:'血線舞步', icon:'♥', col:'#37e0b0', unlockFloor:50,
+    { id:'bloodDance', fam:'生存系', name:'血線舞步', icon:'♥', col:'#37e0b0',
       desc:'生命低於 65% 時移速與攻速 +12%。' },
-    { id:'cutChase', fam:'緩時系', name:'斷線追擊', icon:'↯', col:'#00e5ee', unlockFloor:65,
+    { id:'cutChase', fam:'緩時系', name:'斷線追擊', icon:'↯', col:'#00e5ee',
       desc:'擊殺菁英或王，緩時充能補 40% 並清除緩時冷卻（冷卻 15 秒，星級越高補越多）。' },
-    { id:'ricochet', fam:'進攻系', name:'跳彈協議', icon:'➤', col:'#ff8a2a', unlockFloor:35,
+    { id:'ricochet', fam:'進攻系', name:'跳彈協議', icon:'➤', col:'#ff8a2a',
       desc:'擊殺時 25% 機率跳彈打附近敵人（每秒最多 2 次）。' },
-    { id:'overloadMag', fam:'進攻系', name:'過載彈匣', icon:'▦', col:'#ff8a2a', unlockFloor:50,
+    { id:'overloadMag', fam:'進攻系', name:'過載彈匣', icon:'▦', col:'#ff8a2a',
       desc:'命中疊過載，每層普攻傷害 +0.8%，上限 12 層，停火掉層（星級越高每層越痛）。' },
-    { id:'markHunt', fam:'進攻系', name:'標記獵殺', icon:'◎', col:'#ff8a2a', unlockFloor:65,
+    { id:'markHunt', fam:'進攻系', name:'標記獵殺', icon:'◎', col:'#ff8a2a',
       desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。同時只能標記一隻，換目標舊標記消失。' },
-    { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0', unlockFloor:35,
+    { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0',
       desc:'護盾全滿時受擊，震波反擊周圍敵人（冷卻 6 秒）。' },
-    { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#37e0b0', unlockFloor:50,
+    { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#37e0b0',
       desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
-    { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a', unlockFloor:65,
+    { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a',
       desc:'移動中被敵人撞上時反震傷害並擊退對方（王不擊退，同一敵人 3 秒一次）。' },
-    { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0', unlockFloor:65,
+    { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0',
       desc:'高級醫療合約，急救小隊白金會員專屬。致命傷時小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。買得起的人，倒下有人來撈；買不起的，躺著等系統判定。' }
   ];
   var CLINIC_CHIP_ART = {
@@ -44453,8 +44453,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var c = ensureClinic();
     if (c.box <= 0) return null;
     c.box--;
-    var pool = CLINIC_CHIPS.filter(function(d){
-      return !d.unlockFloor || meta.cheat || towerBestFloor() >= d.unlockFloor; });
+    var pool = CLINIC_CHIPS; /* v0.3.500: all 19 chips in pool, no floor gate */
     var def = pool[Math.floor(Math.random() * pool.length)];
     var owned = c.chips[def.id], isNew = !owned, convertP = 0;
     var starFrom = owned ? owned.lv : 0, starTo = starFrom;
@@ -44968,7 +44967,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       html += '<section class="clSec"><h3><button type="button" class="clCollToggle" data-clinic-coll-toggle="1">改裝晶片收藏 ' +
         (clinicCollOpen ? '▾ 收起' : '▸ 展開') + '</button></h3>' +
         (clinicCollOpen ? '' : '<p class="clHint">十九片改裝晶片收藏，點「展開」看全部。</p>') +
-        '<p class="clHint">十九片全在這裡。點一片看效果與星級進度；重複片自動升星。</p>';
+        '<p class="clHint">十九片全在走私晶片箱池裡，沒有樓層限制。點一片看效果與星級進度；重複片自動升星。</p>';
       var detailDef = clinicDetail ? clinicChipDef(clinicDetail) : null;
       if (detailDef){
         var dch = c.chips[detailDef.id];
@@ -44978,9 +44977,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           '<div class="clDetailBody"><div class="clDetailName">' + (dch ? detailDef.name : '？？？') +
           (dch ? ' ' + chipStars(dch.lv) : '') + '</div>' +
           '<div class="clDetailDesc">' + (dch ? detailDef.desc
-            : (detailDef.unlockFloor && towerBestFloor() < detailDef.unlockFloor
-                ? '這片還沒進箱子池。攻下遞迴塔第 ' + detailDef.unlockFloor + ' 樓後，守門人的箱子裡才會出現。'
-                : '還沒抽到的改裝晶片，效果先保密。塔裡打守門人掉走私晶片箱，帶回診所開箱就有機會出。')) + '</div>' +
+            : '還沒抽到的改裝晶片，效果先保密。十九片全在走私晶片箱池裡，塔裡打守門人掉箱，帶回診所開箱就有機會出。') + '</div>' +
           chipStarPreviewHtml(detailDef, dch ? dch.lv : 0, !!dch) +
           '<div class="clDetailSub">' + (dch
             ? detailDef.fam + ' · ' + chipProgressText(dch) +
@@ -45016,8 +45013,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             (clinicNewMarks[def.id] ? '<span class="clNewBadge">' + clinicNewMarks[def.id] + '</span>' : '') +
             (ch ? chipStars(ch.lv) +
               '<span class="clNeed">' + chipProgressText(ch) + '</span>'
-              : '<span class="clCardSub">' + (def.unlockFloor && towerBestFloor() < def.unlockFloor
-                  ? '攻下第 ' + def.unlockFloor + ' 樓後出現' : '未解鎖') + '</span>') +
+              : '<span class="clCardSub">未取得</span>') +
             '</button>';
         });
         html += '</div>';
