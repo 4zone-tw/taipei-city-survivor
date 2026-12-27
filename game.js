@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.510 */
+/* TCS_BUILD v0.3.511 */
 
 (function () {
   'use strict';
@@ -17381,7 +17381,7 @@ return ok;
       cond:'通關「數據牆邊界」',
       prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; },
       avatar:'neoRunner', avatarFrame:'circuit', avatarBg:'void',
-      portrait:(window.__A||[])[524],
+      portrait:(window.__A||[])[532],
       /* 綠色代碼雨影子 (Black 2026-12-28): the shadow is falling
          green code — afterimage silhouette deep green with glyph
          columns raining through it, trail/halo/reflection green.
@@ -21182,7 +21182,7 @@ return ok;
       return '<div class="cellDelta up">▲ 更強</div>';
     if (c.scoreDiff < 0)
       return '<div class="cellDelta down">▼ 更弱</div>';
-    return '<div class="cellDelta same">＝ 接近持平</div>';
+    return '<div class="cellDelta same">＝ 持平</div>';
   }
   function invCellHTML(g){
     var r = RARITIES[g.rarity], equipped = meta.equipped[g.slot] === g.id;
@@ -21205,13 +21205,17 @@ return ok;
       '" style="--rc:' + r.color + ';--sc:' + SLOT_COLOR[g.slot] + '"' +
       ' data-inv-cell="' + g.id + '" aria-label="' + label + '" aria-pressed="' +
       (pickMode ? picked : invSelectedId === g.id) + '">' +
-      '<span class="cellTop"><span class="slotTag">' + SLOT_SHORT[g.slot] + '</span>' +
-      '<span class="rarityCorner">' + r.tier + '·' + RARITY_SHORT[g.rarity] + '</span></span>' +
+      '<span class="cellTop"><span class="slotTag"><span class="tagFull">' +
+      SLOT_SHORT[g.slot] + '</span><span class="tagShort">' +
+      SLOT_SHORT[g.slot].charAt(0) + '</span></span>' +
+      (slotEnhLevel(g.slot) >= 5 ? '<span class="enhCorner" aria-hidden="true">Lv.' + slotEnhLevel(g.slot) + '</span>' : '') +
+      '<span class="rarityCorner"><span class="tagFull">' + r.tier + '·' +
+      RARITY_SHORT[g.rarity] + '</span><span class="tagShort">' +
+      RARITY_SHORT[g.rarity] + '</span></span></span>' +
       (equipped ? '<span class="equippedBanner">✓ 已裝備</span>' : '') +
       (g.isNew && !equipped ? '<span class="newBadge">NEW</span>' : '') +
       (g.rarity === 'immortal' ? '<span class="ouroMark" aria-hidden="true">○</span>' : '') +
       gearIconHTML(g, 'cellIcon', 160) +
-      (slotEnhLevel(g.slot) >= 5 ? '<span class="enhCorner" aria-hidden="true">Lv.' + slotEnhLevel(g.slot) + '</span>' : '') +
       (pickMode && !equipped
         ? '<span class="pickMark" aria-hidden="true">✓</span>' : '') +
       '<span class="rarityPips">' + '◆'.repeat(RARITY_ORDER[g.rarity]) + '</span>' +
