@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.515 */
+/* TCS_BUILD v0.3.516 */
 
 (function () {
   'use strict';
@@ -13299,8 +13299,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ZY_FACE_SRC=(window.__A||[])[209];
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
-    if (G.player && (G.player.dead || G.player.hp <= 0 || G.rescue))
-      return false; /* v513: no modal over a rescue/death */
+    if (rescuePending())
+      return false; /* v513/v516: no modal over a rescue/death/instant save */
     G.state = 'consent'; suspendJoy(); stopNeuralSlowHum();
     $('consentTitle').textContent = title;
     $('consentYes').textContent = yesText;
@@ -30323,6 +30323,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function tryDeathSaves(){
     var p = G.player;
+    G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
     if (typeof chipLowHpCheck === 'function' && chipLowHpCheck()){ updateHud(true); return true; }
     var _saveLeft = deathSavesLeft() > 0;
     if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
@@ -33484,7 +33485,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           trimNum(p.tri.spd) + '%）'; }
       if (triK === 0) p.lastTri = '三圍已封頂（Lv.60）';
     }
-    if (G.levelQueue > 0 && G.state === 'playing' && !G.player.dead && !G.rescue){
+    if (G.levelQueue > 0 && G.state === 'playing' && !rescuePending()){ /* v516 */
       /* 義體全滿: no card pop-up, no combat interruption — the
          queued levels settle automatically (heal + parts) */
       if (!G.tutorial && !levelOfferPool().length)
@@ -34444,8 +34445,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return false;
   }
   function openLevelUp(reuseOffer){
-    if (G && G.rescue && G.rescue.mode === 'save' &&
-        G.player && !G.player.dead) return; /* v513: queue waits for the squad */
+    if (G && G.player && !G.player.dead && G.player.hp > 0 &&
+        rescuePending()) return; /* v513/v516: queue waits out rescue + instant-save grace */
     if (!G || G.state === 'over' || (G.player && G.player.dead) ||
         (G.player && G.player.hp <= 0 &&
          !(G.rescue && G.rescue.mode === 'save'))){
@@ -44592,9 +44593,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     });
   }
   /* Black 2026-12-27: duplicates auto-feed star progress; hitting the
-     threshold (2/10/30/80/200) auto-stars, no manual upgrade button.
+     threshold (2/10/25/50/100) auto-stars, no manual upgrade button.
      Existing duplicate stock settles on load via ensureClinic. */
-  var CLINIC_STAR_DUP = [5, 20, 50, 100, 200];
+  var CLINIC_STAR_DUP = [2, 10, 25, 50, 100]; /* v0.3.516 Black: star cost halved (was 5/20/50/100/200=375, now 187) */
   function clinicSettleChip(ch){
     var from = ch.lv;
     while (ch.lv < 5 && ch.dup >= CLINIC_STAR_DUP[ch.lv]){
@@ -44775,9 +44776,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return out.length ? out : null;
   }
   /* Star-up eats duplicates only (no P-coins), auto-settled:
-     2/10/30/80/200 = 322 duplicates to max. */
+     2/10/25/50/100 = 187 duplicates to max (v0.3.516 halved). */
   function clinicUpgradeCost(ch){
-    return { dup: CLINIC_STAR_DUP[ch.lv] || 200 };
+    return { dup: CLINIC_STAR_DUP[ch.lv] || 100 };
   }
   function clinicUpgradeChip(id){
     var c = ensureClinic(), ch = c.chips[id];
@@ -44881,7 +44882,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (pool.length){ sfx('zap', 1.2); chipHudPulse('critChain'); }
   }
   function chipOnKill(e, opts){
-    if (!G || !meta.clinic || (G.player && G.player.dead)) return; /* v513 */
+    if (!G || !meta.clinic || (G.player && (G.player.dead || (G.player.rescueDownT || 0) > 0))) return; /* v513/v516: no chip chains off a downed body */
     var p = G.player, big = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
     var sc;
     if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
@@ -45152,7 +45153,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–64 樓 3–6 箱 · 65–79 樓 5–8 箱 · 80 樓以上 8–12 箱<br>' +
-        '重複片自動進星級進度，集滿（5／20／50／100／200 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
+        '重複片自動進星級進度，集滿（2／10／25／50／100 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -46083,7 +46084,18 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
      flight now blocks pause / card pick / consent; queued levels
      wait until the squad leaves. */
   function rescuePending(){
-    return !!(G && G.player && (G.player.dead || G.player.hp <= 0 || G.rescue));
+    /* v0.3.516 (Black, third report): instant death saves leave no
+       G.rescue object — 瀕死緩時 chip (hp=1), 改寫 (25%), 銜尾蛇
+       (hp=1) all returned with hp>0, so every guard keyed on
+       G.rescue/dead/hp<=0 was open in the seconds right after the
+       fatal hit: clone/chip kills vacuumed gems into a level-up
+       freeze, visibilitychange/pause opened the pause overlay,
+       consent could modal — death, then pause, exactly as reported.
+       tryDeathSaves now stamps a wall-clock grace on EVERY save
+       branch; rescuePending covers it plus the downed window. */
+    return !!(G && G.player && (G.player.dead || G.player.hp <= 0 ||
+      G.rescue || (G.player.rescueDownT || 0) > 0 ||
+      (G.deathGraceUntil && performance.now() < G.deathGraceUntil)));
   }
   function pauseGame(){
     if (!G) return;
@@ -47862,6 +47874,25 @@ skipped:false, seen:{} };
         tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
       }
     } else if (G) G.zeroHpWallAt = 0;
+    /* v0.3.516: structural backstop — however a freeze got opened
+       (pause / card pick / consent) while a rescue, death or
+       instant-save grace is live, it is released next frame instead
+       of parking the body behind it. Dead still settles via the
+       watchdog above; a live save returns straight to combat and
+       queued levels reopen once the grace ends. */
+    if (G && G.player && !G.player.dead && G.player.hp > 0 &&
+        rescuePending() && !document.hidden &&
+        (G.state==='paused' || G.state==='levelup' || G.state==='consent')){
+      if (G.state==='consent'){ consentResolve(false); }
+      else {
+        G.pauseFromLevelup = false;
+        G.state = 'playing';
+        showOverlay(null); resumeJoy();
+      }
+    }
+    if (G && G.state==='playing' && G.levelQueue > 0 &&
+        !rescuePending() && !anyOverlayOpen() && !bossIntroVisible())
+      openLevelUp(); /* v516: levels queued through a save/grace */
     if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
       var ovEl = $('overOverlay');
       if (ovEl && !ovEl.classList.contains('open') && !anyOverlayOpen()){
@@ -54228,12 +54259,28 @@ initSocialGift();
           (typeof gearIconName === 'function' ? gearIconName(g) : '')]
           : [slot.id, '', '', 0, ''];
       });
+      /* v0.3.516 (Black): friend profile also shows equipped mod
+         chips with star level — [chipId, lv] per socket, null empty. */
+      var chips = [null, null, null];
+      try {
+        var _cl = ensureClinic();
+        chips = (_cl.slots || []).slice(0, 3).map(function(id){
+          var ch = id && _cl.chips[id];
+          return ch ? [id, Math.max(0, Math.min(5, Math.floor(ch.lv) || 0))] : null;
+        });
+        while (chips.length < 3) chips.push(null);
+      } catch(e2) {}
       var snap = { cls:selectedClass,
         skin:(typeof wornSkinId === 'function' && wornSkinId(selectedClass)) || '',
-        power:Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)), gear:gear };
+        power:Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)), gear:gear,
+        chips:chips };
       var s = JSON.stringify(snap);
       if (s.length > 700){ /* never store truncated JSON */
         snap.gear.forEach(function(row){ row.length = 4; });
+        s = JSON.stringify(snap);
+      }
+      if (s.length > 700){ /* keep chips, shorten gear names */
+        snap.gear.forEach(function(row){ row[1] = String(row[1] || '').slice(0, 10); });
         s = JSON.stringify(snap);
       }
       return s.length <= 700 ? s : '';
@@ -54312,10 +54359,34 @@ initSocialGift();
         '<span class="frGearRar">' +
         escHtml(RARITY_SHORT[row[2]] || row[2] || '') + '</span></div>';
     }).join('');
+    /* v0.3.516 (Black): equipped mod chips + stars under the gear
+       rows. Old snapshots have no chips field — section omitted. */
+    var chipRows = '';
+    if (Array.isArray(o.chips)){
+      chipRows = '<div class="frSnapHead">改裝晶片</div>' +
+        o.chips.slice(0, 3).map(function(row, i){
+          var fam = (typeof CLINIC_SLOT_FAMS !== 'undefined' &&
+            CLINIC_SLOT_FAMS[i]) ? CLINIC_SLOT_FAMS[i].fam : '';
+          var def = (row && typeof clinicChipDef === 'function')
+            ? clinicChipDef(row[0]) : null;
+          if (!def) return '<div class="frGearRow">' +
+            '<span class="frChipIcon frChipEmpty"></span>' +
+            '<span>' + escHtml(fam) + '</span>' +
+            '<span class="frGearNone">未裝備</span></div>';
+          var lv = Math.max(0, Math.min(5, Math.floor(row[1]) || 0));
+          return '<div class="frGearRow">' +
+            '<img class="frChipIcon" alt="" src="' + chipArtSrc(def) + '">' +
+            '<span>' + escHtml(fam) + '</span>' +
+            '<span style="color:' + (def.col || '#e6e8ea') + '">' +
+            escHtml(def.name) + '</span>' +
+            (typeof chipStars === 'function' ? chipStars(lv) : '') +
+            '<span class="frGearRar">' + lv + ' 星</span></div>';
+        }).join('');
+    }
     return '<div class="frSnapHead">' +
       escHtml(lbClsName(o.cls || fallbackCls) || '') + ' · ' +
       escHtml(frSkinName(o.skin, o.cls || fallbackCls)) +
-      (o.power ? ' · 機體戰力 ' + o.power : '') + '</div>' + rows;
+      (o.power ? ' · 機體戰力 ' + o.power : '') + '</div>' + rows + chipRows;
   }
   function frOnlineText(lastSeen){
     var t = Math.max(0, Math.floor(lastSeen) || 0);
