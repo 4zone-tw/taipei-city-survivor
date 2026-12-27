@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.506 */
+/* TCS_BUILD v0.3.507 */
 
 (function () {
   'use strict';
@@ -5722,6 +5722,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]], [[0.4981,0.9625,0.9375],[0.5019,0.9583,0.9583],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5000,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4926,0.9917,0.9583],[0.4981,0.9625,0.9625]]), 8);
   loadSheet('hero-netrunner-moonrunner-atk', function(){ return (window.__A||[])[378]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]], [[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375]]), 8);
+  /* 牆外的人 (2026-12-27 Black 核准): netrunner all-black long coat,
+     slicked-back short hair, black sunglasses. Five generated cells
+     (down/down-left/left/up-left/up) + mirror right side, normalised
+     270x240 fig .9375 feet .9625 like the other skin sheets. */
+  loadSheet('hero-netrunner-neo', function(){ return (window.__A||[])[527]; },
+    HERO8_ANCH([[0.5,0.36,0.07,2],[0.44,0.35,0.04,2],[0.42,0.35,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.58,0.35,0,1],[0.56,0.35,0.04,2]]), 8);
+  loadSheet('hero-netrunner-neo-atk', function(){ return (window.__A||[])[531]; },
+    HERO8_ATK_ANCH([[0.5,0.36,0.07,2],[0.44,0.35,0.04,2],[0.42,0.35,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.58,0.35,0,1],[0.56,0.35,0.04,2]],
+      [[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-corpmerc-atk', function(){ return (window.__A||[])[380]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375]]), 8);
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
@@ -5901,7 +5910,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (Z over V, one vertical line through both). Baked lazily once
      per frame, like the negative-film frames below. */
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
-    moonrunner:'hero-netrunner-moonrunner', corpmerc:'hero-merc-corpmerc',
+    moonrunner:'hero-netrunner-moonrunner', neo:'hero-netrunner-neo',
+    corpmerc:'hero-merc-corpmerc',
     deathknight:'hero-samurai-deathknight' };
   /* v0.3.407 (Black: 刀狂比其他造型小): the deathknight cells were
      normalised counting the yellow code-flame in the figure height,
@@ -12151,6 +12161,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       coin: coreEff('coinCore')*5, luck: coreEff('luckCore')*2 /* drop luck to 17.5; slot/dice cap 15 at call site */
     };
   }
+  /* v0.3.507 職業通關紀錄 + 牆外的人解鎖 (Black 2026-12-28:
+     通關過可以直接解): record clears per class from now on, but a
+     save that already cleared Data Wall Border (any class, old save
+     stars / difficulty stars / story record) unlocks right away —
+     no need to clear it again as the Netrunner. */
+  function classStageCleared(stageId, clsId){
+    var cc = meta && meta.stage && meta.stage.classClears;
+    return !!(cc && cc[stageId] && cc[stageId][clsId]);
+  }
+  function neoSkinUnlocked(){
+    if (classStageCleared('blackwall','netrunner')) return true;
+    var st = meta && meta.stage;
+    if (st && st.stars && st.stars.blackwall) return true;
+    var ds = st && st.diffStars && st.diffStars.blackwall;
+    if (ds && (ds.normal || ds.hard || ds.nightmare)) return true;
+    if (meta && meta.story && meta.story.cleared && meta.story.cleared.blackwall) return true;
+    return false;
+  }
   function sanitizeStageCore(m){
     if (!m.stage || typeof m.stage !== 'object') m.stage = {};
     m.stage.unlocked = clamp(Math.floor(m.stage.unlocked) || 1, 1, 3);
@@ -12160,6 +12188,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     });
     if (!m.stage.diffStars || typeof m.stage.diffStars !== 'object') m.stage.diffStars = {};
     if (!m.stage.diffSel || typeof m.stage.diffSel !== 'object') m.stage.diffSel = {};
+    if (!m.stage.classClears || typeof m.stage.classClears !== 'object' ||
+        Array.isArray(m.stage.classClears)) m.stage.classClears = {};
+    STAGES.forEach(function(st){
+      var cc = m.stage.classClears[st.id];
+      if (!cc || typeof cc !== 'object' || Array.isArray(cc)) cc = {};
+      ['samurai','netrunner','merc'].forEach(function(k){ cc[k] = cc[k] ? 1 : 0; });
+      m.stage.classClears[st.id] = cc;
+    });
     STAGES.forEach(function(st){
       if (!m.stage.diffStars[st.id] || typeof m.stage.diffStars[st.id] !== 'object')
         m.stage.diffStars[st.id] = {};
@@ -16858,6 +16894,8 @@ return ok;
       prog:function(){ return [towerBestFloor(), 70]; } },
     { id:'moonRunner', name:'白月行者', cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; } },
+    { id:'neoRunner', name:'牆外的人', cond:'通關「數據牆邊界」',
+      prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; } },
     { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
@@ -17334,6 +17372,15 @@ return ok;
       fx:{ trail:'#ffb7d9', trailHi:'#ffffff', trailDeep:'#b79cff',
            ghost:'#8fd8ff', ghostCore:'#ffffff', ghostPale:'#ffd7ec',
            mark:'crescent', eyeLine:'#ffb7d9' } },
+    { id:'neo', cls:'netrunner', name:'牆外的人',
+      desc:'他看過牆後面的東西，回來以後只穿黑色。',
+      cond:'通關「數據牆邊界」',
+      prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; },
+      avatar:'neoRunner', avatarFrame:'circuit', avatarBg:'void',
+      portrait:(window.__A||[])[524],
+      fx:{ trail:'#26262e', trailHi:'#8a929e', trailDeep:'#08080c',
+           ghost:'#17171d', ghostCore:'#a8b2be', ghostPale:'#4a505c',
+           mark:'blackstone', eyeLine:'#a8b2be' } },
     { id:'corpmerc', cls:'merc', name:'黑石傭兵',
       desc:'公測慶祝贈送。堅若磐石。原造型的紅色全換成黑色——黑髮、黑墨鏡、黑裝甲，移動拖出黑色殘影。',
       cond:'公開測試慶祝贈送',
@@ -18003,6 +18050,7 @@ return ok;
     moonRunner:(window.__A||[])[360], deathKnight:(window.__A||[])[452], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[402],
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
+    neoRunner:(window.__A||[])[525],
     bajiu:(window.__A||[])[65],
     /* 普蘿米大頭貼 (v0.2.94): full-body cutout of the clinic sprite,
        same proportion as the other character avatars */
@@ -18030,7 +18078,7 @@ return ok;
        just unlocked and goes looking for; queued behind every other
        cutout at low priority, the profile page painted the opaque
        portrait fallback over the moon background in the meantime */
-    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'dragon' || k === 'bajiu' ||
+    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'neoRunner' || k === 'dragon' || k === 'bajiu' ||
         (meta.profile && meta.profile.avatar === k)) loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'high');
     else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
   });
@@ -18192,7 +18240,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', neoRunner:'#8a929e', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -19078,14 +19126,25 @@ return ok;
          Flame top / lower body tuck under the frame. */
       var deathKnightImg = cutoutImgs.deathKnight;
       if (deathKnightImg){ drawClassAvatar(c, deathKnightImg, 'samurai', m, iw, W, [256, 335, 230], 0.418); drew = true; }
-    } else if (id === 'moonRunner'){
-      /* 白月行者: head+chest crop of the cutout re-dressed portrait,
-         same cutout-only rule as 月球武士 (no opaque fallback);
-         until it lands, only background + frame show */
-      var mimg = cutoutImgs.moonRunner;
+    } else if (id === 'moonRunner' || id === 'neoRunner'){
+      /* 白月行者/牆外的人: head+chest crop of the cutout re-dressed
+         portrait, same cutout-only rule as 月球武士 (no opaque
+         fallback); until it lands, only background + frame show.
+         牆外的人 (Black 2026-12-28: 大頭半身, 跟其他角色一樣大小):
+         measured on the 512 cutout — head/glasses width 382px vs
+         白月行者 414px, so the shared 415 anchor drew his head ~8%
+         small and high. Own anchor 382 puts the head at the same
+         88%-of-opening width as every other skin avatar; dy 0.06W
+         drops the hairline onto 白月行者's line (0.075W vs 0.081W)
+         with shoulders filling the frame bottom — big-head bust,
+         same size, same position. */
+      var mimg = cutoutImgs[id];
       if (mimg){
         var mw = mimg.naturalWidth;
-        drawClassAvatar(c, mimg, 'netrunner', m, iw, W, SKIN_AVATAR_ANCHOR);
+        if (id === 'neoRunner')
+          drawClassAvatar(c, mimg, 'netrunner', m, iw, W, [256, 335, 382], 0.06);
+        else
+          drawClassAvatar(c, mimg, 'netrunner', m, iw, W, SKIN_AVATAR_ANCHOR);
         drew = true;
       }
     } else if (id === 'protagonist' || id === 'protagonistSkin'){
@@ -30446,7 +30505,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             setAtk('gun',0.2,1,a); pp.recoil=0.95;
             var gx=pp.x+Math.cos(a)*27, gy=pp.y-15+Math.sin(a)*27;
             if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx, y:gy, ang:a, life:0.08, maxLife:0.08, color:weaponFxColor('netrunner', style) });
-            sfx('shoot');
+            sfx('shoot'); addShake(4.2); /* v507 recoil micro-shake per round */
             var dmgB=(style==='hackmark'?11:13)*(bz2?1.85:1); /* v0.2.112 hacker basic +1/bullet */
             fireBullet(a, style==='track'?560:820, dmgB, 0.85, {
               homing: style==='track' ? 7.5 : 0,
@@ -34949,6 +35008,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
+    if (G.cleared && stage.time && G.player && G.player.cls && !meta.cheat){
+      if (!meta.stage.classClears) meta.stage.classClears = {};
+      if (!meta.stage.classClears[stage.id]) meta.stage.classClears[stage.id] = {};
+      meta.stage.classClears[stage.id][G.player.cls.id] = 1;
+    }
     if (G.cleared && STORY[stage.id]){ var _st = ensureStory(meta); if (_st){ G.nightComicFresh = !_st.cleared[stage.id]; if (!_st.cleared[stage.id] && !meta.cheat) _st.consent.canon[stage.id] = G.canonConsentAccept ? 1 : 0; _st.cleared[stage.id] = 1;
       if (stage.id === 'blackwall' && !meta.cheat){
         var _cr2 = G.consentRun || {}, _cy2 = _st.consent.cycle || {};
@@ -35636,15 +35700,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var img = hdImage('hero', clsId, poseName, !!o.berserk, o.clean ? null : hdGearInfo(),
       o.skinId != null ? o.skinId : (wornSkinId(clsId) || 0));
     /* dx / leanFx are facing-relative; sx/sy squash around the feet */
-    var dx = 0, leanFx = 0, sx = 1, sy = 1, bobY = 0, rec = o.recoil || 0;
+    var dx = 0, leanFx = 0, sx = 1, sy = 1, bobY = 0, rec = o.recoil || 0, recOx = 0, recOy = 0;
     if ((o.hurt || 0) > 0){
       dx = -5; leanFx = -8; sy = 0.95; sx = 1.04; bobY = 2;
     } else if (atk > 0 && kind === 'gun'){
       if (stage === 0){ dx = -2; leanFx = -3; sy = 1.02; }
       else if (stage === 2){
-        dx = -6 * rec + Math.sin(t * 95) * 2.4 * rec;
+        /* v507 gun recoil (Black): body kicked opposite the aim line
+           (vertical shots recoil vertically too), shoulders sink */
+        var rga = o.atkDir != null ? o.atkDir : (face > 0 ? 0 : Math.PI);
+        recOx = -Math.cos(rga) * 7 * rec;
+        recOy = -Math.sin(rga) * 4 * rec + 2 * rec;
+        dx = -3 * rec + Math.sin(t * 95) * 2.4 * rec;
         bobY = Math.cos(t * 110) * 1.8 * rec;
-        leanFx = -8 * rec; sy = 1 - 0.04 * rec; sx = 1 + 0.03 * rec;
+        leanFx = -11 * rec; sy = 1 - 0.055 * rec; sx = 1 + 0.04 * rec;
       } else { dx = -2; leanFx = -2; }
     } else if (atk > 0 && kind === 'hack'){
       if (stage === 0){ dx = -3; leanFx = -5; sy = 1.03; bobY = -2; }
@@ -35687,8 +35756,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       leanFx -= turn * 9; sx *= 1 - turn * 0.09; bobY -= turn * 2;
     }
     if (o.berserk){ leanFx += Math.sin(t * 40) * 1.6; sy *= 1.02; }
-    var lean = face * dx;
-    var gy0 = o.y + bobY;
+    var lean = face * dx + recOx;
+    var gy0 = o.y + bobY + recOy;
     var fx = { lean:leanFx, sx:sx * body.sx, sy:sy * body.sy };
     if (!o.ghost) pxShadow(c, o.x, o.y + 2, 36 * s * clamp(1 + bobY * 0.012, 0.88, 1.08));
     /* strike afterimages: the raised/hold pose still hanging behind the chop */
@@ -35864,12 +35933,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     } else if (kind === 'gun' && stage >= 2) {
       var ga = o.atkDir != null ? o.atkDir : (face > 0 ? 0 : Math.PI);
-      var gx = o.x + lean + face * 13, gyy = gy0 - 31;
-      for (var gs = 0; gs <= 4; gs++)
-        pxRect(c, gx + Math.cos(ga) * gs * 7 - 3, gyy + Math.sin(ga) * gs * 7 - 3, 7, 7,
+      var gx = o.x + lean + face * 13, gyy = gy0 - 31, grec = o.recoil || 0;
+      /* v507 muzzle jump: barrel pulled back along aim, tip kicks up */
+      for (var gs = 0; gs <= 4; gs++){
+        var gf = gs / 4;
+        pxRect(c, gx + Math.cos(ga) * (gs * 7 - 3.5 * grec * gf) - 3,
+          gyy + Math.sin(ga) * gs * 7 - 7 * grec * gf * gf - 3, 7, 7,
           gs === 4 ? '#d8c832' : '#39424f');
-      if ((o.recoil || 0) > 0.45) {
-        var mx = gx + Math.cos(ga) * 38, my = gyy + Math.sin(ga) * 38;
+      }
+      if (grec > 0.45) {
+        var mx = gx + Math.cos(ga) * (38 - 3.5 * grec), my = gyy + Math.sin(ga) * 38 - 7 * grec;
         pxRect(c, mx - 5, my - 5, 11, 11, '#ff2e88');
         pxRect(c, mx - 4, my - 4, 9, 9, '#ffe9a8');
         pxRect(c, mx + Math.cos(ga) * 10 - 3, my + Math.sin(ga) * 10 - 3, 7, 7, '#e08a2e');
