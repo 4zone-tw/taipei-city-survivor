@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.487 */
+/* TCS_BUILD v0.3.489 */
 
 (function () {
   'use strict';
@@ -28461,6 +28461,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var _p = G.player, _bonus = 0, _sc;
       if ((_sc = chipScale('iaidoEcho')) && G.t < (_p.chipIaidoUntil || 0)){
         _p.chipIaidoUntil = 0; raw *= 1 + 0.6 * _sc; chipForcedCrit = true;
+        chipHudPulse('iaidoEcho');
         ringFx(e.x, e.y - 14, 64, '#ff5a3c', 5);
       }
       if ((_sc = chipScale('overloadMag'))){
@@ -28468,6 +28469,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           _p.chipOver = Math.max(0, (_p.chipOver || 0) - Math.floor((G.t - (_p.chipOverAt || 0) - 2) * 5));
         _p.chipOverAt = G.t;
         _p.chipOver = Math.min(12, (_p.chipOver || 0) + 1);
+        chipHudPulse('overloadMag');
         _bonus += _p.chipOver * 0.008 * _sc;
       }
       if ((_sc = chipScale('markHunt'))){
@@ -28475,6 +28477,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (e.elite || e.type === 'boss' || e.type === 'sedative'){
           if (G.chipMarkTarget && G.chipMarkTarget !== e) G.chipMarkTarget.chipMarkUntil = 0;
           G.chipMarkTarget = e; e.chipMarkUntil = G.t + 4;
+          chipHudPulse('markHunt');
           if (chipFxGate('markHunt', 0.5)) ringFx(e.x, e.y - 20, 52, '#ff2e9e', 4);
         }
       }
@@ -29843,7 +29846,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.chipFortCd = G.t + 6;
         explodeAt(p.x, p.y, 140, 30 * _fsc * (1 + p.level * 0.06), '#37e0b0', 2,
           null, { reflect:true });
-        chipTotem(p, '#37e0b0', 'shield');
+        chipTotem(p, '#37e0b0', 'shield'); chipHudPulse('fortressShock');
         dmgText(p.x, p.y - 92, '堡壘反震', true, '#37e0b0');
       }
       var _rsc = chipScale('steamroller');
@@ -29856,6 +29859,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           attacker.type === 'boss' ? 0 : (attacker.y - p.y) / _rd * 420,
           { heavy:true });
         ringFx(attacker.x, attacker.y - 10, 56, '#c97b4a', 5);
+        chipHudPulse('steamroller');
         dmgText(attacker.x, attacker.y - attacker.r - 30, '壓路機', true, '#c97b4a');
       }
     }
@@ -30059,7 +30063,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         !(G.stage && G.stage.id === 'shadow')) ? chipScale('rescueLink') : 0;
       if (_saveLeft && _rl && !p.chipRescueUsed){
         p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
-        p.chipRescueUsed = true;
+        p.chipRescueUsed = true; chipHudPulse('rescueLink');
         var _rlLv = Math.round((_rl - 1) / 0.25);
         startRescue(3, 0.20 + 0.06 * _rlLv); return;
       }
@@ -33313,12 +33317,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
     hudText('dashPct', ringQ + '%');
+    var slowPctRow = hudEl('slowPctRow');
+    hudClass(slowPctRow, 'ready', p.neuralSlow <= 0 && !cooling && ready);
+    hudClass(slowPctRow, 'active', p.neuralSlow > 0);
     hudText('dashLabel', p.neuralSlow > 0 ? '緩時中'
       : (cooling ? '冷卻' : (ready ? '就緒' : '緩時')));
     hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
       : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
       : Math.floor(p.neuralSlowCharge) + '/' + need));
-    updateSkillDock();
+    updateSkillDock(); updateChipHud();
     updateGuildCdChip();
     /* v0.3.5 tower sync progress: vertical rail beside the left
        minimap (Black: the horizontal bar covered HUD text), shown
@@ -33432,6 +33439,102 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var period = SKILL_CD_PERIOD[id] || 1;
     return clamp(1 - t / period, 0, 1);
   }
+
+  /* v0.3.488 chip HUD: trigger flash map for all 19 chips.
+     chipHudPulse(id) is called at every chip trigger site; passive
+     chips (overload/bloodDance/markHunt) show live state instead. */
+  var CHIP_HUD_FLASH = ['slowDischarge','slowExtend','slowCharge',
+    'shieldCounter','lowHpSlow','killShield','critChain','killBoom',
+    'shadowFollow','iaidoEcho','bloodDance','cutChase','ricochet',
+    'overloadMag','markHunt','fortressShock','scrapRecycle',
+    'steamroller','rescueLink'];
+  function chipHudPulse(id){
+    if (!G) return;
+    G.chipHudFlash = G.chipHudFlash || {};
+    G.chipHudFlash[id] = G.t;
+  }
+  function chipHudLine(){
+    if (typeof ensureClinic !== 'function' || !meta.clinic) return '';
+    var c;
+    try { c = ensureClinic(); } catch(e){ return ''; }
+    if (!c.slots.some(function(id){ return !!id; }) &&
+        !clinicSlotUnlocked(0)) return '';
+    var cells = '';
+    for (var i = 0; i < 3; i++){
+      var id = c.slots[i];
+      if (!clinicSlotUnlocked(i)){
+        cells += '<span class="chipHudTile locked" title="改裝插槽 ' +
+          (i + 1) + ' 尚未開啟">🔒</span>';
+      } else if (!id){
+        cells += '<span class="chipHudTile empty" title="改裝插槽 ' +
+          (i + 1) + ' 空著">·</span>';
+      } else {
+        var def = clinicChipDef(id), ch = c.chips[id] || { lv:0 };
+        cells += '<span class="chipHudTile" data-chip-hud="' + id +
+          '" style="--fc:' + def.col + '" title="' + def.name + ' ★' +
+          ch.lv + '">' + chipIconHtml(def, 'chipHudArt') +
+          '<span class="chipHudCd"></span>' +
+          '<span class="chipHudStar">★' + ch.lv + '</span></span>';
+      }
+    }
+    return '<div class="skillRowLine chipHudLine">' +
+      '<span class="skillRowCap chipCap">晶片</span>' + cells + '</div>';
+  }
+  function chipHudCooldown(id, p){
+    /* returns [remaining, total] seconds, or null */
+    var lv = 0;
+    try { lv = (ensureClinic().chips[id] || {}).lv || 0; } catch(e){}
+    if (id === 'iaidoEcho') return [Math.max(0, (p.chipIaidoCd || 0) - G.t), 8];
+    if (id === 'cutChase') return [Math.max(0, (p.chipCutCd || 0) - G.t), 15];
+    if (id === 'lowHpSlow') return [Math.max(0, (p.chipLowHpAt || 0) - G.t), 55 - 6 * lv];
+    if (id === 'fortressShock') return [Math.max(0, (p.chipFortCd || 0) - G.t), 6];
+    if (id === 'rescueLink') return p.chipRescueUsed ? [1, 1] : null;
+    return null;
+  }
+  function updateChipHud(){
+    if (!G || !G.player) return;
+    var tiles = G._chipHudTiles;
+    if (!tiles || !tiles.length) return;
+    var p = G.player;
+    for (var i = 0; i < tiles.length; i++){
+      var el = tiles[i], id = el.getAttribute('data-chip-hud');
+      var flash = !!(G.chipHudFlash && G.t - (G.chipHudFlash[id] || -9) < 0.6);
+      if (el._flash !== flash){ el._flash = flash; el.classList.toggle('flash', flash); }
+      var on = false, starTxt = null;
+      if (id === 'overloadMag'){
+        var stacks = (G.t - (p.chipOverAt || 0) > 2)
+          ? Math.max(0, (p.chipOver || 0) -
+              Math.floor((G.t - (p.chipOverAt || 0) - 2) * 5))
+          : (p.chipOver || 0);
+        on = stacks > 0; starTxt = '×' + stacks;
+      } else if (id === 'bloodDance'){
+        on = p.hp < p.maxHp * 0.65;
+      } else if (id === 'markHunt'){
+        on = !!(G.chipMarkTarget && !G.chipMarkTarget.dead &&
+          G.t < (G.chipMarkTarget.chipMarkUntil || 0));
+      } else if (id === 'shadowFollow'){
+        starTxt = (p.chipShadowKills || 0) + '/8';
+      } else if (id === 'iaidoEcho'){
+        on = G.t < (p.chipIaidoUntil || 0);
+      }
+      if (el._on !== on){
+        if (on && el._on === false && id === 'bloodDance') chipHudPulse('bloodDance');
+        el._on = on; el.classList.toggle('on', on);
+      }
+      if (starTxt != null && el._starTxt !== starTxt){
+        el._starTxt = starTxt;
+        var st = el._starEl || (el._starEl = el.querySelector('.chipHudStar'));
+        if (st) st.textContent = starTxt;
+      }
+      var cd = chipHudCooldown(id, p);
+      var frac = cd && cd[1] > 0 ? Math.round(clamp(cd[0] / cd[1], 0, 1) * 20) : 0;
+      if (el._cdFrac !== frac){
+        el._cdFrac = frac;
+        var cdEl = el._cdEl || (el._cdEl = el.querySelector('.chipHudCd'));
+        if (cdEl) cdEl.style.height = (frac * 5) + '%';
+      }
+    }
+  }
   function renderSkillsRow(){
     var cls = G.player.cls;
     var stNow = styleById(cls.id, G.player.weaponStyle);
@@ -33481,13 +33584,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     $('skillsRow').innerHTML =
       '<span class="skillDockMain">' + basics + '</span>' +
       '<span class="skillDockMain">' + skillLine('active','主動','act') +
-      skillLine('passive','被動','pas') + '</span>';
+      skillLine('passive','被動','pas') + chipHudLine() + '</span>';
     syncZhiyuAssistBtn();
     updateGuildCdChip();
     paintSkillIcons($('skillsRow'));
     skillTiles = Array.prototype.slice.call(
       $('skillsRow').querySelectorAll('[data-cd]'));
-    updateSkillDock();
+    G._chipHudTiles = Array.prototype.slice.call(
+      $('skillsRow').querySelectorAll('[data-chip-hud]'));
+    updateSkillDock(); updateChipHud();
   }
   /* per-frame cooldown rings + major-tile readouts (quantised writes) */
   function updateSkillDock(){
@@ -43993,6 +44098,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     clinicRebindArt();
     var co = $('clinicOverlay');
     if (co && co.classList.contains('open')) renderClinic();
+    if (G && G.player && typeof renderSkillsRow === 'function') renderSkillsRow();
   });
   function chipArtSrc(def){
     return CLINIC_CHIP_ART[def.id] ||
@@ -44228,12 +44334,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (G && chipScale('iaidoEcho') && G.t >= (G.player.chipIaidoCd || 0)){
       G.player.chipIaidoUntil = G.t + 2;
       G.player.chipIaidoCd = G.t + 8;
+      chipHudPulse('iaidoEcho');
       dmgText(G.player.x, G.player.y - 92, '拔刀殘響', true, '#ff5a3c');
     }
     var sc = chipScale('slowDischarge'); if (!sc || !G) return;
     var p = G.player;
     explodeAt(p.x, p.y, 170, 55 * sc * (1 + p.level * 0.06), '#00e5ee', 2);
-    chipTotem(p, '#00e5ee', 'clock');
+    chipTotem(p, '#00e5ee', 'clock'); chipHudPulse('slowDischarge');
     dmgText(p.x, p.y - 92, '緩時放電', true, '#00e5ee');
   }
   function chipOnShieldBreak(){
@@ -44241,7 +44348,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var p = G.player;
     explodeAt(p.x, p.y, 160, 70 * sc * (1 + p.level * 0.06), '#37e0b0', 2,
       null, { reflect:true });
-    chipTotem(p, '#37e0b0', 'shield');
+    chipTotem(p, '#37e0b0', 'shield'); chipHudPulse('shieldCounter');
     dmgText(p.x, p.y - 92, '破盾反擊', true, '#37e0b0');
   }
   function chipOnCrit(e, dmg){
@@ -44265,7 +44372,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       damageEnemy(ne2, dmg * 0.30 * sc / Math.max(0.01, globalDmg()),
         0, 0, { noFx:true, quiet:true });
     }
-    if (pool.length) sfx('zap', 1.2);
+    if (pool.length){ sfx('zap', 1.2); chipHudPulse('critChain'); }
   }
   function chipOnKill(e, opts){
     if (!G || !meta.clinic) return;
@@ -44275,16 +44382,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var cap = neuralSlowTime() + 0.8;
       p.neuralSlow = Math.min(cap, p.neuralSlow + 0.06 * sc * (big ? 3 : 1));
       chipMote(e, '#00e5ee', 'clock', 'slowExtend', 0.22, big);
+      chipHudPulse('slowExtend');
       chipBarPulse('.bar.neuralSlow');
     }
     if ((sc = chipScale('slowCharge'))){
       addNeuralSlowCharge(sc * (big ? 3 : 1));
       chipMote(e, '#00c8d8', 'bolt', 'slowCharge', 0.22, big);
+      chipHudPulse('slowCharge');
       chipBarPulse('.bar.neuralSlow');
     }
     if ((sc = chipScale('killShield')) && p.hp > 0 && (p.maxShield || 0) > 0){
       p.shield = Math.min(p.maxShield, (p.shield || 0) + 1.2 * sc * (big ? 5 : 1));
       chipMote(e, '#37e0b0', 'shield', 'killShield', 0.3, big);
+      chipHudPulse('killShield');
       chipBarPulse('.bar.shieldBar');
     }
     if ((sc = chipScale('killBoom')) && !(opts && opts.chipBoom) &&
@@ -44292,7 +44402,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       G.chipBoomDepth = (G.chipBoomDepth || 0) + 1;
       explodeAt(e.x, e.y, big ? 130 : 90,
         (big ? 60 : 30) * sc * (1 + p.level * 0.05), '#ff8a2a', 1,
-        null, { chipBoom:true });
+        null, { chipBoom:true }); chipHudPulse('killBoom');
       G.chipBoomDepth--;
     }
     if ((sc = chipScale('shadowFollow'))){
@@ -44312,6 +44422,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             life:0.42, maxLife:0.42, color:'#ff2e9e', tier:3,
             seed:Math.random() * 100 });
           ringFx(near.x, near.y - 14, 58, '#ff2e9e', 5);
+          chipHudPulse('shadowFollow');
           dmgText(near.x, near.y - near.r - 30, '殘影跟打', true, '#ff2e9e');
           damageEnemy(near, 120 * sc * (1 + p.level * 0.06),
             (near.x - p.x), (near.y - p.y), { heavy:true });
@@ -44328,6 +44439,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       p.neuralSlowCd = 0; /* clear slow cooldown so the charge lands */
       addNeuralSlowCharge(neuralSlowNeed() * Math.min(1, 0.4 * sc));
       chipMote(e, '#00e5ee', 'bolt', 'cutChase', 0.3, true);
+      chipHudPulse('cutChase');
       dmgText(p.x, p.y - 92, '斷線追擊', true, '#00e5ee');
     }
     if ((sc = chipScale('ricochet')) && !(opts && opts.chipRicochet) &&
@@ -44339,7 +44451,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (d2 < nd){ nd = d2; near = ne; }
       });
       if (near){
-        p.chipRicoAt = G.t + 0.5;
+        p.chipRicoAt = G.t + 0.5; chipHudPulse('ricochet');
         pushBolt({ kind:'bolt', x1:e.x, y1:e.y - 18, x2:near.x, y2:near.y - 18,
           life:0.18, maxLife:0.18, seed:Math.random() * 100, color:'#fcee0a', tier:2 });
         damageEnemy(near, 90 * 0.4 * sc * (1 + p.level * 0.05),
@@ -44356,6 +44468,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           p.shield = Math.min(p.maxShield, (p.shield || 0) + amt);
         else applyPlayerHeal(amt * 0.5, false);
         chipMote(e, '#8a94a2', 'shield', 'scrapRecycle', 0.35, big);
+        chipHudPulse('scrapRecycle');
       }
     }
   }
@@ -44373,6 +44486,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.hurtCd = Math.max(p.hurtCd || 0, 0.5 + 0.1 * lv);
     G.ebullets.length = 0;
     var fx = $('neuralSlowFx'); if (fx) fx.classList.add('on');
+    chipHudPulse('lowHpSlow');
     showToast('瀕死緩時 — 緩時開啟，逃');
     ringFx(p.x, p.y, 180, '#37e0b0', 6);
     sfx('neuralSlowReady');
