@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.512 */
+/* TCS_BUILD v0.3.513 */
 
 (function () {
   'use strict';
@@ -13267,6 +13267,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ZY_FACE_SRC=(window.__A||[])[209];
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
+    if (G.player && (G.player.dead || G.player.hp <= 0 || G.rescue))
+      return false; /* v513: no modal over a rescue/death */
     G.state = 'consent'; suspendJoy(); stopNeuralSlowHum();
     $('consentTitle').textContent = title;
     $('consentYes').textContent = yesText;
@@ -29446,6 +29448,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.rescueDownT = 99; p.rescueInvulnT = 99;
     p.hurtCd = 99; p.vx = 0; p.vy = 0;
     G.ebullets.length = 0; G.noInsurance = true;
+    /* v513: the shadow stops when the body does — clones froze
+       visible (their life only ticks inside updateWeapons, gated on
+       dead), in-flight bullets kept killing and chip shadows kept
+       striking over the corpse. Clear every player summon/queue. */
+    G.shadowFx = []; G.pending = []; G.bullets = [];
+    G.saws = []; G.rifts = []; G.turrets = [];
+    if (p.trail) p.trail.length = 0;
     /* v0.2.142 death freeze fix: kill the slow-time hum + state fx at
        the death frame itself — they used to ride until endRun, so any
        hitch in the rescue read as 'screen stuck, sound keeps going' */
@@ -29600,6 +29609,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var wasReject = r.mode === 'reject';
       G.rescue = null;
       if (wasReject && p.dead) gameOver();
+      else if (!p.dead && G.levelQueue > 0 && G.state === 'playing')
+        openLevelUp(); /* v513: levels queued during the rescue */
     }
   }
   function updateSedCraft(dt){
@@ -32181,7 +32192,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         Math.random() < 0.5 ? '#8a94a2' : '#39ff6a');
 
     if (!p.dead) updateSpawning(eDt); /* v0.2.142: no new spawns over a corpse */
-    if (!p.dead && towerHasMod('overheat')){
+    if (!p.dead && (p.rescueDownT || 0) <= 0 && towerHasMod('overheat')){
       /* 核心過熱: 主動技能 timer 重置 = 放了一次, 扣 1% 生命
          (刀環是持續型不算施放; 不扣到死, 留 1 HP) */
       var timersBefore = Object.assign({}, G.timers);
@@ -32199,7 +32210,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       });
       if (casts > 0 && p.hp > 1)
         p.hp = Math.max(1, p.hp - p.maxHp * 0.01 * casts);
-    } else if (!p.dead) updateWeapons(dt);
+    } else if (!p.dead && (p.rescueDownT || 0) <= 0) updateWeapons(dt); /* v513: downed body, clones hold fire */
 
     for (var dfi = G.dropFx.length - 1; dfi >= 0; dfi--){
       G.dropFx[dfi].t -= dt;
@@ -33420,7 +33431,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           trimNum(p.tri.spd) + '%）'; }
       if (triK === 0) p.lastTri = '三圍已封頂（Lv.60）';
     }
-    if (G.levelQueue > 0 && G.state === 'playing' && !G.player.dead){
+    if (G.levelQueue > 0 && G.state === 'playing' && !G.player.dead && !G.rescue){
       /* 義體全滿: no card pop-up, no combat interruption — the
          queued levels settle automatically (heal + parts) */
       if (!G.tutorial && !levelOfferPool().length)
@@ -34380,6 +34391,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return false;
   }
   function openLevelUp(reuseOffer){
+    if (G && G.rescue && G.rescue.mode === 'save' &&
+        G.player && !G.player.dead) return; /* v513: queue waits for the squad */
     if (!G || G.state === 'over' || (G.player && G.player.dead) ||
         (G.player && G.player.hp <= 0 &&
          !(G.rescue && G.rescue.mode === 'save'))){
@@ -44813,7 +44826,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (pool.length){ sfx('zap', 1.2); chipHudPulse('critChain'); }
   }
   function chipOnKill(e, opts){
-    if (!G || !meta.clinic) return;
+    if (!G || !meta.clinic || (G.player && G.player.dead)) return; /* v513 */
     var p = G.player, big = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
     var sc;
     if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
@@ -46006,8 +46019,23 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
     if (G.rescue && G.rescue.mode === 'reject') return true;
     return G.player.hp <= 0 && !(G.rescue && G.rescue.mode === 'save');
   }
+  /* v0.3.513 (Black endless report, again): v512 only covered final
+     death. A rescue SAVE sets hp back to 8% with mode 'save', so
+     deathSettlePending() was false for the whole sortie: pause
+     opened, clone kills vacuumed gems into a level-up auto-pause a
+     few hits later, and the downed body (rotated flat, black coat)
+     read as vanished while the clones kept fighting. Any rescue in
+     flight now blocks pause / card pick / consent; queued levels
+     wait until the squad leaves. */
+  function rescuePending(){
+    return !!(G && G.player && (G.player.dead || G.player.hp <= 0 || G.rescue));
+  }
   function pauseGame(){
     if (!G) return;
+    if (rescuePending() && !deathSettlePending()){
+      if ($('pauseOverlay').classList.contains('open')) showOverlay(null);
+      return; /* rescue save in flight: no pause over the downed body */
+    }
     if (deathSettlePending()){
       /* v0.3.512 (Black endless death report): death must never sit
          behind the pause overlay. A stray pause layer closes and the
@@ -47739,9 +47767,10 @@ skipped:false, seen:{} };
        a settled run whose panel never opened gets it opened. Audio
        runs on its own scheduler, so without this a stall reads as
        'screen frozen, sound continues' forever. */
-    if (G && (G.state==='playing' || G.state==='paused') &&
-        G.player && G.player.dead){
-      if (G.state === 'paused' && !document.hidden){
+    if (G && G.state !== 'over' && G.player && G.player.dead &&
+        (G.state==='playing' || G.state==='paused' ||
+         G.state==='levelup' || G.state==='consent')){
+      if (G.state !== 'playing' && !document.hidden){
         /* v512: parked paused-dead settles on the next frame, not
            after the 6s stall watchdog (Black: resume -> corpse kept
            fighting -> settlement only much later). */
@@ -47758,10 +47787,12 @@ skipped:false, seen:{} };
        chain never flipped dead (or an update/draw error froze the
        world mid-death) — after a short wall-clock grace, enter the
        normal death-rescue presentation instead of hanging forever. */
-    if (G && (G.state==='playing' || G.state==='paused') && G.player &&
+    if (G && G.state !== 'over' && G.player &&
         !G.player.dead && G.player.hp <= 0 &&
-        !(G.rescue && G.rescue.mode === 'save')){
-      if (G.state === 'paused' && !document.hidden){
+        !(G.rescue && G.rescue.mode === 'save') &&
+        (G.state==='playing' || G.state==='paused' ||
+         G.state==='levelup' || G.state==='consent')){
+      if (G.state !== 'playing' && !document.hidden){
         showOverlay(null); gameOver(); /* v512: no 800ms corpse park */
       } else if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
       else if (ts - G.zeroHpWallAt > 800 && !document.hidden){
