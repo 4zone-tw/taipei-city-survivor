@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.485 */
+/* TCS_BUILD v0.3.486 */
 
 (function () {
   'use strict';
@@ -11439,7 +11439,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
-      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×12.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。幫派代幣每局結算上限 60；排行榜以存活秒數計，20:00 後每秒都算榜。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。' },
+      desc:'<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度成長，15:00 <b>×9.5</b>、20:00 封頂 <b>×12.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。幫派代幣每局結算上限 60；排行榜以存活秒數計，20:00 後每秒都算榜。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。' },
     { id:'tower', no:'RECURSION TOWER', name:'遞迴塔', time:360, diff:1.9, dmgMult:1.3, bossMult:1.75,
       loot:2.3, shards:12, clearParts:140, clearRarity:'epic', starKills:560,
       bossName:'你的負片分身', bossSub:'遞迴塔守門人 · 技能與你一模一樣',
@@ -12500,7 +12500,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
               ' · 獎勵 P幣+' + effSt.clearParts +
               ' 碎片+' + effSt.shards + '</div>'
             : '<div class="stStars">最佳存活 ' + fmtTime(bestTime) +
-              ' · 20:00 結算倍率封頂 ×12.0 · 不掉裝備</div>');
+              ' · 結算倍率 15:00 ×9.5、20:00 封頂 ×12.0 · 不掉裝備</div>');
       var group = st.id === 'sanchong'
         ? '<div class="stageGroup">主線關卡<small>打倒 Boss 通關，解鎖下一關</small></div>'
         : st.id === 'endless'
@@ -12744,7 +12744,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (st.diffId === 'normal' && stageIndex(st.id) < 2
             ? '，解鎖「' + STAGES[stageIndex(st.id)+1].name + '」與本關困難' : '') +
           (st.diffId === 'hard' ? '，解鎖本關噩夢' : '')
-        : '舊網數據區生存，刷 P幣與核心碎片、全程不掉裝備，結算倍率 20:00 封頂 ×12.0，9:00 起急速強化漸進爬升；舊網訊號隨武器同步強度爬升（武器超過 Lv.12 後，12:00 起敵人傷害與數量依武器等級同步加壓、血量只小幅上升，Lv.20 吃滿，20:00 後傷害牆更陡）；核心碎片 20:00 後時間加成停發，菁英／Boss 碎片照給') +
+        : '舊網數據區生存，刷 P幣與核心碎片、全程不掉裝備，結算倍率 15:00 ×9.5、20:00 封頂 ×12.0，9:00 起急速強化漸進爬升；舊網訊號隨武器同步強度爬升（武器超過 Lv.12 後，12:00 起敵人傷害與數量依武器等級同步加壓、血量只小幅上升，Lv.20 吃滿，20:00 後傷害牆更陡）；核心碎片 20:00 後時間加成停發，菁英／Boss 碎片照給') +
       '<br><span class="deployMission">任務派任：' + STAGE_MISSION[st.id] +
       ' · 傭兵階級 ' + currentRank().name + '</span>';
     var goal = $('deployGoal');
@@ -12757,7 +12757,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? st.name + ' · ' + st.diffName + ' · 掉落 ×' + st.loot +
         ' · 通關 P幣 +' + st.clearParts + ' · 核心碎片 +' + st.shards +
         (diffStars(st.id, st.diffId) ? '' : ' · 首通另有獎勵')
-      : '舊網數據區 · P幣／核心碎片主場 · 不掉裝備 · 倍率封頂 ×12.0';
+      : '舊網數據區 · P幣／核心碎片主場 · 不掉裝備 · 倍率 15:00 ×9.5、20:00 封頂 ×12.0';
   }
   var coreReturnTo = 'startOverlay';
   function renderCore(msg){
@@ -21418,7 +21418,7 @@ return ok;
       '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12–14</b>黑紅電弧、<b class="lg15">Lv.15–17</b>紅角甲、<b class="lg18">Lv.18–19</b>白熱線、<b class="lg20">Lv.20</b>白熱核心；等級綁格子，換裝／分解不掉）</span>' +
       '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
-      '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網數據區全程不掉裝備，菁英／Boss／鎮靜組也不掉（給 P幣與核心碎片，結算倍率 20:00 封頂 ×12.0）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
+      '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網數據區全程不掉裝備，菁英／Boss／鎮靜組也不掉（給 P幣與核心碎片，結算倍率 15:00 ×9.5、20:00 封頂 ×12.0）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
       ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件）</div>';
@@ -34547,16 +34547,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      first-clear bonus, which only exists at settlement. The HUD chip
      reads this so the number on screen is the number you take home. */
   /* v0.2.82 舊網數據區成長掉落: settlement P幣 multiplier grows
-     with depth. v0.3.371 (Black: money must match the old run):
-     top gear dies ~20:00 at the wall, cannot reach 30:00, so
-     cap rises x9.0 -> x12.0 at 20:00, first 5 min x1.15 same.
-     8:00 x1.98 / 10:00 x3.02 / 12:00 x4.36 / 15:00 x6.82 /
-     20:00 x12.00. Top-gear 20:00 (96k kills) settles ~276.6k
-     + pickups ~26k = ~303k = old 26:00 (143k) run. Main
-     stages, tower, shards unchanged. Street XP base loot. */
+     with depth. v0.3.486 (Black ruling: curve moves earlier):
+     the old ^1.6 curve paid x6.82 at 15:00 and x12 only at
+     20:00, so dying at the wall lost half the run. Anchors now
+     5:00 x1.15 (unchanged) / 8:00 x2.60 / 10:00 x4.20 /
+     12:00 x6.00 / 15:00 x9.50 / 20:00 x12.00 cap, smoothstep
+     between anchors (monotonic, exact at anchors). HUD chip and
+     settle() share runPartsEarned(), so display = payout.
+     Main stages, tower, shards unchanged. */
+  var ENDLESS_LOOT_ANCHORS = [[5,1.15],[8,2.6],[10,4.2],[12,6],[15,9.5],[20,12]];
   function endlessLootMult(minutes){
-    if (minutes <= 5) return 1.15;
-    return 1.15 + 10.85 * Math.pow((Math.min(minutes, 20) - 5) / 15, 1.6);
+    var a = ENDLESS_LOOT_ANCHORS;
+    if (minutes <= a[0][0]) return a[0][1];
+    for (var i = 1; i < a.length; i++){
+      if (minutes <= a[i][0]){
+        var t = (minutes - a[i-1][0]) / (a[i][0] - a[i-1][0]);
+        t = t*t*(3 - 2*t); /* smoothstep */
+        return a[i-1][1] + (a[i][1] - a[i-1][1]) * t;
+      }
+    }
+    return 12;
   }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
@@ -45236,7 +45246,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         : G.stage.time
         ? '目標 ' + fmtTime(G.stage.time) + ' 擊敗 ' + G.stage.bossName + ' 通關' +
           ' · 掉落 ×' + G.stage.loot
-        : '舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率隨深度加速成長、20:00 封頂 ×12.0 · 全程不掉裝備') +
+        : '舊網數據區 — 5:00 艾登・史密斯登場，之後每 3 分鐘一隻；P幣倍率隨深度成長、15:00 ×9.5、20:00 封頂 ×12.0 · 全程不掉裝備') +
       (gg.id ? ' · ' + GUILDS[gg.id].name + ' Lv.' + guildProg(gg.id).level + ' 加成生效' : ' · 職業色光圈是你，紅邊是敵人') +
       ((G.boostsUsed && G.boostsUsed.length) ? ' · 增益：' + G.boostsUsed.map(function(b){ return BOOST_NAMES[b]; }).join('、')
         : (G.boostUsed ? ' · 增益：' + BOOST_NAMES[G.boostUsed] : '')) +
@@ -47627,7 +47637,7 @@ Object.assign(I18N, {
     "無終點生存，定位是刷 ": "Endless survival, built for farming ",
     "，裝備掉落少（刷裝備去遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；": ", with sparse gear drops (farm gear in the Recursive Tower). A Boss arrives at 5:00, then one every 3 minutes; ",
     "9:00 起急速強化漸進爬升": "from 9:00 the overdrive ramps in gradually",
-    "（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 20:00 封頂 ": " (phasing in from 9:00–11:00, no instant spike; then HP ×1.15 and damage ×1.09 per minute, steepening again past 20:00). The settlement P-Coin multiplier caps at 20:00 at ",
+    "（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。結算 P幣倍率 15:00 ×9.5、20:00 封頂 ×12.0 ": " (phasing in from 9:00–11:00, no instant spike; then HP ×1.15 and damage ×1.09 per minute, steepening again past 20:00). The settlement P-Coin multiplier reaches x9.5 at 15:00 and caps at x12.0 at 20:00 ",
     "，兌現後留下來是證明自己；10:00 後核心碎片每分鐘 ": "; past the payout, staying is proving yourself. After 10:00, core shards gain ",
     "，血紅不朽全程每 3 分鐘判定 3%。": " per minute, with a 3% blood-red Immortal roll every 3 minutes throughout.",
     "舊網數據區生存，刷 P幣與核心碎片，9:00 起急速強化漸進爬升；舊網訊號隨武器同步強度爬升（武器超過 Lv.12 後，12:00 起敵人傷害與數量依武器等級同步加壓、血量只小幅上升，Lv.20 吃滿，20:00 後傷害牆更陡）；核心碎片 20:00 後時間加成停發，菁英／Boss 碎片照給": "Old Net Data Zone survival — farm P-Coins and core shards; from 9:00 the overdrive ramps in gradually; the Old Net signal climbs with your weapon sync (past weapon Lv.12, enemy damage and numbers scale with weapon level from 10:00, steepening with depth, while HP rises only slightly, full at Lv.20, damage wall rising sharply around 20:00); the Core Shard time bonus stops at 20:00, Elite/Boss shards still pay",
@@ -47958,8 +47968,8 @@ Object.assign(I18N, {
     "武器強化 Lv.": "Weapon enhancement Lv.",
     "（99% 保持原樣，沒掉級；+12保底）": " (99% hold, no drop; Lv.12 floor)",
     "（10% 倒退，降 1 級，不爆裝）": " (10% drop, down 1 level, no break)",
-    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度加速成長，20:00 封頂 <b>×9.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。":
-      "<b>Salvage still-readable records from the ruins of the Old Net.</b> What you fight is not the people who live here. It is the programs that seeped in, the rewritten fragments, and the pursuers. The records you bring back are automatically converted by the system into P-Coins. The more it lets me earn, the more I get used to its rules.<br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. <b>Past 15:00 the signal wall steepens in steps</b>: from 18:00-20:00 enemy HP, damage and numbers press much harder and healing efficiency falls, compounding on past 20:00, no longer scaled by weapon enhancement alone. The settlement P-Coin multiplier grows faster with depth and caps at <b>×9.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay). There is no finish line here, only your decision of when to leave. The longer you hold out, the more you bring back; leaving before you fall is also a choice."
+    "<b>在舊網的廢墟裡，打撈還能讀取的紀錄。</b>打的不是住在這裡的人。是滲進來的程序、被改寫的碎片，還有追兵。撿回來的紀錄，系統自動換成 P 幣。它讓我賺，我就越習慣它的規矩。<br>無終點生存，定位是刷 <b>P幣與核心碎片</b>，<b>完全不掉裝備</b>（裝備去主線三關與遞迴塔）。5:00 Boss 登場、之後每 3 分鐘一隻；<b>9:00 起急速強化漸進爬升</b>（9:00–11:00 分段啟動，不再瞬間跳升；之後每分鐘血量 ×1.15、傷害 ×1.09，20:00 後再陡一截）。<b>舊網訊號隨武器同步強度爬升</b>：武器強化超過 Lv.12 後，10:00 起敵人傷害與數量依武器等級同步加壓、越深越陡、血量只小幅上升（Lv.20 吃滿），15:00 後生成補位更快、包圍圈更大更密、菁英成對更頻繁，20:00 後傷害牆陡升——織雨在量你的輸出。10:00 後菁英與鎮靜組的血量與傷害再額外加壓，越深越硬。<b>15:00 後訊號牆逐段陡升</b>：18:00–20:00 敵人血量、傷害、數量明顯加壓、回血效率下降，20:00 後繼續複利上升，不再只看武器強化等級。結算 P幣倍率隨深度成長，15:00 <b>×9.5</b>、20:00 封頂 <b>×12.0</b>，兌現後留下來是證明自己；街頭聲望倍率隨深度爬升，20:00 封頂 ×2.6；10:00 後核心碎片每分鐘 <b>+9</b>，<b>20:00 後時間加成停發</b>（菁英／Boss 碎片照給）。這裡沒有終點，只有你決定何時離開。撐得越久，帶回越多；倒下前離開，也是選擇。":
+      "<b>Salvage still-readable records from the ruins of the Old Net.</b> What you fight is not the people who live here. It is the programs that seeped in, the rewritten fragments, and the pursuers. The records you bring back are automatically converted by the system into P-Coins. The more it lets me earn, the more I get used to its rules.<br>Endless survival, built for farming <b>P-Coins and Core Shards</b>; <b>no gear drops at all</b> (gear comes from the three main stages and the Recursion Tower). A Boss appears at 5:00, then one every 3 minutes; <b>from 9:00 the overdrive ramps in gradually</b> (phased in over 9:00-11:00, then enemy HP ×1.15 and damage ×1.09 per minute, steeper again past 20:00). <b>The Old Net signal climbs with your weapon sync</b>: once weapon enhancement passes Lv.12, enemy damage and numbers scale up with weapon level from 10:00, steepening with depth, while HP rises only slightly (full at Lv.20); past 15:00 replacements refill faster, encirclement rings grow larger and denser, and elite pairs come more often; around 20:00 the damage wall rises sharply — Zhiyu is measuring your output. Past 10:00, elites and the Sedation Squad also gain extra HP and damage pressure the deeper you go. <b>Past 15:00 the signal wall steepens in steps</b>: from 18:00-20:00 enemy HP, damage and numbers press much harder and healing efficiency falls, compounding on past 20:00, no longer scaled by weapon enhancement alone. The settlement P-Coin multiplier grows with depth, reaching <b>x9.5</b> at 15:00 and capping at <b>x12.0</b> at 20:00; past that you stay to prove yourself; the Street reputation multiplier climbs with depth and caps at ×2.6 at 20:00. Core Shards are <b>+9 per minute</b> after 10:00, and <b>the time bonus stops at 20:00</b> (Elite/Boss shards still pay). There is no finish line here, only your decision of when to leave. The longer you hold out, the more you bring back; leaving before you fall is also a choice."
   });
   /* EN UI-88 (2026-12-22, local accumulate, unpushed): post-P1 feature UI strings */
   I18N_PATTERNS.unshift(
@@ -49787,7 +49797,7 @@ guide.innerHTML =
 '<details><summary>黑市 — 高價裝備、賭骰與拉霸</summary>' +
 '<p>每日貨架賣各稀有度裝備，價格高但可跟妮彩賭霓虹骰打折；拉霸只賭 P幣。街頭等級提高後黑市功能更多。</p></details>' +
 '<details><summary>遞迴塔與舊網數據區 — 後期挑戰</summary>' +
-'<p>通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、全程不掉裝備：結算 P幣倍率 20:00 封頂 ×12.0，10:00 後核心碎片每分鐘 +9（20:00 後時間加成停發，菁英／Boss 碎片照給），街頭聲望倍率 20:00 封頂 ×2.6，幫派代幣每局結算上限 60，排行榜以存活秒數計。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，菁英 40% 掉裝備（每局最多 6 件），守門人必掉 12–37 件且傳說／不朽機率更高，塔內沒有 P幣與核心碎片。</p></details>' +
+'<p>通關關卡解鎖下一關；舊網數據區是無盡模式，只刷 P幣與核心碎片、全程不掉裝備：結算 P幣倍率 15:00 ×9.5、20:00 封頂 ×12.0，10:00 後核心碎片每分鐘 +9（20:00 後時間加成停發，菁英／Boss 碎片照給），街頭聲望倍率 20:00 封頂 ×2.6，幫派代幣每局結算上限 60，排行榜以存活秒數計。遞迴塔在三關主線三種難度全部通關後開放：進塔花核心碎片、限時 6 分鐘、每局有同步修飾，菁英 40% 掉裝備（每局最多 6 件），守門人必掉 12–37 件且傳說／不朽機率更高，塔內沒有 P幣與核心碎片。</p></details>' +
 '<details><summary>神經崩壞與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
