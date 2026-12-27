@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.483 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.484 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.483-72">
+<link rel="stylesheet" href="style.css?v=0.3.484-73">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.483-72';
+  var V = '0.3.484-73';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -1492,6 +1492,98 @@ window.__tcsBootReady = false;
 #blackMarketOverlay .slotBetBtn,
 #clinicOverlay .gearIconWrap,#blackMarketOverlay .gearIconWrap{overflow:clip!important}
 .clinicPanel .clCard,.bmPanel .bmCard{content-visibility:visible;contain-intrinsic-block-size:none}
+
+/* v484 accumulated (Black): mod sockets are a machined substrate plate,
+   not a green gradient panel. Gunmetal plate, steel corner screws,
+   etched circuit traces with vias; each socket is a recessed seat with
+   gold-finger contacts top and bottom and side latches. Family colour
+   is only the seat rim, a small contact LED and the chip edge light --
+   no large colour wash. Empty seat = exposed contacts waiting for a
+   chip; filled seat = contacts lit. Layout/numbers untouched. */
+.clinicPanel .clSec.clSocketSec{
+  background:
+    radial-gradient(circle at 11px 11px,#aeb6bf 0 2.5px,#3a3f46 4px,#0c0d10 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 11px) 11px,#aeb6bf 0 2.5px,#3a3f46 4px,#0c0d10 5px,transparent 6px),
+    radial-gradient(circle at 11px calc(100% - 11px),#aeb6bf 0 2.5px,#3a3f46 4px,#0c0d10 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),#aeb6bf 0 2.5px,#3a3f46 4px,#0c0d10 5px,transparent 6px),
+    radial-gradient(circle,rgba(196,154,74,.20) 0 1.6px,transparent 2.6px),
+    repeating-linear-gradient(90deg,transparent 0 35px,rgba(196,154,74,.10) 35px 36px),
+    repeating-linear-gradient(0deg,transparent 0 35px,rgba(196,154,74,.07) 35px 36px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#23262c,#14161a 34%,#0b0c0f);
+  background-size:auto,auto,auto,auto,36px 36px,auto,auto,auto,auto;
+  border:2px solid #3d434c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 2px #050607,
+    inset 0 -16px 26px rgba(0,0,0,.62),0 14px 28px -18px #000}
+.clinicPanel .clSec.clSocketSec h3{color:#ece9e0!important;border-left-color:#c9a24d;
+  text-shadow:0 1px 0 #000,0 0 10px rgba(255,255,255,.14)}
+.clinicPanel .clSec.clSocketSec h3 small{color:#8f959e}
+.clinicPanel .clSec.clSocketSec .clHint{color:#9aa0a8}
+.clSocketSec .clSlot{padding-bottom:20px;
+  border:2px solid #454c56;border-radius:3px;color:#e8e6df;
+  background:
+    radial-gradient(88% 52% at 50% 42%,rgba(0,0,0,.92),transparent 74%),
+    radial-gradient(circle,rgba(196,154,74,.16) 0 1.4px,transparent 2.4px),
+    repeating-linear-gradient(90deg,transparent 0 23px,rgba(196,154,74,.11) 23px 24px),
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(196,154,74,.08) 23px 24px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#2b2f36,#16181d 52%,#0a0b0e);
+  background-size:auto,24px 24px,auto,auto,auto,auto;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.15),inset 0 16px 24px rgba(0,0,0,.88),
+    inset 0 -10px 16px rgba(0,0,0,.72),inset 3px 0 8px rgba(0,0,0,.55),
+    inset -3px 0 8px rgba(0,0,0,.55),0 4px 0 #040506}
+/* gold-finger contacts, top row */
+.clSocketSec .clSlot:before{top:5px;left:16px;right:16px;height:9px;
+  background:repeating-linear-gradient(90deg,#c9a24d 0 6px,#6e5620 6px 7px,transparent 7px 12px);
+  opacity:.95;filter:drop-shadow(0 1px 1px #000)}
+/* corner screws + side latch tabs + bottom contact row */
+.clSocketSec .clSlot:after{inset:3px;background:
+  radial-gradient(circle at 5px 5px,#aeb6bf 0 2.2px,#33383f 3.2px,transparent 4.2px),
+  radial-gradient(circle at calc(100% - 5px) 5px,#aeb6bf 0 2.2px,#33383f 3.2px,transparent 4.2px),
+  radial-gradient(circle at 5px calc(100% - 5px),#aeb6bf 0 2.2px,#33383f 3.2px,transparent 4.2px),
+  radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#aeb6bf 0 2.2px,#33383f 3.2px,transparent 4.2px),
+  linear-gradient(180deg,#565e69,#22262c) left 38%/5px 26% no-repeat,
+  linear-gradient(180deg,#565e69,#22262c) right 38%/5px 26% no-repeat,
+  repeating-linear-gradient(90deg,#c9a24d 0 6px,#6e5620 6px 7px,transparent 7px 12px)
+    center calc(100% - 4px)/calc(100% - 34px) 7px no-repeat;
+  opacity:.95}
+.clSocketTag{color:#9299a3;text-shadow:0 1px 0 #000}
+.clSocketSec .clSlot .clSlotSub{color:#9aa0a8}
+.clSocketSec .clSlot.filled{border-color:var(--fc);animation:none;
+  background:
+    radial-gradient(46% 13% at 50% 0%,color-mix(in srgb,var(--fc) 34%,transparent),transparent 72%),
+    radial-gradient(88% 52% at 50% 42%,rgba(0,0,0,.88),transparent 76%),
+    radial-gradient(circle,rgba(196,154,74,.14) 0 1.4px,transparent 2.4px),
+    repeating-linear-gradient(90deg,transparent 0 23px,color-mix(in srgb,var(--fc) 13%,transparent) 23px 24px),
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(196,154,74,.08) 23px 24px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#2d3138,#16181d 52%,#0a0b0e);
+  background-size:auto,auto,24px 24px,auto,auto,auto,auto;
+  box-shadow:inset 0 2px 0 color-mix(in srgb,var(--fc) 72%,transparent),
+    inset 0 -3px 0 color-mix(in srgb,var(--fc) 55%,transparent),
+    inset 0 16px 24px rgba(0,0,0,.85),inset 0 -10px 16px rgba(0,0,0,.7),
+    0 4px 0 #040506,0 0 16px -6px var(--fc)}
+.clSocketSec .clSlot.filled:before{
+  background:repeating-linear-gradient(90deg,#e8c66a 0 6px,#8a6c2a 6px 7px,transparent 7px 12px);
+  filter:drop-shadow(0 0 4px var(--fc))}
+.clSocketSec .clSlot.filled .chipArt{border:2px solid var(--fc);
+  box-shadow:0 6px 0 #030405,0 0 14px -4px var(--fc),inset 0 0 12px rgba(0,0,0,.7);
+  filter:none}
+.clSocketSec .clSlot.empty{color:#c6ccd4;opacity:1;
+  background:
+    radial-gradient(72% 40% at 50% 44%,rgba(0,0,0,.96),transparent 76%),
+    radial-gradient(circle,rgba(196,154,74,.16) 0 1.4px,transparent 2.4px),
+    repeating-linear-gradient(90deg,transparent 0 23px,rgba(196,154,74,.11) 23px 24px),
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(196,154,74,.08) 23px 24px),
+    linear-gradient(180deg,#24282e,#121419 52%,#090a0d);
+  background-size:auto,24px 24px,auto,auto,auto}
+.clSocketSec .clSlot.empty .clEmptyMark{border:2px dashed #5b636e;color:#d4d9e0;
+  background:radial-gradient(circle,rgba(0,0,0,.92),rgba(16,18,22,.72));
+  box-shadow:inset 0 10px 18px rgba(0,0,0,.95),inset 0 -2px 0 rgba(255,255,255,.08)}
+.clSocketSec .clSlot.locked{color:#9aa0a8;opacity:.82;
+  background:repeating-linear-gradient(45deg,#1d2025 0 12px,#101216 12px 24px),
+    linear-gradient(180deg,#23262c,#0c0d10)}
+.clSocketSec .clSlot:active{box-shadow:inset 0 16px 24px rgba(0,0,0,.92),0 1px 0 #040506}
 </style>
 </head>
 <body>
@@ -1838,7 +1930,7 @@ window.__tcsBootReady = false;
           </button></h1>
         <div class="titleEn" aria-hidden="true">TAIPEI&nbsp;CITY&nbsp;<span>SURVIVOR</span><i class="titleSlash"></i><i class="titleSlash red"></i></div>
         <div class="titleCredit">
-          <span class="verCredit">公開測試 v0.3.483 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.484 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -2708,7 +2800,7 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
     Object.assign(I18N, {"舊網決鬥場差距比例": "Old Net Arena Gap Ratio", "舊網決鬥場差距比例定版：同戰力擊殺約 110 秒，強方差 4 倍約 45 秒、差 16 倍約 20 秒，雙向對稱——你打弱分身快，強分身打你也快，弱打強反向拉長。2 倍內差距仍不會互秒，永遠不一擊秒。配裝全滿覺醒、4:20、補血搶奪、隨機地圖與 420 P幣獎勵不變。": "Old Net Arena gap ratio finalized: at equal power a kill takes about 110 seconds; the stronger side at 4x power finishes in about 45 seconds, at 16x in about 20 seconds — symmetric both ways, so you drop a weaker double fast, a stronger double drops you fast, and fighting up stretches out. Within a 2x gap neither side melts the other, and it is never a one-shot. Maxed awakened loadouts, the 4:20 limit, heal contesting, random maps and the 420 P-coin reward are unchanged."});
     Object.assign(I18N, {"戰鬥血條與決鬥場威脅修正": "Combat Health Bar and Arena Threat Fix", "戰鬥血條位置修正：Boss 與舊網決鬥場分身的血條往上移並瘦身，手機與桌面都不再壓住畫面中央的角色；血條出現時手機掉落按鈕與幫派支援圖示下移一列讓位，戰鬥橫幅出現時血條淡出不搶畫面。": "Combat health bar position fix: the Boss and Old Net Arena double health bar moved up and slimmed down on phone and desktop, so it no longer covers the character at screen centre. While the bar is up, the phone loot button and gang support icon shift down a row to clear it, and the bar fades out while a combat banner is showing.", "舊網決鬥場威脅修正：分身傷害提高，決鬥場內護盾最多吸收一半傷害、護甲減傷只生效一半、護盾回復放慢——每下都看得到血掉，護盾不能把傷害全吃掉。站樁全吃仍約 110 秒級倒（同戰力），走位閃招拉長時間，差距比例與獎勵不變。": "Old Net Arena threat fix: the double hits harder, shields absorb at most half of each hit in the arena, armour reduction counts at half, and shield regeneration is slower — every hit visibly takes health, shields can no longer eat everything. Standing still and eating it all still drops you in about 110 seconds at equal power; dodging stretches it out. Gap ratio and rewards are unchanged."});
     Object.assign(I18N, {"舊網決鬥場威脅與緩時充能": "Old Net Arena Threat and Slow-Time Charge", "舊網決鬥場威脅與緩時充能：分身傷害對齊實際掉血（含護盾與吸血再生），同戰力站樁全吃約 110 秒倒、走位閃掉攻擊明顯拉長但有壓迫感，不再打人沒感覺。神經緩時雙方同一套交戰充能：造成傷害累積，充滿分身自動放（有前搖預警）、你照手動／自動設定放；持續、需求與冷卻照各自職業與配裝加成（神經加速器、氮冷協議、緩時核心、裝備緩流充能）。配裝全滿覺醒、差距比例、4:20、補血搶奪與 420 P幣獎勵不變。": "Old Net Arena threat and slow-time charge: the double's damage now tracks your actual pool loss including shield and sustain healing — at equal power standing still and eating everything drops you in about 110 seconds, while dodging stretches it out under real pressure. Neural slow-time now uses one shared combat charge rule for both sides: dealing damage charges it, the double fires automatically when full (with a windup warning), and you fire by your manual/auto setting. Duration, requirement and cooldown follow each side's class and build bonuses (Neural Accelerator, Coolant Protocol, slow-time core, gear charge). Maxed awakened loadouts, the gap ratio, 4:20, heal contesting and the 420 P-coin reward are unchanged.", "神經緩時：": "Neural slow-time: ", "雙方靠交戰充能": "Both sides charge it by fighting ", "（造成傷害累積），充滿分身自動放、你照手動／自動設定放；": "(dealing damage builds charge); the double fires automatically when full, you fire by your manual/auto setting; ", "持續時間照各自職業與加成。分身開緩時有前搖預警，": "duration follows each side's class and bonuses. The double's slow-time has a windup warning — ", "保持移動或開你的緩時對抗。": "keep moving or answer with your own slow-time."});
-    var GAME_VERSION = '0.3.483';
+    var GAME_VERSION = '0.3.484';
 Object.assign(I18N, {"四部位強化上限開放至 Lv.20":"All Slots Enhancement Cap Raised to Lv.20","義臂、神經束、護甲、甲板四部位強化上限由 Lv.12 開放至 Lv.20，五部位上限一致。Lv.12→20 費用、成功率、失敗規則與屬性倍率全部照武器：單次費用 5,190 至 32,727 P幣（失敗照扣），成功率 11% 降至 4.5%，失敗 90% 保持、10% 倒退 1 級，不爆裝，Lv.12 為保底；每升一級屬性約 ×1.22，Lv.20 屬性倍率約 ×22.67（Lv.12 約 ×4.62）。Lv.15 紅色角甲、Lv.18 白熱電弧、Lv.20 白熱核心強化框同步套用到四部位。已升到 Lv.12 的部位可直接繼續拚，不用重練。":"The arms, nervous system, armor and deck slots now enhance to Lv.20, matching the weapon slot. Fees, success rates, failure rules and stat factor from Lv.12 to Lv.20 all follow the weapon: 5,190 to 32,727 P-Coins per attempt (kept on failure), success rate falling from 11% to 4.5%, failure 90% hold / 10% drop one level, never breaks, Lv.12 floor; stats grow about x1.22 per level to about x22.67 at Lv.20 (about x4.62 at Lv.12). The Lv.15 red corner armour, Lv.18 white-hot arc and Lv.20 white-hot core frames now apply to all four slots. Slots already at Lv.12 can push on directly.","五部位皆可強化至 +20":"all five slots enhance to +20","可繼續拚 Lv.13–20":"can push on to Lv.13-20","部位強化 Lv.":"Slot enhancement Lv."});
 Object.assign(I18N, {"刀客持刀手修正":"Blade Grip Hand Fix","刀客持刀手修正：正面改回角色右手握刀，刀身往畫面右下斜，與選角立繪一致；排行榜、戰鬥正面、好友與決鬥分身同步，半黑半黃髮邊不變。":"Blade grip hand fix: the front-facing Blade holds the katana in his right hand again, blade slanting down to the right of the screen, matching the character-select portrait; leaderboard, combat front, friends and duel doubles are in sync. The half-black, half-yellow hair sides are unchanged."});
 Object.assign(I18N, {"刀客持刀方向修正":"Blade Grip Side Fix","刀客持刀方向修正：正面持刀改回畫面右邊，排行榜、選角與戰鬥正面一致；半黑半黃髮邊不變。":"Blade grip side fix: the front-facing Blade holds the katana on the right side of the screen again, consistent across the leaderboard, character select and combat. The half-black, half-yellow hair sides are unchanged."});
@@ -2795,8 +2887,10 @@ Object.assign(I18N, {"遞迴塔深層平衡下調":"Recursion Tower Deep Balance
 Object.assign(I18N, {"拉霸空白格改骷髏圖案":"Slots Blank Stop Is Now a Skull","拉霸轉輪的空白格改成骷髏圖案，雨滴太不直覺拿掉了；圖案帶組成、賠率與派彩全部不變，三個骷髏一樣沒獎。":"The blank stop on the slot reels is now a skull; the raindrop was not intuitive enough and is gone. Strip layout, odds and payouts are unchanged, and three skulls still pay nothing."}); Object.assign(I18N, {"改裝插槽提前開放":"Mod Sockets Open Earlier","改裝插槽開放樓層提前：第一格維持攻下第 20 樓，第二格由第 50 樓提前到第 40 樓，第三格由第 80 樓提前到第 60 樓。照現在的難度，三格構築在深層加壓前就湊得起來；已攻下對應樓層的直接開啟，晶片效果與數值不變。":"Mod socket unlock floors moved earlier: the first socket still opens at floor 20, the second moves from floor 50 to 40, and the third from floor 80 to 60. At the current difficulty, a three-chip build comes together before the deep floors press hard; floors already cleared open their socket right away. Chip effects and values are unchanged."}); Object.assign(I18N, {"王血條位置與顏色修復":"Boss Health Bar Position and Color Fix","王與舊網決鬥場分身的血條改置中全寬，掛在上方狀態欄下方，名字與階段完整顯示，不再靠左縮窄截斷，也不壓住暫停與加速按鈕。血條顏色修回紅色分段，不再是灰色。":"The Boss and Old Net Arena double health bar is now centred at full width below the top status bar, with name and phase fully shown — no longer squeezed to the left, truncated, or covering the pause and speed buttons. The bar is red and segmented again, not grey."}); Object.assign(I18N, {"診所教學畫面修復":"Clinic Tutorial Screen Fix","診所教學卡與引導泡泡改限高可滑動，右上角都有關閉鍵，不再卡住出不去；教學目標被收起時也會先展開收藏，引導不會找不到按鈕。":"The clinic tutorial card and guide bubble now fit the screen, scroll, and both have a close button in the top-right — no more getting stuck. If the guided target is inside the collapsed collection, it expands first so the guide can always find its button."}); Object.assign(I18N, {"開箱十連結果按鍵修復":"Ten-Pull Result Buttons Fixed","走私晶片箱十連結果畫面修復：手機上十格結果不再把按鍵推出畫面，結果區可以上下滑動，「再開十連」與「確認」按鍵固定在畫面下方，隨時按得到；晶片卡也縮小，盡量一屏看完。":"Ten-pull crate results fixed on phones: the ten result cards no longer push the buttons off-screen, the results scroll, and the Pull Again / Confirm buttons stay pinned at the bottom, always tappable; cards are smaller so all ten fit on one screen where possible.","義體改裝晶片升星成本調整：重複片需求改為 1 星 5 片、2 星 20 片、3 星 50 片、4 星 100 片、5 星滿星 200 片。已經升好的星級不回收、不降級，正在累積的進度照新門檻繼續算。":"Mod-chip star-up costs adjusted: duplicate chips needed are now 5 / 20 / 50 / 100 / 200 for stars 1-5. Stars already earned are kept, and progress in flight carries over to the new thresholds.","幽靈協議影子造型修復":"Ghost Protocol Clone Skin Fix","幽靈協議的分身改用與本體同一套角色圖：目前的職業、造型與八方向姿勢都跟本體一致，攻擊時也是本體的攻擊姿勢，外層保留職業色全息輪廓與掃描線。數值與冷卻不變。":"Ghost Protocol clones now use the exact same character art as your body: current class, worn skin and eight-direction pose all match, including the attack pose while striking, with the class-colour hologram rim and scanlines kept on top. Numbers and cooldown unchanged."});
   Object.assign(I18N, {"診所與黑市整頁捲動": "Clinic and Black Market Whole-Page Scroll", "無牌診所改整頁捲動：普蘿米場景、改裝插槽、走私晶片箱與改裝晶片收藏同一頁上下滑，插槽與晶片箱不再固定在上方擋住收藏，收藏一路滑到底都看得到。": "The unlicensed clinic now scrolls as one page: Promi scene, mod sockets, smuggled crate and chip collection all move together, and the sockets and crate no longer pin to the top hiding the collection — scroll to the very bottom of the collection freely.", "黑市改整頁捲動：妮彩場景、貨架／拉霸分頁與下方內容同一頁上下滑，分頁不再固定在上方。": "The black market now scrolls as one page: Nicai scene, Stock/Slots tabs and everything below move together; the tabs no longer pin to the top."});
   Object.assign(I18N, {"診所與黑市滑動流暢": "Smoother Clinic and Black Market Scrolling", "無牌診所與黑市整頁滑動變順：手機版拿掉每幀重繪的背景漸層、面板大陰影與拉霸機呼吸光暈動畫，改靜態霓虹光；收藏與貨架卡片離開畫面時延後繪製。版面、數值與賠率不變。": "Scrolling the unlicensed clinic and black market is smoother now: on phones the per-frame repainting background gradients, the big panel shadow and the slot machine breathing-glow animation are replaced with static neon glow, and collection/shelf cards defer painting while offscreen. Layout, numbers and odds unchanged."});
+  Object.assign(I18N, {"存檔與拉霸結算修復":"Save and Slot Settlement Fixes","雲端存檔修復：這台離線玩出的進度（包含拉霸與診所）不再被自動覆蓋或刪除，與雲端不同時會先請你選一份，備份與還原上一份照舊。":"Cloud save fix: progress made offline on this device (including slots and the clinic) is no longer overwritten or deleted automatically. When it differs from the cloud, you choose which copy to keep first; backups and restore-previous work as before.","拉霸結算修復：轉動中途關掉或當機，重開會照已停下的格子結算；還沒停下任何格子就中斷，押注退回。賠率不變。":"Slot settlement fix: closing or crashing mid-spin now settles on reopen by the reels already stopped; if no reel had stopped, the stake is refunded. Odds unchanged.","哥特女孩台詞修復：777 後女孩會說話，點立牌切換女孩不再卡住。":"Gothic girl lines fix: the girls speak after a 777 again, and tapping the standee to switch girls no longer stalls.","高樓箱量調高：65–79 樓守門人掉走私晶片箱 5–8 箱、80 樓以上 8–12 箱。開箱機率不變，純隨機、無保底照舊。":"More crates up high: gatekeepers drop 5–8 smuggled chip crates on floors 65–79 and 8–12 on floor 80 and above. Opening odds, pure randomness and no pity stay as they were.","晶片星等修正：暴擊連鎖 4 星起連鎖 3 名、過載彈匣每星都有感、斷線追擊滿星不再浪費、血線舞步改生命低於 65% 觸發、瀕死緩時改受到致命傷時開啟緩時逃命。":"Chip star fixes: Crit Chain hits 3 targets from 4 stars, Overload Mag grows every star, Cut Chase no longer wastes its last star, Bloodline Dance triggers below 65% HP, and Near-Death Slow now opens slow-time on a fatal hit so you can escape.","標記上限修正：過載彈匣與標記獵殺分開計算不再互相吃掉；標記類受傷加成合計上限 +35%。":"Mark cap fix: Overload Mag and Mark Hunt no longer eat into each other; mark-type damage-taken bonuses share a +35% cap.","免死次數修正：一局免死合計 1 次，學了急救小隊技能可到 2 次；急救聯動在舊網決鬥場不生效。":"Death-save fix: one death save per run in total, two if you learned the Medical Squad skill; Rescue Link does not work in the Old-Net Arena."});
   Object.assign(I18N, {"診所與黑市滑動修復": "Clinic and Black Market Scroll Fix", "無牌診所與黑市滑動修復：進頁面或滑到最底時，第一下不再被吃掉，不用多拉一下才動。版面、數值與賠率不變。": "Clinic and black market scrolling fixed: the first pull when entering the page or returning from the bottom is no longer swallowed — no extra swipe needed. Layout, numbers and odds unchanged."});
   var CHANGELOG = [
+    { version:'公開測試 v0.3.484', date:'2026-12-27', title:'存檔與拉霸結算修復', items:['雲端存檔修復：這台離線玩出的進度（包含拉霸與診所）不再被自動覆蓋或刪除，與雲端不同時會先請你選一份，備份與還原上一份照舊。','拉霸結算修復：轉動中途關掉或當機，重開會照已停下的格子結算；還沒停下任何格子就中斷，押注退回。賠率不變。','哥特女孩台詞修復：777 後女孩會說話，點立牌切換女孩不再卡住。','高樓箱量調高：65–79 樓守門人掉走私晶片箱 5–8 箱、80 樓以上 8–12 箱。開箱機率不變，純隨機、無保底照舊。','晶片星等修正：暴擊連鎖 4 星起連鎖 3 名、過載彈匣每星都有感、斷線追擊滿星不再浪費、血線舞步改生命低於 65% 觸發、瀕死緩時改受到致命傷時開啟緩時逃命。','標記上限修正：過載彈匣與標記獵殺分開計算不再互相吃掉；標記類受傷加成合計上限 +35%。','免死次數修正：一局免死合計 1 次，學了急救小隊技能可到 2 次；急救聯動在舊網決鬥場不生效。'] },
     { version:'公開測試 v0.3.483', date:'2026-12-27', title:'診所與黑市滑動修復', items:['無牌診所與黑市滑動修復：進頁面或滑到最底時，第一下不再被吃掉，不用多拉一下才動。版面、數值與賠率不變。'] },
     { version:'公開測試 v0.3.482', date:'2026-12-27', title:'診所與黑市滑動流暢', items:['無牌診所與黑市整頁滑動變順：手機版拿掉每幀重繪的背景漸層、面板大陰影與拉霸機呼吸光暈動畫，改靜態霓虹光；收藏與貨架卡片離開畫面時延後繪製。版面、數值與賠率不變。'] },
     { version:'公開測試 v0.3.481', date:'2026-12-27', title:'診所與黑市整頁捲動', items:['無牌診所改整頁捲動：普蘿米場景、改裝插槽、走私晶片箱與改裝晶片收藏同一頁上下滑，插槽與晶片箱不再固定在上方擋住收藏，收藏一路滑到底都看得到。','黑市改整頁捲動：妮彩場景、貨架／拉霸分頁與下方內容同一頁上下滑，分頁不再固定在上方。'] },
