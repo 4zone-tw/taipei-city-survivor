@@ -9315,6 +9315,76 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   }
 
 
+
+  
+  #skillsRow .skillRowCap.chipCap{color:#fcee0a}
+  #bottomDock #skillsRow .chipHudTile{position:relative;width:26px;height:26px;flex:none;
+    display:grid;place-items:center;overflow:hidden;box-sizing:border-box;
+    border:1px solid var(--fc,#888);background:rgba(3,10,14,.88);
+    box-shadow:2px 2px 0 rgba(0,0,0,.55);transition:box-shadow .12s,border-color .12s}
+  #bottomDock #skillsRow .chipHudTile img{width:calc(100% - 3px);height:calc(100% - 3px);
+    display:block;object-fit:cover;pointer-events:none}
+  #bottomDock #skillsRow .chipHudTile .chipHudStar{position:absolute;left:0;right:0;bottom:0;
+    text-align:center;font-size:8px;font-weight:900;line-height:1.15;color:#ffe98a;
+    background:rgba(0,0,0,.72);pointer-events:none}
+  #bottomDock #skillsRow .chipHudTile .chipHudCd{position:absolute;left:0;right:0;bottom:0;
+    height:0;background:rgba(0,0,0,.62);pointer-events:none}
+  #bottomDock #skillsRow .chipHudTile.flash{border-color:#fff;
+    box-shadow:0 0 10px var(--fc),0 0 3px #fff inset}
+  #bottomDock #skillsRow .chipHudTile.on{box-shadow:0 0 8px var(--fc)}
+  #bottomDock #skillsRow .chipHudTile.empty{border-color:rgba(255,255,255,.18);
+    color:rgba(255,255,255,.35);font-size:11px;background:rgba(3,10,14,.55)}
+  #bottomDock #skillsRow .chipHudTile.locked{opacity:.38}
+  @media(max-width:760px){
+    #bottomDock #skillsRow .chipHudTile{width:23px;height:23px}
+    #bottomDock #skillsRow .chipHudTile .chipHudStar{font-size:7.5px}
+  }
+
+
+  
+  #bottomDock #battleToggleStack{width:126px;box-sizing:border-box}
+  #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+  #bottomDock #battleToggleStack #manualAimHudBtn{
+    display:grid;grid-template-columns:30px 1fr 34px;align-items:center;
+    width:100%;box-sizing:border-box}
+  #bottomDock #battleToggleStack .saTrack{justify-self:center}
+  #bottomDock #battleToggleStack .saState{text-align:right}
+  #bottomDock #battleToggleStack .slowPctRow{
+    display:grid;grid-template-columns:30px 1fr;align-items:center;gap:5px;
+    width:100%;box-sizing:border-box;min-height:26px;padding:2px 7px;
+    font-size:11.5px;font-weight:900;letter-spacing:.04em;white-space:nowrap;
+    color:#dffaff;border:2px solid rgba(0,229,238,.55);border-radius:999px;
+    background:linear-gradient(180deg,#123845,#04141c 70%);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.6),
+      0 3px 0 #02141a,0 6px 12px rgba(0,0,0,.5);pointer-events:none}
+  #bottomDock #battleToggleStack .slowPctRow .dPct{
+    position:static;justify-self:end;min-width:3.4em;text-align:right;
+    font-family:"Share Tech Mono","Noto Sans TC",monospace;font-size:14px;
+    font-weight:900;line-height:1;color:#7df3ff;
+    font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+  #bottomDock #battleToggleStack .slowPctRow.ready{
+    color:#0a0a0a;border-color:#fff7ae;
+    background:linear-gradient(180deg,#fffbe0 0%,#fff35c 35%,#fcee0a 65%,#e6cf00 100%)}
+  #bottomDock #battleToggleStack .slowPctRow.ready .dPct{color:#0a0a0a;text-shadow:none}
+  #bottomDock #battleToggleStack .slowPctRow.active{
+    border-color:#fff;background:linear-gradient(180deg,#39c2d7,#0b5a6e 72%)}
+  #bottomDock #battleToggleStack .slowPctRow.active .dPct{color:#fff}
+  @media(max-width:760px){
+    #bottomDock #battleToggleStack{right:0;bottom:calc(100% + 8px);width:118px}
+    #bottomDock #battleToggleStack #neuralSlowAutoBtn,
+    #bottomDock #battleToggleStack #manualAimHudBtn{
+      grid-template-columns:28px 1fr 32px}
+    #bottomDock #battleToggleStack .slowPctRow{min-height:28px;font-size:11px}
+    #bottomDock #battleToggleStack .slowPctRow .dPct{font-size:13.5px}
+    
+    #toast{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
+      var(--bottom-occlusion,0px)) + var(--dockChip,32px)*2 + 140px)}
+    :fullscreen #toast,:-webkit-full-screen #toast{
+      bottom:calc(12px + env(safe-area-inset-bottom,0px)
+        + var(--dockChip,32px)*2 + 140px)}
+  }
+  @media(min-width:761px){#toast{bottom:252px}}
+
   
   #bottomDock #skillsRow .skillChip{position:relative;display:grid;
     place-items:center;padding:0;overflow:hidden}
