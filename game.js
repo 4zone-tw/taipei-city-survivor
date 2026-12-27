@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.484 */
+/* TCS_BUILD v0.3.485 */
 
 (function () {
   'use strict';
@@ -50987,13 +50987,45 @@ initSocialGift();
   }
   function cloudSummaryOf(m){
     if (!m || typeof m !== 'object') return { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
-      lastSavedAt:0, enh:[], parts:0, towerBest:0, bag:0, power:0 };
+      lastSavedAt:0, enh:[], parts:0, towerBest:0, bag:0, power:0,
+      progress:false, chips:0, chipStars:0, chipProgress:0, boxes:0,
+      coreLevels:0, collection:0 };
     var enh = (typeof SLOTS !== 'undefined' ? SLOTS : []).map(function(slot){
       var v = m.slotEnh && typeof m.slotEnh === 'object'
         ? m.slotEnh[slot.id] : 1;
       return Math.max(1, Math.min(20, Math.floor(Number(v)) || 1));
     });
+    var clinic = (m.clinic && typeof m.clinic === 'object') ? m.clinic : {};
+    var chipMap = (clinic.chips && typeof clinic.chips === 'object' &&
+      !Array.isArray(clinic.chips)) ? clinic.chips : {};
+    var chipIds = Object.keys(chipMap);
+    var chipStarCost = [0, 5, 25, 75, 175, 375];
+    var chipStars = 0, chipProgress = 0;
+    chipIds.forEach(function(id){
+      var ch = chipMap[id] || {};
+      var lv = Math.max(0, Math.min(5, Math.floor(Number(ch.lv)) || 0));
+      chipStars += lv;
+      chipProgress += chipStarCost[lv] +
+        Math.max(0, Math.floor(Number(ch.dup)) || 0);
+    });
+    var coreNodes = (m.core && m.core.nodes &&
+      typeof m.core.nodes === 'object') ? m.core.nodes : {};
+    var coreLevels = Object.keys(coreNodes).reduce(function(sum, id){
+      return sum + Math.max(0, Math.floor(Number(coreNodes[id])) || 0);
+    }, 0);
+    function countKeys(o){
+      return (o && typeof o === 'object' && !Array.isArray(o))
+        ? Object.keys(o).length : 0;
+    }
     return {
+      progress: cloudHasProgress(m),
+      chips: chipIds.length,
+      chipStars: chipStars,
+      chipProgress: chipProgress,
+      boxes: Math.max(0, Math.floor(Number(clinic.box)) || 0),
+      coreLevels: coreLevels,
+      collection: countKeys(m.titlesUnlocked) +
+        countKeys(m.achUnlocked) + countKeys(m.cosmeticsUnlocked),
       name: slotPlayerName(m),
       streetLevel: Math.max(1, Math.floor(m.streetLevel) || 1),
       runs: Math.max(0, Math.floor(m.runs) || 0),
@@ -51019,10 +51051,76 @@ initSocialGift();
           ' · 機體戰力 ' + (s.power || 0).toLocaleString('en-US') +
           '<br>P幣 ' + (s.parts || 0).toLocaleString('en-US') +
           ' · 遞迴塔最高 ' + (s.towerBest || 0) + ' 樓' +
-          ' · 背包 ' + (s.bag || 0) + ' 件'
+          ' · 背包 ' + (s.bag || 0) + ' 件' +
+          (typeof s.chips === 'number'
+            ? '<br>改裝晶片 ' + s.chips + ' 片 · 星等總和 ' +
+              (s.chipStars || 0) + ' · 走私晶片箱 ' +
+              (s.boxes || 0) + ' 箱' +
+              (typeof s.coreLevels === 'number'
+                ? ' · 核心等級總和 ' + s.coreLevels : '') +
+              (typeof s.collection === 'number'
+                ? ' · 收藏 ' + s.collection + ' 項' : '')
+            : '')
         : '') +
       '<br>最後保存：' + fmtSaveTime(s.lastSavedAt || 0) +
       (deviceLabel ? ' · ' + escHtml(deviceLabel) : '');
+  }
+  /* v0.3.485 純判定（可單測）：衝突卡依「進度內容」建議保留，
+     不依保存時間。分數只用摘要欄位；舊雲端摘要缺晶片/核心/
+     收藏欄位時，該項兩邊都不計，避免新欄位偏袒這台。
+     差距未達 8 分視為接近，不給建議。墓碑（刪除紀錄）永遠
+     不被建議；另一邊有進度時建議保留有進度那邊。 */
+  function cloudSummaryHasProgress(s){
+    if (!s || s.deleted) return false;
+    if (typeof s.progress === 'boolean') return s.progress;
+    var enhSum = Array.isArray(s.enh) ? s.enh.reduce(function(a, v){
+      return a + (Number(v) || 0); }, 0) : 0;
+    return (s.streetLevel || 1) > 1 || (s.runs || 0) > 0 ||
+      (s.towerBest || 0) > 0 || enhSum > 5 || (s.bag || 0) > 2 ||
+      (typeof s.parts === 'number' && s.parts !== 20) ||
+      (s.chips || 0) > 0 || (s.boxes || 0) > 0;
+  }
+  function cloudProgressScore(s, shared){
+    if (!cloudSummaryHasProgress(s)) return 0;
+    shared = shared || {};
+    function cap(v, max){ return Math.max(0, Math.min(max, Number(v) || 0)); }
+    var enhSum = Array.isArray(s.enh) ? s.enh.reduce(function(a, v){
+      return a + cap(v, 20); }, 0) : 5;
+    var score = 0;
+    score += cap((s.streetLevel || 1) - 1, 98) / 98 * 18;
+    score += cap(enhSum - 5, 95) / 95 * 22;
+    score += cap(s.towerBest, 101) / 101 * 20;
+    score += Math.log10(1 + cap(s.power, 100000)) / 5 * 12;
+    score += cap(s.runs, 500) / 500 * 5;
+    score += Math.log10(1 + cap(s.parts, 10000000)) / 7 * 5;
+    score += cap(s.bag, 100) / 100 * 3;
+    if (shared.chips)
+      score += cap(s.chipProgress, 19 * 375) / (19 * 375) * 12;
+    if (shared.core)
+      score += cap(s.coreLevels, 80) / 80 * 5;
+    if (shared.collection)
+      score += cap(s.collection, 100) / 100 * 3;
+    return score;
+  }
+  function cloudRecommendSide(local, cloud){
+    var localHas = cloudSummaryHasProgress(local);
+    var cloudHas = cloudSummaryHasProgress(cloud);
+    if (localHas && !cloudHas) return 'local';
+    if (cloudHas && !localHas) return 'cloud';
+    if (!localHas && !cloudHas) return '';
+    var shared = {
+      chips: typeof local.chipProgress === 'number' &&
+        typeof cloud.chipProgress === 'number',
+      core: typeof local.coreLevels === 'number' &&
+        typeof cloud.coreLevels === 'number',
+      collection: typeof local.collection === 'number' &&
+        typeof cloud.collection === 'number'
+    };
+    var diff = cloudProgressScore(local, shared) -
+      cloudProgressScore(cloud, shared);
+    if (diff >= 8) return 'local';
+    if (diff <= -8) return 'cloud';
+    return '';
   }
   /* 純判定（可單測）：回傳 synced|upload|download|conflict|empty|
      first-upload|first-download。first-* = 首次綁定要玩家確認，
@@ -52492,47 +52590,66 @@ initSocialGift();
       var localAt = local.meta ? (local.meta.lastSavedAt || 0) : 0;
       var cloudAt = cloud && cloud.summary
         ? (cloud.summary.lastSavedAt || 0) : 0;
-      /* v0.3.430 A3: 較新的那份預選為推薦主鈕, 另一份降為
-         次要; 只剩一份時那份就是推薦 */
+      /* v0.3.485: 偵測到分歧就跳出明確選項。建議依進度內容，
+         不依時間；玩家點選才執行，不點不自動處理。 */
+      var localSummary = local.meta ? cloudSummaryOf(local.meta) : null;
+      var cloudSummary = cloud ? cloud.summary : null;
+      var recommended = cloudRecommendSide(localSummary, cloudSummary);
       var newer = !local.meta ? 'cloud'
         : !cloud ? 'local'
         : (cloudAt > localAt ? 'cloud' : 'local');
       function resolveBtn(side){
-        var isNewer = side === newer;
-        var sideName = side === 'local' ? '這台的' : '雲端的';
-        return '<button class="' +
-          (isNewer ? 'gearBtn scMainBtn' : 'ghostBtn') +
+        var isRecommended = side === recommended;
+        var label = side === 'local' ? '保留這台' : '保留雲端';
+        return '<button class="gearBtn cloudChoiceBtn' +
+          (isRecommended ? ' scMainBtn recommended' : ' ghost') +
           '" type="button" data-cloud-resolve="' + side +
           '" data-slot="' + n + '"' +
-          (cloudBusy ? ' disabled' : '') + '>' +
-          (isNewer ? '用較新的這份（推薦）· ' + sideName
-                   : '改用另一份（' + sideName + '）…') +
+          (cloudBusy ? ' disabled' : '') + '>' + label +
+          (isRecommended
+            ? ' <span class="cloudRecommendBadge">建議保留</span>'
+            : '') +
           '</button>';
       }
+      function choiceSide(side, title, body){
+        var isRecommended = side === recommended;
+        return '<div class="cloudChoiceSide' +
+          (isRecommended ? ' recommended' : '') + '">' +
+          '<div class="cloudChoiceHead"><span>' + title + '</span>' +
+          (newer === side && local.meta && cloud
+            ? '<span>（保存時間較新）</span>' : '') +
+          (isRecommended
+            ? '<span class="cloudRecommendBadge">建議保留</span>' : '') +
+          '</div><div class="slotSummary">' + body + '</div></div>';
+      }
+      var recommendNote = recommended === 'local'
+        ? '建議保留這台：這份進度明顯較多。還是要你點下方按鈕，才會執行。'
+        : recommended === 'cloud'
+          ? (cloudIsTombstone(cloud)
+            ? '建議保留雲端。還是要你點下方按鈕，才會執行。'
+            : '建議保留雲端：這份進度明顯較多。還是要你點下方按鈕，才會執行。')
+          : '兩份進度接近，沒有明顯建議。請看下方數字，自己選一份。';
       html += '<div class="slotCard"><div class="slotHead">' +
         '<span class="slotName">' + saveSlotName(n) +
         ' 需要你選一份</span></div>' +
-        '<div class="slotSummary">這台的進度' +
-        (newer === 'local' && local.meta && cloud ? '（較新）' : '') +
-        '：' +
-        (local.meta ? cloudSummaryText(cloudSummaryOf(local.meta))
-                    : '尚未建立進度') +
-        '<br>雲端的進度' +
-        (newer === 'cloud' && local.meta && cloud ? '（較新）' : '') +
-        '：' +
-        (cloudIsTombstone(cloud)
-          ? '這槽已在另一台裝置刪除（選雲端會清掉這台這槽，' +
-            '這台的進度會先留成刪除前備份）'
-          : cloud ? cloudSummaryText(cloud.summary, cloud.deviceLabel)
-               : '（雲端沒有這槽）') +
-        '<br>不用怕選錯：沒被選的那份會保留成備份，' +
+        '<div class="cloudChoiceNote">' +
+        '偵測到這台與雲端進度不同。請選要保留哪一份；' +
+        '不點選就不會自動處理。<br>' + recommendNote + '</div>' +
+        choiceSide('local', '這台的進度',
+          local.meta ? cloudSummaryText(localSummary)
+                     : '尚未建立進度') +
+        choiceSide('cloud', '雲端的進度',
+          cloudIsTombstone(cloud)
+            ? '這槽已在另一台裝置刪除。選「保留雲端」會清掉這台這槽，' +
+              '這台的進度會先留成刪除前備份。'
+            : cloud ? cloudSummaryText(cloudSummary, cloud.deviceLabel)
+                    : '（雲端沒有這槽）') +
+        '<div class="cloudChoiceNote">' +
+        '不用怕選錯：沒被選的那份會保留成備份，' +
         '之後可在下方「進度救援」還原回來。</div>' +
         '<div class="scRow">' +
-        (newer === 'local'
-          ? (local.meta ? resolveBtn('local') : '') +
-            (cloud ? resolveBtn('cloud') : '')
-          : (cloud ? resolveBtn('cloud') : '') +
-            (local.meta ? resolveBtn('local') : '')) +
+        (local.meta ? resolveBtn('local') : '') +
+        (cloud ? resolveBtn('cloud') : '') +
         '<button class="ghostBtn" type="button" ' +
         'data-cloud-resolve="later" data-slot="' + n +
         '">稍後提醒我</button>' +
