@@ -615,7 +615,7 @@
   .lbGearIcon{width:30px;height:30px;display:block;background:#0b0f14;
     border:1px solid rgba(255,255,255,.22)}
   .frGearRow{align-items:center}
-  .frGearIcon{width:38px;height:38px;flex:none;display:block;
+  .frChipIcon{width:38px;height:38px;flex:none;display:block;object-fit:contain;background:#0b0f14;border:1px solid rgba(255,255,255,.22)} .frChipEmpty{opacity:.35} .frGearIcon{width:38px;height:38px;flex:none;display:block;
     background:#0b0f14;border:1px solid rgba(255,255,255,.22)}
   .lbPodium{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:8px;
     align-items:end;margin:2px 0 12px}
