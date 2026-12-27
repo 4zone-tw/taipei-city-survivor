@@ -9327,8 +9327,12 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock #skillsRow .chipHudTile .chipHudStar{position:absolute;left:0;right:0;bottom:0;
     text-align:center;font-size:8px;font-weight:900;line-height:1.15;color:#ffe98a;
     background:rgba(0,0,0,.72);pointer-events:none}
-  #bottomDock #skillsRow .chipHudTile .chipHudCd{position:absolute;left:0;right:0;bottom:0;
-    height:0;background:rgba(0,0,0,.62);pointer-events:none}
+  
+  #bottomDock #skillsRow .chipHudTile .chipHudCd{position:absolute;inset:-1px;
+    opacity:0;pointer-events:none;
+    background:conic-gradient(#fcee0a calc(var(--chipCd,0)*1turn),rgba(255,255,255,.10) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
   #bottomDock #skillsRow .chipHudTile.flash{border-color:#fff;
     box-shadow:0 0 10px var(--fc),0 0 3px #fff inset}
   #bottomDock #skillsRow .chipHudTile.on{box-shadow:0 0 8px var(--fc)}
