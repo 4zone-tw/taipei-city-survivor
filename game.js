@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.489 */
+/* TCS_BUILD v0.3.490 */
 
 (function () {
   'use strict';
@@ -43582,7 +43582,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (k==='h' && !ev.repeat && (G.state==='playing'||G.state==='paused')){
       ensureAudio(); setManualAim(!manualAim);
     }
-    if (k==='p'||k==='escape'){
+    if ((k==='p'||k==='escape') && !ev.repeat){ /* v490: holding P/Esc auto-repeat toggled pause/resume every repeat tick on laptop keyboards */
       if (G.state==='playing' ||
           (G.state==='levelup' && $('levelOverlay').classList.contains('collapsed'))) pauseGame();
       else if (G.state==='paused') resumeGame();
@@ -47038,6 +47038,26 @@ skipped:false, seen:{} };
       if (overlayEls[i] && overlayEls[i].classList.contains('open')) return true;
     return false;
   }
+  /* v490 pause-loop breaker: a persistent update/draw error used to
+     pause, player resumes, error persists, pause again every ~2s —
+     read as PAUSED flickering forever. Error-pause at most once per
+     20s; inside the window quarantine transient queues and keep
+     playing (death still settles via deathSettlePending). */
+  function errorPause(ts){
+    if (perf.errorPauseAt != null && ts - perf.errorPauseAt < 20000){
+      if (G && G.pending) G.pending.length = 0;
+      if (perf.errorToastAt == null || ts - perf.errorToastAt > 20000){
+        perf.errorToastAt = ts;
+        showToast('訊號異常持續中 — 先撤退保存這一局');
+      }
+      return false;
+    }
+    perf.errorPauseAt = ts;
+    saveRunSnapshot(); saveMeta();
+    pauseGame();
+    showToast('訊號異常，已暫停並保存這一局');
+    return true;
+  }
   function frame(ts){
     requestAnimationFrame(frame);
     /* lag-few: 120Hz phones ran update+draw 120x/s — double the
@@ -47142,13 +47162,7 @@ skipped:false, seen:{} };
             perf.updateErrStreak = 0; perf.updateErrAt = 0;
             if (G.pending) G.pending.length = 0;
             if (deathSettlePending()) gameOver();
-            else {
-              /* a live run is never settled by an error: snapshot +
-                 pause, player resumes or retreats by choice */
-              saveRunSnapshot(); saveMeta();
-              pauseGame();
-              showToast('訊號異常，已暫停並保存這一局');
-            }
+            else errorPause(ts); /* live run: snapshot+pause, loop-broken */
           }
           break;
         }
@@ -47185,11 +47199,7 @@ skipped:false, seen:{} };
               ts - (perf.drawErrAt || ts) > 2500){
             perf.drawErrStreak = 0; perf.drawErrAt = 0;
             if (deathSettlePending()) gameOver();
-            else {
-              saveRunSnapshot(); saveMeta();
-              pauseGame();
-              showToast('訊號異常，已暫停並保存這一局');
-            }
+            else errorPause(ts);
           }
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
