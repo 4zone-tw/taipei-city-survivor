@@ -10755,3 +10755,23 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
     #bottomDock #battleToggleStack .saLabel{font-size:11.5px}
     #bottomDock #battleToggleStack .saState{font-size:10.5px}
   }
+  
+  @media(min-width:761px){
+    
+    #bottomDock{width:fit-content;max-width:calc(100vw - 16px);
+      left:0;right:0;margin-inline:auto;transform:none}
+    #bottomDock #neuralSlowWrap{display:flex;flex-direction:row;
+      align-items:center;gap:10px;width:auto}
+    #bottomDock #dashBtn{order:1;flex:none}
+    #bottomDock #battleToggleStack{position:static;order:2;flex:none;
+      right:auto;bottom:auto;width:132px}
+  }
+  
+  @media(min-width:761px) and (max-width:899px){
+    #bottomDock{gap:7px;padding:8px 10px}
+    #bottomDock #skillsRow .skillChip{width:36px;height:36px}
+    #bottomDock #skillsRow .skillRowCap{width:24px}
+    #bottomDock #dashBtn{width:76px;height:76px}
+    #bottomDock #battleToggleStack{width:124px}
+    #bottomDock #neuralSlowWrap{gap:8px;padding-left:8px}
+  }
