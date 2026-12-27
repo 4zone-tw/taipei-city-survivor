@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.505 */
+/* TCS_BUILD v0.3.506 */
 
 (function () {
   'use strict';
@@ -39934,14 +39934,50 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (G.katanaState && G.state !== 'over') {
         var ks = G.katanaState, kTierD = fxTier(ks.lv || 1);
         var wob = REDUCED ? 0 : Math.sin(t * 2.3) * 0.05;
-        /* v0.3.505 (Black: 千刃地上的圓形沒對準角色): ring centre rides
-           the same pose offset the body is stamped with (attack lunge /
-           sway), centred on the torso (feet +4, 72px body, centre -32).
-           Old centre was the raw position, 22px above the feet line,
-           plus a vertical bob, so it drifted off the figure on lunges. */
+        /* v0.3.506 (Black v505 reopened: 角色還是沒在圓中心, deathknight
+           screenshot): v505 rode the pose dx/dy only. The stamped figure
+           also shifts right of hx by (a) the head/eye anchor offset from
+           the torso pin (deathknight right frame eye +0.102 cell widths
+           ~= +10px at 72px) and (b) the lean shear + hip rotation in
+           drawSheet (attack lean up to ~18 -> torso +7-8px). Measured
+           on Black's screenshot: torso ~22 game px right of ring centre.
+           Fix: run the figure's visual centre (60% torso->head anchor,
+           mid figure height) through the exact anchor/lean/rot transform
+           drawBerserkEyes uses, so ring centre == stamped figure centre
+           in every facing/skin/attack pose. Fallback hx/feet-36. */
         var _kPose = heroPose(p.x, p.y + 4, 72);
         var cxQ = _kPose.hx;
-        var cyQ = _kPose.feetY - 36;
+        var cyQ = _kPose.feetY - (_kPose.hh || 72) / 2;
+        (function(){
+          var _kBase = SHEETS['hero-' + p.cls.id];
+          if (!_kBase) return;
+          var _kSkin = (typeof wornSkinId === 'function') ? wornSkinId(p.cls.id) : null;
+          var _kKey = _kSkin === 'protagonist' ? 'hero-' + p.cls.id + '-protagonist'
+            : (_kSkin && SKIN_SHEET_KEY[_kSkin] ? SKIN_SHEET_KEY[_kSkin]
+               : 'hero-' + p.cls.id);
+          var _kSh = SHEETS[_kKey] || _kBase;
+          var _kAnch = (_kSh && _kSh.anchors) ? _kSh.anchors[_kPose.frame] : null;
+          var _kAtkSh = SHEETS[_kKey + '-atk'];
+          if (_kAnch && _kAtkSh && _kAtkSh.frames && _kAtkSh.anchors &&
+              (_kPose.atkW || 0) > 0.5 && (_kPose.downK || 0) <= 0.45 &&
+              _kAtkSh.anchors[_kPose.frame])
+            _kAnch = _kAtkSh.anchors[_kPose.frame];
+          if (!_kAnch) return;
+          var _kH = _kPose.hh || 72;
+          var _kCellH = _kH / _kBase.fig, _kCellW = _kCellH * _kBase.fw / _kBase.fh;
+          var _kFs = _kBase.fig / _kAnch[2] * skinDrawScale(_kSkin, 'hero-' + p.cls.id);
+          var _kW = _kCellW * _kFs * _kPose.opts.sx;
+          var _kHh = _kCellH * _kFs * _kPose.opts.sy;
+          var _kCxF = _kAnch[0] + (_kAnch[3] - _kAnch[0]) * 0.6;
+          var _kCyF = _kAnch[1] - _kAnch[2] * 0.5;
+          var _kLx = (_kCxF - _kAnch[0]) * _kW;
+          var _kLy = -(_kAnch[1] - _kCyF) * _kHh;
+          _kLx += _kPose.opts.lean * (_kAnch[1] - _kCyF);
+          var _kHip = _kHh * _kAnch[1] * 0.55;
+          var _kCr = Math.cos(_kPose.opts.rot), _kSr = Math.sin(_kPose.opts.rot);
+          cxQ = _kPose.hx + _kLx * _kCr - (_kLy + _kHip) * _kSr;
+          cyQ = _kPose.feetY + _kLx * _kSr + (_kLy + _kHip) * _kCr - _kHip;
+        })();
         var squashQ = 0.66 + wob;
         /* faint heat wash only, street shows through */
         ctx.save();
