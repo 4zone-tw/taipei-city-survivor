@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.503 */
+/* TCS_BUILD v0.3.504 */
 
 (function () {
   'use strict';
@@ -11871,7 +11871,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
           Math.pow(1.03, Math.max(0, f - 40)) *
-          Math.pow(1.03, deep65) * Math.pow(1.015, Math.max(0, f - 80)) /* v0.3.472 deep mob HP eased: v464 4%/floor + v467 quadratic (x1.52 at F85) was calibrated on an abnormal legacy gear set (power 12938); normal full set (8094) died at F85 2:11 before the boss spawned. 3%/floor, no quadratic: F85 mob HP /1.86 vs v467, still above pre-v464. Damage curve unchanged. */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.03, deep65) * Math.pow(0.989726, Math.max(0, f - 80)) /* v0.3.504 deep mob HP (Black 99/full-gear samurai stuck 89F, mobs unkillable, lifesteal capped out): post-80 mob HP growth +7.68%/floor (1.03^2 x 1.015) -> +5.00%/floor (1.03^2 x 0.989726). 80F unchanged; mob HP 85F -11.8%, 89F -20.2%, 95F -31.3%, 101F -40.9% vs v503. Gatekeeper HP compensated in towerBossExtra so boss curve stays v503; elite-floor formula untouched (floor value follows lower elite HP). */ /* v0.3.472 deep mob HP eased: v464 4%/floor + v467 quadratic (x1.52 at F85) was calibrated on an abnormal legacy gear set (power 12938); normal full set (8094) died at F85 2:11 before the boss spawned. 3%/floor, no quadratic: F85 mob HP /1.86 vs v467, still above pre-v464. Damage curve unchanged. */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
@@ -23369,7 +23369,7 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.25 : 1) * Math.pow(0.955817, Math.max(0, (f || 1) - 80)) /* v0.3.499 tower boss balance (Black full-gear 85F wall): 80F step x1.45 -> x1.25 and post-80 boss HP growth +9.85%/floor -> +5%/floor (0.955817 = 1.05/1.098537, boss-only; mob hpM untouched). Gatekeeper HP ~85F 74.1M -> 51.0M, 90F 118.5M -> 65.0M, 101F 333M -> 111M. */ /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.25 : 1) * Math.pow(0.955817, Math.max(0, (f || 1) - 80)) * Math.pow(1.025537, Math.max(0, (f || 1) - 80)) /* v0.3.504: exact inverse of the mob hpM post-80 easing (1.015/0.989726) so gatekeeper HP is unchanged from v503 while mobs get softer */ /* v0.3.499 tower boss balance (Black full-gear 85F wall): 80F step x1.45 -> x1.25 and post-80 boss HP growth +9.85%/floor -> +5%/floor (0.955817 = 1.05/1.098537, boss-only; mob hpM untouched). Gatekeeper HP ~85F 74.1M -> 51.0M, 90F 118.5M -> 65.0M, 101F 333M -> 111M. */ /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
@@ -24670,10 +24670,11 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     if (!G.stage) return 0;
     if (G.stage.id === 'tower' && (G.stage.floor || 0) >= 65){
       var _tf = G.stage.floor;
-      /* v0.3.417: flatten past 80 — 2.75%/s at 80, 2.40 at 90, 2.20 at 101 */
-      if (_tf <= 80) return 0.035 - 0.0005 * (_tf - 65);
-      if (_tf <= 90) return 0.0275 - 0.00035 * (_tf - 80);
-      return Math.max(0.022, 0.024 - (0.002 / 11) * (_tf - 90));
+      /* v0.3.504 (Black: lifesteal could not refill at 89F): bucket
+         eased to one linear ramp 3.5%/s at 65 -> 3.0%/s at 101
+         (was 2.75 at 80 / 2.435 at 89 / 2.20 at 101; now 3.29 at 80,
+         3.22 at 85, 3.17 at 89, 3.08 at 95, 3.00 at 101). */
+      return Math.max(0.03, 0.035 - (0.005 / 36) * (_tf - 65));
     }
     if (G.stage.id === 'endless' && scaleT(G.t) >= 1200)
       return Math.max(0.01, 0.03 - 0.003 * (scaleT(G.t) / 60 - 20));
