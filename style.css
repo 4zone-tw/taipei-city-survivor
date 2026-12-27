@@ -10798,3 +10798,17 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
     .partsChip{font-size:11.5px;padding:5px 8px}
     .walletCell .wAmt{font-size:14px}
   }
+
+  
+  html:fullscreen,html:-webkit-full-screen{height:100%}
+  html:fullscreen body,html:-webkit-full-screen body{height:100%}
+  html:fullscreen #app,html:-webkit-full-screen #app{height:100%;--top-occlusion:0px!important;--bottom-occlusion:0px!important}
+  @media(max-width:760px){
+    html:fullscreen #hud,html:-webkit-full-screen #hud{--hud-off:0px}
+    html:fullscreen #bottomDock,html:-webkit-full-screen #bottomDock{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  }
+  @media(max-width:760px) and (display-mode:fullscreen){
+    #app{--top-occlusion:0px!important;--bottom-occlusion:0px!important}
+    #hud{--hud-off:0px}
+    #bottomDock{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  }
