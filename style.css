@@ -9358,41 +9358,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     width:100%;box-sizing:border-box}
   #bottomDock #battleToggleStack .saTrack{justify-self:center}
   #bottomDock #battleToggleStack .saState{text-align:right}
-  #bottomDock #battleToggleStack .slowPctRow{
-    display:grid;grid-template-columns:30px 1fr;align-items:center;gap:5px;
-    width:100%;box-sizing:border-box;min-height:26px;padding:2px 7px;
-    font-size:11.5px;font-weight:900;letter-spacing:.04em;white-space:nowrap;
-    color:#dffaff;border:2px solid rgba(0,229,238,.55);border-radius:999px;
-    background:linear-gradient(180deg,#123845,#04141c 70%);
-    box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -5px 8px rgba(0,0,0,.6),
-      0 3px 0 #02141a,0 6px 12px rgba(0,0,0,.5);pointer-events:none}
-  #bottomDock #battleToggleStack .slowPctRow .dPct{
-    position:static;justify-self:end;min-width:3.4em;text-align:right;
-    font-family:"Share Tech Mono","Noto Sans TC",monospace;font-size:14px;
-    font-weight:900;line-height:1;color:#7df3ff;
-    font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
-  #bottomDock #battleToggleStack .slowPctRow.ready{
-    color:#0a0a0a;border-color:#fff7ae;
-    background:linear-gradient(180deg,#fffbe0 0%,#fff35c 35%,#fcee0a 65%,#e6cf00 100%)}
-  #bottomDock #battleToggleStack .slowPctRow.ready .dPct{color:#0a0a0a;text-shadow:none}
-  #bottomDock #battleToggleStack .slowPctRow.active{
-    border-color:#fff;background:linear-gradient(180deg,#39c2d7,#0b5a6e 72%)}
-  #bottomDock #battleToggleStack .slowPctRow.active .dPct{color:#fff}
   @media(max-width:760px){
     #bottomDock #battleToggleStack{right:0;bottom:calc(100% + 8px);width:118px}
     #bottomDock #battleToggleStack #neuralSlowAutoBtn,
     #bottomDock #battleToggleStack #manualAimHudBtn{
       grid-template-columns:28px 1fr 32px}
-    #bottomDock #battleToggleStack .slowPctRow{min-height:28px;font-size:11px}
-    #bottomDock #battleToggleStack .slowPctRow .dPct{font-size:13.5px}
     
     #toast{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),
-      var(--bottom-occlusion,0px)) + var(--dockChip,32px)*2 + 140px)}
+      var(--bottom-occlusion,0px)) + var(--dockChip,32px)*2 + 104px)}
     :fullscreen #toast,:-webkit-full-screen #toast{
       bottom:calc(12px + env(safe-area-inset-bottom,0px)
-        + var(--dockChip,32px)*2 + 140px)}
+        + var(--dockChip,32px)*2 + 104px)}
   }
-  @media(min-width:761px){#toast{bottom:252px}}
+  @media(min-width:761px){#toast{bottom:216px}}
 
   
   #bottomDock #skillsRow .skillChip{position:relative;display:grid;
@@ -10761,3 +10739,19 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+  
+  #bottomDock #battleToggleStack .saLabel,
+  #bottomDock #battleToggleStack .saState{
+    display:inline-block;font-weight:900;line-height:1.25;overflow:visible;
+    transform:skewX(-6deg);-webkit-text-stroke:.18px currentColor;
+    text-shadow:.7px .7px 0 rgba(0,0,0,.5)}
+  #bottomDock #battleToggleStack .saLabel{
+    font-family:"Noto Sans TC",sans-serif;font-size:12px;letter-spacing:.1em}
+  #bottomDock #battleToggleStack .saState{
+    font-family:"Chakra Petch","Noto Sans TC",sans-serif;font-size:11px;
+    letter-spacing:.06em}
+  @media(max-width:760px){
+    #bottomDock #battleToggleStack .saLabel{font-size:11.5px}
+    #bottomDock #battleToggleStack .saState{font-size:10.5px}
+  }
