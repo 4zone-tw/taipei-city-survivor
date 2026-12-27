@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="臺北城倖存者">
 <title>臺北城倖存者（台北城倖存者）Taipei City Survivor｜賽博龐克倖存者遊戲</title>
-<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.502 -->
+<!-- © 2026 4ZONE. All rights reserved. 公開測試 v0.3.503 -->
 <meta name="keywords" content="臺北城倖存者,台北城倖存者,Taipei City Survivor,4ZONE,賽博龐克,倖存者遊戲,台灣獨立遊戲,台灣遊戲,瀏覽器遊戲,免費遊戲">
 <meta name="author" content="4ZONE">
 <link rel="canonical" href="https://4zone-tw.github.io/taipei-city-survivor/">
@@ -77,11 +77,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@800;900&family=Share+Tech+Mono&display=swap" rel='stylesheet' media='print' onload='this.media="all"'>
-<link rel="stylesheet" href="style.css?v=0.3.502-91">
+<link rel="stylesheet" href="style.css?v=0.3.503-91">
 <script>
 window.__tcsBootReady = false;
 (function(){
-  var V = '0.3.502-91';
+  var V = '0.3.503-92';
   /* Asset chunks (a*.js/core/bgm) almost never change between versions,
      BGM chunks moved to bgmv3* names in v0.3.118: v0.3.116 replaced
      track contents under the old bgm* names, but the SW stable asset
@@ -1889,6 +1889,35 @@ window.__tcsBootReady = false;
     #equipOverlay #equipDoll .legSwitch{display:flex;gap:4px}
     #equipOverlay #equipDoll .legSwitch .legBtn{flex:1;min-height:34px}
   }
+
+  /* v0.3.503 mobile backpack cells readable (Black phone shot):
+     5-up cells clipped every name/stat line. Mobile bag is now
+     4-up and each cell keeps only slot tag, rarity tier, icon,
+     equipped/NEW marks and the stronger/weaker tag; gear name,
+     set tag and main stat move to the tap-to-compare detail.
+     Desktop bag unchanged. */
+  @media(max-width:899px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    #equipOverlay .invCell,#equipOverlay .invCell.emptySlot{min-height:0;
+      padding:6px 4px 7px;gap:2px}
+    #equipOverlay .invCell .cellName,
+    #equipOverlay .invCell .setTag,
+    #equipOverlay .invCell .cellMain,
+    #equipOverlay .invCell .cellMeta,
+    #equipOverlay .invCell .rarityPips{display:none}
+    #equipOverlay .invCell .cellIcon{width:min(44px,72%);margin:4px auto 3px}
+    #equipOverlay .invCell .cellTop{font-size:11px}
+    #equipOverlay .invCell .equippedBanner{font-size:10.5px;white-space:nowrap}
+    #equipOverlay .invCell .cellDelta{font-size:10.5px;line-height:1.35;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    #equipOverlay .invCell .pickValue{font-size:10px;line-height:1.35;
+      white-space:normal;overflow-wrap:anywhere}
+    #equipOverlay .invCell .pickLock{font-size:10px;white-space:nowrap}
+  }
+  @media(max-width:380px){
+    #equipOverlay .invGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    #equipOverlay .invCell .cellIcon{width:min(40px,72%)}
+  }
 </style>
 </head>
 <body>
@@ -2234,7 +2263,7 @@ window.__tcsBootReady = false;
           </button></h1>
         <div class="titleEn" aria-hidden="true">TAIPEI&nbsp;CITY&nbsp;<span>SURVIVOR</span><i class="titleSlash"></i><i class="titleSlash red"></i></div>
         <div class="titleCredit">
-          <span class="verCredit">公開測試 v0.3.502 · 作者 <b>4ZONE</b></span>
+          <span class="verCredit">公開測試 v0.3.503 · 作者 <b>4ZONE</b></span>
         </div>
         <div class="pfWall homeWall" id="homeWall"><div class="pfRain homeWallRain" id="homeWallRain" aria-hidden="true"></div><button type="button" class="pfWallBtn" id="homeWallBtn" aria-label="牆上的字"><span class="pfWallCap">牆上的字</span><span class="pfWallText" id="homeWallText">「<span id="homeWallLine">過橋又被查</span>」<span class="pfWallCursor" aria-hidden="true">|</span></span></button><button type="button" class="pfWallRabbit" id="homeWallRabbit" aria-label="白兔" title="白兔"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13 8 6.5 1h2.6L15 7zM16.4 8 12 1h2.6L18.4 7zM3 11h13V8h5v7h-4v3H4v-4H1.6v-3zM5 18h5v2.6H5zM12.5 18h5v2.6h-5z"/><rect x="18.2" y="10.2" width="1.7" height="1.7" fill="#000"/></svg></button></div>
         <div id="fmRadio" aria-label="4ZONE FM 電台">
@@ -3105,7 +3134,7 @@ Object.assign(I18N, {"修復主角頭貼沒嘴巴與頭髮、肩膀破圖的問�
     Object.assign(I18N, {"舊網決鬥場差距比例": "Old Net Arena Gap Ratio", "舊網決鬥場差距比例定版：同戰力擊殺約 110 秒，強方差 4 倍約 45 秒、差 16 倍約 20 秒，雙向對稱——你打弱分身快，強分身打你也快，弱打強反向拉長。2 倍內差距仍不會互秒，永遠不一擊秒。配裝全滿覺醒、4:20、補血搶奪、隨機地圖與 420 P幣獎勵不變。": "Old Net Arena gap ratio finalized: at equal power a kill takes about 110 seconds; the stronger side at 4x power finishes in about 45 seconds, at 16x in about 20 seconds — symmetric both ways, so you drop a weaker double fast, a stronger double drops you fast, and fighting up stretches out. Within a 2x gap neither side melts the other, and it is never a one-shot. Maxed awakened loadouts, the 4:20 limit, heal contesting, random maps and the 420 P-coin reward are unchanged."});
     Object.assign(I18N, {"戰鬥血條與決鬥場威脅修正": "Combat Health Bar and Arena Threat Fix", "戰鬥血條位置修正：Boss 與舊網決鬥場分身的血條往上移並瘦身，手機與桌面都不再壓住畫面中央的角色；血條出現時手機掉落按鈕與幫派支援圖示下移一列讓位，戰鬥橫幅出現時血條淡出不搶畫面。": "Combat health bar position fix: the Boss and Old Net Arena double health bar moved up and slimmed down on phone and desktop, so it no longer covers the character at screen centre. While the bar is up, the phone loot button and gang support icon shift down a row to clear it, and the bar fades out while a combat banner is showing.", "舊網決鬥場威脅修正：分身傷害提高，決鬥場內護盾最多吸收一半傷害、護甲減傷只生效一半、護盾回復放慢——每下都看得到血掉，護盾不能把傷害全吃掉。站樁全吃仍約 110 秒級倒（同戰力），走位閃招拉長時間，差距比例與獎勵不變。": "Old Net Arena threat fix: the double hits harder, shields absorb at most half of each hit in the arena, armour reduction counts at half, and shield regeneration is slower — every hit visibly takes health, shields can no longer eat everything. Standing still and eating it all still drops you in about 110 seconds at equal power; dodging stretches it out. Gap ratio and rewards are unchanged."});
     Object.assign(I18N, {"舊網決鬥場威脅與緩時充能": "Old Net Arena Threat and Slow-Time Charge", "舊網決鬥場威脅與緩時充能：分身傷害對齊實際掉血（含護盾與吸血再生），同戰力站樁全吃約 110 秒倒、走位閃掉攻擊明顯拉長但有壓迫感，不再打人沒感覺。神經緩時雙方同一套交戰充能：造成傷害累積，充滿分身自動放（有前搖預警）、你照手動／自動設定放；持續、需求與冷卻照各自職業與配裝加成（神經加速器、氮冷協議、緩時核心、裝備緩流充能）。配裝全滿覺醒、差距比例、4:20、補血搶奪與 420 P幣獎勵不變。": "Old Net Arena threat and slow-time charge: the double's damage now tracks your actual pool loss including shield and sustain healing — at equal power standing still and eating everything drops you in about 110 seconds, while dodging stretches it out under real pressure. Neural slow-time now uses one shared combat charge rule for both sides: dealing damage charges it, the double fires automatically when full (with a windup warning), and you fire by your manual/auto setting. Duration, requirement and cooldown follow each side's class and build bonuses (Neural Accelerator, Coolant Protocol, slow-time core, gear charge). Maxed awakened loadouts, the gap ratio, 4:20, heal contesting and the 420 P-coin reward are unchanged.", "神經緩時：": "Neural slow-time: ", "雙方靠交戰充能": "Both sides charge it by fighting ", "（造成傷害累積），充滿分身自動放、你照手動／自動設定放；": "(dealing damage builds charge); the double fires automatically when full, you fire by your manual/auto setting; ", "持續時間照各自職業與加成。分身開緩時有前搖預警，": "duration follows each side's class and bonuses. The double's slow-time has a windup warning — ", "保持移動或開你的緩時對抗。": "keep moving or answer with your own slow-time."});
-    var GAME_VERSION = '0.3.502';
+    var GAME_VERSION = '0.3.503';
 Object.assign(I18N, {"P幣數字顯示修正":"P-Coin Number Display Fix","P幣大額數字不再被切：持有量到八位數時，首頁、裝備欄、黑市頂欄的 P幣完整顯示不裁切、不換行；錢包金額、拉霸餘額、戰鬥本局P幣與結算數字同步收邊，手機與電腦都看得全。":"Large P-Coin amounts are no longer clipped: at eight digits, the P-Coin total on the home, equipment and black-market headers shows in full without clipping or wrapping; wallet amounts, slot balance, in-run P-Coins and settlement numbers are pulled inside the frame on phone and desktop alike.","晶片全進箱池":"All Chips in the Crate Pool","改裝晶片拿掉樓層解鎖：十九片全進走私晶片箱池，不用再攻下 35／50／65 樓才出現，診所開門後開箱就有機會抽到任何一片。收藏裡沒抽到的照樣黑影顯示「未取得」，點開看升星預覽；遞迴塔深層加壓不變。":"Cyberware chips no longer have floor gates: all 19 chips are in the smuggled chip crate pool, with no need to clear floors 35/50/65 first. Once the clinic opens, any crate can roll any chip. Unowned chips still show as silhouettes marked Not owned in the collection, with the star preview on tap; deep Recursion Tower pressure is unchanged.","十九片全在走私晶片箱池裡，沒有樓層限制。點一片看效果與星級進度；重複片自動升星。":"All 19 chips are in the smuggled chip crate pool, with no floor restrictions. Tap a chip to see its effect and star progress; duplicates auto-rank up.","還沒抽到的改裝晶片，效果先保密。十九片全在走私晶片箱池裡，塔裡打守門人掉箱，帶回診所開箱就有機會出。":"A cyberware chip you have not drawn yet; its effect stays secret for now. All 19 chips are in the smuggled chip crate pool — gatekeepers in the tower drop crates, open them at the clinic for a chance at it.","P幣數字顯示修正與遞迴塔深層平衡":"P-Coin Number Display Fix and Deep Recursion Tower Balance","遞迴塔深層守門人血量下調：80樓起的血量階梯降低，80樓後每層血量成長由約 +9.9% 壓到約 +5%。85樓守門人約 7,409 萬 → 約 5,096 萬，90樓約 1.19 億 → 約 6,503 萬，101樓約 3.33 億 → 約 1.11 億；小怪血量不變。":"Deep Recursion Tower gatekeeper HP lowered: the HP step from floor 80 is reduced, and post-80 HP growth per floor drops from about +9.9% to about +5%. Floor 85 gatekeeper about 74.09M → about 50.96M, floor 90 about 118.5M → about 65.03M, floor 101 about 333M → about 111M; normal enemy HP is unchanged."});
 Object.assign(I18N, {"緩時延續平衡、遞迴塔織雨選技能與裝備欄身體排法":"Slow-Time Extension Balance, Zhiyu Auto-Pick in the Tower and Body-Slot Equipment Layout","裝備欄排法調整：已裝備回到角色身邊對應位置（武器、手臂、護甲在左，神經、系統、義體腿在右），強化按鈕保留在部位旁；背包小格與對比不變。裝備說明長文（稀有度、掉落率等）改為預設收起，要看再點「裝備說明」展開。":"Equipment layout: worn pieces are back around the body (weapon, arms and armor on the left; nervous, OS and cyberlegs on the right), with enhance buttons beside each slot; bag cells and comparison are unchanged. The long gear notes (rarity, drop rates and more) are now collapsed by default — tap Gear Notes to expand.","裝備說明（稀有度／掉落率，要看再點開）▼":"Gear Notes (rarity / drop rates — tap to expand) ▼","收起裝備說明 ▲":"Hide Gear Notes ▲","點部位看同部位裝備":"Tap a slot to see matching gear","遞迴塔開放織雨自動選技能：雨網同步系統開啟時，塔內升級照你的優先清單自動選卡，戰鬥畫面織雨開關也會在塔內顯示、可即時切換。主線三關維持自己選，不開放；舊網數據區照舊，決鬥場配裝不變。":"Zhiyu auto-pick now works in the Recursion Tower: with the RainNet Sync System on, tower level-ups auto-pick by your priority list, and the in-combat Zhiyu toggle shows in the tower so you can switch it live. The three story stages stay manual and are not opened up; the Old Net Data Zone works as before and arena loadouts are unchanged."});
 Object.assign(I18N, {"緩時延續平衡":"Slow-Time Extension Balance","緩時延續晶片平衡：每殺延長剩餘緩時由 0.06 秒下調為 0.042 秒（再乘星級倍率，菁英與王三倍），剩餘時間上限仍為基礎持續＋0.8 秒。四星差一點（約每秒殺 11.9 隻才無縫），滿星約 10.6 隻更容易無縫；農場高擊殺率下四星也能一直續下去。":"Slow-Time Extension chip balance: each kill now extends remaining slow-time by 0.042s instead of 0.06s (times the star multiplier, triple for elites and bosses), remaining cap still base duration +0.8s. Four stars falls just short (seamless at about 11.9 kills per second), maxed goes seamless more easily at about 10.6; at farm kill rates four stars can also keep going.","緩時中擊殺延長剩餘緩時（剩餘上限為基礎持續＋0.8 秒）。四星差一點，滿星更容易無縫；殺得夠快能一直續下去。":"Kills during slow-time extend its remaining time (remaining cap: base duration +0.8s). Four stars falls just short, maxed goes seamless more easily; kill fast enough and it keeps going.","四星差一點，滿星更容易無縫":"Four stars falls just short, maxed goes seamless more easily"});
@@ -3216,7 +3245,9 @@ Object.assign(I18N, {"緩時控制整理":"Slow-Time Controls Tidied","戰鬥畫
   Object.assign(I18N, {"遞迴塔樓層說明可收起、裝備欄排法、晶片升星預覽、移速拾取平衡與打擊感強化":"Collapsible Tower Floor Details, Equipment Layout, Chip Star Preview, Move/Pickup Balance and Impact Feel","打擊感強化：技能特效改粗細分層，主體加粗帶白芯與外光暈，陪襯細線減半壓暗，常駐光環只留一圈看得清的，畫面不再糊成一團。敵人被打死會整隻碎裂飛散：武士斬殺沿刀路噴碎塊、傭兵擊殺往外爆、駭客擊殺化成數據往上刪，菁英與 Boss 爆得更大並有短頓幀。砍擊音效加破空與低頻落地層，擊破加爆裂與碎片散落聲，菁英擊破更重。":"Impact feel pass: skill effects now layer thick over thin — heavy bodies with white cores and outer glow, companion hairlines halved and dimmed, and persistent auras reduced to one readable ring, so the screen stops turning to mush. Enemies now break apart when killed: samurai cuts throw chunks along the blade path, mercenary kills blast outward, netrunner kills delete upward as data, and elites/bosses burst bigger with a short hitstop. Slash audio gains a wind-tear and low landing layer; kills add a break crack and debris scatter, with a heavier elite break.","移速與拾取平衡：三職業基礎移速降約一成（武士 228、駭客 214、傭兵 202），常駐移速加成總上限 +60%，暴走、緩時等暫時加速另算但總移速上限 420，後期不再快到看不清。拾取基礎半徑 190→230，前期不用專程跑去撿；記憶竊取晶片滿階拾取 +175%、疾風核心深層滿 +75%，滿配拾取半徑約 805，不再站著吸全場。":"Move and pickup balance: base move speed drops about 10% for all classes (Samurai 228, Netrunner 214, Mercenary 202), permanent move-speed bonuses cap at +60% total, and temporary boosts like Berserk and Slow-Time still apply on top with a hard 420 ceiling, so late-game speed stays readable. Base pickup radius rises 190 to 230 so early drops no longer need a detour; Memory-Theft Chip caps at +175% pickup and deep Gale Core at +75%, putting a full build near 805 radius instead of vacuuming the whole screen from one spot.","滿階：經驗 +80%，拾取範圍 +175%。":"Max rank: XP +80%, pickup range +175%.","經驗值與拾取範圍提升（每級拾取 +25%）。":"XP and pickup range up (+25% pickup per rank).","滿階：移速 +45%（常駐移速加成總上限 +60%），緩時 -8 殺，留殘影。":"Max rank: move speed +45% (permanent move-speed bonuses cap at +60% total), Slow-Time needs 8 fewer kills, leaves afterimages.","移速 +2%（Lv.6–10 每級 +1%，Lv.11–15 每級 +0.5%，滿級 +17.5%）；Lv.11 起每級拾取範圍 +15%（滿 +75%，拾取不走深層折減）":"Move speed +2% (Lv.6-10: +1% per level, Lv.11-15: +0.5% per level, max +17.5%); from Lv.11, pickup range +15% per level (max +75%, no deep-level reduction on pickup)"});
   Object.assign(I18N, {"排行榜計分整理":"Leaderboard Scoring Cleanup","排行榜計分判定整理：異常局不計入排行榜，正常遊玩不受影響。":"Leaderboard scoring cleanup: abnormal runs no longer count toward the leaderboard; normal play is unaffected."});
   Object.assign(I18N, {"自動開關框位置調整":"Auto Toggle Frame Position","手機戰鬥右下自動開關框靠右並往上移：攻擊自動與緩時開關右緣跟緩時按鈕切齊，整框完整顯示不被切，也不壓住下方技能列；全螢幕與非全螢幕都一樣。":"On phones, the bottom-right auto toggle frame moves right and up: the Attack-auto and Slow-auto switches now align with the slow button edge, the whole frame stays on screen unclipped, and it no longer crowds the skill dock below — in fullscreen and windowed alike."});
+  Object.assign(I18N, {"手機背包格子整理":"Mobile Backpack Cells Tidied","手機背包改一列四格，格子裡只留部位、稀有度、圖示與更強／更弱標記，名字和數值不再被切掉；點格子在對比卡看完整名稱與屬性。電腦版背包不變。":"The mobile backpack is now four cells per row. Each cell keeps only the slot, rarity, icon and stronger/weaker tag, so names and stats are no longer clipped; tap a cell to see the full name and stats in the compare card. The desktop backpack is unchanged."});
   var CHANGELOG = [
+    { version:'公開測試 v0.3.503', date:'2026-12-27', title:'手機背包格子整理', items:['手機背包改一列四格，格子裡只留部位、稀有度、圖示與更強／更弱標記，名字和數值不再被切掉；點格子在對比卡看完整名稱與屬性。電腦版背包不變。'] },
     { version:'公開測試 v0.3.502', date:'2026-12-27', title:'排行榜計分整理', items:['排行榜計分判定整理：異常局不計入排行榜，正常遊玩不受影響。'] },
     { version:'公開測試 v0.3.501', date:'2026-12-27', title:'自動開關框位置調整', items:['手機戰鬥右下自動開關框靠右並往上移：攻擊自動與緩時開關右緣跟緩時按鈕切齊，整框完整顯示不被切，也不壓住下方技能列；全螢幕與非全螢幕都一樣。'] },
     { version:'公開測試 v0.3.500', date:'2026-12-27', title:'晶片全進箱池與全螢幕介面修正', items:['手機全螢幕介面修正：上方不再留空位，底部技能列與自動開關完整顯示不被切。','改裝晶片拿掉樓層解鎖：十九片全進走私晶片箱池，不用再攻下 35／50／65 樓才出現，診所開門後開箱就有機會抽到任何一片。收藏裡沒抽到的照樣黑影顯示「未取得」，點開看升星預覽；遞迴塔深層加壓不變。'] },
