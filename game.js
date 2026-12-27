@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.507 */
+/* TCS_BUILD v0.3.508 */
 
 (function () {
   'use strict';
@@ -5726,9 +5726,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      slicked-back short hair, black sunglasses. Five generated cells
      (down/down-left/left/up-left/up) + mirror right side, normalised
      270x240 fig .9375 feet .9625 like the other skin sheets. */
-  loadSheet('hero-netrunner-neo', function(){ return (window.__A||[])[527]; },
+  loadSheet('hero-netrunner-neo', function(){ return (window.__A||[])[527]; }, 0.9375, 0.9625,
     HERO8_ANCH([[0.5,0.36,0.07,2],[0.44,0.35,0.04,2],[0.42,0.35,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.58,0.35,0,1],[0.56,0.35,0.04,2]]), 8);
-  loadSheet('hero-netrunner-neo-atk', function(){ return (window.__A||[])[531]; },
+  loadSheet('hero-netrunner-neo-atk', function(){ return (window.__A||[])[531]; }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.5,0.36,0.07,2],[0.44,0.35,0.04,2],[0.42,0.35,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.58,0.35,0,1],[0.56,0.35,0.04,2]],
       [[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-corpmerc-atk', function(){ return (window.__A||[])[380]; }, 0.9375, 0.9625,
