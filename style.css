@@ -9339,6 +9339,11 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #bottomDock #skillsRow .chipHudTile.empty{border-color:rgba(255,255,255,.18);
     color:rgba(255,255,255,.35);font-size:11px;background:rgba(3,10,14,.55)}
   #bottomDock #skillsRow .chipHudTile.locked{opacity:.38}
+  
+  #bottomDock #skillsRow .chipHudTile.arenaOff{filter:grayscale(1);opacity:.55;border-color:rgba(255,255,255,.35)}
+  #bottomDock #skillsRow .chipHudTile.arenaOff::after{content:"停用";position:absolute;inset:0;display:grid;place-items:center;
+    font-size:8px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 1px 2px #000;
+    background:linear-gradient(to top right,transparent calc(50% - 1px),rgba(255,33,56,.9) calc(50% - 1px),rgba(255,33,56,.9) calc(50% + 1px),transparent calc(50% + 1px))}
   @media(max-width:760px){
     #bottomDock #skillsRow .chipHudTile{width:23px;height:23px}
     #bottomDock #skillsRow .chipHudTile .chipHudStar{font-size:7.5px}
