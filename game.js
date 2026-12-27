@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.497 */
+/* TCS_BUILD v0.3.498 */
 
 (function () {
   'use strict';
@@ -7361,7 +7361,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return !pool || pool.indexOf(id) >= 0;
   }
   /* ===== 織雨自動選卡 (Black 2026-12-20 試作) =====
-     只在舊網數據區 (endless) 生效 (預知未來模式每關生效)。玩家在選關頁
+     在舊網數據區 (endless) 與遞迴塔 (tower) 生效，主線三關不開放
+     (預知未來模式每關生效)。玩家在選關頁
      依目前軀體排優先清單, 主動與被動分開排
      (meta.autoPick.list[clsId] = {active:[], passive:[]}, 各存技能 id
      順序; 舊版混排陣列自動拆開, 各自保留原相對順序); 升級三選一
@@ -7371,8 +7372,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      判斷 (職業偏好優先), 並在 toast 與結算標記, 讓玩家事後看
      得出哪些決定不是自己排的。自動選卡
      亮卡約 1.5 秒讓玩家看見它選哪張; 期間玩家自己點卡 / 刷新 /
-     封鎖 = 取消這一次自動選, 決定權隨時拿得回來。主線與遞迴塔
-     不受影響; 同意時刻的推薦/同步輔助邏輯不動。 */
+     封鎖 = 取消這一次自動選, 決定權隨時拿得回來。主線不受影響;
+     同意時刻的推薦/同步輔助邏輯不動。 */
   /* 織雨程序模組 (Black 2026-12-22): modules are DEVICE-LOCAL.
      The external program writes the localStorage key below on the
      device it runs on; the game only reads it. Modules never live
@@ -7483,19 +7484,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     m.autoPick.on = m.autoPick.on === true;
     return m.autoPick;
   }
+  function autoPickStageAllowed(stage){
+    /* Black 2026-12-27: normal play = endless + tower; story stays manual. */
+    return !!(stage && (stage.id === 'endless' || stage.id === 'tower'));
+  }
   function autoPickActive(){
     /* Black 2026-12-20: toggle OFF = never auto-pick, no exceptions.
-       Toggle ON: cheat = every stage, normal play = endless only. */
+       Toggle ON: cheat = every stage, normal play = endless + tower. */
     return !!(G && !G.tutorial && G.stage && ensureAutoPick(meta).on &&
-      (meta.cheat || zhiyuMod('auto_pick') || G.stage.id === 'endless'));
+      (meta.cheat || zhiyuMod('auto_pick') || autoPickStageAllowed(G.stage)));
   }
   /* 戰鬥畫面織雨輔助開關 (Black 2026-12-20): Dock 技能列旁,
      與選關面板同一狀態 meta.autoPick.on, 戰鬥中立即切換;
      關=完全不自動選, 空位「雨」發光跟隨 */
   function syncZhiyuAssistBtn(){
     var b = $('zhiyuAssistHudBtn'); if (!b) return;
-    /* Black 2026-12-20: 一般模式只有無盡顯示生效; 預知未來模式每關都顯示都生效 */
-    var show = !!(G && !G.tutorial && G.stage && (meta.cheat || zhiyuMod('auto_pick') || G.stage.id === 'endless'));
+    /* Black 2026-12-27: 一般模式無盡與遞迴塔顯示生效, 主線不顯示; 預知未來模式每關都顯示都生效 */
+    var show = !!(G && !G.tutorial && G.stage && (meta.cheat || zhiyuMod('auto_pick') || autoPickStageAllowed(G.stage)));
     b.style.display = show ? '' : 'none';
     var on = ensureAutoPick(meta).on;
     b.classList.toggle('on', on);
@@ -11665,7 +11670,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     return { parts: 0, shards: 0, gear: 'epic' };
   }
   var selectedStage = 'sanchong';
-  var towerMetaOpen = false; /* v0.3.497 塔樓層說明預設收起, 切樓層保持狀態 */
+  var towerMetaOpen = false;
+  var equipLegendOpen = false; /* v0.3.498 裝備說明預設收起 */ /* v0.3.497 塔樓層說明預設收起, 切樓層保持狀態 */
   /* v0.3.375 舊網決鬥場: pseudo-stage, never in STAGES grid. */
   var SHADOW_TIME_LIMIT = 260; /* 4:20, 進場即倒數 (Black) */
   var shadowPending = null; /* target profile snapshot for next run */
@@ -20624,7 +20630,7 @@ return ok;
         legTileHTML();
       paintGearIcons(doll); bindLegTile(doll);
       var wm = $('wornMeta');
-      if (wm) wm.textContent = '點部位卡看背包同部位；黃色「▲ 強化」升級部位（等級綁部位，換裝不掉）；背包點一件裝備可洗練重抽隨機詞綴。';
+      if (wm) wm.textContent = '點部位看同部位裝備';
     }
     /* v0.3.230 light (enhance): leg/weapon picks, street unlocks and
        portraits cannot change from enhancing — the deferred full
@@ -21491,7 +21497,12 @@ return ok;
     ensureGearV2();
     var counts = { common:0, rare:0, epic:0, legendary:0, immortal:0 };
     meta.inventory.forEach(function(g){ counts[g.rarity]++; });
-    $('invLegend').innerHTML = '<span class="lgCap">稀有度由低到高（外框顏色）</span>' +
+    $('invLegend').innerHTML = '<button type="button" class="lgToggle" data-equip-legend aria-expanded="' +
+      (equipLegendOpen ? 'true' : 'false') + '">' +
+      (equipLegendOpen ? '收起裝備說明 ▲' : '裝備說明（稀有度／掉落率，要看再點開）▼') + '</button>' +
+      '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
+      '<div class="lgBody"' + (equipLegendOpen ? '' : ' hidden') + '>' +
+      '<span class="lgCap">稀有度由低到高（外框顏色）</span>' +
       RARITY_KEYS.map(function(k, i){
         return (i ? '<span class="lgArrow" aria-hidden="true">→</span>' : '') +
           '<span class="lgItem' + (k === 'immortal' ? ' lgImmortal' : '') +
@@ -21500,12 +21511,15 @@ return ok;
       }).join('') +
       '<div class="rarityHint">數字越大越強：1階最弱 → 5階最強。可洗詞綴：白 0、藍 1、紫 2、金 3＋招牌特效、血紅○ 4＋套裝特效；每件另有 1 條固定詞綴（名稱最前面），洗練不變。</div>' +
       '<span class="lgItem lgEnh">部位強化在上方已裝備格子按 ▲（<b>Lv.5–11</b>綠光、<b class="lg12">Lv.12–14</b>黑紅電弧、<b class="lg15">Lv.15–17</b>紅角甲、<b class="lg18">Lv.18–19</b>白熱線、<b class="lg20">Lv.20</b>白熱核心；等級綁格子，換裝／分解不掉）</span>' +
-      '<span class="lgCap2">背包 ' + meta.inventory.length + ' / ' + INV_CAP + '</span>' +
       '<div class="dropRates" style="flex-basis:100%">一般掉落率（街頭 Lv.' + meta.streetLevel +
       '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網數據區全程不掉裝備，菁英／Boss／鎮靜組也不掉（給 P幣與核心碎片，結算倍率 15:00 ×9.5、20:00 封頂 ×12.0）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
-      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件，或診所 20 換 1 走私晶片箱）</div>';
+      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件，或診所 20 換 1 走私晶片箱）</div></div>';
+    var lgBtn = $('invLegend').querySelector('[data-equip-legend]');
+    if (lgBtn) lgBtn.addEventListener('click', function(){
+      equipLegendOpen = !equipLegendOpen; renderInvLegend();
+    });
   }
   /* v0.2.163 連續選賣 (Black): tick pieces one after another and
      dismantle the whole selection at once. Deliberate per-piece
@@ -25225,7 +25239,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       pas:['critup','shield','heart','range','fortress'] } };
   /* v0.3.380 舊網決鬥場技能配裝 (Black 裁): 用織雨技能選擇, 沒設定
      用最強組合 (SHADOW_PRESETS)。玩家進場用自己目前職業的織雨優先
-     清單 (meta.autoPick.list[cls]), 不看 on 開關 (開關只管無盡自動
+     清單 (meta.autoPick.list[cls]), 不看 on 開關 (開關只管無盡/塔自動
      選卡); 主動/被動各取清單前 5, 不足用最強組合依序補齊不重複,
      完全沒設定 = 整套最強組合。分身用朋友公開檔案同步的配裝
      (shadowBuild 欄位, 存清單本身前 5+5), 沒資料/舊檔案/排行榜/
@@ -44183,7 +44197,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
       desc:'神經緩時結束時放電，電傷周圍敵人。' },
     { id:'slowExtend', fam:'緩時系', name:'緩時延續', icon:'◷', col:'#00e5ee',
-      desc:'緩時中擊殺延長緩時，每次開啟最多延長 0.8 秒。' },
+      desc:'緩時中擊殺延長剩餘緩時（剩餘上限為基礎持續＋0.8 秒）。四星差一點，滿星更容易無縫；殺得夠快能一直續下去。' },
     { id:'slowCharge', fam:'緩時系', name:'擊殺充能', icon:'↯', col:'#00e5ee',
       desc:'擊殺額外充能神經緩時，菁英與王給更多。' },
     { id:'shieldCounter', fam:'生存系', name:'破盾反擊', icon:'✚', col:'#37e0b0',
@@ -44586,7 +44600,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var sc;
     if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
       var cap = neuralSlowTime() + 0.8;
-      p.neuralSlow = Math.min(cap, p.neuralSlow + 0.06 * sc * (big ? 3 : 1));
+      var ext = 0.042 * sc * (big ? 3 : 1);
+      /* v0.3.498 (Black): 0.042 coefficient, no cumulative cap.
+         4 stars seamless at ~11.9 kills/s, 5 stars at ~10.6;
+         4 stars is just short at typical rates but farm rates can sustain. */
+      p.neuralSlow = Math.min(cap, p.neuralSlow + ext);
       chipMote(e, '#00e5ee', 'clock', 'slowExtend', 0.22, big);
       chipHudPulse('slowExtend');
       chipBarPulse('.bar.neuralSlow');
@@ -44720,9 +44738,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     switch (id){
       case 'slowDischarge': return [['放電傷害（基礎）', n(55 * sc)],
         ['放電半徑', '170']];
-      case 'slowExtend': return [['擊殺延長緩時', n(0.06 * sc, 3) + ' 秒'],
-        ['菁英／王延長', n(0.18 * sc, 3) + ' 秒'],
-        ['單次開啟延長上限', '+0.8 秒']];
+      case 'slowExtend': return [['擊殺延長緩時', n(0.042 * sc, 3) + ' 秒'],
+        ['菁英／王延長', n(0.126 * sc, 3) + ' 秒'],
+        ['剩餘時間上限', '基礎 +0.8 秒']];
       case 'slowCharge': return [['擊殺充能量', '×' + n(sc, 2)],
         ['菁英／王充能量', '×' + n(3 * sc, 2)]];
       case 'shieldCounter': return [['震波傷害（基礎）', n(70 * sc)],
@@ -55024,7 +55042,7 @@ initSocialGift();
       '抓它出招後的空檔反打。</p>' +
       '<p class="shadowNote"><b>技能配裝：</b>你用雨網同步系統' +
       '優先清單（主動前 5＋被動前 5，技能全滿覺醒；同步開關只管' +
-      '舊網數據區自動選卡，關著也照清單），沒排滿用該職業最強' +
+      '舊網與遞迴塔自動選卡，關著也照清單），沒排滿用該職業最強' +
       '組合補齊，完全沒設定整套用最強組合。分身用對方公開檔案' +
       '的配裝；對方沒設定、舊檔案，或排行榜玩家／示範影子沒有' +
       '配裝資料時，分身用最強組合。</p>' +
