@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.483 */
+/* TCS_BUILD v0.3.484 */
 
 (function () {
   'use strict';
@@ -7361,9 +7361,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (no program there) and the PC is back to normal. Old saves
      carrying meta.zhiyuProgram are stripped, NOT migrated —
      migrating would let a downloaded save switch modules on here.
-     No in-game entry, no announcement. Leaderboard restriction
-     removed (Black 2026-12-22): module runs rank like any run;
-     only cheat （預知未來） stays off the board. */
+     No in-game entry, no announcement. Leaderboard: module runs
+     ranked like any run until Black ruled otherwise 2026-12-27 —
+     now latched like the arena (G.modUsed), module runs stay off
+     the board; cheat （預知未來） likewise. */
   var ZHIYU_MOD_KEY = 'nc-zhiyu-modules-v1';
   var ZHIYU_MOD_IDS = ['infinite_resource','auto_pick','auto_move',
     'auto_slowtime','full_gear','unlock_stages','speed_boost',
@@ -7408,14 +7409,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       zhiyuMod('invincible') || zhiyuMod('lock_zone') ||
       zhiyuMod('street_99');
   }
-  /* 決鬥場模組標記 (Black 2026-12-26, 靜默): 進場/中途切換都
-     鎖定, 結算前關掉不洗白。無敵勝場不計, 任一模組開過不領獎。 */
-  function shadowLatchMods(){
-    if (typeof G === 'undefined' || !G || !G.stage ||
-        G.stage.id !== 'shadow') return;
+  /* 模組標記 (Black 2026-12-26 決鬥場 / 2026-12-27 排行榜, 靜默):
+     進場/中途切換都鎖定, 結算前關掉不洗白。決鬥場無敵勝場不計、
+     任一模組開過不領獎; 排行榜任一模組開過的局不上榜。 */
+  function runLatchMods(){
+    if (typeof G === 'undefined' || !G || !G.stage) return;
+    if (zhiyuAnyMod()) G.modUsed = true;
+    if (G.stage.id !== 'shadow') return;
     if (zhiyuMod('invincible')) G.shadowInvincibleUsed = true;
     if (zhiyuAnyMod()) G.shadowModUsed = true;
   }
+  function shadowLatchMods(){ runLatchMods(); }
   /* speed_boost 一鍵加速 (Black 2026-12-22): module ON pins battle
      speed to the game's current maximum (GAME_SPEED_MAX, now 3x;
      if a 4x step is added later this follows automatically).
@@ -14241,6 +14245,29 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (b && !b.disabled) slotSfxPlay('button', 1, 0.55);
   });
   var SLOT_GIRL_NAMES = ['莎樂美', '莉莉絲', '潘朵拉', '夏娃'];
+  /* v0.3.484: this declaration was lost (4th lost-declaration
+     incident) — slotGirlLine threw ReferenceError, so 777 lines
+     never showed, the close button never got focus, and tapping
+     the standee with >=2 girls unlocked threw. Lines stay in-world:
+     concrete, restrained, no aphorisms. */
+  var SLOT_GIRL_LINES = [
+    ['跳完這一支，頭就不是你的了。',
+     '別看我的腳，看轉輪。……你剛剛看了。',
+     '七個面紗，脫到最後一層才見 7。',
+     '音樂停的時候，記得呼吸。'],
+    ['我不回那座園子，門早就鎖了。',
+     '夜裡出來的人，運氣通常不差。',
+     '你押的不是錢，是今晚不睡的理由。',
+     '別叫我名字太多次，會應。'],
+    ['盒子打開了，剩下的都在裡面，包括希望。',
+     '好奇心害死貓，也養活黑市。',
+     '我只開過一次，你每把都在開。',
+     '最後跑出來的那個，叫再來一次。'],
+    ['蘋果我咬了，味道比規矩好。',
+     '園子外面的雨，比較真。',
+     '知道得越多，越回不去。你也是。',
+     '蛇沒騙我，牠只是沒說完。']
+  ];
   /* v0.3.465 fix: this declaration was lost — slotPaintStandee threw
      ReferenceError and killed updateSlotUI before bets/STOP/balance
      painted, and the assets-ready art injection died at the girls. */
@@ -14869,9 +14896,86 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '切換<span class="win">手動停</span>——剩下的格子不會自己停，按下去才算。';
     }
   }
+  /* v0.3.484 anti force-kill: a spin writes a small pending record
+     (separate key, no whole-save stringify on the lever) at spin
+     start and updates it as each reel stops. A hard kill mid-spin
+     used to erase the deduction, so stopping 1-2 reels, seeing a
+     bad face and killing the process re-drew for free. On next
+     load / next spin the pending spin settles exactly like leaving
+     mid-spin (slotVoidRefund): no reel stopped = stake refunded
+     (nothing was seen, no information gained); any reel stopped =
+     settled with the stopped faces, unstopped reels blank.
+     meta.slotPendingId marks that a mid-spin save already carries
+     the deduction; meta.slotPendingSettled marks a settle already
+     saved, so a kill between save and pending-clear never pays or
+     charges twice. Old saves simply have neither field. */
+  function slotPendingKey(){ return slotKey(activeSlot) + '-slotpending'; }
+  function slotPendingWrite(){
+    if (!slotRun || !slotRun.pendingId) return;
+    try {
+      window.localStorage.setItem(slotPendingKey(), JSON.stringify({
+        v:1, id:slotRun.pendingId, bet:slotRun.bet,
+        paid:slotRun.paid, stopped:slotRun.stopped.slice(),
+        planned:slotRun.planned.slice(), landed:slotRun.landed.slice(),
+        at:Date.now() }));
+    } catch(e) {}
+  }
+  function slotPendingClear(){
+    try { window.localStorage.removeItem(slotPendingKey()); } catch(e) {}
+  }
+  function slotPendingSettleOnLoad(){
+    if (slotSpinning) return false;
+    var raw = null;
+    try { raw = window.localStorage.getItem(slotPendingKey()); } catch(e) {}
+    if (!raw) return false;
+    var pend = null;
+    try { pend = JSON.parse(raw); } catch(e) { pend = null; }
+    if (!pend || !pend.id || !(pend.bet > 0)){ slotPendingClear(); return false; }
+    if (meta.slotPendingSettled === pend.id){ slotPendingClear(); return false; }
+    var paid = Math.max(0, Math.floor(Number(pend.paid)) || 0);
+    var bet = Math.floor(Number(pend.bet)) || 0;
+    var stopped = Array.isArray(pend.stopped) ? pend.stopped : [];
+    var anyStopped = stopped.some(function(st){ return !!st; });
+    /* deduction already in the saved meta iff the id rode a save */
+    if (meta.slotPendingId !== pend.id)
+      meta.parts = Math.max(0, (meta.parts || 0) - paid);
+    var msg;
+    if (!anyStopped){
+      meta.parts = (meta.parts || 0) + paid;
+      msg = '上一把拉霸轉到一半中斷，沒有格子停下，押注已退回（P幣 +' + paid + '）。';
+    } else {
+      var reels = [0,1,2].map(function(i){
+        var v = (Array.isArray(pend.landed) && pend.landed[i] != null)
+          ? pend.landed[i]
+          : (Array.isArray(pend.planned) ? pend.planned[i] : null);
+        return (typeof v === 'number' && v >= 0 && v < SLOT_SYMBOLS.length)
+          ? v : SLOT_BLANK;
+      });
+      var outcome = slotEval(reels);
+      var payout = bet * outcome.mult;
+      if (payout > 0) meta.parts = (meta.parts || 0) + payout;
+      if (outcome.kind === 'jackpot'){
+        meta.stats = meta.stats || {};
+        var girlIdx = slot777UnlockGirl();
+        meta.stats.slot777 = (meta.stats.slot777 || 0) + 1;
+        slotGirlsState();
+        meta.slotGirls.standee = girlIdx;
+      }
+      msg = '上一把拉霸中斷，已照停下的格子結算：' +
+        (payout > 0 ? 'P幣 +' + payout + '。' : '沒中，押注歸黑市。');
+    }
+    meta.slotPendingSettled = pend.id;
+    delete meta.slotPendingId;
+    saveMeta();
+    slotPendingClear();
+    if (typeof showToast === 'function')
+      setTimeout(function(){ showToast(msg); }, 900);
+    return true;
+  }
   function slotSpin(){
     if (slot777Pending) return; /* jackpot show playing: click does not skip the reveal */
     if (slotSpinning){ slotStopNext(); return; }
+    slotPendingSettleOnLoad();
     if (bmRolling) return;
     if (slotAutoSpinTimer){ clearTimeout(slotAutoSpinTimer); slotAutoSpinTimer = null; }
     var bet = slotBet;
@@ -14910,9 +15014,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotSpinLoopStart();
     meta.parts -= cheatFree(bet);
     /* no saveMeta here (v0.2.161): stringifying the whole save on
-       every spin start stalled the lever. Settle saves; leaving
-       mid-spin refunds + saves (slotVoidRefund); a hard kill
-       mid-spin simply never recorded the deduction. */
+       every spin start stalled the lever. Instead a small pending
+       record is written below (v0.3.484) so a hard kill mid-spin
+       settles/refunds on next load instead of re-drawing free. */
     var machine = $('slotMachine'), result = $('slotResult');
     machine.classList.remove('jackpot', 'suspense', 'thunk');
     var cheat777 = !!meta.cheat; /* cheat on: every spin is 777 */
@@ -14936,8 +15040,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       spinTimer: null,
       bulbTimer: null,
       autoTimers: [],
-      anticipation: -1, tickTimer: null, cheat777: cheat777
+      anticipation: -1, tickTimer: null, cheat777: cheat777,
+      paid: cheatFree(bet),
+      pendingId: Date.now() + '-' + Math.floor(Math.random() * 1e9)
     };
+    meta.slotPendingId = slotRun.pendingId;
+    slotPendingWrite();
     var fast = REDUCED;
     var bulbPhase = 0;
     slotPaintBulbs(0);
@@ -15021,12 +15129,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (slip < 0) slip = SLOT_SLIP;
     }
     run.planned[i] = slotStripSym(i, slotPos[i] + slip);
+    slotPendingWrite();
     updateSlotUI();
     var stepsLeft = slip;
     var finish = function(){
       if (!slotRun || slotRun !== run) return;
       run.stopping[i] = false;
       run.landed[i] = run.planned[i];
+      slotPendingWrite();
       slotShown[i] = run.landed[i];
       slotPaintReels(run.stopped.map(function(st, j){
         return st ? 'stopped'
@@ -15110,6 +15220,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (payout > 0) meta.parts += payout;
     slotNet += payout - bet;
     slotSpinning = false;
+    if (run.pendingId) meta.slotPendingSettled = run.pendingId;
+    delete meta.slotPendingId;
     slotRun = null;
     var jackpotGirl = -1;
     if (outcome.kind === 'jackpot'){
@@ -15120,6 +15232,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       meta.slotGirls.standee = jackpotGirl;
     }
     saveMeta();
+    slotPendingClear();
     if (outcome.kind === 'jackpot'){ slot777Pending = true; setTimeout(function(){ slot777Pending = false; slot777Show(payout, jackpotGirl); }, REDUCED ? 300 : 2600); } /* v0.3.196: 777 show first, girl appears after; clicks cannot skip */
     var classes = [0,1,2].map(function(i){
       return outcome.win.indexOf(i) >= 0 ? 'win stopped' : (outcome.mult > 0 ? 'dim stopped' : 'stopped');
@@ -15252,9 +15365,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotClearWinShow();
     slotClearAuto(slotRun);
     meta.parts += cheatFree(bet);
+    if (slotRun.pendingId) meta.slotPendingSettled = slotRun.pendingId;
+    delete meta.slotPendingId;
     slotSpinning = false;
     slotRun = null;
     saveMeta();
+    slotPendingClear();
     /* sync the cabinet + market so returning never finds spinning
        reels or buy/reserve/restock/dice still blocked */
     var machine = $('slotMachine');
@@ -23352,7 +23468,7 @@ return ok;
       gearPartsGain: (gear.partsGain || 0) + cb.coin + ovConv.dropParts, /* v0.2.142 drop overflow */
       gearDropRate: (gear.dropRate || 0) + Math.min(15, cb.luck)*0.4, /* 星骰核心: +0.4% drop per luck, clamp 15 (mech M2) */
       killCounter:0, nextCrit:false, rainLineReady:false,
-      wallmailLeft:3, rewriteLeft:3, rewriteMax:3, ouroborosUsed:false, ouroborosBerserk:false,
+      wallmailLeft:3, rewriteLeft:3, rewriteMax:3, ouroborosUsed:false, ouroborosBerserk:false, deathSavesUsed:0,
       fortressT:0, fortressCd:0, fortressFlashT:0, rainLineCount:0, rainLineAt:-9, rainSlashT:0, rewriteFxT:0, sheepT:0, sheepAt:0, vendingAt:20
     };
     if (gearFx.echoNerve) p.xpMult *= 1.25;
@@ -23469,6 +23585,7 @@ return ok;
     for (var i=0;i<36;i++) G.rain.push({ x:rand(0,2000), y:rand(0,1200), s:rand(520,860), l:rand(12,26) });
     buildEnemyGrid(); /* first grid for weapons/targeting (see update) */
     if (stage.id === 'tower') towerPreview = null; /* 本局修飾已定, 下一局重抽 */
+    runLatchMods(); /* 排行榜: 進場模組狀態鎖定本局 */
     return G;
   }
 
@@ -23629,6 +23746,7 @@ return ok;
     G.fresh = 0; /* allfix: resumed runs drop the retired fresh-account pressure too */
     G.pauseFromLevelup = false; G.shake = 0; G.hitstop = 0;
     G.state = 'playing';
+    runLatchMods(); /* 續局當下模組開著也鎖定; 原局標記隨快照保留 */
     if (window.__tcsOnRunStart) window.__tcsOnRunStart();
     ensureAudio(); stopNeuralSlowHum(); resetJoy(true);
     perf.speed = 1; neuralSlowAuto = zhiyuMod('auto_slowtime');
@@ -23725,7 +23843,7 @@ return ok;
     return (towerHasMod('overheat') ? 1.25 : 1) * /* 核心過熱: 冷卻 -20% */
       (1 + oc*0.06 + (oc>=5?0.14:0) + brK + (G.player.berserk>0?1.0:0) +
       ((typeof chipScale === 'function' && chipScale('bloodDance') &&
-        G.player.hp < G.player.maxHp * 0.4) ? 0.12 * chipScale('bloodDance') : 0) +
+        G.player.hp < G.player.maxHp * 0.65) ? 0.12 * chipScale('bloodDance') : 0) +
       (G.player.gearAtkSpd||0)/100 + classCoreEff('samurai')*0.025) *
       (G.player.fortressT > 0 ? 1.7 : 1) *
       (G.player.weak>0 && G.player.berserk<=0 ? 1 - 0.24 * weakPenaltyScale() : 1);
@@ -23745,7 +23863,7 @@ return ok;
     else if (G.player.weak > 0) m *= 1 - 0.22 * weakPenaltyScale();
     if (G.player.neuralSlow > 0) m *= hasFx('rainNerve') ? 1.44 : 1.2; /* you stay fast while enemy time crawls */
     if (typeof chipScale === 'function' && chipScale('bloodDance') &&
-        G.player.hp < G.player.maxHp * 0.4) m *= 1 + 0.12 * chipScale('bloodDance');
+        G.player.hp < G.player.maxHp * 0.65) m *= 1 + 0.12 * chipScale('bloodDance');
     if ((G.player.catSpeedT || 0) > 0) m *= 1.30; /* 虎斑貓: 清醒衝刺 +30% (v0.2.91) */
     if ((G.player.glideT || 0) > 0) m *= 1.25; /* 滑行腿: auto glide burst +25% */
     if ((G.player.guildBuffT || 0) > 0) m *= 1.18; /* 櫻落突襲移速 */
@@ -28328,8 +28446,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       raw *= 1 + exLv * 0.06 + (exLv >= 5 ? 0.15 : 0);
     if ((e.elite || e.type === 'boss' || e.type === 'sedative') && G.player.gearEliteDmg)
       raw *= 1 + G.player.gearEliteDmg/100;
-    if ((e.eyeMark || 0) > 0 && G.t < (e.eyeMarkUntil || 0))
-      raw *= 1 + 0.15 * e.eyeMark;
+    var _markBonus = ((e.eyeMark || 0) > 0 && G.t < (e.eyeMarkUntil || 0))
+      ? 0.15 * e.eyeMark : 0; /* eyetear + markHunt share +35% cap (Black 2026-12-27) */
     if (G.t < (e.puppetMarkUntil || 0)) raw *= 1 + (e.puppetMarkPct || 0); /* 傀儡標記 v0.2.88 */
     if (G.t < (e.seenUntil || 0)) raw *= 1.25; /* 已看見 v0.3.15 +25% */
     if (e.armorBreak && G.t < (e.armorBreakUntil || 0))
@@ -28349,19 +28467,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (G.t - (_p.chipOverAt || 0) > 2)
           _p.chipOver = Math.max(0, (_p.chipOver || 0) - Math.floor((G.t - (_p.chipOverAt || 0) - 2) * 5));
         _p.chipOverAt = G.t;
-        _p.chipOver = Math.min(_sc > 2 ? 15 : 10, (_p.chipOver || 0) + 1);
-        _bonus += _p.chipOver * (_sc > 2 ? 0.015 : 0.01);
+        _p.chipOver = Math.min(12, (_p.chipOver || 0) + 1);
+        _bonus += _p.chipOver * 0.008 * _sc;
       }
       if ((_sc = chipScale('markHunt'))){
-        if (G.t < (e.chipMarkUntil || 0)) _bonus += 0.08 * _sc;
+        if (G.t < (e.chipMarkUntil || 0)) _markBonus += 0.08 * _sc;
         if (e.elite || e.type === 'boss' || e.type === 'sedative'){
           if (G.chipMarkTarget && G.chipMarkTarget !== e) G.chipMarkTarget.chipMarkUntil = 0;
           G.chipMarkTarget = e; e.chipMarkUntil = G.t + 4;
           if (chipFxGate('markHunt', 0.5)) ringFx(e.x, e.y - 20, 52, '#ff2e9e', 4);
         }
       }
-      if (_bonus) raw *= 1 + Math.min(0.30, _bonus);
+      if (_bonus) raw *= 1 + Math.min(0.22, _bonus); /* overload own cap; mark independent */
     }
+    if (_markBonus) raw *= 1 + Math.min(0.35, _markBonus);
     var cuLv = skillLv('critup');
     /* v0.2.112: total crit chance caps at 85% (gear 75% + critup
        24% + overclock 18% + berserk 22% used to pass 100%, making
@@ -29884,11 +30003,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         queueHealText(p, applyPlayerHeal(p.maxHp * 0.015 *
           ((G.stage && G.stage.id === 'shadow') ? 1/3 : 1), false)); /* v0.3.386 決鬥場血池x3, %回血照原池尺度 */
     }
-    chipLowHpCheck();
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
     if (p.hp <= 0){
-      if (hasFx('set5_netrunner') && p.rewriteLeft > 0){
+      /* Black 2026-12-27: death saves total cap 1/run, 2 with the
+         backup skill learned. 瀕死緩時 is not a death save. */
+      if (typeof chipLowHpCheck === 'function' && chipLowHpCheck()){ updateHud(true); return; }
+      var _saveCap = skillLv('backup') ? 2 : 1;
+      var _saveLeft = (p.deathSavesUsed || 0) < _saveCap;
+      if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
+        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
         p.rewriteLeft--;
         p.hp = Math.round(p.maxHp * 0.25);
         p.hurtCd = 1.5;
@@ -29903,7 +30027,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         sfx('awaken'); updateHud(true);
         return;
       }
-      if (hasFx('ouroboros') && !p.ouroborosUsed){
+      if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
+        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
         p.ouroborosUsed = true;
         /* v0.2.126: the ouroboros save must NOT consume the medical
            contract — it used to set backupUsed here, so a player
@@ -29929,13 +30054,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         return;
       }
       var bkLv = skillLv('backup');
-      if (bkLv && !p.backupUsed){ startRescue(bkLv); return; }
+      if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return; }
       /* v448 rescueLink chip (survival, unlock 65F): once per run,
          medic squad drags you back. Heal 20% + 6%/star (20-50%),
          below backup skill Lv5 75% — slot cost + late unlock.
          Chains after backup skill if both owned (each once). */
-      var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
-      if (_rl && !p.chipRescueUsed){
+      var _rl = (typeof chipScale === 'function' &&
+        !(G.stage && G.stage.id === 'shadow')) ? chipScale('rescueLink') : 0;
+      if (_saveLeft && _rl && !p.chipRescueUsed){
+        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
         p.chipRescueUsed = true;
         var _rlLv = Math.round((_rl - 1) / 0.25);
         startRescue(3, 0.20 + 0.06 * _rlLv); return;
@@ -43784,11 +43911,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'shieldCounter', fam:'生存系', name:'破盾反擊', icon:'✚', col:'#37e0b0',
       desc:'護盾被打碎時震波反擊周圍敵人。' },
     { id:'lowHpSlow', fam:'生存系', name:'瀕死緩時', icon:'♥', col:'#37e0b0',
-      desc:'生命低於 25% 時自動開啟緩時並短暫無敵，有冷卻。' },
+      desc:'受到致命傷時自動開啟緩時並短暫無敵，留 1 血逃命（不算免死，有冷卻，星級越高冷卻越短、無敵越久）。' },
     { id:'killShield', fam:'生存系', name:'擊殺回盾', icon:'⬡', col:'#37e0b0',
       desc:'擊殺回復護盾，菁英與王回更多。' },
     { id:'critChain', fam:'進攻系', name:'暴擊連鎖', icon:'⚡', col:'#ff8a2a',
-      desc:'暴擊時閃電連鎖到附近敵人。' },
+      desc:'暴擊時閃電連鎖到附近 2 名敵人（4 星起 3 名）。' },
     { id:'killBoom', fam:'進攻系', name:'擊殺爆炸', icon:'✸', col:'#ff8a2a',
       desc:'擊殺時屍體爆炸，傷到周圍敵人。' },
     { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff8a2a',
@@ -43797,23 +43924,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'iaidoEcho', fam:'緩時系', name:'拔刀殘響', icon:'⚔', col:'#00e5ee', unlockFloor:35,
       desc:'緩時結束後 2 秒內第一下普攻傷害 +60%、必定暴擊（冷卻 8 秒）。' },
     { id:'bloodDance', fam:'生存系', name:'血線舞步', icon:'♥', col:'#37e0b0', unlockFloor:50,
-      desc:'生命低於 40% 時移速與攻速 +12%。' },
+      desc:'生命低於 65% 時移速與攻速 +12%。' },
     { id:'cutChase', fam:'緩時系', name:'斷線追擊', icon:'↯', col:'#00e5ee', unlockFloor:65,
-      desc:'擊殺菁英或王，緩時充能補 50%（冷卻 20 秒）。' },
+      desc:'擊殺菁英或王，緩時充能補 40% 並清除緩時冷卻（冷卻 15 秒，星級越高補越多）。' },
     { id:'ricochet', fam:'進攻系', name:'跳彈協議', icon:'➤', col:'#ff8a2a', unlockFloor:35,
       desc:'擊殺時 25% 機率跳彈打附近敵人（每秒最多 2 次）。' },
     { id:'overloadMag', fam:'進攻系', name:'過載彈匣', icon:'▦', col:'#ff8a2a', unlockFloor:50,
-      desc:'命中疊過載，每層普攻傷害 +1%，上限 10 層，停火掉層。' },
+      desc:'命中疊過載，每層普攻傷害 +0.8%，上限 12 層，停火掉層（星級越高每層越痛）。' },
     { id:'markHunt', fam:'進攻系', name:'標記獵殺', icon:'◎', col:'#ff8a2a', unlockFloor:65,
-      desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。' },
+      desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。同時只能標記一隻，換目標舊標記消失。' },
     { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0', unlockFloor:35,
       desc:'護盾全滿時受擊，震波反擊周圍敵人（冷卻 6 秒）。' },
     { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#37e0b0', unlockFloor:50,
       desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a', unlockFloor:65,
-      desc:'移動中撞到敵人造成傷害並擊退（同一敵人 3 秒一次）。' },
+      desc:'移動中被敵人撞上時反震傷害並擊退對方（王不擊退，同一敵人 3 秒一次）。' },
     { id:'rescueLink', fam:'生存系', name:'急救聯動', icon:'✚', col:'#37e0b0', unlockFloor:65,
-      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。' }
+      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。舊網決鬥場不生效。' }
   ];
   var CLINIC_CHIP_ART = {
     slowDischarge:(window.__A||[])[495],
@@ -43976,11 +44103,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        elites no longer drop them. Gear drops untouched. */
     if (e.type !== 'boss') return;
     /* Black 2026-12-27: higher floors, more crates from the gatekeeper
-       (20-49F: 2-4, 50-79F: 3-6, 80F+: 5-8).
+       (20-49F: 2-4, 50-64F: 3-6, 65-79F: 5-8, 80F+: 8-12, Black 2026-12-27).
        Crates feel generous, the steep duplicate star cost caps maxing. */
     var _fl = G.stage.floor || towerBestFloor();
-    var _lo = _fl >= 80 ? 5 : _fl >= 50 ? 3 : 2;
-    var _span = _fl >= 80 ? 4 : _fl >= 50 ? 4 : 3;
+    var _lo = _fl >= 80 ? 8 : _fl >= 65 ? 5 : _fl >= 50 ? 3 : 2;
+    var _span = _fl >= 80 ? 5 : _fl >= 65 ? 4 : _fl >= 50 ? 4 : 3;
     var n = _lo + Math.floor(Math.random() * _span);
     var c = ensureClinic(); c.box += n;
     saveMeta();
@@ -44115,7 +44242,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function chipOnCrit(e, dmg){
     var sc = chipScale('critChain'); if (!sc || !G) return;
-    var targets = (sc >= 2.5 ? 3 : 2), pool = [];
+    var targets = (Math.round((sc - 1) / 0.25) >= 4 ? 3 : 2), pool = []; /* star>=4: 3 targets */
     G.enemies.forEach(function(ne){
       if (ne === e || ne.dead || (ne.puppetT || 0) > 0) return;
       var d2 = dist2(e.x, e.y, ne.x, ne.y);
@@ -44131,7 +44258,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         seed:Math.random() * 100, color:'#fcee0a', tier:2 });
       chainFrom = ne2;
       ringFx(ne2.x, ne2.y - 10, 44, '#fcee0a', 4);
-      damageEnemy(ne2, dmg * 0.35 * sc / Math.max(0.01, globalDmg()),
+      damageEnemy(ne2, dmg * 0.30 * sc / Math.max(0.01, globalDmg()),
         0, 0, { noFx:true, quiet:true });
     }
     if (pool.length) sfx('zap', 1.2);
@@ -44193,8 +44320,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var p = G.player, sc;
     if (big && (sc = chipScale('cutChase')) && G.t >= (p.chipCutCd || 0) &&
         (p.chipCutN || 0) < 30){
-      p.chipCutCd = G.t + 20; p.chipCutN = (p.chipCutN || 0) + 1;
-      addNeuralSlowCharge(neuralSlowNeed() * Math.min(1, 0.5 * sc));
+      p.chipCutCd = G.t + 15; p.chipCutN = (p.chipCutN || 0) + 1;
+      p.neuralSlowCd = 0; /* clear slow cooldown so the charge lands */
+      addNeuralSlowCharge(neuralSlowNeed() * Math.min(1, 0.4 * sc));
       chipMote(e, '#00e5ee', 'bolt', 'cutChase', 0.3, true);
       dmgText(p.x, p.y - 92, '斷線追擊', true, '#00e5ee');
     }
@@ -44227,18 +44355,24 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     }
   }
+  /* Black 2026-12-27: fatal-hit trigger (25% line was below a king's
+     55% single hit, never fired deep). Not a death save: leaves 1 HP,
+     opens slow-time + brief invuln to escape, long cooldown. */
   function chipLowHpCheck(){
-    var sc = chipScale('lowHpSlow'); if (!sc || !G) return;
-    var p = G.player;
-    if (p.hp <= 0 || p.hp >= p.maxHp * 0.25) return;
-    if (G.t < (p.chipLowHpAt || 0)) return;
-    p.chipLowHpAt = G.t + Math.max(25, 50 / sc);
+    var sc = chipScale('lowHpSlow'); if (!sc || !G) return false;
+    var p = G.player, lv = Math.round((sc - 1) / 0.25);
+    if (G.t < (p.chipLowHpAt || 0)) return false;
+    p.chipLowHpAt = G.t + (55 - 6 * lv);
+    p.hp = 1;
     p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
-    p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5);
+    p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5 + 0.1 * lv);
+    p.hurtCd = Math.max(p.hurtCd || 0, 0.5 + 0.1 * lv);
+    G.ebullets.length = 0;
     var fx = $('neuralSlowFx'); if (fx) fx.classList.add('on');
-    showToast('瀕死緩時 — 緩時開啟');
+    showToast('瀕死緩時 — 緩時開啟，逃');
     ringFx(p.x, p.y, 180, '#37e0b0', 6);
     sfx('neuralSlowReady');
+    return true;
   }
   /* ---- clinic UI ---- */
   /* 晶片星級 (Black 2026-12-27): 5 星 = 升級次數 (lv0-5),
@@ -44292,7 +44426,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<div class="clBoxCount"><span>持有</span><b>×' + c.box + '</b><span>箱</span></div>' +
         '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
         '十連就是一次開十箱，純隨機，沒有保底<br>' +
-        '守門人掉箱：20–49 樓 2–4 箱 · 50–79 樓 3–6 箱 · 80 樓以上 5–8 箱<br>' +
+        '守門人掉箱：20–49 樓 2–4 箱 · 50–64 樓 3–6 箱 · 65–79 樓 5–8 箱 · 80 樓以上 8–12 箱<br>' +
         '重複片自動進星級進度，集滿（5／20／50／100／200 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
@@ -44774,7 +44908,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
     askPickConfirm('無牌診所開門了',
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
-       '<b>一、</b>塔裡的守門人會掉<b>走私晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，80 樓以上 5–8 箱）。<br>' +
+       '<b>一、</b>塔裡的守門人會掉<b>走私晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，65–79 樓 5–8 箱，80 樓以上 8–12 箱）。<br>' +
       '<b>二、</b>把箱子帶回診所開，開出<b>義體改裝晶片</b>。<br>' +
       '<b>三、</b>改裝晶片裝進改裝插槽就生效，改的是打法。重複片<b>自動進星級進度</b>，集滿自動升星、不用按——拿到容易、養滿難，越後面吃越多；改裝晶片沒有稀有度，強度只看星級。<br><br>' +
       '先送你一片最基礎的<b>「' + def.name + '」</b>：' + def.desc +
@@ -50803,8 +50937,34 @@ initSocialGift();
     };
   }
   function cloudHasProgress(m){
-    return !!(m && ((m.runs || 0) > 0 || (m.bestTime || 0) > 0 ||
-      (m.streetLevel || 1) > 1));
+    if (!m) return false;
+    if ((m.runs || 0) > 0 || (m.bestTime || 0) > 0 ||
+        (m.streetLevel || 1) > 1 || (m.streetXp || 0) > 0) return true;
+    /* v0.3.484: offline slot/clinic-only progress is progress too —
+       the old runs/level-only test let auto-overwrite eat it. */
+    if (m.stats && ((m.stats.kills || 0) > 0 ||
+        (m.stats.slot777 || 0) > 0)) return true;
+    if (m.slotGirls && Array.isArray(m.slotGirls.unlocked) &&
+        m.slotGirls.unlocked.some(Boolean)) return true;
+    if (m.clinic && ((m.clinic.box || 0) > 0 ||
+        (m.clinic.chips && Object.keys(m.clinic.chips).length) ||
+        (Array.isArray(m.clinic.slots) &&
+         m.clinic.slots.some(function(x){ return !!x; })))) return true;
+    if (Array.isArray(m.inventory) && m.inventory.length > 2) return true;
+    if (m.core && ((m.core.shards || 0) > 0 ||
+        (m.core.nodes && Object.keys(m.core.nodes).length))) return true;
+    if (typeof m.parts === 'number' && m.parts !== 20) return true;
+    return false;
+  }
+  /* v0.3.484 純判定（可單測）: 本機是否偏離上次同步基準。
+     有進度、指紋與雲端不同、且（從未同步過或指紋與基準不同）
+     = 本機有雲端不知道的進度, 自動覆蓋前必須先走衝突流程。
+     baseFp/cloudFp 傳入前先經 cloudFpNormalize 換算舊指紋。 */
+  function cloudLocalDeviated(local, baseFp, cloudFp){
+    if (!local || !local.progress || !local.fp) return false;
+    if (cloudFp && local.fp === cloudFp) return false;
+    if (!baseFp) return true;
+    return local.fp !== baseFp;
   }
   function cloudSummaryPower(m){
     /* 機體戰力照遊戲內算法；摘要可能是別槽存檔，暫時換上
@@ -51635,28 +51795,47 @@ initSocialGift();
       var chain = Promise.resolve(), notes = [];
       if (mode === 'takeover'){
         /* 新裝置接管: 先下載雲端三槽最新，再認領。
-           本機舊份進 rolling backup，不靜默丟棄。 */
+           本機舊份進 rolling backup，不靜默丟棄。
+           v0.3.484: 本機偏離同步基準的槽不自動覆蓋/刪除,
+           先走衝突流程讓玩家選; 有待選槽就不認領主裝置。 */
         [1, 2, 3].forEach(function(n){
-          if (cloudIsTombstone(cloudDocs[n]))
+          var cloud = cloudDocs[n];
+          if (!cloud) return;
+          var local = cloudLocalSlot(n, n === activeSlot);
+          var norm = cloudFpNormalize(local,
+            cloud.fingerprint || '',
+            base.slots[n] ? base.slots[n].fp : '');
+          if (cloudLocalDeviated(local, norm.baseFp, norm.cloudFp)){
+            cloudPending[n] = 'conflict';
+            notes.push(saveSlotName(n) + '需要你選一份');
+            return;
+          }
+          if (cloudIsTombstone(cloud))
             chain = chain.then(function(){
-              return cloudApplyRemoteDelete(n, cloudDocs[n], base); })
+              return cloudApplyRemoteDelete(n, cloud, base); })
               .then(function(){
                 notes.push(saveSlotName(n) + '已刪除'); });
-          else if (cloudDocs[n] && cloudDocs[n].payload)
+          else if (cloud.payload)
             chain = chain.then(function(){
               return cloudDownloadSlot(n); })
               .then(function(){
                 notes.push(saveSlotName(n) + '已下載'); });
         });
         return chain.then(function(){
+          if (Object.keys(cloudPending).length) return null;
           return cloudClaimSession();
         }).then(function(){
-          cloudMarkSynced();
-          cloudStatusMsg = '已接續雲端進度，之後由這台同步' +
-            (notes.length ? '（' + notes.join('、') + '）' : '') +
-            '。這台原本的進度已備份，可在「進度救援」' +
-            '還原這台的上一份。';
-          if (typeof showToast === 'function')
+          var pend = Object.keys(cloudPending).length;
+          if (!pend) cloudMarkSynced();
+          cloudStatusMsg = pend
+            ? '有 ' + pend + ' 槽這台的進度與雲端不同，' +
+              '在下方選一份，不會自動覆蓋' +
+              (notes.length ? '（' + notes.join('、') + '）' : '') + '。'
+            : '已接續雲端進度，之後由這台同步' +
+              (notes.length ? '（' + notes.join('、') + '）' : '') +
+              '。這台原本的進度已備份，可在「進度救援」' +
+              '還原這台的上一份。';
+          if (!pend && typeof showToast === 'function')
             showToast('已接續雲端進度；這台原本的進度已備份，' +
               '可在人格備份「進度救援」還原');
         });
@@ -51675,7 +51854,13 @@ initSocialGift();
               .then(function(){
                 notes.push(saveSlotName(n) + '已上傳'); });
           } else if (local.progress){
-            if (n === activeSlot && cloudInBattle()){
+            /* v0.3.484: 本機偏離基準（離線玩出的新進度）不被
+               墓碑自動清掉, 先讓玩家選; 未偏離才照常落地。 */
+            var tnorm = cloudFpNormalize(local, '',
+              b0 ? b0.fp : '');
+            if (cloudLocalDeviated(local, tnorm.baseFp, '')){
+              cloudPending[n] = 'conflict';
+            } else if (n === activeSlot && cloudInBattle()){
               cloudSyncDeferred = true;
             } else {
               chain = chain.then(function(){
@@ -51716,14 +51901,12 @@ initSocialGift();
           cloudPending[n] = act;
           cloudSyncDeferred = true; /* 戰後自動再檢查接續 */
         } else if (act === 'download' || act === 'first-download' ||
-            (act === 'conflict' && cloud && !local.progress) ||
-            (act === 'conflict' && cloud && cloud.summary && local.meta &&
-             (cloud.summary.lastSavedAt || 0) > (local.meta.lastSavedAt || 0) + 3600000 &&
-             (cloud.summary.runs || 0) >= (local.meta.runs || 0) &&
-             (cloud.summary.streetLevel || 1) >= (local.meta.streetLevel || 1))){
-          /* v0.3.205: login reads cloud directly — unplayed/new local
-             slot or a clearly newer cloud copy downloads automatically;
-             only two progressed, divergent copies ask the player. */
+            (act === 'conflict' && cloud && !local.progress)){
+          /* v0.3.205 login auto-download kept only for a local slot
+             with no progress. v0.3.484 removed the "cloud clearly
+             newer by time+runs+level" auto-overwrite: local
+             deviation from base always asks the player, so offline
+             slot/clinic progress is never eaten silently. */
           chain = chain.then(function(){ return cloudDownloadSlot(n); })
             .then(function(){ notes.push(saveSlotName(n) + '已下載'); });
         } else if (act === 'first-upload'){
@@ -51864,6 +52047,8 @@ initSocialGift();
         return cloudUploadSlot(n, { prev:true,
           forceRev: cloud ? (cloud.revision || 0) + 1 : 1 });
       } else if (choice === 'cloud'){
+        if (cloudIsTombstone(cloudDocs[n]))
+          return cloudApplyRemoteDelete(n, cloudDocs[n], null);
         return cloudDownloadSlot(n);
       }
       delete cloudPending[n];
@@ -52335,7 +52520,10 @@ initSocialGift();
         '<br>雲端的進度' +
         (newer === 'cloud' && local.meta && cloud ? '（較新）' : '') +
         '：' +
-        (cloud ? cloudSummaryText(cloud.summary, cloud.deviceLabel)
+        (cloudIsTombstone(cloud)
+          ? '這槽已在另一台裝置刪除（選雲端會清掉這台這槽，' +
+            '這台的進度會先留成刪除前備份）'
+          : cloud ? cloudSummaryText(cloud.summary, cloud.deviceLabel)
                : '（雲端沒有這槽）') +
         '<br>不用怕選錯：沒被選的那份會保留成備份，' +
         '之後可在下方「進度救援」還原回來。</div>' +
@@ -52583,7 +52771,7 @@ initSocialGift();
      雙榜: 舊網存活時間 + 遞迴塔最高樓層; 一槽一筆; 前 100;
      入口首頁; 賽季兩週重置; 前十名頭像框分階 (1/2/3/4-10)。
      綁 Google 才上榜, 顯示遊戲內名稱不露 email; 未綁可看。
-     成績只算本季新打的 (舊紀錄不灌榜); 預知未來成績不上榜,
+     成績只算本季新打的 (舊紀錄不灌榜); 預知未來與模組局不上榜,
      公告不提。Firestore: seasons/{seasonId}/entries/{uid_slot},
      一槽一筆含雙榜成績; 開榜才讀 top100 + 本機快取 10 分鐘,
      超額/失敗顯示快取舊榜, 免費額度內不付費。 */
@@ -52624,7 +52812,10 @@ initSocialGift();
   }
   function lbDocId(){ return cloudUser ? cloudUser.uid + '_' + activeSlot : ''; }
   function lbRecordRun(stage){
-    if (meta.cheat || !stage) return; /* only cheat stays off board */
+    if (typeof zhiyuModRefresh === 'function') zhiyuModRefresh();
+    runLatchMods(); /* 結算前才切模組也鎖定, 關掉不洗白 */
+    if (meta.cheat || !stage) return;
+    if (typeof G !== 'undefined' && G && G.modUsed) return; /* 模組局不上榜 */
     var lb = lbEnsure(), improved = false;
     if (stage.id === 'endless'){
       var sec = Math.floor(G.t || 0);
@@ -54495,5 +54686,6 @@ initSocialGift();
   });
   requestAnimationFrame(frame);
   try { ensureClinic(); } catch (e) {}
+  try { slotPendingSettleOnLoad(); } catch (e) {}
   window.__tcsGameInitDone = true; /* boot loader verifies init ran */
 })();
