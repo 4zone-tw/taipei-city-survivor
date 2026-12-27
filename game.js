@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.495 */
+/* TCS_BUILD v0.3.496 */
 
 (function () {
   'use strict';
@@ -44113,8 +44113,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a', unlockFloor:65,
       desc:'移動中被敵人撞上時反震傷害並擊退對方（王不擊退，同一敵人 3 秒一次）。' },
-    { id:'rescueLink', fam:'生存系', name:'急救聯動', icon:'✚', col:'#37e0b0', unlockFloor:65,
-      desc:'致命傷時急救小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。' }
+    { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0', unlockFloor:65,
+      desc:'高級醫療合約，急救小隊白金會員專屬。致命傷時小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。買得起的人，倒下有人來撈；買不起的，躺著等系統判定。' }
   ];
   var CLINIC_CHIP_ART = {
     slowDischarge:(window.__A||[])[495],
