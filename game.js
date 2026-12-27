@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.491 */
+/* TCS_BUILD v0.3.492 */
 
 (function () {
   'use strict';
@@ -29186,7 +29186,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function startRescue(lv, chipFrac){
     var p = G.player;
-    p.backupUsed = true;
+    /* v0.3.492: only the backup skill itself spends the contract.
+       The rescueLink chip used to set backupUsed too, so learning
+       急救小隊 later in the same run found the contract already
+       'spent' by a squad that had never come for the skill. */
+    if (!chipFrac) p.backupUsed = true;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
     p.rescueDownT = 0.5; p.rescueInvulnT = 2.3;
     p.hurtCd = Math.max(p.hurtCd || 0, 2.3);
@@ -29197,7 +29201,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
       departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
       medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
-    showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降', chipFrac ? '改裝晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了');
+    showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降',
+      (chipFrac ? '改裝晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了') +
+      ' · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
     sfx('rescue'); addShake(6); G.flash = Math.max(G.flash, 0.3);
     ringFx(p.x, p.y, 200, '#ffffff', 8, { tier:3, color2:'#ff2138' });
     burst(p.x, p.y - 16, '#ffffff', 16, 320, 0.6, 4);
@@ -29205,6 +29211,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     updateHud(true);
   }
   function startDeathRescue(usedUp){
+    /* usedUp: true/'contract' = backup contract spent this run,
+       'cap' = death-save cap spent by other saves (contract may
+       never have come), false = no contract at all. */
     var p = G.player;
     p.hp = 0; p.dead = true;
     p.rescueDownT = 99; p.rescueInvulnT = 99;
@@ -29222,7 +29231,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.rescue && G.rescue.mode === 'save'){
       /* already on scene covering you: stop, check, leave */
       var r0 = G.rescue;
-      r0.mode = 'reject'; r0.t = 0; r0.usedUp = usedUp;
+      r0.mode = 'reject'; r0.t = 0; r0.usedUp = usedUp === true ? 'contract' : usedUp;
       r0.landT = 0; r0.verdictT = 1.15; r0.departT = 1.55; r0.endT = 2.35;
       r0.landed = true; r0.healed = true; r0.departed = false;
       r0.verdictDone = false; r0.beamT = 0;
@@ -29233,7 +29242,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          "the squad never came". It now starts closer, lands, scans
          and withdraws over ~3.4s, and the frame loop holds it at
          real-time speed even when the run is at 2x. */
-      G.rescue = { mode:'reject', t:0, lv:0, frac:0, usedUp:usedUp,
+      G.rescue = { mode:'reject', t:0, lv:0, frac:0, usedUp:(usedUp === true ? 'contract' : usedUp),
         landT:1.15, verdictT:2.05, departT:2.45, endT:3.4,
         ax:p.x + 210, ay:p.y - 350, landed:false, healed:true,
         departed:false, verdictDone:false, beamT:0, nextHeal:1e9,
@@ -29297,8 +29306,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       ensureProfile(); meta.stats.rescueDenied++;
       setTimeout(saveMeta, 0);
       sfx('denied');
-      showBanner(r.usedUp ? '醫療合約已用完——不予救援' : '無醫療保險——不予救援',
-        '判定：非合約客戶。急救小隊撤離。');
+      showBanner(r.usedUp === 'cap' ? '本局死亡保存已用完——不予救援'
+          : r.usedUp ? '醫療合約已用完——不予救援' : '無醫療保險——不予救援',
+        r.usedUp === 'cap' ? '判定：本局保存次數已用完。急救小隊撤離。'
+          : '判定：非合約客戶。急救小隊撤離。');
       dmgText(p.x, p.y - 92, '✕ 不予救援', true, '#ff2138');
       ringFx(p.x, p.y, 150, '#ff2138', 7, { tier:3, color2:'#ffffff' });
     }
@@ -30005,72 +30016,69 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
-    if (p.hp <= 0){
-      /* Black 2026-12-27: death saves total cap 1/run, 2 with the
-         backup skill learned. 瀕死緩時 is not a death save. */
-      if (typeof chipLowHpCheck === 'function' && chipLowHpCheck()){ updateHud(true); return; }
-      var _saveCap = skillLv('backup') ? 2 : 1;
-      var _saveLeft = (p.deathSavesUsed || 0) < _saveCap;
-      if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
-        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
-        p.rewriteLeft--;
-        p.hp = Math.round(p.maxHp * 0.25);
-        p.hurtCd = 1.5;
-        p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 1.5); /* hurtCd alone only gates contact hits; bullets/hazards need the real invuln gate in hurtPlayer */
-        G.ebullets.length = 0;
-        p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
-        $('neuralSlowFx').classList.add('on');
-        showBanner('預測不等於決定', '改寫 ' + ((p.rewriteMax || 3) - p.rewriteLeft) + '/' + (p.rewriteMax || 3) + '：致命傷被改寫，緩時開啟、敵彈全清');
-        ringFx(p.x, p.y, 240, '#00c8d8', 9, { tier:3 });
-        p.rewriteFxT = 0.6;
-        burst(p.x, p.y - 24, '#00c8d8', 18, 340, 0.55, 5);
-        sfx('awaken'); updateHud(true);
-        return;
-      }
-      if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
-        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
-        p.ouroborosUsed = true;
-        /* v0.2.126: the ouroboros save must NOT consume the medical
-           contract — it used to set backupUsed here, so a player
-           with 急救小隊 maxed died once to the ouroboros 1-HP save
-           and the squad then refused the next fatal hit as
-           "contract already spent" without ever having come.
-           The two once-per-run saves now chain: ouroboros first,
-           squad on the next fatal hit. */
-        p.hp = 1; p.hurtCd = 2;
-        /* v0.2.117 fix: hurtCd only gates contact damage, so enemy
-           bullets/hazards killed the 1-HP revive on the next frame;
-           rescueInvulnT is the gate hurtPlayer actually checks. And
-           the berserk this triggers must not burn the last 1 HP and
-           end itself instantly (ouroborosBerserk floors the drain). */
-        p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 2);
-        p.ouroborosBerserk = true;
-        G.ebullets.length = 0;
-        showBanner('閉眼銜尾蛇', '以 1 血存活、2 秒無敵——輪迴還沒結束，暴走開始');
-        ringFx(p.x, p.y, 240, '#ff2138', 9, { tier:3 });
-        sfx('awaken');
-        if (p.berserk <= 0){ p.psych = 100; startBerserk(); }
-        updateHud(true);
-        return;
-      }
-      var bkLv = skillLv('backup');
-      if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return; }
-      /* v448 rescueLink chip (survival, unlock 65F): once per run,
-         medic squad drags you back. Heal 20% + 6%/star (20-50%),
-         below backup skill Lv5 75% — slot cost + late unlock.
-         Chains after backup skill if both owned (each once). */
-      var _rl = (typeof chipScale === 'function' &&
-        !(G.stage && G.stage.id === 'shadow')) ? chipScale('rescueLink') : 0;
-      if (_saveLeft && _rl && !p.chipRescueUsed){
-        p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
-        p.chipRescueUsed = true; chipHudPulse('rescueLink');
-        var _rlLv = Math.round((_rl - 1) / 0.25);
-        startRescue(3, 0.20 + 0.06 * _rlLv); return;
-      }
-      /* no contract (never learned it, or already spent this run):
-         the squad still drops, checks identity, and leaves */
-      startDeathRescue(bkLv > 0);
+    if (p.hp <= 0) tryDeathSaves();
+  }
+
+  /* v0.3.492: the whole fatal-hit chain in one place. hurtPlayer
+     calls it on the lethal hit; the frame-loop zero-HP watchdog
+     calls it too, so an update error that froze the world mid-hit
+     (hp<=0, chain never ran) still gets its saves instead of a
+     straight reject sortie. Cap: 1/run, 2 with 急救小隊 learned
+     (Black 2026-12-27); 瀕死緩時 is not a death save. */
+  function deathSaveCap(){ return skillLv('backup') ? 2 : 1; }
+  function deathSavesLeft(){
+    if (!G || !G.player) return 0;
+    return Math.max(0, deathSaveCap() - (G.player.deathSavesUsed || 0));
+  }
+  function tryDeathSaves(){
+    var p = G.player;
+    if (typeof chipLowHpCheck === 'function' && chipLowHpCheck()){ updateHud(true); return true; }
+    var _saveLeft = deathSavesLeft() > 0;
+    if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
+      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+      p.rewriteLeft--;
+      p.hp = Math.round(p.maxHp * 0.25);
+      p.hurtCd = 1.5;
+      p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 1.5);
+      G.ebullets.length = 0;
+      p.neuralSlow = Math.max(p.neuralSlow, neuralSlowTime());
+      $('neuralSlowFx').classList.add('on');
+      showBanner('預測不等於決定', '改寫 ' + ((p.rewriteMax || 3) - p.rewriteLeft) + '/' + (p.rewriteMax || 3) + '：致命傷被改寫，緩時開啟、敵彈全清 · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
+      ringFx(p.x, p.y, 240, '#00c8d8', 9, { tier:3 });
+      p.rewriteFxT = 0.6;
+      burst(p.x, p.y - 24, '#00c8d8', 18, 340, 0.55, 5);
+      sfx('awaken'); updateHud(true);
+      return true;
     }
+    if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
+      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+      p.ouroborosUsed = true;
+      p.hp = 1; p.hurtCd = 2;
+      p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 2);
+      p.ouroborosBerserk = true;
+      G.ebullets.length = 0;
+      showBanner('閉眼銜尾蛇', '以 1 血存活、2 秒無敵——輪迴還沒結束，暴走開始 · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
+      ringFx(p.x, p.y, 240, '#ff2138', 9, { tier:3 });
+      sfx('awaken');
+      if (p.berserk <= 0){ p.psych = 100; startBerserk(); }
+      updateHud(true);
+      return true;
+    }
+    var bkLv = skillLv('backup');
+    if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return true; }
+    var _rl = (typeof chipScale === 'function' &&
+      !(G.stage && G.stage.id === 'shadow')) ? chipScale('rescueLink') : 0;
+    if (_saveLeft && _rl && !p.chipRescueUsed){
+      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+      p.chipRescueUsed = true; chipHudPulse('rescueLink');
+      var _rlLv = Math.round((_rl - 1) / 0.25);
+      startRescue(3, 0.20 + 0.06 * _rlLv); return true;
+    }
+    /* no save left: the squad still drops and checks identity.
+       Reason matters: contract spent vs cap spent by other saves
+       vs never had a contract — the banner must say which. */
+    startDeathRescue(p.backupUsed ? 'contract' : (bkLv ? 'cap' : false));
+    return false;
   }
 
   /* ---------- class basic attacks (separate from upgrade skills) ---------- */
@@ -33533,7 +33541,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (el._cdFrac !== frac){
         el._cdFrac = frac;
         var cdEl = el._cdEl || (el._cdEl = el.querySelector('.chipHudCd'));
-        if (cdEl) cdEl.style.height = (frac * 5) + '%';
+        if (cdEl){
+          /* yellow sweep fills clockwise as the cooldown recovers;
+             frac is the remaining share, so ready = 1 - remaining.
+             Fully ready (frac 0) hides the sweep entirely. */
+          cdEl.style.setProperty('--chipCd', String((20 - frac) / 20));
+          cdEl.style.opacity = frac > 0 ? '1' : '0';
+        }
       }
     }
   }
@@ -44129,6 +44143,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (CLINIC_CHIPS[i].id === id) return CLINIC_CHIPS[i];
     return null;
   }
+  /* v0.3.492 (Black ruling): opening a socket lists ONLY that
+     socket's family chips (owned ones, same ownership rule as
+     before) - other families are not shown dimmed, they are absent. */
+  function clinicPickChips(c, slot){
+    var fam = CLINIC_SLOT_FAMS[slot] && CLINIC_SLOT_FAMS[slot].fam;
+    if (!fam || !c || !c.chips) return [];
+    return CLINIC_CHIPS.filter(function(d){
+      return d.fam === fam && !!c.chips[d.id];
+    });
+  }
   /* Black 2026-12-27: duplicates auto-feed star progress; hitting the
      threshold (2/10/30/80/200) auto-stars, no manual upgrade button.
      Existing duplicate stock settles on load via ensureClinic. */
@@ -44628,22 +44652,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         html += '<div class="clPick"><div class="clPickHead">選一片' +
           CLINIC_SLOT_FAMS[clinicSlotPick].fam + '晶片裝進改裝插槽 ' +
           (clinicSlotPick + 1) + '<button type="button" class="clBackBtn" data-clinic-pick-close="1">取消</button></div>';
-        var owned = CLINIC_CHIPS.filter(function(d){ return c.chips[d.id]; });
+        var owned = clinicPickChips(c, clinicSlotPick);
         if (!owned.length)
-          html += '<p class="clHint">還沒有改裝晶片 — 先開箱。</p>';
+          html += '<p class="clHint">還沒有' +
+            CLINIC_SLOT_FAMS[clinicSlotPick].fam +
+            '晶片 — 開走私晶片箱抽，或先看收藏裡這一系還缺哪幾片。</p>';
         else {
           html += '<div class="clGrid">';
           owned.forEach(function(def){
             var ch = c.chips[def.id], at = c.slots.indexOf(def.id);
-            var wrongFam = def.fam !== CLINIC_SLOT_FAMS[clinicSlotPick].fam;
             html += '<button type="button" class="clCard' + (at === clinicSlotPick ? ' equipped' : '') +
-              (wrongFam ? ' wrongFam' : '') +
               '" data-clinic-pick="' + def.id + '" style="--fc:' + def.col + '">' +
               chipIconHtml(def) + '<span class="clCardName">' + def.name + '</span>' +
               chipStars(ch.lv) + '<span class="clNeed">' + chipProgressText(ch) + '</span>' +
               '<span class="clCardSub">' +
-              (wrongFam ? def.fam + ' · 裝不進這個插槽'
-                : at === clinicSlotPick ? '正在這個插槽' : def.fam) +
+              (at === clinicSlotPick ? '正在這個插槽' : def.fam) +
               '</span></button>';
           });
           html += '</div>';
@@ -45479,7 +45502,9 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
       '<span>生命 ' + Math.min(Math.ceil(p.hp), Math.round(p.maxHp)) + ' / ' + Math.round(p.maxHp) + '</span>' +
       '<span>街頭 Lv.' + meta.streetLevel + '</span>' +
       (ensureGuild().id ? '<span>' + GUILDS[meta.guild.id].name + ' Lv.' + guildProg(meta.guild.id).level + '</span>' : '') +
-      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>';
+      '<span>暴走 ' + (G.berserkCount||0) + ' 次</span><span>神經緩時 ' + (G.neuralSlowCount||0) + ' 次</span>' +
+      '<span>死亡保存剩 ' + deathSavesLeft() + '/' + deathSaveCap() + ' 次' +
+      (skillLv('backup') ? (p.backupUsed ? '（急救合約已用）' : '（急救合約未用）') : '') + '</span>';
     showOverlay('pauseOverlay');
   }
   function resumeGame(){
@@ -47184,7 +47209,7 @@ skipped:false, seen:{} };
       if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
       else if (ts - G.zeroHpWallAt > 800 && !document.hidden){
         if (G.state === 'paused'){ showOverlay(null); gameOver(); }
-        else startDeathRescue(!!G.player.backupUsed);
+        else tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
       }
     } else if (G) G.zeroHpWallAt = 0;
     if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
