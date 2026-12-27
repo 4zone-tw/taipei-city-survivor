@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.514 */
+/* TCS_BUILD v0.3.515 */
 
 (function () {
   'use strict';
@@ -565,15 +565,30 @@
     var b = document.getElementById('ctxReloadBanner');
     if (b) b.hidden = true;
   }
+  var ctxLostHandled = false;
   function onCanvasContextLost(ev){
     if (ev && ev.preventDefault) ev.preventDefault();
     if (!ctxLostAt) ctxLostAt = performance.now();
+    /* v0.3.515: frame() re-calls this every tick while playing and
+       the canvas stays lost — latch so snapshot/toast happen once,
+       not a full localStorage write per frame. Reset on restore. */
+    if (ctxLostHandled) return;
+    ctxLostHandled = true;
     /* auto quality drops to smooth for this session so the restored
        context does not walk straight back into the same spike;
        a manual quality choice is left alone */
     try { if (perf.quality === 'auto' && perf.level > 0) applyQualityLevel(0, false); } catch(e){}
     try {
       if (typeof G !== 'undefined' && G && G.state === 'playing' &&
+          rescuePending()){
+        /* v0.3.515: rescue save in flight — pauseGame() refuses by
+           design, so claiming 已暫停 was a lie while the fight ran
+           on under a black canvas (Black death-pause report). Save
+           once, say so honestly; frame() shows the reload banner
+           after 4s if the context never comes back. */
+        saveRunSnapshot(); saveMeta();
+        showToast('畫面訊號中斷，已保存這一局');
+      } else if (typeof G !== 'undefined' && G && G.state === 'playing' &&
           !deathSettlePending()){
         saveRunSnapshot(); saveMeta();
         pauseGame();
@@ -588,7 +603,7 @@
   }
   function onCanvasContextRestored(){
     var wasLost = !!ctxLostAt;
-    ctxLostAt = 0;
+    ctxLostAt = 0; ctxLostHandled = false;
     hideCtxReload();
     resize(true);
     if (wasLost && typeof G !== 'undefined' && G && G.state === 'paused')
@@ -7299,7 +7314,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* ===== expanded pool: behaviour-first actives (each changes how
        you move / stand / pick targets, not just the damage number) ===== */
     { id:'iaido', kind:'active', pair:'bloodrage', name:'斷線居合', evoName:'斷線・無明斬', magenta:false, max:5, weapon:true,
-      desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群。' : '鎖定最密敵群，一刀斜斬切過。'; } },
+      desc:function(lv){ return lv>=5 ? '覺醒：三道斜斬依序切過敵群，對菁英/Boss另切最大生命百分比。' : '鎖定最密敵群，一刀斜斬切過；對菁英/Boss另切最大生命百分比。'; } },
     { id:'shadow', kind:'active', pair:'speed', name:'幽靈協議', evoName:'千影處刑', magenta:false, max:5, weapon:true,
       desc:function(lv){ return lv>=5 ? '覺醒：5 分身環繞，輪流處刑。' : '幽靈分身環繞攻擊（氮冷縮冷卻）。'; } },
     { id:'cyclone', kind:'active', pair:'critup', name:'裂空迴刃', evoName:'迴刃・天翔', magenta:false, max:5, weapon:true,
@@ -7716,6 +7731,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function pulseDmg(lv){ return Math.round(26 * Math.pow(1.45, lv-1)); }
   function iaidoDmg(lv){ return Math.round(48 * Math.pow(1.45, lv-1)); }
+  /* v0.3.515 (Black approved): samurai boss structure - hacker has
+     %-of-max-HP sources totalling ~2.8%/s, merc has raw DPS + tank,
+     samurai had neither and hit a class ceiling on deep gatekeepers.
+     Iaido (samurai-only) now also cuts a fixed slice of elite/Boss
+     max HP per slash: 0.23/0.31/0.39/0.47/0.55% by level, side cuts
+     at 65% (evo total 1.27% per 2.1s cycle if all three land,
+     ~0.6%/s, well under the hacker ceiling). Fixed damage: no
+     global/crit multipliers, no lifesteal. */
+  function iaidoPct(lv){ return 0.15 + 0.08 * lv; } /* % of max HP */
   function shadowDmg(lv){ return Math.round(30 * Math.pow(1.42, lv-1)); }
   function shadowCount(lv){ return lv>=5 ? 5 : 2 + Math.floor(lv/2); }
   /* v0.2.216 persistent hologram clones (Black): clones stay on
@@ -11877,7 +11901,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          +1.2% (boss HP/damage extras in towerBossExtra). Floors
          <=64 exactly unchanged; 101 keeps room for clinic growth. */
       var deep65 = Math.max(0, f - 64);
-      var hpM = f <= 13
+      /* v0.3.515 cliff smoothing (Black approved): raw curve jumped
+         x2.46 at 5->6F (eff-floor seam) and x1.70 at 13->14F
+         (piecewise seam). Cap hpM growth at x1.35/floor - the 1-5F
+         warmup rate - via min(raw, hpM5 * 1.35^(f-5)); smoothed
+         curve rejoins raw at 17F, floors 1-5 and 17+ unchanged. */
+      var hpM = Math.min(f <= 13
         ? Math.pow(1.35, Math.min(ef - 1, 9)) *
           Math.pow(1.18, Math.max(0, Math.min(ef, 20) - 10)) *
           Math.pow(1.12, Math.max(0, ef - 20))
@@ -11885,20 +11914,23 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.pow(1.06, Math.min(f - 13, 7)) *
           Math.pow(1.015, Math.min(Math.max(0, f - 20), 20)) *
           Math.pow(1.03, Math.max(0, f - 40)) *
-          Math.pow(1.03, deep65) * Math.pow(0.989726, Math.max(0, f - 80)) /* v0.3.504 deep mob HP (Black 99/full-gear samurai stuck 89F, mobs unkillable, lifesteal capped out): post-80 mob HP growth +7.68%/floor (1.03^2 x 1.015) -> +5.00%/floor (1.03^2 x 0.989726). 80F unchanged; mob HP 85F -11.8%, 89F -20.2%, 95F -31.3%, 101F -40.9% vs v503. Gatekeeper HP compensated in towerBossExtra so boss curve stays v503; elite-floor formula untouched (floor value follows lower elite HP). */ /* v0.3.472 deep mob HP eased: v464 4%/floor + v467 quadratic (x1.52 at F85) was calibrated on an abnormal legacy gear set (power 12938); normal full set (8094) died at F85 2:11 before the boss spawned. 3%/floor, no quadratic: F85 mob HP /1.86 vs v467, still above pre-v464. Damage curve unchanged. */; /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
+          Math.pow(1.03, deep65) * Math.pow(0.989726, Math.max(0, f - 80)) /* v0.3.504 deep mob HP (Black 99/full-gear samurai stuck 89F, mobs unkillable, lifesteal capped out): post-80 mob HP growth +7.68%/floor (1.03^2 x 1.015) -> +5.00%/floor (1.03^2 x 0.989726). 80F unchanged; mob HP 85F -11.8%, 89F -20.2%, 95F -31.3%, 101F -40.9% vs v503. Gatekeeper HP compensated in towerBossExtra so boss curve stays v503; elite-floor formula untouched (floor value follows lower elite HP). */ /* v0.3.472 deep mob HP eased: v464 4%/floor + v467 quadratic (x1.52 at F85) was calibrated on an abnormal legacy gear set (power 12938); normal full set (8094) died at F85 2:11 before the boss spawned. 3%/floor, no quadratic: F85 mob HP /1.86 vs v467, still above pre-v464. Damage curve unchanged. */, Math.pow(1.35, 4) * Math.pow(1.35, Math.max(0, f - 5))); /* v0.3.417 mob HP +1.5%/floor past 80 */ /* 2026-12-23 Black: floors 41+ HP +3%/floor (was +1.5%): F50 hpM 193.9->224.6 (+15.8%), F60 +34.1% vs old; F40 and below unchanged. Friend (merc, street Lv.89) and Black both cleared 50 easily, curve was flat */
       out.floor = f; out.diffId = 'tower'; out.diffName = '第' + f + '樓';
       out.diffColor = '#ff003c';
       out.diff = 1.9 * hpM;
       /* damage: floors 1-20 unchanged (x6.86 at 20), then
          x1.005/actual floor: x7.58 at 40, x10.28 at 101.
          Old curve reached x11.49 already at floor 30. */
-      out.dmgMult = f > 20
+      /* v0.3.515: same seam on damage (5->6F was x1.41); cap growth
+         at x1.12/floor (the 1-5F rate), rejoins raw at 11F. */
+      out.dmgMult = Math.min(f > 20
         ? 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, 22) *
           Math.pow(1.005, Math.min(f - 20, 20)) *
           Math.pow(1.02, Math.max(0, f - 40)) *
           Math.pow(1.012, deep65) * Math.pow(1.022 / 1.03224, Math.max(0, f - 80)) /* v0.3.417 mob dmg growth past 80 eased to +2.2%/floor */ /* 2026-12-23 Black: floors 41+ damage +2%/floor (was +0.5%): F50 dmgMult 7.97->9.25 (+16.1%), F60 +35.3% vs old; F40 and below unchanged. Idle merc cleared F50 AFK, damage pressure must force movement */
         : ef <= 9 ? 1.3 * Math.pow(1.12, ef - 1)
-        : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9);
+        : 1.3 * Math.pow(1.12, 8) * Math.pow(1.035, ef - 9),
+        1.3 * Math.pow(1.12, 4) * Math.pow(1.12, Math.max(0, f - 5)));
       out.bossMult = 1.4 * hpM * towerBossExtra(f).hp; /* v0.3.213 gatekeeper HP extra past floor 5 */ /* guardian HP follows the eased curve (Black accepted the tower getting easier); moves/freeze unchanged */
       out.loot = 0; /* 改版分工定死: 塔內沒有 P幣與核心碎片, 只有裝備 */
       out.clearParts = 0;
@@ -23445,7 +23477,7 @@ return ok;
     var deep65 = Math.max(0, (f || 1) - 64); /* v0.3.404 deep pressure */
     return { hp: (1 + Math.min(1.20, 0.04 * d)) *
                Math.pow(1.015 / 1.03, deep) *
-               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * ((f || 1) >= 80 ? 1.25 : 1) * Math.pow(0.955817, Math.max(0, (f || 1) - 80)) * Math.pow(1.025537, Math.max(0, (f || 1) - 80)) /* v0.3.504: exact inverse of the mob hpM post-80 easing (1.015/0.989726) so gatekeeper HP is unchanged from v503 while mobs get softer */ /* v0.3.499 tower boss balance (Black full-gear 85F wall): 80F step x1.45 -> x1.25 and post-80 boss HP growth +9.85%/floor -> +5%/floor (0.955817 = 1.05/1.098537, boss-only; mob hpM untouched). Gatekeeper HP ~85F 74.1M -> 51.0M, 90F 118.5M -> 65.0M, 101F 333M -> 111M. */ /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
+               Math.pow(1.01, deep65) * Math.pow(1.025, deep65) * Math.pow(1.25, Math.min(1, Math.max(0, (f || 1) - 79) / 5)) /* v0.3.515: 80F boss step x1.25 ramped over 80-84F (was +35% boss HP in one floor); 85F+ unchanged */ * Math.pow(0.955817, Math.max(0, (f || 1) - 80)) * Math.pow(1.025537, Math.max(0, (f || 1) - 80)) /* v0.3.504: exact inverse of the mob hpM post-80 easing (1.015/0.989726) so gatekeeper HP is unchanged from v503 while mobs get softer */ /* v0.3.499 tower boss balance (Black full-gear 85F wall): 80F step x1.45 -> x1.25 and post-80 boss HP growth +9.85%/floor -> +5%/floor (0.955817 = 1.05/1.098537, boss-only; mob hpM untouched). Gatekeeper HP ~85F 74.1M -> 51.0M, 90F 118.5M -> 65.0M, 101F 333M -> 111M. */ /* v0.3.472 boss deep HP eased: v467 quadratic x4.31 at F85 removed (592M -> ~74M at F85, 3.11B -> ~333M at F101); same abnormal-gear calibration error as mob HP. v464 deep factor kept so the boss still takes a real fight. */, /* v0.3.417 gatekeeper HP x1.45 from floor 80 */ /* v0.3.214 king tier: F30 x2.0 (~4.9M), F40 x2.2; v404 boss HP +1%/floor past 64 on top of hpM */
              /* v0.3.216 (Black: Boss damage +50%, shorter skill
                 cooldowns): damage x1.5 ramped floors 6-15 on top
                 of the per-floor curve -> x2.40 total at F30;
@@ -24941,6 +24973,7 @@ showHintToast((G.stage && G.stage.id === 'shadow')
   function startBerserk(){
     var p = G.player;
     if (p.berserk > 0 || G.state === 'over') return;
+    if (p.dead || p.hp <= 0 || (p.rescueDownT || 0) > 0) return; /* v0.3.515: no berserk on a downed/corpse body */
     p.psych = 100;
     G.berserkCount = (G.berserkCount || 0) + 1;
     /* 同意時刻2 織雨同步輔助（艾登有自己軀體，牆邊才合併對峙）: corp every run / tower first ever, at the
@@ -25177,9 +25210,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          endless elite pressure). Endless ramps 10:00-15:00 scaled by
          weapon k (Lv.12 and below unchanged, full 5x from 15:00 at
          Lv.20); tower floor 6+ applies in full. Mainline unchanged. */
-      var _eliteRef = 360 * sc * 5.0 *
-        (1 + Math.min(Math.max(0, st - 300), G.stage.time ? 9999 : 420) / 220) *
-        pressureHpMult();
+      /* v0.3.515 (Black approved): tower gatekeeper HP no longer
+         binds to clear speed. The elite floor used the spawn moment,
+         so clearing slowly meant a later boss AND a thicker boss
+         (85F: 51.0M at 3:00 -> 78.3M at 5:00) with less time left -
+         a death spiral. Tower now prices the elite floor at a fixed
+         2:30 reference (enemyScale base 1.95 at 150s, pressure at
+         its 150s decay), so gatekeeper HP is set by floor + gear
+         pressure only; deep floors keep the formula value (85F
+         51.0M whenever it spawns). Endless unchanged. */
+      var _towerRef = G.stage.id === 'tower';
+      var _eliteRef = 360 * (_towerRef ? 1.95 * G.stage.diff : sc) * 5.0 *
+        (1 + Math.min(Math.max(0, (_towerRef ? 150 : st) - 300), G.stage.time ? 9999 : 420) / 220) *
+        (_towerRef ? 1 + ((G && G.pressure) || 0) * 1.6 * (1 - 150 / 360)
+                   : pressureHpMult());
       if (G.stage.id === 'endless') _eliteRef *= endlessEliteHpPressure(st);
       var _kingTarget = 5 * _eliteRef;
       if (_kingTarget > hp){
@@ -28461,7 +28505,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   /* damage band along the diagonal slash segment (the visual
      segment is len+26 long, centred on cx,cy) */
-  function iaidoSlashHit(cx,cy,dirAng,len,dmg,knockAng,showText){
+  function iaidoSlashHit(cx,cy,dirAng,len,dmg,knockAng,showText,pctScale){
     var ux = Math.cos(dirAng), uy = Math.sin(dirAng);
     var half = (len + 26) / 2, hits = 0;
     queryEnemies(cx, cy, half + 72, function(e){
@@ -28476,6 +28520,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       damageEnemy(e, dmg, Math.cos(knockAng) * 420,
         Math.sin(knockAng) * 420,
         { heavy:true, showText:showText, spark:'#ffffff', slash:true });
+      /* v0.3.515 samurai boss cut (see iaidoPct); arena doubles exempt */
+      if (!e.dead && !e.shadowPk &&
+          (e.elite || e.type === 'boss' || e.type === 'sedative'))
+        damageEnemy(e, e.maxHp * iaidoPct(skillLv('iaido')) / 100 *
+          (pctScale == null ? 1 : pctScale), 0, 0,
+          { fixed:true, quiet:true, color:'#a8ecf7' });
       hits++;
       return false;
     });
@@ -31096,7 +31146,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               }
               var iaHits = iaidoSlashHit(iaCx, iaCy, iaDir, iaLen,
                 iaidoDmg(iaLv) * (ci === 1 || !iaEvo ? 1 : 0.65),
-                iaAng, ci === 0);
+                iaAng, ci === 0, ci === 1 || !iaEvo ? 1 : 0.65);
               if (iaHits){ G.hitstop = Math.max(G.hitstop, 0.04); addShake(5); }
             }});
           });
@@ -34002,7 +34052,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   function showBossIntro(e, human, name, sub, line){
     if (!G || G.state !== 'playing' || G.tutorial) return false;
     if (!G.stage || !(G.stage.time || G.stage.id === 'tower')) return false;
-    if (deathSettlePending()) return false;
+    if (rescuePending()) return false; /* v0.3.515: no entrance card over a rescue/death */
     var el = $('bossIntro'); if (!el) return false;
     bossIntroRun = G;
     G.slowmo = Math.max(G.slowmo || 0, 1.7); /* slow-mo, player keeps control */
@@ -34322,7 +34372,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       '+'+Math.round((powerMultFor(next)-1)*100)+'%'); out.push('普攻＋全部技能 <b>一起變痛</b>'); }
     else if (s.id==='regen'){ d('每秒回復', regenPerSec(cur)+'點+'+regenPct(cur).toFixed(2)+'%', regenPerSec(next)+'點+'+regenPct(next).toFixed(2)+'%'); }
     else if (s.id==='firewall'){ d('光環半徑', skillRange('firewall',Math.max(1,cur)), skillRange('firewall',next)); d('反彈充能', firewallCharges(Math.max(1,cur))+'發', firewallCharges(next)+'發'); d('反彈傷害', firewallDmg(Math.max(1,cur)), firewallDmg(next), ' 起跳'); }
-    else if (s.id==='iaido'){ d('斜斬傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斜斬長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); }
+    else if (s.id==='iaido'){ d('斜斬傷害', iaidoDmg(Math.max(1,cur)), iaidoDmg(next)); d('斜斬長度', skillRange('iaido',Math.max(1,cur)), skillRange('iaido',next)); d('菁英/Boss切血', iaidoPct(Math.max(1,cur)).toFixed(2), iaidoPct(next).toFixed(2), '%/刀'); }
     else if (s.id==='shadow'){ d('分身數', shadowCount(Math.max(1,cur)), shadowCount(next)); d('每擊傷害', shadowHitDmg(Math.max(1,cur)), shadowHitDmg(next)); d('持續時間', shadowDur(Math.max(1,cur), false).toFixed(1)+'秒', shadowDur(next, evo).toFixed(1)+'秒'); out.push('冷卻 <b>氮冷協議可縮短</b>'); }
     else if (s.id==='cyclone'){ d('迴刃數', cycloneCount(Math.max(1,cur)), cycloneCount(next)); d('每擊傷害', cycloneDmg(Math.max(1,cur)), cycloneDmg(next)); }
     else if (s.id==='virus'){ d('每秒傷害', virusDps(Math.max(1,cur)), virusDps(next)); d('最大生命%/秒', virusPct(Math.max(1,cur)).toFixed(2)+'%', virusPct(next).toFixed(2)+'%'); out.push('宿主死亡 <b>傳染周圍</b>'); }
@@ -44656,7 +44706,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow')
       return 0;
     if (!meta.clinic) return 0;
-    var c = ensureClinic();
+    /* v0.3.515: hot path (per kill / per hit) — ensureClinic() full
+       scan + allocations only when the shape is not ready yet. */
+    var c = (meta.clinic.slots && meta.clinic.chips) ? meta.clinic : ensureClinic();
     if (c.slots.indexOf(id) < 0) return 0;
     var ch = c.chips[id]; if (!ch) return 0;
     return 1 + 0.25 * ch.lv;
@@ -47731,6 +47783,14 @@ skipped:false, seen:{} };
     }
     perf.errorPauseAt = ts;
     saveRunSnapshot(); saveMeta();
+    if (G && rescuePending()){
+      /* v0.3.515: pauseGame() refuses during a rescue save; do not
+         claim 已暫停 while the squad sortie runs on. Quarantine
+         transient queues and let the rescue finish. */
+      if (G.pending) G.pending.length = 0;
+      showToast('訊號異常，已保存這一局');
+      return true;
+    }
     pauseGame();
     showToast('訊號異常，已暫停並保存這一局');
     return true;
@@ -47755,7 +47815,7 @@ skipped:false, seen:{} };
     if (canvasLost()){
       if (!ctxLostAt) ctxLostAt = ts;
       if (G && G.state === 'playing') onCanvasContextLost(null);
-      else if (ts - ctxLostAt > 4000) showCtxReload();
+      if (ts - ctxLostAt > 4000) showCtxReload(); /* v0.3.515: also while playing (rescue cannot pause) */
     } else if (ctxLostAt) onCanvasContextRestored();
     /* smooth the frame time: a single long frame (GC, audio, image
        decode) used to move the world 3x as far in one step, reading
