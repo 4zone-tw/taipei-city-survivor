@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.511 */
+/* TCS_BUILD v0.3.512 */
 
 (function () {
   'use strict';
@@ -34380,6 +34380,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return false;
   }
   function openLevelUp(reuseOffer){
+    if (!G || G.state === 'over' || (G.player && G.player.dead) ||
+        (G.player && G.player.hp <= 0 &&
+         !(G.rescue && G.rescue.mode === 'save'))){
+      /* v512: a queued level must never revive a finished/dead run */
+      if (G){ G.levelQueue = 0; G.levelOffer = null; }
+      var _lvOv = $('levelOverlay');
+      if (_lvOv) _lvOv.classList.remove('open','collapsed');
+      return;
+    }
     /* v0.3.341 (Black): 人形演出被畫面卡住 — never open the card screen
        over a playing boss entrance; wait for it to slide away first.
        The queued levels stay queued, combat keeps running meanwhile. */
@@ -34785,8 +34794,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (Date.now() < levelPickLockUntil) return; /* 0.5s anti-misclick */
     /* v0.2.148: a card tap landing after clear/settlement must not
        resurrect the run (the tail below sets state back to playing) */
-    if (!G || G.cleared || G.state === 'over'){
+    if (!G || G.cleared || G.state === 'over' ||
+        (G.player && (G.player.dead || (G.player.hp <= 0 &&
+         !(G.rescue && G.rescue.mode === 'save'))))){
       $('levelOverlay').classList.remove('open','collapsed');
+      if (G && !G.cleared && G.state !== 'over') gameOver(); /* v512 */
       return;
     }
     var s = skillById(id), p = G.player;
@@ -35227,6 +35239,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var towerTimeout = reason === 'towerTimeout';
     var shadowTimeout = reason === 'shadowTimeout';
     if (G.state==='over') return;
+    G.levelQueue = 0; G.levelOffer = null;
+    showOverlay(null); /* v512: pause/level layers never cover settlement */
     closeBossIntro(false); /* v341: never leave the entrance over settlement */
     clearRunSnapshot(); /* settled runs never resume */
     G.state = 'over';
@@ -45989,11 +46003,21 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
   function deathSettlePending(){
     if (!G || !G.player) return false;
     if (G.player.dead) return true;
+    if (G.rescue && G.rescue.mode === 'reject') return true;
     return G.player.hp <= 0 && !(G.rescue && G.rescue.mode === 'save');
   }
   function pauseGame(){
     if (!G) return;
-    if (deathSettlePending()) return;
+    if (deathSettlePending()){
+      /* v0.3.512 (Black endless death report): death must never sit
+         behind the pause overlay. A stray pause layer closes and the
+         reject sortie / settlement runs its course; if we are already
+         parked paused-dead, settle now instead of handing control
+         back to a corpse on resume. */
+      if (G.state === 'paused'){ showOverlay(null); gameOver(); }
+      else if ($('pauseOverlay').classList.contains('open')) showOverlay(null);
+      return;
+    }
     /* collapsed skill pick: game is already frozen, but pause/leave
        must still work — remember to return to the pick, not combat */
     var fromPick = G.state==='levelup' &&
@@ -47661,6 +47685,11 @@ skipped:false, seen:{} };
      20s; inside the window quarantine transient queues and keep
      playing (death still settles via deathSettlePending). */
   function errorPause(ts){
+    if (G && deathSettlePending()){
+      /* v512: an error on the death frame used to toast 已暫停 and
+         park the corpse; death settles directly instead. */
+      showOverlay(null); gameOver(); return true;
+    }
     if (perf.errorPauseAt != null && ts - perf.errorPauseAt < 20000){
       if (G && G.pending) G.pending.length = 0;
       if (perf.errorToastAt == null || ts - perf.errorToastAt > 20000){
@@ -47712,10 +47741,17 @@ skipped:false, seen:{} };
        'screen frozen, sound continues' forever. */
     if (G && (G.state==='playing' || G.state==='paused') &&
         G.player && G.player.dead){
-      if (!G.deathWallAt) G.deathWallAt = ts;
-      else if (ts - G.deathWallAt > 6000 && !document.hidden){
-        showOverlay(null); /* paused-dead insurance: settle, don't park */
-        gameOver();
+      if (G.state === 'paused' && !document.hidden){
+        /* v512: parked paused-dead settles on the next frame, not
+           after the 6s stall watchdog (Black: resume -> corpse kept
+           fighting -> settlement only much later). */
+        showOverlay(null); gameOver();
+      } else {
+        if (!G.deathWallAt) G.deathWallAt = ts;
+        else if (ts - G.deathWallAt > 6000 && !document.hidden){
+          showOverlay(null); /* paused-dead insurance: settle, don't park */
+          gameOver();
+        }
       }
     }
     /* v0.2.215 death soft-lock guard: hp hit 0 but the lethal-hit
@@ -47725,10 +47761,11 @@ skipped:false, seen:{} };
     if (G && (G.state==='playing' || G.state==='paused') && G.player &&
         !G.player.dead && G.player.hp <= 0 &&
         !(G.rescue && G.rescue.mode === 'save')){
-      if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
+      if (G.state === 'paused' && !document.hidden){
+        showOverlay(null); gameOver(); /* v512: no 800ms corpse park */
+      } else if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
       else if (ts - G.zeroHpWallAt > 800 && !document.hidden){
-        if (G.state === 'paused'){ showOverlay(null); gameOver(); }
-        else tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
+        tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
       }
     } else if (G) G.zeroHpWallAt = 0;
     if (G && G.state==='over' && G.overWallAt && ts - G.overWallAt > 4500){
@@ -47813,9 +47850,10 @@ skipped:false, seen:{} };
           }
           perf.drawErrStreak = (perf.drawErrStreak || 0) + 1;
           if (G && G.state === 'playing' &&
-              ts - (perf.drawErrAt || ts) > 2500){
+              (deathSettlePending() ||
+               ts - (perf.drawErrAt || ts) > 2500)){
             perf.drawErrStreak = 0; perf.drawErrAt = 0;
-            if (deathSettlePending()) gameOver();
+            if (deathSettlePending()){ showOverlay(null); gameOver(); }
             else errorPause(ts);
           }
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
