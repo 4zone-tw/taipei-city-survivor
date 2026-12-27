@@ -3604,6 +3604,18 @@ background:var(--yel);color:#0a0a0a;padding:2px 8px}
 .slotBadge.emptyBadge{background:transparent;color:#9fb0c0;
 border:1px solid rgba(255,255,255,.35)}
 .slotSummary{margin-top:6px;font-size:13px;line-height:1.8;color:#ececea}
+.cloudChoiceNote{margin-top:8px;font-size:13px;line-height:1.75;color:#ffe9a8}
+.cloudChoiceSide{margin-top:8px;border:1px solid rgba(255,255,255,.18);
+background:rgba(255,255,255,.035);padding:9px 10px}
+.cloudChoiceSide.recommended{border:2px solid var(--yel);
+background:rgba(252,238,10,.09);
+box-shadow:inset 0 0 0 1px rgba(252,238,10,.35),0 0 16px rgba(252,238,10,.16)}
+.cloudChoiceHead{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center;
+font-weight:900;letter-spacing:.08em;color:#fff}
+.cloudRecommendBadge{background:var(--yel);color:#0a0a0a;font-size:11px;
+font-weight:900;letter-spacing:.12em;padding:2px 8px}
+.cloudChoiceBtn.recommended{outline:2px solid rgba(255,255,255,.75);
+outline-offset:2px}
 .slotSummary b{color:var(--yel)}
 .slotSummary .slotWhen{color:#9fb0c0;font-size:12px}
 .slotPredelete{margin-top:8px;font-size:12.5px;line-height:1.75;color:#cfe8b8;
