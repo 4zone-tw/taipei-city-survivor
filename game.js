@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.504 */
+/* TCS_BUILD v0.3.505 */
 
 (function () {
   'use strict';
@@ -39934,29 +39934,36 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (G.katanaState && G.state !== 'over') {
         var ks = G.katanaState, kTierD = fxTier(ks.lv || 1);
         var wob = REDUCED ? 0 : Math.sin(t * 2.3) * 0.05;
-        var cyQ = p.y - 22 + (REDUCED ? 0 : Math.sin(t * 3.1) * 2.5);
+        /* v0.3.505 (Black: 千刃地上的圓形沒對準角色): ring centre rides
+           the same pose offset the body is stamped with (attack lunge /
+           sway), centred on the torso (feet +4, 72px body, centre -32).
+           Old centre was the raw position, 22px above the feet line,
+           plus a vertical bob, so it drifted off the figure on lunges. */
+        var _kPose = heroPose(p.x, p.y + 4, 72);
+        var cxQ = _kPose.hx;
+        var cyQ = _kPose.feetY - 36;
         var squashQ = 0.66 + wob;
         /* faint heat wash only, street shows through */
         ctx.save();
         ctx.globalAlpha = kTierD >= 3 ? 0.07 : 0.05;
         ctx.fillStyle = '#ffb01a';
         ctx.beginPath();
-        ctx.ellipse(p.x, cyQ, ks.rad * 0.92, ks.rad * squashQ * 0.92, wob * 0.6, 0, Math.PI * 2);
+        ctx.ellipse(cxQ, cyQ, ks.rad * 0.92, ks.rad * squashQ * 0.92, wob * 0.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
         /* segmented rim rings (lines thickened again, Black:
            千刃輪盤線條再加粗 — rims and blades ~50% heavier than
            the previous pass, needle taper kept) */
-        drawAuraRing(ctx, p.x, cyQ, ks.rad, ks.rad * squashQ, '#ffb01a',
+        drawAuraRing(ctx, cxQ, cyQ, ks.rad, ks.rad * squashQ, '#ffb01a',
           kTierD >= 3 ? 0.5 : 0.36, ks.rot * 0.22, 3.7, 6.8);
-        drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.86, ks.rad * squashQ * 0.86,
+        drawAuraRing(ctx, cxQ, cyQ, ks.rad * 0.86, ks.rad * squashQ * 0.86,
           '#ffcf3a', 0.12, -ks.rot * 0.16, 8.9, 4.8);
         if (kTierD >= 3) {
           var pulseQ = 1 + Math.sin(t * 9) * 0.04;
-          drawAuraRing(ctx, p.x, cyQ, ks.rad * 0.62 * pulseQ,
+          drawAuraRing(ctx, cxQ, cyQ, ks.rad * 0.62 * pulseQ,
             ks.rad * 0.62 * squashQ * pulseQ, '#ff5a7a', 0.42,
             -ks.rot * 0.3, 5.1, 6.0);
-          drawAuraRing(ctx, p.x, cyQ, ks.rad * 1.14 * pulseQ,
+          drawAuraRing(ctx, cxQ, cyQ, ks.rad * 1.14 * pulseQ,
             ks.rad * 1.14 * squashQ * pulseQ, '#ffcf3a', 0.11,
             ks.rot * 0.12, 11.3, 4.4);
         }
@@ -39977,7 +39984,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           for (var b = 0; b < ring.count; b++) {
             var a = dir * ks.rot * (ring.heat ? 1.35 : 1) +
               b / ring.count * Math.PI * 2;
-            var bx = p.x + Math.cos(a) * ks.rad * rScale;
+            var bx = cxQ + Math.cos(a) * ks.rad * rScale;
             var by = cyQ + Math.sin(a) * ks.rad * squashQ * rScale;
             ctx.save();
             ctx.translate(bx, by);
@@ -40233,7 +40240,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              was drawn with (lean/rot/sx/sy/dy/height/frame/down) */
           p._lastPose = { lean:_poseCore.opts.lean, rot:rot, sx:sx, sy:sy,
             dy:dy, hh:K.hh, frame:frame, downK:K.down, atkW:atkW,
-            swayDx:sway * p.face };
+            swayDx:sway * p.face, dx:dx, dy:dy };
         }
         return { hx:x + _poseCore.dx, feetY:feetY + _poseCore.dy,
           frame:_poseCore.frame, phase:_poseCore.phase, opts:_poseCore.opts,
@@ -40797,8 +40804,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
            empty below them, all nine sets. Horizontally the ring
            rides the body sway so it stays under the figure; it never
            follows bob — it stays grounded. */
-        var cxM = p.x + (p._lastPose ? (p._lastPose.swayDx || 0) : 0),
-            cyM = p.y + 7;
+        var cxM = heroPose(p.x, p.y + 4, 72).hx,
+            cyM = p.y + 7; /* v0.3.505: pose hx so ground ring stays under the feet through attack lunge; cy grounded, no bob */
         /* v0.3.416 readability: in a crowd the player keeps a dark
            contrast seat under the feet so the silhouette reads first,
            decoration second. */
