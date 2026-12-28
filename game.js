@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.518 */
+/* TCS_BUILD v0.3.519 */
 
 (function () {
   'use strict';
@@ -591,7 +591,7 @@
       } else if (typeof G !== 'undefined' && G && G.state === 'playing' &&
           !deathSettlePending()){
         saveRunSnapshot(); saveMeta();
-        pauseGame();
+        pauseGame(true);
         showToast('畫面訊號中斷，已暫停並保存這一局');
       } else if (typeof G !== 'undefined' && G &&
           (G.state === 'levelup' || G.state === 'consent' ||
@@ -23629,6 +23629,13 @@ return ok;
     return mix[0][0];
   }
 
+  /* v0.3.519 第一關存活曲線 (Black): 前三局打三重街區普通難度,
+     前 90 秒生成/敵傷/敵血寬限, 90-210 秒漸退到零, 王 (260s)
+     與獎勵不變。老玩家/其他關卡/其他難度完全不吃。 */
+  function newbieEaseK(){
+    if (!G || !G.newbieEase) return 0;
+    return clamp(1 - Math.max(0, G.t - 90) / 120, 0, 1);
+  }
   function newGame(classId, tutorial){
     manualAimRun = manualAim; /* 開局照偏好, 戰鬥中開關可立即切換 */
     if (typeof zhiyuAttackApply === 'function') zhiyuAttackApply();
@@ -23730,8 +23737,14 @@ return ok;
       timers:{ katana:0, katanaWind:0.3, hack:0.6, twinScythe:0.4, smart:0.3, nova:0, pulse:1.2,
         iaido:1.6, shadow:1.2, cyclone:1.4, virus:0.8, puppet:2.2, swarm:0.5, rift:2.6, turret:1.0, quake:1.8 },
       enemies:[], bullets:[], ebullets:[], gems:[], pickups:[], parts:[], texts:[], fx:[], pending:[], hazards:[],
+      newbieEase:(!tutorial && stage.id === 'sanchong' &&
+        stage.diffId === 'normal' && !meta.cheat &&
+        (meta.runs || 0) < 3 && newbieGateSave()),
       spawnAt:(tutorial || stage.id === 'shadow') ? Infinity : 2.2,
-      eliteAt:(tutorial || stage.id === 'shadow') ? Infinity : (freshF > 0.55 ? 86 : 92),
+      eliteAt:(tutorial || stage.id === 'shadow') ? Infinity
+        : (((!tutorial && stage.id === 'sanchong' &&
+            stage.diffId === 'normal' && !meta.cheat &&
+            (meta.runs || 0) < 3 && newbieGateSave()) ? 120 : 92)),
       bossAt:(tutorial || stage.id === 'shadow') ? Infinity
         : (stage.id === 'tower' ? Infinity : (stage.time || 300)),
       /* v0.3.4 tower sync progress: kills fill it, 100% spawns the
@@ -23746,7 +23759,11 @@ return ok;
       rainZones:[], rainZoneAt:6, negativeSpawned:false,
       boss:null, bossCount:0, bossKills:0,
       bossFinal:false, cleared:false, stars:0, stage:stage,
-      waveIdx:-1, ringAt:(tutorial || stage.id === 'shadow') ? Infinity : 118, bossWarned:false,
+      waveIdx:-1, ringAt:(tutorial || stage.id === 'shadow') ? Infinity
+        : (((!tutorial && stage.id === 'sanchong' &&
+            stage.diffId === 'normal' && !meta.cheat &&
+            (meta.runs || 0) < 3 && newbieGateSave()) ? 150 : 118)),
+      bossWarned:false,
       demoAt:(tutorial || stage.id === 'shadow') ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
@@ -23824,6 +23841,7 @@ return ok;
     bullets:1, ebullets:1, pending:1, shadowFx:1, dropFx:1, codeFx:1,
     hearts:1, catPrints:1, boss:1, tutorial:1, overWallAt:1,
     deathWallAt:1, zeroHpWallAt:1, pauseFromLevelup:1,
+    deathGraceUntil:1, autoPaused:1, autoResumeInvulnAt:1, wallAt:1,
     cls:1, def:1, lungeFn:1, owner:1, lockTarget:1, hitSet:1 };
   function runClone(v, depth){
     if (v === null || v === undefined) return v;
@@ -25200,7 +25218,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var p = G.player, base = ENEMY_TYPES[type], st = scaleT(G.t), sc = enemyScale(st);
     var ang = opts.angle != null ? opts.angle : rand(0, Math.PI*2);
     var hp = base.hp * sc * rand(0.92,1.12);
-    if (type !== 'boss' && type !== 'sedative') hp *= (1 + 0.08 * (G.fresh || 0)) * pressureHpMult(); /* 白手起家 + 裝備壓力 */
+    if (type !== 'boss' && type !== 'sedative') hp *= (1 + 0.08 * (G.fresh || 0)) * pressureHpMult() * (1 - 0.15 * newbieEaseK()); /* 白手起家 + 裝備壓力 + v519 新手寬限 */
     if (type==='boss') hp = base.hp * G.stage.bossMult * (1 + Math.max(0,G.bossCount-1)*0.9) * (1 + (G.pressure || 0) * 0.45) * endlessBossHpPressure(st) * (G.stage && G.stage.id === 'endless' ? endlessBossExtraHp(st) : 1); /* 裝備壓力: Boss +45% at full; v0.3.194 舊網訊號 Boss 血吃加壓一半 */
     if (type==='boss' && G.stage && (G.stage.id === 'endless' || (G.stage.id === 'tower' && (G.stage.floor || 1) >= 6))){
       /* v0.3.215 (Black: Boss HP = 5x elite): floor Boss HP at 5x the
@@ -25243,7 +25261,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       type:type, x:ex, y:ey,
       hp:hp, maxHp:hp,
       speed:base.speed*rand(0.9,1.13)*(1+Math.min(0.55,st/680)+Math.max(0,st-300)/1100)*overdriveSpdMult(st)*((G.stage && G.stage.spdMult) || 1)*(st<50 ? 0.9+0.1*st/50 : 1), /* opening closes in fast; no free first minute */
-      dmg:base.dmg*enemyDmgTimeMult(st)*overdriveDmgMult(st)*lateDmgMult(st)*(type==='boss' ? 1 : endlessDmgPressure(st))*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(st<75 ? 0.44+0.08*(G.fresh||0)+0.42*st/75 : 1), /* opening already hurts; 8:00+ damage wall; 白手起家/裝備壓力加壓 */
+      dmg:base.dmg*enemyDmgTimeMult(st)*overdriveDmgMult(st)*lateDmgMult(st)*(type==='boss' ? 1 : endlessDmgPressure(st))*G.stage.dmgMult*(1+0.06*(G.fresh||0))*(type==='sedative' ? 1 : pressureDmgMult())*(st<75 ? 0.44+0.08*(G.fresh||0)+0.42*st/75 : 1)*(type==='boss' ? 1 : (1 - 0.25 * newbieEaseK())), /* opening already hurts; 8:00+ damage wall; v519 新手寬限敵傷 */
       r:base.r, xp:base.xp,
       kx:0, ky:0, hitCd:0, touchCd:0, shootAt:rand(1.1,2.3), flash:0, hitT:0, hitDur:0.22, hitAng:0,
       hpGhostFrac:1, hpGhostT:0, glitchT:0, markT:0, seed:rand(0,100),
@@ -26724,6 +26742,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (perf.frameMs > 24) cap = Math.min(cap, 56 * qCap);
     else if (perf.frameMs > 20.5) cap = Math.min(cap, 66 * qCap);
     cap = Math.min(cap, 118);
+    var _nbEase = newbieEaseK();
+    if (_nbEase > 0) cap = Math.max(5, cap * (1 - 0.35 * _nbEase));
     /* polish-2026-12-19 遞迴塔敵數上限：流暢 54 / 標準 70 / 華麗 86，
        樓層數量加成只保留到 1.25 倍；生怪間隔不變，場面補得回來，
        但同步進度（擊殺計）可能略慢，待真機量測。 */
@@ -26754,6 +26774,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          past the phone cap. */
       var qtyK = endlessQtyK(st);
       if (qtyK > 0) interval *= 1 - 0.45 * qtyK;
+      if (_nbEase > 0) interval *= 1 + 0.45 * _nbEase;
       G.spawnAt = interval;
       var batch = st < 40 ? 1 : (st < 110 ? 2 : (st < 200 ? 3 : (st < 320 ? 4 : 5)));
       batch += odRamp(st) >= 1 ? 2 : (odRamp(st) >= 0.5 ? 1 : 0);
@@ -30497,11 +30518,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            slash lands on arrival. Duration follows distance so short
            lunges are quick and long ones do not teleport. */
         var tDist = tgt ? Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y)) : reach; /* mech M9 */
-        var ld = clamp(tDist - 20, 30, 138);
+        /* v0.3.519 新手體驗 (Black): 居合原本停在目標前 20px = 貼進
+           怪堆中心, 新手還沒看懂就被包。改停在怪堆邊緣 (斬擊錐
+           176px 照樣砍得到), 目標周圍越密停越遠; 往反方向逃跑時
+           不把人拖回去, 原地出刀。 */
+        var packN = 0;
+        if (tgt) for (var _pi=0;_pi<G.enemies.length;_pi++){
+          var _pe=G.enemies[_pi];
+          if (!_pe.dead && dist2(tgt.x,tgt.y,_pe.x,_pe.y) < 110*110) packN++;
+        }
+        var stopD = packN >= 9 ? 104 : (packN >= 5 ? 84 : 58);
+        var fleeing = p.moving &&
+          (Math.cos(ang)*Math.cos(p.moveAng) +
+           Math.sin(ang)*Math.sin(p.moveAng)) < -0.45;
+        var ld = fleeing ? 0 : clamp(tDist - stopD, 0, 138);
+        if (ld < 8) ld = 0; /* 已貼身: 原地斬, 不再往怪堆裡擠 */
         sfx('dash');
         startLunge(ang, ld, clamp(ld / 760, 0.13, 0.21), function(){
           if (!G || G.state==='over') return;
           var pp=G.player, bz2=pp.berserk>0;
+          if (packN >= 5) pp.hurtCd = Math.max(pp.hurtCd || 0, 0.3); /* 落點接觸寬限: 給新手一步退出怪堆的時間 */
           slashFx(pp.x,pp.y-(wornSkinId('samurai')==='deathknight'?10:6),ang,1.5,bz2?172:138,'#ffd9a0',1,true,{tier:2,color2:'#e8f0f2',particle:true,sweepT:0.6});
           iaidoFx(pp.x,pp.y-6,ang,bz2?196:162,'#ffffff',{tier:2,color2:'#ffd9a0'});
           sfx('slashHeavy');
@@ -35709,7 +35745,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       $('hud').classList.add('hidden');
       $('overOverlay').classList.add('open');
     } }, cleared ? 950 : ((retreated || updateSettle) ? 350
-      : (REDUCED ? 900 : 1950))); /* 結算前停頓：先看清勝/敗大標 */
+      : (REDUCED ? 900 : 950))); /* 結算前停頓：先看清勝/敗大標 (v519: reject sortie already played 3.4s; 1.95s more read as stuck) */
   }
 
 
@@ -43373,6 +43409,27 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.stroke(); ctx.restore();
       }
       drawPlayer();
+      /* v519: downed/dead body rotates flat and a black coat reads as
+         vanished in the pack — mark the body until settlement. */
+      if ((p.dead || ((p.rescueDownT || 0) > 0 && G.rescue)) &&
+          G.state !== 'over'){
+        ctx.save();
+        var _dp = 0.65 + Math.sin(t * 6) * 0.35;
+        ctx.globalAlpha = _dp;
+        ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 8, 42, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#000000';
+        var _dt = p.dead ? '倒地 — 判定中' : '倒地 — 急救中';
+        ctx.strokeText(_dt, p.x, p.y - 34);
+        ctx.fillStyle = '#ff8fa8';
+        ctx.fillText(_dt, p.x, p.y - 34);
+        ctx.restore();
+      }
       drawSwarmDrones(true);
       drawCatHearts(ctx, t);
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
@@ -44453,7 +44510,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* long-press callout / context menu and iOS pinch must not hijack play */
   canvas.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
   document.addEventListener('gesturestart',function(ev){ ev.preventDefault(); });
-  window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); if (typeof G !== 'undefined' && G && G.state === 'playing' && typeof pauseGame === 'function') pauseGame(); }); /* v517 Du: desktop alt-tab can keep document visible; blur must pause too (rescue guards still apply) */
+  window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); var finePtr = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches; if (finePtr && typeof G !== 'undefined' && G && G.state === 'playing' && typeof pauseGame === 'function') pauseGame(true); }); /* v517 Du desktop alt-tab; v519: touch devices blur for system UI/gestures and visibilitychange already covers app-switch, so blur-pause is desktop-only (rescue guards still apply) */
   document.addEventListener('visibilitychange',function(){
     if (document.hidden){ resetJoy(true); slotVoidRefund(); saveMeta(); }
   });
@@ -46098,7 +46155,7 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
       G.rescue || (G.player.rescueDownT || 0) > 0 ||
       (G.deathGraceUntil && performance.now() < G.deathGraceUntil)));
   }
-  function pauseGame(){
+  function pauseGame(auto){
     if (!G) return;
     if (rescuePending() && !deathSettlePending()){
       if ($('pauseOverlay').classList.contains('open')) showOverlay(null);
@@ -46120,6 +46177,7 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
       $('levelOverlay').classList.contains('collapsed');
     if (G.state!=='playing' && !fromPick) return;
     G.pauseFromLevelup = fromPick;
+    G.autoPaused = !!auto; /* v519: auto-pause resume gets brief invuln */
     G.state='paused'; stopNeuralSlowHum(); suspendJoy();
     if (G.tutorial){ $('tutGuide').hidden = true; $('tutArrow').hidden = true; }
     var p = G.player;
@@ -46139,7 +46197,18 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
     showOverlay('pauseOverlay');
   }
   function resumeGame(){
-    if (!G || G.state!=='paused') return;
+    if (!G) return;
+    if (G.state !== 'paused'){
+      /* v519 desync: pause layer open over a running state — the
+         resume button used to be dead here (state!=='paused' early
+         return) and the run fought on behind the frozen layer until
+         settlement closed it. Close it / settle instead. */
+      if ($('pauseOverlay').classList.contains('open')){
+        showOverlay(null);
+        if (deathSettlePending()) gameOver();
+      }
+      return;
+    }
     if (canvasLost()){
       showCtxReload();
       showToast('畫面還沒恢復，先重新載入續局');
@@ -46161,6 +46230,19 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
       return;
     }
     G.state='playing'; showOverlay(null); resumeJoy();
+    /* v519: an auto-pause (app switch / blur / signal error) can land
+       right after a death-save grace ends, at 1 HP inside the pack;
+       resuming straight into contact read as death-pause-return-death.
+       Brief invuln on auto-pause resume only, 10s cooldown, manual
+       pause gets none (no pause-spam invuln exploit). */
+    if (G.autoPaused && !G.tutorial &&
+        performance.now() - (G.autoResumeInvulnAt || 0) > 10000){
+      G.autoResumeInvulnAt = performance.now();
+      var _rp = G.player;
+      _rp.rescueInvulnT = Math.max(_rp.rescueInvulnT || 0, 0.8);
+      _rp.hurtCd = Math.max(_rp.hurtCd || 0, 0.8);
+    }
+    G.autoPaused = false;
     if (G.tutorial) tutGuideCache = ''; /* director repaints the guide */
   }
   /* ===== pick confirm modal =====
@@ -47753,7 +47835,7 @@ skipped:false, seen:{} };
     el.addEventListener('change',function(){ sfx('gem'); });
   });
   document.addEventListener('visibilitychange',function(){
-    if (document.hidden && G && G.state==='playing') pauseGame();
+    if (document.hidden && G && G.state==='playing') pauseGame(true);
     else if (!document.hidden){
       /* v517 Du ghosting: afterimages from before the switch must not
          stack over the resumed frame; frame-time debt is discarded. */
@@ -47822,7 +47904,7 @@ skipped:false, seen:{} };
       showToast('訊號異常，已保存這一局');
       return true;
     }
-    pauseGame();
+    pauseGame(true);
     showToast('訊號異常，已暫停並保存這一局');
     return true;
   }
@@ -47861,17 +47943,17 @@ skipped:false, seen:{} };
        a settled run whose panel never opened gets it opened. Audio
        runs on its own scheduler, so without this a stall reads as
        'screen frozen, sound continues' forever. */
-    if (G && G.state !== 'over' && G.player && G.player.dead &&
-        (G.state==='playing' || G.state==='paused' ||
-         G.state==='levelup' || G.state==='consent')){
-      if (G.state !== 'playing' && !document.hidden){
+    if (G && G.state !== 'over' && G.player && G.player.dead){
+      /* v519: any non-over state (incl. legacy/unknown freeze states),
+         no document.hidden exemption — if frame() is running, settle. */
+      if (G.state !== 'playing'){
         /* v512: parked paused-dead settles on the next frame, not
            after the 6s stall watchdog (Black: resume -> corpse kept
            fighting -> settlement only much later). */
         showOverlay(null); gameOver();
       } else {
         if (!G.deathWallAt) G.deathWallAt = ts;
-        else if (ts - G.deathWallAt > 6000 && !document.hidden){
+        else if (ts - G.deathWallAt > 6000){
           showOverlay(null); /* paused-dead insurance: settle, don't park */
           gameOver();
         }
@@ -47883,16 +47965,29 @@ skipped:false, seen:{} };
        normal death-rescue presentation instead of hanging forever. */
     if (G && G.state !== 'over' && G.player &&
         !G.player.dead && G.player.hp <= 0 &&
-        !(G.rescue && G.rescue.mode === 'save') &&
-        (G.state==='playing' || G.state==='paused' ||
-         G.state==='levelup' || G.state==='consent')){
-      if (G.state !== 'playing' && !document.hidden){
+        !(G.rescue && G.rescue.mode === 'save')){
+      if (G.state !== 'playing'){
         showOverlay(null); gameOver(); /* v512: no 800ms corpse park */
       } else if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
-      else if (ts - G.zeroHpWallAt > 800 && !document.hidden){
+      else if (ts - G.zeroHpWallAt > 800){
         tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
       }
     } else if (G) G.zeroHpWallAt = 0;
+    /* v519 overlay/state reconciliation: pause layer open while the
+       state runs (or paused with no layer) is a desync — combat was
+       updating behind a frozen pause backdrop, draw skipped, body
+       invisible, settlement the first thing that closed it. */
+    if (G && G.state === 'playing' &&
+        $('pauseOverlay').classList.contains('open')){
+      showOverlay(null);
+      if (deathSettlePending()) gameOver();
+    } else if (G && G.state === 'paused' && !anyOverlayOpen()){
+      showOverlay('pauseOverlay');
+    } else if (G && G.state === 'over' &&
+        $('pauseOverlay').classList.contains('open') &&
+        !$('overOverlay').classList.contains('open')){
+      showOverlay(null); /* settlement panel timer opens overOverlay */
+    }
     /* v0.3.516: structural backstop — however a freeze got opened
        (pause / card pick / consent) while a rescue, death or
        instant-save grace is live, it is released next frame instead
@@ -49702,6 +49797,22 @@ Object.assign(I18N, {
     };
   }
   var TOUR_DEFS = [
+    { key:'sysClass', runs:1, steps:function(){ return [
+      { title:'換職業在這裡', text:'打完第一局了。想換職業，點圈起來的「戰鬥軀體」。',
+        target:tourNode('char') },
+      { title:'選一具軀體', text:'點一具軀體就換過去：刀客衝進去砍、駭客遠處打、重裝最耐打。點目前這具就是不換，之後隨時能再來換。',
+        target:function(){ return $('classGrid'); },
+        pick:'.classCard[data-class]', bubbleBottom:true,
+        onTap:function(card){
+          selectedClass = card.getAttribute('data-class');
+          meta.selectedClass = selectedClass;
+          saveMeta();
+          if (typeof syncClassSelection === 'function')
+            syncClassSelection(true);
+        } },
+      { title:'完成', text:'點返回首頁。之後想換職業，就從「戰鬥軀體」進來。',
+        target:function(){ return $('menuBack'); } }
+    ]; } },
     { key:'sysEquip', runs:1, steps:function(){ return [
       { title:'系統解鎖：裝備', text:'打完第一局，裝備開了。點圈起來的「裝備」。',
         target:tourNode('gear') },
