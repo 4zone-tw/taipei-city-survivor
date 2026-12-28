@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.522 */
+/* TCS_BUILD v0.3.523 */
 
 (function () {
   'use strict';
@@ -22486,6 +22486,20 @@ return ok;
     } else {
       var guild = GUILDS[g.id], p = guildProg(g.id), need = guildXpNext(p.level);
       var pct = p.level >= 10 ? 100 : clamp(p.xp/need*100, 0, 100);
+      /* v0.3.523 scene banner (clinic/black-market spec): emblem +
+         member faces over guild-colour scanlines, name plate below */
+      html += '<div style="--gc:' + guild.color + '">' +
+        '<div class="guildScene"><div class="guildSceneRow">' + badgeHTML(guild) +
+        '<div class="guildSceneFaces">' + guild.members.map(function(m){
+          return '<img data-member-avatar="' + m.id + '" src="' + (m.avatar || '') +
+            '" alt="' + m.name + '" loading="eager" decoding="sync">';
+        }).join('') + '</div></div>' +
+        '<div class="guildPlate"><div class="guildWho">' + guild.name +
+        '<span>' + guild.en + '</span></div>' +
+        '<div class="guildPlateLine">「' + guild.motto + '」</div>' +
+        '<div class="guildBar2"><span class="tokenChip">剩餘幫派代幣 ' + guildTokensLabel(g) + '</span>' +
+        '<span class="partsChip">' + coinIcon() + 'P幣 ' + partsLabel() + '</span></div>' +
+        '</div></div>';
       html += '<div class="guildHero" style="--gc:' + guild.color + '">' + badgeHTML(guild) +
         '<div class="ghInfo"><h3>' + guild.name + ' · 幫派 Lv.' + p.level + '</h3>' +
         '<div class="ghSub">「' + guild.motto + '」<br>' + guild.bonusText(p.level) +
@@ -22517,6 +22531,32 @@ return ok;
         (gi.untalked.length
           ? '一鍵對話 · 還沒聊 ' + gi.untalked.length + ' 人'
           : '一鍵對話 · 今日都聊過了') + '</button></div>';
+      /* v0.3.523 (Black): next-run boosts up front, existing shop
+         cards reused as-is (no new UI). They used to be shop cards
+         6-8 at the page bottom; now the same three cards sit under
+         the one-tap row, remaining tokens in the heading, direct
+         redeem. Same buy action, price and lock rules as the shop. */
+      html += '<div class="equipSection"><h3>下一局增益 · 幫派商店' +
+        '（開局消耗 · 可同時裝兩個）· 剩餘幫派代幣 ' +
+        guildTokensLabel(g) + '</h3><div class="shopGrid">' +
+        GUILD_SHOP.filter(function(item){ return !!item.boost; }).map(function(item){
+          var locked = item.needLv && p.level < item.needLv;
+          var price = cheatFree(guildShopPrice(item, g));
+          var afford = g.tokens >= price;
+          var equipped = g.pendingBoosts.indexOf(item.boost) >= 0;
+          var full = !equipped && g.pendingBoosts.length >= 2;
+          var disabled = locked || !afford || equipped || full;
+          return '<div class="shopCard' + (locked ? ' locked' : '') + '">' +
+            '<canvas class="sIcon" data-icon="' + item.icon + '" width="52" height="52" aria-hidden="true"></canvas>' +
+            '<h4>' + item.name + '</h4><p>' + item.desc + '</p>' +
+            '<div class="sFoot"><span class="sPrice">幫派代幣 ' + price +
+            (!locked && !equipped && !afford ? ' · 還差 ' + (price - g.tokens) : '') + '</span>' +
+            '<button type="button" class="gearBtn" data-gact="buy" data-id="' + item.id + '"' +
+            (disabled ? ' disabled' : '') + '>' +
+            (locked ? 'Lv.' + item.needLv + ' 解鎖' : equipped ? '已裝備' :
+             full ? '增益已裝滿' : afford ? '兌換' : '幫派代幣不足') +
+            '</button></div></div>';
+        }).join('') + '</div></div>';
       /* daily tasks */
       html += '<div class="equipSection"><h3>每日任務 · ' + g.daily.date +
         '（凌晨 4:20 重置，結算自動累積）' +
@@ -22561,8 +22601,8 @@ return ok;
             '</div>';
         }).join('') + '</div></div>';
       /* shop */
-      html += '<div class="equipSection"><h3>幫派商店 · 幫派代幣 ' + guildTokensLabel(g) + '（每日任務與每局結算掉落賺取）</h3><div class="shopGrid">' +
-        GUILD_SHOP.map(function(item){
+      html += '<div class="equipSection"><h3>幫派商店 · 剩餘幫派代幣 ' + guildTokensLabel(g) + '（每日任務與每局結算掉落賺取）</h3><div class="shopGrid">' +
+        GUILD_SHOP.filter(function(item){ return !item.boost; }).map(function(item){
           var locked = item.needLv && p.level < item.needLv;
           var price = guildShopPrice(item, g);
           var afford = g.tokens >= cheatFree(price);
@@ -22589,7 +22629,7 @@ return ok;
         }).join('') + '</div>' +
         '<p class="guildNote">其他幫派：' + GUILD_ORDER.filter(function(x){ return x !== g.id; }).map(function(x){
           return GUILDS[x].name + '（Lv.' + guildProg(x).level + '）';
-        }).join('、') + '——想換幫派先退出，冷卻 18 秒後加入，舊進度保留。</p></div>';
+        }).join('、') + '——想換幫派先退出，冷卻 18 秒後加入，舊進度保留。</p></div></div>';
     }
     body.innerHTML = html;
     paintGuildArt(body);
