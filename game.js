@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.516 */
+/* TCS_BUILD v0.3.517 */
 
 (function () {
   'use strict';
@@ -7338,7 +7338,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
-      desc:function(lv){ return '致命傷以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命復活，短暫無敵。'; } },
+      desc:function(lv){ return '致命傷以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命復活，短暫無敵；合約一局一次，醫療員停留約 10 秒掩護並定時回血。學會後死亡保存上限 +1，另一格要靠醫療契約、改寫或銜尾蛇。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊爆射反傷。' : '減傷，受擊反傷，遠程彈回。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
@@ -29482,7 +29482,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       landT:1.15, verdictT:1.45, departT:11.15, endT:12.7, /* frac below */
       ax:p.x + 380 - lv * 16, ay:p.y - 470, landed:false, healed:false,
       departed:false, verdictDone:false, beamT:0, nextHeal:3.95,
-      medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
+      wallAt:performance.now(), medics:[ rescueMedic(-1, p), rescueMedic(1, p) ] };
     showBanner(chipFrac ? '急救小隊聯動' : '急救小隊空降',
       (chipFrac ? '改裝晶片訊號送出 — 他們衝進來拖你了' : '醫療合約生效 — 撐住，他們到了') +
       ' · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
@@ -29598,6 +29598,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       showBanner(r.usedUp === 'cap' ? '本局死亡保存已用完——不予救援'
           : r.usedUp ? '醫療合約已用完——不予救援' : '無醫療保險——不予救援',
         r.usedUp === 'cap' ? '判定：本局保存次數已用完。急救小隊撤離。'
+          : r.usedUp ? '判定：急救合約一局一次，已用完；剩下的保存格要靠醫療契約、改寫或銜尾蛇。急救小隊撤離。'
           : '判定：非合約客戶。急救小隊撤離。');
       dmgText(p.x, p.y - 92, '✕ 不予救援', true, '#ff2138');
       ringFx(p.x, p.y, 150, '#ff2138', 7, { tier:3, color2:'#ffffff' });
@@ -44452,7 +44453,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* long-press callout / context menu and iOS pinch must not hijack play */
   canvas.addEventListener('contextmenu',function(ev){ ev.preventDefault(); });
   document.addEventListener('gesturestart',function(ev){ ev.preventDefault(); });
-  window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); });
+  window.addEventListener('blur',function(){ resetJoy(true); saveMeta(); if (typeof G !== 'undefined' && G && G.state === 'playing' && typeof pauseGame === 'function') pauseGame(); }); /* v517 Du: desktop alt-tab can keep document visible; blur must pause too (rescue guards still apply) */
   document.addEventListener('visibilitychange',function(){
     if (document.hidden){ resetJoy(true); slotVoidRefund(); saveMeta(); }
   });
@@ -47753,6 +47754,13 @@ skipped:false, seen:{} };
   });
   document.addEventListener('visibilitychange',function(){
     if (document.hidden && G && G.state==='playing') pauseGame();
+    else if (!document.hidden){
+      /* v517 Du ghosting: afterimages from before the switch must not
+         stack over the resumed frame; frame-time debt is discarded. */
+      if (G && G.player && G.player.trail) G.player.trail.length = 0;
+      lastTs = performance.now(); dtSmooth = 1/60;
+      if (typeof queueResize === 'function') queueResize();
+    }
   });
 
   /* ================= main loop =================
@@ -47779,6 +47787,17 @@ skipped:false, seen:{} };
      read as PAUSED flickering forever. Error-pause at most once per
      20s; inside the window quarantine transient queues and keep
      playing (death still settles via deathSettlePending). */
+  function quarantineTransientFx(){
+    if (!G) return;
+    if (G.pending) G.pending.length = 0;
+    if (G.fx) G.fx.length = 0;
+    if (G.parts) G.parts.length = 0;
+    if (G.texts) G.texts.length = 0;
+    if (G.codeFx) G.codeFx.length = 0;
+    if (G.dropFx) G.dropFx.length = 0;
+    if (G.shadowFx) G.shadowFx = G.shadowFx.filter(function(x){ return x && x.persistent; });
+    if (G.player && G.player.trail) G.player.trail.length = 0;
+  }
   function errorPause(ts){
     if (G && deathSettlePending()){
       /* v512: an error on the death frame used to toast 已暫停 and
@@ -47786,7 +47805,7 @@ skipped:false, seen:{} };
       showOverlay(null); gameOver(); return true;
     }
     if (perf.errorPauseAt != null && ts - perf.errorPauseAt < 20000){
-      if (G && G.pending) G.pending.length = 0;
+      quarantineTransientFx();
       if (perf.errorToastAt == null || ts - perf.errorToastAt > 20000){
         perf.errorToastAt = ts;
         showToast('訊號異常持續中 — 先撤退保存這一局');
@@ -47799,7 +47818,7 @@ skipped:false, seen:{} };
       /* v0.3.515: pauseGame() refuses during a rescue save; do not
          claim 已暫停 while the squad sortie runs on. Quarantine
          transient queues and let the rescue finish. */
-      if (G.pending) G.pending.length = 0;
+      quarantineTransientFx();
       showToast('訊號異常，已保存這一局');
       return true;
     }
@@ -47890,6 +47909,30 @@ skipped:false, seen:{} };
         showOverlay(null); resumeJoy();
       }
     }
+    /* v517 Du: updateRescue sits late in update(), so a persistent
+       update/draw error (訊號異常持續中) or a background switch could
+       leave the squad on scene with the heal milestone never reached
+       — maxed squad, no heal, dragging on. The heal is wall-clock
+       guaranteed; a sortie older than its whole timeline is closed. */
+    if (G && G.rescue && G.rescue.mode === 'save' && G.player &&
+        !G.player.dead && G.player.hp > 0 && !document.hidden){
+      var _rAge = ts - (G.rescue.wallAt || ts);
+      if (!G.rescue.healed && _rAge > 2500){
+        G.rescue.healed = true; G.rescue.beamT = 0.55;
+        ensureProfile(); meta.stats.rescued++;
+        setTimeout(saveMeta, 0);
+        var _rTarget = Math.round(G.player.maxHp * G.rescue.frac);
+        var _rGained = Math.max(0, _rTarget - G.player.hp);
+        G.player.hp = Math.max(G.player.hp, _rTarget);
+        G.player.shield = Math.max(G.player.shield, 40);
+        dmgText(G.player.x, G.player.y - 92, '站起來 +' + _rGained, true, '#37e08b');
+        updateHud(true);
+      }
+      if (G.rescue && _rAge > 14000){
+        G.rescue.t = Math.max(G.rescue.t, G.rescue.endT);
+        try { updateRescue(0); } catch (e) { G.rescue = null; }
+      }
+    }
     if (G && G.state==='playing' && G.levelQueue > 0 &&
         !rescuePending() && !anyOverlayOpen() && !bossIntroVisible())
       openLevelUp(); /* v516: levels queued through a save/grace */
@@ -47965,6 +48008,8 @@ skipped:false, seen:{} };
           perf.ctxRecoverAt = nowMs; resize(true);
         }
       } else {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height); /* v517: no partial-frame ghost accumulation */
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         try { draw(); perf.drawErrStreak = 0; perf.drawErrAt = 0; }
