@@ -10824,3 +10824,133 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
     #bottomDock{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   }
 
+
+  
+  #startOverlay .panel.wide.homePage .homeUtilRow{display:flex!important;
+    flex-wrap:wrap;gap:6px;margin-top:6px;width:100%;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .homeUtilRow #feedbackBtn{
+    order:1;flex:1 1 100%;width:100%;height:40px;min-height:40px;
+    padding:4px 8px;box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn{order:2}
+  #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn{order:3}
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn{order:4}
+  #startOverlay .panel.wide.homePage .homeUtilRow #installBtn{order:5}
+  #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn,
+  #startOverlay .panel.wide.homePage .homeUtilRow #installBtn{
+    flex:1 1 0;min-width:0;width:auto;height:40px;min-height:40px;
+    padding:4px 2px;font-size:12.5px;letter-spacing:.06em;gap:4px;
+    white-space:nowrap;justify-content:center;align-items:center;
+    box-sizing:border-box}
+  #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn svg,
+  #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn svg,
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn svg,
+  #startOverlay .panel.wide.homePage .homeUtilRow #installBtn img{
+    display:block;width:15px;height:15px;flex:none}
+  
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn.hasNew{
+    padding:4px 20px 4px 4px}
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn.hasNew svg{display:none}
+  #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn.hasNew::after{
+    top:2px;right:2px;font-size:7px;letter-spacing:0;padding:1px 3px}
+  #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn.hasUpdate{
+    color:#0a0a0a;background:var(--yel);border-color:var(--yel);font-weight:900}
+  html[lang="en"] #startOverlay .panel.wide.homePage .homeUtilRow
+    #fullscreenBtn,html[lang="en"] #startOverlay .panel.wide.homePage
+    .homeUtilRow #reloadBtn,html[lang="en"] #startOverlay .panel.wide.homePage
+    .homeUtilRow #changelogBtn,html[lang="en"] #startOverlay .panel.wide.homePage
+    .homeUtilRow #installBtn{font-size:11px;letter-spacing:0}
+  @media(max-width:420px){
+    html[lang="en"] #startOverlay .panel.wide.homePage .homeUtilRow
+      #fullscreenBtn svg,html[lang="en"] #startOverlay .panel.wide.homePage
+      .homeUtilRow #reloadBtn svg,html[lang="en"] #startOverlay .panel.wide.homePage
+      .homeUtilRow #changelogBtn svg,html[lang="en"] #startOverlay .panel.wide.homePage
+      .homeUtilRow #installBtn img{display:none}
+  }
+  @media(max-width:360px){
+    #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn,
+    #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn,
+    #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn,
+    #startOverlay .panel.wide.homePage .homeUtilRow #installBtn{
+      font-size:11.5px;gap:3px}
+    #startOverlay .panel.wide.homePage .homeUtilRow #fullscreenBtn svg,
+    #startOverlay .panel.wide.homePage .homeUtilRow #reloadBtn svg,
+    #startOverlay .panel.wide.homePage .homeUtilRow #changelogBtn svg,
+    #startOverlay .panel.wide.homePage .homeUtilRow #installBtn img{
+      width:14px;height:14px}
+  }
+  
+  @media(min-width:900px){
+    #startOverlay .panel.wide.homePage .titleBlock #feedbackBtn{
+      grid-column:span 6;order:1;height:44px;min-height:44px}
+    #startOverlay .panel.wide.homePage .titleBlock #fmRadio{
+      grid-column:span 6;order:2}
+    #startOverlay .panel.wide.homePage .titleBlock #fullscreenBtn{order:3}
+    #startOverlay .panel.wide.homePage .titleBlock #reloadBtn{order:4}
+    #startOverlay .panel.wide.homePage .titleBlock #changelogBtn{order:5}
+    #startOverlay .panel.wide.homePage .titleBlock #installBtn{order:6}
+    #startOverlay .panel.wide.homePage .titleBlock #fullscreenBtn,
+    #startOverlay .panel.wide.homePage .titleBlock #reloadBtn,
+    #startOverlay .panel.wide.homePage .titleBlock #changelogBtn,
+    #startOverlay .panel.wide.homePage .titleBlock #installBtn{
+      grid-column:span 3;height:40px;min-height:40px}
+  }
+  
+  #startOverlay .panel.wide.homePage #homeSaveBtn{
+    position:relative;overflow:hidden;isolation:isolate;
+    display:grid;grid-template-columns:38px minmax(0,1fr) 26px;
+    align-items:center;gap:10px;padding:8px 10px;
+    background:
+      radial-gradient(120% 180% at 100% -30%,rgba(0,229,238,.20),rgba(0,229,238,0) 55%),
+      repeating-linear-gradient(135deg,rgba(252,238,10,.05) 0 6px,transparent 6px 12px),
+      linear-gradient(90deg,rgba(252,238,10,.20),rgba(10,14,18,.88) 46%,rgba(6,20,24,.92));
+    border:2px solid rgba(252,238,10,.85);
+    box-shadow:inset 4px 0 0 var(--yel),inset 0 0 24px rgba(0,229,238,.10),
+      3px 3px 0 rgba(0,0,0,.6)}
+  #startOverlay .panel.wide.homePage #homeSaveBtn::before{
+    content:"PERSONA VAULT // 420";position:absolute;top:4px;right:8px;z-index:0;
+    font-family:"Share Tech Mono",monospace;font-size:8px;letter-spacing:.18em;
+    color:rgba(0,229,238,.55);pointer-events:none}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsVault{
+    position:relative;z-index:1;width:38px;height:38px;display:grid;place-items:center;
+    color:var(--yel);background:rgba(0,0,0,.55);
+    border:1.5px solid rgba(0,229,238,.65);
+    box-shadow:inset 0 0 12px rgba(0,229,238,.18),2px 2px 0 rgba(0,0,0,.55);
+    clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsVault svg{width:24px;height:24px}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsBody{
+    position:relative;z-index:1;display:flex;flex-direction:column;
+    align-items:flex-start;gap:1px;min-width:0}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsCap{
+    font-size:10px;letter-spacing:.30em;color:var(--yel)}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsName{
+    font-size:16.5px;line-height:1.15;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    text-shadow:1.5px 0 rgba(0,229,238,.55),-1.5px 0 rgba(255,46,158,.35)}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsMeta{
+    font-size:11px;line-height:1.35;padding:0 6px;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    color:#bff3f7;background:rgba(0,229,238,.10);
+    border:1px solid rgba(0,229,238,.35)}
+  #startOverlay .panel.wide.homePage #homeSaveBtn .hsArrow{
+    position:relative;z-index:1;width:26px;height:26px;display:grid;place-items:center;
+    margin:0;font-size:18px;color:#0a0a0a;background:var(--yel);
+    box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+  #startOverlay .panel.wide.homePage #homeSaveBtn:hover,
+  #startOverlay .panel.wide.homePage #homeSaveBtn:focus-visible{
+    background:
+      radial-gradient(120% 180% at 100% -30%,rgba(0,229,238,.30),rgba(0,229,238,0) 55%),
+      repeating-linear-gradient(135deg,rgba(252,238,10,.08) 0 6px,transparent 6px 12px),
+      linear-gradient(90deg,rgba(252,238,10,.30),rgba(10,14,18,.88) 46%,rgba(6,20,24,.92))}
+  
+  #startOverlay .panel.wide.homePage .titleCredit{margin-top:1px}
+  #startOverlay .panel.wide.homePage .titleCredit .verCredit{
+    font-size:10px;letter-spacing:.10em;opacity:.72;white-space:nowrap}
+  @media(max-width:640px){
+    #startOverlay .panel.wide.homePage .titleCredit .verCredit{font-size:9px}
+    #startOverlay .panel.wide.homePage #homeSaveBtn{
+      grid-template-columns:34px minmax(0,1fr) 24px;gap:8px;padding:7px 9px}
+    #startOverlay .panel.wide.homePage #homeSaveBtn .hsVault{width:34px;height:34px}
+    #startOverlay .panel.wide.homePage #homeSaveBtn .hsName{font-size:15.5px}
+  }
