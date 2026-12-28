@@ -1477,6 +1477,12 @@
   .guildHero h3 { margin:0; font-size:27px; font-weight:900; letter-spacing:.1em; color:#fff; }
   .guildHero .ghSub { font-size:13px; color:#c9cbce; line-height:1.75; margin-top:4px; }
   .guildHero .ghSub b { color:var(--yel); }
+  .guildResRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  @media(max-width:560px){.guildHero{gap:10px;padding:12px}
+    .guildHero .gangBadge{width:64px;height:64px}
+    .guildHero .ghInfo{min-width:0;flex:1 1 190px}
+    .guildHero h3{font-size:22px;letter-spacing:.06em}
+    .guildResRow .tokenChip,.guildResRow .partsChip{font-size:12px;padding:6px 9px}}
   .guildBar { height:12px; background:rgba(0,0,0,.72); border:2px solid rgba(252,238,10,.6);
     overflow:hidden; margin-top:9px; max-width:520px; }
   .guildBar i { display:block; height:100%; width:0;
@@ -1526,29 +1532,6 @@
   .shopCard .sPrice { font-family:"Share Tech Mono","Noto Sans TC",monospace; color:#39c2d7; font-size:16px; }
   
   #guildOverlay .equipPanel{border-color:color-mix(in srgb,var(--gc,#fcee0a) 45%,transparent)}
-  .guildScene{position:relative;margin-top:14px;overflow:hidden;
-    border:2px solid var(--gc,#fcee0a);
-    background:
-      radial-gradient(ellipse 72% 90% at 18% 0%,color-mix(in srgb,var(--gc,#fcee0a) 26%,transparent),transparent 70%),
-      repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 26px),
-      repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 26px),
-      linear-gradient(115deg,rgba(16,14,10,.97),rgba(4,6,10,.97) 58%,rgba(12,8,16,.97));
-    box-shadow:6px 6px 0 rgba(0,0,0,.65);padding:16px 18px 14px}
-  .guildScene:after{content:'';position:absolute;inset:auto 0 0 0;height:46%;
-    background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));pointer-events:none}
-  .guildSceneRow{position:relative;z-index:1;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
-  .guildScene .gangBadge{width:104px;height:104px;flex:0 0 auto;
-    box-shadow:0 0 26px color-mix(in srgb,var(--gc,#fcee0a) 45%,transparent),4px 4px 0 rgba(0,0,0,.65)}
-  .guildSceneFaces{display:flex;gap:8px;flex-wrap:wrap}
-  .guildSceneFaces img{width:64px;height:64px;object-fit:cover;display:block;
-    border:2px solid color-mix(in srgb,var(--gc,#fcee0a) 65%,transparent);
-    background:#0a0f14;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
-  .guildPlate{position:relative;z-index:1;margin-top:12px}
-  .guildWho{font-size:30px;font-weight:900;letter-spacing:.24em;color:#fff;line-height:1.15;
-    text-shadow:0 2px 14px #000}
-  .guildWho span{font-size:11px;letter-spacing:.3em;color:var(--gc,#fcee0a);margin-left:10px}
-  .guildPlateLine{font-size:15px;font-weight:700;color:#ffe9c9;margin-top:4px;text-shadow:0 1px 8px #000}
-  .guildBar2{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}
   #guildOverlay .equipSection>h3{font-size:19px;font-weight:900;letter-spacing:.12em;
     color:#fff8ea;border-left:5px solid var(--gc,#fcee0a);padding-left:10px;margin:20px 0 12px}
   #guildOverlay .shopCard,#guildOverlay .memberCard,#guildOverlay .taskRow{
@@ -1561,10 +1544,6 @@
   #guildOverlay .guildHero{border-color:var(--gc,#fcee0a);
     background:linear-gradient(115deg,rgba(20,16,8,.96),rgba(4,6,10,.97) 58%,rgba(14,8,18,.96))}
   @media(max-width:560px){
-    .guildScene{padding:12px}
-    .guildScene .gangBadge{width:72px;height:72px}
-    .guildSceneFaces img{width:46px;height:46px}
-    .guildWho{font-size:22px}
     #guildOverlay .equipSection>h3{font-size:16px}
   }
   .guildNote { font-size:12.5px; color:#a8abb2; line-height:1.8; margin-top:10px; }
@@ -8935,6 +8914,44 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .legBtn b{display:block;font-size:11px;letter-spacing:.04em}
   .legBtn.on{border-color:#fcee0a;background:rgba(252,238,10,.16);color:#fff;
     box-shadow:inset 0 0 0 1px rgba(252,238,10,.55),0 0 10px rgba(252,238,10,.35)}
+  .legHint{margin-top:5px;padding:5px 4px;text-align:center;font-size:11.5px;
+    font-weight:900;letter-spacing:.08em;color:#111;background:#fcee0a;
+    border:2px solid #111;box-shadow:3px 3px 0 rgba(0,0,0,.65);white-space:nowrap}
+  .legHintOn .legSwitch{margin-top:5px}
+  .legHintOn .legBtn{animation:legHintPulse 1.15s ease-in-out 3}
+  @keyframes legHintPulse{0%,100%{box-shadow:0 0 0 0 rgba(252,238,10,0)}
+    50%{box-shadow:0 0 0 2px #fcee0a,0 0 14px rgba(252,238,10,.65)}}
+  @media(prefers-reduced-motion:reduce){.legHintOn .legBtn{animation:none;
+    box-shadow:0 0 0 2px #fcee0a}}
+  .boostGate{position:fixed;inset:0;z-index:120;display:grid;place-items:center;
+    padding:14px;background:rgba(2,4,8,.78);backdrop-filter:blur(3px)}
+  .boostGateCard{width:min(560px,100%);max-height:calc(100dvh - 28px);overflow:auto;
+    border:2px solid #fcee0a;background:linear-gradient(165deg,rgba(18,16,12,.98),rgba(5,6,10,.98));
+    box-shadow:7px 7px 0 rgba(0,0,0,.7);padding:16px}
+  .boostGateHead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+  .boostGateHead h3{margin:2px 0 0;font-size:24px;letter-spacing:.06em;color:#fff}
+  .boostGateRule{font-size:13px;line-height:1.65;color:#d8dbe0;margin:10px 0}
+  .boostGateTokens{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+    font-size:13px;color:#fff;background:rgba(252,238,10,.12);
+    border:1px solid rgba(252,238,10,.55);padding:8px 10px}
+  .boostGateTokens b{color:#fcee0a;font-size:17px}
+  .boostGateList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+  .boostGateBtn{appearance:none;font:inherit;cursor:pointer;text-align:center;
+    border:2px solid rgba(255,255,255,.28);background:#10151c;color:#e8edf2;
+    padding:12px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:168px}
+  .boostGateBtn canvas{width:48px;height:48px}
+  .boostGateBtn.on{border-color:#fcee0a;background:rgba(252,238,10,.17);color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(252,238,10,.6),0 0 16px rgba(252,238,10,.38)}
+  .boostGateBtn:disabled{opacity:.45;cursor:not-allowed}
+  .boostGateName{font-weight:900;font-size:16px;letter-spacing:.06em}
+  .boostGateDesc{font-size:11.5px;line-height:1.45;color:#c9cbce}
+  .boostGateState{margin-top:auto;font-size:11.5px;font-weight:900;color:#fcee0a}
+  .boostGateActions{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:14px}
+  .boostGateActions .bigBtn,.boostGateActions .gearBtn{min-height:52px}
+  @media(max-width:560px){.boostGate{padding:10px}.boostGateCard{padding:13px}
+    .boostGateHead h3{font-size:20px}.boostGateBtn{min-height:154px;padding:10px 4px}
+    .boostGateName{font-size:14px}.boostGateDesc{font-size:10.5px}
+    .boostGateActions{grid-template-columns:1fr 1.15fr}}
   
   #mapNamePlate{pointer-events:none;display:block;align-content:center;
     max-width:118px;padding:2px 8px 3px;box-sizing:border-box;
