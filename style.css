@@ -3905,8 +3905,8 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     object-position:center 42%;z-index:0;pointer-events:none}
   #startOverlay::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
     background:
-      linear-gradient(90deg,rgba(2,4,10,.74) 0%,rgba(2,4,10,.46) 54%,rgba(2,4,10,.14) 100%),
-      linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(2,3,10,.52) 62%,rgba(1,2,7,.90) 100%)}
+      linear-gradient(90deg,rgba(2,4,10,.68) 0%,rgba(2,4,10,.40) 54%,rgba(2,4,10,.11) 100%),
+      linear-gradient(180deg,rgba(3,6,14,.26) 0%,rgba(2,3,10,.47) 62%,rgba(1,2,7,.86) 100%)}
   .homePage .titleBlock,.homePage .profileBar{text-shadow:0 2px 14px rgba(0,0,0,.85)}
   .homePage .profileBar{border-top-color:rgba(255,255,255,.22);
     border-bottom-color:rgba(255,255,255,.22)}
@@ -8665,7 +8665,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     
     #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,#blackMarketOverlay .equipPanel{z-index:auto}
     
-    #startOverlay.open:before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 52px,rgba(2,6,10,0) 78px),linear-gradient(90deg,rgba(2,4,10,.74) 0%,rgba(2,4,10,.46) 54%,rgba(2,4,10,.14) 100%),linear-gradient(180deg,rgba(3,6,14,.30) 0%,rgba(2,3,10,.52) 62%,rgba(1,2,7,.90) 100%)}
+    #startOverlay.open:before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,10,.96) 0,rgba(2,6,10,.88) 52px,rgba(2,6,10,0) 78px),linear-gradient(90deg,rgba(2,4,10,.68) 0%,rgba(2,4,10,.40) 54%,rgba(2,4,10,.11) 100%),linear-gradient(180deg,rgba(3,6,14,.26) 0%,rgba(2,3,10,.47) 62%,rgba(1,2,7,.86) 100%)}
     .overlay,.equipPanel,.centerPanel,#startOverlay .panel{scroll-padding-top:88px}
     #equipOverlay .equipPanel,#guildOverlay .equipPanel,#coreOverlay .equipPanel,#blackMarketOverlay .equipPanel,#clinicOverlay .equipPanel{padding-top:88px}
     .foldBtn{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px}
@@ -10293,6 +10293,16 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
   #startOverlay .panel.wide.homePage .profileBar .pfBtnRow>*{width:100%;
     height:100%;min-height:52px;box-sizing:border-box}
   #startOverlay .panel.wide.homePage .nodeMenu{margin-top:6px}
+  
+  html[lang="zh-Hant"] .homePage .menuNode .nodeLabel{white-space:nowrap;
+    word-break:keep-all;overflow-wrap:normal}
+  @media(max-width:640px){
+    html[lang="zh-Hant"] .homePage .menuNode{gap:7px;padding:9px 9px}
+    html[lang="zh-Hant"] .homePage .menuNode .nodePortal{width:30px;height:30px;flex:none}
+    html[lang="zh-Hant"] .homePage .menuNode .nodeLabel{
+      font-size:clamp(15px,4.8vw,19px);letter-spacing:.04em}
+    html[lang="zh-Hant"] .homePage .menuNode::after{font-size:16px;margin-left:2px}
+  }
   
   .lbRow{gap:7px}
   .lbRank{flex:none;min-width:1.6em}
