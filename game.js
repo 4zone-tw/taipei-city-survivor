@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.521 */
+/* TCS_BUILD v0.3.522 */
 
 (function () {
   'use strict';
@@ -5823,25 +5823,33 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
   loadSheet('enemy-punk',   (window.__A||[])[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-punk-atk', function(){ return (window.__A||[])[534]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-katana', (window.__A||[])[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-katana-atk', function(){ return (window.__A||[])[535]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-hacker', (window.__A||[])[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-hacker-atk', function(){ return (window.__A||[])[536]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-heavy',  (window.__A||[])[415],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy-atk', function(){ return (window.__A||[])[545]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* Rainnet security wears the heavy sheet as-is: share the sliced frames
      instead of downloading/decoding/slicing the same file twice */
   SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
+  SHEETS['corp-heavy-atk'] = SHEETS['enemy-heavy-atk'];
   /* 艾登・史密斯「企業處刑人」專屬八方向圖 (v0.2.48): black suit coat
      with yellow piping, yellow striped tie, green visor, twin shoulder
      missile pods, oversized mech right arm; frames follow the same
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
   loadSheet('boss-heavy',   function(){ return (window.__A||[])[11]; },   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-heavy-atk', function(){ return (window.__A||[])[538]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* 艾登人形小人八方向 v2 (Black 2026-12-25 核准換新皮): 刀客 idle
      八方向 (SE 散彈格以 attack SE 刀格替), 身體軸對齊格中心,
      第三關第二階段起與無盡 9:00 後 Boss 人形用此模型 */
   loadSheet('boss-human',   function(){ return (window.__A||[])[417]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human-atk', function(){ return (window.__A||[])[539]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
   loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-sedative-atk', function(){ return (window.__A||[])[540]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color, skinId, baseKey){
     var k = idx + '|' + color + '|' + (skinId || '') + '|' +
@@ -19404,11 +19412,12 @@ return ok;
       '" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
       '，街頭等級 ' + meta.streetLevel + '">' +
-      '<span class="hsCap">人格備份</span>' +
+      '<span class="hsVault" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2.4"/><path d="M5.5 17c.7-2 2-3 3.5-3s2.8 1 3.5 3M15 8h4M15 12h4"/></svg></span>' +
+      '<span class="hsBody"><span class="hsCap">人格備份</span>' +
       '<span class="hsName">' + escHtml(pf.name) + '</span>' +
       '<span class="hsMeta">' + saveSlotName(activeSlot) +
       (typeof cloudHomeStatusText === 'function'
-        ? cloudHomeStatusText() : '') + '</span>' + backupWarn +
+        ? cloudHomeStatusText() : '') + '</span>' + backupWarn + '</span>' +
       '<span class="hsArrow" aria-hidden="true">›</span></button>' +
       '<button class="ghostBtn" id="profileEditBtn" type="button" ' +
       'aria-label="檔案 · 頭貼 / 稱號">' +
@@ -30368,10 +30377,24 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       $('hurtFx').style.opacity = String(0.35 + p.hurtMag * 0.3);
       setTimeout(function(){ $('hurtFx').style.opacity = '0'; }, 150);
     } else if (absorbed > 0){
-      /* shield ate it: cyan ring, no red — blocked is not hurt */
-      p.hurtDirT = Math.max(p.hurtDirT || 0, 0.45);
-      ringFx(p.x, p.y - 10, 46, '#00c8d8', 5);
-      dmgText(p.x, p.y-34, '護盾 -' + Math.round(absorbed), false, '#7fe8f2');
+      /* v0.3.522 shield hit feedback (Black): blocked must read as
+         clearly as hurt, just cyan not red — late game most hits land
+         on shield, and the old thin ring + droppable small text read
+         as "did that even hit me". Cyan silhouette flash, direction
+         arc, sparks, light shake and a crit-size shield number. */
+      var shMag = clamp(absorbed / Math.max(1, p.maxHp) * 4.5, 0.35, 1);
+      p.shieldHitT = 0.32;
+      p.hurtDirT = Math.max(p.hurtDirT || 0, 0.9);
+      ringFx(p.x, p.y - 10, 58, '#00e5ee', 7);
+      ringFx(p.x, p.y - 10, 40, '#ffffff', 3);
+      burst(p.x, p.y - 20, '#00e5ee', 9, 280, 0.4, 5);
+      burst(p.x, p.y - 20, '#ffffff', 4, 210, 0.3, 4);
+      addShake(3.5 + shMag * 3);
+      if (p.lungeT <= 0){
+        p.vx -= Math.cos(p.hurtAng) * 70 * shMag;
+        p.vy -= Math.sin(p.hurtAng) * 70 * shMag;
+      }
+      dmgText(p.x, p.y-34, '護盾 -' + Math.round(absorbed), true, '#7fe8f2');
     }
     sfx('hurt');
     if (hasFx('silent') && dmg > 0)
@@ -32228,6 +32251,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.rescueDownT = Math.max(0, (p.rescueDownT || 0) - dt);
     p.rescueInvulnT = Math.max(0, (p.rescueInvulnT || 0) - dt);
     p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
+    p.shieldHitT = Math.max(0, (p.shieldHitT || 0) - dt);
     p.hurtDirT = Math.max(0, (p.hurtDirT || 0) - dt);
     /* afterimages: Neural Slowtime leaves a dense chain of RGB-split ghosts
        (David-style, original drawing); berserk leaves red glitch ghosts */
@@ -36273,6 +36297,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
     var sheetKey = e.mirror ? ('hero-' + e.mCls) : ENEMY_SHEET[e.type];
+    /* v0.3.522 enemy attack rows: windup/lunge/charge/shoot states swap
+       to the -atk sheet (all 7 enemy/boss sheets + mirror hero) */
+    var eAtk = winding || e.state==='lunge' || e.state==='charge' ||
+      e.state==='neuralSlowDash' || e.state==='mDash' || e.state==='hFlash' ||
+      e.state==='hTriple' || e.state==='hSuppress' || e.state==='hRetreat';
     /* 人形小人登場時機 (Black 2026-12-20): 無盡 = 9:00 後登場的
        下一隻 (spawn 旗標); 第三關數據牆 = 裝甲第二階段當場換人形, 二三階段都是人形 */
     var humanForm = e.type === 'boss' &&
@@ -36415,7 +36444,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     function drawBody(bx, by, alpha, tint, hMul, main){
       if (humanForm && sheetKey === 'boss-human'){
         drawSheet(c, sheetKey, eFrame, bx, by, eH * (hMul || 1),
-          { face:1, alpha:alpha, tint:tint, lean:leanDir * eLeanFx,
+          { face:1, alpha:alpha, tint:tint, lean:leanDir * eLeanFx, atk:eAtk,
             sx:eSx, sy:eSy * ((hMul || 1) < 0 ? -1 : 1),
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
@@ -36440,7 +36469,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             dye:(e.type==='boss' && !e.mirror && !tint) ? (e.bossForm || 'datawall') : null, /* v0.3.407: mirror boss (negative king / shadow double) never dyes — dye stamped the base class sheet over the worn skin */
             negative:!!e.mirror && !e.shadowPk && !tint,
             skin:e.mirror ? (e.shadowPk ? (e.shadowSkin || null) : wornSkinId(e.mCls)) : null,
-            lean:leanDir * eLeanFx, sx:eSx, sy:eSy,
+            lean:leanDir * eLeanFx, sx:eSx, sy:eSy, atk:eAtk,
             rot:Math.sin(e.walkPhase + e.seed) * 0.05 + eTilt,
             glitch:(main && !tint) ? eGlitch : 0, gSeed:e.seed,
             frozen:p.neuralSlow > 0,
@@ -41346,7 +41375,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.save();
         ctx.translate(p.x, p.y - 16); ctx.rotate(p.hurtAng || 0);
         ctx.globalAlpha = 0.8 * aH * blink;
-        ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 7;
+        ctx.strokeStyle = (p.shieldHitT || 0) > 0 ? '#00e5ee' : '#ff1744'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.arc(0, 0, 54, -0.62, 0.62); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, 54, -0.62, 0.62); ctx.stroke();
@@ -41358,7 +41387,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.moveTo(cxH + sH + 3, 0); ctx.lineTo(cxH - 4, -sH - 3);
           ctx.lineTo(cxH + 1, 0); ctx.lineTo(cxH - 4, sH + 3);
           ctx.closePath(); ctx.fill();
-          ctx.fillStyle = ci3 === 0 ? '#ffffff' : '#ff1744';
+          ctx.fillStyle = ci3 === 0 ? '#ffffff' : ((p.shieldHitT || 0) > 0 ? '#00e5ee' : '#ff1744');
           ctx.beginPath();
           ctx.moveTo(cxH + sH, 0); ctx.lineTo(cxH - 2, -sH);
           ctx.lineTo(cxH + 2, 0); ctx.lineTo(cxH - 2, sH);
@@ -43227,6 +43256,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (p.hurtT > 0.03)
             drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2,
               clamp(p.hurtT / 0.4, 0, 1) * 0.72, '#ff1744');
+          if ((p.shieldHitT || 0) > 0.03)
+            drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2,
+              clamp(p.shieldHitT / 0.32, 0, 1) * 0.65, '#00e5ee');
           if (p.berserk > 0)
             drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
               0.26+Math.sin(t*10)*0.14, '#ff1744');
