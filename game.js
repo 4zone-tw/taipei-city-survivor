@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.526 */
+/* TCS_BUILD v0.3.527 */
 
 (function () {
   'use strict';
@@ -11460,7 +11460,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function defaultGuildState(){
     return { id:null, tokens:0, progress:{}, affinity:{}, milestones:{},
       daily:{ date:'', prog:{}, claimed:{} }, talked:{}, gifted:{},
-      cooldownUntil:0, pendingBoost:null, pendingBoosts:[], support:{}, cosmetics:{}, shopSlot:'weapon', totalContrib:0 };
+      cooldownUntil:0, pendingBoost:null, pendingBoosts:[], boostPreset:null, support:{}, cosmetics:{}, shopSlot:'weapon', totalContrib:0 };
   }
   var guildTodayCache = '', guildTodayCacheAt = 0;
   function guildToday(){
@@ -11517,6 +11517,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         g.pendingBoosts.indexOf(g.pendingBoost) < 0 && g.pendingBoosts.length < 2)
       g.pendingBoosts.push(g.pendingBoost);
     g.pendingBoost = null;
+    if (g.boostPreset != null){
+      if (!Array.isArray(g.boostPreset)) g.boostPreset = null;
+      else g.boostPreset = g.boostPreset.filter(function(b,i,a){
+        return BOOST_NAMES[b] && a.indexOf(b) === i;
+      }).slice(0,2);
+    }
     if (!g.support || typeof g.support !== 'object') g.support = {};
     if (!g.cosmetics || typeof g.cosmetics !== 'object') g.cosmetics = {};
     if (!SLOT_SHORT[g.shopSlot]) g.shopSlot = 'weapon';
@@ -15673,7 +15679,7 @@ streetLevel:1, streetXp:0, parts:20, bestTime:0, runs:0, selectedClass:'samurai'
       stage:{ unlocked:1, stars:{}, selected:'sanchong' },
       core:{ shards:0, nodes:{}, spent:{ parts:0, shards:0 } },
       skins:{ samurai:'default', seen:{} }, story:{ introSeen:{}, cleared:{}, zhiyuSeen:{} },
-      leg:{ samurai:'spring', netrunner:'spring', merc:'spring' }, titlesUnlocked:{},
+      leg:{ samurai:'spring', netrunner:'glide', merc:'anchor' }, titlesUnlocked:{},
       rankBest:0, achUnlocked:{}, cosmeticsUnlocked:{},
       /* v0.3.204: fresh/deleted slots must carry stats+profile from
          birth; achievement/stamp paths read meta.stats.kills directly
@@ -17593,14 +17599,26 @@ return ok;
     ensureLegCacheObj = meta.leg; ensureLegCacheAt = nowMs;
     ['samurai','netrunner','merc'].forEach(function(clsId){
       if (!LEG_TYPES.some(function(d){ return d.id === meta.leg[clsId]; }))
-        meta.leg[clsId] = 'spring';
+        meta.leg[clsId] = ({samurai:'spring',netrunner:'glide',merc:'anchor'})[clsId];
     });
     return meta.leg;
   }
   function legFor(clsId){ return ensureLeg()[clsId] || 'spring'; }
+  function legHintEligible(){
+    return !!(meta && !meta.cheat && meta.newbieGate === true &&
+      (meta.runs || 0) <= 3 &&
+      !(meta.newbieGuide && meta.newbieGuide.legSwitch));
+  }
+  function markLegHintSeen(){
+    if (!meta.newbieGuide || typeof meta.newbieGuide !== 'object')
+      meta.newbieGuide = {};
+    if (!meta.newbieGuide.legSwitch){
+      meta.newbieGuide.legSwitch = true; saveMeta();
+    }
+  }
   function setLeg(clsId, id){
     if (!LEG_TYPES.some(function(d){ return d.id === id; })) return;
-    ensureLeg()[clsId] = id; saveMeta(); renderLoadout();
+    ensureLeg()[clsId] = id; markLegHintSeen(); saveMeta(); renderLoadout();
   }
   /* three distinct leg icons, bold filled shapes + black outline so
      they stay readable at the 30px switch-button size; colours match
@@ -17668,12 +17686,13 @@ return ok;
     c.restore();
   }
   function legTileHTML(){
-    var clsId=selectedClass, cur=legFor(clsId);
+    var clsId=selectedClass, cur=legFor(clsId), hint=legHintEligible();
     var def=LEG_TYPES.filter(function(d){return d.id===cur;})[0]||LEG_TYPES[0];
-    return '<div class="slotWrap legWrap"><div class="slotTile legTile" role="group" aria-label="義體腿，目前'+def.name+'">' +
+    return '<div class="slotWrap legWrap'+(hint?' legHintOn':'')+'"><div class="slotTile legTile" role="group" aria-label="義體腿，目前'+def.name+'">' +
       '<div class="stSlot">義體腿 · '+def.name+'</div>' +
       '<canvas class="stIcon" data-leg-icon="'+cur+'" width="160" height="160" aria-hidden="true"></canvas>' +
       '<div class="stMeta">'+def.desc+'</div></div>' +
+      (hint ? '<div class="legHint" role="note">腿可以換，三種打法</div>' : '') +
       '<div class="legSwitch" role="radiogroup" aria-label="切換義體腿">' +
       LEG_TYPES.map(function(d){
         return '<button type="button" class="legBtn'+(d.id===cur?' on':'')+
@@ -17694,6 +17713,20 @@ return ok;
         setLeg(selectedClass, b.getAttribute('data-leg-pick'));
       });
     });
+    var hintEl = scope.querySelector('.legHint');
+    if (hintEl && legHintEligible()){
+      if (window.IntersectionObserver){
+        var io = new IntersectionObserver(function(entries){
+          if (entries.some(function(e){ return e.isIntersecting; })){
+            markLegHintSeen(); io.disconnect();
+          }
+        }, { threshold:0.6 });
+        io.observe(hintEl);
+      } else {
+        var ov = $('equipOverlay');
+        if (ov && ov.classList.contains('open')) markLegHintSeen();
+      }
+    }
   }
   function renderLegPick(){ /* tile is rendered inside equipDoll */ }
   /* cosmetic fx palette of the worn skin, or null (原造型 = no fx) */
@@ -22520,26 +22553,15 @@ return ok;
     } else {
       var guild = GUILDS[g.id], p = guildProg(g.id), need = guildXpNext(p.level);
       var pct = p.level >= 10 ? 100 : clamp(p.xp/need*100, 0, 100);
-      /* v0.3.523 scene banner (clinic/black-market spec): emblem +
-         member faces over guild-colour scanlines, name plate below */
-      html += '<div style="--gc:' + guild.color + '">' +
-        '<div class="guildScene"><div class="guildSceneRow">' + badgeHTML(guild) +
-        '<div class="guildSceneFaces">' + guild.members.map(function(m){
-          return '<img data-member-avatar="' + m.id + '" src="' + (m.avatar || '') +
-            '" alt="' + m.name + '" loading="eager" decoding="sync">';
-        }).join('') + '</div></div>' +
-        '<div class="guildPlate"><div class="guildWho">' + guild.name +
-        '<span>' + guild.en + '</span></div>' +
-        '<div class="guildPlateLine">「' + guild.motto + '」</div>' +
-        '<div class="guildBar2"><span class="tokenChip">剩餘幫派代幣 ' + guildTokensLabel(g) + '</span>' +
-        '<span class="partsChip">' + coinIcon() + 'P幣 ' + partsLabel() + '</span></div>' +
-        '</div></div>';
+      /* v0.3.527 (Black): scene banner removed — it duplicated the
+         guild card below. Resources live in the original hero card. */
       html += '<div class="guildHero" style="--gc:' + guild.color + '">' + badgeHTML(guild) +
         '<div class="ghInfo"><h3>' + guild.name + ' · 幫派 Lv.' + p.level + '</h3>' +
+        '<div class="guildResRow"><span class="tokenChip">剩餘幫派代幣 ' + guildTokensLabel(g) + '</span>' +
+        '<span class="partsChip">' + coinIcon() + 'P幣 ' + partsLabel() + '</span></div>' +
         '<div class="ghSub">「' + guild.motto + '」<br>' + guild.bonusText(p.level) +
         (g.cosmetics.title ? '<br>結算稱號 <b>' + guildCosmeticTitle(g.id) + '</b>' : '') +
         '<br>貢獻進度 <b>' + Math.floor(p.xp) + ' / ' + (p.level>=10 ? 'MAX' : need) + '</b> · 累計貢獻 <b>' + Math.floor(g.totalContrib||0) + '</b>' +
-        ' · 幫派代幣 <b>' + guildTokensLabel(g) + '</b> · ' + coinIcon() + 'P幣 <b>' + partsLabel() + '</b>' +
         (p.level < 10 ? ' · 再 ' + Math.max(0, need - Math.floor(p.xp)) + ' 貢獻升 Lv.' + (p.level+1) + '（加成提升）' : ' · 已滿級') + '</div>' +
         '<div class="guildBar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="ghSub">支援技能「' + GUILD_SUPPORT[g.id].name + '」Lv.' + guildSupportLv(g.id) + ' — ' + GUILD_SUPPORT[g.id].desc + '</div>' +
@@ -23810,8 +23832,18 @@ return ok;
           clearParts:0, starKills:0, diffId:'normal', diffName:'',
           spawnMult:1, eliteMult:1, spdMult:1, legChance:0 })
       : runStage(selectedStage);
-    var boosts = (tutorial || stage.id === 'shadow') ? [] : ensureGuild().pendingBoosts.slice();
-    if (boosts.length){ meta.guild.pendingBoosts = []; saveMeta(); } /* one-run shop boosts (max 2), consumed now */
+    var boosts = (tutorial || stage.id === 'shadow') ? []
+      : boostRunSelection ? boostRunSelection.filter(function(b){
+          return ensureGuild().pendingBoosts.indexOf(b) >= 0;
+        }).slice(0,2)
+      : ensureGuild().pendingBoosts.slice();
+    if (boosts.length){
+      meta.guild.pendingBoosts = meta.guild.pendingBoosts.filter(function(b){
+        return boosts.indexOf(b) < 0;
+      });
+      saveMeta();
+    } /* one-run shop boosts (max 2), consumed now; unused owned stay */
+    boostRunSelection = null;
     var boost = boosts[0] || null;
     var maxHp = cls.hp + gear.hp + gb.hp + cb.hp + tb.hp + sb.hp + (boosts.indexOf('hp') >= 0 ? 80 : 0);
     var gearFx = wornFx();
@@ -46393,7 +46425,115 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     tutRunPending = true;
     startRun();
   }
+  var boostRunSelection = null;
+  function boostGateEligible(){
+    if (tutRunPending || selectedStage === 'shadow') return false;
+    var g = ensureGuild();
+    if (!g.id || guildProg(g.id).level < 2) return false;
+    if (!stageUnlocked(selectedStage)) return false;
+    if (selectedStage === 'tower' && !meta.cheat &&
+        !zhiyuMod('infinite_resource') &&
+        meta.core.shards < towerEntryCost(towerState().floor)) return false;
+    return true;
+  }
   function startRun(){
+    if (!boostGateEligible()){ boostRunSelection = null; startRunDirect(); return; }
+    showBoostGate();
+  }
+  function showBoostGate(){
+    var g = ensureGuild();
+    var owned = g.pendingBoosts.slice();
+    var preset = Array.isArray(g.boostPreset) ? g.boostPreset.slice() : owned.slice();
+    var selected = owned.slice(0,2);
+    preset.forEach(function(b){
+      if (BOOST_NAMES[b] && selected.indexOf(b) < 0 && selected.length < 2)
+        selected.push(b);
+    });
+    var old = $('boostGate'); if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'boostGate'; ov.className = 'boostGate';
+    ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+    ov.setAttribute('aria-label','進關卡前幫派增益');
+    var stage = STAGES.find(function(x){ return x.id === selectedStage; });
+    ov.innerHTML = '<div class="boostGateCard">' +
+      '<div class="boostGateHead"><div><div class="kicker">GUILD BOOST // 出戰前</div>' +
+      '<h3>' + (stage ? stage.name : '進關卡') + ' · 幫派增益</h3></div>' +
+      '<button type="button" class="navBackBtn" data-boost-cancel>返回</button></div>' +
+      '<p class="boostGateRule">點亮帶進這一局。每顆 80 代幣、最多 2 顆。' +
+      '已買的直接點亮不重複扣；未買的按「確認開始」才扣，返回不扣。' +
+      '已買但這局不帶會留到下一局，不退代幣。</p>' +
+      '<div class="boostGateTokens">剩餘幫派代幣 <b data-boost-tokens></b>' +
+      '<span data-boost-cost></span></div>' +
+      '<div class="boostGateList">' +
+      GUILD_SHOP.filter(function(item){ return !!item.boost; }).map(function(item){
+        return '<button type="button" class="boostGateBtn" data-boost-toggle="' + item.boost + '" aria-pressed="false">' +
+          '<canvas data-icon="' + item.icon + '" width="52" height="52" aria-hidden="true"></canvas>' +
+          '<span class="boostGateName">' + item.name.replace('下一局 · ','') + '</span>' +
+          '<span class="boostGateDesc">' + item.desc.replace('可同時裝兩個不同增益，開局消耗。','') + '</span>' +
+          '<span class="boostGateState" data-boost-state></span></button>';
+      }).join('') + '</div>' +
+      '<div class="boostGateActions">' +
+      '<button type="button" class="gearBtn ghost" data-boost-skip>不買，直接開始</button>' +
+      '<button type="button" class="bigBtn" data-boost-go>確認開始</button></div></div>';
+    document.body.appendChild(ov);
+    paintSkillIcons(ov);
+    function costOf(sel){
+      return sel.filter(function(b){ return owned.indexOf(b) < 0; })
+        .length * cheatFree(80);
+    }
+    function render(){
+      var cost = costOf(selected);
+      ov.querySelector('[data-boost-tokens]').textContent = guildTokensLabel(g);
+      ov.querySelector('[data-boost-cost]').textContent = cost
+        ? ' · 本次扣 ' + cost + '，扣完剩 ' + Math.max(0, g.tokens - cost)
+        : ' · 本次不扣代幣';
+      ov.querySelectorAll('[data-boost-toggle]').forEach(function(btn){
+        var b = btn.getAttribute('data-boost-toggle');
+        var on = selected.indexOf(b) >= 0, isOwned = owned.indexOf(b) >= 0;
+        var full = !on && selected.length >= 2;
+        var afford = isOwned || g.tokens >= costOf(selected.concat([b]));
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.disabled = full || !afford;
+        btn.querySelector('[data-boost-state]').textContent = on
+          ? (isOwned ? '已買 · 本局帶入' : '點亮 · 確認扣 80')
+          : isOwned ? '已買 · 本局不帶（保留）'
+          : full ? '上限 2 顆' : afford ? '80 代幣' : '代幣不足';
+      });
+      ov.querySelector('[data-boost-go]').textContent = selected.length
+        ? '確認開始 · 帶 ' + selected.length + ' 顆增益' : '確認開始 · 不帶增益';
+    }
+    ov.querySelectorAll('[data-boost-toggle]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var b = btn.getAttribute('data-boost-toggle');
+        var i = selected.indexOf(b);
+        if (i >= 0) selected.splice(i,1);
+        else if (selected.length < 2) selected.push(b);
+        ensureAudio(); sfx('mark'); render();
+      });
+    });
+    function close(){ ov.remove(); }
+    ov.querySelector('[data-boost-cancel]').addEventListener('click', function(){
+      ensureAudio(); sfx('mark'); close();
+    });
+    ov.querySelector('[data-boost-skip]').addEventListener('click', function(){
+      g.boostPreset = []; boostRunSelection = [];
+      saveMeta(); close(); startRunDirect();
+    });
+    ov.querySelector('[data-boost-go]').addEventListener('click', function(){
+      var cost = costOf(selected);
+      if (g.tokens < cost){ showToast('幫派代幣不足'); render(); return; }
+      g.tokens -= cost;
+      selected.forEach(function(b){
+        if (g.pendingBoosts.indexOf(b) < 0) g.pendingBoosts.push(b);
+      });
+      g.boostPreset = selected.slice();
+      boostRunSelection = selected.slice();
+      saveMeta(); close(); startRunDirect();
+    });
+    render();
+  }
+  function startRunDirect(){
     var stage = STAGES.find(function(x){ return x.id === selectedStage; });
     var story = ensureStory(meta);
     var intro = (!tutRunPending && stage && story && stageUnlocked(stage.id)) ? storyIntroFor(stage, story) : null;
