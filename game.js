@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.517 */
+/* TCS_BUILD v0.3.518 */
 
 (function () {
   'use strict';
@@ -30583,7 +30583,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             setAtk('gun',0.2,1,a); pp.recoil=0.95;
             var gx=pp.x+Math.cos(a)*27, gy=pp.y-15+Math.sin(a)*27;
             if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx, y:gy, ang:a, life:0.08, maxLife:0.08, color:weaponFxColor('netrunner', style) });
-            sfx('shoot'); addShake(4.2); /* v507 recoil micro-shake per round */
+            sfx('shoot'); /* v518 Black: firing no longer shakes the screen; body recoil only */
             var dmgB=(style==='hackmark'?11:13)*(bz2?1.85:1); /* v0.2.112 hacker basic +1/bullet */
             fireBullet(a, style==='track'?560:820, dmgB, 0.85, {
               homing: style==='track' ? 7.5 : 0,
@@ -30617,7 +30617,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var gx3=p.x+Math.cos(baseAng)*28, gy3=p.y-15+Math.sin(baseAng)*28;
       if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx3, y:gy3, ang:baseAng, life:0.1, maxLife:0.1, color:weaponFxColor('merc', style) });
       burst(gx3,gy3,weaponFxColor('merc', style),5,190,0.24,4);
-      sfx('gun'); addShake(style==='pump'?8:6);
+      sfx('gun'); /* v518: shotgun screen shake removed, body recoil kept */
       for (var pi2=0;pi2<pellets;pi2++){
         var pa=baseAng+(pellets===1?0:(pi2/(pellets-1)-0.5)*spread)+rand(-0.03,0.03);
         fireBullet(pa, rand(800,920), pelletDmg, style==='pump'?0.50:0.58, {
@@ -30636,7 +30636,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var pp=G.player, tt=manualAimOn()?null:nearestEnemy(pp.x,pp.y,style==='pump'?330:350);
           if (!manualAimOn() && !tt) return;
           var a2=manualAimOn()?aimAng:Math.atan2(tt.y-pp.y,tt.x-pp.x);
-          sfx('gun'); addShake(7);
+          sfx('gun'); /* v518: berserk second blast no screen shake */
           for (var q=0;q<pellets;q++)
             fireBullet(a2+(q/(pellets-1)-0.5)*spread, 860, pelletDmg*0.8, 0.46,
               { status: style==='fire'?'fire':null, pierce:3, knock:300, color:weaponFxColor('merc', style), kind:'tracer' });
