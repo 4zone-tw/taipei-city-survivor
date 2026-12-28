@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.523 */
+/* TCS_BUILD v0.3.525 */
 
 (function () {
   'use strict';
@@ -5556,7 +5556,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function loadSheet(key, src, fig, feet, anchors, frameCount, prio){
     /* v0.3.363 first-load: skin/boss sheets are deferred behind boot;
        their src arrives as a getter so the split build can re-read
-       window.__A[i] once the chunk lands. Standalone source returns
+       asset chunk once the chunk lands. Standalone source returns
        the inline data URI immediately. */
     if (typeof src === 'function' && !src()) {
       pendingSheets.push([key, src, fig, feet, anchors, frameCount, prio]);
@@ -7060,12 +7060,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
   /* ================= classes & skills ================= */
   var CLASSES = {
-    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:228, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:56, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:214, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:60, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:228, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:95, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:214, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:105, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:202, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:60, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:202, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:100, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -7736,7 +7736,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (panel) panel.classList.toggle('isOn', ap.on);
     var zimg = $('autoPickZhiyuImg');
     if (zimg && !zimg.getAttribute('src')){
-      if (window.__A && window.__A[99]) loadAssetImg(zimg, window.__A[99], false, 'low');
+      if (true) loadAssetImg(zimg, (window.__A||[])[99], false, 'low');
       else if ((+zimg.dataset.retry || 0) < 6){
         zimg.dataset.retry = (+zimg.dataset.retry || 0) + 1;
         setTimeout(renderAutoPickPanel, 700);
@@ -14786,7 +14786,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        sync if art ever lands late again. */
     slotReelEls = null; slotPayPainted = false;
     /* v468: girl art rebind (inline handler cannot reach this var) */
-    var _ga = window.__A || [], _gi = [73, 216, 217, 218];
+    var _ga = {73:(window.__A||[])[73], 216:(window.__A||[])[216], 217:(window.__A||[])[217], 218:(window.__A||[])[218], 521:(window.__A||[])[521]}, _gi = [73, 216, 217, 218];
     for (var _g = 0; _g < 4; _g++)
       if (_ga[_gi[_g]]) SLOT777_GIRLS[_g].src = _ga[_gi[_g]];
     /* v474: skull blank-stop rebind, same degraded-entry path */
@@ -19097,10 +19097,12 @@ return ok;
   };
   var CLASS_AVATAR_DY = { samurai:0, netrunner:0, merc:0 };
   var SKIN_AVATAR_ANCHOR = [256, 335, 415];
-  function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride, dyOff){
+  function drawClassAvatar(c, img, clsId, m, iw, W, anchorOverride, dyOff, adjust){
     var a = anchorOverride || CLASS_AVATAR_ANCHOR[clsId];
     if (!a || !img) return false;
-    var k = img.naturalWidth / 512;
+    var imgW = img.naturalWidth || img.width;
+    var imgH = img.naturalHeight || img.height;
+    var k = imgW / 512;
     /* v0.3.299 (Black 真機: 人物大頭貼下面被空白): glasses-line
        anchoring left the shoulders floating above the frame's
        bottom opening with a blank strip under every person.
@@ -19108,9 +19110,15 @@ return ok;
        the cutout's bottom edge sits at the opening's bottom
        (shoulders tuck just under the frame), face centre x
        unchanged. */
-    var sc = iw * 0.88 / (a[2] * k);
-    var dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    c.drawImage(img, W / 2 - a[0] * k * sc, m + iw - dh + (dyOff || 0) * W, dw, dh);
+    /* v0.3.524 editor alignment (Black 2026-12-29): adjust carries
+       the editor scale + offset (% of the opening) for the seven
+       listed avatars only; no adjust = unchanged drawing. */
+    var sc = iw * 0.88 / (a[2] * k) * ((adjust && adjust.scale) || 1);
+    var dw = imgW * sc, dh = imgH * sc;
+    c.drawImage(img,
+      W / 2 - a[0] * k * sc + ((adjust && adjust.offsetXPct) || 0) / 100 * iw,
+      m + iw - dh + (dyOff || 0) * W +
+        ((adjust && adjust.offsetYPct) || 0) / 100 * iw, dw, dh);
     return true;
   }
   function paintPlayerAvatar(cv, id){
@@ -19215,9 +19223,19 @@ return ok;
     } else if (id === 'zhiyu' && cutoutImgs.zhiyu){
       /* v0.3.418: 織雨 is a person, not an emblem — anchored head
          like everyone else (whole-figure norm read small) */
-      drawClassAvatar(c, cutoutImgs.zhiyu, 'samurai', m, iw, W, [256, 332, 268], 0.119);
+      drawClassAvatar(c, cutoutImgs.zhiyu, 'samurai', m, iw, W, [256, 332, 268], 0.119,
+        { scale:0.92, offsetXPct:-0.44, offsetYPct:1.5 });
       drew = true;
-    } else if (id === 'dragon' || id === 'rainnet' ||
+    } else if (id === 'rainnet'){
+      /* v0.3.524 editor alignment: anchored like the person avatars
+         (was whole-emblem norm) at Black's editor scale/offset */
+      if (cutoutImgs.rainnet){
+        drawClassAvatar(c, cutoutImgs.rainnet, 'samurai', m, iw, W,
+          [232, 256, 461], -0.009,
+          { scale:0.865, offsetXPct:-0.73, offsetYPct:-5.86 });
+        drew = true;
+      }
+    } else if (id === 'dragon' ||
                id === 'endNever' || id === 'endReturn'){
       /* 結局頭像不用織雨形象: 從沒按=獨角獸圖騰 / 回頭=眼睛圖騰 */
       var dimg = cutoutImgs[id];
@@ -19305,7 +19323,9 @@ return ok;
           var wanch = { medic:[[255, 171, 291], 0.467],
                         promi:[[243, 197, 306], 0.368],
                         nicai:[[255, 211, 190], 0.72] }[id];
-          drawClassAvatar(c, wimg, 'samurai', m, iw, W, wanch[0], wanch[1]);
+          var wadj = { promi:{ scale:1.112, offsetXPct:-0.54, offsetYPct:13.45 },
+                       nicai:{ scale:1.257, offsetXPct:-0.66, offsetYPct:54.06 } }[id];
+          drawClassAvatar(c, wimg, 'samurai', m, iw, W, wanch[0], wanch[1], wadj);
         }
         drew = true;
       }
@@ -19332,9 +19352,23 @@ return ok;
          Boss never falls back here; its final cutout crop differs. */
       var spec = AVATAR_ENEMY[id], sh = SHEETS[spec[0]];
       if (sh && sh.frames){
-        var fr = sh.frames[0], side = fr.height * (spec[2] || 0.64);
-        var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
-        drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw, true);
+        var fr = sh.frames[0];
+        /* v0.3.524 editor alignment for the three listed enemy
+           avatars: anchored on the front sheet frame (270x240
+           canvas, anchor in 512 space) at Black's scale/offset */
+        var eadj = { punk:[[259, 256, 261], 0.439,
+                           { scale:1, offsetXPct:1.42, offsetYPct:-11.46 }],
+                     sakura:[[249, 256, 293], 0.306,
+                           { scale:1.182, offsetXPct:0.14, offsetYPct:-3.29 }],
+                     eye:[[260, 256, 250], 0.485,
+                           { scale:1, offsetXPct:1.48, offsetYPct:-8.76 }] }[id];
+        if (eadj){
+          drawClassAvatar(c, fr, 'samurai', m, iw, W, eadj[0], eadj[1], eadj[2]);
+        } else {
+          var side = fr.height * (spec[2] || 0.64);
+          var sx = clamp(fr.width * spec[1] - side / 2, 0, fr.width - side);
+          drawAvatarNorm(c, fr, sx, 0, side, side, m, m, iw, iw, true);
+        }
         drew = true;
       }
     } else {
@@ -23893,7 +23927,7 @@ return ok;
       demoAt:(tutorial || stage.id === 'shadow') ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
-      runParts:0, runLoot:[], settled:false, levelQueue:0, levelOffer:null, codeFx:[],
+      runParts:0, scrapParts:0, runLoot:[], /* v0.3.525 scrap P-coins: own bucket, pays even in tower */ settled:false, levelQueue:0, levelOffer:null, codeFx:[],
       skillRerolls: tutorial ? 0
         : coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
       skillBans: tutorial ? 0 : coreLv('banCore'), /* 封鎖核心 (max 2) */
@@ -25763,7 +25797,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   /* v0.3.384 PK 神經緩時參數 (Black 裁): 雙方同一套充能規則,
      照各自職業+配裝加成。持續: 刀客基準 1.6 秒、駭客 -0.5、
-     重裝 +0.5; 需求照職業 (刀客56/駭客60/重裝60), 神經加速器
+     重裝 +0.5; 需求照職業 (刀客56/駭客60/重裝60，決鬥場獨立；實戰 95/105/100), 神經加速器
      滿級 -8、緩時核心 -4/級 (下限職業需求 70%); 充能速率
      氮冷協議 +6%/級 (滿級再 +8%)、裝備緩流充能% (上限合計
      x1.4); 持續緩時核心 +0.15/級、駭客套裝 +0.3。
@@ -25774,8 +25808,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function shadowSlowParams(clsId, speedLv, coolantLv){
     var cls = CLASSES[clsId] || CLASSES.samurai;
     var coreLv = (typeof coreEff === 'function') ? coreEff('neuralSlowCore') : 0;
-    var need = Math.max(Math.round(cls.neuralSlowNeed * 0.7),
-      cls.neuralSlowNeed - coreLv * 4 - (speedLv >= 5 ? 8 : 0));
+    /* v0.3.525: arena need stays on the old 56/60/60 base — the
+       95/105/100 raise is for the chip build in real runs, PK slow
+       charge is its own damage-ratio formula. */
+    var pkBase = { samurai:56, netrunner:60, merc:60 }[clsId] || 60;
+    var need = Math.max(Math.round(pkBase * 0.7),
+      pkBase - coreLv * 4 - (speedLv >= 5 ? 8 : 0));
     var gain = Math.min(1.4,
       ((G && G.player && G.player.gearNeuralSlowGain) || 1) *
       (1 + coolantLv * 0.06 + (coolantLv >= 5 ? 0.08 : 0)));
@@ -27296,11 +27334,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       life:life, maxLife:life, color:color, size:rand(3,5), grav:140,
       kind:'trail', floorY:y+34, bounce:0, settled:false }));
   }
+  var SCRAP_GEAR_IMG = new Image();
+  SCRAP_GEAR_IMG.src = (window.__A||[])[565]; /* Black A broken gear */
   function pickupColor(pk){
     if (pk.kind==='heal') return '#37e08b';
     if (pk.kind==='magnet') return '#39c2d7';
     if (pk.kind==='bomb') return '#ff9100';
     if (pk.kind==='parts') return '#fcee0a';
+    if (pk.kind==='scrap') return '#fcee0a'; /* v0.3.525 scrap = money gold, same as P-coin (Black) */
     if (pk.kind==='towerOrb') return '#39ff6a';
     if (pk.kind==='gear') return RARITIES[pk.drop.gear.rarity].color;
     return '#ffffff';
@@ -28896,7 +28937,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           G.t <= (_p.chipIaidoCycleUntil || 0)){
         raw *= 1 + 0.6 * _sc; chipForcedCrit = true;
         chipHudPulse('iaidoEcho');
-        ringFx(e.x, e.y - 14, 64, '#ff5a3c', 5);
+        ringFx(e.x, e.y - 14, 64, '#00e5ee', 5); /* v0.3.525 iaido = slow family cyan */
       }
       if ((_sc = chipScale('overloadMag'))){
         if (G.t - (_p.chipOverAt || 0) > 2)
@@ -28912,7 +28953,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (G.chipMarkTarget && G.chipMarkTarget !== e) G.chipMarkTarget.chipMarkUntil = 0;
           G.chipMarkTarget = e; e.chipMarkUntil = G.t + 4;
           chipHudPulse('markHunt');
-          if (chipFxGate('markHunt', 0.5)) ringFx(e.x, e.y - 20, 52, '#ff2e9e', 4);
+          if (chipFxGate('markHunt', 0.5)) ringFx(e.x, e.y - 20, 52, '#ff8a2a', 4); /* v0.3.525 mark = attack orange */
         }
       }
       if (_bonus) raw *= 1 + Math.min(0.22, _bonus); /* overload own cap; mark independent */
@@ -29169,6 +29210,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       dmgText(e.x, e.y - 92, '急救小隊復活', true, '#37e08b');
       return;
     }
+    /* v0.3.525 chip boss-fight floors: hitting elite/Boss feeds
+       slowCharge (rate-capped), cutChase quarters, shadowFollow
+       hit counter. Chip damage itself never feeds these. */
+    if (!opts.chipDmg && !opts.reflect && !opts.quiet &&
+        typeof chipOnBigHit === 'function') chipOnBigHit(e);
     if (opts.armorBreak && e.hp > 0){
       var abBase = (G.t < (e.armorBreakUntil || 0)) ? (e.armorBreak || 0) : 0;
       e.armorBreak = Math.min(3, abBase + opts.armorBreak);
@@ -29193,20 +29239,29 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var d = Math.sqrt(d2)||1;
         var _dmg = dmg, _fixed = !!(opts && opts.fixed);
         if (opts && opts.deadMaxHp){
-          /* v0.3.520 killBoom: slice of the dead enemy's max HP, fixed
-             final damage (no global/crit re-multiply), capped per
-             target so an elite corpse cannot delete the boss. */
+          /* v0.3.525 killBoom chain: slice of the dead enemy's max HP,
+             fixed final damage. Wounded targets (below 50%) take x2 —
+             a full-HP swarm does not chain-clear, a pre-damaged one
+             burns through. Normal cap 12% x star scale of target max
+             (full star 27% = the wounded ceiling); elite/Boss cap
+             stays 0.12% x star scale, corpses cannot melt a boss. */
           var _bigT = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
-          _dmg = Math.min(opts.deadMaxHp * opts.deadPct,
-            e.maxHp * (_bigT ? 0.0012 * (opts.chipBoomSc || 1) : 0.12));
+          var _wound = (!_bigT && e.hp < e.maxHp * 0.5) ? 2 : 1;
+          _dmg = Math.min(opts.deadMaxHp * opts.deadPct * _wound,
+            e.maxHp * (_bigT ? 0.0012 * (opts.chipBoomSc || 1)
+                             : 0.12 * (opts.chipBoomSc || 1)));
           _fixed = true;
         }
-        damageEnemy(e, _dmg, (e.x-x)/d*260, (e.y-y)/d*260,
+        if (opts && opts.chipSlowT)
+          e.chipSlowT = Math.max(e.chipSlowT || 0, opts.chipSlowT);
+        var _kb = (opts && opts.kb) || 260;
+        damageEnemy(e, _dmg, (e.x-x)/d*_kb, (e.y-y)/d*_kb,
           { noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1,
             reflect:!!(opts && opts.reflect), fixed:_fixed,
             chipDmg:!!(opts && opts.chipDmg),
             basicCycle:(opts && opts.basicCycle) || 0,
             chipBoom:!!(opts && opts.chipBoom),
+            chipBoomGen:(opts && opts.chipBoomGen) || 0,
             noLifesteal:!!(opts && (opts.noLifesteal || opts.reflect || opts.chipDmg)) });
       }
       return false;
@@ -30278,7 +30333,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       raw *= mirrorCritMult(attacker); /* v0.3.389 分身暴擊照玩家公式, 再吃上限 */
     var _armorEff = effArmor() *
       ((G.stage && G.stage.id === 'shadow') ? 0.5 : 1);
-    var dmg = raw * (1 - _armorEff) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1), absorbed = 0; /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
+    var _bdSc = (typeof chipScale === 'function') ? chipScale('bloodDance') : 0;
+    var dmg = raw * (1 - _armorEff) * (p.fortressT > 0 ? 0.52 : 1) * ((skillLv('bloodrage') && p.hp < p.maxHp*0.5) ? 1 - 0.10*skillLv('bloodrage')/5 : 1) * ((_bdSc && p.hp < p.maxHp * 0.65) ? 1 - 0.08 * _bdSc : 1), absorbed = 0; /* v0.3.525 bloodDance: low-HP damage cut 8% x star scale */ /* v0.3.18 bloodrage low-hp independent reduction */ /* fortress independent x0.52 (was x0.65), bypasses armor cap */
     if (p.fortressT > 0) p.fortressFlashT = 0.18;
     /* P0 2026-12-24 single-hit cap: no one hit (shield+HP combined)
        takes more than 55% max HP — tower mirror skills hit 93-117%
@@ -30317,24 +30373,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ((p.maxShield || 0) <= 0 && p.hp >= p.maxHp * 0.8)) &&
           G.t >= (p.chipFortCd || 0)){
         p.chipFortCd = G.t + 4;
-        explodeAt(p.x, p.y, 140, chipBaseDmg(0.9, _fsc), '#37e0b0', 2,
-          null, { reflect:true, chipDmg:true });
+        explodeAt(p.x, p.y, 140, chipBaseDmg(1.2, _fsc), '#37e0b0', 2,
+          null, { reflect:true, chipDmg:true, chipSlowT:1 }); /* v0.3.525: 90%->120% + 30% slow 1s */
         chipTotem(p, '#37e0b0', 'shield'); chipHudPulse('fortressShock');
         dmgText(p.x, p.y - 92, '堡壘反震', true, '#37e0b0');
       }
-      var _rsc = chipScale('steamroller');
-      if (_rsc && attacker && !attacker.dead && p.moving &&
-          G.t >= (attacker.chipRollAt || 0)){
-        attacker.chipRollAt = G.t + 3;
-        var _rd = Math.sqrt(dist2(p.x, p.y, attacker.x, attacker.y)) || 1;
-        damageEnemy(attacker, chipBaseDmg(1.4, _rsc),
-          attacker.type === 'boss' ? 0 : (attacker.x - p.x) / _rd * 420,
-          attacker.type === 'boss' ? 0 : (attacker.y - p.y) / _rd * 420,
-          { heavy:true, chipDmg:true });
-        ringFx(attacker.x, attacker.y - 10, 56, '#c97b4a', 5);
-        chipHudPulse('steamroller');
-        dmgText(attacker.x, attacker.y - attacker.r - 30, '壓路機', true, '#c97b4a');
-      }
+      /* v0.3.525 steamroller moved to the contact check in the enemy
+         update: it now triggers on moving THROUGH an enemy, not on
+         being hit (copy matches implementation). */
     }
     if (p.shield > 0){
       /* v0.3.385 決鬥場護盾最多吸收一半 -> v0.3.386 最多吸收
@@ -32542,6 +32588,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if ((e.entranceGraceT || 0) > 0) e.entranceGraceT -= eDt;
       e.atkCd = Math.max(0, (e.atkCd||0)-eDt);
       e.slowT = Math.max(0, (e.slowT||0)-eDt);
+      e.chipSlowT = Math.max(0, (e.chipSlowT||0)-eDt); /* v0.3.525 fortress/steamroller 30% slow */
       if ((e.poisonT||0)>0 || (e.burnT||0)>0){
         e.poisonT=Math.max(0,(e.poisonT||0)-dt);
         e.burnT=Math.max(0,(e.burnT||0)-dt);
@@ -33144,6 +33191,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
 
       if ((e.slowT||0)>0){ var slowF=e.type==='boss'?0.72:(e.type==='sedative'?0.6:0.42); vx*=slowF; vy*=slowF; }
+      if ((e.chipSlowT||0)>0){ vx*=0.7; vy*=0.7; } /* v0.3.525 chip slow: flat -30% move */
       /* hitstun: a landed hit visibly stalls the enemy for a beat.
          Committed lunges/charges keep their line — telegraphs stay true. */
       if ((e.hitT || 0) > 0 && e.state !== 'lunge' && e.state !== 'charge' &&
@@ -33176,6 +33224,24 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (Math.abs(e.kx)+Math.abs(e.ky)>190 && Math.random()<0.8)
         trailParticle(e.x+rand(-7,7),e.y+rand(-8,6),isMech(e)?'#ffb74d':'#c2183a');
       e.kx*=Math.pow(0.004,eDt); e.ky*=Math.pow(0.004,eDt);
+      /* v0.3.525 steamroller: moving THROUGH an enemy triggers it
+         (was: being hit while moving). Same enemy 3s, boss takes the
+         damage + 30% slow but no knockback. Orange family FX. */
+      if (p.moving && !p.dead && d<e.r+p.r+10 && (e.puppetT || 0) <= 0 &&
+          (e.entranceGraceT || 0) <= 0 && G.t >= (e.chipRollAt || 0) &&
+          typeof chipScale === 'function' && chipScale('steamroller')){
+        e.chipRollAt = G.t + 3;
+        var _rd = Math.sqrt(dist2(p.x, p.y, e.x, e.y)) || 1;
+        e.chipSlowT = Math.max(e.chipSlowT || 0, 1);
+        damageEnemy(e, chipBaseDmg(1.4, chipScale('steamroller')),
+          e.type === 'boss' ? 0 : (e.x - p.x) / _rd * 460,
+          e.type === 'boss' ? 0 : (e.y - p.y) / _rd * 460,
+          { heavy:true, chipDmg:true });
+        ringFx(e.x, e.y - 10, 56, '#ff8a2a', 5);
+        chipHudPulse('steamroller');
+        if (chipFxGate('steamrollerTxt', 0.4))
+          dmgText(e.x, e.y - e.r - 30, '壓路機', true, '#ff8a2a');
+      }
       if (d<e.r+p.r && e.touchCd<=0 && p.hurtCd<=0 && (e.puppetT || 0) <= 0 && (e.entranceGraceT || 0) <= 0 && e.state!=='hTriple' && e.state!=='hFlash' && e.state!=='hSlide'){
         /* contact i-frames: long early so a surround cannot melt you
            before the first upgrade; merc (beginner) keeps the longest */
@@ -33461,6 +33527,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var expk = G.pickups[exi];
       if ((expk.t||0) >= 90 && expk.kind !== 'bomb' && expk.kind !== 'towerOrb'){
         if (expk.kind === 'parts') G.runParts += expk.amount || 0;
+        if (expk.kind === 'scrap') G.scrapParts = (G.scrapParts || 0) + (expk.amount || 0);
         G.pickups[exi]=G.pickups[G.pickups.length-1]; G.pickups.pop();
       }
     }
@@ -33470,6 +33537,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (G.pickups[evi].kind !== 'bomb' && G.pickups[evi].kind !== 'towerOrb'){ evictIdx = evi; break; }
       var evicted = G.pickups[evictIdx];
       if (evicted.kind === 'parts') G.runParts += evicted.amount || 0;
+      else if (evicted.kind === 'scrap') G.scrapParts = (G.scrapParts || 0) + (evicted.amount || 0);
       else if (evicted.kind === 'bomb') G.runParts += Math.round(50 * FARM_PARTS_MULT);
       else if (evicted.kind === 'towerOrb') addTowerProgress(evicted.amount || 0);
       G.pickups.splice(evictIdx,1);
@@ -33483,7 +33551,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          berserk so the spray is not wasted; parts vacuumed by
          資料回收 fly home from anywhere. */
       var pkVac = !!pk.vacuum && G.t >= (pk.vacuumAt || 0) &&
-        (pk.kind === 'parts' || pk.kind === 'heal');
+        (pk.kind === 'parts' || pk.kind === 'heal' || pk.kind === 'scrap');
       var magR = mag; /* v0.3.27 Black: berserk spray is magnetised/picked up like any pickup; applyPlayerHeal discounts it to 10-20% + 1.5%/s cap */
       if (!pk.shadowHeal && (pd < magR || pkVac) && pk.t > (pk.kind==='bomb' ? 0.2 : 0.05)){
         /* v0.2.234 magnet gate 0.05s (bomb 0.2s), pull = XP-chip level */
@@ -33518,7 +33586,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* v0.2.218 資料回收 also vacuums heal spray + P幣 parts
              (not other magnets/nukes — no chain detonation). */
           G.pickups.forEach(function(opk){
-            if (opk.kind === 'heal' || opk.kind === 'parts'){
+            if (opk.kind === 'heal' || opk.kind === 'parts' || opk.kind === 'scrap'){
               opk.vacuum = true;
               /* v0.2.234 heal flies immediately, parts wave halved */
               opk.vacuumAt = opk.kind === 'heal' ? G.t
@@ -33547,6 +33615,28 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           G.runParts += pk.amount;
           dmgText(p.x,p.y-40,'+P幣 '+pk.amount,true,'#fcee0a'); sfx('gem');
           burst(p.x,p.y-16,'#d8c832',8,180,0.4,4);
+        } else if (pk.kind==='scrap'){
+          /* v0.3.525 scrap pickup: P-coins into the scrap bucket
+             (settled even in tower), HP + shield pool 0.8% x star
+             scale x stack mult; shield part rides the sustain bucket. */
+          G.scrapParts = (G.scrapParts || 0) + (pk.amount || 0);
+          var _scMult = (pk.mult || 1) * (pk.sc || 1);
+          var _healed = applyPlayerHeal(p.maxHp * 0.008 * _scMult, false);
+          var _shGot = 0;
+          if ((p.maxShield || 0) > 0){
+            var _shWant = Math.min(p.maxShield - (p.shield || 0),
+              p.maxShield * 0.008 * _scMult);
+            _shGot = _shWant > 0 ? towerSustainAllowed(_shWant, true) : 0;
+            if (_shGot > 0)
+              p.shield = Math.min(p.maxShield, (p.shield || 0) + _shGot);
+          }
+          dmgText(p.x,p.y-40,'廢鐵 +P幣 '+pk.amount,true,'#fcee0a');
+          if (_healed > 0 || _shGot > 0)
+            dmgText(p.x,p.y-62,'+' + Math.round(_healed) + ' 血 +' +
+              Math.round(_shGot) + ' 盾',false,'#37e0b0');
+          sfx('gem');
+          burst(p.x,p.y-16,'#fcee0a',8,180,0.4,4);
+          ringFx(p.x,p.y,52,'#fcee0a',3);
         } else if (pk.kind==='bomb'){
           /* v0.2.210 micro-nuke = true screen clear (Black): every
              normal enemy on screen dies, elite/Boss/sedative take a
@@ -34438,7 +34528,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      開局未觸發=就緒 (第一次不受冷卻限制, 與觸發邏輯一致)。
      量化寫入 (秒數/1-40 掃描), 不每幀碰 DOM。 */
   var guildCdCache = {};
-  var GUILD_EMBLEM_IDX = { sakura:16, deepnet:76, steelbeast:18 };
+  var GUILD_EMBLEM_IDX = { sakura:(window.__A||[])[16], deepnet:(window.__A||[])[76], steelbeast:(window.__A||[])[18] };
   function updateGuildCdChip(){
     var chip = $('guildCdChip'); if (!chip) return;
     var g = (G && !G.tutorial && G.player) ? ensureGuild() : null;
@@ -34459,7 +34549,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     /* v0.3.367: emblem may land after first chip paint (deferred art);
        fill it whenever it appears, not only on guild/level change. */
-    var cdSrc = guild.emblem || (window.__A || [])[GUILD_EMBLEM_IDX[g.id]];
+    var cdSrc = guild.emblem || GUILD_EMBLEM_IDX[g.id];
     var cdImg = $('guildCdImg');
     if (cdImg && cdSrc && cdImg.getAttribute('src') !== cdSrc) cdImg.src = cdSrc;
     var txt = ready ? '就緒' : Math.ceil(remain) + 's';
@@ -35206,12 +35296,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
-    if (stage.id === 'tower') return 0; /* 塔內沒有 P幣 */
+    if (stage.id === 'tower') return G.scrapParts || 0; /* 塔內沒有 P幣，廢鐵回收除外 (v0.3.525) */
     var lootMult = stage.time ? stage.loot : endlessLootMult(minutes);
     var coinMult = 1 + coreEff('coinCore')*5/100;
     /* 農裝B: 結算 P幣 x0.85。通關 clearParts 已在 runStage 乘好
        (選關預覽 = 實領), 這裡只再吃鍍金核心加成, 不重複乘。 */
-    return G.runParts + Math.round(
+    return G.runParts + (G.scrapParts || 0) + Math.round(
       (Math.round((G.kills*0.28 + minutes*12) * lootMult) +
       (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT) +
       (G.cleared ? Math.round(stage.clearParts * coinMult) : 0);
@@ -35303,7 +35393,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (stage.id === 'tower'){
       /* 分工 (v0.3.202 Black): 塔打裝備與街頭聲望最快, 不給
          P幣/核心碎片。自己選技能的碎片在塔內也不入帳。 */
-      parts = 0; shards = 0;
+      parts = G.scrapParts || 0; shards = 0; /* v0.3.525 scrap P-coins settle in tower */
     }
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
@@ -35846,7 +35936,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : (result.newLv >= 99 ? '（街頭 Lv.99 MAX，溢出聲望不累積）'
              : '（街頭 Lv.' + meta.streetLevel + '）')) + '</div>' +
         (stage.id === 'tower'
-          ? '<div>塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>' +
+          ? '<div>' + ((G.scrapParts || 0) > 0
+              ? '廢鐵回收 P幣 <b>+' + G.scrapParts + '</b> · 塔內其他 P幣與核心碎片不掉 — 本局進塔消耗核心碎片 <b>'
+              : '塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>') +
             (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
           : '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
             '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>') +
@@ -39667,7 +39759,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
         /* special items: thin beam so a scarce spray/magnet/pulse
            still reads from across the street */
-        if (!rarity && pk.kind !== 'parts' && perf.level >= 1) {
+        if (!rarity && pk.kind !== 'parts' && pk.kind !== 'scrap' && perf.level >= 1) { /* scrap drops often: no beam */
           ctx.save();
           for (var seg3 = 0; seg3 < 72; seg3 += 11) {
             ctx.globalAlpha = 0.15 * (1 - seg3 / 72);
@@ -39788,6 +39880,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (pk.kind === 'towerOrb') drawTowerOrbPickup(ctx, pk.x, cyP, 15 * platePop, t);
         else if (pk.kind === 'magnet') drawRecyclePickup(ctx, pk.x, cyP, 15 * platePop, t);
         else if (pk.kind === 'bomb') drawNukePickup(ctx, pk.x, cyP, 15 * platePop, t);
+        else if (pk.kind === 'scrap'){
+          /* scrap: A broken-gear sprite inside the gold medallion
+             (ring/halo/ground/label all P-coin gold #fcee0a) */
+          if (SCRAP_GEAR_IMG.complete && SCRAP_GEAR_IMG.naturalWidth){
+            var gs = 31 * platePop;
+            ctx.drawImage(SCRAP_GEAR_IMG, pk.x - gs / 2, cyP - gs / 2, gs, gs);
+          }
+        }
         else drawSprite(ctx, iconName, pk.x, cyP + 16, 2.0, 1, 1, null);
         ctx.restore();
         if (pk.kind === 'heal'){
@@ -39814,6 +39914,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ? '進度球 +' + (Math.round(towerOrbPct(G.stage.floor || 1) * 1000) / 10) + '%'
           : pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '資料回收'
           : pk.kind === 'bomb' ? '微型核彈' : pk.kind === 'parts' ? 'P幣 +' + pk.amount
+          : pk.kind === 'scrap' ? '廢鐵 +' + pk.amount + 'P'
           : (rarity === 'immortal' ? '○ ' : '') + RARITIES[rarity].name +
             (shortSlot[pk.drop.gear.slot] || '裝備');
         ctx.save();
@@ -44718,88 +44819,61 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   var CLINIC_CHIPS = [
     { id:'slowDischarge', fam:'緩時系', name:'緩時放電', icon:'ϟ', col:'#00e5ee',
-      desc:'神經緩時結束時放電，電傷周圍敵人。' },
+      desc:'神經緩時結束時放電，電傷並擊退周圍敵人。被圍時脫困用，遠程身邊沒怪等於沒裝。' },
     { id:'slowExtend', fam:'緩時系', name:'緩時延續', icon:'◷', col:'#00e5ee',
-      desc:'緩時中擊殺延長剩餘緩時（剩餘上限為基礎持續＋0.8 秒）。四星差一點，滿星更容易無縫；殺得夠快能一直續下去。' },
+      desc:'緩時中擊殺延長剩餘緩時，剩餘上限隨星級提高（滿星基礎＋1.8 秒）。殺得夠快緩時不斷；單裝沒用，要先有緩時來源。' },
     { id:'slowCharge', fam:'緩時系', name:'擊殺充能', icon:'↯', col:'#00e5ee',
-      desc:'擊殺額外充能神經緩時，菁英與王給更多。' },
+      desc:'擊殺額外充能神經緩時，菁英與王給三倍；命中菁英與王也慢慢充能，王戰不斷糧。' },
     { id:'shieldCounter', fam:'生存系', name:'破盾反擊', icon:'✚', col:'#37e0b0',
-      desc:'護盾被打碎時震波反擊周圍敵人。' },
+      desc:'護盾被打碎時震波反擊周圍敵人，短暫無敵，神經緩時充能直接補滿並清除冷卻。' },
     { id:'lowHpSlow', fam:'生存系', name:'瀕死緩時', icon:'♥', col:'#37e0b0',
       desc:'受到致命傷時自動開啟緩時並短暫無敵，留 1 血逃命（不算免死，有冷卻，星級越高冷卻越短、無敵越久）。' },
     { id:'killShield', fam:'生存系', name:'擊殺回盾', icon:'⬡', col:'#37e0b0',
-      desc:'擊殺回復護盾上限的百分比，菁英與王回更多；深層與吸血共用續航上限。' },
+      desc:'擊殺回復護盾上限的百分比，菁英與王回五倍；護盾滿時溢出轉神經緩時充能。深層與吸血共用續航上限。' },
     { id:'critChain', fam:'進攻系', name:'暴擊連鎖', icon:'⚡', col:'#ff8a2a',
-      desc:'暴擊時閃電連鎖到附近 2 名敵人（4 星起 3 名）。' },
+      desc:'暴擊時閃電連鎖到附近 2 名敵人（4 星起 3 名）。只有菁英或王在場時，電弧改打它本身。' },
     { id:'killBoom', fam:'進攻系', name:'擊殺爆炸', icon:'✸', col:'#ff8a2a',
-      desc:'擊殺時屍體爆炸，傷害照死者生命上限百分比，傷到周圍敵人。' },
+      desc:'擊殺時屍體爆炸，傷害照死者生命上限百分比；半血以下的敵人吃雙倍，爆炸能一代一代往外串（越串越弱）。先打殘一片，它自己燒完；對菁英與王有上限。' },
     { id:'shadowFollow', fam:'進攻系', name:'殘影跟打', icon:'◐', col:'#ff8a2a',
-      desc:'每擊殺 6 名敵人，殘影自動追打敵人，優先菁英與王。' },
+      desc:'每擊殺 6 名敵人，殘影自動追打敵人，優先菁英與王。打王時命中累計 12 次也會觸發。' },
     /* batch2 chips; floor gates removed v0.3.500 (Black): all 19 in crate pool, deep-tower pressure untouched */
     { id:'iaidoEcho', fam:'緩時系', name:'拔刀殘響', icon:'⚔', col:'#00e5ee',
       desc:'緩時結束後 2 秒內第一個普攻週期全程傷害 +60%、必定暴擊（冷卻 8 秒）。槍手整輪子彈、散彈整發彈丸都吃。' },
     { id:'bloodDance', fam:'生存系', name:'血線舞步', icon:'♥', col:'#37e0b0',
-      desc:'生命低於 65% 時移速與攻速 +12%。' },
+      desc:'生命低於 65% 時移速與攻速 +12%、受傷減少（星級越高越多）。常駐殘血的打法，站錯位置一樣會死。' },
     { id:'cutChase', fam:'緩時系', name:'斷線追擊', icon:'↯', col:'#00e5ee',
-      desc:'擊殺菁英或王，緩時充能補 40% 並清除緩時冷卻（冷卻 15 秒，星級越高補越多）。' },
+      desc:'擊殺菁英或王，緩時充能補 40% 並清除緩時冷卻（冷卻 15 秒，星級越高補越多）；王血量每掉四分之一也小補一次。' },
     { id:'ricochet', fam:'進攻系', name:'跳彈協議', icon:'➤', col:'#ff8a2a',
-      desc:'擊殺時有機率跳彈打附近敵人（星級越高機率越高，每秒最多 2 次）。' },
+      desc:'擊殺時有機率跳彈打附近血量最低的敵人，收殘血用（星級越高機率越高，每秒最多 2 次）。' },
     { id:'overloadMag', fam:'進攻系', name:'過載彈匣', icon:'▦', col:'#ff8a2a',
       desc:'命中疊過載，每層普攻傷害 +0.8%，上限 12 層，停火掉層（星級越高每層越痛）。' },
     { id:'markHunt', fam:'進攻系', name:'標記獵殺', icon:'◎', col:'#ff8a2a',
-      desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。同時只能標記一隻，換目標舊標記消失。' },
+      desc:'命中菁英或王標記 4 秒，標記目標受傷 +8%。同時只能標記一隻，換目標舊標記消失。與義眼淚痕合計上限 +35%。' },
     { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0',
-      desc:'護盾在 80% 以上（無護盾時生命 80% 以上）受擊，震波反擊周圍敵人（冷卻 4 秒）。' },
-    { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#37e0b0',
-      desc:'擊殺回復護盾，護盾滿時改回一半生命。' },
+      desc:'護盾在 80% 以上（無護盾時生命 80% 以上）受擊，震波反擊並緩速周圍敵人（冷卻 4 秒）。站樁硬扛用，護盾掉下去就停工。' },
+    { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#fcee0a',
+      desc:'擊殺有機率掉金黃色廢鐵（菁英與王必掉，價值五倍），拾取回血、回盾並給 P幣，約一場多三成。刷錢構築，戰鬥貢獻最低。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a',
-      desc:'移動中被敵人撞上時反震傷害並擊退對方（王不擊退，同一敵人 3 秒一次）。' },
+      desc:'移動中穿過敵人時撞傷並擊退對方、附緩速（王不擊退，同一敵人 3 秒一次）。近戰向，遠程幾乎不觸發。' },
     { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0',
       desc:'高級醫療合約，急救小隊白金會員專屬。致命傷時小隊衝入場把你拖回來：一局一次，清敵彈、短暫無敵，星級越高回血越多。買得起的人，倒下有人來撈；買不起的，躺著等系統判定。' }
   ];
-  var CLINIC_CHIP_ART = {
-    slowDischarge:(window.__A||[])[495],
-    slowExtend:(window.__A||[])[496],
-    slowCharge:(window.__A||[])[497],
-    shieldCounter:(window.__A||[])[498],
-    lowHpSlow:(window.__A||[])[499],
-    killShield:(window.__A||[])[500],
-    critChain:(window.__A||[])[501],
-    killBoom:(window.__A||[])[502],
-    shadowFollow:(window.__A||[])[503],
-    iaidoEcho:(window.__A||[])[504],
-    bloodDance:(window.__A||[])[505],
-    cutChase:(window.__A||[])[506],
-    ricochet:(window.__A||[])[507],
-    overloadMag:(window.__A||[])[508],
-    markHunt:(window.__A||[])[509],
-    fortressShock:(window.__A||[])[510],
-    scrapRecycle:(window.__A||[])[511],
-    steamroller:(window.__A||[])[512],
-    rescueLink:(window.__A||[])[516]
-  };
+  /* v0.3.525 family colors: batch-2 icons were all red-orange
+     (hue 12-20) whatever the family; hue-rotated copies live in
+     a548-a562 (slow cyan ~187, survival green ~155, attack orange
+     ~27), batch-1 attack/survival pulled to the same family hue.
+     Old chunks stay in place; new indices bypass the stable asset
+     cache without an AV bump. */
+  var CLINIC_CHIP_ART_IDX = { slowDischarge:(window.__A||[])[495], slowExtend:(window.__A||[])[496], slowCharge:(window.__A||[])[497], shieldCounter:(window.__A||[])[548], lowHpSlow:(window.__A||[])[549], killShield:(window.__A||[])[550], critChain:(window.__A||[])[551], killBoom:(window.__A||[])[552], shadowFollow:(window.__A||[])[553], iaidoEcho:(window.__A||[])[554], bloodDance:(window.__A||[])[555], cutChase:(window.__A||[])[556], ricochet:(window.__A||[])[557], overloadMag:(window.__A||[])[558], markHunt:(window.__A||[])[559], fortressShock:(window.__A||[])[560], scrapRecycle:(window.__A||[])[564], steamroller:(window.__A||[])[562], rescueLink:(window.__A||[])[516] };
+  var CLINIC_CHIP_ART = {};
+  Object.keys(CLINIC_CHIP_ART_IDX).forEach(function(id){
+    CLINIC_CHIP_ART[id] = CLINIC_CHIP_ART_IDX[id];
+  });
   var CLINIC_SCENE = { sceneWide:(window.__A||[])[517], portrait:(window.__A||[])[515] };
   /* v438: degraded entry can run game.js before scene/chip chunks land;
      the tables above then hold undefined forever (blank scene column).
-     Rebind live from window.__A when assets arrive / on open. */
-  function clinicRebindArt(){
-    var A = window.__A || [];
-    if (A[517]) CLINIC_SCENE.sceneWide = A[517];
-    if (A[515]) CLINIC_SCENE.portrait = A[515];
-    var ids = ['slowDischarge','slowExtend','slowCharge','shieldCounter',
-      'lowHpSlow','killShield','critChain','killBoom','shadowFollow'];
-    for (var i = 0; i < ids.length; i++)
-      if (A[495 + i]) CLINIC_CHIP_ART[ids[i]] = A[495 + i];
-    var ids2 = ['iaidoEcho','bloodDance','cutChase','ricochet','overloadMag',
-      'markHunt','fortressShock','scrapRecycle','steamroller'];
-    for (var j = 0; j < ids2.length; j++)
-      if (A[504 + j]) CLINIC_CHIP_ART[ids2[j]] = A[504 + j];
-    if (A[516]) CLINIC_CHIP_ART.rescueLink = A[516];
-    var wide = document.querySelector('.bmScene .bmWide');
-    var port = document.querySelector('.bmScene .bmPort');
-    if (wide && A[519] && wide.getAttribute('src') !== A[519]) wide.src = A[519];
-    if (port && A[520] && port.getAttribute('src') !== A[520]) port.src = A[520];
-  }
+     Rebind live from assets when assets arrive / on open. */
+  function clinicRebindArt(){}
   document.addEventListener('tcs-assets-ready', function(){
     clinicRebindArt();
     var co = $('clinicOverlay');
@@ -45088,7 +45162,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.chipIaidoCycleId = (p.chipIaidoCycleId || 0) + 1;
     p.chipIaidoCycleUntil = G.t + dur;
     chipHudPulse('iaidoEcho');
-    ringFx(p.x, p.y - 10, 64, '#ff5a3c', 5);
+    ringFx(p.x, p.y - 10, 64, '#00e5ee', 5); /* v0.3.525 slow family cyan */
     return p.chipIaidoCycleId;
   }
   function chipOnSlowEnd(){
@@ -45096,11 +45170,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       G.player.chipIaidoUntil = G.t + 2;
       G.player.chipIaidoCd = G.t + 8;
       chipHudPulse('iaidoEcho');
-      dmgText(G.player.x, G.player.y - 92, '拔刀殘響', true, '#ff5a3c');
+      dmgText(G.player.x, G.player.y - 92, '拔刀殘響', true, '#00e5ee');
     }
     var sc = chipScale('slowDischarge'); if (!sc || !G) return;
     var p = G.player;
-    explodeAt(p.x, p.y, 170, chipBaseDmg(1.6, sc), '#00e5ee', 2, null, { chipDmg:true });
+    explodeAt(p.x, p.y, 190, chipBaseDmg(1.6, sc), '#00e5ee', 2, null, { chipDmg:true, kb:520 }); /* v0.3.525 radius 170->190 + knockback */
     chipTotem(p, '#00e5ee', 'clock'); chipHudPulse('slowDischarge');
     dmgText(p.x, p.y - 92, '緩時放電', true, '#00e5ee');
   }
@@ -45111,6 +45185,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       null, { reflect:true, chipDmg:true });
     p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5); /* breathing room, not just damage */
     p.hurtCd = Math.max(p.hurtCd || 0, 0.5);
+    /* v0.3.525: shield break also refills slow-time charge and clears
+       its cooldown — the escape window the other shield chips
+       (奈米壁壘/不退牆) do not give. Direct set: addNeuralSlowCharge
+       is zeroed while slow-time is running. */
+    p.neuralSlowCd = 0;
+    p.neuralSlowCharge = neuralSlowNeed();
     chipTotem(p, '#37e0b0', 'shield'); chipHudPulse('shieldCounter');
     dmgText(p.x, p.y - 92, '破盾反擊', true, '#37e0b0');
   }
@@ -45126,23 +45206,138 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var chainFrom = e;
     for (var i = 0; i < Math.min(targets, pool.length); i++){
       var ne2 = pool[i].ne;
-      /* 暴擊連鎖閃電鏈: 黃色折線電弧跳躍 (沿用 bolt 主體) */
+      /* 暴擊連鎖閃電鏈: 進攻系橘色折線電弧跳躍 (v0.3.525 family color) */
       pushBolt({ kind:'bolt', x1:chainFrom.x, y1:chainFrom.y - 18,
         x2:ne2.x, y2:ne2.y - 18, life:0.24, maxLife:0.24,
-        seed:Math.random() * 100, color:'#fcee0a', tier:2 });
+        seed:Math.random() * 100, color:'#ff8a2a', tier:2 });
       chainFrom = ne2;
-      ringFx(ne2.x, ne2.y - 10, 44, '#fcee0a', 4);
+      ringFx(ne2.x, ne2.y - 10, 44, '#ff8a2a', 4);
       damageEnemy(ne2, dmg * 0.30 * sc / Math.max(0.01, globalDmg()),
         0, 0, { noFx:true, quiet:true });
     }
     if (pool.length){ sfx('zap', 1.2); chipHudPulse('critChain'); }
+    else if (e.elite || e.type === 'boss' || e.type === 'sedative'){
+      /* v0.3.525 boss-fight floor: no second target, the arc bites
+         back into the big target itself at 40% chain damage instead
+         of the chip going dead for the whole boss fight. */
+      pushBolt({ kind:'bolt', x1:e.x - 26, y1:e.y - 44,
+        x2:e.x + 26, y2:e.y - 18, life:0.24, maxLife:0.24,
+        seed:Math.random() * 100, color:'#ff8a2a', tier:2 });
+      ringFx(e.x, e.y - 10, 48, '#ff8a2a', 4);
+      sfx('zap', 1.2); chipHudPulse('critChain');
+      damageEnemy(e, dmg * 0.30 * sc * 0.4 / Math.max(0.01, globalDmg()),
+        0, 0, { noFx:true, quiet:true, chipDmg:true });
+    }
+  }
+  /* v0.3.525 corpse-boom chain queue. The old gate
+     (!(opts.chipBoom)) meant a boom kill could never re-trigger —
+     the depth cap beside it was dead code and the advertised chain
+     never existed. Now: generation decay 100/70/45/25%, generation
+     5 stops, each chained generation waits 0.12s so the burn walks
+     outward ring by ring. Same-frame cap 24 explosions; excess
+     corpses merge into one bigger blast at their centroid. */
+  var CHIP_BOOM_DECAY = [1, 0.7, 0.45, 0.25];
+  var CHIP_BOOM_COL = ['#ff8a2a', '#ffa03c', '#ffb35c', '#ffd9a0'];
+  function chipBoomFire(x, y, big, deadMaxHp, sc, gen, radius){
+    explodeAt(x, y, radius || (big ? 150 : 110), 0,
+      CHIP_BOOM_COL[gen - 1] || '#ff8a2a', gen >= 3 ? 2 : 1, null,
+      { chipBoom:true, chipDmg:true, deadMaxHp:deadMaxHp,
+        deadPct:0.06 * sc * CHIP_BOOM_DECAY[gen - 1],
+        chipBoomSc:sc, chipBoomGen:gen });
+    chipHudPulse('killBoom');
+    if (gen >= 2 && chipFxGate('killBoomGen', 0.3))
+      dmgText(x, y - 56, '屍爆 ' + gen + ' 代', true,
+        CHIP_BOOM_COL[gen - 1]);
+  }
+  function chipBoomQueue(e, sc, gen){
+    if (gen > 4) return;
+    var big = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
+    var x = e.x, y = e.y, deadMaxHp = e.maxHp;
+    var fire = function(){
+      if (!G || G.state !== 'playing') return;
+      if (G.chipBoomFrameT !== G.t){ G.chipBoomFrameT = G.t; G.chipBoomFrameN = 0; }
+      if (G.chipBoomFrameN >= 24){
+        /* merge overflow into one blast instead of dropping it */
+        var m = G.chipBoomMerge;
+        if (!m){
+          m = G.chipBoomMerge = { x:0, y:0, n:0, deadMaxHp:0, sc:sc, gen:gen };
+          G.pending.push({ t:0.12, fn:function(){
+            var mm = G.chipBoomMerge; G.chipBoomMerge = null;
+            if (!mm || !mm.n || G.state !== 'playing') return;
+            chipBoomFire(mm.x / mm.n, mm.y / mm.n, false, mm.deadMaxHp,
+              mm.sc, mm.gen, 110 + Math.min(90, mm.n * 6));
+          } });
+        }
+        m.x += x; m.y += y; m.n++;
+        m.deadMaxHp = Math.max(m.deadMaxHp, deadMaxHp);
+        m.gen = Math.min(m.gen, gen);
+        return;
+      }
+      G.chipBoomFrameN++;
+      chipBoomFire(x, y, big, deadMaxHp, sc, gen);
+    };
+    if (gen === 1) fire();
+    else G.pending.push({ t:0.12, fn:fire });
+  }
+  /* v0.3.525 shadowFollow strike, shared by the 6-kill counter and
+     the boss-hit floor. Orange afterimage (attack family). */
+  function chipShadowStrike(near, sc){
+    var p = G.player;
+    G.fx.push({ kind:'chipfx', shape:'shadow',
+      x:near.x, y:near.y, face:(near.x >= p.x ? 1 : -1),
+      life:0.42, maxLife:0.42, color:'#ff8a2a', tier:3,
+      seed:Math.random() * 100 });
+    ringFx(near.x, near.y - 14, 58, '#ff8a2a', 5);
+    chipHudPulse('shadowFollow');
+    dmgText(near.x, near.y - near.r - 30, '殘影跟打', true, '#ff8a2a');
+    damageEnemy(near, chipBaseDmg(2.5, sc),
+      (near.x - p.x), (near.y - p.y), { heavy:true, chipDmg:true });
+  }
+  /* v0.3.525 boss-fight floors on elite/Boss hits (called from
+     damageEnemy for non-chip hits only):
+     - slowCharge: charge trickle, capped at 1.5% of need x star
+       scale per second (token bucket on hit timestamps, 1s burst cap)
+     - cutChase: boss HP every 25% lost grants 15% x star scale
+     - shadowFollow: 12 counted hits on big targets trigger the
+       strike (max 1 count per 0.08s so a shotgun blast is not 12) */
+  function chipOnBigHit(e){
+    if (!G || e.hp <= 0 || e.shadowPk) return;
+    if (!(e.elite || e.type === 'boss' || e.type === 'sedative')) return;
+    var p = G.player, sc;
+    if ((sc = chipScale('slowCharge'))){
+      var last = p.chipSlowHitAt;
+      p.chipSlowHitAt = G.t;
+      if (last != null && G.t > last)
+        addNeuralSlowCharge(neuralSlowNeed() * 0.015 * sc *
+          Math.min(1, G.t - last));
+    }
+    if (e.type === 'boss' && (sc = chipScale('cutChase'))){
+      var q = Math.floor((1 - e.hp / Math.max(1, e.maxHp)) * 4);
+      if (q > (e.chipCutQ || 0)){
+        e.chipCutQ = q;
+        addNeuralSlowCharge(neuralSlowNeed() *
+          Math.min(1, 0.15 * sc));
+        chipMote(e, '#00e5ee', 'bolt', 'cutChaseQ', 0.3, true);
+        chipHudPulse('cutChase');
+        dmgText(p.x, p.y - 92, '斷線追擊', true, '#00e5ee');
+      }
+    }
+    if ((sc = chipScale('shadowFollow')) &&
+        G.t - (p.chipShadowHitAt || -9) >= 0.08){
+      p.chipShadowHitAt = G.t;
+      p.chipShadowHits = (p.chipShadowHits || 0) + 1;
+      if (p.chipShadowHits >= 12){
+        p.chipShadowHits = 0;
+        chipShadowStrike(e, sc);
+      }
+    }
   }
   function chipOnKill(e, opts){
     if (!G || !meta.clinic || (G.player && (G.player.dead || (G.player.rescueDownT || 0) > 0))) return; /* v513/v516: no chip chains off a downed body */
     var p = G.player, big = !!(e.elite || e.type === 'boss' || e.type === 'sedative');
     var sc;
     if ((sc = chipScale('slowExtend')) && p.neuralSlow > 0){
-      var cap = neuralSlowTime() + 0.8;
+      var cap = neuralSlowTime() + 0.8 * sc; /* v0.3.525 cap scales: full star +1.8s */
       var ext = 0.042 * sc * (big ? 3 : 1);
       /* v0.3.498 (Black): 0.042 coefficient, no cumulative cap.
          4 stars seamless at ~11.9 kills/s, 5 stars at ~10.6;
@@ -45153,7 +45348,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       chipBarPulse('.bar.neuralSlow');
     }
     if ((sc = chipScale('slowCharge'))){
-      addNeuralSlowCharge(sc * (big ? 3 : 1));
+      /* v0.3.525: +2 x star scale per kill (elite/Boss x3) against
+         the raised 95/105/100 need — one chip roughly halves the
+         trigger interval, no chip slow-time is a rare lifeline. */
+      addNeuralSlowCharge(2 * sc * (big ? 3 : 1));
       chipMote(e, '#00c8d8', 'bolt', 'slowCharge', 0.22, big);
       chipHudPulse('slowCharge');
       chipBarPulse('.bar.neuralSlow');
@@ -45162,8 +45360,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* v0.3.520: % of max shield (flat 1.2 was dead deep) routed
          through the shared sustain bucket — it used to bypass the
          deep-floor cap entirely (~27 shield/s at high kill rate). */
-      var _ksWant = Math.min(p.maxShield - (p.shield || 0),
-        p.maxShield * 0.0035 * sc * (big ? 5 : 1));
+      var _ksFull = p.maxShield * 0.0035 * sc * (big ? 5 : 1);
+      var _ksWant = Math.min(p.maxShield - (p.shield || 0), _ksFull);
       var _ksGot = _ksWant > 0 ? towerSustainAllowed(_ksWant, true) : 0;
       if (_ksGot > 0){
         p.shield = Math.min(p.maxShield, (p.shield || 0) + _ksGot);
@@ -45171,14 +45369,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         chipHudPulse('killShield');
         chipBarPulse('.bar.shieldBar');
       }
+      /* v0.3.525: shield-full overflow converts to slow-time charge
+         (same fraction of the need as the overflow fraction of max
+         shield) — the thing scrapRecycle does not do. */
+      var _ksOver = _ksFull - Math.max(0, _ksWant);
+      if (_ksOver > 0)
+        addNeuralSlowCharge(neuralSlowNeed() * _ksOver / p.maxShield);
     }
-    if ((sc = chipScale('killBoom')) && !(opts && opts.chipBoom) &&
-        (G.chipBoomDepth || 0) < 2){
-      G.chipBoomDepth = (G.chipBoomDepth || 0) + 1;
-      explodeAt(e.x, e.y, big ? 130 : 90, 0, '#ff8a2a', 1,
-        null, { chipBoom:true, chipDmg:true, deadMaxHp:e.maxHp,
-          deadPct:0.04 * sc, chipBoomSc:sc }); chipHudPulse('killBoom');
-      G.chipBoomDepth--;
+    if ((sc = chipScale('killBoom'))){
+      /* v0.3.525: boom kills DO chain now — generation comes from
+         the killing explosion, decay/queue in chipBoomQueue. */
+      chipBoomQueue(e, sc, ((opts && opts.chipBoomGen) || 0) + 1);
     }
     if ((sc = chipScale('shadowFollow'))){
       p.chipShadowKills = (p.chipShadowKills || 0) + 1;
@@ -45193,18 +45394,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               d2 < nbd){ nbd = d2; nearBig = ne; }
         });
         if (nearBig) near = nearBig;
-        if (near){
-          /* 殘影跟打: 粉紅殘影瞬移到目標旁斬擊 */
-          G.fx.push({ kind:'chipfx', shape:'shadow',
-            x:near.x, y:near.y, face:(near.x >= p.x ? 1 : -1),
-            life:0.42, maxLife:0.42, color:'#ff2e9e', tier:3,
-            seed:Math.random() * 100 });
-          ringFx(near.x, near.y - 14, 58, '#ff2e9e', 5);
-          chipHudPulse('shadowFollow');
-          dmgText(near.x, near.y - near.r - 30, '殘影跟打', true, '#ff2e9e');
-          damageEnemy(near, chipBaseDmg(2.5, sc),
-            (near.x - p.x), (near.y - p.y), { heavy:true, chipDmg:true });
-        }
+        if (near) chipShadowStrike(near, sc);
       }
     }
     chipOnKillBatch2(e, opts, big);
@@ -45223,34 +45413,61 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if ((sc = chipScale('ricochet')) && !(opts && opts.chipRicochet) &&
         G.t >= (p.chipRicoAt || 0) &&
         Math.random() < 0.15 + 0.05 * Math.round((sc - 1) / 0.25)){
-      var near = null, nd = 320 * 320;
+      /* v0.3.525: ricochet hunts the lowest-HP enemy in range —
+         its job is finishing, not random chip damage. */
+      var near = null, nd = 320 * 320, nearHp = Infinity;
       G.enemies.forEach(function(ne){
         if (ne === e || ne.dead || (ne.puppetT || 0) > 0) return;
         var d2 = dist2(e.x, e.y, ne.x, ne.y);
-        if (d2 < nd){ nd = d2; near = ne; }
+        if (d2 < nd && ne.hp < nearHp){ nearHp = ne.hp; near = ne; }
       });
       if (near){
         p.chipRicoAt = G.t + 0.5; chipHudPulse('ricochet');
         pushBolt({ kind:'bolt', x1:e.x, y1:e.y - 18, x2:near.x, y2:near.y - 18,
-          life:0.18, maxLife:0.18, seed:Math.random() * 100, color:'#fcee0a', tier:2 });
+          life:0.18, maxLife:0.18, seed:Math.random() * 100, color:'#ffa03c', tier:2 });
         damageEnemy(near, chipBaseDmg(0.9, sc),
           (near.x - e.x), (near.y - e.y),
           { noFx:true, chipRicochet:true, chipDmg:true });
       }
     }
-    if ((sc = chipScale('scrapRecycle')) && p.hp > 0){
-      var amt = 0.15 * sc * (big ? 5 : 1);
-      if (G.t - (p.chipScrapWin || 0) >= 1){ p.chipScrapWin = G.t; p.chipScrapSum = 0; }
-      amt = Math.min(amt, Math.max(0, 3 * sc - (p.chipScrapSum || 0)));
-      if (amt > 0){
-        p.chipScrapSum = (p.chipScrapSum || 0) + amt;
-        if ((p.maxShield || 0) > 0 && (p.shield || 0) < p.maxShield)
-          p.shield = Math.min(p.maxShield,
-            (p.shield || 0) + towerSustainAllowed(amt, true));
-        else applyPlayerHeal(amt * 0.5, false);
-        chipMote(e, '#8a94a2', 'shield', 'scrapRecycle', 0.35, big);
-        chipHudPulse('scrapRecycle');
+    if ((sc = chipScale('scrapRecycle')) && p.hp > 0 &&
+        (big || Math.random() < 0.25)){
+      /* v0.3.525 scrap economy chip: kills drop scrap (25%, elite/
+         Boss guaranteed x5), pickup pays HP+shield pool and P-coins
+         scaled by stage loot / endless depth (~+30% run P-coins).
+         Nearby scrap merges so a swarm does not flood the pickup
+         list. Money-gold FX, same yellow as P-coins. */
+      var mult = big ? 5 : 1;
+      var floor = (G.stage && G.stage.floor) || 15;
+      /* v0.3.525 scrap = +30% of a run's P-coins (Black: a 200k run
+         should gain ~60k). Per drop: (14 + min(floor,40)*0.5) x
+         lootScale x starScale x mult. lootScale = stage loot, or
+         endlessLootMult(minutes)/3 in endless (15:00 x9.5 -> 3.17).
+         Estimate: endless 15:00, floor 15, 0-star: ~68/drop,
+         25% of ~4000 kills = ~1000 drops = ~68k. Main stage 3
+         (loot 2.3): ~49/drop. Tower floor capped at 40 in the base
+         so deep tower cannot farm unbounded P-coins. */
+      var lootScale = (G.stage && G.stage.time) ? (G.stage.loot || 1)
+        : endlessLootMult(G.t / 60) / 3;
+      var pAmt = Math.max(1, Math.round((14 + Math.min(floor, 40) * 0.5) *
+        lootScale * (0.7 + 0.3 * sc) * mult *
+        (1 + (p.gearPartsGain || 0) / 100)));
+      var merged = null;
+      for (var sqi = 0; sqi < G.pickups.length; sqi++){
+        var sq = G.pickups[sqi];
+        if (sq.kind === 'scrap' && dist2(e.x, e.y, sq.x, sq.y) < 70 * 70){
+          merged = sq; break;
+        }
       }
+      if (merged){
+        merged.amount += pAmt; merged.mult = (merged.mult || 1) + mult;
+        merged.sc = Math.max(merged.sc || 1, sc);
+      } else {
+        G.pickups.push({ kind:'scrap', x:e.x, y:e.y, t:0,
+          vx:rand(-50, 50), vy:-80, amount:pAmt, mult:mult, sc:sc });
+      }
+      chipMote(e, '#fcee0a', 'shield', 'scrapRecycle', 0.35, big);
+      chipHudPulse('scrapRecycle');
     }
   }
   /* Black 2026-12-27: fatal-hit trigger (25% line was below a king's
@@ -45294,46 +45511,57 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       Math.pow(10, d || 0)).toString(); }
     switch (id){
       case 'slowDischarge': return [['放電傷害（統一基準）', n(80 * sc)],
-        ['放電半徑', '170']];
+        ['放電半徑', '190'], ['擊退', '有']];
       case 'slowExtend': return [['擊殺延長緩時', n(0.042 * sc, 3) + ' 秒'],
         ['菁英／王延長', n(0.126 * sc, 3) + ' 秒'],
-        ['剩餘時間上限', '基礎 +0.8 秒']];
-      case 'slowCharge': return [['擊殺充能量', '×' + n(sc, 2)],
-        ['菁英／王充能量', '×' + n(3 * sc, 2)]];
+        ['剩餘時間上限', '基礎 +' + n(0.8 * sc, 1) + ' 秒']];
+      case 'slowCharge': return [['擊殺充能量', '+' + n(2 * sc, 1)],
+        ['菁英／王擊殺充能量', '+' + n(6 * sc, 1)],
+        ['命中菁英／王充能', '每秒需求 ' + n(1.5 * sc, 1) + '%']];
       case 'shieldCounter': return [['震波傷害（統一基準）', n(100 * sc)],
-        ['震波半徑', '160'], ['觸發無敵', '0.5 秒']];
+        ['震波半徑', '160'], ['觸發無敵', '0.5 秒'],
+        ['緩時充能', '補滿＋清冷卻']];
       case 'lowHpSlow': return [['冷卻', n(55 - 6 * lv) + ' 秒'],
         ['無敵時間', n(0.5 + 0.1 * lv, 1) + ' 秒'],
         ['觸發後生命', '1']];
       case 'killShield': return [['擊殺回盾', '護盾上限 ' + n(0.35 * sc, 2) + '%'],
         ['菁英／王回盾', '護盾上限 ' + n(1.75 * sc, 2) + '%'],
+        ['護盾滿溢出', '轉緩時充能'],
         ['深層上限', '與吸血共用續航桶']];
       case 'critChain': return [['連鎖目標', (lv >= 4 ? 3 : 2) + ' 名'],
-        ['連鎖傷害', '暴傷 ×' + n(30 * sc, 1) + '%']];
-      case 'killBoom': return [['爆炸傷害', '死者生命上限 ' + n(4 * sc, 1) + '%'],
+        ['連鎖傷害', '暴傷 ×' + n(30 * sc, 1) + '%'],
+        ['只有菁英／王', '電弧打回本身 40%']];
+      case 'killBoom': return [['爆炸傷害', '死者生命上限 ' + n(6 * sc, 1) + '%'],
+        ['半血以下目標', '傷害 ×2'],
+        ['連鎖', '4 代衰減 100/70/45/25%'],
         ['對菁英／王上限', '目標生命上限 ' + n(0.12 * sc, 2) + '%']];
       case 'shadowFollow': return [['殘影傷害（統一基準）', n(125 * sc)],
-        ['觸發間隔', '每 6 殺'], ['目標', '優先菁英／王']];
+        ['觸發間隔', '每 6 殺'], ['打王保底', '命中菁英／王 12 次'],
+        ['目標', '優先菁英／王']];
       case 'iaidoEcho': return [['第一個普攻週期傷害', '+' + n(60 * sc) + '%'],
         ['觸發窗口', '2 秒'], ['冷卻', '8 秒'],
         ['槍手／散彈', '整輪子彈／整發彈丸都吃']];
       case 'bloodDance': return [['移速／攻速（生命低於 65%）',
-        '+' + n(12 * sc, 1) + '%']];
+        '+' + n(12 * sc, 1) + '%'],
+        ['低血減傷', n(8 * sc, 1) + '%']];
       case 'cutChase': return [['緩時充能補充',
-        n(Math.min(100, 40 * sc)) + '%'], ['冷卻', '15 秒']];
+        n(Math.min(100, 40 * sc)) + '%'], ['冷卻', '15 秒'],
+        ['王掉血四分之一', '小補 ' + n(Math.min(100, 15 * sc)) + '%']];
       case 'ricochet': return [['跳彈傷害（統一基準）', n(45 * sc, 1)],
-        ['觸發機率', (15 + 5 * lv) + '%'], ['觸發上限', '每秒 2 次']];
+        ['觸發機率', (15 + 5 * lv) + '%'], ['目標', '附近血量最低'],
+        ['觸發上限', '每秒 2 次']];
       case 'overloadMag': return [['每層普攻傷害', '+' + n(0.8 * sc, 2) + '%'],
         ['12 層合計', '+' + n(Math.min(22, 9.6 * sc), 1) + '%（上限 +22%）']];
       case 'markHunt': return [['標記目標受傷', '+' + n(8 * sc, 1) + '%'],
-        ['標記時間', '4 秒']];
-      case 'fortressShock': return [['震波傷害（統一基準）', n(45 * sc)],
-        ['觸發條件', '護盾 80% 以上（無盾看生命）'], ['冷卻', '4 秒']];
-      case 'scrapRecycle': return [['擊殺回盾', n(0.15 * sc, 3)],
-        ['菁英／王回盾', n(0.75 * sc, 2)],
-        ['每秒回復上限', n(3 * sc, 2)],
-        ['護盾滿時回血', '回復量的一半']];
-      case 'steamroller': return [['反震傷害（統一基準）', n(70 * sc)],
+        ['標記時間', '4 秒'], ['與義眼淚痕合計上限', '+35%']];
+      case 'fortressShock': return [['震波傷害（統一基準）', n(60 * sc)],
+        ['觸發條件', '護盾 80% 以上（無盾看生命）'], ['冷卻', '4 秒'],
+        ['附帶緩速', '30% · 1 秒']];
+      case 'scrapRecycle': return [['廢鐵掉落率', '25%（菁英／王必掉 ×5）'],
+        ['拾取回血＋回盾', '各上限 ' + n(0.8 * sc, 1) + '%'],
+        ['拾取 P幣', '約一場多三成（無盡 15 分鐘每顆約 68）']];
+      case 'steamroller': return [['撞擊傷害（統一基準）', n(70 * sc)],
+        ['觸發', '移動穿過敵人'], ['擊退＋緩速', '有（王不擊退）'],
         ['同一敵人間隔', '3 秒']];
       case 'rescueLink': return [['救援回血', '生命上限 ' + n(20 + 6 * lv) + '%'],
         ['次數', '一局一次']];
@@ -45358,8 +45586,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         return '<td class="' + c.cls + '">' + rowsByCol[ci][ri][1] + '</td>';
       }).join('') + '</tr>';
     });
-    html += '</tbody></table><div class="clStarNote">每升一星效果 +25%（滿星 ×2.25）；' +
-      '固定傷害片照統一基準，實戰再吃等級、全域倍率與暴擊；屍爆照死者生命上限百分比。'
+    /* v0.3.524 (Black 2026-12-29): footnote is per-chip — the old
+       shared note put the corpse-explosion line under every chip. */
+    var note = '每升一星效果 +25%（滿星 ×2.25）。';
+    if (['slowDischarge','shieldCounter','shadowFollow','ricochet',
+         'fortressShock','steamroller'].indexOf(def.id) >= 0)
+      note += '傷害照統一基準，實戰再吃等級、全域倍率與暴擊。';
+    else if (def.id === 'killBoom')
+      note += '爆炸傷害照死者生命上限百分比。';
+    html += '</tbody></table><div class="clStarNote">' + note + '</div></div>';
     return html;
   }
   var clinicReveal = null, clinicOpening = false;
