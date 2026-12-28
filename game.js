@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.520 */
+/* TCS_BUILD v0.3.521 */
 
 (function () {
   'use strict';
@@ -615,6 +615,28 @@
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+  /* v0.3.521 (Black): enemy bullets judge the WHOLE drawn body, not a
+     small torso circle. Shots used to spawn at chest height, aim
+     foot-to-foot and test a circle at the feet, so a horizontal bullet
+     crossed the torso and never counted; a centre circle still let
+     head/hand/foot hits pass through. Aim/homing use the body centre
+     (p.y-32 of the ~72px figure, feet at p.y+4) and the hit test is a
+     vertical capsule head-to-feet: what visibly touches the body hits,
+     what visibly misses dodges. Locked fans keep their windup
+     direction so sidestepping still works; only the spawn-height
+     offset is corrected. Ground-plane tests (contact, hazard rings,
+     slams) stay on the feet — that is where the body stands. */
+  function playerHitY(p) { return p.y - 32; }
+  function playerBodyHit(p, x, y, pad) {
+    var top = p.y - 58, bot = p.y - 2;
+    var cy = y < top ? top : (y > bot ? bot : y);
+    var rr = 15 + (pad || 0);
+    return dist2(x, y, p.x, cy) < rr * rr;
+  }
+  function aimAtPlayerHit(p, fx, fy) { return Math.atan2(playerHitY(p) - fy, p.x - fx); }
+  function lockedAimAtPlayerHit(lockDx, lockDy, dist, spawnDy) {
+    return Math.atan2(lockDy * dist - 32 - spawnDy, lockDx * dist);
+  }
   function fmtTime(s) { s = Math.floor(s); var m = Math.floor(s / 60), ss = s % 60;
     return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss; }
   function hash2(x, y) {
@@ -6550,6 +6572,47 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (clsId === 'samurai')
       return height * (styleId === 'odachi' ? 0.78 : styleId === 'dual' ? 0.52 : 0.62);
     return height * (clsId === 'merc' ? 0.64 : 0.68);
+  }
+  /* v0.3.521 (Black): bullets leave from the drawn gun's muzzle, not a
+     fixed circle around the waist. Same inputs the held-weapon layer
+     draws with: attack-row fist anchor, weapon length, bitmap grip
+     fraction (muzzle at the bitmap's far edge, barrel line at the
+     support-hand height), merc front/back diagonal pose + foreshorten.
+     The overlay layer itself stays off (sheets hold the weapon). */
+  function gunMuzzlePoint(p, ang, styleId){
+    var hh = 72 + (p.berserk > 0 ? 9 : 0);
+    var dir = dirIndex(ang);
+    var table = ATK_GRIP8_BY_CLS[wornSkinId(p.cls.id)] ||
+      ATK_GRIP8_BY_CLS[p.cls.id] || ATK_GRIP8_BY_CLS.netrunner;
+    var g = table[dir] || table[0];
+    var gx = p.x + g[0] * hh, gy = p.y + 4 - g[1] * hh;
+    var isMerc = p.cls.id === 'merc';
+    if (isMerc){
+      var pull = dir === 0 ? 0.70 : dir === 4 ? 0.60
+        : (dir === 3 || dir === 5) ? 0.45 : 0.28;
+      gx += (p.x - gx) * pull;
+      gy -= hh * (0.085 - 0.11 * Math.abs(Math.sin(ang)));
+    }
+    var len = weaponLen(p.cls.id, styleId, hh);
+    var gunAng = ang;
+    if (isMerc){
+      var vertK = clamp((0.45 - Math.abs(Math.cos(ang))) / 0.45, 0, 1);
+      gunAng += (Math.sin(ang) >= 0 ? 0.80 : -0.80) * vertK;
+      len *= 0.73 + 0.27 * Math.abs(Math.cos(gunAng));
+    }
+    var hw = HOLO_WEAPONS[p.cls.id];
+    var lx = len * 0.92, ly = 0;
+    if (hw){
+      var u = len / 100;
+      lx = (1 - hw.grip[0]) * hw.w * u;
+      var asp = (hw.img && hw.img.naturalWidth)
+        ? hw.img.naturalHeight / hw.img.naturalWidth : 0.34;
+      var H = hw.w * asp * (isMerc ? 1.28 : 1);
+      ly = ((hw.support ? hw.support[1] : hw.grip[1]) - hw.grip[1]) *
+        H * u * (Math.cos(gunAng) < 0 ? -1 : 1);
+    }
+    var ca = Math.cos(gunAng), sa = Math.sin(gunAng);
+    return { x: gx + lx * ca - ly * sa, y: gy + lx * sa + ly * ca, ang: gunAng };
   }
 
 
@@ -26163,7 +26226,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     } else if (sk.id === 'smart'){
       var n = 2 + Math.ceil(lv / 2) + (sk.evo ? 2 : 0); /* 覺醒蜂群導彈 */
       for (var mi = 0; mi < n; mi++){
-        var ma = ang + (mi - (n-1)/2) * 0.34;
+        var ma = ((e.lockDx || e.lockDy) ? lockedAimAtPlayerHit(e.lockDx, e.lockDy, d, -34) : aimAtPlayerHit(p, e.x, e.y-34)) + (mi - (n-1)/2) * 0.34;
         G.ebullets.push({ owner:e, x:e.x, y:e.y-34, vx:Math.cos(ma)*330, vy:Math.sin(ma)*330,
           dmg:mirrorDmg(e, 0.34, lv), life:3.6, kind:'boss', color:neg, homing:2.1 });
       }
@@ -26247,7 +26310,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (d < 178 * mirrorRangeMult(e) && bad2 < 0.8) mirrorHit(e, mirrorDmg(e, 0.55, 2), e.x, e.y);
     } else if (e.mCls === 'netrunner'){
       for (var bi = 0; bi < 3; bi++){
-        var ba = ang + (bi-1) * 0.09;
+        var ba = ((e.lockDx || e.lockDy) ? lockedAimAtPlayerHit(e.lockDx, e.lockDy, d, -32) : Math.atan2(dy, dx)) + (bi-1) * 0.09;
         G.ebullets.push({ owner:e, x:e.x + ux*18, y:e.y-32, vx:Math.cos(ba)*452,
           vy:Math.sin(ba)*452, dmg:mirrorDmg(e, 0.3, 2), life:3,
           kind:'hack', color:neg });
@@ -26255,7 +26318,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('shoot');
     } else {
       for (var pi = 0; pi < 6; pi++){
-        var pa = ang + (pi-2.5) * 0.11 + rand(-0.03,0.03);
+        var pa = ((e.lockDx || e.lockDy) ? lockedAimAtPlayerHit(e.lockDx, e.lockDy, d, -30) : Math.atan2(dy + 2, dx)) + (pi-2.5) * 0.11 + rand(-0.03,0.03);
         G.ebullets.push({ owner:e, x:e.x + ux*20, y:e.y-30, vx:Math.cos(pa)*468,
           vy:Math.sin(pa)*468, dmg:mirrorDmg(e, 0.24, 2), life:1.15,
           kind:'corp', color:neg });
@@ -26418,7 +26481,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.mSwarmT -= eDt; e.mSwarmAt -= eDt;
       if (e.mSwarmAt <= 0 && d < 560){
         e.mSwarmAt = 0.95;
-        var sAng = Math.atan2(dy, dx) + rand(-0.06, 0.06);
+        var sAng = aimAtPlayerHit(p, e.x, e.y-58) + rand(-0.06, 0.06);
         G.ebullets.push({ owner:e, x:e.x, y:e.y-58, vx:Math.cos(sAng)*430,
           vy:Math.sin(sAng)*430, dmg:mirrorDmg(e, 0.26, e.mSwarmLv || 1),
           life:3, kind:'drone', color:neg });
@@ -26432,7 +26495,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var tdx = p.x - tu.x, tdy = p.y - tu.y, td = Math.sqrt(tdx*tdx+tdy*tdy) || 1;
       if (tu.shootAt <= 0 && td < 520){
         tu.shootAt = 0.85;
-        G.ebullets.push({ owner:e, x:tu.x, y:tu.y-26, vx:tdx/td*448, vy:tdy/td*448,
+        var tAng = aimAtPlayerHit(p, tu.x, tu.y-26);
+        G.ebullets.push({ owner:e, x:tu.x, y:tu.y-26, vx:Math.cos(tAng)*448, vy:Math.sin(tAng)*448,
           dmg:mirrorDmg(e, 0.28, tu.lv), life:3, kind:'corp', color:neg });
         sfx('shoot');
       }
@@ -28351,10 +28415,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        centred on the forward direction, left chop then right chop */
     /* mantis: the two red semicircles tilt further toward each
        other so left and right crescents cross (Black) */
-    var sweep = fx.ang + side * (ease - 0.5) * arc * 0.14
-      + (isClaw ? side * (fx.mantis ? 0.58 : 0.30) : 0);
+    var sweep = fx.ang + side * (ease - 0.5) * arc * (hardCut ? 0.55 : 0.14)
+      + (isClaw ? side * (fx.mantis ? 0.58 : 0.30) : 0); /* v0.3.521: hard cut sweeps across the arc, not a static crescent */
     var cy0 = fx.y - 22;
-    var grow = hardCut ? 0.97 + ease * 0.05 : 0.94 + ease * 0.09 + pr * 0.05;
+    var grow = hardCut ? 0.92 + ease * 0.14 : 0.94 + ease * 0.09 + pr * 0.05;
     /* companion streaks: [radial offset, width scale, alpha, span] */
     var streaks = hardCut
       ? (load >= 2 ? [[0, 1, 1, 1]] : [[0, 1, 1, 1], [-11, 0.45, 0.28, 0.82]])
@@ -30493,7 +30557,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function fireBullet(ang, speed, dmg, life, opts){
     opts = opts || {};
     var pp = G.player;
-    var gx = pp.x + Math.cos(ang)*25, gy = pp.y - 15 + Math.sin(ang)*25;
+    var mz = opts.muzzle || gunMuzzlePoint(pp, ang, pp.weaponStyle || chosenStyle(pp.cls.id).id);
+    var gx = mz.x, gy = mz.y;
     var b = allocBullet(gx, gy, Math.cos(ang)*speed, Math.sin(ang)*speed, dmg, life);
     b.homing = opts.homing || 0;
     b.status = opts.status || null;
@@ -30595,7 +30660,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         });
       } else if (style==='dual'){
         p.basicCd=0.22/fr; /* v0.2.65 dual atk speed up */
-        var side=1, fourth=(p.combo%4===3); /* v0.3.407: baked pose is fixed, arc no longer alternates against the katana */
+        var side=(p.combo%2===0)?1:-1, fourth=(p.combo%4===3); /* v0.3.521: forehand/backhand alternate again — arc + body rock swap sides each swing */
         setAtk('slash',0.3,side,ang);
         slashFx(p.x,slashY,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#e8f0f2',side,fourth,{color2:'#a8ecf7',particle:true,sweepT:0.3});
         sfx('slash');
@@ -30606,7 +30671,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.combo++;
       } else if (style==='odachi'){
         p.basicCd=1.08/fr;
-        var oside=1; /* v0.3.407: same fixed-pose alignment as dual/em */
+        var oside=(p.combo%2===0)?1:-1; /* v0.3.521: alternate swing side */
         /* v0.2.65: every third swing is a charged heavy blow —
            1.8x damage, wider arc, 2 armor-break stacks (normal
            swings apply 1; stacks cap at 3, +8% damage taken each,
@@ -30625,7 +30690,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.combo++;
       } else { /* em: electromagnetic katana, arcs chain off the cut */
         p.basicCd=0.56/fr;
-        var eside=1; /* v0.3.407: same fixed-pose alignment */
+        var eside=(p.combo%2===0)?1:-1; /* v0.3.521: alternate swing side */
         setAtk('slash',0.42,eside,ang);
         slashFx(p.x,slashY,ang,1.9,bz?120:96,'#a8ecf7',eside,false,{tier:2,color2:'#00e5ee',particle:true,sweepT:0.42});
         sfx('slash'); sfx('zap');
@@ -30651,12 +30716,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             if (manualAimOn() && !aimFiring()) return; /* 放開右搖桿:連發剩彈停火 */
             var a=manualAimOn() ? aimAng
               : ((target && !target.dead)
-              ? Math.atan2(target.y-(pp.y-26), target.x-pp.x)
+              ? Math.atan2((target.y-18)-(pp.y-18), target.x-pp.x)
               : pp.atkDir);
             a += style==='track' ? rand(-0.16,0.16) : rand(-0.045,0.045);
             faceToward(a);
             setAtk('gun',0.2,1,a); pp.recoil=0.95;
-            var gx=pp.x+Math.cos(a)*27, gy=pp.y-15+Math.sin(a)*27;
+            var mz=gunMuzzlePoint(pp, a, style), gx=mz.x, gy=mz.y;
             if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx, y:gy, ang:a, life:0.08, maxLife:0.08, color:weaponFxColor('netrunner', style) });
             sfx('shoot'); /* v518 Black: firing no longer shakes the screen; body recoil only */
             var dmgB=(style==='hackmark'?11:13)*(bz2?1.85:1); /* v0.2.112 hacker basic +1/bullet */
@@ -30691,7 +30756,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (tDist3 < 155 ? 1.15 : 1); /* point-blank bonus (v0.2.65: 1.4 -> 1.15) */
       p.basicCd=(style==='pump'?0.88:(style==='auto'?0.40:0.64))/fr;
       setAtk('gun',0.3,1,baseAng); p.recoil=1.6;
-      var gx3=p.x+Math.cos(baseAng)*28, gy3=p.y-15+Math.sin(baseAng)*28;
+      var mz3=gunMuzzlePoint(p, baseAng, style), gx3=mz3.x, gy3=mz3.y;
       if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx3, y:gy3, ang:baseAng, life:0.1, maxLife:0.1, color:weaponFxColor('merc', style) });
       burst(gx3,gy3,weaponFxColor('merc', style),5,190,0.24,4);
       sfx('gun'); /* v518: shotgun screen shake removed, body recoil kept */
@@ -32567,7 +32632,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var humanShot = function(heavy){
           var lead=p.moving?0.22:0;
           var tx=p.x+(p.moving?Math.cos(p.moveAng)*playerSpeed()*lead:0);
-          var ty=p.y-18+(p.moving?Math.sin(p.moveAng)*playerSpeed()*lead:0);
+          var ty=playerHitY(p)+(p.moving?Math.sin(p.moveAng)*playerSpeed()*lead:0);
           var sa=Math.atan2(ty-(e.y-34),tx-e.x)+rand(-0.035,0.035);
           var spd=heavy?430:640;
           var eb={ owner:e,x:e.x+Math.cos(sa)*26,y:e.y-34+Math.sin(sa)*12,
@@ -32762,7 +32827,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var fan=(e.phase===3?14:(e.phase===2?11:8))+(e.bossForm==='mk2'?3:(e.bossForm==='street'?-2:0));
           var fanLayers=e.bossForm==='datawall'?2:1;
           for (var fl=0;fl<fanLayers;fl++) for (var bs=0;bs<fan;bs++){
-            var ba=Math.atan2(dy,dx)+(bs-(fan-1)/2)*(e.bossForm==='mk2'?0.17:0.14)+fl*0.07;
+            var ba=aimAtPlayerHit(p,e.x,e.y-30)+(bs-(fan-1)/2)*(e.bossForm==='mk2'?0.17:0.14)+fl*0.07;
             var bSpd=368-fl*72;
             G.ebullets.push({ owner:e,x:e.x,y:e.y-30,vx:Math.cos(ba)*bSpd,vy:Math.sin(ba)*bSpd,
               dmg:e.dmg*0.36,life:3.4,kind:'boss',color:fl?'#00e5ee':'#ff1744'});
@@ -32833,7 +32898,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           e.glitchT = Math.max(e.glitchT, 0.06);
           if (e.stateT <= 0){
             e.state = ''; e.eliteSkillAt = rand(3.3, 4.3);
-            var mtBase = Math.atan2(e.lockDy, e.lockDx);
+            var mtBase = lockedAimAtPlayerHit(e.lockDx, e.lockDy, d, -26);
             for (var mts = 0; mts < 9; mts++){
               var mta = mtBase + (mts - 4) * 0.12;
               G.ebullets.push({ owner:e, x:e.x + Math.cos(mta) * 18, y:e.y - 26 + Math.sin(mta) * 18,
@@ -32853,7 +32918,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           e.burstT -= eDt;
           if (e.burstLeft > 0 && e.burstT <= 0){
             e.burstLeft--; e.burstT = 0.11;
-            var mtBa = Math.atan2(dy, dx) + rand(-0.04, 0.04);
+            var mtBa = aimAtPlayerHit(p, e.x + ux * 16, e.y - 26) + rand(-0.04, 0.04);
             G.ebullets.push({ owner:e, x:e.x + ux * 16, y:e.y - 26,
               vx:Math.cos(mtBa) * 452, vy:Math.sin(mtBa) * 452,
               dmg:e.dmg * 0.62, life:3.0, kind:'corp', color:'#ff1744' });
@@ -32897,7 +32962,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             vx*=0.18; vy*=0.18; e.glitchT=Math.max(e.glitchT,0.06);
             if (e.stateT<=0){
               e.state=''; e.eliteSkillAt=rand(3.1,4.3);
-              var scN=e.type==='drone'?7:9, scBase=Math.atan2(e.lockDy,e.lockDx);
+              var scN=e.type==='drone'?7:9, scBase=lockedAimAtPlayerHit(e.lockDx,e.lockDy,d,-22);
               for (var sci=0;sci<scN;sci++){
                 var sca=scBase+(sci-(scN-1)/2)*0.13;
                 G.ebullets.push({ owner:e,x:e.x+Math.cos(sca)*18,y:e.y-22+Math.sin(sca)*18,
@@ -32926,7 +32991,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           e.burstT-=eDt;
           if (e.burstLeft>0 && e.burstT<=0){
             e.burstLeft--; e.burstT=0.13;
-            var ca=Math.atan2(dy,dx)+rand(-0.045,0.045);
+            var ca=aimAtPlayerHit(p,e.x+ux*16,e.y-22)+rand(-0.045,0.045);
             G.ebullets.push({ owner:e,x:e.x+ux*16,y:e.y-22,vx:Math.cos(ca)*398,vy:Math.sin(ca)*398,
               dmg:e.dmg*0.72,life:3,kind:'corp',color:'#ff1744'});
             sfx('shoot');
@@ -32943,7 +33008,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               e.shootAt=rand(2.2,3.0)*(e.elite?0.68:1);
               var hShots=(e.elite||scaleT(G.t)>210)?2:1;
               for (var hs=0;hs<hShots;hs++){
-                var ha=Math.atan2(dy,dx)+(hs-(hShots-1)/2)*0.16;
+                var ha=aimAtPlayerHit(p,e.x,e.y-26)+(hs-(hShots-1)/2)*0.16;
                 G.ebullets.push({ owner:e,x:e.x,y:e.y-26,vx:Math.cos(ha)*352,vy:Math.sin(ha)*352,
                   dmg:e.dmg,life:3.2,kind:'hack',color:'#ff2e63'});
               }
@@ -32952,7 +33017,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               e.shootAt=rand(1.8,2.6)*(e.elite?0.65:1);
               var dShots=e.elite?3:(scaleT(G.t)>300?2:1);
               for (var ds=0;ds<dShots;ds++){
-                var da=Math.atan2(dy,dx)+(ds-(dShots-1)/2)*0.17;
+                var da=aimAtPlayerHit(p,e.x,e.y+4)+(ds-(dShots-1)/2)*0.17;
                 G.ebullets.push({ owner:e,x:e.x,y:e.y+4,vx:Math.cos(da)*302,vy:Math.sin(da)*302,
                   dmg:e.dmg+2,life:3.2,kind:'drone',color:'#ff5252'});
               }
@@ -33088,13 +33153,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       queryEnemies(b.x,b.y,56,function(en){
         if (en.dead || (en.puppetT || 0) > 0) return false;
         if (b.hitSet.indexOf(en)>=0) return false;
-        if (dist2(b.x,b.y,en.x,en.y) < (en.r+8)*(en.r+8)){
+        if (dist2(b.x,b.y,en.x,en.y-18) < (en.r+8)*(en.r+8)){ /* v0.3.521: torso centre, same alignment as enemy bullets */
           /* v0.3.389 分身數據牆防壁照玩家: 有充能就把玩家子彈
              彈回去 (充能照等級回復), 近戰不彈 */
           if (en.shadowPk && (en.mPass.firewall || 0) &&
               (en.mFwCharges || 0) > 0 && !b.melee){
             en.mFwCharges--;
-            var fwAng = Math.atan2(G.player.y - en.y, G.player.x - en.x);
+            var fwAng = aimAtPlayerHit(G.player, en.x, en.y - 30);
             G.ebullets.push({ owner:en, x:en.x, y:en.y - 30,
               vx:Math.cos(fwAng) * 460, vy:Math.sin(fwAng) * 460,
               dmg:mirrorDmg(en, 0.3, en.mPass.firewall) + b.dmg * 0.15,
@@ -33196,7 +33261,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var eb = G.ebullets[ebi];
       eb.life -= eDt;
       if (eb.homing){
-        var hWant = Math.atan2(p.y - 18 - eb.y, p.x - eb.x);
+        var hWant = aimAtPlayerHit(p, eb.x, eb.y);
         var hCur = Math.atan2(eb.vy, eb.vx);
         var hDiff = ((hWant - hCur + Math.PI*3) % (Math.PI*2)) - Math.PI;
         var hNa = hCur + clamp(hDiff, -eb.homing * eDt, eb.homing * eDt);
@@ -33210,7 +33275,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var reflR = p.berserk>0
           ? Math.max(p.cls.id==='netrunner' ? 112 : (p.cls.id==='samurai' ? 96 : 86), fwRadR)
           : fwRadR;
-        if (dist2(eb.x,eb.y,p.x,p.y-18) < reflR*reflR){
+        if (dist2(eb.x,eb.y,p.x,playerHitY(p)) < reflR*reflR){
           var rt=nearestEnemy(eb.x,eb.y,520);
           var ra=rt?Math.atan2(rt.y-eb.y,rt.x-eb.x):Math.atan2(-eb.vy,-eb.vx);
           var rb=allocBullet(eb.x,eb.y,Math.cos(ra)*820,Math.sin(ra)*820,
@@ -33263,12 +33328,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
       if (fwLvR && p.berserk<=0 && G.firewallCharges<=0 &&
-          dist2(eb.x,eb.y,p.x,p.y-18) < fwRadR*fwRadR &&
+          dist2(eb.x,eb.y,p.x,playerHitY(p)) < fwRadR*fwRadR &&
           (!G.firewallDryAt || G.t-G.firewallDryAt>9)){
         G.firewallDryAt = G.t;
         showToast('反入侵光環充能耗盡 — 敵彈穿過，等充能回復或先閃');
       }
-      if (dist2(eb.x,eb.y,p.x,p.y) < (p.r+6)*(p.r+6)){
+      if (playerBodyHit(p, eb.x, eb.y, 6)){ /* v0.3.521: whole-body capsule, head to feet */
         hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
           eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null,
           { reflect:!!eb.reflect }); /* v0.3.411 彈反命中不餵分身吸血 */
@@ -40422,11 +40487,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                lean/rot were too small to read (4deg) and the arc swept
                on its own. Bigger coil->snap->follow-through, always
                the same rotational direction as the slash arc. */
-            lean += atkLock ? pulse * 13 + follow * 4 * (p.atkSide || 1)
+            lean += atkLock ? pulse * 19 + follow * 6 * (p.atkSide || 1)
               : pulse * 20 + follow * 7 * (p.atkSide || 1);
-            rot += atkLock ? (pulse * 0.16 + follow * 0.05) * (p.atkSide || 1)
+            rot += atkLock ? (pulse * 0.30 + follow * 0.09) * (p.atkSide || 1)
               : (pulse * 0.19 + follow * 0.07) * (p.atkSide || 1);
-            dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 16;
+            dx += Math.cos(p.atkDir || 0) * Math.max(0, pulse) * 22;
             dy += Math.sin(p.atkDir || 0) * Math.max(0, pulse) * 6;
             /* hop on the snap, sink into the cut, rise on the coil */
             dy += Math.max(0, pulse) * 2.4 - Math.max(0, -pulse) * 2.6
@@ -50022,25 +50087,9 @@ Object.assign(I18N, {
       else if (r === 1){ text = '下一步：打第 2 局。核心強化已解鎖。'; pulsePage = 'game'; }
       else if (r === 2 && !guide.core){ text = '下一步：點「核心強化」，升級永久加成。'; pulsePage = 'core'; }
       else { text = '下一步：打第 3 局。打完解鎖幫派與黑市。'; pulsePage = 'game'; }
-    } else {
-      /* v0.3.416: veterans also get one named next step instead of a
-         wall of entrances — claimable rewards first, then tower. */
-      try {
-        var _gi = (typeof guildDotInfo === 'function') ? guildDotInfo() : null;
-        if (_gi && _gi.claimable && _gi.claimable.length){
-          text = '下一步：幫派有獎勵可領。'; pulsePage = 'guild';
-        } else if (((typeof weeklyClaimable === 'function' && weeklyClaimable().length) ||
-                    (typeof achUnclaimed === 'function' && achUnclaimed().length))){
-          text = '下一步：檔案頁有獎勵可領。'; pulsePage = 'profile';
-        } else if (typeof stageUnlocked === 'function' && stageUnlocked('tower')){
-          var _best = (meta.stage && meta.stage.tower && meta.stage.tower.best) || 0;
-          text = '下一步：遞迴塔第 ' + (_best + 1) + ' 樓，刷裝備。';
-          pulsePage = null; /* v0.3.417: veteran strip stays quiet */
-        } else {
-          text = '下一步：打主線，解鎖新關卡。'; pulsePage = null; /* v0.3.417 quiet */
-        }
-      } catch (e) {}
     }
+    /* v0.3.521 (Black): veteran home next-step strip removed for good;
+       only the newbie first-three-runs guide line remains. */
     if (banner){
       var menuEl = $('nodeMenu');
       if (menuEl && banner.parentElement === menuEl.parentElement &&
