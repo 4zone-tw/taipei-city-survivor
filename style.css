@@ -1524,6 +1524,49 @@
   .shopCard p { margin:0; font-size:12.5px; line-height:1.7; color:#a8abb2; }
   .shopCard .sFoot { display:flex; align-items:center; justify-content:space-between; gap:9px; margin-top:12px; flex-wrap:wrap; }
   .shopCard .sPrice { font-family:"Share Tech Mono","Noto Sans TC",monospace; color:#39c2d7; font-size:16px; }
+  
+  #guildOverlay .equipPanel{border-color:color-mix(in srgb,var(--gc,#fcee0a) 45%,transparent)}
+  .guildScene{position:relative;margin-top:14px;overflow:hidden;
+    border:2px solid var(--gc,#fcee0a);
+    background:
+      radial-gradient(ellipse 72% 90% at 18% 0%,color-mix(in srgb,var(--gc,#fcee0a) 26%,transparent),transparent 70%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 26px),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 26px),
+      linear-gradient(115deg,rgba(16,14,10,.97),rgba(4,6,10,.97) 58%,rgba(12,8,16,.97));
+    box-shadow:6px 6px 0 rgba(0,0,0,.65);padding:16px 18px 14px}
+  .guildScene:after{content:'';position:absolute;inset:auto 0 0 0;height:46%;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));pointer-events:none}
+  .guildSceneRow{position:relative;z-index:1;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .guildScene .gangBadge{width:104px;height:104px;flex:0 0 auto;
+    box-shadow:0 0 26px color-mix(in srgb,var(--gc,#fcee0a) 45%,transparent),4px 4px 0 rgba(0,0,0,.65)}
+  .guildSceneFaces{display:flex;gap:8px;flex-wrap:wrap}
+  .guildSceneFaces img{width:64px;height:64px;object-fit:cover;display:block;
+    border:2px solid color-mix(in srgb,var(--gc,#fcee0a) 65%,transparent);
+    background:#0a0f14;box-shadow:3px 3px 0 rgba(0,0,0,.65)}
+  .guildPlate{position:relative;z-index:1;margin-top:12px}
+  .guildWho{font-size:30px;font-weight:900;letter-spacing:.24em;color:#fff;line-height:1.15;
+    text-shadow:0 2px 14px #000}
+  .guildWho span{font-size:11px;letter-spacing:.3em;color:var(--gc,#fcee0a);margin-left:10px}
+  .guildPlateLine{font-size:15px;font-weight:700;color:#ffe9c9;margin-top:4px;text-shadow:0 1px 8px #000}
+  .guildBar2{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  #guildOverlay .equipSection>h3{font-size:19px;font-weight:900;letter-spacing:.12em;
+    color:#fff8ea;border-left:5px solid var(--gc,#fcee0a);padding-left:10px;margin:20px 0 12px}
+  #guildOverlay .shopCard,#guildOverlay .memberCard,#guildOverlay .taskRow{
+    border-color:color-mix(in srgb,var(--gc,#fcee0a) 42%,transparent);
+    background:linear-gradient(165deg,rgba(18,16,12,.97),rgba(5,6,10,.97));
+    box-shadow:5px 5px 0 rgba(0,0,0,.6)}
+  #guildOverlay .shopCard:hover,#guildOverlay .memberCard:hover{
+    border-color:var(--gc,#fcee0a);
+    box-shadow:5px 5px 0 rgba(0,0,0,.6),0 0 18px -6px var(--gc,#fcee0a)}
+  #guildOverlay .guildHero{border-color:var(--gc,#fcee0a);
+    background:linear-gradient(115deg,rgba(20,16,8,.96),rgba(4,6,10,.97) 58%,rgba(14,8,18,.96))}
+  @media(max-width:560px){
+    .guildScene{padding:12px}
+    .guildScene .gangBadge{width:72px;height:72px}
+    .guildSceneFaces img{width:46px;height:46px}
+    .guildWho{font-size:22px}
+    #guildOverlay .equipSection>h3{font-size:16px}
+  }
   .guildNote { font-size:12.5px; color:#a8abb2; line-height:1.8; margin-top:10px; }
   .guildNote b { color:var(--yel); }
   .boostTag { display:inline-block; font-size:12px; font-weight:900; letter-spacing:.1em;
