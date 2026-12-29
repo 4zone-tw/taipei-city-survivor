@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.549 */
+/* TCS_BUILD v0.3.550 */
 
 (function () {
   'use strict';
@@ -30317,8 +30317,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var wasReject = r.mode === 'reject';
       G.rescue = null;
       if (wasReject && p.dead) gameOver();
-      else if (!p.dead && G.levelQueue > 0 && G.state === 'playing')
-        openLevelUp(); /* v513: levels queued during the rescue */
+      else if (!p.dead){
+        /* v0.3.550 (Black: 急救撤離又跳暫停): every freeze screen
+           queued during the 12.7s sortie — level-up queue, consent
+           poll, boss-intro poll — used to release the instant the
+           squad left, because deathGraceUntil (fatal hit +3s) had
+           long expired. Stamp a post-evacuation grace instead; the
+           frame level opener / polls wait it out, so evacuation
+           returns to combat first. Manual pause still works inside
+           the grace (see rescueGraceOnly). */
+        G.deathGraceUntil = performance.now() + 2500;
+      }
     }
   }
   function updateSedCraft(dt){
@@ -44448,28 +44457,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.stroke(); ctx.restore();
       }
       drawPlayer();
-      /* v519: downed/dead body rotates flat and a black coat reads as
-         vanished in the pack — mark the body until settlement. */
-      if ((p.dead || (((p.rescueDownT || 0) > 0 ||
-            (p._poseK && p._poseK.down > 0.45)) && G.rescue)) &&
-          G.state !== 'over'){ /* v544: marker stays until the body is back up */
-        ctx.save();
-        var _dp = 0.65 + Math.sin(t * 6) * 0.35;
-        ctx.globalAlpha = _dp;
-        ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 8, 42, 14, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.font = '900 15px "Noto Sans TC", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 4; ctx.strokeStyle = '#000000';
-        var _dt = p.dead ? '倒地 — 判定中' : '倒地 — 急救中';
-        ctx.strokeText(_dt, p.x, p.y - 34);
-        ctx.fillStyle = '#ff8fa8';
-        ctx.fillText(_dt, p.x, p.y - 34);
-        ctx.restore();
-      }
+      /* v519/v549: downed marker drawn last, over the rescue light
+         pillar (see drawHeroTop stamp at the end of draw). */
       drawSwarmDrones(true);
       drawCatHearts(ctx, t);
       /* TIME-STOP WASH: world drawn so far (street, enemies, hero base)
@@ -45043,9 +45032,34 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.fillText(String(tx.val), tx.x, tx.y);
       }
       ctx.restore(); ctx.textAlign = 'left';
-      drawHeroTop(); /* v544: body stamps before rescue craft, a rescue-draw error cannot erase it */
       try { drawSedativeCraft(ctx, t); } catch (e) { ctx.globalAlpha = 1; }
       try { drawRescue(ctx, t); } catch (e) { ctx.globalAlpha = 1; }
+      /* v0.3.550 (Black: 光柱角色不見): the rescue searchlight cone,
+         heal beam, medics and craft used to draw AFTER the hero top
+         layer, washing the downed black coat out inside the light
+         pillar. Body + downed marker stamp last, over the pillar;
+         rescue draw errors stay isolated above. */
+      drawHeroTop();
+      if ((p.dead || (((p.rescueDownT || 0) > 0 ||
+            (p._poseK && p._poseK.down > 0.45)) && G.rescue)) &&
+          G.state !== 'over'){
+        ctx.save();
+        var _dp2 = 0.65 + Math.sin(t * 6) * 0.35;
+        ctx.globalAlpha = _dp2;
+        ctx.strokeStyle = '#ff2138'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 8, 42, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#000000';
+        var _dt2 = p.dead ? '倒地 — 判定中' : '倒地 — 急救中';
+        ctx.strokeText(_dt2, p.x, p.y - 34);
+        ctx.fillStyle = '#ff8fa8';
+        ctx.fillText(_dt2, p.x, p.y - 34);
+        ctx.restore();
+      }
       drawThreatIndicators();
       ctx.restore();
     }
@@ -47514,11 +47528,22 @@ tutHint('move', tutTouch() ? '普攻預設手動 — 左半邊拖曳移動、右
       G.rescue || (G.player.rescueDownT || 0) > 0 ||
       (G.deathGraceUntil && performance.now() < G.deathGraceUntil)));
   }
+  /* v0.3.550: grace-only = sortie over / instant save landed, body
+     alive and up, only the wall-clock grace remains. Auto entrances
+     (visibility / blur / error / canvas / level queue / consent /
+     boss intro) stay blocked through it; the player's own pause
+     press is not an ambush and must keep working. */
+  function rescueGraceOnly(){
+    return !!(G && G.player && !G.player.dead && G.player.hp > 0 &&
+      !G.rescue && !((G.player.rescueDownT || 0) > 0) &&
+      G.deathGraceUntil && performance.now() < G.deathGraceUntil);
+  }
   function pauseGame(auto){
     if (!G) return;
-    if (rescuePending() && !deathSettlePending()){
+    if (rescuePending() && !deathSettlePending() &&
+        (auto || !rescueGraceOnly())){
       if ($('pauseOverlay').classList.contains('open')) showOverlay(null);
-      return; /* rescue save in flight: no pause over the downed body */
+      return; /* rescue in flight / auto-pause in grace: no ambush pause */
     }
     if (deathSettlePending()){
       /* v0.3.512 (Black endless death report): death must never sit
@@ -49205,10 +49230,17 @@ skipped:false, seen:{} };
          stack over the resumed frame; frame-time debt is discarded. */
       if (G && G.player && G.player.trail) G.player.trail.length = 0;
       lastTs = performance.now(); dtSmooth = 1/60;
-      if (G && G.player && !G.player.dead && G.player.hp > 0 &&
-          rescuePending() && (G.state==='paused' || G.state==='levelup')){
-        G.pauseFromLevelup = false; G.state = 'playing';
-        showOverlay(null); resumeJoy(); /* v544: rescue freeze releases on return, before any resume tap */
+      if (G && G.player && !G.player.dead &&
+          (G.player.hp > 0 || (G.rescue && G.rescue.mode === 'save')) &&
+          rescuePending() && !rescueGraceOnly() &&
+          (G.state==='paused' || G.state==='levelup' || G.state==='consent')){
+        /* v544/v549: rescue freeze releases on return, before any
+           resume tap; hp<=0 save-mode included, manual grace pause kept */
+        if (G.state==='consent') consentResolve(false);
+        else {
+          G.pauseFromLevelup = false; G.state = 'playing';
+          showOverlay(null); resumeJoy();
+        }
       }
       if (typeof queueResize === 'function') queueResize();
     }
@@ -49367,9 +49399,13 @@ skipped:false, seen:{} };
        of parking the body behind it. Dead still settles via the
        watchdog above; a live save returns straight to combat and
        queued levels reopen once the grace ends. */
-    if (G && G.player && !G.player.dead && G.player.hp > 0 &&
-        rescuePending() && (G.state !== 'consent' || !document.hidden) &&
-        (G.state==='paused' || G.state==='levelup' || G.state==='consent')){ /* v544: hidden tab no longer parks pause/card over a rescue */
+    if (G && rescuePending() && !rescueGraceOnly() && bossIntroVisible())
+      closeBossIntro(false); /* v549: entrance layer never covers a rescue */
+    if (G && G.player && !G.player.dead &&
+        (G.player.hp > 0 || (G.rescue && G.rescue.mode === 'save')) &&
+        rescuePending() && !rescueGraceOnly() &&
+        (G.state !== 'consent' || !document.hidden) &&
+        (G.state==='paused' || G.state==='levelup' || G.state==='consent')){ /* v544/v549: hidden tab / hp<=0 save no longer parks a freeze over a rescue; manual grace pause kept */
       if (G.state==='consent'){ consentResolve(false); }
       else {
         G.pauseFromLevelup = false;
@@ -49398,7 +49434,8 @@ skipped:false, seen:{} };
       }
       if (G.rescue && _rAge > 14000){
         G.rescue.t = Math.max(G.rescue.t, G.rescue.endT);
-        try { updateRescue(0); } catch (e) { G.rescue = null; }
+        try { updateRescue(0); }
+        catch (e) { G.rescue = null; G.deathGraceUntil = performance.now() + 2500; }
       }
     }
     if (G && G.state==='playing' && G.levelQueue > 0 &&
