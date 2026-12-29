@@ -16,7 +16,7 @@
    - Only ok responses are cached. &r= (boot retry) bypasses cache match.
    - Activate migration is failure-tolerant and time-boxed; it can never
      block clients.claim. localStorage saves are never touched. © 2026 4ZONE */
-var CACHE = 'taipei-survivor-obt-v0.3.535-v764';
+var CACHE = 'taipei-survivor-obt-v0.3.536-v765';
 var ASSET_CACHE = 'taipei-survivor-assets-1';
 var ASSET_RE = /(^|\/)assets\/(a\d+|core|bgmv[3456]\d+_\d+)\.js$/;
 var VERSIONED_RE = /(^|\/)(game\.js|style\.css)$/;
@@ -44,8 +44,8 @@ function putKeptAlive(e, cacheName, key, res){
 function precacheShell(){
   var m = /-v(\d+\.\d+\.\d+)-v\d+$/.exec(CACHE);
   var ver = m ? m[1] : '';
-  var urls = ['./index.html', './game.js?v=' + ver + '-114',
-              './style.css?v=' + ver + '-114', './assets/version.json'];
+  var urls = ['./index.html', './game.js?v=' + ver + '-134',
+              './style.css?v=' + ver + '-115', './assets/version.json'];
   return caches.open(CACHE).then(function(c){
     return Promise.all(urls.map(function(u){
       return fetch(u, {cache:'reload'}).then(function(res){
@@ -148,7 +148,16 @@ self.addEventListener('fetch', function(e){
      cache fallback; the fetch keeps running and refreshes the cache */
   var isNav = e.request.mode === 'navigate' ||
     /(^|\/)(index\.html)?$/.test(url.pathname);
-  var timeoutMs = isNav ? 3000 : 2500;
+  /* v0.3.536: version.json is network-only. The 2.5s race fell back
+     to the cached old version on 4G, so the update banner never fired
+     and players stayed on the old build thinking nothing changed.
+     Navigation gets 8s before cache fallback for the same reason:
+     3s on 4G served the previous index right after a push. */
+  if (/\/assets\/version\.json$/.test(url.pathname)){
+    e.respondWith(fetch(e.request, {cache:'no-store'}));
+    return;
+  }
+  var timeoutMs = isNav ? 8000 : 2500;
   var net = fetch(e.request, {cache:'no-cache'}).then(function(res){
     putKeptAlive(e, CACHE, e.request, res);
     return res;
