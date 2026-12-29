@@ -3525,6 +3525,9 @@
     color:#8ef4ff;font-weight:900;letter-spacing:.12em;cursor:pointer;
     clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
   
+  body:has(#saveSlotOverlay.open) #langQuick,
+  body:has(#changelogOverlay.open) #langQuick{display:none!important}
+  
   #coverLangBtn{position:absolute;z-index:4;
     right:calc(18px + env(safe-area-inset-right,0px));
     top:calc(18px + env(safe-area-inset-top,0px));
