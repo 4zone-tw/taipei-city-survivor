@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.536 */
+/* TCS_BUILD v0.3.537 */
 
 (function () {
   'use strict';
@@ -11743,7 +11743,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!m.stage.tower || typeof m.stage.tower !== 'object') m.stage.tower = {};
     var t = m.stage.tower;
     t.unlocked = clamp(Math.floor(t.unlocked) || 1, 1, 101); /* tower top floor 101 (Black) */
-    t.best = clamp(Math.floor(t.best) || 0, 0, 9999);
+    t.best = clamp(Math.floor(t.best) || 0, 0, 101); /* tower top floor 101 */
     /* cheat session may pick any floor; snapshot restore discards it */
     t.floor = clamp(Math.floor(t.floor) || 1, 1, m.cheat ? 101 : t.unlocked);
     return t;
@@ -12978,7 +12978,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       (armT ? ' · ' + armT.name + '「' + armT.skill + '」' : '') + ' 出戰「' + st.name + '」— ' +
       (st.id === 'tower'
         ? '目標 <b>6 分鐘</b>內同步進度滿 <b>100%</b> 擊敗 <b>' + st.bossName + '</b> 攻下第' + st.floor +
-          '樓，解鎖第' + (st.floor+1) + '樓'
+          (st.floor >= 101 ? '樓，攻下塔頂' : '樓，解鎖第' + (st.floor+1) + '樓')
         : st.time
         ? '目標 <b>' + fmtTime(st.time) + '</b> 擊敗 <b>' + st.bossName + '</b> 通關' +
           (st.diffId === 'normal' && stageIndex(st.id) < 2
@@ -14374,8 +14374,37 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       setTimeout(function(){ machineEl.classList.remove('jackpotFlash'); }, 1200); }
     var girl = SLOT777_GIRLS[girlIdx];
     var im = $('slot777Img'); if (im) im.src = girl.src;
-    var sub = $('slot777Sub'); if (sub) sub.textContent = '大獎七百七十七倍——P幣 +' + payout + ' 已入帳。';
+    var sub = $('slot777Sub');
     ov.hidden = false; ov.classList.add('open');
+    /* v0.3.536 777爆分 overlay: coin rain, payout count-up, sfx layers */
+    if (!REDUCED){
+      var rain = ov.querySelector('.s777Coins');
+      if (!rain){ rain = document.createElement('div'); rain.className = 's777Coins';
+        rain.setAttribute('aria-hidden','true'); ov.appendChild(rain); }
+      var rh = '';
+      for (var ci=0;ci<46;ci++)
+        rh += '<span style="left:' + (Math.random()*98).toFixed(1) +
+          '%;animation-duration:' + (1.6+Math.random()*1.8).toFixed(2) +
+          's;animation-delay:' + (Math.random()*1.4).toFixed(2) + 's">P</span>';
+      rain.innerHTML = rh;
+      setTimeout(function(){ rain.innerHTML = ''; }, 5600);
+      [0,450,900,1400,2000].forEach(function(ms,ix){
+        setTimeout(function(){ slotSfxPlay('coin', 1.2 + ix * 0.1, 0.85); }, ms); });
+      setTimeout(function(){ slotSfxPlay('jackpot', 1.06, 0.7); }, 250);
+    }
+    if (sub){
+      if (REDUCED) sub.textContent = '大獎七百七十七倍——P幣 +' + payout + ' 已入帳。';
+      else {
+        var t0 = performance.now();
+        var tick = function(){
+          var k = Math.min(1, (performance.now() - t0) / 2200);
+          var shown = Math.round(payout * (1 - Math.pow(1 - k, 3)));
+          sub.textContent = '大獎七百七十七倍——P幣 +' + shown.toLocaleString('en-US') + ' 已入帳。';
+          if (k < 1 && ov.classList.contains('open')) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
     var line = $('slot777Line');
     if (line){
       var text = SLOT_GIRL_NAMES[girlIdx] + '：' + slotGirlLine(girlIdx);
@@ -14513,7 +14542,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* v0.3.465 fix: this declaration was lost — slotPaintStandee threw
      ReferenceError and killed updateSlotUI before bets/STOP/balance
      painted, and the assets-ready art injection died at the girls. */
-  var SLOT777_GIRLS = [{src:__tcsLazyA(73)}, {src:__tcsLazyA(216)}, {src:__tcsLazyA(217)}, {src:__tcsLazyA(218)}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
+  var SLOT777_GIRLS = [{src:__tcsLazyA(566)}, {src:__tcsLazyA(567)}, {src:__tcsLazyA(568)}, {src:__tcsLazyA(569)}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
   function slotGirlsState(){
     meta.slotGirls = meta.slotGirls || {};
     var g = meta.slotGirls;
@@ -14778,7 +14807,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       var cell = slotReelEls[i], reel = cell.reel;
       var cls = 'slotReel' + (classes && classes[i] ? ' ' + classes[i] : '');
       if (reel.className !== cls) reel.className = cls;
-      {
+      if (!fast) { /* v0.3.536: ghosts repaint on lock/settle only;
+         rebuilding six ghost images every spin tick was the phone lag */
         for (var gi=0;gi<cell.ghosts.length;gi++){
           var want = slotStripSym(i, slotPos[i] + (gi === 0 ? -1 : 1));
           if (Number(cell.ghosts[gi].getAttribute('data-ghost')) !== want){
@@ -14799,7 +14829,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         sym.className = 'slotSym' + (s.cls ? ' ' + s.cls : '');
         sym.setAttribute('data-sym', slotShown[i]);
         sym.style.setProperty('--sc', s.color);
-        sym.innerHTML = slotSymInner(s);
+        var _img = sym.firstElementChild;
+        if (s.img && _img && _img.tagName === 'IMG'){
+          if (_img.getAttribute('src') !== s.img) _img.src = s.img;
+        } else sym.innerHTML = slotSymInner(s);
       }
     }
     if (!fast) wrap.setAttribute('aria-label', '拉霸轉輪：' + slotShown.map(function(symIdx){
@@ -14824,7 +14857,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        sync if art ever lands late again. */
     slotReelEls = null; slotPayPainted = false;
     /* v468: girl art rebind (inline handler cannot reach this var) */
-    var _ga = {73:__tcsLazyA(73), 216:__tcsLazyA(216), 217:__tcsLazyA(217), 218:__tcsLazyA(218), 521:__tcsLazyA(521)}, _gi = [73, 216, 217, 218];
+    var _ga = {73:__tcsLazyA(566), 216:__tcsLazyA(567), 217:__tcsLazyA(568), 218:__tcsLazyA(569), 521:__tcsLazyA(521)}, _gi = [73, 216, 217, 218];
     for (var _g = 0; _g < 4; _g++)
       if (_ga[_gi[_g]]) SLOT777_GIRLS[_g].src = _ga[_gi[_g]];
     /* v474: skull blank-stop rebind, same degraded-entry path */
@@ -14890,7 +14923,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var coins = $('slotCoins');
     if (coins && !REDUCED && mult >= 3){
       var sparks = '';
-      for (var si = 0; si < Math.min(26, 8 + mult); si++){
+      for (var si = 0; si < (mult >= 777 ? 24 : Math.min(16, 6 + mult)); si++){
         var ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 150;
         sparks += '<span class="slotSpark" style="left:' +
           (38 + Math.random() * 24).toFixed(1) + '%;top:' +
@@ -14899,7 +14932,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           Math.round(Math.sin(ang) * dist - 40) + 'px"></span>';
       }
       coins.innerHTML = sparks;
-      var count = Math.min(44, 10 + mult), html = '';
+      var count = mult >= 777 ? 60 : Math.min(28, 8 + mult), html = '';
       for (var i=0;i<count;i++)
         html += '<span class="slotCoin" style="left:' +
           (2 + Math.random() * 94).toFixed(1) + '%;animation-duration:' +
@@ -14907,7 +14940,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           (Math.random() * 0.7).toFixed(2) + 's">P</span>';
       coins.innerHTML += html;
     }
-    var dur = REDUCED ? 200 : Math.min(2200, 450 + mult * 14);
+    var dur = REDUCED ? 200 : mult >= 777 ? 2800 : Math.min(2200, 450 + mult * 14);
     var t0 = performance.now(), lastCoin = 0;
     slotWinTimer = setInterval(function(){
       var k = Math.min(1, (performance.now() - t0) / dur);
@@ -14928,9 +14961,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           if (b) b.classList.remove('show');
           var c = $('slotCoins');
           if (c) c.innerHTML = '';
-        }, mult >= 25 ? 1900 : 1100);
+        }, mult >= 777 ? 3600 : mult >= 50 ? 3000 : mult >= 25 ? 1900 : 1100); /* v0.3.536 三同/777停留久一點 */
       }
-    }, 40);
+    }, 50);
   }
   function slotPaintStreak(){
     var el = $('slotStreak'); if (!el) return;
@@ -15017,6 +15050,21 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   function slotPaintStops(){
     var wrap = $('slotStops'); if (!wrap) return;
     var names = ['左格', '中格', '右格'];
+    if (wrap.children.length === 3){ /* v0.3.536 update in place */
+      for (var j=0;j<3;j++){
+        var b = wrap.children[j];
+        var dn = !!(slotRun && slotRun.stopped[j]);
+        var rd = slotSpinning && !dn;
+        var cls = 'slotStopBtn' + (dn ? ' done' : (rd ? ' ready' : ''));
+        if (b.className !== cls) b.className = cls;
+        if (b.disabled === rd) b.disabled = !rd;
+        var lab = (dn ? '已停' : 'STOP');
+        if (b.firstChild && b.firstChild.nodeValue !== lab)
+          b.firstChild.nodeValue = lab;
+        b.setAttribute('aria-label', dn ? names[j] + '已停' : '停' + names[j] + '轉輪');
+      }
+      return;
+    }
     wrap.innerHTML = [0, 1, 2].map(function(i){
       var done = !!(slotRun && slotRun.stopped[i]);
       var ready = slotSpinning && !done;
@@ -15027,9 +15075,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         (done ? '已停' : 'STOP') + '<small>' + names[i] + ' · ' + (i + 1) + '</small></button>';
     }).join('');
   }
+  var slotModePainted = null;
   function slotPaintMode(){
     var manualBtn = $('slotModeManual'), autoBtn = $('slotModeAuto');
     if (!manualBtn || !autoBtn) return;
+    if (slotModePainted === slotAuto) return; /* v0.3.536 no innerHTML rebuild */
+    slotModePainted = slotAuto;
     manualBtn.classList.toggle('on', !slotAuto);
     autoBtn.classList.toggle('on', slotAuto);
     manualBtn.innerHTML = '<span class="slotLed"></span>手動停<small>' + (!slotAuto ? '開' : '關') + '</small>';
@@ -15067,7 +15118,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotPaintMode();
     slotPaintStops();
     if (!slotSpinning && !slotBetUnlocked(slotBet)) slotBet = 50;
-    betsWrap.innerHTML = '<span class="slotBetsCap">押注</span>' +
+    if (betsWrap.children.length === SLOT_BETS.length + 1){
+      /* v0.3.536: update bet chips in place, no DOM rebuild per stop */
+      for (var bi=0;bi<SLOT_BETS.length;bi++){
+        var amt = SLOT_BETS[bi], btn = betsWrap.children[bi + 1];
+        var lk = !slotBetUnlocked(amt);
+        var bcls = 'slotBetBtn' + (amt === slotBet ? ' on' : '');
+        if (btn.className !== bcls) btn.className = bcls;
+        var dis = !!(slotSpinning || lk);
+        if (btn.disabled !== dis) btn.disabled = dis;
+        btn.setAttribute('aria-pressed', String(amt === slotBet));
+      }
+    } else betsWrap.innerHTML = '<span class="slotBetsCap">押注</span>' +
       SLOT_BETS.map(function(amount){
         var locked = !slotBetUnlocked(amount);
         return '<button type="button" class="slotBetBtn' +
@@ -15086,8 +15148,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       ? '停下一格（剩 ' + slotRemaining() + ' 格）'
       : (!afford ? 'P幣不足' : '轉動');
     slotPaintStreak();
-    slotAlignStops();
-    if (window.requestAnimationFrame) requestAnimationFrame(slotAlignStops);
+    slotAlignStops(); /* v0.3.536: one layout read, not two */
     if (!slotSpinning) slotPaintBulbs(0); /* idle attract lights */
     var winMeterEl = $('slotWin');
     if (winMeterEl){ winMeterEl.textContent = (slotNet > 0 ? '+' : '') + slotNet;
@@ -15254,6 +15315,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         slotSay(slotTalk.spins % 4 === 0 ? 'guess' : 'spinning');
     }, 1100);
     slotSpinning = true;
+    $('slotMachine').classList.add('spinning'); /* v0.3.536 pause heavy fx */
     slotClearWinShow();
     slotSfxPreload();
     slotSpinLoopStart();
@@ -15297,7 +15359,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotRun.bulbTimer = setInterval(function(){
       bulbPhase += slotRun && slotRun.anticipation >= 0 ? 2 : 1;
       slotPaintBulbs(bulbPhase);
-    }, fast ? 90 : 120);
+    }, fast ? 120 : 200);
     var tickCount = 0;
     slotRun.tickTimer = setInterval(function(){
       if (!slotRun) return;
@@ -15332,7 +15394,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           }
         }
       }
-    }, fast ? 70 : 64);
+    }, fast ? 80 : 80);
     slotSfxPlay('lever', 1, 0.95);
     slotBuzz(12);
     slotPaintReels(['spinning canStop', 'spinning canStop', 'spinning canStop']);
@@ -15357,6 +15419,68 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        nearest stop that cannot create an unflagged win — the eye
        press decides whether the flag pays. */
     var want = slotDesired(i), slip = -1, k, sym;
+    if (run.cheat777){
+      /* cheat: guaranteed 777 regardless of press timing — the slip
+         window used to miss when 7 was more than SLOT_SLIP away */
+      var dist7 = slotDesiredDist(i);
+      if (dist7 > 6){
+        var strip = SLOT_STRIPS[i], zi = strip.indexOf(0);
+        slotPos[i] = (zi - 3 + strip.length) % strip.length;
+        slotShown[i] = slotStripSym(i, slotPos[i]);
+        dist7 = 3;
+      }
+      slip = dist7;
+      run.planned[i] = 0;
+      slotPendingWrite();
+      updateSlotUI();
+      var stepsLeft7 = slip;
+      var finish7 = function(){
+        if (!slotRun || slotRun !== run) return;
+        run.stopping[i] = false;
+        run.landed[i] = 0;
+        slotPendingWrite();
+        slotShown[i] = 0;
+        slotPaintReels(run.stopped.map(function(st, j){
+          return st ? 'stopped' : 'spinning canStop anticipation';
+        }));
+        slotSfxPlay('stop', 0.92 + order * 0.14, 1);
+        setTimeout(function(){ sfx('slotCoin', 1 + order * 0.15); }, 80);
+        slotFlashReel(i, true);
+        slotBuzz([26, 34, 26]);
+        var left7 = slotRemaining();
+        if (left7 === 0){ slotSettle(); return; }
+        if (left7 === 1){
+          run.anticipation = [0,1,2].filter(function(x){ return !run.stopped[x]; })[0];
+          $('slotMachine').classList.add('suspense');
+          slotPaintReels(run.stopped.map(function(st, j){
+            return st ? 'stopped' : 'spinning canStop anticipation';
+          }));
+          $('slotResult').innerHTML = '<span class="win">聽牌——兩個 7，最後一格慢轉，吊著你……</span>';
+          slotSfxPlay('tease', 1.12, 0.95);
+        }
+        updateSlotUI();
+        slotScheduleAuto();
+      };
+      if (stepsLeft7 <= 0 || REDUCED){
+        slotPos[i] = (slotPos[i] + stepsLeft7) % SLOT_STRIPS[i].length;
+        slotShown[i] = 0;
+        finish7();
+      } else {
+        run.slipTimers[i] = setInterval(function(){
+          if (!slotRun || slotRun !== run){ clearInterval(run.slipTimers[i]); return; }
+          slotPos[i] = (slotPos[i] + 1) % SLOT_STRIPS[i].length;
+          slotShown[i] = slotStripSym(i, slotPos[i]);
+          slotPaintReels(run.stopped.map(function(st, j){
+            return st ? 'stopped' : 'spinning canStop' + (run.anticipation === j ? ' anticipation' : '');
+          }), true);
+          if (--stepsLeft7 <= 0){
+            clearInterval(run.slipTimers[i]); run.slipTimers[i] = null;
+            finish7();
+          }
+        }, 60);
+      }
+      return;
+    }
     if (!want.avoid){
       for (k=0;k<=SLOT_SLIP;k++){
         sym = slotStripSym(i, slotPos[i] + k);
@@ -15411,9 +15535,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           slotSfxPlay('tease', run.landed[down[0]] === 0 ? 1.12 : 1, 0.95);
           slotBuzz([34, 46, 34, 46, 60]);
         } else {
-          result.innerHTML = slotAuto
-            ? '停了兩格——<span class="win">最後一格自己落下</span>。'
-            : '停了兩格——<span class="win">最後一格目押決定</span>。';
+          result.innerHTML = ''; /* v0.3.536 Black: 停了兩格提示行取消 */
         }
       } else {
         result.innerHTML = slotAuto
@@ -15440,7 +15562,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           clearInterval(run.slipTimers[i]); run.slipTimers[i] = null;
           finish();
         }
-      }, 46);
+      }, 60);
     }
   }
   function slotSettle(){
@@ -15465,6 +15587,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (payout > 0) meta.parts += payout;
     slotNet += payout - bet;
     slotSpinning = false;
+    machine.classList.remove('spinning');
     if (run.pendingId) meta.slotPendingSettled = run.pendingId;
     delete meta.slotPendingId;
     slotRun = null;
@@ -15478,7 +15601,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     }
     saveMeta();
     slotPendingClear();
-    if (outcome.kind === 'jackpot'){ slot777Pending = true; setTimeout(function(){ slot777Pending = false; slot777Show(payout, jackpotGirl); }, REDUCED ? 300 : 2600); } /* v0.3.196: 777 show first, girl appears after; clicks cannot skip */
+    if (outcome.kind === 'jackpot'){ slot777Pending = true; setTimeout(function(){ slot777Pending = false; slot777Show(payout, jackpotGirl); }, REDUCED ? 300 : 3600); } /* v0.3.536 777爆分停留 */ /* v0.3.196: 777 show first, girl appears after; clicks cannot skip */
     var classes = [0,1,2].map(function(i){
       return outcome.win.indexOf(i) >= 0 ? 'win stopped' : (outcome.mult > 0 ? 'dim stopped' : 'stopped');
     });
@@ -15521,7 +15644,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotPaintBulbs(0);
       result.innerHTML = '<span class="win">777！！！大獎七百七十七倍——P幣 +' + payout +
         '！</span>妮彩都站起來了：「……你這隻手，今晚歸我研究。」';
-      slotSfxPlay('jackpot', 1, 1); setTimeout(function(){ slotSfxPlay('coin', 1.3, 0.9); }, 900); setTimeout(function(){ slotSfxPlay('coin', 1.45, 0.9); }, 1500); setTimeout(function(){ slotSfxPlay('win', 1.15, 0.8); }, 2100);
+      slotSfxPlay('jackpot', 1, 1);
+      /* v0.3.536 777爆分: full flash, bulb chase, layered coin sfx */
+      if (!REDUCED){ machine.classList.remove('jackpotFlash'); void machine.offsetWidth;
+        machine.classList.add('jackpotFlash');
+        setTimeout(function(){ machine.classList.remove('jackpotFlash'); }, 1400);
+        var _bp = 0, _bt = setInterval(function(){ slotPaintBulbs(++_bp); }, 140);
+        setTimeout(function(){ clearInterval(_bt); slotPaintBulbs(0); }, 3400); }
+      [500,900,1300,1700,2200,2800].forEach(function(ms,ix){
+        setTimeout(function(){ slotSfxPlay('coin', 1.15 + ix * 0.09, 0.9); }, ms); });
+      setTimeout(function(){ slotSfxPlay('win', 1.15, 0.85); }, 2400);
+      slotBuzz([80,60,80,60,80,60,200]);
     } else if (outcome.kind === 'bar3'){
       slotPaintBulbs(1);
       result.innerHTML = '<span class="win">BAR BAR BAR！二獎三百倍，P幣 +' + payout +
@@ -15586,7 +15719,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           if (slotAutoSpin && !slotSpinning && ov2.classList.contains('open') &&
               ov2.getAttribute('data-bm-tab') === 'slot') slotSpin();
           else slotSetAutoSpin(false);
-        }, outcome.mult >= 25 ? 1700 : outcome.mult > 0 ? 800 : 420); /* v0.2.161 連拉加速 */
+        }, (outcome.kind === 'triple' || outcome.kind === 'bar3') ? 3400
+          : outcome.mult >= 25 ? 1700 : outcome.mult > 0 ? 800 : 420); /* v0.3.536 Black: 三同停留展示久一點再下一把 */
       }
     }
   }
@@ -15616,6 +15750,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotRun = null;
     saveMeta();
     slotPendingClear();
+    var _m0 = $('slotMachine'); if (_m0) _m0.classList.remove('spinning');
     /* sync the cabinet + market so returning never finds spinning
        reels or buy/reserve/restock/dice still blocked */
     var machine = $('slotMachine');
@@ -18016,8 +18151,9 @@ return ok;
       /* v0.3.200 Black: cloud-bind entrance dot until bound
          (sync frame reward waiting); itch cannot bind in-page
          and its local meta never flips, so no dot there */
-      settings:!meta.cloudBound &&
-        !/itch\.(io|zone)/.test(window.location.hostname || '')
+      settings:(typeof cloudDotOn === 'function' ? cloudDotOn()
+        : (!meta.cloudBound &&
+           !/itch\.(io|zone)/.test(window.location.hostname || '')))
     };
   }
   function setDot(el, on){
@@ -19521,9 +19657,9 @@ return ok;
         : '已達最高階級 · 階級達成過就永久') + '</span></div></div>' +
       '<div class="pfBtnRow">' +
       '<button class="homeSaveBtn' +
-      ((!meta.cloudBound &&
-       !/itch\.(io|zone)/.test(window.location.hostname || '')) ||
-       (typeof cloudUnuploaded === 'function' && cloudUnuploaded())
+      ((typeof cloudDotOn === 'function' ? cloudDotOn()
+        : (!meta.cloudBound &&
+           !/itch\.(io|zone)/.test(window.location.hostname || '')))
         ? ' redDot' : '') +
       '" id="homeSaveBtn" type="button" aria-haspopup="dialog" ' +
       'aria-label="開啟人格備份，目前' + escHtml(slotRef(activeSlot)) +
@@ -35561,7 +35697,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var tws = towerState(), fl = stage.floor || tws.floor;
       towerClear = { floor:fl, first: fl > tws.best };
       tws.best = Math.max(tws.best, fl);
-      tws.unlocked = Math.max(tws.unlocked, fl + 1);
+      tws.unlocked = Math.min(101, Math.max(tws.unlocked, fl + 1)); /* 101 is the top: no floor 102 */
       if (towerClear.first) firstClear = towerFirstBonus(fl);
       /* 本機紀錄三軀體分開: 最高樓 + 每樓最佳用時 (預知未來不寫) */
       if (!meta.cheat){
@@ -35905,9 +36041,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var nextStage = (cleared && stage.time && stage.diffId === 'normal' && stageIndex(stage.id) < 2)
         ? STAGES[stageIndex(stage.id)+1] : null;
       var nextBtn = $('nextStageBtn');
-      nextBtn.hidden = !(nextStage || (cleared && stage.id === 'tower'));
+      nextBtn.hidden = !(nextStage || (cleared && stage.id === 'tower' && (stage.floor || 1) < 101)); /* 101 is the top: no floor 102 button */
       if (nextStage) nextBtn.textContent = '▶ 下一關「' + nextStage.name + '」';
-      else if (cleared && stage.id === 'tower')
+      else if (cleared && stage.id === 'tower' && (stage.floor || 1) < 101)
         nextBtn.textContent = '▶ 攻上第' + ((stage.floor || 1) + 1) + '樓';
       $('restartBtn2').textContent = stage.id === 'shadow'
         ? '▶ 再挑戰同一位分身'
@@ -36002,8 +36138,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 (stage.id === 'tower' || stage.id === 'endless' ? '' : result.stars + ' 星') + '</b>' +
                 (nextStage ? ' — <b>已解鎖「' + nextStage.name + '」</b>' : '') +
                 (result.towerClear && result.towerClear.first
-                  ? ' — <b>已解鎖第' + (result.towerClear.floor + 1) + '樓</b>（最高攻下第' +
-                    towerState().best + '樓）' : '') +
+                  ? (result.towerClear.floor >= 101
+                    ? ' — <b>攻下塔頂</b>（最高攻下第' + towerState().best + '樓）'
+                    : ' — <b>已解鎖第' + (result.towerClear.floor + 1) + '樓</b>（最高攻下第' +
+                      towerState().best + '樓）') : '') +
                 (result.unlockedDiff ? ' — <b>已解鎖本關「' + result.unlockedDiff + '」難度</b>' : '') +
                 (stage.diffId === 'nightmare' && !result.unlockedDiff ? ' — 噩夢征服，你是這座城的傳說' : '')
               : '「' + stage.name + ' · ' + stage.diffName + '」未通關 — 目標 ' +
@@ -36013,7 +36151,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               ? (stage.id === 'tower'
                  ? '<div><b>★ 首通第' + (stage.floor || 1) + '樓</b>：' +
                    RARITIES[result.firstClear.gear].name +
-                   '裝備 ×1（見下方掉落）· 已解鎖第' + ((stage.floor || 1) + 1) + '樓</div>'
+                   '裝備 ×1（見下方掉落）' + ((stage.floor || 1) >= 101 ? ' · 攻下塔頂</div>' : ' · 已解鎖第' + ((stage.floor || 1) + 1) + '樓</div>')
                  : '<div><b>★ 首通獎勵</b>：P幣 +' + result.firstClear.parts +
                    ' · 核心碎片 +' + result.firstClear.shards + '（已含在下方總額）' +
                    (result.firstClear.gear
@@ -52959,6 +53097,8 @@ initSocialGift();
   function cloudMarkSynced(){
     cloudLastSyncAt = Date.now();
     cloudUploadFailed = false;
+    if (typeof cloudRefreshHomeStatus === 'function')
+      cloudRefreshHomeStatus();
     try { window.localStorage.setItem(
       META_KEY + '-cloud-last-sync', String(cloudLastSyncAt)); }
     catch(e) {}
@@ -54285,6 +54425,14 @@ initSocialGift();
     });
   }
   /* 首頁人格備份入口狀態小字 (v0.3.430) */
+  /* v0.3.536: red dot and status text share ONE judgement —
+     synced (or busy/itch) never shows the dot */
+  function cloudDotOn(){
+    try {
+      var k = cloudCurrentStatus().key;
+      return k !== 'synced' && k !== 'busy' && k !== 'itch';
+    } catch(e) { return false; }
+  }
   function cloudHomeStatusText(){
     try {
       if (cloudIsItch()) return '';
@@ -54309,8 +54457,7 @@ initSocialGift();
         var txt = saveSlotName(activeSlot) + cloudHomeStatusText();
         if (el.textContent !== txt) el.textContent = txt;
       }
-      var dot = (!meta.cloudBound && !cloudIsItch()) ||
-        cloudUnuploaded();
+      var dot = cloudDotOn();
       if (btn.classList.contains('redDot') !== !!dot)
         btn.classList.toggle('redDot', !!dot);
     } catch(e) {}
