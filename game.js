@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.538 */
+/* TCS_BUILD v0.3.539 */
 
 (function () {
   'use strict';
@@ -202,7 +202,7 @@
   function partCapEff(){
     /* v0.3.20 B: frame time slipping (>20ms) presses one more tier;
        phone-lag pass: sustained load sheds decoration earlier */
-    var cap = perf.loadState >= 2 ? Math.min(perf.partCap, 40)
+    var cap = perf.loadState >= 2 ? Math.min(perf.partCap, 32) /* v0.3.539 FX sheds, enemies don't */
       : (perf.loadState >= 1 ? Math.min(perf.partCap, 80)
       : (crowdLoad() >= 2 ? Math.min(perf.partCap, 70)
       : (crowdLoad() === 1 ? Math.min(perf.partCap, 100) : perf.partCap)));
@@ -210,7 +210,7 @@
     return cap;
   }
   function fxCapEff(){
-    var cap = perf.loadState >= 2 ? Math.min(perf.fxCap, 14)
+    var cap = perf.loadState >= 2 ? Math.min(perf.fxCap, 10) /* v0.3.539 */
       : (perf.loadState >= 1 ? Math.min(perf.fxCap, 28)
       : (crowdLoad() >= 2 ? Math.min(perf.fxCap, 24)
       : (crowdLoad() === 1 ? Math.min(perf.fxCap, 34) : perf.fxCap)));
@@ -5872,8 +5872,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* 艾登人形小人八方向 v2 (Black 2026-12-25 核准換新皮): 刀客 idle
      八方向 (SE 散彈格以 attack SE 刀格替), 身體軸對齊格中心,
      第三關第二階段起與無盡 9:00 後 Boss 人形用此模型 */
-  loadSheet('boss-human',   function(){ return __tcsLazyA(417); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('boss-human-atk', function(){ return __tcsLazyA(539); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human',   function(){ return __tcsLazyA(570); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human-atk', function(){ return __tcsLazyA(571); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
   loadSheet('enemy-sedative', __tcsLazyA(12), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
@@ -27154,14 +27154,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        so a weak phone cannot spiral into a freeze. Absolute
        ceiling 118. Normal difficulty (spawnMult 1) is unchanged. */
     var qCap = 1 + Math.max(0, spawnMult - 1) * 0.65;
-    var cap = Math.min((perf.level===0 ? 64 : (perf.level===1 ? 82 : 100)) * qCap,
+    /* v0.3.539 (Black): swarm density decoupled from quality/frame
+       rate — fixed design cap 82 on every device, quality sheds FX
+       only (part/fx caps), never enemy count. Late game stays flooded. */
+    var cap = Math.min(82 * qCap,
       (7 + st*0.145 + Math.max(0,st-90)*0.04 + Math.max(0,st-300)*0.065 + Math.round(16 * odRamp(st))) * spawnMult);
-    if (crowdLoad() >= 2) cap = Math.min(cap, 72 * qCap); /* stop feeding a swarm */
+    /* v0.3.539: crowd tier no longer cuts spawns; it sheds particles/fx */
     /* v0.2.1: frame time already slipping = hard-stop new spawns
        lower, so a boss + ring + elite stack thins out instead of
        spiralling. Existing enemies (and difficulty) are untouched. */
-    if (perf.frameMs > 24) cap = Math.min(cap, 56 * qCap);
-    else if (perf.frameMs > 20.5) cap = Math.min(cap, 66 * qCap);
+    /* v0.3.539: frame slip sheds FX (loadState caps), not enemy count */
     cap = Math.min(cap, 118);
     var _nbEase = newbieEaseK();
     if (_nbEase > 0) cap = Math.max(5, cap * (1 - 0.35 * _nbEase));
@@ -27169,8 +27171,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        樓層數量加成只保留到 1.25 倍；生怪間隔不變，場面補得回來，
        但同步進度（擊殺計）可能略慢，待真機量測。 */
     if (G.stage.id === 'tower')
-      cap = Math.min(cap, (perf.level===0 ? 54 : (perf.level===1 ? 70 : 86)) *
-        Math.min(qCap, 1.25));
+      cap = Math.min(cap, 70 * Math.min(qCap, 1.25)); /* v0.3.539 tower fixed 70 */
     /* v0.3.337 (Black): 清怪停刷 — while the boss is alive on main
        stages / tower, regular spawns, encirclement rings and elites
        stop; clear what is on screen, then it is you and the boss.
@@ -27196,8 +27197,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var qtyK = endlessQtyK(st);
       if (qtyK > 0) interval *= 1 - 0.45 * qtyK;
       if (_nbEase > 0) interval *= 1 + 0.45 * _nbEase;
+      if (st > 180) interval *= 0.78; /* v0.3.539 refill keeps the street flooded */
       G.spawnAt = interval;
-      var batch = st < 40 ? 1 : (st < 110 ? 2 : (st < 200 ? 3 : (st < 320 ? 4 : 5)));
+      var batch = st < 40 ? 1 : (st < 110 ? 2 : (st < 200 ? 3 : (st < 320 ? 4 : 6))); /* v0.3.539 */
       batch += odRamp(st) >= 1 ? 2 : (odRamp(st) >= 0.5 ? 1 : 0);
       if (qtyK > 0) batch += Math.round(3 * qtyK);
       var baseAng = rand(0, Math.PI*2);
@@ -27233,10 +27235,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var ringN = (st < 200 ? 14 : (st < 330 ? 18 : 23)) +
         Math.round(9 * endlessQtyK(st)); /* v0.3.202: ring 23 -> 32 at weapon Lv.20 past 15:00, ramped from 10:00 */
       /* ring must fit under the cap whole — it used to overshoot by 23 */
-      if (G.enemies.length + ringN > (perf.level===0 ? 72 : 96) * qCap){ /* allfix: ring room follows the quantity guarantee */
+      if (G.enemies.length + ringN > 96 * qCap){ /* v0.3.539 fixed ring room */ /* allfix: ring room follows the quantity guarantee */
         G.ringAt = t + 6; /* street too packed: retry shortly */
       } else {
-      G.ringAt = t + (overdriveOn(st) ? (endlessQtyK(st) > 0 ? rand(20 - 8*endlessQtyK(st), 30 - 12*endlessQtyK(st)) : rand(20,30)) : (st > 300 ? rand(30,44) : rand(44,62))); /* v0.3.202: ring every 12-18s at weapon Lv.20 past 15:00, ramped from 10:00 */
+      G.ringAt = t + (overdriveOn(st) ? (endlessQtyK(st) > 0 ? rand(15 - 6*endlessQtyK(st), 23 - 9*endlessQtyK(st)) : rand(15,23)) : (st > 300 ? rand(22,33) : rand(34,47))); /* v0.3.539 rings close in more often */ /* v0.3.202: ring every 12-18s at weapon Lv.20 past 15:00, ramped from 10:00 */
       var ringType = pickWaveType(st);
       if (ringType === 'brute' || ringType === 'hacker' || ringType === 'corp') ringType = 'sakura';
       var n = ringN;
@@ -29540,7 +29542,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function killEnemy(e, opts){
     if (e.dead) return;
-    e.dead = true; G.kills++;
+    e.dead = true; G.kills++; if (G.t > 180) G.killsLate = (G.killsLate || 0) + 1; /* v0.3.539 reward gate counts late kills */
     if (e.affix === 'split' && G.state === 'playing'){
       var sx0 = e.x, sy0 = e.y;
       G.pending.push({ t:0.08, fn:function(){
@@ -29643,7 +29645,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
     chipOnKill(e, opts);
-    addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : 1));
+    addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : (G.t > 180 ? 0.8 : 1))); /* v0.3.539: normal slow charge 0.8 only after 3:00, opening unchanged */
     if (!(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
        keep the signature holo shatter and drop the extra chunk+spray
@@ -29716,6 +29718,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           amount:towerOrbValue(G.stage.floor || 1) });
     }
     if (G.stage.id === 'tower') gemVal = e.xp * (G.stage.xpMultTower || 1);
+    /* v0.3.539: swarm density up, per-normal-kill XP x0.75 so total XP stays put; elite/Boss/sedative unchanged */
+    if (G.t > 180 && !e.elite && e.type !== 'boss' && e.type !== 'sedative') gemVal *= 0.75; /* v0.3.539: after 3:00 only */
     if (!e.elite && e.type !== 'boss' && e.type !== 'sedative'){
       for (var mi = 0; mi < G.gems.length; mi++){
         var mg = G.gems[mi];
@@ -35581,7 +35585,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* 農裝B: 結算 P幣 x0.85。通關 clearParts 已在 runStage 乘好
        (選關預覽 = 實領), 這裡只再吃鍍金核心加成, 不重複乘。 */
     return G.runParts + (G.scrapParts || 0) + Math.round(
-      (Math.round((G.kills*0.28 + minutes*12) * lootMult) +
+      (Math.round(((G.kills - (G.killsLate || 0))*0.28 + (G.killsLate || 0)*0.21 + minutes*12) * lootMult) + /* v0.3.539: per-kill P-coin x0.75 after 3:00 only, opening kills full */
       (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT) +
       (G.cleared ? Math.round(stage.clearParts * coinMult) : 0);
   }
@@ -45756,7 +45760,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         : endlessLootMult(G.t / 60) / 3;
       var pAmt = Math.max(1, Math.round((14 + Math.min(floor, 40) * 0.5) *
         lootScale * (0.7 + 0.3 * sc) * mult *
-        (1 + (p.gearPartsGain || 0) / 100)));
+        (1 + (p.gearPartsGain || 0) / 100) *
+        (big || G.t <= 180 ? 1 : 0.75))); /* v0.3.539: normal scrap x0.75 after 3:00 only */
       var merged = null;
       for (var sqi = 0; sqi < G.pickups.length; sqi++){
         var sq = G.pickups[sqi];
