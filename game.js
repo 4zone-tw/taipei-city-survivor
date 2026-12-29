@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.529 */
+/* TCS_BUILD v0.3.532 */
 
 (function () {
   'use strict';
@@ -45,9 +45,9 @@
     var bg = document.getElementById('homeBg');
     if (!bg) return;
     if (bg.complete && bg.naturalWidth === 0)
-      loadAssetImg(bg, (window.__A||[])[533]); /* already failed: retry chain */
+      loadAssetImg(bg, __tcsLazyA(533)); /* already failed: retry chain */
     else if (!bg.complete)
-      loadAssetImg(bg, (window.__A||[])[533], true); /* arm fallback, keep loading */
+      loadAssetImg(bg, __tcsLazyA(533), true); /* arm fallback, keep loading */
   })();
 
   /* ================= setup ================= */
@@ -674,16 +674,22 @@
     warmScheduled = true;
     var run = function(){
       warmScheduled = false;
-      if (G && G.state === 'playing'){ pumpWarmRetry(); return; }
-      var t0 = Date.now();
-      while (warmQueue.length && Date.now() - t0 < 24){
-        var fn = warmQueue.shift();
-        if (fn) { try { fn(); } catch (e) {} }
+      /* v0.3.532: never warm while cover/announcement is up or in
+         combat; one task per idle slice, no forced timeout — the
+         old timeout made warm renders collide with the changelog
+         and cloud sync on the home screen. */
+      var cl = $('changelogOverlay'), cov = $('coverOverlay');
+      if ((G && G.state === 'playing') ||
+          (cl && cl.classList.contains('open')) ||
+          (cov && !cov.classList.contains('gone'))){
+        pumpWarmRetry(); return;
       }
+      var fn = warmQueue.shift();
+      if (fn) { try { fn(); } catch (e) {} }
       pumpWarm();
     };
-    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
-    else setTimeout(run, 90);
+    if (window.requestIdleCallback) requestIdleCallback(run);
+    else setTimeout(run, 400);
   }
   function pumpWarmRetry(){ setTimeout(pumpWarm, 1200); }
   /* network-interface status strip on every menu panel */
@@ -5558,7 +5564,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        their src arrives as a getter so the split build can re-read
        asset chunk once the chunk lands. Standalone source returns
        the inline data URI immediately. */
-    if (typeof src === 'function' && !src()) {
+    if (typeof src === 'function' && !String(src() || '')) {
       pendingSheets.push([key, src, fig, feet, anchors, frameCount, prio]);
       if (!SHEETS[key]) SHEETS[key] = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0, anchors:anchors };
       return;
@@ -5713,16 +5719,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!pendingSheets.length) return;
     var still = [];
     pendingSheets.forEach(function(p){
-      if (p[1]()) loadSheet(p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
+      if (String(p[1]() || '')) loadSheet(p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
       else still.push(p);
     });
     pendingSheets = still;
   });
-  loadSheet('hero-samurai',   (window.__A||[])[450],   0.9375, 0.9625,
+  loadSheet('hero-samurai',   __tcsLazyA(450),   0.9375, 0.9625,
     HERO8_ANCH([[0.47,0.385,0.055,2],[0.489,0.377,0,1],[0.478,0.378,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.495,0.39,0,1],[0.43,0.388,0,1]]), 8);
-  loadSheet('hero-netrunner', (window.__A||[])[329], 0.9375, 0.9625,
+  loadSheet('hero-netrunner', __tcsLazyA(329), 0.9375, 0.9625,
     HERO8_ANCH([[0.517,0.358,0.071,2],[0.419,0.274,0.041,2],[0.435,0.275,0,1],[0.405,0.26,0,1],[0.5,0.5,0,0],[0.587,0.327,0,1],[0.582,0.33,0,1],[0.606,0.336,0,1]]), 8);
-  loadSheet('hero-merc',      (window.__A||[])[283],      0.9375, 0.9625,
+  loadSheet('hero-merc',      __tcsLazyA(283),      0.9375, 0.9625,
     HERO8_ANCH([[0.497,0.345,0.074,2],[0.422,0.37,0,1],[0.428,0.368,0,1],[0.374,0.354,0,1],[0.5,0.5,0,0],[0.571,0.322,0,1],[0.565,0.355,0,1],[0.573,0.353,0,1]]), 8);
   /* 造型戰鬥表 (2026-12-24 Black: 造型用新版模組重做): dedicated
      skin rows from the new-model sheets (月球武士/白月行者/黑石傭兵),
@@ -5730,7 +5736,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      sheetSkinFrame prefers these frames; the old per-pixel recolor
      bake remains only as a while-loading fallback (its rectangular
      pink/blue band on 白月行者 was the reported hacker-skin defect). */
-  loadSheet('hero-samurai-edge', function(){ return (window.__A||[])[330]; }, 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge', function(){ return __tcsLazyA(330); }, 0.9375, 0.9625,
     HERO8_ANCH([[0.51,0.385,0.055,2],[0.489,0.377,0,1],[0.522,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.52,0.375,0,1],[0.43,0.388,0,1]]), 8);
   /* 舊網刀狂 (2026-12-26 Black: 逐格生16張拼): v9 skull head,
      yellow code-flame, black armour, flaming katana. Sixteen
@@ -5739,25 +5745,25 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      down-right], white background keyed out, normalised to
      270x240 cells; per-cell torso/figH/eye anchors measured
      from the assembled cells (back cells: no berserk eyes). */
-  loadSheet('hero-samurai-deathknight', function(){ return (window.__A||[])[462]; }, 0.9375, 0.9625, [[0.51,0.9625,0.9375,0.441,0.458,0,1],[0.52,0.9625,0.9375,0.444,0.44,0,1],[0.53,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.46,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.602,0.428,0,1],[0.51,0.9625,0.9375,0.533,0.467,0,1]], 8);
-  loadSheet('hero-samurai-deathknight-atk', function(){ return (window.__A||[])[463]; }, 0.9375, 0.9625, [[0.49,0.9625,0.9375,0.422,0.45,0,1],[0.5,0.9625,0.9375,0.401,0.463,0,1],[0.56,0.9625,0.9125,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.605,0.446,0,1],[0.47,0.9625,0.9125,0.563,0.425,0,1],[0.51,0.9625,0.9375,0.569,0.454,0,1]], 8);
-  loadSheet('hero-netrunner-moonrunner', function(){ return (window.__A||[])[377]; }, 0.9375, 0.9625,
+  loadSheet('hero-samurai-deathknight', function(){ return __tcsLazyA(462); }, 0.9375, 0.9625, [[0.51,0.9625,0.9375,0.441,0.458,0,1],[0.52,0.9625,0.9375,0.444,0.44,0,1],[0.53,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.46,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.602,0.428,0,1],[0.51,0.9625,0.9375,0.533,0.467,0,1]], 8);
+  loadSheet('hero-samurai-deathknight-atk', function(){ return __tcsLazyA(463); }, 0.9375, 0.9625, [[0.49,0.9625,0.9375,0.422,0.45,0,1],[0.5,0.9625,0.9375,0.401,0.463,0,1],[0.56,0.9625,0.9125,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.5,0.4,0,0],[0.47,0.9625,0.9375,0.5,0.4,0,0],[0.5,0.9625,0.9375,0.605,0.446,0,1],[0.47,0.9625,0.9125,0.563,0.425,0,1],[0.51,0.9625,0.9375,0.569,0.454,0,1]], 8);
+  loadSheet('hero-netrunner-moonrunner', function(){ return __tcsLazyA(377); }, 0.9375, 0.9625,
     HERO8_ANCH([[0.516,0.357,0.07,2],[0.43,0.281,0.035,2],[0.428,0.281,0,1],[0.399,0.264,0,1],[0.5,0.5,0,0],[0.585,0.327,0,1],[0.58,0.33,0,1],[0.606,0.338,0,1]]), 8);
-  loadSheet('hero-merc-corpmerc', function(){ return (window.__A||[])[303]; }, 0.9375, 0.9625,
+  loadSheet('hero-merc-corpmerc', function(){ return __tcsLazyA(303); }, 0.9375, 0.9625,
     HERO8_ANCH([[0.497,0.345,0.074,2],[0.422,0.37,0,1],[0.428,0.368,0,1],[0.374,0.354,0,1],[0.5,0.5,0,0],[0.571,0.322,0,1],[0.565,0.355,0,1],[0.573,0.353,0,1]]), 8);
   /* 攻擊列 (2026-12-24 Black: 攻擊動作還是一樣、拿刀跟槍動作不一樣):
      new-model attack rows (orig row1 / skin row3), same 2160x240 spec.
      drawSheet opts.atk swaps body to these frames while attacking;
      knife pose snaps+hols, gun pose braces+kicks (heroPose atkW). */
-  loadSheet('hero-samurai-atk', (window.__A||[])[385], 0.9375, 0.9625,
+  loadSheet('hero-samurai-atk', __tcsLazyA(385), 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.605,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.395,0,1],[0.552,0.415,0.052,2]], [[0.4981,0.9625,0.9375],[0.5,0.9583,0.9583],[0.5,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4981,0.9625,0.9583],[0.5,0.9875,0.9083],[0.4981,0.9625,0.9375]]), 8);
-  loadSheet('hero-netrunner-atk', (window.__A||[])[386], 0.9375, 0.9625,
+  loadSheet('hero-netrunner-atk', __tcsLazyA(386), 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.452,0.328,0.065,2],[0.415,0.354,0.056,2],[0.437,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.507,0.302,0,1],[0.511,0.344,0.048,2]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375]]), 8);
-  loadSheet('hero-merc-atk', (window.__A||[])[379], 0.9375, 0.9625,
+  loadSheet('hero-merc-atk', __tcsLazyA(379), 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
-  loadSheet('hero-samurai-edge-atk', function(){ return (window.__A||[])[350]; }, 0.9375, 0.9625,
+  loadSheet('hero-samurai-edge-atk', function(){ return __tcsLazyA(350); }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.475,0.405,0.06,2],[0.522,0.41,0.042,2],[0.598,0.402,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.392,0,1],[0.55,0.418,0.05,2]], [[0.4981,0.9625,0.9375],[0.5019,0.9583,0.9583],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9625],[0.5000,0.9625,0.9625],[0.5019,0.9583,0.9583],[0.4926,0.9917,0.9583],[0.4981,0.9625,0.9625]]), 8);
-  loadSheet('hero-netrunner-moonrunner-atk', function(){ return (window.__A||[])[378]; }, 0.9375, 0.9625,
+  loadSheet('hero-netrunner-moonrunner-atk', function(){ return __tcsLazyA(378); }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.453,0.328,0.066,2],[0.418,0.354,0.056,2],[0.424,0.325,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.506,0.305,0,1],[0.511,0.345,0.048,2]], [[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375]]), 8);
   /* 牆外的人 (2026-12-27 Black 核准): netrunner all-black long coat,
      slicked-back short hair, black sunglasses. Five generated cells
@@ -5767,26 +5773,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (v0.3.509: guessed .35-.36 put the eyes on the cheeks; the
      upright head wears the sunglasses at y .23-.29, diagonals
      included — back cell stays eyeless). */
-  loadSheet('hero-netrunner-neo', function(){ return (window.__A||[])[527]; }, 0.9375, 0.9625,
+  loadSheet('hero-netrunner-neo', function(){ return __tcsLazyA(527); }, 0.9375, 0.9625,
     HERO8_ANCH([[0.496,0.289,0.07,2],[0.45,0.27,0.044,2],[0.449,0.265,0,1],[0.448,0.232,0,1],[0.5,0.5,0,0],[0.552,0.232,0,1],[0.547,0.265,0,1],[0.546,0.27,0.044,2]]), 8);
-  loadSheet('hero-netrunner-neo-atk', function(){ return (window.__A||[])[531]; }, 0.9375, 0.9625,
+  loadSheet('hero-netrunner-neo-atk', function(){ return __tcsLazyA(531); }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.497,0.264,0.062,2],[0.366,0.341,0.048,2],[0.438,0.27,0,1],[0.475,0.255,0,1],[0.5,0.5,0,0],[0.525,0.255,0,1],[0.557,0.27,0,1],[0.631,0.341,0.048,2]],
       [[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
-  loadSheet('hero-merc-corpmerc-atk', function(){ return (window.__A||[])[380]; }, 0.9375, 0.9625,
+  loadSheet('hero-merc-corpmerc-atk', function(){ return __tcsLazyA(380); }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375]]), 8);
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
-  loadSheet('hero-samurai-protagonist', function(){ return (window.__A||[])[393]; }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-samurai-protagonist-atk', function(){ return (window.__A||[])[394]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
-  loadSheet('hero-netrunner-protagonist', function(){ return (window.__A||[])[395]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-netrunner-protagonist-atk', function(){ return (window.__A||[])[396]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
-  loadSheet('hero-merc-protagonist', function(){ return (window.__A||[])[397]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-merc-protagonist-atk', function(){ return (window.__A||[])[398]; }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
-  loadSheet('hero-protagonist-blade', function(){ return (window.__A||[])[287]; }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-protagonist-blade-atk', function(){ return (window.__A||[])[288]; }, 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
-  loadSheet('hero-protagonist-gun', function(){ return (window.__A||[])[289]; }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-protagonist-gun-atk', function(){ return (window.__A||[])[290]; }, 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
+  loadSheet('hero-samurai-protagonist', function(){ return __tcsLazyA(393); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-samurai-protagonist-atk', function(){ return __tcsLazyA(394); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
+  loadSheet('hero-netrunner-protagonist', function(){ return __tcsLazyA(395); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist-atk', function(){ return __tcsLazyA(396); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
+  loadSheet('hero-merc-protagonist', function(){ return __tcsLazyA(397); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-merc-protagonist-atk', function(){ return __tcsLazyA(398); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
+  loadSheet('hero-protagonist-blade', function(){ return __tcsLazyA(287); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-protagonist-blade-atk', function(){ return __tcsLazyA(288); }, 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
+  loadSheet('hero-protagonist-gun', function(){ return __tcsLazyA(289); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-protagonist-gun-atk', function(){ return __tcsLazyA(290); }, 0.9375, 0.9625, HERO8_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]]), 8);
   /* body-axis anchors (2026-12-25 Black: 錨點改量身體高/頭心):
      nine sets x 8 dirs re-measured on the sheet art. idle = body axis
      (head/torso column-density centre, cell-width frac) replacing the
@@ -5822,14 +5828,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      brute (Rainnet security / boss reuse the brute with their own rings) */
   var ENEMY8_ANCH = [];
   for (var ea = 0; ea < 8; ea++) ENEMY8_ANCH.push([0.5, 0.9625, 0.9375]);
-  loadSheet('enemy-punk',   (window.__A||[])[7],   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-punk-atk', function(){ return (window.__A||[])[534]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-katana', (window.__A||[])[8], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-katana-atk', function(){ return (window.__A||[])[535]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-hacker', (window.__A||[])[9], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-hacker-atk', function(){ return (window.__A||[])[536]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-heavy',  (window.__A||[])[415],  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-heavy-atk', function(){ return (window.__A||[])[545]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-punk',   __tcsLazyA(7),   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-punk-atk', function(){ return __tcsLazyA(534); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-katana', __tcsLazyA(8), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-katana-atk', function(){ return __tcsLazyA(535); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-hacker', __tcsLazyA(9), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-hacker-atk', function(){ return __tcsLazyA(536); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy',  __tcsLazyA(415),  0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-heavy-atk', function(){ return __tcsLazyA(545); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* Rainnet security wears the heavy sheet as-is: share the sliced frames
      instead of downloading/decoding/slicing the same file twice */
   SHEETS['corp-heavy'] = SHEETS['enemy-heavy'];
@@ -5839,17 +5845,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      missile pods, oversized mech right arm; frames follow the same
      [down, down-left, left, up-left, up, up-right, right, down-right]
      order, feet-aligned, cutout with no colour fringe */
-  loadSheet('boss-heavy',   function(){ return (window.__A||[])[11]; },   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('boss-heavy-atk', function(){ return (window.__A||[])[538]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-heavy',   function(){ return __tcsLazyA(11); },   0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-heavy-atk', function(){ return __tcsLazyA(538); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* 艾登人形小人八方向 v2 (Black 2026-12-25 核准換新皮): 刀客 idle
      八方向 (SE 散彈格以 attack SE 刀格替), 身體軸對齊格中心,
      第三關第二階段起與無盡 9:00 後 Boss 人形用此模型 */
-  loadSheet('boss-human',   function(){ return (window.__A||[])[417]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('boss-human-atk', function(){ return (window.__A||[])[539]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human',   function(){ return __tcsLazyA(417); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('boss-human-atk', function(){ return __tcsLazyA(539); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   /* sedative taskforce (10:00+ hunter): black armour, honeycomb green
      multi-eye optical mask, green holo outline — v5 final design */
-  loadSheet('enemy-sedative', (window.__A||[])[12], 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
-  loadSheet('enemy-sedative-atk', function(){ return (window.__A||[])[540]; }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-sedative', __tcsLazyA(12), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-sedative-atk', function(){ return __tcsLazyA(540); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color, skinId, baseKey){
     var k = idx + '|' + color + '|' + (skinId || '') + '|' +
@@ -6667,9 +6673,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      grip = hand anchor as a fraction of the bitmap, w = width in the
      same 100-unit local space the vector art used */
   var HOLO_WEAPONS = {
-    samurai:   { grip:[0.170,0.420], support:[0.086,0.420], src:(window.__A||[])[13],  w:152, img:null, ready:false },
-    netrunner: { grip:[0.320,0.710], support:[0.580,0.460], src:(window.__A||[])[14],     w:126, img:null, ready:false },
-    merc:      { grip:[0.270,0.740], support:[0.620,0.540], src:(window.__A||[])[15], w:142, img:null, ready:false }
+    samurai:   { grip:[0.170,0.420], support:[0.086,0.420], src:__tcsLazyA(13),  w:152, img:null, ready:false },
+    netrunner: { grip:[0.320,0.710], support:[0.580,0.460], src:__tcsLazyA(14),     w:126, img:null, ready:false },
+    merc:      { grip:[0.270,0.740], support:[0.620,0.540], src:__tcsLazyA(15), w:142, img:null, ready:false }
   };
   Object.keys(HOLO_WEAPONS).forEach(function(k){
     var hw = HOLO_WEAPONS[k], im = new Image();
@@ -7736,7 +7742,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (panel) panel.classList.toggle('isOn', ap.on);
     var zimg = $('autoPickZhiyuImg');
     if (zimg && !zimg.getAttribute('src')){
-      if (true) loadAssetImg(zimg, (window.__A||[])[99], false, 'low');
+      if (true) loadAssetImg(zimg, __tcsLazyA(99), false, 'low');
       else if ((+zimg.dataset.retry || 0) < 6){
         zimg.dataset.retry = (+zimg.dataset.retry || 0) + 1;
         setTimeout(renderAutoPickPanel, 700);
@@ -8658,10 +8664,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      (Black: 有些有背景有些沒, 乾脆不用去背); 螳螂寬圖黑底置中不裁不拉扁。
      舊 a215/a219 退役, 新圖走 a220 避穩定快取。手炮舊有保留程式圖示。 */
   var GEAR_TEX_CELLS = ["katana-0", "katana-1", "katana-2", "katana-3", "katana-4", "smg-0", "smg-1", "smg-2", "smg-3", "smg-4", "shotgun-0", "shotgun-1", "shotgun-2", "shotgun-3", "shotgun-4", "mantis-0", "mantis-1", "mantis-2", "mantis-3", "mantis-4", "wire-0", "wire-1", "wire-2", "wire-3", "wire-4", "fist-0", "fist-1", "fist-2", "fist-3", "fist-4", "neural-0", "neural-1", "neural-2", "neural-3", "neural-4", "armor-0", "armor-1", "armor-2", "armor-3", "armor-4", "os-0", "os-1", "os-2", "os-3", "os-4"];
-  var GEAR_TEX_SRC = (window.__A||[])[220];
+  var GEAR_TEX_SRC = __tcsLazyA(220);
   var gearSheetImg = null, gearSheetOk = false;
   function loadGearSheet(){
-    if (gearSheetImg || !GEAR_TEX_SRC) return;
+    if (gearSheetImg || !String(GEAR_TEX_SRC || '')) return;
     gearSheetImg = new Image();
     gearSheetImg.onload = function(){
       gearSheetOk = true; gearIconCache = {}; gearIconScaledCache = {};
@@ -11283,84 +11289,84 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* ================= guild: original NPC gangs (single-player) ================= */
   var GUILDS = {
     sakura: {
-      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#fcee0a', badge:'sakura', emblem:(window.__A||[])[16],
+      id:'sakura', name:'夜櫻會', en:'NIGHT SAKURA', color:'#fcee0a', badge:'sakura', emblem:__tcsLazyA(16),
       motto:'刀出鞘之前，先想好要為誰收刀。',
       creed:'雨夜巷口的刀手結社。不收保護費，只收「說到做到」的人。花瓣落地的速度，就是他們出手的速度——近身、乾淨、不留第二刀的機會。站在雨網集團與舊網之間，守的是三重街區地盤與義氣，不讓雨網把街頭收編成園區——這條街是我們的。',
       bonusText:function(lv){ return '近戰系加成：全傷害 <b>+' + (6 + (lv-1)*2) + '%</b> · 暴擊率 <b>+' + (3 + (lv-1)) + '%</b> · 移速 <b>+' + (3 + (lv-1)) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'sakura_rin', avatar:(window.__A||[])[77], name:'凜', role:'會長 · 一刀流', hair:'#1e202e', hairStyle:'long', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'sakura_rin', avatar:__tcsLazyA(77), name:'凜', role:'會長 · 一刀流', hair:'#1e202e', hairStyle:'long', skin:'#e8b48c', accent:'#fcee0a',
           bio:'長髮總是遮著半張臉，刀鞘上纏著褪色的櫻色繩。沒人看過她出第二刀。',
           lines:['你身上的殺氣比昨天乾淨。很好，刀要收得住，才配出鞘。','雨夜的街道最誠實——滑倒的人，藉口也站不住。','想學我的步法？先學會在出手前閉嘴。'],
           giftLine:'……櫻餅？我收下了。今晚的巷口，我替你留一盞燈。' },
-        { id:'sakura_ken', avatar:(window.__A||[])[78], name:'阿健', role:'副手 · 巷戰教官', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#fcee0a',
+        { id:'sakura_ken', avatar:__tcsLazyA(78), name:'阿健', role:'副手 · 巷戰教官', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#fcee0a',
           bio:'退役的地下拳手，改拿短刀後脾氣反而變好。負責把新人打到站得起來。',
           lines:['站姿！你剛才那局最後三十秒，腳步全亂了。','打不贏就跑，跑不掉就拼，拼不過——記得喊我名字。','肌肉會騙人，傷疤不會。'],
           giftLine:'哈！這我喜歡。走，我教你一招巷子裡用的。' },
-        { id:'sakura_yuki', avatar:(window.__A||[])[79], name:'雪乃', role:'情報 · 檳榔攤眼線', hair:'#e6eef5', hairStyle:'bob', skin:'#f0c8a8', accent:'#00c8d8',
+        { id:'sakura_yuki', avatar:__tcsLazyA(79), name:'雪乃', role:'情報 · 檳榔攤眼線', hair:'#e6eef5', hairStyle:'bob', skin:'#f0c8a8', accent:'#00c8d8',
           bio:'白天在檳榔攤上班，晚上整條街的消息都經過她的耳朵。笑起來最危險。',
           lines:['聽說雨網集團的人最近在三重晃。你出門小心點，我可不想少個聊天對象。','消息有價，信任無價。你在我這裡，兩樣都存了不少。','別跟凜說我偷喝她的酒。'],
           giftLine:'哎呀，懂我。這份人情我記在帳本第一頁。' },
-        { id:'sakura_old', avatar:(window.__A||[])[80], name:'老刀', role:'元老 · 磨刀師', hair:'#8a94a2', hairStyle:'bald', skin:'#c98f6d', accent:'#00c8d8',
+        { id:'sakura_old', avatar:__tcsLazyA(80), name:'老刀', role:'元老 · 磨刀師', hair:'#8a94a2', hairStyle:'bald', skin:'#c98f6d', accent:'#00c8d8',
           bio:'磨了四十年刀，眼睛比刀還利。新人的刀，他看一眼就知道主人是什麼貨色。',
           lines:['刀鈍了是小事，心鈍了才是大事。','你這把刀的缺口……昨晚砍了不該砍的東西吧。','慢慢來。櫻花也不是一天開的。'],
           giftLine:'嗯。有心。你的刀，下次我免費幫你磨。' },
-        { id:'sakura_cheng', avatar:(window.__A||[])[81], name:'阿澄', role:'接應 · 夜市藏身點', hair:'#2a1a2e', hairStyle:'bob', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'sakura_cheng', avatar:__tcsLazyA(81), name:'阿澄', role:'接應 · 夜市藏身點', hair:'#2a1a2e', hairStyle:'bob', skin:'#e8b48c', accent:'#fcee0a',
           bio:'夜市收攤後才出現的接應人。招牌燈閃三下，是她確認安全的訊號。',
           lines:['招牌燈閃三下，就是我到了。沒閃，別靠近。','夜市的人情比刀快。誰欠誰，我都記得。','雨再大，攤子總要收。活著的人先回家。'],
           giftLine:'謝啦。今晚收攤後，後巷那盞燈我替你留著。' }
       ]
     },
     deepnet: {
-      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:(window.__A||[])[76],
+      id:'deepnet', name:'深網教團', en:'DEEPNET CULT', color:'#2ee6e6', badge:'eye', emblem:__tcsLazyA(76),
       motto:'肉身是終端，靈魂是訊號。',
       creed:'藏在廢棄機房裡的駭客教團，相信意識終將上傳、街道只是暫時的伺服器。他們不打架，他們改寫打架的規則——經驗、資訊、數據牆之後的東西。他們認定舊網才是自由，目標是瓦解雨網；方法危險，連自己人都知道代價。',
       bonusText:function(lv){ return '駭客系加成：經驗值 <b>+' + (15 + (lv-1)*3) + '%</b> · 全傷害 <b>+' + (3 + (lv-1)) + '%</b> · 暴走充能 <b>+' + fmtNum((8 + (lv-1)*2)*1.2) + '%</b>（崩壞值累積加快）（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'deep_mother', avatar:(window.__A||[])[82], name:'機母', role:'教主 · 牆外聽訊者', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
+        { id:'deep_mother', avatar:__tcsLazyA(82), name:'機母', role:'教主 · 牆外聽訊者', hair:'#24404a', hairStyle:'hood', skin:'#dfa87e', accent:'#00c8d8',
           bio:'沒人知道她的真名，聲音永遠帶著一點合成器的尾音。她說數據牆那邊，有東西在回應。',
           lines:['你的訊號越來越清晰了，孩子。數據牆那邊……也有人注意到你了。','不要害怕崩壞值。那是肉身在抗議，而我們，終將離開肉身。','今晚的封包很乾淨。像雨後的街道。'],
           giftLine:'供品收到了。願你的訊號永不中斷。' },
-        { id:'deep_zero', avatar:(window.__A||[])[83], name:'零號', role:'首席駭客', hair:'#00c8d8', hairStyle:'mohawk', skin:'#e8b48c', accent:'#00c8d8',
+        { id:'deep_zero', avatar:__tcsLazyA(83), name:'零號', role:'首席駭客', hair:'#00c8d8', hairStyle:'mohawk', skin:'#e8b48c', accent:'#00c8d8',
           bio:'十六歲破解了雨網集團的門禁系統，從此被通緝，也從此有了家。講話像打字，快且沒標點。',
           lines:['你昨天的走位我看了，第三分鐘有個漏洞，我幫你寫了個走位腳本——開玩笑的，腳本救不了你。','經驗值這種東西，就是別人用命換來的資料。活人的戰鬥紀錄、被刪者的殘響，晶片分不出來——你也分不出來。撿好，別浪費。','噓。我在聽一台無人機的自言自語。'],
           giftLine:'哦哦這個型號！你怎麼知道我缺這個？好感度加爆。' },
-        { id:'deep_mira', avatar:(window.__A||[])[84], name:'米拉', role:'神經醫師', hair:'#7a2a5a', hairStyle:'bob', skin:'#f0c8a8', accent:'#fcee0a',
+        { id:'deep_mira', avatar:__tcsLazyA(84), name:'米拉', role:'神經醫師', hair:'#7a2a5a', hairStyle:'bob', skin:'#f0c8a8', accent:'#fcee0a',
           bio:'專門處理義體排斥與崩壞前兆。她的診所沒有招牌，只有一個永遠亮著的綠色十字。',
           lines:['手伸出來。嗯，神經傳導又快了——但你的睡眠還是跟垃圾一樣。','暴走不是詛咒，是警報。聽懂警報的人，活得比較久。','下次滿格之前，先想想你想保護什麼。'],
           giftLine:'謝謝。這個正好能用在下一個躺上手術台的笨蛋身上。' },
-        { id:'deep_echo', avatar:(window.__A||[])[85], name:'回聲', role:'傳教士 · 街頭廣播', hair:'#1e202e', hairStyle:'long', skin:'#c98f6d', accent:'#fcee0a',
+        { id:'deep_echo', avatar:__tcsLazyA(85), name:'回聲', role:'傳教士 · 街頭廣播', hair:'#1e202e', hairStyle:'long', skin:'#c98f6d', accent:'#fcee0a',
           bio:'每天凌晨在天橋下用改裝喇叭播報「深網福音」。路人當他瘋子，教團當他是活的備份。',
           lines:['聽見了嗎？城市的心跳是 142 BPM，跟你的戰鬥一樣。','我把你的名字編進了今晚的廣播。訊號會替你記住。','肉身會倒下，頻率不會。'],
           giftLine:'這份心意，我會編成一段旋律，今晚播給整條街聽。' },
-        { id:'deep_bainao', avatar:(window.__A||[])[86], name:'白噪', role:'檔案員 · 舊網錄音', hair:'#dfe8ee', hairStyle:'long', skin:'#f0c8a8', accent:'#2ee6e6',
+        { id:'deep_bainao', avatar:__tcsLazyA(86), name:'白噪', role:'檔案員 · 舊網錄音', hair:'#dfe8ee', hairStyle:'long', skin:'#f0c8a8', accent:'#2ee6e6',
           bio:'收藏被織雨刪除的舊廣播與街頭錄音。她說雜訊裡，藏著沒被整理過的人。',
           lines:['這段錄音裡有舊廣播的雜訊和收攤的鐵捲門聲。織雨說它沒有價值。','我不修掉雜訊。雜訊也是證據。','你聽，牆那邊不是空白，是太多聲音疊在一起。'],
           giftLine:'我會把這份心意存進檔案。編號就用今天的雨。' }
       ]
     },
     steelbeast: {
-      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:(window.__A||[])[18],
+      id:'steelbeast', name:'鋼獸幫', en:'STEEL BEASTS', color:'#ff5a1f', badge:'claw', emblem:__tcsLazyA(18),
       motto:'先站得住，才有資格談夢想。',
       creed:'健身房、修車廠與工地出身的巨漢結社。義體不是裝飾，是把身體鍛造成牆。他們的規矩只有一條：自己人倒下之前，你不准倒。他們替雨網做髒活換生存，也怕有一天織雨不再需要人類傭兵——先活下去，再談自由。',
       bonusText:function(lv){ return '重裝系加成：生命上限 <b>+' + (20 + (lv-1)*8) + '</b> · 護盾 <b>+' + (12 + (lv-1)*4) + '</b> · 減傷 <b>+' + (2.5 + (lv-1)*0.6).toFixed(1) + '%</b>（幫派 Lv.' + lv + '）'; },
       members:[
-        { id:'beast_boss', avatar:(window.__A||[])[87], name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
+        { id:'beast_boss', avatar:__tcsLazyA(87), name:'鐵牛', role:'幫主 · 人形裝甲車', hair:'#1e202e', hairStyle:'bald', skin:'#b87a52', accent:'#fcee0a',
           bio:'兩米一的身高，一半是肌肉一半是合金。講話意外地溫柔，撞牆的時候除外。',
           lines:['吃飽了沒？沒吃飽不准上街。蛋白質就是彈藥。','你又瘦了。走，我請你吃滷肉飯，加兩顆蛋。','站我後面。這句話我對自己人說了一輩子。'],
           giftLine:'哈哈！好兄弟！今晚健身房，我親自幫你補重量。' },
-        { id:'beast_ada', avatar:(window.__A||[])[88], name:'阿達', role:'改裝師 · 義體工匠', hair:'#e08a2e', hairStyle:'spike', skin:'#dfa87e', accent:'#00c8d8',
+        { id:'beast_ada', avatar:__tcsLazyA(88), name:'阿達', role:'改裝師 · 義體工匠', hair:'#e08a2e', hairStyle:'spike', skin:'#dfa87e', accent:'#00c8d8',
           bio:'修車廠長大的天才，什麼義體到他手裡都能多擠出 10% 性能。嘴巴比電鑽還吵。',
           lines:['你的護甲接縫有問題，我三分鐘幫你焊好——別動，火花不長眼。','裝備不是穿好看的，是穿來活命的。記住。','下次撿到好裝備先給我看，我給你友情價。'],
           giftLine:'哇靠這P幣！你從哪弄的？不管了，今晚加班幫你改裝。' },
-        { id:'beast_mei', avatar:(window.__A||[])[89], name:'小美', role:'隊醫 · 兼舉重冠軍', hair:'#c2187a', hairStyle:'mohawk', skin:'#e8b48c', accent:'#fcee0a',
+        { id:'beast_mei', avatar:__tcsLazyA(89), name:'小美', role:'隊醫 · 兼舉重冠軍', hair:'#c2187a', hairStyle:'mohawk', skin:'#e8b48c', accent:'#fcee0a',
           bio:'能單手把傷員扛回來的隊醫。她的急救包比別人的武器箱還重，笑容比急救包還亮。',
           lines:['傷口我看了，死不了。下次記得，帥氣地倒下不如醜陋地活著。','你的心跳很穩。穩的人，路走得遠。','來，這罐營養劑喝掉，不准皺眉。'],
           giftLine:'謝啦！你這樣我會想把最好的急救包留給你。' },
-        { id:'beast_stone', avatar:(window.__A||[])[90], name:'石頭', role:'守門人 · 夜班警衛', hair:'#3a424c', hairStyle:'hood', skin:'#c98f6d', accent:'#00c8d8',
+        { id:'beast_stone', avatar:__tcsLazyA(90), name:'石頭', role:'守門人 · 夜班警衛', hair:'#3a424c', hairStyle:'hood', skin:'#c98f6d', accent:'#00c8d8',
           bio:'話最少的人，守了據點大門十年。據說他睡著的時候，耳朵還醒著。',
           lines:['……回來了就好。','門我看著。你去打你的仗。','（他點了點頭。這在石頭的語言裡，是一篇演講。）'],
           giftLine:'……（他把禮物收進胸前口袋，拍了兩下。）' },
-        { id:'beast_pao', avatar:(window.__A||[])[91], name:'阿炮', role:'駕駛 · 裝甲車重火力', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#ff5a1f',
+        { id:'beast_pao', avatar:__tcsLazyA(91), name:'阿炮', role:'駕駛 · 裝甲車重火力', hair:'#3a2a1a', hairStyle:'spike', skin:'#c98f6d', accent:'#ff5a1f',
           bio:'裝甲車駕駛兼重火力。她的規矩只有一條：車門關上之前，不丟下任何人。',
           lines:['上車先繫安全帶。打仗可以拚，死在路上太蠢。','引擎聲大一點沒關係，怕的是車上少一個人。','撤退不是輸，是把人帶回來再打。'],
           giftLine:'好東西！放副駕。今晚我親自載你繞街一圈。' }
@@ -13377,7 +13383,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       }, 24);
     }, 620);
   }
-  var ZY_FACE_SRC=(window.__A||[])[209];
+  var ZY_FACE_SRC=__tcsLazyA(209);
   function consentAsk(title, body, yesText, noText, cb){
     if (!G || G.state !== 'playing') return false;
     if (rescuePending())
@@ -14146,27 +14152,27 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      a shadow side, readable at paytable size and loud at reel size.
      7 and BAR get real art too instead of bare type. */
   var SLOT_SYMBOLS = [
-    { name:'7', color:'#f5a800', w:0.51, mult:777, img:(window.__A||[])[237],
+    { name:'7', color:'#f5a800', w:0.51, mult:777, img:__tcsLazyA(237),
       /* v0.2.79 redrawn (Black: 現在很怪): one clean classic gold 7 —
          top bar + diagonal leg, a top highlight and a shaded foot.
          The old inner offset copy, gold squiggle and floating
          sparkle/dot are gone, so it reads as 7 at any size. */
       art:'<g fill="none" stroke="#f5a800" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><path d="M15 12 H51 L33 54"/></g>' +'<g stroke-width="3.4"><path d="M15 12 H51 L33 54"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><path d="M15 12 H51 L33 54"/></g></g>' },
-    { name:'BAR', color:'#ff2138', w:0.90, mult:300, img:(window.__A||[])[238],
+    { name:'BAR', color:'#ff2138', w:0.90, mult:300, img:__tcsLazyA(238),
       art:'<g fill="none" stroke="#ff2138" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><rect x="6" y="18" width="52" height="28" rx="7"/><path d="M6 32 H58" opacity=".0"/></g>' +'<g stroke-width="3.4"><rect x="6" y="18" width="52" height="28" rx="7"/><path d="M6 32 H58" opacity=".0"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><rect x="6" y="18" width="52" height="28" rx="7"/><path d="M6 32 H58" opacity=".0"/></g></g>' +
         '<text x="32" y="40" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="17" font-weight="900" letter-spacing="2.5" fill="#b3001b">BAR</text>' },
-    { name:'獨角獸', color:'#b26bff', w:0.97, mult:180, img:(window.__A||[])[239],
+    { name:'獨角獸', color:'#b26bff', w:0.97, mult:180, img:__tcsLazyA(239),
       art:'<g fill="none" stroke="#b26bff" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><path d="M18 6 L29 22"/><path d="M29 22 L42 26 L52 38 L45 46 L36 43 L38 58"/><path d="M29 22 L24 34 L16 40 L22 47 L18 58"/><path d="M38 58 L24 58"/><path d="M31 24 q-6 8-4 18"/><circle cx="43" cy="36" r="1.6"/></g>' +'<g stroke-width="3.4"><path d="M18 6 L29 22"/><path d="M29 22 L42 26 L52 38 L45 46 L36 43 L38 58"/><path d="M29 22 L24 34 L16 40 L22 47 L18 58"/><path d="M38 58 L24 58"/><path d="M31 24 q-6 8-4 18"/><circle cx="43" cy="36" r="1.6"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><path d="M18 6 L29 22"/><path d="M29 22 L42 26 L52 38 L45 46 L36 43 L38 58"/><path d="M29 22 L24 34 L16 40 L22 47 L18 58"/><path d="M38 58 L24 58"/><path d="M31 24 q-6 8-4 18"/><circle cx="43" cy="36" r="1.6"/></g></g>' },
-    { name:'銜尾蛇', color:'#00e5ff', w:1.07, mult:140, img:(window.__A||[])[240],
+    { name:'銜尾蛇', color:'#00e5ff', w:1.07, mult:140, img:__tcsLazyA(240),
       art:'<g fill="none" stroke="#00e5ff" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><path d="M44 14 A21 21 0 1 0 40 52"/><path d="M44 14 L54 8 L56 18 L46 22"/><path d="M40 52 q-3 6-9 7"/><circle cx="50" cy="14" r="1.6"/></g>' +'<g stroke-width="3.4"><path d="M44 14 A21 21 0 1 0 40 52"/><path d="M44 14 L54 8 L56 18 L46 22"/><path d="M40 52 q-3 6-9 7"/><circle cx="50" cy="14" r="1.6"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><path d="M44 14 A21 21 0 1 0 40 52"/><path d="M44 14 L54 8 L56 18 L46 22"/><path d="M40 52 q-3 6-9 7"/><circle cx="50" cy="14" r="1.6"/></g></g>' },
-    { name:'武士刀', color:'#ff6d00', w:1.17, mult:100, img:(window.__A||[])[241],
+    { name:'武士刀', color:'#ff6d00', w:1.17, mult:100, img:__tcsLazyA(241),
       art:'<g fill="none" stroke="#ff6d00" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><path d="M52 6 L58 8 L30 42"/><path d="M52 6 L24 36"/><path d="M18 34 L34 50"/><path d="M24 44 L10 58"/><path d="M20 40 l6 6 M15 45 l6 6"/></g>' +'<g stroke-width="3.4"><path d="M52 6 L58 8 L30 42"/><path d="M52 6 L24 36"/><path d="M18 34 L34 50"/><path d="M24 44 L10 58"/><path d="M20 40 l6 6 M15 45 l6 6"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><path d="M52 6 L58 8 L30 42"/><path d="M52 6 L24 36"/><path d="M18 34 L34 50"/><path d="M24 44 L10 58"/><path d="M20 40 l6 6 M15 45 l6 6"/></g></g>' },
-    { name:'晶片', color:'#2979ff', w:1.27, mult:80, img:(window.__A||[])[242],
+    { name:'晶片', color:'#2979ff', w:1.27, mult:80, img:__tcsLazyA(242),
       art:'<g fill="none" stroke="#2979ff" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><rect x="17" y="17" width="30" height="30" rx="5"/><rect x="26" y="26" width="12" height="12" rx="2"/><path d="M24 17 V8 M32 17 V8 M40 17 V8 M24 56 v-9 M32 56 v-9 M40 56 v-9 M17 24 H8 M17 32 H8 M17 40 H8 M56 24 h-9 M56 32 h-9 M56 40 h-9"/></g>' +'<g stroke-width="3.4"><rect x="17" y="17" width="30" height="30" rx="5"/><rect x="26" y="26" width="12" height="12" rx="2"/><path d="M24 17 V8 M32 17 V8 M40 17 V8 M24 56 v-9 M32 56 v-9 M40 56 v-9 M17 24 H8 M17 32 H8 M17 40 H8 M56 24 h-9 M56 32 h-9 M56 40 h-9"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><rect x="17" y="17" width="30" height="30" rx="5"/><rect x="26" y="26" width="12" height="12" rx="2"/><path d="M24 17 V8 M32 17 V8 M40 17 V8 M24 56 v-9 M32 56 v-9 M40 56 v-9 M17 24 H8 M17 32 H8 M17 40 H8 M56 24 h-9 M56 32 h-9 M56 40 h-9"/></g></g>' },
-    { name:'骰子', color:'#ff2e9e', w:1.52, mult:60, img:(window.__A||[])[243],
+    { name:'骰子', color:'#ff2e9e', w:1.52, mult:60, img:__tcsLazyA(243),
       art:'<g fill="none" stroke="#ff2e9e" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><rect x="13" y="13" width="38" height="38" rx="9"/></g>' +'<g stroke-width="3.4"><rect x="13" y="13" width="38" height="38" rx="9"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><rect x="13" y="13" width="38" height="38" rx="9"/></g></g>' +
         '<g fill="#ff2e9e"><circle cx="23" cy="23" r="3.6"/><circle cx="41" cy="23" r="3.6"/><circle cx="32" cy="32" r="3.6"/><circle cx="23" cy="41" r="3.6"/><circle cx="41" cy="41" r="3.6"/></g>' },
-    { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:(window.__A||[])[244],
+    { name:'P幣', color:'#76ff03', w:1.90, mult:50, img:__tcsLazyA(244),
       art:'<g fill="none" stroke="#76ff03" stroke-linecap="round" stroke-linejoin="round">' +'<g opacity=".45" stroke-width="9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke-width="3.4"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g>' +'<g stroke="#ffffff" stroke-width="1.5" opacity=".9"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="16.5" stroke-dasharray="3.5 4"/></g></g>' +
         '<text x="32" y="42" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="25" font-weight="900" fill="#2e7d00">P</text>' }
     ,{ name:'骷髏', color:'#e8e0d0', w:0, mult:0, cls:'blankSym',
@@ -14174,7 +14180,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          bone-white skull, cyan/pink neon rim, one red eye, same
          badge style as the paying symbols, transparent cutout.
          Still w:0/mult:0, strips and payouts untouched. */
-      img:(window.__A||[])[521],
+      img:__tcsLazyA(521),
       art:'<g><ellipse cx="32" cy="28" rx="19" ry="17" fill="#e8e0d0" stroke="#37e0ee" stroke-width="2.5"/>' +
         '<rect x="22" y="40" width="20" height="13" rx="4" fill="#e8e0d0" stroke="#ff2e9e" stroke-width="2.5"/>' +
         '<ellipse cx="25" cy="30" rx="5.5" ry="6.5" fill="#14101e"/>' +
@@ -14485,7 +14491,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* v0.3.465 fix: this declaration was lost — slotPaintStandee threw
      ReferenceError and killed updateSlotUI before bets/STOP/balance
      painted, and the assets-ready art injection died at the girls. */
-  var SLOT777_GIRLS = [{src:(window.__A||[])[73]}, {src:(window.__A||[])[216]}, {src:(window.__A||[])[217]}, {src:(window.__A||[])[218]}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
+  var SLOT777_GIRLS = [{src:__tcsLazyA(73)}, {src:__tcsLazyA(216)}, {src:__tcsLazyA(217)}, {src:__tcsLazyA(218)}]; /* v0.3.202 Black: named; save keeps index ids, unlocks unchanged */
   function slotGirlsState(){
     meta.slotGirls = meta.slotGirls || {};
     var g = meta.slotGirls;
@@ -14796,7 +14802,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        sync if art ever lands late again. */
     slotReelEls = null; slotPayPainted = false;
     /* v468: girl art rebind (inline handler cannot reach this var) */
-    var _ga = {73:(window.__A||[])[73], 216:(window.__A||[])[216], 217:(window.__A||[])[217], 218:(window.__A||[])[218], 521:(window.__A||[])[521]}, _gi = [73, 216, 217, 218];
+    var _ga = {73:__tcsLazyA(73), 216:__tcsLazyA(216), 217:__tcsLazyA(217), 218:__tcsLazyA(218), 521:__tcsLazyA(521)}, _gi = [73, 216, 217, 218];
     for (var _g = 0; _g < 4; _g++)
       if (_ga[_gi[_g]]) SLOT777_GIRLS[_g].src = _ga[_gi[_g]];
     /* v474: skull blank-stop rebind, same degraded-entry path */
@@ -17467,7 +17473,7 @@ return ok;
       cond:'遞迴塔攻下第 10 樓',
       prog:function(){ return [towerBestFloor(), 10]; },
       avatar:'edgeSamurai', avatarFrame:'moonSamurai', avatarBg:'moon',
-      portrait:(window.__A||[])[518],
+      portrait:__tcsLazyA(518),
       /* combat sheet recolor params (sheetSkinFrame) */
       sheet:{ jacket:[175,128,8, 255,220,38], collar:[125,135,140, 240,250,255],
               tee:[10,12,14], logoGlow:'#1edc5a', logoCore:'#e1ffeb' },
@@ -17486,7 +17492,7 @@ return ok;
       cond:'遞迴塔攻下第 70 樓',
       prog:function(){ return [towerBestFloor(), 70]; },
       avatar:'deathKnight', avatarFrame:'recursion', avatarBg:'void',
-      portrait:(window.__A||[])[452],
+      portrait:__tcsLazyA(452),
       fx:{ trail:'#ffb300', trailHi:'#fff3b0', trailDeep:'#7a2e00',
            ghost:'#ffd60a', ghostCore:'#fff8e1', ghostPale:'#ffe082',
            mark:'skull', eyeLine:'#ff1744' } },
@@ -17495,7 +17501,7 @@ return ok;
       cond:'開啟神經緩時 30 次',
       prog:function(){ return [(meta.stats && meta.stats.neuralSlow) || 0, 30]; },
       avatar:'moonRunner', avatarFrame:'circuit', avatarBg:'moon',
-      portrait:(window.__A||[])[359],
+      portrait:__tcsLazyA(359),
       /* combat sheet bake mode (sheetSkinFrame): short silver bob
          cut from the long-hair frames + black-white suit, pastel trim */
       sheet:{ mode:'moonrunner' },
@@ -17509,7 +17515,7 @@ return ok;
       cond:'通關「數據牆邊界」',
       prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; },
       avatar:'neoRunner', avatarFrame:'circuit', avatarBg:'void',
-      portrait:(window.__A||[])[532],
+      portrait:__tcsLazyA(532),
       /* 綠色代碼雨影子 (Black 2026-12-28): the shadow is falling
          green code — afterimage silhouette deep green with glyph
          columns raining through it, trail/halo/reflection green.
@@ -17522,7 +17528,7 @@ return ok;
       cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; },
       avatar:'corpMerc', avatarFrame:'circuit', avatarBg:'void',
-      portrait:(window.__A||[])[309],
+      portrait:__tcsLazyA(309),
       sheet:{ mode:'corpmerc' },
       /* 黑色殘影: same spec as 月球武士/白月行者 (movement
          afterimage chain + trail particles + own chest mark +
@@ -17534,17 +17540,17 @@ return ok;
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', scenePortrait:(window.__A||[])[399],
+      avatar:'protagonistSkin', scenePortrait:__tcsLazyA(399),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[400],
+      avatar:'protagonistSkin', portrait:__tcsLazyA(400),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:(window.__A||[])[401],
+      avatar:'protagonistSkin', portrait:__tcsLazyA(401),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
@@ -18149,9 +18155,9 @@ return ok;
   /* approved frontal big art (unified set 2026-12-12): class cards show
      it whole, avatars / 大頭貼 crop the head from the same pixels */
   var HOLO_PORTRAITS = {
-    samurai:(window.__A||[])[382],
-    netrunner:(window.__A||[])[315],
-    merc:(window.__A||[])[293]
+    samurai:__tcsLazyA(382),
+    netrunner:__tcsLazyA(315),
+    merc:__tcsLazyA(293)
   };
   var NICAI_IMG = { img:null };
   var DRAGON_IMG = { img:null };
@@ -18165,7 +18171,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; loadAssetImg(im, (window.__A||[])[22]);
+    im.decoding = 'async'; loadAssetImg(im, __tcsLazyA(22));
   })();
   (function(){
     var im = new Image();
@@ -18177,7 +18183,7 @@ return ok;
         });
       });
     };
-    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, (window.__A||[])[3], false, 'low'); });
+    im.decoding = 'async'; scheduleWarm(function(){ loadAssetImg(im, __tcsLazyA(3), false, 'low'); });
   })();
   /* 去背版大頭貼 (v0.1.13): same approved pixels with the black
      backdrop + HUD rings removed (watershed cutout, neon outline and
@@ -18187,43 +18193,43 @@ return ok;
   var AVATAR_CUTOUTS = {
     /* v0.3.332 王登場負片反色全身 (manga sheet centre figure,
        hue-inverted negative3, background keyed out) */
-    zhiyu:(window.__A||[])[99],
-    rainnet:(window.__A||[])[75],
-    samurai:(window.__A||[])[383],
-    netrunner:(window.__A||[])[317],
-    merc:(window.__A||[])[318],
-    protagonist:(window.__A||[])[402],
-    nicai:(window.__A||[])[26],
-    medic:(window.__A||[])[27],
+    zhiyu:__tcsLazyA(99),
+    rainnet:__tcsLazyA(75),
+    samurai:__tcsLazyA(383),
+    netrunner:__tcsLazyA(317),
+    merc:__tcsLazyA(318),
+    protagonist:__tcsLazyA(402),
+    nicai:__tcsLazyA(26),
+    medic:__tcsLazyA(27),
     /* 艾登・史密斯（裝甲模式） (原機甲版頭貼) + 人形小人去背
        (Black 2026-12-20 核准綠光版): 主角另一面本體, 冷漠無嘴,
        黃綠眼, 綠光外圍; 兩張並存, 同稱號解鎖 */
-    boss:(window.__A||[])[213],
-    aidenHuman:(window.__A||[])[212],
-    aidenAvatar:(window.__A||[])[416],
+    boss:__tcsLazyA(213),
+    aidenHuman:__tcsLazyA(212),
+    aidenAvatar:__tcsLazyA(416),
     /* 銜尾蛇大頭像 (v0.2.50): Black 核准的危險版 A——側面咬尾吞噬
        自己、尖牙外露、電子綠加黃；無文字去背單體，環心透明讓
        選的頭像背景透出來 */
-    ouroboros:(window.__A||[])[29],
+    ouroboros:__tcsLazyA(29),
     /* 月球武士去背大頭貼 (v0.2.84): same re-dressed portrait with
        the black backdrop + HUD rings removed, so the moon
        background shows around the character instead of an
        opaque black square */
-    edgeSamurai:(window.__A||[])[338],
-    moonRunner:(window.__A||[])[360], deathKnight:(window.__A||[])[452], corpMerc:(window.__A||[])[321], protagonistSkin:(window.__A||[])[402],
+    edgeSamurai:__tcsLazyA(338),
+    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), protagonistSkin:__tcsLazyA(402),
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
-    neoRunner:(window.__A||[])[525],
-    bajiu:(window.__A||[])[65],
+    neoRunner:__tcsLazyA(525),
+    bajiu:__tcsLazyA(65),
     /* 普蘿米大頭貼 (v0.2.94): full-body cutout of the clinic sprite,
        same proportion as the other character avatars */
-    promi:(window.__A||[])[67],
+    promi:__tcsLazyA(67),
     /* 龍大頭貼 (v0.2.98): same cutout table + eager load as the
        rest — it used to load alone through the warm queue and
        the tile could sit on the loading glyph indefinitely */
-    dragon:(window.__A||[])[22],
-    endNever:(window.__A||[])[207],
-    endReturn:(window.__A||[])[208]
+    dragon:__tcsLazyA(22),
+    endNever:__tcsLazyA(207),
+    endReturn:__tcsLazyA(208)
   };
   var cutoutImgs = {};
   Object.keys(AVATAR_CUTOUTS).forEach(function(k){
@@ -18256,28 +18262,28 @@ return ok;
      AVATAR_BGS above); only the artwork was redrawn. Repaint every
      avatar canvas when each plate lands. */
   var AVATAR_BG_PLATES = {
-    void:(window.__A||[])[40], skyline:(window.__A||[])[41],
-    rain:(window.__A||[])[42], sakura:(window.__A||[])[43],
-    deepnet:(window.__A||[])[44],
-    blackwall:(window.__A||[])[45],
-    legend:(window.__A||[])[46], dawn:(window.__A||[])[47],
-    legend25:(window.__A||[])[48], moon:(window.__A||[])[38]
+    void:__tcsLazyA(40), skyline:__tcsLazyA(41),
+    rain:__tcsLazyA(42), sakura:__tcsLazyA(43),
+    deepnet:__tcsLazyA(44),
+    blackwall:__tcsLazyA(45),
+    legend:__tcsLazyA(46), dawn:__tcsLazyA(47),
+    legend25:__tcsLazyA(48), moon:__tcsLazyA(38)
   };
   var AVATAR_FRAME_PLATES = {
-    neon:(window.__A||[])[49], chrome:(window.__A||[])[50],
-    sakura:(window.__A||[])[51],
-    circuit:(window.__A||[])[52],
-    berserk:(window.__A||[])[53],
-    gold:(window.__A||[])[54],
-    blackwall:(window.__A||[])[55],
-    street:(window.__A||[])[56],
-    punk:(window.__A||[])[57], hunter:(window.__A||[])[58],
-    slow:(window.__A||[])[59], rich:(window.__A||[])[60],
-    collector:(window.__A||[])[61],
-    legend:(window.__A||[])[62],
-    legend21:(window.__A||[])[63],
-    recursion:(window.__A||[])[64],
-    moonSamurai:(window.__A||[])[39],
+    neon:__tcsLazyA(49), chrome:__tcsLazyA(50),
+    sakura:__tcsLazyA(51),
+    circuit:__tcsLazyA(52),
+    berserk:__tcsLazyA(53),
+    gold:__tcsLazyA(54),
+    blackwall:__tcsLazyA(55),
+    street:__tcsLazyA(56),
+    punk:__tcsLazyA(57), hunter:__tcsLazyA(58),
+    slow:__tcsLazyA(59), rich:__tcsLazyA(60),
+    collector:__tcsLazyA(61),
+    legend:__tcsLazyA(62),
+    legend21:__tcsLazyA(63),
+    recursion:__tcsLazyA(64),
+    moonSamurai:__tcsLazyA(39),
   };
   var avatarBgImgs = {}, avatarFrameImgs = {};
   (function(){
@@ -20692,7 +20698,7 @@ return ok;
      v304 procedural stick figure was too crude vs preview - Black).
      No clothes/face/hair/identity; feet complete. Canvas tall so the
      centre column fills the three slot rows, no empty space below. */
-  var HOLO_BODY_URI = (window.__A||[])[403];
+  var HOLO_BODY_URI = __tcsLazyA(403);
   var _holoBodyImg = null;
   function drawHoloBody(c,w,h,accent){
     c.fillStyle='#030a14'; c.fillRect(0,0,w,h);
@@ -23896,7 +23902,7 @@ return ok;
       gearPartsGain: (gear.partsGain || 0) + cb.coin + ovConv.dropParts, /* v0.2.142 drop overflow */
       gearDropRate: (gear.dropRate || 0) + Math.min(15, cb.luck)*0.4, /* 星骰核心: +0.4% drop per luck, clamp 15 (mech M2) */
       killCounter:0, nextCrit:false, rainLineReady:false,
-      wallmailLeft:3, rewriteLeft:3, rewriteMax:3, ouroborosUsed:false, ouroborosBerserk:false, deathSavesUsed:0,
+      wallmailLeft:3, rewriteLeft:3, rewriteMax:3, ouroborosUsed:false, ouroborosBerserk:false, deathSavesUsed:0, chipRescueUsed:false,
       fortressT:0, fortressCd:0, fortressFlashT:0, rainLineCount:0, rainLineAt:-9, rainSlashT:0, rewriteFxT:0, sheepT:0, sheepAt:0, vendingAt:20
     };
     if (gearFx.echoNerve) p.xpMult *= 1.25;
@@ -23988,6 +23994,7 @@ return ok;
         slowUsed:false, berserkSeen:false, weakSeen:false,
         elite:null, eliteAddAt:0, done:false } : null
     };
+    G.chipLoadout = chipLoadoutSnapshot(); /* v0.3.531: lock chips at run start */
     if (p.diceRoll) setTimeout(function(){
       showToast('黑市骰子：本局' +
         { atk:'傷害 +20%', speed:'移速 +20%', crit:'暴擊率 +20 個百分點', xp:'經驗 +20%' }[p.diceRoll]);
@@ -24554,7 +24561,7 @@ return ok;
   /* 巴玖 sprite (v0.2.166, Black 核准灰虎斑瘦版): photo-based
      pixel sprites replace the vector cat; walk/groom/happy. */
   var BAJIU_SPRITES = {};
-  [['walk',(window.__A||[])[381]],['groom',(window.__A||[])[71]],['happy',(window.__A||[])[72]]].forEach(function(pair){
+  [['walk',__tcsLazyA(381)],['groom',__tcsLazyA(71)],['happy',__tcsLazyA(72)]].forEach(function(pair){
     var im = new Image(); im.src = pair[1]; BAJIU_SPRITES[pair[0]] = im;
   });
   function drawCatNpc(c, t){
@@ -27401,7 +27408,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       kind:'trail', floorY:y+34, bounce:0, settled:false }));
   }
   var SCRAP_GEAR_IMG = new Image();
-  SCRAP_GEAR_IMG.src = (window.__A||[])[565]; /* Black A broken gear */
+  SCRAP_GEAR_IMG.src = __tcsLazyA(565); /* Black A broken gear */
   function pickupColor(pk){
     if (pk.kind==='heal') return '#37e08b';
     if (pk.kind==='magnet') return '#39c2d7';
@@ -29736,10 +29743,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      rescueDenied (came, checked, refused); together they are the
      squad's 出動次數 and drive the rescue titles/achievements. */
   var RESCUE_ART = {};
-  [['craft',(window.__A||[])[30]],
-   ['medic1',(window.__A||[])[31]],
-   ['medic2',(window.__A||[])[32]],
-   ['sedCraft',(window.__A||[])[33]]].forEach(function(pair){
+  [['craft',__tcsLazyA(30)],
+   ['medic1',__tcsLazyA(31)],
+   ['medic2',__tcsLazyA(32)],
+   ['sedCraft',__tcsLazyA(33)]].forEach(function(pair){
     var im = new Image();
     im.onload = function(){ RESCUE_ART[pair[0]] = im; };
     im.decoding = 'async';
@@ -30662,7 +30669,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return true; }
     var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
     /* arena: chipScale returns 0 for every chip (v0.3.493) */
-    if (_saveLeft && _rl && !p.chipRescueUsed){
+    if (_rl && !p.chipRescueUsed){ /* v0.3.531: medical contract carries its own slot — equipped+unused always fires on a fatal hit, even if set-bonus saves spent the shared pool */
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
       p.chipRescueUsed = true; chipHudPulse('rescueLink');
       var _rlLv = Math.round((_rl - 1) / 0.25);
@@ -34617,7 +34624,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      開局未觸發=就緒 (第一次不受冷卻限制, 與觸發邏輯一致)。
      量化寫入 (秒數/1-40 掃描), 不每幀碰 DOM。 */
   var guildCdCache = {};
-  var GUILD_EMBLEM_IDX = { sakura:(window.__A||[])[16], deepnet:(window.__A||[])[76], steelbeast:(window.__A||[])[18] };
+  var GUILD_EMBLEM_IDX = { sakura:__tcsLazyA(16), deepnet:__tcsLazyA(76), steelbeast:__tcsLazyA(18) };
   function updateGuildCdChip(){
     var chip = $('guildCdChip'); if (!chip) return;
     var g = (G && !G.tutorial && G.player) ? ensureGuild() : null;
@@ -37137,85 +37144,85 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* 地圖地面紋理素材 (Black 2026-12-20): 五張 512 無縫平鋪 webp,
      維持原地圖樣子與配色, 只升級質感; 載入失敗自動退回程式畫法 */
   var MAP_TEX_SRC = {
-    sanchong: (window.__A||[])[101],
-    corp: (window.__A||[])[102],
-    blackwall: (window.__A||[])[103],
-    endless: (window.__A||[])[104],
-    tower: (window.__A||[])[105],
+    sanchong: __tcsLazyA(101),
+    corp: __tcsLazyA(102),
+    blackwall: __tcsLazyA(103),
+    endless: __tcsLazyA(104),
+    tower: __tcsLazyA(105),
   };
   /* 場景物件新素材 (Black 2026-12-20): 維持原樣子升級質感,
      載入失敗退回像素 sprite / 不畫 */
   var PROP_TEX_SRC = {
-    stall: (window.__A||[])[106],
-    shop: (window.__A||[])[107],
-    pole: (window.__A||[])[108],
-    vending: (window.__A||[])[109],
-    trash: (window.__A||[])[110],
-    transformer: (window.__A||[])[111],
-    busstop: (window.__A||[])[112],
-    scooters: (window.__A||[])[113],
-    warnproj: (window.__A||[])[114],
-    serverrack: (window.__A||[])[115],
-    stele: (window.__A||[])[116],
+    stall: __tcsLazyA(106),
+    shop: __tcsLazyA(107),
+    pole: __tcsLazyA(108),
+    vending: __tcsLazyA(109),
+    trash: __tcsLazyA(110),
+    transformer: __tcsLazyA(111),
+    busstop: __tcsLazyA(112),
+    scooters: __tcsLazyA(113),
+    warnproj: __tcsLazyA(114),
+    serverrack: __tcsLazyA(115),
+    stele: __tcsLazyA(116),
   };
   var PROP_TEX_META = { stall:[24,15], shop:[26,14], pole:[18,22], vending:[14,20], trash:[21,8],
     transformer:[24,18], busstop:[16,24], scooters:[40,16], warnproj:[28,24], serverrack:[24,26], stele:[20,28] };
   /* 技能特效生成素材 (Black 2026-12-20): 黑底加色混合繪製,
      載入失敗退回原程式特效 */
   var FX_TEX_SRC = {
-    arc: (window.__A||[])[117],
-    xarc: (window.__A||[])[118],
-    blast: (window.__A||[])[119],
-    shatter: (window.__A||[])[120],
-    berserk: (window.__A||[])[121],
-    slow: (window.__A||[])[122],
-    heal: (window.__A||[])[123],
-    shield: (window.__A||[])[124],
-    nuke: (window.__A||[])[125],
+    arc: __tcsLazyA(117),
+    xarc: __tcsLazyA(118),
+    blast: __tcsLazyA(119),
+    shatter: __tcsLazyA(120),
+    berserk: __tcsLazyA(121),
+    slow: __tcsLazyA(122),
+    heal: __tcsLazyA(123),
+    shield: __tcsLazyA(124),
+    nuke: __tcsLazyA(125),
   };
   /* 召喚單位生成素材 (Black 2026-12-20): 砲塔/無人機, 載入失敗退回原畫法 */
   var UNIT_TEX_SRC = {
-    turret: (window.__A||[])[221],
-    turretHeavy: (window.__A||[])[169],
-    drone: (window.__A||[])[170],
-    patrol: (window.__A||[])[171],
+    turret: __tcsLazyA(221),
+    turretHeavy: __tcsLazyA(169),
+    drone: __tcsLazyA(170),
+    patrol: __tcsLazyA(171),
   };
   /* 技能圖示八角晶片版 (Black 2026-12-20 定版參照): 33 技能, 128px webp
      去背; 載入失敗退回程式 glyph, 裝備圖示不在此批 */
   var SKILL_ICON_TEX_SRC = {
-    katana: (window.__A||[])[172],
-    hack: (window.__A||[])[173],
-    twinScythe: (window.__A||[])[174],
-    smart: (window.__A||[])[210],
-    pulse: (window.__A||[])[176],
-    lifesteal: (window.__A||[])[177],
-    critup: (window.__A||[])[205],
-    xplearn: (window.__A||[])[179],
-    speed: (window.__A||[])[180],
-    shield: (window.__A||[])[206],
-    firewall: (window.__A||[])[182],
-    heart: (window.__A||[])[183],
-    range: (window.__A||[])[184],
-    overclock: (window.__A||[])[185],
-    power: (window.__A||[])[186],
-    regen: (window.__A||[])[187],
-    iaido: (window.__A||[])[188],
-    shadow: (window.__A||[])[189],
-    cyclone: (window.__A||[])[190],
-    virus: (window.__A||[])[191],
-    puppet: (window.__A||[])[192],
-    swarm: (window.__A||[])[193],
-    rift: (window.__A||[])[194],
-    turret: (window.__A||[])[195],
-    quake: (window.__A||[])[196],
-    bloodrage: (window.__A||[])[197],
-    fortress: (window.__A||[])[198],
-    coolant: (window.__A||[])[199],
-    backup: (window.__A||[])[200],
-    thorns: (window.__A||[])[201],
-    executioner: (window.__A||[])[202],
-    inhibitor: (window.__A||[])[203],
-    rapidfire: (window.__A||[])[204],
+    katana: __tcsLazyA(172),
+    hack: __tcsLazyA(173),
+    twinScythe: __tcsLazyA(174),
+    smart: __tcsLazyA(210),
+    pulse: __tcsLazyA(176),
+    lifesteal: __tcsLazyA(177),
+    critup: __tcsLazyA(205),
+    xplearn: __tcsLazyA(179),
+    speed: __tcsLazyA(180),
+    shield: __tcsLazyA(206),
+    firewall: __tcsLazyA(182),
+    heart: __tcsLazyA(183),
+    range: __tcsLazyA(184),
+    overclock: __tcsLazyA(185),
+    power: __tcsLazyA(186),
+    regen: __tcsLazyA(187),
+    iaido: __tcsLazyA(188),
+    shadow: __tcsLazyA(189),
+    cyclone: __tcsLazyA(190),
+    virus: __tcsLazyA(191),
+    puppet: __tcsLazyA(192),
+    swarm: __tcsLazyA(193),
+    rift: __tcsLazyA(194),
+    turret: __tcsLazyA(195),
+    quake: __tcsLazyA(196),
+    bloodrage: __tcsLazyA(197),
+    fortress: __tcsLazyA(198),
+    coolant: __tcsLazyA(199),
+    backup: __tcsLazyA(200),
+    thorns: __tcsLazyA(201),
+    executioner: __tcsLazyA(202),
+    inhibitor: __tcsLazyA(203),
+    rapidfire: __tcsLazyA(204),
   };
   var skillIconTexCache = {};
   function skillIconTexImg(id){
@@ -44958,12 +44965,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      ~27), batch-1 attack/survival pulled to the same family hue.
      Old chunks stay in place; new indices bypass the stable asset
      cache without an AV bump. */
-  var CLINIC_CHIP_ART_IDX = { slowDischarge:(window.__A||[])[495], slowExtend:(window.__A||[])[496], slowCharge:(window.__A||[])[497], shieldCounter:(window.__A||[])[548], lowHpSlow:(window.__A||[])[549], killShield:(window.__A||[])[550], critChain:(window.__A||[])[551], killBoom:(window.__A||[])[552], shadowFollow:(window.__A||[])[553], iaidoEcho:(window.__A||[])[554], bloodDance:(window.__A||[])[555], cutChase:(window.__A||[])[556], ricochet:(window.__A||[])[557], overloadMag:(window.__A||[])[558], markHunt:(window.__A||[])[559], fortressShock:(window.__A||[])[560], scrapRecycle:(window.__A||[])[564], steamroller:(window.__A||[])[562], rescueLink:(window.__A||[])[516] };
+  var CLINIC_CHIP_ART_IDX = { slowDischarge:__tcsLazyA(495), slowExtend:__tcsLazyA(496), slowCharge:__tcsLazyA(497), shieldCounter:__tcsLazyA(548), lowHpSlow:__tcsLazyA(549), killShield:__tcsLazyA(550), critChain:__tcsLazyA(551), killBoom:__tcsLazyA(552), shadowFollow:__tcsLazyA(553), iaidoEcho:__tcsLazyA(554), bloodDance:__tcsLazyA(555), cutChase:__tcsLazyA(556), ricochet:__tcsLazyA(557), overloadMag:__tcsLazyA(558), markHunt:__tcsLazyA(559), fortressShock:__tcsLazyA(560), scrapRecycle:__tcsLazyA(564), steamroller:__tcsLazyA(562), rescueLink:__tcsLazyA(516) };
   var CLINIC_CHIP_ART = {};
   Object.keys(CLINIC_CHIP_ART_IDX).forEach(function(id){
     CLINIC_CHIP_ART[id] = CLINIC_CHIP_ART_IDX[id];
   });
-  var CLINIC_SCENE = { sceneWide:(window.__A||[])[517], portrait:(window.__A||[])[515] };
+  var CLINIC_SCENE = { sceneWide:__tcsLazyA(517), portrait:__tcsLazyA(515) };
   /* v438: degraded entry can run game.js before scene/chip chunks land;
      the tables above then hold undefined forever (blank scene column).
      Rebind live from assets when assets arrive / on open. */
@@ -45104,6 +45111,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   /* v440: no rarity. Chip strength is stars only:
      0-star base x1, +25% per star, max-star x2.25. */
+  function chipLoadoutSnapshot(){
+    var out = {};
+    try {
+      var c = ensureClinic();
+      c.slots.forEach(function(id){
+        if (id && c.chips[id]) out[id] = 1 + 0.25 * (c.chips[id].lv || 0);
+      });
+    } catch(e){}
+    return out;
+  }
   function chipScale(id){
     /* v0.3.493 (Black ruling): Old Net Arena chips are all off, both
        sides — every chip effect reads chipScale, so this one gate
@@ -45111,6 +45128,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        The shadow double never carries chips (skills only). */
     if (typeof G !== 'undefined' && G && G.stage && G.stage.id === 'shadow')
       return 0;
+    /* v0.3.531: in-run chips read the loadout locked at run start,
+       not live meta — a clinic migration / cloud merge mid-run can
+       no longer unseat a chip the player brought in (Black: medical
+       contract equipped, boss fatal hit, no revive on floor 101). */
+    if (typeof G !== 'undefined' && G && G.chipLoadout &&
+        G.state !== 'over')
+      return G.chipLoadout[id] || 0;
     if (!meta.clinic) return 0;
     /* v0.3.515: hot path (per kill / per hit) — ensureClinic() full
        scan + allocations only when the shape is not ready yet. */
@@ -46086,12 +46110,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* crate-opening ceremony (v0.3.423): result decided + saved BEFORE the
      show; tap skips the shake; closing never changes the outcome. */
   var CLINIC_GACHA_ART = {
-    crate:{ common:(window.__A||[])[483],
-      fine:(window.__A||[])[483],
-      legend:(window.__A||[])[483] },
-    card:{ '緩時系':(window.__A||[])[467],
-      '生存系':(window.__A||[])[468],
-      '進攻系':(window.__A||[])[469] }
+    crate:{ common:__tcsLazyA(483),
+      fine:__tcsLazyA(483),
+      legend:__tcsLazyA(483) },
+    card:{ '緩時系':__tcsLazyA(467),
+      '生存系':__tcsLazyA(468),
+      '進攻系':__tcsLazyA(469) }
   };
   function clinicGachaShow(result){
     var old = document.getElementById('clinicGacha');
@@ -46422,6 +46446,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* ================= flow / wiring ================= */
   var equipReturnTo='startOverlay', guildReturnTo='startOverlay', clinicReturnTo='startOverlay', guildCdTimer=null;
   function showOverlay(id){
+    if (id && window.__tcsAssetBoostPage) window.__tcsAssetBoostPage(id);
     if (id && typeof sysHintOverlay === 'function') sysHintOverlay(id);
     /* leaving the black market mid-spin (any path) voids + refunds */
     if (id !== 'blackMarketOverlay') slotVoidRefund();
@@ -48639,7 +48664,11 @@ skipped:false, seen:{} };
         !G.player.dead && G.player.hp <= 0 &&
         !(G.rescue && G.rescue.mode === 'save')){
       if (G.state !== 'playing'){
-        showOverlay(null); gameOver(); /* v512: no 800ms corpse park */
+        /* v0.3.531: never settle a zero-HP body without running the
+           death-save chain first — a level-up/pause state flip on
+           the fatal frame used to bypass medical contract entirely. */
+        showOverlay(null); G.state = 'playing';
+        if (!tryDeathSaves()) gameOver();
       } else if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
       else if (ts - G.zeroHpWallAt > 800){
         tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
@@ -52868,7 +52897,7 @@ initSocialGift();
     return 'conflict';
   }
   var cloudUser = null, cloudDb = null, cloudAuth = null;
-  var cloudDocs = {}, cloudPrevDocs = {}, cloudPending = {}, cloudBusy = false;
+  var cloudDocs = {}, cloudPrevDocs = {}, cloudPrevLoaded = false, cloudPending = {}, cloudBusy = false;
   var cloudRestoreArm = 0; /* v0.3.426 還原上一份: 待確認槽 */
   var cloudStatusMsg = '', cloudDeleteArm = false;
   /* v0.3.430: 上次同步成功時間 (狀態一句話顯示 HH:MM) 與
@@ -53585,13 +53614,16 @@ initSocialGift();
     if (!cloudUser || cloudBusy) return Promise.resolve();
     cloudBusy = true; cloudRender('同步檢查中…');
     var base = cloudLoadBase(cloudUser.uid);
-    var jobs = [1, 2, 3].map(function(n){
+    /* v0.3.532: auto sync reads only the active slot; the other
+       slots and all _prev backups load on manual sync / when the
+       rescue panel opens. Six full saves at once froze home. */
+    var slotsToRead = manual ? [1, 2, 3] : [activeSlot];
+    var jobs = slotsToRead.map(function(n){
       return cloudDocRef(n).get().then(function(snap){
         cloudDocs[n] = snap.exists ? snap.data() : null;
       });
-    }).concat([1, 2, 3].map(function(n){
-      /* v0.3.426: 一併讀上一份備份, 人格備份頁顯示還原按鈕;
-         讀失敗不擋同步, 只是不顯示還原 */
+    });
+    if (manual) jobs = jobs.concat([1, 2, 3].map(function(n){
       return cloudDocRef(n, true).get().then(function(snap){
         cloudPrevDocs[n] = snap.exists ? snap.data() : null;
       }).catch(function(){ cloudPrevDocs[n] = null; });
@@ -53618,7 +53650,7 @@ initSocialGift();
            本機舊份進 rolling backup，不靜默丟棄。
            v0.3.484: 本機偏離同步基準的槽不自動覆蓋/刪除,
            先走衝突流程讓玩家選; 有待選槽就不認領主裝置。 */
-        [1, 2, 3].forEach(function(n){
+        slotsToRead.forEach(function(n){
           var cloud = cloudDocs[n];
           if (!cloud) return;
           var local = cloudLocalSlot(n, n === activeSlot);
@@ -53660,7 +53692,7 @@ initSocialGift();
               '可在人格備份「進度救援」還原');
         });
       }
-      [1, 2, 3].forEach(function(n){
+      slotsToRead.forEach(function(n){
         var local = cloudLocalSlot(n, manual && n === activeSlot);
         var cloud = cloudDocs[n];
         if (cloudIsTombstone(cloud)){
@@ -53818,9 +53850,12 @@ initSocialGift();
         cloudLbScheduled = false;
         if (cloudUser && typeof lbOnLogin === 'function') lbOnLogin();
       };
-      if (window.requestIdleCallback)
-        requestIdleCallback(run, { timeout:3000 });
-      else setTimeout(run, 2500);
+      /* v0.3.532: leaderboard/friends wait 9s after home so they
+         never collide with announcement + cloud sync. */
+      setTimeout(function(){
+        if (window.requestIdleCallback) requestIdleCallback(run);
+        else run();
+      }, 9000);
     });
   }
   function cloudBind(){
@@ -54502,6 +54537,16 @@ initSocialGift();
       rescue.id = 'cloudRescueBox';
       rescue.innerHTML = '<summary>進度救援（還原上一份／' +
         '補償碼）</summary><div id="cloudRescueCloud"></div>';
+      /* v0.3.532: _prev backups load only when rescue opens */
+      rescue.addEventListener('toggle', function(){
+        if (!rescue.open || !cloudUser || cloudPrevLoaded) return;
+        cloudPrevLoaded = true;
+        Promise.all([1,2,3].map(function(n){
+          return cloudDocRef(n, true).get().then(function(snap){
+            cloudPrevDocs[n] = snap.exists ? snap.data() : null;
+          }).catch(function(){ cloudPrevDocs[n] = null; });
+        })).then(function(){ cloudRenderRescue(); });
+      });
       var delBox = $('saveDeleteBox');
       if (delBox) panel.insertBefore(rescue, delBox);
       else panel.appendChild(rescue);
