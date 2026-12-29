@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.535 */
+/* TCS_BUILD v0.3.536 */
 
 (function () {
   'use strict';
@@ -14915,7 +14915,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       if (winEl) winEl.textContent = (slotNet > 0 ? '+' : '') + slotNet;
       var amt = $('slotBannerAmt');
       if (amt) amt.textContent = '+' + shown;
-      if (!REDUCED && performance.now() - lastCoin > 130 && k < 1){
+      if (!REDUCED && performance.now() - lastCoin > (mult >= 100 ? 55 : mult >= 25 ? 80 : 130) && k < 1){
         lastCoin = performance.now();
         slotSfxPlay('coin', 0.9 + k * 0.45, 0.5);
       }
@@ -15333,7 +15333,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         }
       }
     }, fast ? 70 : 64);
-    if (!fast) sfx('dash', 0.8);
+    slotSfxPlay('lever', 1, 0.95);
     slotBuzz(12);
     slotPaintReels(['spinning canStop', 'spinning canStop', 'spinning canStop']);
     slotRefreshCabinet();
@@ -15521,7 +15521,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotPaintBulbs(0);
       result.innerHTML = '<span class="win">777！！！大獎七百七十七倍——P幣 +' + payout +
         '！</span>妮彩都站起來了：「……你這隻手，今晚歸我研究。」';
-      slotSfxPlay('jackpot', 1, 1); setTimeout(function(){ slotSfxPlay('coin', 1.3, 0.8); }, 1400);
+      slotSfxPlay('jackpot', 1, 1); setTimeout(function(){ slotSfxPlay('coin', 1.3, 0.9); }, 900); setTimeout(function(){ slotSfxPlay('coin', 1.45, 0.9); }, 1500); setTimeout(function(){ slotSfxPlay('win', 1.15, 0.8); }, 2100);
     } else if (outcome.kind === 'bar3'){
       slotPaintBulbs(1);
       result.innerHTML = '<span class="win">BAR BAR BAR！二獎三百倍，P幣 +' + payout +
@@ -48011,7 +48011,7 @@ skipped:false, seen:{} };
     });
   }
   $('bmTabStock').addEventListener('click',function(){ ensureAudio(); sfx('mark', 0.95); setBmTab('stock'); });
-  $('bmTabSlot').addEventListener('click',function(){ ensureAudio(); sfx('slotCoin', 0.9); setBmTab('slot'); });
+  $('bmTabSlot').addEventListener('click',function(){ ensureAudio(); slotSfxPreload(); sfx('slotCoin', 0.9); setBmTab('slot'); });
   $('slotStops').addEventListener('click',function(ev){
     var stopBtn = ev.target.closest ? ev.target.closest('[data-slot-stop]') : null;
     if (!stopBtn || stopBtn.disabled) return;
