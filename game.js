@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.553 */
+/* TCS_BUILD v0.3.554 */
 
 (function () {
   'use strict';
@@ -53884,6 +53884,102 @@ initSocialGift();
       cloudRender();
     });
   }
+  /* v0.3.554 (Black: Fangfang home-screen app lands on a blank
+     firebaseapp page; Safari binding works): the game origin is
+     4zone-tw.github.io but the Firebase auth helper lived on
+     taipei-city-survivor.firebaseapp.com. Redirect sign-in reads
+     helper-domain storage on return; the iOS home-screen
+     container partitions that cross-origin storage, so the
+     handler stalls blank. Official fix for non-Firebase hosting
+     is self-hosting the helper on the app domain (Option 4).
+     Only iOS standalone switches authDomain to this host, and
+     only after BOTH the self-hosted /__/firebase/init.json for
+     this project AND our ready marker (deployed last, after the
+     OAuth redirect URI is authorized) answer. Until then bind
+     stays in the game with a notice instead of jumping to the
+     blank page; guest leaderboard and bound-session restore keep
+     working on the old domain. iOS Safari keeps the working
+     firebaseapp redirect; desktop/Android popup unchanged. */
+  var cloudSameOriginAuthReady = false;
+  var cloudSameOriginAuthNeeded = false;
+  function cloudIsStandalone(){
+    try {
+      return window.navigator.standalone === true ||
+        !!(window.matchMedia &&
+           window.matchMedia('(display-mode: standalone)').matches);
+    } catch(e) { return false; }
+  }
+  function cloudHasConfigOverride(){
+    try {
+      return !!window.localStorage.getItem(CLOUD_CONFIG_OVERRIDE_KEY);
+    } catch(e) { return false; }
+  }
+  function cloudFetchJson(url){
+    return new Promise(function(res, rej){
+      var done = false;
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function(){
+        if (done) return; done = true;
+        if (ctrl) try { ctrl.abort(); } catch(e) {}
+        rej(new Error('auth-helper-timeout'));
+      }, 2500);
+      fetch(url, { cache:'no-store', credentials:'same-origin',
+        signal: ctrl ? ctrl.signal : undefined })
+        .then(function(r){
+          if (!r.ok) throw new Error('auth-helper-missing');
+          return r.json();
+        })
+        .then(function(o){
+          if (done) return; done = true; clearTimeout(timer); res(o);
+        })
+        .catch(function(err){
+          if (done) return; done = true; clearTimeout(timer); rej(err);
+        });
+    });
+  }
+  function cloudPrepareAuthDomain(cfg){
+    cloudSameOriginAuthReady = false;
+    cloudSameOriginAuthNeeded = false;
+    try {
+      if (!cloudIsIOS() || !cloudIsStandalone() ||
+          window.location.protocol !== 'https:' ||
+          window.location.hostname !== '4zone-tw.github.io' ||
+          cfg.projectId !== 'taipei-city-survivor' ||
+          cloudHasConfigOverride())
+        return Promise.resolve(cfg);
+    } catch(e) { return Promise.resolve(cfg); }
+    cloudSameOriginAuthNeeded = true;
+    if (cfg.authDomain === window.location.hostname){
+      cloudSameOriginAuthReady = true;
+      return Promise.resolve(cfg);
+    }
+    return Promise.all([
+      cloudFetchJson('/__/firebase/init.json'),
+      cloudFetchJson('/__/auth/tcs-ready.json')
+    ]).then(function(parts){
+      var init = parts[0], ready = parts[1];
+      if (!init || init.projectId !== cfg.projectId ||
+          !ready || ready.projectId !== cfg.projectId ||
+          ready.authDomain !== window.location.hostname ||
+          ready.oauthReady !== true)
+        throw new Error('auth-helper-not-ready');
+      cfg.authDomain = window.location.hostname;
+      cloudSameOriginAuthReady = true;
+      return cfg;
+    }).catch(function(){
+      cloudSameOriginAuthReady = false;
+      return cfg;
+    });
+  }
+  function cloudStandaloneAuthBlocked(){
+    return cloudSameOriginAuthNeeded && !cloudSameOriginAuthReady &&
+      !cloudBoundUser();
+  }
+  function cloudStandaloneAuthNotice(){
+    cloudStatusMsg = '主畫面登入頁尚未開通，先留在遊戲裡，' +
+      '進度安全留在這台；開通後重開 App 再按綁定。';
+    cloudRender(); showToast(cloudStatusMsg);
+  }
   function cloudLoadSdk(){
     if (window.firebase && window.firebase.auth && window.firebase.firestore)
       return Promise.resolve();
@@ -53914,8 +54010,11 @@ initSocialGift();
     var cfg = cloudConfig();
     if (!cloudConfigReady(cfg))
       return Promise.reject(new Error('config-missing'));
-    cloudInitPromise = cloudLoadSdk().then(function(){
-      if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
+    cloudInitPromise = Promise.all([
+      cloudPrepareAuthDomain(cfg), cloudLoadSdk()
+    ]).then(function(parts){
+      if (!window.firebase.apps.length)
+        window.firebase.initializeApp(parts[0]);
       cloudAuth = window.firebase.auth();
       cloudDb = window.firebase.firestore();
       /* v0.3.552 (Black: Fangfang iPhone Safari stuck on opening
@@ -53962,10 +54061,10 @@ initSocialGift();
     return cloudInitPromise;
   }
   /* Google sign-in cannot complete inside in-app webviews
-     (LINE / IG / FB) or an iOS home-screen app: the popup opens
-     in real Safari and its result cannot travel back, so the
-     game sat on the busy state forever. Name it and send the
-     player to Safari instead of pretending it is loading. */
+     (LINE / IG / FB): the result cannot travel back, so name it
+     and send the player to Safari instead of pretending it is
+     loading. The iOS home-screen app binds in place through
+     the same-origin helper gate above (v0.3.554). */
   function cloudIsIOS(){
     try {
       var ua = navigator.userAgent || '';
@@ -53988,9 +54087,9 @@ initSocialGift();
       var ua = navigator.userAgent || '';
       if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua))
         return 'inapp';
-      /* v0.3.553: home-screen (standalone) app binds in place via
-         the iOS whole-page redirect; only in-app browsers, where
-         the result truly cannot return, stay blocked. */
+      /* v0.3.554: home-screen (standalone) app binds in place via
+         the same-origin helper; only in-app browsers, where the
+         result truly cannot return, stay blocked. */
     } catch(e) {}
     return '';
   }
@@ -54707,6 +54806,12 @@ initSocialGift();
       cloudRender(); showToast(cloudStatusMsg);
       return;
     }
+    if (cloudAuthReady && cloudStandaloneAuthBlocked()){
+      /* helper not open yet: never jump to the blank firebaseapp
+         page again; stay in the game and say so plainly */
+      cloudStandaloneAuthNotice();
+      return;
+    }
     if (!cloudAuthReady || !cloudAuth){
       /* Not preloaded yet: load first, then ask for a fresh tap.
          Chaining the popup after the async load is exactly what
@@ -54718,6 +54823,10 @@ initSocialGift();
           cloudGrantFrame();
           cloudRender('已綁定，自動同步中…');
           cloudScheduleLbOnLogin(cloudRequestSync(true));
+          return;
+        }
+        if (cloudStandaloneAuthBlocked()){
+          cloudStandaloneAuthNotice();
           return;
         }
         cloudStatusMsg = '登入準備好了，再按一次綁定';
@@ -54761,7 +54870,9 @@ initSocialGift();
           /* v0.3.552: popup result never returns on iOS Safari;
              whole-page redirect, result consumed in cloudInit
              on return (flag tells initCloudSave to grant+sync).
-             Guest links onto the same uid, entry upgrades. */
+             Guest links onto the same uid, entry upgrades.
+             v0.3.554: standalone reaches here only with the
+             same-origin helper ready (authDomain = this host). */
           try { window.localStorage.setItem(
             CLOUD_BIND_REDIRECT_KEY, '1'); } catch(e) {}
           job = cloudIsGuest()
