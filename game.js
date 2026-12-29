@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.559 */
+/* TCS_BUILD v0.3.560 */
 
 (function () {
   'use strict';
@@ -1895,8 +1895,8 @@
     'system-dead-full': { src:(window.__BGM&&window.__BGM[18]&&window.__BGM[19]&&window.__BGM[20]&&window.__BGM[21]?window.__BGM[18]+window.__BGM[19]+window.__BGM[20]+window.__BGM[21]:''), comp:0.55, buffer:false, loopDur:183.79, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
     /* 〈沒被連上〉(Black 上傳 Suno 2:56, 2026-12-30 核准加電台): 電台限定串流,
        split 版 bgmv69 四塊選到才載; 音量對齊〈牆外還有人〉: 本曲 -13.75 LUFS,
-       主題曲 -13.30 LUFS comp 0.9, comp 0.95 使兩首在遊戲內等響 */
-    'not-connected': { src:(window.__BGM&&window.__BGM[22]&&window.__BGM[23]&&window.__BGM[24]&&window.__BGM[25]?window.__BGM[22]+window.__BGM[23]+window.__BGM[24]+window.__BGM[25]:''), comp:0.95, buffer:false, loopDur:177.07, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+       主題曲 -13.30 LUFS comp 0.9; v560 Black 聽感偏小, comp 0.95->1.12 調高聽感 */
+    'not-connected': { src:(window.__BGM&&window.__BGM[22]&&window.__BGM[23]&&window.__BGM[24]&&window.__BGM[25]?window.__BGM[22]+window.__BGM[23]+window.__BGM[24]+window.__BGM[25]:''), comp:1.12, buffer:false, loopDur:177.07, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k]; f.sceneKey = k;
@@ -14307,9 +14307,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        so max return stays ~98.98% */
     ['sevenPair', 0.003600, 0], /* x25 */
     ['barPair',   0.008200, 1], /* x12 */
-    ['pair',      0.061300, -1], /* ordinary pair x5 — felt small win */
-    ['single7',   0.082000, 0], /* x3 — felt small win, not stake back */
-    ['lose',      0.843892, -1]
+    ['pair',      0.054000, -1], /* ordinary pair x5 — felt small win */
+    ['single7',   0.070000, 0], /* x3 — felt small win, not stake back */
+    ['lose',      0.863292, -1]
   ];
   /* pick one symbol from candidates by face weight w */
   function slotPickFace(cands){
@@ -15595,7 +15595,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function slotSettle(){
     var run = slotRun;
-    if (!run) return;
+    if (!run || run.settled) return; /* v560: settle exactly once */
+    run.settled = true;
+    /* v560: if a cloud/import overwrite replaced meta mid-spin, the
+       bet deduction went with the old meta — re-deduct so the payout
+       never lands on a pre-deduction balance (free spin). */
+    if (run.paid > 0 && meta.slotPendingId !== run.pendingId &&
+        meta.slotPendingSettled !== run.pendingId)
+      meta.parts = Math.max(0, (meta.parts || 0) - run.paid);
     slotSpinLoopStop();
     var bet = run.bet;
     var finalReels = [0,1,2].map(function(i){
@@ -15749,7 +15756,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotSetAutoSpin(false);
     slotClearWinShow();
     slotClearAuto(slotRun);
-    meta.parts += cheatFree(bet);
+    if (meta.slotPendingId === slotRun.pendingId) meta.parts += cheatFree(bet); /* v560: meta replaced mid-spin = deduction already gone, refund would mint P */
     if (slotRun.pendingId) meta.slotPendingSettled = slotRun.pendingId;
     delete meta.slotPendingId;
     slotSpinning = false;
