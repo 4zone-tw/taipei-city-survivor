@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.550 */
+/* TCS_BUILD v0.3.551 */
 
 (function () {
   'use strict';
@@ -53609,6 +53609,13 @@ initSocialGift();
     return 'conflict';
   }
   var cloudUser = null, cloudDb = null, cloudAuth = null;
+  /* v0.3.551 (Black: friend on Apple stuck binding): init is
+     memoized + preloaded before the tap, so the popup opens
+     synchronously inside the tap. iOS Safari drops the tap's
+     popup permission while async SDK loads run, and the old
+     flow then hung forever on the busy state with no timeout. */
+  var cloudInitPromise = null, cloudAuthReady = false;
+  var cloudBindAttempt = 0;
   var cloudDocs = {}, cloudPrevDocs = {}, cloudPrevLoaded = false, cloudPending = {}, cloudBusy = false;
   var cloudRestoreArm = 0; /* v0.3.426 還原上一份: 待確認槽 */
   var cloudStatusMsg = '', cloudDeleteArm = false;
@@ -53882,30 +53889,77 @@ initSocialGift();
     var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     function script(src){
       return new Promise(function(res, rej){
+        var done = false;
         var s = document.createElement('script');
-        s.src = src; s.onload = res;
-        s.onerror = function(){ rej(new Error('sdk-load')); };
+        var timer = setTimeout(function(){
+          if (!done){ done = true; rej(new Error('sdk-load')); }
+        }, 15000);
+        s.src = src;
+        s.onload = function(){
+          if (!done){ done = true; clearTimeout(timer); res(); } };
+        s.onerror = function(){
+          if (!done){ done = true; clearTimeout(timer);
+            rej(new Error('sdk-load')); } };
         document.head.appendChild(s);
       });
     }
     return script(base + 'firebase-app-compat.js')
-      .then(function(){ return script(base + 'firebase-auth-compat.js'); })
-      .then(function(){ return script(base + 'firebase-firestore-compat.js'); });
+      .then(function(){ return Promise.all([
+        script(base + 'firebase-auth-compat.js'),
+        script(base + 'firebase-firestore-compat.js')]); });
   }
   function cloudInit(){
+    if (cloudInitPromise) return cloudInitPromise;
     var cfg = cloudConfig();
     if (!cloudConfigReady(cfg))
       return Promise.reject(new Error('config-missing'));
-    return cloudLoadSdk().then(function(){
+    cloudInitPromise = cloudLoadSdk().then(function(){
       if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
       cloudAuth = window.firebase.auth();
       cloudDb = window.firebase.firestore();
-      return new Promise(function(res){
+      return new Promise(function(res, rej){
+        var done = false;
+        var timer = setTimeout(function(){
+          if (!done){ done = true; try { un(); } catch(e) {}
+            rej(new Error('auth-timeout')); }
+        }, 12000);
         var un = cloudAuth.onAuthStateChanged(function(u){
-          un(); cloudUser = u || null; res(cloudUser);
+          if (done) return;
+          done = true; clearTimeout(timer); un();
+          cloudUser = u || null; cloudAuthReady = true;
+          res(cloudUser);
+        }, function(err){
+          if (done) return;
+          done = true; clearTimeout(timer);
+          rej(err || new Error('auth-timeout'));
         });
       });
+    }).catch(function(err){
+      /* failed init must not poison later taps */
+      cloudInitPromise = null; cloudAuthReady = false;
+      throw err;
     });
+    return cloudInitPromise;
+  }
+  /* Google sign-in cannot complete inside in-app webviews
+     (LINE / IG / FB) or an iOS home-screen app: the popup opens
+     in real Safari and its result cannot travel back, so the
+     game sat on the busy state forever. Name it and send the
+     player to Safari instead of pretending it is loading. */
+  function cloudBindBlockedEnv(){
+    try {
+      var ua = navigator.userAgent || '';
+      if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua))
+        return 'inapp';
+      var ios = /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator.platform === 'MacIntel' &&
+         navigator.maxTouchPoints > 1);
+      var standalone = window.navigator.standalone === true ||
+        (window.matchMedia &&
+         window.matchMedia('(display-mode: standalone)').matches);
+      if (ios && standalone) return 'standalone';
+    } catch(e) {}
+    return '';
   }
   /* v0.3.543 guest leaderboard (Black): anonymous auth may ONLY
      write its own leaderboard entry (marked guest). Every cloud
@@ -54547,7 +54601,17 @@ initSocialGift();
     if (c === 'config-missing' || c === 'sdk-load')
       return '雲端存檔暫時無法使用，進度先存在這台，稍後再試';
     if (c === 'auth/popup-blocked')
-      return '登入視窗被瀏覽器擋下，請允許彈出視窗後再試';
+      return '登入視窗被瀏覽器擋下，請允許彈出視窗後再按一次';
+    if (c === 'auth-timeout' || c === 'bind-timeout')
+      return '登入沒有回應，進度還在這台。關掉登入分頁後再按一次綁定；' +
+        'iPhone 請用 Safari 開正式站，不要在 LINE、IG 裡面或主畫面 App 裡綁';
+    if (c === 'auth/operation-not-supported-in-this-environment' ||
+        c === 'auth/web-storage-unsupported')
+      return '這個瀏覽器環境不能完成 Google 登入，請用 Safari 開正式站再綁定';
+    if (c === 'auth/network-request-failed')
+      return '網路連不上登入服務，進度還在這台，換個網路再試';
+    if (c === 'auth/account-exists-with-different-credential')
+      return '這個信箱已經用別的方式綁過了，換一個 Google 帳號再試';
     if (c === 'auth/popup-closed-by-user' ||
         c === 'auth/cancelled-popup-request')
       return '登入視窗已關閉，還沒綁定完成';
@@ -54603,30 +54667,77 @@ initSocialGift();
   }
   function cloudBind(){
     if (cloudBusy) return;
+    var blocked = cloudBindBlockedEnv();
+    if (blocked){
+      cloudStatusMsg = blocked === 'inapp'
+        ? '現在是在 App 內建瀏覽器裡，Google 登入完成不了。' +
+          '請複製正式站網址，用 Safari 開啟後再綁定，進度不會不見。'
+        : '主畫面 App 裡 Google 登入結果傳不回來。' +
+          '請用 Safari 開正式站綁定一次，之後回來就會同步。';
+      cloudRender(); showToast(cloudStatusMsg);
+      return;
+    }
+    if (!cloudAuthReady || !cloudAuth){
+      /* Not preloaded yet: load first, then ask for a fresh tap.
+         Chaining the popup after the async load is exactly what
+         iOS blocks, and it left the button stuck busy. */
+      cloudBusy = true; cloudRender('準備登入中…');
+      cloudInit().then(function(){
+        cloudBusy = false;
+        if (cloudBoundUser()){
+          cloudGrantFrame();
+          cloudRender('已綁定，自動同步中…');
+          cloudScheduleLbOnLogin(cloudRequestSync(true));
+          return;
+        }
+        cloudStatusMsg = '登入準備好了，再按一次綁定';
+        cloudRender();
+      }).catch(function(err){
+        cloudBusy = false;
+        cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
+        cloudRender();
+      });
+      return;
+    }
     cloudBusy = true; cloudRender('開啟 Google 登入…');
-    cloudInit().then(function(){
-      if (cloudBoundUser()) return cloudUser;
-      var provider = new window.firebase.auth.GoogleAuthProvider();
-      if (cloudIsGuest()){
-        /* link, don't replace: same uid, guest entry upgrades */
-        return cloudUser.linkWithPopup(provider)
-          .then(function(r){ cloudUser = r.user; return cloudUser; })
-          .catch(function(err){
-            /* that Google account already has its own uid (bound
-               on another device): sign into it instead. The guest
-               entry stays behind as a marked guest row; scores
-               re-post under the Google uid. */
-            if (err && err.code ===
-                'auth/credential-already-in-use' && err.credential)
-              return cloudAuth.signInWithCredential(err.credential)
-                .then(function(r){ cloudUser = r.user;
-                  return cloudUser; });
-            throw err;
-          });
+    var attempt = ++cloudBindAttempt;
+    var settled = false;
+    /* Watchdog: an iOS popup that never reports back must not
+       lock the button forever. A late success still lands. */
+    var watchdog = setTimeout(function(){
+      if (settled || attempt !== cloudBindAttempt) return;
+      cloudBusy = false;
+      cloudStatusMsg = '綁定失敗：' +
+        cloudErrText(new Error('bind-timeout'));
+      cloudRender();
+    }, 90000);
+    var job;
+    try {
+      if (cloudBoundUser()){
+        job = Promise.resolve(cloudUser);
+      } else {
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        if (cloudIsGuest()){
+          /* link, don't replace: same uid, guest entry upgrades.
+             Called synchronously in the tap (preloaded above). */
+          job = cloudUser.linkWithPopup(provider)
+            .then(function(r){ cloudUser = r.user; return cloudUser; })
+            .catch(function(err){
+              if (err && err.code ===
+                  'auth/credential-already-in-use' && err.credential)
+                return cloudAuth.signInWithCredential(err.credential)
+                  .then(function(r){ cloudUser = r.user;
+                    return cloudUser; });
+              throw err;
+            });
+        } else {
+          job = cloudAuth.signInWithPopup(provider)
+            .then(function(r){ cloudUser = r.user; return cloudUser; });
+        }
       }
-      return cloudAuth.signInWithPopup(provider)
-        .then(function(r){ cloudUser = r.user; return cloudUser; });
-    }).then(function(){
+    } catch(err){ job = Promise.reject(err); }
+    job.then(function(){
+      settled = true; clearTimeout(watchdog);
       cloudBusy = false;
       cloudGrantFrame();
       cloudRender('已綁定，自動同步中…');
@@ -54634,6 +54745,7 @@ initSocialGift();
       cloudScheduleLbOnLogin(syncP);
       return syncP;
     }).catch(function(err){
+      settled = true; clearTimeout(watchdog);
       cloudBusy = false;
       cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
       cloudRender();
@@ -55199,9 +55311,15 @@ initSocialGift();
     if (adv) adv.addEventListener('toggle', function(){
       cloudAdvOpen = adv.open; });
     var bind = $('cloudBindBtn');
-    if (bind) bind.addEventListener('click', function(){
-      ensureAudio(); sfx('gem'); cloudBind();
-    });
+    if (bind){
+      /* preload while the player reads the page, so the tap can
+         open the popup synchronously (iOS gesture rule) */
+      if (!cloudAuthReady && !cloudBindBlockedEnv())
+        cloudInit().catch(function(){});
+      bind.addEventListener('click', function(){
+        ensureAudio(); sfx('gem'); cloudBind();
+      });
+    }
     var sync = $('cloudSyncBtn');
     if (sync) sync.addEventListener('click', function(){
       ensureAudio(); sfx('gem'); cloudRequestSync(true);
@@ -55394,6 +55512,8 @@ initSocialGift();
     cloudBindPromptShowing = true;
     meta.cloudBindPromptSeen = 1;
     saveMeta();
+    if (!cloudIsItch() && !cloudBindBlockedEnv())
+      cloudInit().catch(function(){}); /* preload for the tap */
     var itch = cloudIsItch();
     askPickConfirm('先備份你的意識？',
       '綁定 Google 帳號，進度同步到雲端，換裝置也能接續。<br><br>' +
