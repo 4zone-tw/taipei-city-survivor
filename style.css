@@ -3459,6 +3459,12 @@
     clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);cursor:pointer;
     box-shadow:0 0 18px rgba(252,238,10,.35)}
   #menuBack.on{display:inline-flex}
+  
+  .menuPage.on{padding-top:54px}
+  .tpFold{margin-top:8px;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}
+  .tpFold summary{cursor:pointer;font-size:12.5px;color:#9fd8ff;letter-spacing:.06em;padding:4px 0}
+  .tpGain{margin-top:8px;color:#7dff6a;font-size:13px}
+  .charStats .statRow .srVal small{display:none} 
   #menuBack:active{transform:translateX(-2px)}
   .nodeMenu{position:relative;margin:26px auto 8px;max-width:560px;padding:6px 4px 2px}
   .nodeMenu::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;
