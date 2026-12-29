@@ -11137,3 +11137,17 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
     #levelOverlay #cards .card::before{font-size:44px;top:16px;right:6px}
     #levelOverlay #cards .card .glyphBig::after{bottom:-7px;height:4px}
   }
+  
+  #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{
+    left:10px;right:auto;transform:skewX(-10deg);
+    max-width:calc(100% - 118px)}
+  #levelOverlay #cards .banBtn{top:6px;right:6px;min-height:32px;
+    font-size:13px;padding:4px 10px 4px 20px;max-width:42%;
+    white-space:nowrap;overflow:hidden}
+  #levelOverlay #cards .banBtn::before{left:4px;top:4px;bottom:4px;width:9px}
+  @media(max-width:760px){
+    #levelOverlay #cards .banBtn{top:5px;right:5px;min-height:28px;
+      font-size:12px;padding:3px 8px 3px 18px}
+    #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{
+      left:8px;max-width:calc(100% - 104px)}
+  }
