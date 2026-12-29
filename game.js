@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.532 */
+/* TCS_BUILD v0.3.533 */
 
 (function () {
   'use strict';
@@ -14,7 +14,13 @@
        src.indexOf below then threw and killed the whole main script
        (cover tappable into a dead screen). Missing art must degrade
        to a blank image, never a dead game. */
-    if (typeof src !== 'string' || !src) return [];
+    /* v0.3.533: __tcsLazyA returns a String OBJECT whose toString
+       reads the chunk at use time; typeof !== 'string' rejected
+       every lazy asset, so avatars/portraits/plates never loaded
+       and only the geometry fallback (bg420 leaf) painted.
+       Coerce first, then judge emptiness. */
+    src = (src == null) ? '' : String(src);
+    if (!src) return [];
     var list = [src];
     /* data: URIs are already absolute — a pathname-prefixed copy is a
        garbage candidate that only delays the error fallback */
@@ -33,7 +39,22 @@
        competes with the cover, hero sheets or portraits for bandwidth */
     if (prio && 'fetchPriority' in im) im.fetchPriority = prio;
     var cands = assetCandidates(src), i = 0;
-    if (!im || !cands.length) return;
+    if (!im) return;
+    if (!cands.length) {
+      /* v0.3.533: lazy chunk not landed yet — retry on
+         tcs-assets-ready instead of giving up for good (background
+         art: avatar cutouts, plates, gang emblems, skins). */
+      if (src && typeof src === 'object') {
+        var retry = function(){
+          if (String(src || '')) {
+            document.removeEventListener('tcs-assets-ready', retry);
+            loadAssetImg(im, src, keepCurrent, prio);
+          }
+        };
+        document.addEventListener('tcs-assets-ready', retry);
+      }
+      return;
+    }
     im.onerror = function(){
       i++;
       if (i < cands.length) im.src = cands[i];
@@ -24562,7 +24583,7 @@ return ok;
      pixel sprites replace the vector cat; walk/groom/happy. */
   var BAJIU_SPRITES = {};
   [['walk',__tcsLazyA(381)],['groom',__tcsLazyA(71)],['happy',__tcsLazyA(72)]].forEach(function(pair){
-    var im = new Image(); im.src = pair[1]; BAJIU_SPRITES[pair[0]] = im;
+    var im = new Image(); loadAssetImg(im, pair[1]); BAJIU_SPRITES[pair[0]] = im;
   });
   function drawCatNpc(c, t){
     var cat = G.cat; if (!cat) return;
@@ -28004,7 +28025,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var img = new Image();
     img.onload = function(){ c.img = scaledTexCanvas(img, 160); c.ok = true; };
     img.onerror = function(){ c.ok = false; };
-    img.src = src;
+    loadAssetImg(img, src); /* v0.3.533 lazy retry */
     return null;
   }
   function imgFx(name, x, y, size, life, alpha, rot, grow){
@@ -28043,7 +28064,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var img = new Image();
     img.onload = function(){ c.img = scaledTexCanvas(img, 128); c.ok = true; };
     img.onerror = function(){ c.ok = false; };
-    img.src = src;
+    loadAssetImg(img, src); /* v0.3.533 lazy retry */
     return null;
   }
   function slashFx(x,y,ang,arc,r,color,side,heavy,opts){
@@ -37240,7 +37261,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (typeof paintSkillIcons === 'function') paintSkillIcons(document);
     };
     img.onerror = function(){ c.ok = false; };
-    img.src = src;
+    loadAssetImg(img, src); /* v0.3.533 lazy retry */
     return null;
   }
   Object.keys(SKILL_ICON_TEX_SRC).forEach(function(id){ skillIconTexImg(id); });
@@ -37255,7 +37276,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var img = new Image();
     img.onload = function () { c.img = scaledTexCanvas(img, 160); c.ok = true; };
     img.onerror = function () { c.ok = false; };
-    img.src = src;
+    loadAssetImg(img, src); /* v0.3.533 lazy retry */
     return null;
   }
   var mapTexCache = {};
@@ -37272,7 +37293,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       catch (e) { c.pat = null; }
     };
     img.onerror = function () { c.pat = null; };
-    img.src = src;
+    loadAssetImg(img, src); /* v0.3.533 lazy retry */
     return null;
   }
 
