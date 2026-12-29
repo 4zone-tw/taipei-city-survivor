@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.567 */
+/* TCS_BUILD v0.3.568 */
 
 (function () {
   'use strict';
@@ -17263,7 +17263,7 @@ return ok;
       prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; } },
     { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; } },
-    { id:'metalMerc', name:'鐵骸傭兵', cond:'公開測試慶祝贈送',
+    { id:'metalMerc', name:'鐵骸傭兵', cond:'遊玩人數破600人慶祝贈送',
       prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } },
@@ -17768,7 +17768,7 @@ return ok;
            mark:'blackstone', eyeLine:'#8a929e' } },
     { id:'metalmerc', cls:'merc', name:'鐵骸傭兵',
       desc:'皮肉退場以後，剩下的那副骨架還在走。銀灰金屬頭骨、紅色機械眼、黑皮衣——他不躲子彈，他讓子彈自己想清楚。',
-      cond:'公開測試慶祝贈送',
+      cond:'遊玩人數破600人慶祝贈送',
       prog:function(){ return [1, 1]; },
       avatar:'metalMerc', avatarFrame:'circuit', avatarBg:'void',
       portrait:__tcsLazyA(586),
