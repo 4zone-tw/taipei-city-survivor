@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.563 */
+/* TCS_BUILD v0.3.564 */
 
 (function () {
   'use strict';
@@ -11154,6 +11154,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     meta.immortalShards = Math.max(0, Math.floor(meta.immortalShards));
     if (!meta.codex || typeof meta.codex !== 'object') meta.codex = {};
     var affixFilled = migrateWeaponStylesInMeta(meta); /* v0.3.266 idempotent */
+    if (typeof healPerfectSetGear === 'function' && healPerfectSetGear())
+      affixFilled = true; /* v0.3.564 perfect-set self-heal */
     /* gearQV 9 (Black 2026-12-27): auto-lock threshold 85% -> 95%.
        One-time pass recomputes completeness, locks 95%+, and unlocks
        85-94% pieces the old rule auto-locked (manual locks in that
@@ -16598,6 +16600,38 @@ return ok;
       var maxV = STAT_DECIMAL[a.k] ? a.hi : Math.max(1, Math.round(a.hi));
       return a.v === maxV;
     });
+  }
+  /* v0.3.564 (Black): silent self-heal for perfect-set pieces.
+     Pre-v562 cloud download / import dropped fixedAffix and the
+     piece came back re-rolled (completeness 100 -> 80-90). The
+     zhiyu- / cheat- sets are fixed-value grants with no legitimate
+     variation, so any degraded piece is restored in place on load /
+     import, module on or off, equipped id unchanged. Player gear is
+     never touched here; affected players get directed codes. */
+  function healPerfectSetGear(){
+    if (!meta || !Array.isArray(meta.inventory)) return false;
+    var changed = false;
+    function healList(list){
+      if (!Array.isArray(list)) return;
+      list.forEach(function(g, i){
+        if (!g || typeof g.id !== 'string') return;
+        var m = /^(?:zhiyu|cheat)-(samurai|netrunner|merc)-(weapon|arms|nervous|armor|os)$/.exec(g.id);
+        if (!m || isCurrentCheatPiece(g, m[1], m[2])) return;
+        var fresh = cheatGearSet(m[1]).filter(function(x){
+          return x.slot === m[2]; })[0];
+        if (!fresh) return;
+        fresh.id = g.id;
+        fresh.lock = true;
+        delete fresh.isNew;
+        list[i] = fresh;
+        registerCodex(fresh);
+        changed = true;
+      });
+    }
+    healList(meta.inventory);
+    if (meta.cheatSnapshot) healList(meta.cheatSnapshot.inventory);
+    if (changed) scoreMemo = {};
+    return changed;
   }
   /* A save that already had cheat ON before the immortal sets existed
      keeps its old cheat pieces forever: activateCheat() returns early
@@ -49126,13 +49160,18 @@ skipped:false, seen:{} };
     }
     return ('0000000' + h.toString(16)).slice(-8);
   }
-  /* v0.3.562 gift code: TCSG1-<SET>-<SLOT>-<NONCE>-<CHECK> grants
-     one immortal set piece at completeness 100 (signature lines +
-     fixed line + base rolls all maxed, tier 5), weapon only for
-     now. Same one-time fingerprint store as comp codes
-     (meta.compUsed rides the synced save, so a bound save cannot
-     redeem twice on another device). Bag full refuses BEFORE the
-     code is marked used, so the code stays redeemable. */
+  /* v0.3.562 gift code, v0.3.564 directed compensation:
+     TCSG1-<SET>-<SLOT>-<NONCE>-<CHECK> grants one immortal set
+     piece at completeness 100 (signature lines + fixed line +
+     base rolls all maxed, tier 5), any of the five slots. If the
+     bag already holds the same set piece below completeness 100
+     (the pre-v562 sync re-roll), the code replaces that piece in
+     place instead of adding a duplicate: same id, equipped state
+     kept, bag-full does not block. Same one-time fingerprint
+     store as comp codes (meta.compUsed rides the synced save, so
+     a bound save cannot redeem twice on another device). Bag full
+     with nothing to replace refuses BEFORE the code is marked
+     used, so the code stays redeemable. */
   function redeemGiftCode(code){
     var m = code.match(/^TCSG1-([A-Z]+)-([A-Z]+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
     if (!m) return null;
@@ -49141,13 +49180,23 @@ skipped:false, seen:{} };
     if (compCheck(body) !== m[4].toLowerCase())
       return { ok:false, msg:'禮包碼校驗失敗，可能複製不完整。' };
     var setDef = IMMORTAL_SETS[setId];
-    if (!setDef || slotId !== 'weapon' || !setDef.pieces[slotId])
+    if (!setDef || !setDef.pieces[slotId])
       return { ok:false, msg:'禮包碼內容不正確，確認有完整複製。' };
     if (!meta.compUsed || typeof meta.compUsed !== 'object') meta.compUsed = {};
     var fp = compCheck('used|' + code);
     if (meta.compUsed[fp]) return { ok:false, msg:'這組禮包碼已經領過了。' };
     if (!Array.isArray(meta.inventory)) meta.inventory = [];
-    if (meta.inventory.length >= INV_CAP)
+    /* directed replacement target: lowest-completeness copy of the
+       same set piece, only when it is below 100 */
+    var replaceIdx = -1, replaceQ = 1;
+    meta.inventory.forEach(function(x, i){
+      if (!x || x.rarity !== 'immortal' || x.setId !== setId ||
+          x.slot !== slotId) return;
+      if (/^(?:zhiyu|cheat)-/.test(String(x.id || ''))) return;
+      var q = gearQualityValue(x);
+      if (q != null && q < replaceQ){ replaceQ = q; replaceIdx = i; }
+    });
+    if (replaceIdx < 0 && meta.inventory.length >= INV_CAP)
       return { ok:false, msg:'背包已滿（' + meta.inventory.length + '/' +
         INV_CAP + '），先清出一格再兌換，禮包碼還沒用掉。' };
     var piece = setDef.pieces[slotId];
@@ -49175,7 +49224,12 @@ skipped:false, seen:{} };
     g.q = gearQualityValue(g);
     g.lock = true;
     g.isNew = true;
-    meta.inventory.push(g);
+    var replaced = false;
+    if (replaceIdx >= 0){
+      g.id = meta.inventory[replaceIdx].id;
+      meta.inventory[replaceIdx] = g;
+      replaced = true;
+    } else meta.inventory.push(g);
     registerCodex(g);
     if (meta.stats && typeof meta.stats === 'object')
       meta.stats.legendaryGot = (meta.stats.legendaryGot || 0) + 1;
@@ -49184,7 +49238,8 @@ skipped:false, seen:{} };
     if (typeof updateStreetUI === 'function') updateStreetUI();
     if (typeof refreshDots === 'function') refreshDots();
     return { ok:true, msg:'禮包兌換完成：' + g.name +
-      '（完整度 ' + gearQualityPct(g) + '%）已入包。' };
+      '（完整度 ' + gearQualityPct(g) + '%）' +
+      (replaced ? '已換回，裝備位置不變。' : '已入包。') };
   }
   function redeemCompCode(raw){
     var code = String(raw || '').trim().toUpperCase();
