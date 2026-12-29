@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.551 */
+/* TCS_BUILD v0.3.552 */
 
 (function () {
   'use strict';
@@ -53616,6 +53616,7 @@ initSocialGift();
      flow then hung forever on the busy state with no timeout. */
   var cloudInitPromise = null, cloudAuthReady = false;
   var cloudBindAttempt = 0;
+  var cloudRedirectError = null; /* v0.3.552 redirect sign-in result error */
   var cloudDocs = {}, cloudPrevDocs = {}, cloudPrevLoaded = false, cloudPending = {}, cloudBusy = false;
   var cloudRestoreArm = 0; /* v0.3.426 還原上一份: 待確認槽 */
   var cloudStatusMsg = '', cloudDeleteArm = false;
@@ -53917,6 +53918,24 @@ initSocialGift();
       if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
       cloudAuth = window.firebase.auth();
       cloudDb = window.firebase.firestore();
+      /* v0.3.552 (Black: Fangfang iPhone Safari stuck on opening
+         sign-in): iOS Safari never reports the popup result back
+         (cross-domain auth handler storage is partitioned), so
+         binding there uses a full-page redirect; consume its
+         result here on return. A guest link that collides with
+         an existing Google account falls back to signing into
+         that account, same as the popup path. */
+      var redirectP = cloudAuth.getRedirectResult()
+        .then(function(r){ if (r && r.user) cloudUser = r.user; })
+        .catch(function(err){
+          if (err && err.code ===
+              'auth/credential-already-in-use' && err.credential)
+            return cloudAuth.signInWithCredential(err.credential)
+              .then(function(r){ cloudUser = r.user; })
+              .catch(function(e2){ cloudRedirectError = e2; });
+          cloudRedirectError = err;
+        });
+      return redirectP.then(function(){
       return new Promise(function(res, rej){
         var done = false;
         var timer = setTimeout(function(){
@@ -53934,6 +53953,7 @@ initSocialGift();
           rej(err || new Error('auth-timeout'));
         });
       });
+      });
     }).catch(function(err){
       /* failed init must not poison later taps */
       cloudInitPromise = null; cloudAuthReady = false;
@@ -53946,6 +53966,23 @@ initSocialGift();
      in real Safari and its result cannot travel back, so the
      game sat on the busy state forever. Name it and send the
      player to Safari instead of pretending it is loading. */
+  function cloudIsIOS(){
+    try {
+      var ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator.platform === 'MacIntel' &&
+         navigator.maxTouchPoints > 1);
+    } catch(e) { return false; }
+  }
+  var CLOUD_BIND_REDIRECT_KEY = META_KEY + '-cloud-bind-redirect';
+  function cloudBindRedirectPending(){
+    try { return !!window.localStorage.getItem(
+      CLOUD_BIND_REDIRECT_KEY); } catch(e) { return false; }
+  }
+  function cloudBindRedirectClear(){
+    try { window.localStorage.removeItem(
+      CLOUD_BIND_REDIRECT_KEY); } catch(e) {}
+  }
   function cloudBindBlockedEnv(){
     try {
       var ua = navigator.userAgent || '';
@@ -54699,7 +54736,10 @@ initSocialGift();
       });
       return;
     }
-    cloudBusy = true; cloudRender('開啟 Google 登入…');
+    cloudBusy = true;
+    cloudRender(cloudIsIOS()
+      ? '前往 Google 登入，登入完會自動回來…'
+      : '開啟 Google 登入…');
     var attempt = ++cloudBindAttempt;
     var settled = false;
     /* Watchdog: an iOS popup that never reports back must not
@@ -54707,17 +54747,28 @@ initSocialGift();
     var watchdog = setTimeout(function(){
       if (settled || attempt !== cloudBindAttempt) return;
       cloudBusy = false;
+      cloudBindRedirectClear();
       cloudStatusMsg = '綁定失敗：' +
         cloudErrText(new Error('bind-timeout'));
       cloudRender();
-    }, 90000);
+    }, cloudIsIOS() ? 25000 : 90000);
     var job;
     try {
       if (cloudBoundUser()){
         job = Promise.resolve(cloudUser);
       } else {
         var provider = new window.firebase.auth.GoogleAuthProvider();
-        if (cloudIsGuest()){
+        if (cloudIsIOS()){
+          /* v0.3.552: popup result never returns on iOS Safari;
+             whole-page redirect, result consumed in cloudInit
+             on return (flag tells initCloudSave to grant+sync).
+             Guest links onto the same uid, entry upgrades. */
+          try { window.localStorage.setItem(
+            CLOUD_BIND_REDIRECT_KEY, '1'); } catch(e) {}
+          job = cloudIsGuest()
+            ? cloudUser.linkWithRedirect(provider)
+            : cloudAuth.signInWithRedirect(provider);
+        } else if (cloudIsGuest()){
           /* link, don't replace: same uid, guest entry upgrades.
              Called synchronously in the tap (preloaded above). */
           job = cloudUser.linkWithPopup(provider)
@@ -54737,6 +54788,8 @@ initSocialGift();
       }
     } catch(err){ job = Promise.reject(err); }
     job.then(function(){
+      /* redirect initiated: page is leaving; do not grant yet */
+      if (cloudBindRedirectPending() && !cloudBoundUser()) return;
       settled = true; clearTimeout(watchdog);
       cloudBusy = false;
       cloudGrantFrame();
@@ -54747,6 +54800,7 @@ initSocialGift();
     }).catch(function(err){
       settled = true; clearTimeout(watchdog);
       cloudBusy = false;
+      cloudBindRedirectClear();
       cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
       cloudRender();
       showToast('綁定失敗：' + cloudErrText(err) +
@@ -55443,12 +55497,37 @@ initSocialGift();
     }
     cloudRender();
     /* 已綁定過的裝置才載 SDK 恢復登入；未綁定等按綁定才載 */
-    if (meta.cloudBound && cloudConfigReady(cloudConfig()) && !cloudIsItch()){
+    var bindRedirectBack = cloudBindRedirectPending();
+    if ((meta.cloudBound || bindRedirectBack) &&
+        cloudConfigReady(cloudConfig()) && !cloudIsItch()){
       cloudInit().then(function(){
-        if (cloudBoundUser()){ cloudGrantFrame();
-          cloudScheduleLbOnLogin(cloudRequestSync(false)); }
-        else cloudRender();
-      }).catch(function(){ cloudRender(); });
+        if (cloudBoundUser()){
+          cloudBindRedirectClear();
+          cloudGrantFrame();
+          if (bindRedirectBack)
+            cloudStatusMsg = '已綁定，自動同步中…';
+          cloudRender();
+          cloudScheduleLbOnLogin(
+            cloudRequestSync(bindRedirectBack));
+        } else {
+          if (bindRedirectBack){
+            cloudBindRedirectClear();
+            cloudStatusMsg = '綁定失敗：' + cloudErrText(
+              cloudRedirectError || new Error('bind-timeout'));
+            showToast(cloudStatusMsg +
+              ' — 可在首頁「人格備份」再綁');
+          }
+          cloudRender();
+        }
+      }).catch(function(err){
+        if (bindRedirectBack){
+          cloudBindRedirectClear();
+          cloudStatusMsg = '綁定失敗：' + cloudErrText(err);
+          showToast(cloudStatusMsg +
+            ' — 可在首頁「人格備份」再綁');
+        }
+        cloudRender();
+      });
     }
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'hidden'){
