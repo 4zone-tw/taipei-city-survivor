@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.565 */
+/* TCS_BUILD v0.3.566 */
 
 (function () {
   'use strict';
@@ -5822,6 +5822,18 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       [[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375],[0.5,0.9625,0.9375]]), 8);
   loadSheet('hero-merc-corpmerc-atk', function(){ return __tcsLazyA(380); }, 0.9375, 0.9625,
     HERO8_ATK_ANCH([[0.496,0.345,0.073,2],[0.385,0.375,0,1],[0.435,0.355,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.596,0.365,0,1],[0.542,0.365,0,1],[0.565,0.352,0,1]], [[0.4981,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375]]), 8);
+  /* 鐵骸傭兵 (2026-12-30 Black 核准 v6 正面): merc full-metal
+     endoskeleton, silver skull, red optical eyes, exposed teeth jaw,
+     piston rods, black leather jacket. Five generated cells
+     (down/down-left/left/up-left/up) + mirror right side, idle and
+     attack rows, normalised 270x240 fig .9375 feet .9625.
+     Eye anchors measured on the red-eye pixels per cell;
+     back cells eyeless. Name/unlock provisional, pending Black. */
+  loadSheet('hero-merc-metal', function(){ return __tcsLazyA(588); },
+    HERO8_ANCH([[0.475,0.24,0.057,2],[0.517,0.259,0.055,2],[0.53,0.245,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.467,0.245,0,1],[0.479,0.259,0.055,2]]), 8);
+  loadSheet('hero-merc-metal-atk', function(){ return __tcsLazyA(589); },
+    HERO8_ATK_ANCH([[0.511,0.29,0.07,2],[0.493,0.286,0.062,2],[0.487,0.26,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.26,0,1],[0.504,0.286,0.062,2]],
+      [[0.508,0.9625,0.9375],[0.5601,0.9625,0.9375],[0.5722,0.9625,0.9375],[0.5731,0.9625,0.9375],[0.5522,0.9625,0.9375],[0.4232,0.9625,0.9375],[0.4241,0.9625,0.9375],[0.4362,0.9625,0.9375]]), 8);
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
@@ -5854,6 +5866,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     'hero-merc-corpmerc': { idle:[0.4981,0.5141,0.5204,0.5333,0.4822,0.4296,0.4489,0.4563], atk:[[0.4981,0.9191],[0.4844,0.9868],[0.5630,0.9868],[0.5037,0.9282],[0.5370,0.9191],[0.4444,0.9375],[0.4489,0.9191],[0.4415,0.9191]] },
     'hero-samurai-protagonist': { idle:[0.5296,0.5044,0.5156,0.5156,0.4770,0.4956,0.4652,0.5207], atk:[[0.3815,0.9470],[0.4037,0.9665],[0.5748,0.9665],[0.5185,0.8929],[0.5067,0.9014],[0.4689,0.8929],[0.3056,0.9868],[0.4467,0.9868]] },
     'hero-netrunner-protagonist': { idle:[0.5185,0.5115,0.5378,0.5444,0.5067,0.4267,0.4711,0.5100], atk:[[0.5037,0.9665],[0.5093,0.9665],[0.5674,0.9375],[0.5000,0.9566],[0.4648,0.8929],[0.3852,0.9282],[0.3981,0.9282],[0.4778,0.9282]] },
+    'hero-merc-metal': { idle:[0.475,0.517,0.53,0.6027,0.4608,0.3936,0.467,0.479], atk:[[0.508,0.9375],[0.5601,0.9375],[0.5722,0.9375],[0.5731,0.9375],[0.5522,0.9375],[0.4232,0.9375],[0.4241,0.9375],[0.4362,0.9375]] },
     'hero-merc-protagonist': { idle:[0.5215,0.5122,0.5378,0.5452,0.5152,0.4267,0.4756,0.5100], atk:[[0.5067,0.9665],[0.5122,0.9665],[0.5674,0.9102],[0.4944,0.9868],[0.5004,0.8929],[0.3822,0.9191],[0.4015,0.9102],[0.4804,0.9282]] },
   };
   Object.keys(BODY_ANCH_20261225).forEach(function(k){
@@ -6014,7 +6027,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      per frame, like the negative-film frames below. */
   var SKIN_SHEET_KEY = { edge:'hero-samurai-edge',
     moonrunner:'hero-netrunner-moonrunner', neo:'hero-netrunner-neo',
-    corpmerc:'hero-merc-corpmerc',
+    corpmerc:'hero-merc-corpmerc', metalmerc:'hero-merc-metal',
     deathknight:'hero-samurai-deathknight' };
   /* v0.3.407 (Black: 刀狂比其他造型小): the deathknight cells were
      normalised counting the yellow code-flame in the figure height,
@@ -17250,6 +17263,8 @@ return ok;
       prog:function(){ return [neoSkinUnlocked() ? 1 : 0, 1]; } },
     { id:'corpMerc', name:'黑石傭兵', cond:'公開測試慶祝贈送',
       prog:function(){ return [1, 1]; } },
+    { id:'metalMerc', name:'鐵骸傭兵', cond:'公開測試慶祝贈送',
+      prog:function(){ return [1, 1]; } },
     { id:'bajiu', name:'巴玖', cond:'與巴玖相遇（摸到牠）1 次',
       prog:function(){ return [meta.stats.catMet || 0, 1]; } },
     { id:'endNever', name:'獨角獸', cond:'牆外沒有路標，只有牠留下的足跡',
@@ -17751,6 +17766,15 @@ return ok;
       fx:{ trail:'#26262e', trailHi:'#6a707c', trailDeep:'#08080c',
            ghost:'#17171d', ghostCore:'#8a929e', ghostPale:'#4a505c',
            mark:'blackstone', eyeLine:'#8a929e' } },
+    { id:'metalmerc', cls:'merc', name:'鐵骸傭兵',
+      desc:'皮肉退場以後，剩下的那副骨架還在走。銀灰金屬頭骨、紅色機械眼、黑皮衣——他不躲子彈，他讓子彈自己想清楚。',
+      cond:'公開測試慶祝贈送',
+      prog:function(){ return [1, 1]; },
+      avatar:'metalMerc', avatarFrame:'circuit', avatarBg:'void',
+      portrait:__tcsLazyA(586),
+      fx:{ trail:'#c8ccd2', trailHi:'#ffffff', trailDeep:'#2a2e34',
+            ghost:'#9aa2ac', ghostCore:'#ffffff', ghostPale:'#d6dbe2',
+            mark:'ironjaw', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
@@ -18431,7 +18455,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:__tcsLazyA(338),
-    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), protagonistSkin:__tcsLazyA(402),
+    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), metalMerc:__tcsLazyA(587),protagonistSkin:__tcsLazyA(402),
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     neoRunner:__tcsLazyA(525),
@@ -18467,7 +18491,7 @@ return ok;
        Gating registration behind scheduleWarm meant deathKnight /
        corpMerc / boss / medic / ending avatars never even asked. */
     if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'deathKnight' ||
-        k === 'corpMerc' || k === 'neoRunner' || k === 'dragon' || k === 'bajiu' ||
+        k === 'corpMerc' || k === 'metalMerc' || k === 'neoRunner' || k === 'dragon' || k === 'bajiu' ||
         (meta.profile && meta.profile.avatar === k)) loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'high');
     else loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low');
   });
@@ -18638,7 +18662,7 @@ return ok;
     punk:'#ff2e9e', sakura:'#ff7ac8', eye:'#00c8d8', claw:'#ff7a1a',
     gangSakura:'#fcee0a', gangEye:'#2ee6e6', gangClaw:'#ff5a1f',
     boss:'#ff1744', aidenHuman:'#39ff6a', nicai:'#ff2e9e', sedative:'#39ff6a', medic:'#39ff6a', dragon:'#ff2a3c',
-    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', neoRunner:'#00e639', corpMerc:'#565e68', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
+    ouroboros:'#9dff2e', rainnet:'#00c8e8', edgeSamurai:'#39ff6a', deathKnight:'#ffb300', moonRunner:'#ffb7d9', neoRunner:'#00e639', corpMerc:'#565e68', metalMerc:'#c8ccd2', protagonist:'#ff2e9e', protagonistSkin:'#ff2e9e', bajiu:'#ffb02e', promi:'#ff5c8a', zhiyu:'#2ee6a8', zhiyuEye:'#2ee6a8', endReturn:'#2ee6a8', endNever:'#00e5ee' };
   function paintAvatarBg(c, W, accent, bgId){
     bgId = bgId || 'skyline';
     /* drawn plate first (v0.2.87: every background); the geometry
@@ -19568,12 +19592,12 @@ return ok;
          (no anchor/crop entry), so only bg+frame showed */
       var pimg2 = cutoutImgs[id];
       if (pimg2){ drawClassAvatar(c, pimg2, 'samurai', m, iw, W, SKIN_AVATAR_ANCHOR); drew = true; }
-    } else if (id === 'corpMerc'){
+    } else if (id === 'corpMerc' || id === 'metalMerc'){
       /* 黑石傭兵大頭貼: unified big-head crop, same measured
          framing as the merc cutout. No sheet fallback: until the
          cutout lands only background + frame show, so the subject
          never jumps from a big face to a small full body. */
-      var cimg2 = cutoutImgs.corpMerc;
+      var cimg2 = cutoutImgs[id];
       if (cimg2){
         var cw2 = cimg2.naturalWidth;
         drawClassAvatar(c, cimg2, 'merc', m, iw, W, SKIN_AVATAR_ANCHOR);
@@ -43083,6 +43107,34 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.stroke();
             ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.ghostCore;
             ctx.beginPath(); ctx.arc(mx, my - 1.6*ms, 1.8*ms, 0, 6.2832); ctx.fill();
+            ctx.restore();
+            return;
+          }
+          if (edgeFxD.mark === 'ironjaw'){
+            /* 鐵骸記號: silver jaw plate with teeth + red optical dots */
+            ctx.globalAlpha = ma * 0.45; ctx.fillStyle = edgeFxD.trail;
+            ctx.beginPath(); ctx.arc(mx, my, 10.6*ms, 0, 6.2832); ctx.fill();
+            ctx.globalAlpha = ma; ctx.fillStyle = edgeFxD.ghostPale;
+            ctx.beginPath(); ctx.arc(mx, my - 2.4*ms, 7.4*ms, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+            ctx.fillRect(mx - 4.8*ms, my - 2.8*ms, 9.6*ms, 6.8*ms);
+            ctx.fillStyle = '#0a0c0e';
+            ctx.beginPath(); ctx.arc(mx - 3.2*ms, my - 2*ms, 2.2*ms, 0, 6.2832); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx + 3.2*ms, my - 2*ms, 2.2*ms, 0, 6.2832); ctx.fill();
+            ctx.fillStyle = '#ff1744';
+            ctx.beginPath(); ctx.arc(mx - 3.2*ms, my - 2*ms, 1*ms, 0, 6.2832); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx + 3.2*ms, my - 2*ms, 1*ms, 0, 6.2832); ctx.fill();
+            ctx.strokeStyle = '#0a0c0e'; ctx.lineWidth = Math.max(1, 1.1*ms);
+            ctx.beginPath();
+            [-3.6, -1.2, 1.2, 3.6].forEach(function(tx){
+              ctx.moveTo(mx + tx*ms, my + 1*ms); ctx.lineTo(mx + tx*ms, my + 4*ms);
+            });
+            ctx.moveTo(mx - 4.8*ms, my + 1*ms); ctx.lineTo(mx + 4.8*ms, my + 1*ms);
+            ctx.stroke();
+            ctx.strokeStyle = edgeFxD.ghost; ctx.lineWidth = Math.max(1, 1.4*ms);
+            ctx.beginPath();
+            ctx.moveTo(mx - 7.4*ms, my - 1*ms); ctx.lineTo(mx - 6.2*ms, my + 5.5*ms);
+            ctx.moveTo(mx + 7.4*ms, my - 1*ms); ctx.lineTo(mx + 6.2*ms, my + 5.5*ms);
+            ctx.stroke();
             ctx.restore();
             return;
           }
