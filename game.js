@@ -14651,8 +14651,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (tick) tick.textContent = SLOT_GIRL_NAMES[g.standee] + '：' + slotGirlLine(g.standee);
     sfx('slotCoin', 1.1);
   });
-  /* Nicai ticker lines rotate on the signboard; result text stays in
-     slotResult so the two never fight. */
+  /* Nicai ticker lines rotate on the signboard. The old result text
+     row under the bet chips was removed in v0.3.542 (Black), so the
+     ticker is the only line of copy left on the machine. */
   var SLOT_TICKER = [
     '今晚由我包場，輸了你請客～',
     '777 七百七十七倍——敢不敢拉？',
@@ -15229,12 +15230,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!slotSpinning || !slotRun) return;
     if (slotAuto){
       slotScheduleAuto();
-      $('slotResult').innerHTML =
-        '切換<span class="win">自動停</span>——剩下的格子自己轉到停，想提早停一樣可以按。';
     } else {
       slotClearAuto(slotRun);
-      $('slotResult').innerHTML =
-        '切換<span class="win">手動停</span>——剩下的格子不會自己停，按下去才算。';
     }
   }
   /* v0.3.484 anti force-kill: a spin writes a small pending record
@@ -15321,8 +15318,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (slotAutoSpinTimer){ clearTimeout(slotAutoSpinTimer); slotAutoSpinTimer = null; }
     var bet = slotBet;
     if (!meta.cheat && !zhiyuMod('infinite_resource') && meta.parts < bet){
-      $('slotResult').innerHTML = '<span class="lose">P幣不足：押 ' + bet +
-        '，你只有 ' + meta.parts + '。先打一局帶錢回來。</span>';
       return;
     }
     var talkNow = Date.now();
@@ -15359,12 +15354,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        every spin start stalled the lever. Instead a small pending
        record is written below (v0.3.484) so a hard kill mid-spin
        settles/refunds on next load instead of re-drawing free. */
-    var machine = $('slotMachine'), result = $('slotResult');
+    var machine = $('slotMachine');
     machine.classList.remove('jackpot', 'suspense', 'thunk');
     var cheat777 = !!meta.cheat; /* cheat on: every spin is 777 */
-    result.innerHTML = (slotAuto || cheat777)
-      ? '轉起來了——<span class="win">自動停</span>，機台自己目押，想提早停就按。'
-      : '轉起來了——<span class="win">目押停格</span>，看準圖案按下去，滑動補正最多四格。';
     var flag = cheat777 ? { kind:'triple', sym:0 } : slotDrawFlag();
     for (var ri=0;ri<3;ri++){
       slotPos[ri] = Math.floor(Math.random() * SLOT_STRIPS[ri].length);
@@ -15490,7 +15482,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           slotPaintReels(run.stopped.map(function(st, j){
             return st ? 'stopped' : 'spinning canStop anticipation';
           }));
-          $('slotResult').innerHTML = '<span class="win">聽牌——兩個 7，最後一格慢轉，吊著你……</span>';
           slotSfxPlay('tease', 1.12, 0.95);
         }
         updateSlotUI();
@@ -15552,7 +15543,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotFlashReel(i, hot);
       slotBuzz(hot ? [26, 34, 26] : 18);
       var left = slotRemaining();
-      var machine = $('slotMachine'), result = $('slotResult');
+      var machine = $('slotMachine');
       if (left === 0){ slotSettle(); return; }
       if (left === 1){
         var down = [0,1,2].filter(function(x){ return run.stopped[x] && run.landed[x] != null; });
@@ -15564,18 +15555,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
             return st ? 'stopped' : 'spinning canStop anticipation';
           }));
           var pairName = SLOT_SYMBOLS[run.landed[down[0]]].name;
-          result.innerHTML = '<span class="win">聽牌——兩個' +
-            (pairName === '7' || pairName === 'BAR' ? ' ' : '') + pairName +
-            '，最後一格慢轉，' + (slotAuto ? '吊著你……' : '目押在你手上……') + '</span>';
           slotSfxPlay('tease', run.landed[down[0]] === 0 ? 1.12 : 1, 0.95);
           slotBuzz([34, 46, 34, 46, 60]);
         } else {
-          result.innerHTML = ''; /* v0.3.536 Black: 停了兩格提示行取消 */
         }
       } else {
-        result.innerHTML = slotAuto
-          ? '停了一格，還剩兩格——<span class="win">自己轉到停</span>，想提早停就按。'
-          : '停了一格，還剩兩格——<span class="win">下一格看準再按</span>。';
       }
       updateSlotUI();
       slotScheduleAuto();
@@ -15615,7 +15599,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (run.tickTimer) clearInterval(run.tickTimer);
     run.slipTimers.forEach(function(t){ if (t) clearInterval(t); });
     slotClearAuto(run);
-    var machine = $('slotMachine'), result = $('slotResult');
+    var machine = $('slotMachine');
     machine.classList.remove('suspense');
     slotShown = finalReels.slice();
     var payout = bet * outcome.mult;
@@ -15677,8 +15661,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (outcome.kind === 'jackpot'){
       machine.classList.add('jackpot');
       slotPaintBulbs(0);
-      result.innerHTML = '<span class="win">777！！！大獎七百七十七倍——P幣 +' + payout +
-        '！</span>妮彩都站起來了：「……你這隻手，今晚歸我研究。」';
       slotSfxPlay('jackpot', 1, 1);
       /* v0.3.536 777爆分: full flash, bulb chase, layered coin sfx */
       if (!REDUCED){ machine.classList.remove('jackpotFlash'); void machine.offsetWidth;
@@ -15692,44 +15674,26 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       slotBuzz([80,60,80,60,80,60,200]);
     } else if (outcome.kind === 'bar3'){
       slotPaintBulbs(1);
-      result.innerHTML = '<span class="win">BAR BAR BAR！二獎三百倍，P幣 +' + payout +
-        '。</span>妮彩挑眉：「……二獎都被你拉走了。」';
       slotSfxPlay('win', 1.08, 1);
     } else if (outcome.kind === 'triple'){
       slotPaintBulbs(1);
       var tripleName = SLOT_SYMBOLS[finalReels[0]].name;
-      result.innerHTML = '<span class="win">' + tripleName + '三同！×' +
-        outcome.mult + '，P幣 +' + payout + '。</span>' +
-        (finalReels[0] === 2 ? '妮彩眨眼：「獨角獸都低頭了。」'
-          : finalReels[0] === 3 ? '妮彩笑了：「銜尾蛇咬住自己——輪迴也會中獎。」'
-          : '妮彩挑眉：「運氣不錯。」');
       slotSfxPlay('win', 1, 0.95);
     } else if (outcome.kind === 'sevenPair'){
-      result.innerHTML = '<span class="win">77兩同，二十五倍——P幣 +' + payout +
-        '。</span>妮彩推回籌碼：「拿去。」';
       slotSfxPlay('win', 0.94, 0.85);
     } else if (outcome.kind === 'barPair'){
-      result.innerHTML = '<span class="win">BAR兩同，十二倍——P幣 +' + payout +
-        '。</span>妮彩推回籌碼：「拿去。」';
       slotSfxPlay('win', 0.9, 0.85);
     } else if (outcome.kind === 'single7'){
-      result.innerHTML = '<span class="win">單7，三倍——P幣 +' + payout +
-        '。</span>妮彩敲了敲機台：「一個 7 也算贏。」';
       slotSfxPlay('coin', 1, 0.8);
     } else if (outcome.kind === 'pair'){
-      result.innerHTML = '<span class="win">' + outcome.label +
-        '，五倍——P幣 +' + payout + '。</span>妮彩敲了敲機台：「小獎也是獎。」';
       slotSfxPlay('coin', 1.05, 0.8);
     } else {
       slotPaintBulbs(null);
-      result.innerHTML = '<span class="lose">沒中，押注歸黑市（P幣 -' + bet +
-        '）。</span>妮彩笑了：「再拉一次？」';
       sfx('hurt', 0.7);
       machine.classList.remove('loseShake'); void machine.offsetWidth;
       machine.classList.add('loseShake');
     }
     if (nearMiss && outcome.mult > 0){
-      result.innerHTML += ' <span class="win">差一格就三同——</span>就差那一格。';
       setTimeout(function(){ sfx('slotNear'); }, 420);
     }
     if (outcome.mult >= 10) slotPaintBulbs(0);
@@ -15740,12 +15704,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       /* v0.2.161 (Black): 777 stops 連拉 — the big win gets its
          moment instead of being spun past */
       slotSetAutoSpin(false);
-      result.innerHTML += ' <span class="win">連拉停止：777 大獎，停下來看它。</span>';
     } else if (slotAutoSpin){
       var affordNext = meta.cheat || zhiyuMod('infinite_resource') || meta.parts >= slotBet;
       if (!affordNext){
         slotSetAutoSpin(false);
-        result.innerHTML += ' <span class="lose">連拉停止：P幣不夠下一把。</span>';
       } else if ($('blackMarketOverlay').classList.contains('open') &&
                  $('blackMarketOverlay').getAttribute('data-bm-tab') === 'slot'){
         slotAutoSpinTimer = setTimeout(function(){
@@ -15793,9 +15755,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     slotPaintBulbs(null);
     slotPaintReels(['stopped', 'stopped', 'stopped']);
     slotRefreshCabinet();
-    var result = $('slotResult');
-    if (result) result.innerHTML =
-      '<span class="lose">轉動中止，押注已退回（P幣 +' + bet + '）。</span>';
   }
   window.addEventListener('pagehide', slotVoidRefund);
   /* v0.3.202 core-full shard exchange through in-memory meta (the old
@@ -48580,8 +48539,6 @@ skipped:false, seen:{} };
     if (!slotAutoSpin && !slotAuto) slotSetMode(true); /* 連拉配自動停 */
     slotSetAutoSpin(!slotAutoSpin);
     if (slotAutoSpin && !slotSpinning) slotSetAutoSpin(false);
-    if (slotAutoSpin) $('slotResult').innerHTML =
-      '<span class="win">連拉開啟</span>——自動停、自動下一把，P幣不夠或拉到 777 就停。';
   });
   function setBmTab(tab){
     var ov = $('blackMarketOverlay');
