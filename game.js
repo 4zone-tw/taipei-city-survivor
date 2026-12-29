@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.540 */
+/* TCS_BUILD v0.3.541 */
 
 (function () {
   'use strict';
@@ -3660,6 +3660,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           e.type === 'boss' ? 540 : (e.type === 'sedative' ? 380 : (e.elite ? 400 : 300)),
           e.type === 'boss' ? 66 : (e.type === 'sedative' ? 44 : (e.elite ? 48 : 36)),
           clamp(1 - e.stateT / wMax, 0, 1), t);
+      } else if (e.state === 'shieldWind'){
+        /* v0.3.541 盾擊預警: 120 度紅扇, 淺紅->深紅 (drawTeleFan) */
+        drawTeleFan(c, e.x, e.y - 6, Math.atan2(e.lockDy, e.lockDx),
+          1.05, 96, clamp(1 - e.stateT / 0.45, 0, 1), t);
+      } else if (e.state === 'summonWind'){
+        /* v0.3.541 喚訊前搖: cyan ground ring contracts to summon */
+        var smp = clamp(1 - e.stateT / 0.8, 0, 1);
+        pxEllipse(c, e.x, e.y + 7, 96 - smp * 34, (96 - smp * 34) * 0.36,
+          'rgba(55,244,255,' + (0.45 + smp * 0.5) + ')', 4 + smp * 3, 0.92, 10);
+        pxEllipse(c, e.x, e.y + 7, 58 - smp * 18, (58 - smp * 18) * 0.36,
+          'rgba(190,250,255,' + (0.4 + smp * 0.5) + ')', 3, 0.88, 10);
       } else if (e.state === 'scatterWind'){
         drawTeleFan(c, e.x, e.y - 14, Math.atan2(e.lockDy, e.lockDx),
           0.56, 330, clamp(1 - e.stateT / 0.6, 0, 1), t);
@@ -5596,7 +5607,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        a new player tapping straight into the tutorial must never meet
        a missing character while dozens of menu images decode ahead. */
     if (/^hero-(samurai|netrunner|merc)(-atk)?$/.test(key) ||
-        /^enemy-(punk|katana|hacker|heavy|sedative)$/.test(key))
+        /^enemy-(punk|katana|hacker|heavy|sedative|shield)$/.test(key))
       prio = 'high'; /* enemy calls pass 'low' — force, do not defer */
     var sh = { frames:null, tints:{}, fig:fig, feet:feet, fw:0, fh:0,
       anchors:anchors };
@@ -5878,6 +5889,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      multi-eye optical mask, green holo outline — v5 final design */
   loadSheet('enemy-sedative', __tcsLazyA(12), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   loadSheet('enemy-sedative-atk', function(){ return __tcsLazyA(540); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-shield', __tcsLazyA(572), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-shield-atk', function(){ return __tcsLazyA(573); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-summoner', __tcsLazyA(574), 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
+  loadSheet('enemy-summoner-atk', function(){ return __tcsLazyA(575); }, 0.9375, 0.9625, ENEMY8_ANCH, 8, 'low');
   function sheetReady(key){ var sh = SHEETS[key]; return !!(sh && sh.frames); }
   function sheetTint(sh, idx, color, skinId, baseKey){
     var k = idx + '|' + color + '|' + (skinId || '') + '|' +
@@ -7088,12 +7103,12 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
 
   /* ================= classes & skills ================= */
   var CLASSES = {
-    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:228, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:95, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
-    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:214, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:105, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
+    samurai:   { id:'samurai', name:'街頭武士', color:'#fcee0a', weapon:'katana', wtype:'blade', basicName:'武士刀', hp:125, speed:228, shield:0,  armor:0,    psychMult:1.15,  xpMult:1,    neuralSlow:1.6, neuralSlowNeed:125, neuralSlowCd:0.5, favored:['katana','twinScythe','iaido','shadow','lifesteal','bloodrage'] },
+    netrunner: { id:'netrunner', name:'網路行者', color:'#00c8d8', weapon:'hack', wtype:'hackdev', basicName:'智能衝鋒槍', hp:120, speed:214, shield:0,  armor:0,    psychMult:1,    xpMult:1.35, neuralSlow:1.6, neuralSlowNeed:140, neuralSlowCd:1.5, favored:['hack','virus','puppet','rift','overclock','firewall'] },
     /* merc = beginner pick: highest fault tolerance (hp/shield/armor,
      fast shield regen, longer contact grace), simplest operation
      (wide auto-aim shotgun), longest slow-time */
-    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:202, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:100, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
+    merc:      { id:'merc', name:'重裝傭兵', color:'#ff003c', weapon:'smart', wtype:'heavy', basicName:'散彈槍', hp:175, speed:202, shield:30, armor:0.10, psychMult:0.9,  xpMult:1,    neuralSlow:2.0, neuralSlowNeed:130, neuralSlowCd:1.0, favored:['smart','turret','quake','shield','fortress','firewall'] }
   };
   var selectedClass = 'samurai';
   /* class-exclusive weapon categories: drops/shop weight toward the
@@ -23990,6 +24005,41 @@ return ok;
     var f = e.hp / Math.max(1,e.maxHp);
     return f > 0.66 ? '第一階段' : (f > 0.33 ? '第二階段' : '最終階段');
   }
+  /* v0.3.541 防暴盾衛出現閘門: 第一關/教學/決鬥場不出; 第二關 2:30
+     單隻登場 (updateSpawning), 2:45 後進混編權重低於保安; 第三關少量;
+     無盡 6:00 後; 塔 30 樓後。場上上限 6, 不進包圍圈/菁英名單。 */
+  function shieldGuardWeight(t){
+    if (!G || G.tutorial || !G.stage) return 0;
+    var id = G.stage.id;
+    if (id === 'corp') return t >= 165 ? 1.2 : 0;
+    if (id === 'blackwall') return t >= 60 ? 1.0 : 0;
+    if (id === 'endless') return t >= 360 ? 1.2 : 0;
+    if (id === 'tower') return (G.stage.floor || 1) >= 30 ? 1.0 : 0;
+    return 0;
+  }
+  function shieldGuardAlive(){
+    var n = 0;
+    for (var i = 0; i < G.enemies.length; i++)
+      if (!G.enemies[i].dead && G.enemies[i].type === 'shieldguard') n++;
+    return n;
+  }
+  /* v0.3.541 深網喚訊者出現閘門: 第一關/教學/決鬥場不出; 第二關
+     4:00 只出一隻預告 (updateSpawning, 不進混編); 第三關 3:00 起
+     混編; 無盡 8:00 後; 塔 50 樓後。場上上限 3, 不進包圍圈/菁英。 */
+  function summonerWeight(t){
+    if (!G || G.tutorial || !G.stage) return 0;
+    var id = G.stage.id;
+    if (id === 'blackwall') return t >= 180 ? 1.0 : 0;
+    if (id === 'endless') return t >= 480 ? 1.0 : 0;
+    if (id === 'tower') return (G.stage.floor || 1) >= 50 ? 1.0 : 0;
+    return 0;
+  }
+  function summonerAlive(){
+    var n = 0;
+    for (var i = 0; i < G.enemies.length; i++)
+      if (!G.enemies[i].dead && G.enemies[i].type === 'summoner') n++;
+    return n;
+  }
   function pickWaveType(t){
     /* past 10:00 the street stops sending street punks: corp / sakura /
        brute heavy mix under the taskforce hunt */
@@ -23998,6 +24048,12 @@ return ok;
       ? [['corp',4],['sakura',3],['brute',2],
          ['hacker',2 + 2*ek],['drone',2 + 2*ek],['punk',1]]
       : waveAt(t).mix, total = 0, i;
+    var sgW = shieldGuardWeight(t);
+    if (sgW > 0 && shieldGuardAlive() < 6)
+      mix = mix.concat([['shieldguard', sgW]]);
+    var smW = summonerWeight(t);
+    if (smW > 0 && summonerAlive() < 3)
+      mix = mix.concat([['summoner', smW]]);
     for (i=0;i<mix.length;i++) total += mix[i][1];
     var roll = Math.random()*total;
     for (i=0;i<mix.length;i++){ roll -= mix[i][1]; if (roll <= 0) return mix[i][0]; }
@@ -24148,7 +24204,7 @@ return ok;
         : (((!tutorial && stage.id === 'sanchong' &&
             stage.diffId === 'normal' && !meta.cheat &&
             (meta.runs || 0) < 3 && newbieGateSave()) ? 150 : 118)),
-      bossWarned:false,
+      bossWarned:false, shieldDebutDone:false,
       demoAt:(tutorial || stage.id === 'shadow') ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
@@ -25344,7 +25400,7 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
         G.shadowSlowNeed) return G.shadowSlowNeed;
     /* v0.3.526 (Black): no slow chip = 25 kills, so beginners trigger
        and learn slow-time early. Equipping a slow chip returns to the
-       build need 95/105/100 (core/skill reductions below): the chip
+       build need 125/140/130 (v0.3.541 raised from 95/105/100: denser late waves made charge near-continuous; no-chip 25 unchanged) (core/skill reductions below): the chip
        pays the interval back via charge/extension/burst, and by clinic
        unlock (tower 20F) kill rate is far above the opening minutes,
        so the larger number is not a longer wait in practice. */
@@ -25613,6 +25669,13 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     runner:{ hp:46,  speed:146, dmg:8,  r:10,  xp:1, color:'#ff8ac2', faction:'夜櫻會', role:'melee' },
     brute: { hp:360, speed:56,  dmg:23, r:18, xp:6, color:'#ff7a1a', faction:'鋼獸幫', role:'slam' },
     corp:  { hp:150, speed:88,  dmg:12, r:12, xp:3, color:'#fcee0a', faction:'雨網保安', role:'burst' },
+    /* v0.3.541 雨網防暴盾衛: frontal 120deg shield face blocks 80%,
+       shield has own durability (60% maxHp); slow turn = circle behind */
+    shieldguard:{ hp:260, speed:62, dmg:16, r:14, xp:4, color:'#00c2d1', faction:'雨網保安', role:'shield' },
+    /* v0.3.541 深網喚訊者: keeps 260px, summons signal shards;
+       shard = zero-reward summoned melee (xp 0, noReward flag) */
+    summoner:{ hp:130, speed:78, dmg:10, r:11, xp:5, color:'#37f4ff', faction:'深網教團', role:'summoner' },
+    shard:{ hp:30, speed:150, dmg:7, r:9, xp:0, color:'#37f4ff', faction:'訊號碎片', role:'shard' },
     drone: { hp:92,  speed:86,  dmg:11, r:11, xp:3, color:'#ff7ac8', faction:'雨網無人機', role:'ranged' },
     elite: { hp:920, speed:70,  dmg:32, r:22, xp:32, color:'#fcee0a', faction:'菁英', role:'melee' },
     /* sedative taskforce hunter (10:00+ only): black armour, honeycomb
@@ -25757,6 +25820,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       e.hp = e.maxHp = e.maxHp * _wall.hp;
       e.dmg *= _wall.dmg;
     }
+    if (type === 'shieldguard'){
+      e.shieldMax = e.maxHp * 0.6; e.shieldHp = e.shieldMax;
+      e.shieldBroken = false; e.shieldTextAt = -9; e.bashCd = rand(0.6, 1.4);
+    }
+    if (type === 'summoner'){ e.summonCd = rand(2.6, 3.6); e.arcCd = rand(0.8, 1.6); }
+    if (type === 'shard'){ e.noReward = true; e.summonOwner = opts.owner || null; }
     G.enemies.push(e);
     return e;
   }
@@ -26436,6 +26505,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     e.mCrit = e.shadowPk ? 1 : 0; /* v0.3.389 決鬥場分身會暴擊 (照玩家公式, 吃預算上限不秒人); 塔王維持不暴擊 */
     e.mBasicAt = 1.1; e.mCastGate = 1.4; e.mPending = null;
+    e.mStrafeSign = Math.random() < 0.5 ? -1 : 1; e.mStrafeAt = 0; e.mDodgeAt = 0; /* v542 塔王走位換邊/躲彈 */ e.mRangedAt = 2.2; /* v0.3.541 tower mirror ranged volley */
     /* v0.2.78 sustain cap: regen + lifesteal + shield-regen share ONE
        finite budget (14% maxHp for the whole fight). %-of-maxHp healing
        scaled with the x1.35/floor HP wall, so high floors could out-heal
@@ -26443,7 +26513,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.mSustain = e.shadowPk ? Infinity : e.maxHp * 0.14; /* 決鬥場照玩家持續回血無總量上限, 靠預算+回血額度平衡 */ e.mLsAt = 0;
     e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
-    e.neuralSlowAt = shadowTarget ? 16 : 8.5;
+    e.neuralSlowAt = shadowTarget ? 16 : 6; /* v542 塔王第一次緩時提早 */
     if (shadowTarget){
       /* v0.3.384 PK 緩時充能對齊: 分身充滿自動放 (前搖 0.75 秒),
          距離不合保留充能。參數照分身職業+其配裝被動。 */
@@ -26608,7 +26678,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.hazards.push({ owner:e, x:e.lockX != null ? e.lockX : p.x,
         y:e.lockY != null ? e.lockY : p.y, r:(sk.evo ? 142 : 118) * rm, t:0.55, maxT:0.55,
         dmg:0, kind:'mvirus', lv:lv });
-      glitchFx(e.lockX || p.x, (e.lockY || p.y)-30, '#39ff6a');
+      glitchFx(e.lockX || p.x, (e.lockY || p.y)-30, neg); /* v542 負片色 */
       sfx('zap');
     } else if (sk.id === 'puppet'){
       /* v0.2.78 dodgeable: strings snap to the locked spot, not to you */
@@ -26622,8 +26692,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('mark');
     } else if (sk.id === 'rift'){
       e.mRift = { x:p.x, y:p.y, t:sk.evo ? 1.45 : 1.15, lv:lv, hit:false };
-      ringFx(p.x, p.y, 128, '#ff1744', 8, { tier:2, color2:'#0a0a0c' });
-      glitchFx(p.x, p.y-20, '#ff1744');
+      ringFx(p.x, p.y, 128, neg, 8, { tier:2, color2:'#0a0a0c' });
+      glitchFx(p.x, p.y-20, neg); /* v542 負片色 */
       sfx('berserk');
     } else if (sk.id === 'turret'){
       if (e.mTurrets.length < (sk.evo ? 3 : 2)){ /* 覺醒鎮街堡壘三炮塔 */
@@ -26670,6 +26740,27 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('shoot');
     }
   }
+  /* v0.3.541 塔守門負片分身遠距離攻擊 (Black: 遠距離打他沒招):
+     刀客分身普攻只有近身斬, 駭客/傭兵普攻射程 560 外也沒招,
+     遠距離風箏完全無壓力。塔限定 (決鬥場不加, 競技場平衡不動):
+     距離 300-820 每約 3.4 秒 (暴走 2.7) 前搖 0.5 秒後扇形
+     負片彈幕 3 發 (暴走 5 發), 負片色與玩家彈幕分開。 */
+  function mirrorRanged(e, dx, dy, d, ux, uy){
+    var neg = MIRROR_NEG_COL[e.mCls];
+    var n = e.phase === 3 ? 5 : 3;
+    var base = (e.lockDx || e.lockDy)
+      ? lockedAimAtPlayerHit(e.lockDx, e.lockDy, d, -32)
+      : Math.atan2(dy, dx);
+    for (var ri = 0; ri < n; ri++){
+      var ra = base + (ri - (n - 1) / 2) * 0.11;
+      G.ebullets.push({ owner:e, x:e.x + ux * 20, y:e.y - 32,
+        vx:Math.cos(ra) * 520, vy:Math.sin(ra) * 520,
+        dmg:mirrorDmg(e, 0.34, 2), life:2.2,
+        kind:(e.mCls === 'netrunner' ? 'hack' : 'corp'), color:neg });
+    }
+    burst(e.x + ux * 30, e.y - 32 + uy * 30, neg, 8, 280, 0.3, 5);
+    sfx('shoot');
+  }
   function mirrorRangeOk(sk, d, e){
     var rm = e ? mirrorRangeMult(e) : 1;
     if (sk.id === 'twinScythe') return d < 215 * rm;
@@ -26701,6 +26792,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.t < (e.mCounterUntil || 0)) sc += 2.2; /* 反擊窗口優先出招 */
     return sc;
   }
+  function want0(e){ return e.mCls === 'samurai' ? 118 : (e.mCls === 'netrunner' ? 248 : 202); }
   function updateMirrorBoss(e, eDt, dx, dy, d, ux, uy){
     var p = G.player, neg = MIRROR_NEG_COL[e.mCls];
     var frac = e.hp / Math.max(1, e.maxHp);
@@ -26719,7 +26811,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       triggerGlitch(true); sfx('berserk'); addShake(9);
       if (!e.shadowPk) e.neuralSlowAt = Math.min(
         e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt,
-        newPhase === 3 ? 4.5 : 6);
+        newPhase === 3 ? 2.5 : 3.5); /* v542 換階段很快放緩時 */
       ringFx(e.x, e.y, 200, neg, 8); glitchFx(e.x, e.y-44, neg);
     }
     if (e.phase === 3 && !e.dead && !e.shadowPk) /* v0.3.379 決鬥場分身不自燃, 擊殺時間由預算保證 */
@@ -26793,7 +26885,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     if ((p.mVirusT || 0) > 0){
       p.mVirusT -= eDt; p.mVirusAt = (p.mVirusAt || 0) - eDt;
-      if (Math.random() < 0.5) trailParticle(p.x + rand(-10,10), p.y - rand(8,40), '#39ff6a');
+      if (Math.random() < 0.5) trailParticle(p.x + rand(-10,10), p.y - rand(8,40), neg);
       if (p.mVirusAt <= 0){ p.mVirusAt = 0.5;
         mirrorHit(e, mirrorDmg(e, 0.1, p.mVirusLv || 1), e.x, e.y); }
     }
@@ -26850,10 +26942,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var rdx = rf.x - p.x, rdy = rf.y - p.y, rd = Math.sqrt(rdx*rdx+rdy*rdy) || 1;
       if (rd < 190 && rd > 24){ p.x += rdx/rd * 150 * eDt; p.y += rdy/rd * 150 * eDt; }
       if (Math.random() < 0.7)
-        trailParticle(rf.x + rand(-70,70), rf.y + rand(-40,40), '#ff1744');
+        trailParticle(rf.x + rand(-70,70), rf.y + rand(-40,40), neg);
       if (rf.t <= 0){
-        ringFx(rf.x, rf.y, 132, '#ff1744', 9, { tier:2 });
-        burst(rf.x, rf.y, '#ff1744', 20, 400, 0.55, 6);
+        ringFx(rf.x, rf.y, 132, neg, 9, { tier:2 });
+        burst(rf.x, rf.y, neg, 20, 400, 0.55, 6);
         sfx('boom'); addShake(8);
         if (rd < 128) mirrorHit(e, mirrorDmg(e, 0.66, rf.lv), rf.x, rf.y);
         e.mRift = null;
@@ -26866,12 +26958,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         (e.shadowPk ? 1 + (mirrorRangeMult(e) - 1) * 0.45 : 1);
       if (d < fwRad && e.mAuraAt <= 0){
         e.mAuraAt = 0.6;
-        ringFx(e.x, e.y, fwRad, '#00e65c', 5);
+        ringFx(e.x, e.y, fwRad, neg, 5); /* v542 防壁光環負片色 */
         mirrorHit(e, mirrorDmg(e, 0.16, fwLv), e.x, e.y);
       }
     }
     /* timers */
-    e.mCastGate -= eDt; e.mBasicAt -= eDt;
+    e.mCastGate -= eDt; e.mBasicAt -= eDt; e.mRangedAt = (e.mRangedAt == null ? 2.2 : e.mRangedAt) - eDt;
     if (e.mSlowCd > 0) e.mSlowCd -= eDt;
     e.neuralSlowAt = (e.neuralSlowAt == null ? 8.5 : e.neuralSlowAt) - eDt;
     e.stateT -= eDt;
@@ -26879,7 +26971,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.mSkills[ci].id !== 'katana') e.mSkills[ci].at -= eDt;
     var vx = 0, vy = 0;
     if (e.state === 'mWind'){
-      vx = ux * e.speed * 0.14 * mSpdK; vy = uy * e.speed * 0.14 * mSpdK;
+      var windK = (!e.shadowPk && d > want0(e) + 80) ? 0.4 : 0.14;
+      vx = ux * e.speed * windK * mSpdK; vy = uy * e.speed * windK * mSpdK;
       e.glitchT = Math.max(e.glitchT, 0.08);
       if (Math.random() < 0.7)
         trailParticle(e.x + rand(-24,24), e.y - rand(0,64), neg);
@@ -26889,6 +26982,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           ? 0.42 / mirrorFireRateK(e, false) /* 競技場節奏: 前搖+間隔約 1 秒一招, 攻速被動/暴走/虛弱全反映 */
           : ((e.phase === 3 ? 1.15 : 1.5) * (e.threatCd || 1)) * mRateK;
         if (pend === 'basic') mirrorBasic(e, dx, dy, d, ux, uy);
+        else if (pend === 'ranged') mirrorRanged(e, dx, dy, d, ux, uy);
         else if (pend) mirrorCast(e, pend, dx, dy, d, ux, uy);
       }
     } else if (e.state === 'mDash'){
@@ -26937,7 +27031,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.stateT <= 0){
         e.state = 'recover'; e.stateT = 0.7; e.dashT = 0;
         if (e.shadowPk) e.mSlowCd = e.mSlowCdMax || 2.5;
-        else e.neuralSlowAt = e.phase === 3 ? 8 : (e.phase === 2 ? 9.5 : 11.5);
+        else e.neuralSlowAt = e.phase === 3 ? 6.5 : (e.phase === 2 ? 7.5 : 9); /* v542 緩時節奏 */
         showToast('分身神經緩時結束 — 反擊窗口！');
       }
     } else if (e.state === 'recover'){
@@ -26973,32 +27067,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          方向隨機換邊, 遠距離加速逼近, 玩家子彈逼近時側閃
          (有冷卻, 閃得掉一部分不是全閃)。 */
       var want = e.mCls === 'samurai' ? 118 : (e.mCls === 'netrunner' ? 248 : 202);
-      if (e.shadowPk){
-        if (p.hp / Math.max(1, p.maxHp) < 0.35) want *= 0.72;
-        if (p.berserk > 0) want *= 1.35;
-        if (e.mWeak > 0) want *= 1.3;
-        if (e.mBerserk > 0) want *= 0.7;
-        if (G.t >= (e.mStrafeAt || 0)){
-          e.mStrafeAt = G.t + rand(1.1, 2.3);
-          if (Math.random() < 0.72) e.mStrafeSign = -(e.mStrafeSign || 1);
-        }
+      /* v542 塔王走位照決鬥場: 距離照戰況浮動、橫移隨機換邊 */
+      if (p.hp / Math.max(1, p.maxHp) < 0.35) want *= e.shadowPk ? 0.72 : 0.8;
+      if (p.berserk > 0) want *= e.shadowPk ? 1.35 : 1.25;
+      if (e.mWeak > 0) want *= 1.3;
+      if (e.mBerserk > 0) want *= 0.7;
+      if (!e.shadowPk && e.phase === 3) want *= 0.85;
+      if (G.t >= (e.mStrafeAt || 0)){
+        e.mStrafeAt = G.t + rand(1.1, 2.3);
+        if (Math.random() < 0.72) e.mStrafeSign = -(e.mStrafeSign || 1);
       }
       var dirK = d > want + 30 ? 1 : (d < want - 46 ? -0.78 : 0.22);
-      var strafe = e.shadowPk
-        ? (e.mStrafeSign || 1) * (0.62 + Math.sin(G.t * 2.3 + e.seed) * 0.3)
-        : Math.sin(G.t * 1.7 + e.seed) * 0.55;
+      var strafe = (e.mStrafeSign || 1) *
+        (0.62 + Math.sin(G.t * 2.3 + e.seed) * 0.3); /* v542 塔王不再固定正弦 */
       var spd = e.speed * (e.shadowPk ? 1 : (e.phase === 3 ? 1.16 : 1)) *
-        (d > 640 ? 1.45 : (d > 420 ? 1.18 : 1)) * mSpdK;
+        (d > 640 ? 1.7 : (d > 420 ? 1.35 : 1)) * mSpdK; /* v542 遠距加速逼近 */
       vx = (ux * dirK - uy * strafe) * spd;
       vy = (uy * dirK + ux * strafe) * spd;
-      if (e.shadowPk && G.t >= (e.mDodgeAt || 0)){
+      if (G.t >= (e.mDodgeAt || 0)){ /* v542 塔王躲彈 (有冷卻) */
         for (var dbi = 0; dbi < G.bullets.length; dbi++){
           var db = G.bullets[dbi];
           var dbx = e.x - db.x, dby = e.y - 20 - db.y;
           var dbd2 = dbx * dbx + dby * dby;
           if (dbd2 < 150 * 150 && dbd2 > 40 * 40 &&
               db.vx * dbx + db.vy * dby > 0){
-            e.mDodgeAt = G.t + rand(1.6, 2.6);
+            e.mDodgeAt = G.t + (e.shadowPk ? rand(1.6, 2.6) : rand(2.2, 3.2));
             var dbs = (db.vx * dby - db.vy * dbx) > 0 ? 1 : -1;
             vx += -uy * dbs * e.speed * 1.5;
             vy += ux * dbs * e.speed * 1.5;
@@ -27011,7 +27104,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ? ((e.mSlowCharge || 0) >= (e.mSlowNeed || 60) &&
                (e.mSlowCd || 0) <= 0)
             : e.neuralSlowAt <= 0) &&
-          d > 165 && d < 720 && !enemySlowBusy(e)){
+          (e.shadowPk ? (d > 165 && d < 720) : true) &&
+          !enemySlowBusy(e)){ /* v542 塔王貼身也能放緩時 */
         if (e.shadowPk) e.mSlowCharge = 0; /* 充滿自動放, 距離不合保留 */
         e.state = 'neuralSlowWind'; e.stateT = 0.75; e.lockDx = ux; e.lockDy = uy;
         showToast('▲ 分身開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
@@ -27019,21 +27113,32 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         triggerGlitch(true); sfx('berserk'); addShake(8);
         ringFx(e.x, e.y, 180, neg, 8);
       } else if (e.mCastGate <= 0){
+        if (!e.shadowPk && e.mRangedAt <= 0 && d > 300 && d < 820){
+          e.mRangedAt = e.phase === 3 ? 2.7 : 3.4;
+          e.mPending = 'ranged';
+          e.state = 'mWind'; e.stateT = 0.5;
+          e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
+          dmgText(e.x, e.y-92, '負片遠射', true, neg);
+          sfx('mark');
+        } else {
         var ready = null, readyScore = -1e9;
         for (var ri = 0; ri < e.mSkills.length; ri++){
           var cand = e.mSkills[ri];
           if (cand.id === 'katana' || cand.at > 0) continue;
           if (!mirrorRangeOk(cand, d, e)) continue;
-          var candScore = e.shadowPk ? mirrorSkillScore(e, cand, d) : -ri;
+          var candScore = mirrorSkillScore(e, cand, d); /* v542 塔王照戰況選招 */
           if (candScore > readyScore){ readyScore = candScore; ready = cand; }
         }
         if (ready){
           ready.at = (MIRROR_CD[ready.id] || 6) * e.mCdMult *
             (e.shadowPk ? 1 : (e.phase === 3 ? 0.78 : (e.phase === 2 ? 0.9 : 1))) * mRateK;
           e.mPending = ready;
-          e.state = 'mWind'; e.stateT = (ready.id === 'puppet' ? 0.62 : 0.46) * (e.shadowPk ? 1.5 : 1);
+          e.state = 'mWind';
+          e.stateT = e.mWindMax = (ready.id === 'puppet' ? 0.78 : 0.62) *
+            (e.shadowPk ? 1.5 : 1); /* v542 前搖拉長看得清 */
           e.lockDx = ux; e.lockDy = uy; e.lockX = p.x; e.lockY = p.y;
-          dmgText(e.x, e.y-92, mirrorSkillLabel(ready), true, neg);
+          dmgText(e.x, e.y-92, '負片・' + mirrorSkillLabel(ready), true, neg);
+          ringFx(e.x, e.y, 86, neg, 5); glitchFx(e.x, e.y-44, neg);
           sfx('mark');
         } else if (e.mBasicAt <= 0 &&
             (e.mCls === 'samurai' ? d < 200 * mirrorRangeMult(e) : d < 560 * mirrorRangeMult(e))){
@@ -27041,8 +27146,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             ? (e.mCls === 'samurai' ? 1.15 : 1.45) / mirrorFireRateK(e, true)
             : (e.mCls === 'samurai' ? 1.5 : 1.9) * mRateK;
           e.mPending = 'basic';
-          e.state = 'mWind'; e.stateT = e.shadowPk ? 0.5 : 0.32;
+          e.state = 'mWind'; e.stateT = e.mWindMax = e.shadowPk ? 0.5 : 0.42;
           e.lockDx = ux; e.lockDy = uy;
+        }
         }
       }
     }
@@ -27230,6 +27336,26 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       showToast('▲ 示範敵接近 — 看它腳下由淺變深的紅色預警');
       sfx('mark');
     }
+    /* v0.3.541 防暴盾衛登場: 第二關 2:30 單隻 + 一次提示 */
+    if (!G.shieldDebutDone && G.stage.id === 'corp' && t >= 150 && !bossStopSpawn){
+      G.shieldDebutDone = true;
+      var sgDebut = spawnEnemy('shieldguard', false, { angle:rand(0, Math.PI*2) });
+      showToast('▲ 防暴盾衛 — 正面打不穿，繞到背後');
+      dmgText(sgDebut.x, sgDebut.y - 72, '防暴盾衛', true, '#7fe8f2');
+      ringFx(sgDebut.x, sgDebut.y, 120, '#00c2d1', 5);
+      sfx('mark');
+    }
+    /* v0.3.541 喚訊者登場: 第二關 4:00 單隻預告; 第三關 3:00 單隻+提示後混編 */
+    if (!G.summonerDebutDone && !bossStopSpawn &&
+        ((G.stage.id === 'corp' && t >= 240) ||
+         (G.stage.id === 'blackwall' && t >= 180))){
+      G.summonerDebutDone = true;
+      var smDebut = spawnEnemy('summoner', false, { angle:rand(0, Math.PI*2) });
+      showToast('▲ 喚訊者 — 先打它，不然越叫越多');
+      dmgText(smDebut.x, smDebut.y - 72, '喚訊者', true, '#37f4ff');
+      ringFx(smDebut.x, smDebut.y, 120, '#37f4ff', 5);
+      sfx('mark');
+    }
     /* scheduled encirclement ring: a full faction circle closes in */
     if (!bossStopSpawn && t >= G.ringAt){
       var ringN = (st < 200 ? 14 : (st < 330 ? 18 : 23)) +
@@ -27240,7 +27366,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       } else {
       G.ringAt = t + (overdriveOn(st) ? (endlessQtyK(st) > 0 ? rand(15 - 6*endlessQtyK(st), 23 - 9*endlessQtyK(st)) : rand(15,23)) : (st > 300 ? rand(22,33) : rand(34,47))); /* v0.3.539 rings close in more often */ /* v0.3.202: ring every 12-18s at weapon Lv.20 past 15:00, ramped from 10:00 */
       var ringType = pickWaveType(st);
-      if (ringType === 'brute' || ringType === 'hacker' || ringType === 'corp') ringType = 'sakura';
+      if (ringType === 'brute' || ringType === 'hacker' || ringType === 'corp' || ringType === 'shieldguard' || ringType === 'summoner' || ringType === 'shard') ringType = 'sakura';
       var n = ringN;
       var rr = Math.min(Math.max(W,H)*0.55, 560);
       var off = rand(0,Math.PI*2);
@@ -27459,7 +27585,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         kind:'spark', floorY:y+rand(14,44), bounce:1, settled:false }));
     }
   }
-  function isMech(e){ return e.type==='drone' || e.type==='boss' || e.type==='corp' || e.type==='brute' || e.type==='sedative' || e.elite; }
+  function isMech(e){ return e.type==='drone' || e.type==='boss' || e.type==='corp' || e.type==='brute' || e.type==='sedative' || e.type==='shieldguard' || e.elite; }
   /* slash aftermath: directional spray — blood for flesh, sparks/shards/oil
      for machines. Crit = big spray. Particles fall, bounce on the street,
      then settle as a short-lived stain. */
@@ -29252,6 +29378,38 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.3.410 residual: reflect cap AFTER global multipliers + crit,
        on the final damage number — not on the raw reflect amount. */
     if (opts.reflect) dmg = reflectDmgCapped(dmg);
+    /* v0.3.541 防暴盾衛盾面: 正面 120 度 (來源方向與 faceAng 夾角
+       <=60 度) 擋 80%, 擋下量扣盾耐久 (maxHp 60%); 盾破踉蹌 1.2s
+       不再舉盾。範圍 (opts.aoe, explodeAt 全走這條含屍爆 chipBoom)、
+       quiet (DoT/防火牆/裂隙 tick)、reflect、緩時期間全額不擋。
+       來源方向由擊退向量反推, 向量太小 (連鎖閃電等) 用玩家方向。 */
+    if (e.type === 'shieldguard' && !e.shieldBroken && dmg > 0 &&
+        !opts.aoe && !opts.chipBoom && !opts.quiet && !opts.reflect &&
+        !(G.player.neuralSlow > 0)){
+      if (e.shieldHp == null){ e.shieldMax = e.maxHp * 0.6; e.shieldHp = e.shieldMax; }
+      if (e.shieldHp > 0){
+        var sgKMag = Math.sqrt((kx||0)*(kx||0) + (ky||0)*(ky||0));
+        var sgSrcAng = sgKMag > 60 ? Math.atan2(-ky, -kx)
+          : Math.atan2(G.player.y - e.y, G.player.x - e.x);
+        if (angDiff(sgSrcAng, e.faceAng || 0) <= Math.PI / 3){
+          var sgBlocked = dmg * 0.8;
+          dmg -= sgBlocked; e.shieldHp -= sgBlocked;
+          if (G.t - (e.shieldTextAt || -9) > 0.4){
+            e.shieldTextAt = G.t;
+            dmgText(e.x, e.y - e.r - 30, '格擋', true, '#7fe8f2');
+            ringFx(e.x, e.y - 18, e.r + 16, '#00c2d1', 3);
+          }
+          if (e.shieldHp <= 0){
+            e.shieldHp = 0; e.shieldBroken = true;
+            e.state = 'shieldStagger'; e.stateT = 1.2;
+            dmgText(e.x, e.y - e.r - 34, '盾破！', true, '#00c2d1');
+            burst(e.x, e.y - 18, '#00c2d1', 16, 340, 0.5, 5);
+            ringFx(e.x, e.y - 10, 84, '#00c2d1', 5);
+            sfx('boom');
+          }
+        }
+      }
+    }
     /* v0.3.15 《雨停之前》: elite/Boss hits feed the line too (throttled
        so multi-hit skills cannot farm it in seconds; boss cadence ~20s) */
     if (hasFx('set5_samurai') && !G.player.rainLineReady && !opts.noFx && !opts.quiet && !opts.reflect && !opts.chipDmg &&
@@ -29436,14 +29594,20 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if ((e.hpGhostT || 0) <= 0 || hpBeforeFrac > (e.hpGhostFrac || 0))
       e.hpGhostFrac = hpBeforeFrac;
     e.hpGhostT = 0.5;
-    var kb = e.type==='boss' ? 0.06 : (e.type==='sedative' ? 0.18 : (e.elite||e.type==='brute' ? 0.48 : (e.type==='corp'?0.85:1.55))); /* v0.2.106 stronger knockback */
+    var kb = e.mirror && !e.shadowPk ? 0.02 : (e.type==='boss' ? 0.06 : (e.type==='sedative' ? 0.18 : (e.elite||e.type==='brute' ? 0.48 : (e.type==='shieldguard' ? 0.6 : (e.type==='corp'?0.85:1.55))))); /* v542 塔王抗擊退 */
     var kMag = Math.sqrt((kx||0)*(kx||0) + (ky||0)*(ky||0));
     var kMin = opts.quiet ? 0 : (heavyHit ? 365 : 235);
     if (kMag < kMin){ kx = Math.cos(sprayAng) * kMin; ky = Math.sin(sprayAng) * kMin; }
     e.kx += (kx||0)*kb; e.ky += (ky||0)*kb;
-    var kCap = e.type==='boss' ? 165 : (e.type==='sedative' ? 260 : ((e.elite||e.type==='brute') ? 560 : 980));
+    var kCap = e.mirror && !e.shadowPk ? 60 : (e.type==='boss' ? 165 : (e.type==='sedative' ? 260 : ((e.elite||e.type==='brute') ? 560 : 980)));
     var kNow = Math.sqrt(e.kx*e.kx + e.ky*e.ky);
     if (kNow > kCap){ e.kx *= kCap / kNow; e.ky *= kCap / kNow; }
+    /* v542 遠距離打塔王: 緩時提前, 它會閃接近你不站著挨打 */
+    if (e.mirror && !e.shadowPk && !e.dead){
+      var _mdx = G.player.x - e.x, _mdy = G.player.y - e.y;
+      if (_mdx*_mdx + _mdy*_mdy > 520*520)
+        e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 6 : e.neuralSlowAt, 1.2);
+    }
     if (!opts.quiet && (crit || dmg >= 10 || opts.showText) /* Black 2026-12-21 門檻26->10: 前期普攻看得到數字, 暴擊必顯示不變 */) dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff');
     if (crit && G.t - (G.lastCritStop || -9) > 0.28){
       G.lastCritStop = G.t;
@@ -29514,7 +29678,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           e.chipSlowT = Math.max(e.chipSlowT || 0, opts.chipSlowT);
         var _kb = (opts && opts.kb) || 260;
         damageEnemy(e, _dmg, (e.x-x)/d*_kb, (e.y-y)/d*_kb,
-          { noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1,
+          { aoe:true, noChain:true, noFx:true, bzScale:(opts && opts.bzScale) || 1,
             reflect:!!(opts && opts.reflect), fixed:_fixed,
             chipDmg:!!(opts && opts.chipDmg),
             basicCycle:(opts && opts.basicCycle) || 0,
@@ -29542,7 +29706,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function killEnemy(e, opts){
     if (e.dead) return;
-    e.dead = true; G.kills++; if (G.t > 180) G.killsLate = (G.killsLate || 0) + 1; /* v0.3.539 reward gate counts late kills */
+    e.dead = true; G.kills++; if (G.t > 180 && !e.noReward) G.killsLate = (G.killsLate || 0) + 1; /* v0.3.539 reward gate counts late kills; v541 shards zero-reward */
+    if (e.type === 'summoner'){
+      for (var sdi = 0; sdi < G.enemies.length; sdi++){
+        var sd = G.enemies[sdi];
+        if (!sd.dead && sd.type === 'shard' && sd.summonOwner === e){
+          sd.dead = true; burst(sd.x, sd.y - 12, '#37f4ff', 8, 260, 0.35, 4);
+          ringFx(sd.x, sd.y, 42, '#37f4ff', 3);
+        }
+      }
+    }
     if (e.affix === 'split' && G.state === 'playing'){
       var sx0 = e.x, sy0 = e.y;
       G.pending.push({ t:0.08, fn:function(){
@@ -29579,7 +29752,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.streak>0 && G.streak%50===0) showToast(G.streak + ' KILL！');
     var p = G.player;
     var noKillHeal = !!(opts && opts.noKillHeal); /* v0.2.218 nuke clear */
-    if (!noKillHeal && p.gearKillHeal && p.hp > 0)
+    if (!noKillHeal && !e.noReward && p.gearKillHeal && p.hp > 0)
       applyPlayerHeal(p.gearKillHeal *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false, true);
     /* 居合突襲擊殺回血 (v0.2.40): the iai basic lunges in and STAYS
@@ -29641,12 +29814,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (hasFx('echoArm') && Math.random() < 0.12)
       explodeAt(e.x, e.y, 110, 42, '#ff2e4d', 1);
     var lsKill = skillLv('lifesteal');
-    if (!noKillHeal && lsKill && p.hp > 0)
+    if (!noKillHeal && !e.noReward && lsKill && p.hp > 0)
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
         ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
-    chipOnKill(e, opts);
-    addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : (G.t > 180 ? 0.8 : 1))); /* v0.3.539: normal slow charge 0.8 only after 3:00, opening unchanged */
-    if (!(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
+    if (!e.noReward) chipOnKill(e, opts); /* v541 shards: no chip/scrap/slow-charge farming */
+    if (!e.noReward) addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : (G.t > 180 ? 0.8 : 1))); /* v0.3.539: normal slow charge 0.8 only after 3:00, opening unchanged */
+    if (!e.noReward && !(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
     /* kill shatter: elite/boss always full; in a swarm normal kills
        keep the signature holo shatter and drop the extra chunk+spray
        layers (three particle systems per kill was the main spike) */
@@ -29706,7 +29879,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        speeds levelling, not the bar). Elites credit only a token
        amount directly — their real progress is the data-core orb
        they drop, credited on pickup (see towerOrb pickup). */
-    if (G.stage.id === 'tower' && !G.towerBossSpawned && e.type !== 'boss'){
+    if (!e.noReward && G.stage.id === 'tower' && !G.towerBossSpawned && e.type !== 'boss'){
       var xlP = skillLv('xplearn');
       var progBase = e.elite ? 2 : Math.min(e.xp, 6);
       addTowerProgress(progBase * p.xpMult *
@@ -29728,7 +29901,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         }
       }
     }
-    if (!chipMerged){
+    if (!chipMerged && gemVal > 0){
       if (G.gems.length > 110) G.gems[0].v += gemVal;
       else G.gems.push(allocGem(e.x+rand(-10,10), e.y+rand(-10,10), gemVal));
     }
@@ -29849,9 +30022,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         ? '守門人掉落裝備 ×' + towerDropCount + ' — 已直接入背包'
         : (e.type==='boss'?'Boss 掉落裝備：':(e.type==='sedative'?'鎮靜組掉落裝備：':'菁英掉落裝備：')) + drop.gear.name +
         '（' + RARITIES[drop.gear.rarity].name + '）— 已直接入背包');
-    } else if (Math.random() < healChance){
+    } else if (!e.noReward && Math.random() < healChance){
       G.pickups.push({ kind:'heal', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
-    } else if (Math.random() < 0.0018){
+    } else if (!e.noReward && Math.random() < 0.0018){
       /* 資料回收掉率減半 (Black 2026-12-20): 資料回收 0.18% -> 0.09%,
          微型核彈維持 0.09%, Boss 必掉保留 */
       G.pickups.push({ kind: Math.random()<0.5?'magnet':'bomb', x:e.x, y:e.y, t:0, vx:rand(-40,40), vy:-80 });
@@ -31588,7 +31761,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               var d = Math.sqrt(d2) || 1;
               damageEnemy(e, pulseDmg(puLv) * mul,
                 (e.x - pp.x) / d * (puEvo ? 520 : 380),
-                (e.y - pp.y) / d * (puEvo ? 520 : 380), { color: col });
+                (e.y - pp.y) / d * (puEvo ? 520 : 380), { color: col, aoe:true });
             }
             return false;
           });
@@ -32418,8 +32591,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var ldx = e.x - p.x, ldy = e.y - p.y;
           var ld = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
           if (ld > 128 + e.r) return false;
-          var lkb = e.type === 'boss' ? 0.05 : (e.type === 'sedative' ? 0.15
-            : (e.elite || e.type === 'brute' ? 0.45 : (e.type === 'corp' ? 0.8 : 1.4)));
+          var lkb = e.mirror && !e.shadowPk ? 0.02 : (e.type === 'boss' ? 0.05 : (e.type === 'sedative' ? 0.15
+            : (e.elite || e.type === 'brute' ? 0.45 : (e.type === 'corp' ? 0.8 : 1.4))));
           e.kx += ldx / ld * 540 * lkb; e.ky += ldy / ld * 540 * lkb;
           var lkNow = Math.sqrt(e.kx * e.kx + e.ky * e.ky);
           if (lkNow > 920){ e.kx *= 920 / lkNow; e.ky *= 920 / lkNow; }
@@ -33358,6 +33531,99 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         }
         e.walkPhase += eDt * (e.state === 'neuralSlowDash' ? 17 : clamp(e.speed / 11, 8, 17));
+      } else if (role==='shield'){
+        /* v0.3.541 防暴盾衛: 慢速追玩家, 轉向慢 (faceAng 上限在下方
+           facing 平滑處夾 1.6 rad/s, 破盾後 3.2); 貼身 <70 盾擊:
+           0.45s 紅扇預警 -> 盾擊傷害+推開玩家, 冷卻 3.2s;
+           盾破踉蹌 1.2s 不移動不攻擊, 之後不再舉盾/盾擊。 */
+        e.stateT -= eDt;
+        if (e.shieldHp == null && !e.shieldBroken){
+          e.shieldMax = e.maxHp * 0.6; e.shieldHp = e.shieldMax;
+        }
+        e.bashCd = Math.max(0, (e.bashCd || 0) - eDt);
+        if (e.state === 'shieldStagger'){
+          vx = 0; vy = 0; e.glitchT = Math.max(e.glitchT, 0.06);
+          if (e.stateT <= 0) e.state = '';
+        } else if (e.state === 'shieldWind'){
+          vx = ux * e.speed * 0.12; vy = uy * e.speed * 0.12;
+          e.glitchT = Math.max(e.glitchT, 0.06);
+          if (e.stateT <= 0){
+            e.state = 'shieldBash'; e.stateT = 0.18; e.bashCd = 3.2;
+            ringFx(e.x, e.y - 8, 92, '#00c2d1', 5);
+            burst(e.x + e.lockDx * 34, e.y - 16 + e.lockDy * 34,
+              '#a8ecf7', 10, 300, 0.4, 4);
+            sfx('boom'); addShake(4);
+            var sgPa = Math.atan2(dy, dx);
+            if (d < 96 && angDiff(sgPa, Math.atan2(e.lockDy, e.lockDx)) < 1.05){
+              hurtPlayer(e.dmg, e.x, e.y, e);
+              p.vx += e.lockDx * 560; p.vy += e.lockDy * 560;
+            }
+          }
+        } else if (e.state === 'shieldBash'){
+          vx = e.lockDx * 230; vy = e.lockDy * 230;
+          if (e.stateT <= 0) e.state = '';
+        } else {
+          vx = ux * e.speed; vy = uy * e.speed;
+          if (d < 40){ vx *= 0.25; vy *= 0.25; }
+          if (!e.shieldBroken && d < 70 && e.bashCd <= 0 &&
+              (e.puppetT || 0) <= 0){
+            e.state = 'shieldWind'; e.stateT = 0.45;
+            e.lockDx = ux; e.lockDy = uy;
+          }
+        }
+        e.walkPhase += eDt * clamp(e.speed / 13, 4, 9);
+      } else if (role==='summoner'){
+        /* v0.3.541 深網喚訊者: keep ~260px, strafe; every 8s raise
+           hands (0.8s windup, ground ring) and summon 3 shards
+           (own alive cap 6, zero-reward, die with owner); point-blank
+           retreats and fires one slow arc instead of brawling. */
+        e.stateT -= eDt;
+        e.summonCd = Math.max(0, (e.summonCd == null ? 3 : e.summonCd) - eDt);
+        e.arcCd = Math.max(0, (e.arcCd || 0) - eDt);
+        var ownShards = 0;
+        for (var osi = 0; osi < G.enemies.length; osi++)
+          if (!G.enemies[osi].dead && G.enemies[osi].type === 'shard' &&
+              G.enemies[osi].summonOwner === e) ownShards++;
+        if (e.state === 'summonWind'){
+          vx = 0; vy = 0; e.glitchT = Math.max(e.glitchT, 0.06);
+          if (e.stateT <= 0){
+            e.state = ''; e.summonCd = 8;
+            var smN = Math.min(3, 6 - ownShards);
+            for (var smi = 0; smi < smN; smi++){
+              var sma = (smi / Math.max(1, smN)) * Math.PI * 2 + rand(-0.4, 0.4);
+              var shard = spawnEnemy('shard', false,
+                { x:e.x + Math.cos(sma) * 54, y:e.y + Math.sin(sma) * 40, owner:e });
+              burst(shard.x, shard.y - 12, '#37f4ff', 8, 240, 0.35, 4);
+            }
+            ringFx(e.x, e.y, 96, '#37f4ff', 5);
+            dmgText(e.x, e.y - 72, '訊號碎片', true, '#37f4ff');
+            sfx('zap');
+          }
+        } else {
+          var smDir = d > 294 ? 1 : (d < 214 ? -0.95 : 0);
+          var smStrafe = Math.sin(G.t * 1.4 + e.seed) * 0.45;
+          vx = (ux * smDir - uy * smStrafe) * e.speed;
+          vy = (uy * smDir + ux * smStrafe) * e.speed;
+          if (d < 120 && e.arcCd <= 0 && (e.puppetT || 0) <= 0){
+            e.arcCd = 2.8;
+            var arcA = aimAtPlayerHit(p, e.x, e.y - 26);
+            G.ebullets.push({ owner:e, x:e.x, y:e.y - 26,
+              vx:Math.cos(arcA) * 262, vy:Math.sin(arcA) * 262,
+              dmg:e.dmg, life:3.2, kind:'hack', color:'#37f4ff' });
+            burst(e.x, e.y - 24, '#37f4ff', 6, 200, 0.3, 4);
+            sfx('zap');
+          } else if (e.summonCd <= 0 && d < 640 && ownShards < 6 &&
+              (e.puppetT || 0) <= 0){
+            e.state = 'summonWind'; e.stateT = 0.8;
+            e.lockDx = ux; e.lockDy = uy;
+            ringFx(e.x, e.y, 84, '#37f4ff', 4);
+            dmgText(e.x, e.y - 72, '喚訊中', true, '#37f4ff');
+            sfx('mark');
+          } else if (e.summonCd <= 0 && ownShards >= 6){
+            e.summonCd = 2; /* full: retry soon, no wasted windup */
+          }
+        }
+        e.walkPhase += eDt * clamp(e.speed / 13, 4, 10);
       } else if (role==='ranged' || role==='burst'){
         var want=e.type==='hacker'?238:(e.type==='corp'?252:205);
         var dir=d>want+34?1:(d<want-46?-0.85:0);
@@ -33508,7 +33774,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          at the player. Angle is smoothed so direction changes sweep
          through the diagonal frames instead of snapping. */
       var faceTx = vx, faceTy = vy;
-      if (e.state==='windup' || e.state==='scatterWind' ||
+      if (e.state==='windup' || e.state==='scatterWind' || e.state==='shieldWind' || e.state==='summonWind' ||
           e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' ||
           e.state==='neuralSlowWind' || e.state==='hTripleWind' || e.state==='hFlashWind' ||
           e.state==='hFlash' || e.state==='hGunWind' || e.state==='hSuppress'){
@@ -33518,7 +33784,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var faceWant = faceSp > 14 ? Math.atan2(faceTy, faceTx) : Math.atan2(dy, dx);
       if (e.faceAng == null) e.faceAng = faceWant;
       var faceDiff = ((faceWant - e.faceAng + Math.PI*3) % (Math.PI*2)) - Math.PI;
-      var faceStep = clamp(faceDiff, -eDt*11, eDt*11);
+      var faceRate = e.type === 'shieldguard' ? (e.shieldBroken ? 3.2 : 1.6) : 11;
+      var faceStep = clamp(faceDiff, -eDt*faceRate, eDt*faceRate);
       e.faceAng += faceStep;
       e.x+=(vx+e.kx)*eDt; e.y+=(vy+e.ky)*eDt;
       if (e.shadowPk) shadowArenaClamp(e, 42); /* 分身移動/衝刺/擊退不離圈 */
@@ -33621,8 +33888,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             damageEnemy(en, hitDmg, b.vx*kbMul*0.42/0.42*0.42, b.vy*kbMul*0.42/0.42*0.42,
               { color:b.color||'#fff6cf', bzScale:b.bzScale || 1, reflect:!!b.reflect, basicCycle:b.basicCycle || 0 }); /* v0.3.410: reflected bullets never feed lifesteal */
             if (b.knock){ var kbl=Math.sqrt(b.vx*b.vx+b.vy*b.vy)||1;
-              en.kx += b.vx/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1));
-              en.ky += b.vy/kbl*b.knock*(en.type==='boss'?0.05:(en.elite?0.3:1)); }
+              en.kx += b.vx/kbl*b.knock*(en.mirror&&!en.shadowPk?0.015:(en.type==='boss'?0.05:(en.elite?0.3:1)));
+              en.ky += b.vy/kbl*b.knock*(en.mirror&&!en.shadowPk?0.015:(en.type==='boss'?0.05:(en.elite?0.3:1))); }
             if (!coreHit && !en.dead && b.status==='emg'){
               en.slowT=Math.max(en.slowT||0,1.4); en.glitchT=0.3; 
               chainArc(en, b.dmg*0.55, 2, '#00c8d8', 1.0, { bzScale:b.bzScale || 1, basicCycle:b.basicCycle || 0 });
@@ -36684,24 +36951,24 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
   /* ================= art: pixel enemies (red outline = hostile) ================= */
   var ENEMY_SPRITE = { punk:'punk', sakura:'sakura', hacker:'hacker', runner:'runner',
-    brute:'brute', corp:'corp', drone:'drone', boss:'boss', sedative:'brute' };
+    brute:'brute', corp:'corp', drone:'drone', boss:'boss', sedative:'brute', shieldguard:'corp', summoner:'hacker', shard:'hacker' };
   /* v0.3.404 (Black): enemy/boss visuals +12%, e.r hitboxes unchanged */
   var ENEMY_SCALE = { punk:0.97, sakura:1.09, hacker:1.04, runner:0.92,
-    brute:1.31, corp:1.09, drone:0.85, sedative:1.65, boss:1.99 };
+    brute:1.31, corp:1.09, drone:0.85, sedative:1.65, boss:1.99, shieldguard:1.15, summoner:1.04, shard:0.7 };
   /* combat sprite sheets per enemy type (drone keeps its programmatic
      sprite); heights are figure px, in the hero's proportion band so
      nobody reads as a sticker pasted over the street */
   var ENEMY_SHEET = { punk:'enemy-punk', runner:'enemy-punk',
     sakura:'enemy-katana', hacker:'enemy-hacker', corp:'corp-heavy',
     brute:'enemy-heavy', elite:'enemy-heavy', boss:'boss-heavy',
-    sedative:'enemy-sedative' };
+    sedative:'enemy-sedative', shieldguard:'enemy-shield', summoner:'enemy-summoner' };
   /* proportion band (v0.2.106, Black: bigger but not too big — sized
      against mobile survivors-likes where the hero reads at ~1/6 of the
      phone width): hero 64px, street enemies 49-55px just under it,
      brute/elite step up, taskforce clearly bigger than the street
      (89px), boss towers over everyone (~150px) for real pressure */
   var ENEMY_H = { punk:57, runner:55, sakura:59, hacker:62, corp:57,
-    brute:77, elite:85, boss:168, sedative:100 }; /* v404 +12% visual */
+    brute:77, elite:85, boss:168, sedative:100, shieldguard:66, summoner:62, shard:34 }; /* v404 +12% visual */
   /* same sheet, different faction read: a light colour wash */
   var ENEMY_WASH = { runner:'#fcee0a', corp:'#d7e9ff' };
   /* 無盡艾登 9:00 急速強化後換人形小人模型 (Black 2026-12-20): 招式/數值
@@ -36726,7 +36993,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      The player never uses these: white + class-colour tech ring. */
   var FACTION_COL = { punk:'#8ee63a', runner:'#fcee0a', sakura:'#fcee0a',
     hacker:'#00e5ee', brute:'#ff7a1a', corp:'#d7e9ff', drone:'#b388ff',
-    elite:'#ff2e9e', sedative:'#39ff6a', boss:'#ff1744' };
+    elite:'#ff2e9e', sedative:'#39ff6a', boss:'#ff1744', shieldguard:'#00c2d1', summoner:'#37f4ff', shard:'#37f4ff' };
   /* v0.2.61: corp was sakura-yellow and elite was brute-orange —
      corp reads ice-white now, elites magenta, no two factions share
      a rim colour (runner/sakura are the same gang). */
@@ -36740,18 +37007,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var face = e.x < p.x ? 1 : -1;
     var name = ENEMY_SPRITE[e.type] || 'punk';
     var ePose, winding = e.state==='windup' || e.state==='scatterWind' ||
+      e.state==='shieldWind' || e.state==='summonWind' ||
       e.state==='slamWind' || e.state==='neuralSlowWind' || e.state==='mWind' ||
       e.state==='hTripleWind' || e.state==='hFlashWind' || e.state==='hGunWind';
     if (e.flash > 0.06) ePose = 'hurt';
     else if (winding) ePose = (e.stateT || 0) < 0.22 ? 'atk1' : 'atk0';  /* raise, then hold */
     else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='mDash' || e.state==='hFlash' || e.state==='hTriple') ePose = 'atk2';
-    else if (e.state==='recover') ePose = 'atk3';
+    else if (e.state==='recover' || e.state==='shieldStagger') ePose = 'atk3';
     else if (e.type === 'drone') ePose = 'idle' + (Math.floor(t * 2.4 + e.seed) % 4);
     else ePose = 'run' + (Math.floor(e.walkPhase / (Math.PI / 4)) % 8);
     var sheetKey = e.mirror ? ('hero-' + e.mCls) : ENEMY_SHEET[e.type];
     /* v0.3.522 enemy attack rows: windup/lunge/charge/shoot states swap
        to the -atk sheet (all 7 enemy/boss sheets + mirror hero) */
-    var eAtk = winding || e.state==='lunge' || e.state==='charge' ||
+    var eAtk = winding || e.state==='shieldBash' || e.state==='summonWind' || e.state==='lunge' || e.state==='charge' ||
       e.state==='neuralSlowDash' || e.state==='mDash' || e.state==='hFlash' ||
       e.state==='hTriple' || e.state==='hSuppress' || e.state==='hRetreat';
     /* 人形小人登場時機 (Black 2026-12-20): 無盡 = 9:00 後登場的
@@ -36931,7 +37199,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     /* wet-ground reflection in the faction neon — first thing shed when
        the street gets crowded */
-    if (e.type !== 'drone' && perf.level === 2 && crowd <= 22){
+    if (e.type !== 'drone' && e.type !== 'shard' && perf.level === 2 && crowd <= 22){
       if (humanForm)
         drawBody(e.x + lean, e.y + 12, 0.14, ENEMY_TYPES[e.type].color, -0.42);
       else if (useSheet)
@@ -37045,6 +37313,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           drawBody(bodyX, bodyFeetY, 0.16, ENEMY_WASH[e.type]);
       }
       drawAidenGun();
+    } else if (e.type === 'shard') {
+      /* v0.3.541 訊號碎片: floating cyan data shard, not a person */
+      var shBob = Math.sin(t * 7 + e.seed) * 4;
+      var shX = bodyX, shY = bodyFeetY - 26 + shBob;
+      c.save();
+      c.translate(shX, shY); c.rotate(Math.sin(t * 3 + e.seed) * 0.35);
+      c.fillStyle = e.flash > 0.09 ? '#ffffff' : '#0a2e3a';
+      c.beginPath(); c.moveTo(0,-20); c.lineTo(13,-4); c.lineTo(7,18);
+      c.lineTo(-6,14); c.lineTo(-14,-6); c.closePath(); c.fill();
+      c.strokeStyle = '#37f4ff'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#37f4ff'; c.fillRect(-2,-12,4,20);
+      c.fillStyle = '#ffffff'; c.fillRect(-1.5,-4,3,3);
+      c.restore();
+      pxEllipse(c, e.x, e.y + 7, 18, 6, 'rgba(55,244,255,0.5)', 2, 0.8, 10);
     } else {
       /* drone / fallback: faction rim + red hostile outline stamps */
       c.save(); c.shadowColor = ENEMY_TYPES[e.type].color;
@@ -37165,9 +37447,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* blackwall rift (數據牆裂縫) */
       if (e.mRift){
         var rf2 = e.mRift, rp = 1 + Math.sin(t * 14) * 0.08;
-        pxEllipse(c, rf2.x, rf2.y + 4, 118 * rp, 40 * rp, '#ff1744', 6, 0.9, 10);
+        pxEllipse(c, rf2.x, rf2.y + 4, 118 * rp, 40 * rp, negC, 6, 0.9, 10);
         pxEllipse(c, rf2.x, rf2.y + 4, 76 * rp, 26 * rp, '#0a0a0c', 8, 0.85, 10);
-        pxRect(c, rf2.x - 5, rf2.y - 34 + Math.sin(t*9)*4, 10, 10, '#ff1744');
+        pxRect(c, rf2.x - 5, rf2.y - 34 + Math.sin(t*9)*4, 10, 10, negC);
       }
       /* 千刃輪盤 orbit blades in negative blue/white */
       var katSk = null;
@@ -37175,26 +37457,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (katSk){
         var oR2 = 74 + katSk.lv * 13, oN = katSk.lv + 1;
         pxEllipse(c, e.x, e.y + 4, oR2, oR2 * 0.42, negC, 3.5, 0.35, 14);
-        for (var ob = 0; ob < oN; ob++){
-          var oa = t * 3.4 + ob / oN * Math.PI * 2;
-          var ox2 = e.x + Math.cos(oa) * oR2, oy2 = e.y - 22 + Math.sin(oa) * oR2 * 0.42;
-          c.save(); c.translate(ox2, oy2); c.rotate(oa + Math.PI / 2);
-          c.fillStyle = negC; c.fillRect(-4.5, -21, 9, 42);
-          c.fillStyle = '#ffffff'; c.fillRect(-1.75, -21, 3.5, 42);
-          c.restore();
-        }
+        /* v542 浮空武器拿掉, 只留負片光環 */
       }
       /* 裂空迴刃 blades */
       if (e.mCycloneT > 0){
         var cR2 = 96 + Math.sin(G.t * 3.4) * 58;
-        for (var cb = 0; cb < 5; cb++){
-          var ca2 = -t * 4.6 + cb / 5 * Math.PI * 2;
-          var cx3 = e.x + Math.cos(ca2) * cR2, cy3 = e.y - 18 + Math.sin(ca2) * cR2 * 0.42;
-          c.save(); c.translate(cx3, cy3); c.rotate(t * 18 + cb);
-          c.fillStyle = '#37f4ff'; c.fillRect(-13, -3, 26, 6); c.fillRect(-3, -13, 6, 26);
-          c.fillStyle = '#ffffff'; c.fillRect(-3, -3, 6, 6);
-          c.restore();
-        }
+        /* v542 浮空迴刃拿掉 */
       }
       /* 蜂群哨戒 drones */
       if (e.mSwarmT > 0){
@@ -37210,11 +37478,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (e.mShield > 0 && e.mShieldMax > 0){
         var shA = 0.16 + 0.3 * clamp(e.mShield / e.mShieldMax, 0, 1);
         pxEllipse(c, bodyX, bodyFeetY - bodyH * 0.5, bodyH * 0.46, bodyH * 0.58,
-          '#00c8d8', 3, shA, 14);
+          negC, 3, shA, 14);
       }
       /* cast telegraph: shrinking white ring + aim line */
       if (e.state === 'mWind'){
-        var wk = clamp((e.stateT || 0) / 0.46, 0, 1);
+        var wk = clamp((e.stateT || 0) / (e.mWindMax || 0.46), 0, 1);
         pxEllipse(c, e.x, e.y + 7, 30 + wk * 46, (30 + wk * 46) * 0.34,
           '#ffffff', 4, 0.9, 10);
         pxEllipse(c, e.x, e.y + 7, e.r + 10, (e.r + 10) * 0.34, negC, 4, 0.9, 10);
@@ -37222,6 +37490,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         c.setLineDash([7, 7]);
         c.beginPath(); c.moveTo(e.x, e.y - 34); c.lineTo(p.x, p.y - 20); c.stroke();
         c.restore();
+        /* v542 出招提示: 技能名全程掛頭上, 負片色銘牌 */
+        var mLab = e.mPending === 'basic' ? '負片・普攻'
+          : (e.mPending ? '負片・' + mirrorSkillLabel(e.mPending) : '');
+        if (mLab){
+          c.save(); c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
+          var mW = c.measureText(mLab).width + 16;
+          c.globalAlpha = 0.88; c.fillStyle = '#0a0a0c';
+          c.fillRect(e.x - mW/2, e.y - 118, mW, 20);
+          c.globalAlpha = 1; c.strokeStyle = negC; c.lineWidth = 1.6;
+          c.strokeRect(e.x - mW/2, e.y - 118, mW, 20);
+          c.fillStyle = negC; c.fillText(mLab, e.x, e.y - 103);
+          c.restore();
+        }
       }
       if (e.phase >= 3 && Math.sin(t * 24 + e.seed) > 0.25){
         drawBody(gxE + 6, gyE, 0.3, '#ff1744');
@@ -37300,7 +37581,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* red HP bar on every damaged enemy — friend/foe at a glance.
        On hit the bar pops bigger with a white frame, and the pale
        ghost segment shows the chunk just taken before draining. */
-    if (e.hp < e.maxHp && e.type !== 'boss') {
+    if ((e.hp < e.maxHp || (e.type === 'shieldguard' && !e.shieldBroken &&
+        (e.shieldHp || 0) > 0 && e.shieldHp < (e.shieldMax || 1))) &&
+        e.type !== 'boss') {
       var w = Math.max(32, e.r * 2) + Math.round(8 * hitK);
       var bh = 5 + Math.round(4 * hitK);
       var bx = pxSnap(bodyX - w / 2);
@@ -37317,6 +37600,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
       c.fillStyle = e.type === 'sedative' ? '#39ff6a' : (e.elite ? '#d8c832' : '#e02040');
       c.fillRect(bx, by, Math.round(w * hpFrac), bh);
+      if (e.type === 'shieldguard' && !e.shieldBroken && (e.shieldMax || 0) > 0){
+        /* 盾耐久青條: 血條上方一條, 破盾即消失 */
+        c.fillStyle = '#062a30'; c.fillRect(bx, by - 6, w, 3);
+        c.fillStyle = '#00c2d1';
+        c.fillRect(bx, by - 6,
+          Math.round(w * clamp((e.shieldHp || 0) / e.shieldMax, 0, 1)), 3);
+      }
       if (hitK > 0){
         c.fillStyle = '#ffffff';
         c.fillRect(bx, by, Math.round(w * hpFrac), 2);
