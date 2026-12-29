@@ -10679,6 +10679,7 @@ html[lang="en"] h1.title{font-size:clamp(30px,8.5vw,56px);letter-spacing:.02em}
 
 .title #unicornBtn{display:inline-block;vertical-align:-.10em;margin-left:.24em;padding:2px}
 .title #unicornBtn svg{width:.74em;height:auto}
+@media(min-width:641px){.title #unicornBtn svg{width:1.25em;min-width:52px}} 
 .titleCredit{justify-content:flex-end;margin-top:12px}
 .titleCredit .verCredit{font-size:13px}
 #newbieGuide.veteran{margin:8px 0 2px;padding:5px 10px;font-size:12.5px;
