@@ -4511,11 +4511,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .slotSpinBtn:hover:not(:disabled){filter:brightness(1.1)}
   .slotSpinBtn:active:not(:disabled){transform:translate(2px,2px);box-shadow:0 0 24px rgba(255,46,158,.55),2px 2px 0 rgba(0,0,0,.7)}
   .slotSpinBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-  .slotResult{margin-top:11px;text-align:center;font-size:15.5px;font-weight:900;letter-spacing:.06em;
-    color:#e9d5ff;line-height:1.7;min-height:27px}
-  .slotResult .win{color:#ffe600;text-shadow:0 0 14px rgba(255,230,0,.75)}
-  .slotResult .back{color:#9dff2e}
-  .slotResult .lose{color:#9d8fb0}
+  
   .slotNote{margin-top:3px;text-align:center;font-size:11.5px;color:#9d8fb0;letter-spacing:.06em;line-height:1.7}
   @media (max-width:640px){
     .slotMachine{padding:13px 12px 12px}
@@ -4723,7 +4719,6 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .slotBetBtn b{font-size:18px}
   .slotSpinBtn{min-height:72px;border-radius:14px;font-size:clamp(22px,4vw,28px)}
   .slotNet{margin-top:16px;border-radius:10px;padding:10px 14px}
-  .slotResult{margin-top:14px}
   .slotMode{gap:12px;margin-top:16px}
   .slotModeBtn{flex:1 1 0;min-height:56px;border-radius:10px;padding:10px 8px 10px 12px}
   .slotModeHint{flex:1 1 100%}
@@ -4833,7 +4828,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #slotModeAuto{background:linear-gradient(180deg,#a5f3fc,#22b8ee)}
   #slotAutoSpinBtn{background:linear-gradient(180deg,#ffe98a,#ffb300)}
   .slotModeBtn.on{outline:3px solid #fff;outline-offset:1px}
-  .slotNet,.slotResult{background:rgba(5,2,12,.72)}
+  .slotNet{background:rgba(5,2,12,.72)}
   @media (max-width:640px){
     .slotMachine{padding:8px 8px 12px}
     .slotTitle{font-size:clamp(34px,10.5vw,44px)}
@@ -8516,7 +8511,21 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   @media (prefers-reduced-motion:reduce){#slot777Overlay .s777Line::after{animation:none}}
   #slot777Overlay .s777Title{font-size:clamp(28px,7vw,44px);font-weight:900;letter-spacing:.18em;color:#ffe600;text-shadow:0 0 18px rgba(252,238,10,.8)}
   #slot777Overlay .s777Sub{color:#ffd7f2;font-weight:700}
-  #slot777CloseBtn{min-width:180px;min-height:48px;font-size:17px;font-weight:900;cursor:pointer}
+  
+  #slot777CloseBtn{min-width:200px;min-height:52px;padding:10px 28px;
+    font-size:18px;font-weight:900;letter-spacing:.14em;cursor:pointer;
+    color:#2a1500;background:linear-gradient(180deg,#fff6b0 0%,#fcee0a 42%,#ffb300 78%,#ff8a00 100%);
+    border:2px solid #ffe600;border-bottom:5px solid #b85c00;border-radius:12px;
+    text-shadow:0 1px 0 rgba(255,255,255,.65);
+    box-shadow:0 0 22px rgba(252,238,10,.75),0 0 46px rgba(255,157,0,.45),inset 0 1px 0 rgba(255,255,255,.9);
+    animation:s777BtnGlow 1.15s ease-in-out infinite alternate}
+  #slot777CloseBtn:hover{filter:brightness(1.08)}
+  #slot777CloseBtn:active{transform:translateY(3px);border-bottom-width:2px;
+    box-shadow:0 0 14px rgba(252,238,10,.6),inset 0 1px 0 rgba(255,255,255,.9)}
+  #slot777CloseBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  @keyframes s777BtnGlow{from{box-shadow:0 0 16px rgba(252,238,10,.55),0 0 34px rgba(255,157,0,.35),inset 0 1px 0 rgba(255,255,255,.9)}
+    to{box-shadow:0 0 28px rgba(252,238,10,.95),0 0 58px rgba(255,157,0,.6),inset 0 1px 0 rgba(255,255,255,.9)}}
+  @media (prefers-reduced-motion:reduce){#slot777CloseBtn{animation:none}}
 
 
   
@@ -10893,6 +10902,13 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
 
 
   
+  
+  #startOverlay .panel.wide.homePage .homeUtilRow{position:relative;z-index:6}
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn{
+    position:relative;z-index:6;pointer-events:auto;touch-action:manipulation}
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn svg,
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn span,
+  #startOverlay .panel.wide.homePage .homeUtilRow .utilBtn img{pointer-events:none}
   #startOverlay .panel.wide.homePage .homeUtilRow{display:flex!important;
     flex-wrap:wrap;gap:6px;margin-top:6px;width:100%;box-sizing:border-box}
   #startOverlay .panel.wide.homePage .homeUtilRow #feedbackBtn{
