@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.537 */
+/* TCS_BUILD v0.3.538 */
 
 (function () {
   'use strict';
@@ -41338,7 +41338,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var pal = PAL[p.cls.id] || PAL.samurai;
         var hurt = (p.hurtT > 0.16 && Math.sin(t * 40) > -0.2);
         var main = hurt ? '#ff1744' : pal[0], acc = pal[1], bright = pal[2];
-        var rx = 54 * scaleM, ry = rx * 0.32;
+        var rx = 58 * scaleM, ry = rx * 0.32; /* v0.3.538: wider band, reads at phone size */
         var spin = REDUCED ? 0 : t * 0.35;
         var front = layer === 'top';
         var lite = (typeof perf !== 'undefined' && perf.level === 0);
@@ -41357,11 +41357,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* dark contrast edge under the band (source-over, before
              additive light) so the ring separates from skills/bg */
           ctx.globalCompositeOperation = 'source-over';
-          ctx.globalAlpha = alpha * 0.38;
-          ctx.strokeStyle = '#05070a'; ctx.lineWidth = 5.2 * scaleM;
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.strokeStyle = '#05070a'; ctx.lineWidth = 7 * scaleM;
           ctx.beginPath(); ctx.ellipse(cxM, cyM, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.globalAlpha = alpha * 0.30;
-          ctx.lineWidth = 3.4 * scaleM;
+          ctx.globalAlpha = alpha * 0.42;
+          ctx.lineWidth = 4.2 * scaleM;
           ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * 0.76, ry * 0.76, 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.globalCompositeOperation = 'lighter';
@@ -41369,8 +41369,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* volumetric light pillar: wide soft layers, bright core,
              vertical filaments and side light blades (material
              lighting, strong like the approved preview) */
-          var pillarH = 116 * scaleM;
-          var layers = [[33,0.08],[23,0.12],[13,0.17],[6,0.22]];
+          var pillarH = 128 * scaleM;
+          var layers = [[36,0.14],[25,0.20],[14,0.28],[7,0.36]]; /* v0.3.538 brighter pillar */
           for (var li = 0; li < layers.length; li++){
             var pw = layers[li][0] * scaleM;
             var pg = ctx.createLinearGradient(0, cyM - pillarH, 0, cyM);
@@ -41394,7 +41394,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var fg = ctx.createLinearGradient(0, cyM - fh, 0, cyM);
             fg.addColorStop(0, 'rgba(255,255,255,0)');
             fg.addColorStop(1, bright);
-            ctx.globalAlpha = alpha * fils[fi][2] * 0.62 * breathe * yieldK;
+            ctx.globalAlpha = alpha * fils[fi][2] * 0.92 * breathe * yieldK;
             ctx.strokeStyle = fg; ctx.lineWidth = fils[fi][1] * scaleM;
             ctx.beginPath();
             ctx.moveTo(fx, cyM);
@@ -41408,7 +41408,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var steps = [[1,0.16,main],[0.55,0.30,main],[0.25,0.55,bright]];
             for (var bs = 0; bs < steps.length; bs++){
               var bw = blades[bi][2] * steps[bs][0] * scaleM;
-              ctx.globalAlpha = alpha * steps[bs][1] * 0.66 * breathe * yieldK;
+              ctx.globalAlpha = alpha * steps[bs][1] * 0.95 * breathe * yieldK;
               ctx.fillStyle = steps[bs][2];
               ctx.beginPath();
               ctx.moveTo(bx - bw, cyM);
@@ -41419,7 +41419,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
           /* ground light pool: radial falloff, inner circle stays
              transparent enough to read crystals / drops / warnings */
-          var pool = [[1.18,0.03],[1.02,0.05],[0.84,0.07],[0.62,0.09]];
+          var pool = [[1.22,0.06],[1.05,0.09],[0.86,0.12],[0.64,0.15]];
           for (var pi = 0; pi < pool.length; pi++){
             ctx.globalAlpha = alpha * pool[pi][1] * breathe * yieldK;
             ctx.fillStyle = main;
@@ -41428,7 +41428,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.fill();
           }
           /* faint outer band wash (detail lives 0.74-1.0 only) */
-          ctx.globalAlpha = alpha * 0.08 * bandK;
+          ctx.globalAlpha = alpha * 0.16 * bandK;
           ctx.strokeStyle = main; ctx.lineWidth = rx * 0.20;
           ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * 0.87, ry * 0.87, 0, 0, Math.PI * 2); ctx.stroke();
           /* circuit traces outward from the band, pulsing nodes */
@@ -41463,7 +41463,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           for (var ci = 0; ci < codeN; ci++){
             var h1 = hash2(ci, 99), h2 = hash2(ci, 7);
             var rise = REDUCED ? h1 : (h1 + t * 0.055 * (0.6 + h2)) % 1;
-            ctx.globalAlpha = alpha * 0.55 * yieldK * Math.sin(rise * Math.PI);
+            ctx.globalAlpha = alpha * 0.8 * yieldK * Math.sin(rise * Math.PI);
             ctx.fillText(glyphs[ci % glyphs.length],
               cxM + (h2 - 0.5) * 2 * rx * 1.7,
               cyM - (6 + rise * 118) * scaleM);
@@ -41473,7 +41473,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           for (var si2 = 0; si2 < sparkN; si2++){
             var sh1 = hash2(si2, 31), sh2 = hash2(si2, 57);
             var tw = REDUCED ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(t * 2.4 + si2 * 2.1));
-            ctx.globalAlpha = alpha * 0.6 * yieldK * tw;
+            ctx.globalAlpha = alpha * 0.85 * yieldK * tw;
             ctx.beginPath();
             ctx.arc(cxM + (sh1 - 0.5) * 2 * rx * 1.8,
                     cyM - (4 + sh2 * 124) * scaleM,
@@ -41492,12 +41492,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             if ((k2 % 6 === 0 ? 1 : 0) !== sc) continue;
             var sa = spin + k2 * Math.PI / 12;
             if (front && Math.sin(sa) <= 0) continue;
-            var sLen = (k2 % 6 === 0 ? 15 : (k2 % 3 === 0 ? 10.5 : 6.5)) * scaleM;
+            var sLen = (k2 % 6 === 0 ? 19 : (k2 % 3 === 0 ? 13.5 : 8.5)) * scaleM;
             var bx2 = cxM + (rx - 1.5 * scaleM) * Math.cos(sa);
             var by2 = cyM + (ry - 0.5 * scaleM) * Math.sin(sa);
             var tx2 = cxM + (rx + sLen) * Math.cos(sa);
             var ty2 = cyM + (ry + sLen * 0.32) * Math.sin(sa);
-            var px2 = -Math.sin(sa) * 1.8 * scaleM, py2 = Math.cos(sa) * 0.65 * scaleM;
+            var px2 = -Math.sin(sa) * 2.4 * scaleM, py2 = Math.cos(sa) * 0.85 * scaleM;
             ctx.beginPath();
             ctx.moveTo(bx2 + px2, by2 + py2); ctx.lineTo(tx2, ty2); ctx.lineTo(bx2 - px2, by2 - py2);
             ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -41505,9 +41505,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
         /* broken main arcs with white core + bloom, then acc/bright arcs */
         var arcSets = [
-          { rf:1.0, col:main, w:2.6, core:true, segs:[[-168,-38],[-22,72],[88,196],[212,318]] },
-          { rf:0.895, col:acc, w:1.9, core:false, segs:[[-140,-70],[-5,55],[105,175],[235,305]] },
-          { rf:0.815, col:bright, w:0.9, core:false, segs:[[-95,-20],[35,120],[160,250],[285,350]] }
+          { rf:1.0, col:main, w:3.8, core:true, segs:[[-168,-38],[-22,72],[88,196],[212,318]] },
+          { rf:0.895, col:acc, w:2.6, core:false, segs:[[-140,-70],[-5,55],[105,175],[235,305]] },
+          { rf:0.815, col:bright, w:1.3, core:false, segs:[[-95,-20],[35,120],[160,250],[285,350]] }
         ];
         for (var as2 = 0; as2 < arcSets.length; as2++){
           var set = arcSets[as2];
@@ -41516,11 +41516,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var a1 = (set.segs[sg][1] * Math.PI / 180) + spin;
             if (front){
               /* front pass: only the lower half, over the feet */
-              ctx.globalAlpha = alpha * 0.62 * bandK;
+              ctx.globalAlpha = alpha * 0.92 * bandK;
               ctx.strokeStyle = set.col; ctx.lineWidth = set.w * scaleM;
               ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, 0, Math.PI); ctx.stroke();
               if (set.core){
-                ctx.strokeStyle = bright; ctx.lineWidth = 0.9 * scaleM;
+                ctx.strokeStyle = bright; ctx.lineWidth = 1.4 * scaleM;
                 ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, 0, Math.PI); ctx.stroke();
               }
               break;
@@ -41531,7 +41531,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, a0, a1); ctx.stroke();
             ctx.shadowBlur = 0;
             if (set.core){
-              ctx.strokeStyle = bright; ctx.lineWidth = 0.9 * scaleM;
+              ctx.strokeStyle = bright; ctx.lineWidth = 1.4 * scaleM;
               ctx.beginPath(); ctx.ellipse(cxM, cyM, rx * set.rf, ry * set.rf, 0, a0, a1); ctx.stroke();
             }
           }
@@ -41540,7 +41540,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         for (var tb = 0; tb < 2; tb++){
           ctx.strokeStyle = bright;
           ctx.globalAlpha = alpha * 0.95;
-          ctx.lineWidth = (tb ? 1.4 : 0.85) * scaleM;
+          ctx.lineWidth = (tb ? 1.8 : 1.1) * scaleM;
           ctx.beginPath();
           for (var tk = 0; tk < 99; tk++){
             if ((tk % 9 === 0 ? 1 : 0) !== tb) continue;
@@ -41579,7 +41579,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var da = spin + dk * Math.PI / 6;
           if (front && Math.sin(da) <= 0) continue;
           var dx = cxM + rx * Math.cos(da), dy = cyM + ry * Math.sin(da);
-          var dr = 3 * scaleM;
+          var dr = 3.8 * scaleM;
           ctx.beginPath();
           ctx.moveTo(dx, dy - dr); ctx.lineTo(dx + dr * 0.62, dy);
           ctx.lineTo(dx, dy + dr); ctx.lineTo(dx - dr * 0.62, dy);
