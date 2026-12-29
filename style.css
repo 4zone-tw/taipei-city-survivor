@@ -11113,6 +11113,26 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
   #levelOverlay #cards .banBtn{background:rgba(4,14,18,.82);color:#00e5ee;
     border:1px solid #00e5ee;border-radius:0;
     clip-path:polygon(6px 0,100% 0,100% 100%,0 100%)}
+  
+  #levelOverlay #cards .card{border:0;background-color:transparent;
+    background-size:100% 100%;background-repeat:no-repeat;background-position:center}
+  #levelOverlay #cards .card.tier-evo{border:0}
+  #levelOverlay #cards .banBtn{background:linear-gradient(180deg,#e0123e,#a30d30);
+    color:#fff;font-weight:900;font-size:15px;letter-spacing:.06em;
+    border:2px solid #fff0f4;border-radius:6px;clip-path:none;
+    min-height:44px;padding:8px 16px 8px 26px;
+    box-shadow:0 0 18px rgba(255,45,85,.75),0 4px 10px rgba(0,0,0,.55);
+    text-shadow:0 1px 2px rgba(90,0,20,.9)}
+  #levelOverlay #cards .banBtn::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:12px;
+    background:repeating-linear-gradient(45deg,#ffd23c 0 5px,#141414 5px 10px);border-radius:2px}
+  #levelOverlay #banNote{color:#ff8296;font-weight:900}
+  #levelOverlay .rerollBtn,#levelCollapseBtn{background-color:transparent;
+    background-size:100% 100%;background-repeat:no-repeat;background-position:center;
+    border:0;color:#eaffff;text-shadow:0 1px 3px #000}
+  #levelOverlay .rerollBtn:disabled{opacity:.55;color:#b9cdd4}
+  @media(max-width:760px){
+    #levelOverlay #cards .banBtn{min-height:36px;font-size:13px;padding:6px 12px 6px 22px}
+  }
   @media(max-width:760px){
     #levelOverlay #cards .card::before{font-size:44px;top:16px;right:6px}
     #levelOverlay #cards .card .glyphBig::after{bottom:-7px;height:4px}
