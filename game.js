@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.527 */
+/* TCS_BUILD v0.3.529 */
 
 (function () {
   'use strict';
@@ -8167,6 +8167,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       return cap + seg * OVERFLOW_RATE +
         Math.max(0, raw - cap - 12) * 0.025;
     }
+    /* v0.3.529 (Black): dodge hard cap 25% effective. Soft cap 15 +
+       25% overflow had no ceiling, so dense bullet fields made the
+       echo build stronger the more it was shot at. */
+    if (k === 'dodge') return Math.min(25, cap + (raw - cap) * OVERFLOW_RATE);
     return cap + (raw - cap) * OVERFLOW_RATE;
   }
   var STAT_WEIGHT = { atk:3, crit:4, critDmg:1.1, atkSpd:2.2, eliteDmg:1.6, lifesteal:26,
@@ -8343,7 +8347,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         affixes:['atk','eliteDmg','atkSpd','crit'] },
       nervous:{ name:'牆外回聲・駭入神經束', fx:'echoNerve', fxText:'經驗 +25% · 升級三選一變四選一',
         affixes:['crit','critDmg','psychRes','eliteDmg'] },
-      armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵',
+      armor:{ name:'牆外回聲・幽靈護甲', fx:'echoArmor', fxText:'受擊時 20% 機率放出假訊號：擊退周圍敵人並短暫無敵（冷卻 3.5 秒）',
         affixes:['shield','armor','dodge','hp'] },
       os:{ name:'牆外回聲・駭入甲板', fx:'echoOs', fxText:'緩時充能 +40% · 暴擊傷害 +25%',
         affixes:['crit','critDmg','atk','eliteDmg'] } },
@@ -23959,7 +23963,7 @@ return ok;
       demoAt:(tutorial || stage.id === 'shadow') ? null : (meta.runs ? null : 6.5), /* teaching enemy: first run only */ demoWarned:false, firewallCharges:null,
       overdriveWarned:false, overdriveLv:0, sedativeKills:0, huntAlive:0, berserkHunts:0,
       shake:0, hitstop:0, flash:0, camX:0, camY:0, rain:[], splashes:[],
-      runParts:0, scrapParts:0, runLoot:[], /* v0.3.525 scrap P-coins: own bucket, pays even in tower */ settled:false, levelQueue:0, levelOffer:null, codeFx:[],
+      runParts:0, scrapParts:0, runLoot:[], runCrates:0, /* v0.3.528 (Du/Black): crates earned this run, shown apart from gear */ /* v0.3.525 scrap P-coins: own bucket, pays even in tower */ settled:false, levelQueue:0, levelOffer:null, codeFx:[],
       skillRerolls: tutorial ? 0
         : coreLv('refreshCore') + (streetAtLeast(4) ? 1 : 0), /* 重抽核心 (max 3) + street Lv.4 bonus reroll */
       skillBans: tutorial ? 0 : coreLv('banCore'), /* 封鎖核心 (max 2) */
@@ -24984,8 +24988,20 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
      power 4748). Cap 3.0% max HP/s at 20:00, -0.3pt/min, 1.0% floor.
      Burst gains (spray, level-up, rescue, guild cover) still bypass,
      same as the tower rule; berserk healing keeps its own 1.5% cap. */
+  /* v0.3.529 (Black): sustain bucket covers every mode. It used to
+     bind only tower 65F+ and endless 20:00+, so main-stage鎮靜組
+     farming, low-tower standing and early-endless lifesteal loops had
+     no per-second ceiling at all. Caps are set where only late gear
+     reaches them: main stages 4.5% max HP/s, tower 6.0% on 1F easing
+     to the existing 3.5% at 64F (joins the 65F ramp seamlessly),
+     endless 6.0% until 10:00 then easing to the existing 3.0% at
+     20:00. A new player's regen/kill-heal/lifesteal lands far under
+     these (single digits per second), so the first runs never feel
+     the bucket. Tutorial and shadow arena keep their own rules. */
   function sustainCapPct(){
-    if (!G.stage) return 0;
+    if (!G.stage || G.tutorial || G.stage.id === 'shadow') return 0;
+    if (G.stage.id === 'tower' && (G.stage.floor || 0) < 65)
+      return 0.06 - 0.025 * Math.max(1, G.stage.floor || 1) / 64;
     if (G.stage.id === 'tower' && (G.stage.floor || 0) >= 65){
       var _tf = G.stage.floor;
       /* v0.3.504 (Black: lifesteal could not refill at 89F): bucket
@@ -24994,9 +25010,13 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
          3.22 at 85, 3.17 at 89, 3.08 at 95, 3.00 at 101). */
       return Math.max(0.03, 0.035 - (0.005 / 36) * (_tf - 65));
     }
-    if (G.stage.id === 'endless' && scaleT(G.t) >= 1200)
-      return Math.max(0.01, 0.03 - 0.003 * (scaleT(G.t) / 60 - 20));
-    return 0;
+    if (G.stage.id === 'endless'){
+      var _em = scaleT(G.t) / 60;
+      if (_em >= 20) return Math.max(0.01, 0.03 - 0.003 * (_em - 20));
+      if (_em <= 10) return 0.06;
+      return 0.06 - 0.003 * (_em - 10);
+    }
+    return 0.045; /* main stages */
   }
   function towerSustainAllowed(amount, isShield){
     var p = G.player;
@@ -30360,12 +30380,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var p = G.player;
     if (zhiyuMod('invincible')) return; /* 織雨 invincible (Black 2026-12-25): no damage, no shield loss, no knockback */
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0 || (p.springInvulnT || 0) > 0) return;
-    if (p.gearDodge && Math.random() * 100 < p.gearDodge){
+    if (p.gearDodge && Math.random() * 100 < Math.min(25, p.gearDodge)){ /* v0.3.529 dodge hard cap 25% */
       dmgText(p.x, p.y - 40, '殘影閃避', false, '#7fe8f2');
       ringFx(p.x, p.y - 10, 40, '#00c8d8', 4);
       return;
     }
-    if (hasFx('echoArmor') && Math.random() < 0.2){
+    /* v0.3.529 (Black): echo armor gets a 3.5s internal cooldown.
+       20% on every landed hit with 0.5s invulnerability and no ICD
+       scaled WITH bullet density — the denser the field, the more
+       permanent the invulnerability. */
+    if (hasFx('echoArmor') && G.t >= (p.echoArmorAt || 0) && Math.random() < 0.2){
+      p.echoArmorAt = G.t + 3.5;
       p.hurtCd = Math.max(p.hurtCd || 0, 0.5);
       p.rescueInvulnT = Math.max(p.rescueInvulnT || 0, 0.5); /* mech M5: 文案「短暫無敵」— bullets/hazards too */
       explodeAt(p.x, p.y, 130, 24, '#00c8d8', 1, null, { reflect:true }); /* v0.3.410: counter-burst, no lifesteal */
@@ -30592,7 +30617,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
      calls it too, so an update error that froze the world mid-hit
      (hp<=0, chain never ran) still gets its saves instead of a
      straight reject sortie. Cap: 1/run, 2 with 急救小隊 learned
-     (Black 2026-12-27); 瀕死緩時 is not a death save. */
+     (Black 2026-12-27); since v0.3.529 瀕死緩時 counts against the
+     same slot and fires last. */
   function deathSaveCap(){ return skillLv('backup') ? 2 : 1; }
   function deathSavesLeft(){
     if (!G || !G.player) return 0;
@@ -30601,7 +30627,6 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function tryDeathSaves(){
     var p = G.player;
     G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
-    if (typeof chipLowHpCheck === 'function' && chipLowHpCheck()){ updateHud(true); return true; }
     var _saveLeft = deathSavesLeft() > 0;
     if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
@@ -30642,6 +30667,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.chipRescueUsed = true; chipHudPulse('rescueLink');
       var _rlLv = Math.round((_rl - 1) / 0.25);
       startRescue(3, 0.20 + 0.06 * _rlLv); return true;
+    }
+    /* v0.3.529: 瀕死緩時 last, and it spends a death-save slot */
+    if (_saveLeft && typeof chipLowHpCheck === 'function' && chipLowHpCheck()){
+      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+      showToast('瀕死緩時 — 緩時開啟，逃 · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
+      updateHud(true); return true;
     }
     /* no save left: the squad still drops and checks identity.
        Reason matters: contract spent vs cap spent by other saves
@@ -34301,14 +34332,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   function renderRunLoot(){
     var wrap = $('runLootWrap'); if (!wrap) return;
     var loot = (G && G.runLoot) || [];
+    var crates = (G && G.runCrates) || 0; /* old resumed runs: undefined -> 0 */
     var cnt = $('runLootCount'); if (cnt) cnt.textContent = String(loot.length);
     var btn = $('runLootBtn');
-    if (btn) btn.innerHTML = '掉落 <b id="runLootCount">' + loot.length + '</b> ' +
+    if (btn) btn.innerHTML = '裝備 <b id="runLootCount">' + loot.length + '</b> · 箱 <b>' + crates + '</b> ' +
       (wrap.classList.contains('open') ? '▼' : '▶');
     var list = $('runLootList'), empty = $('runLootEmpty');
     if (!list) return;
     list.textContent = '';
-    if (empty) empty.style.display = loot.length ? 'none' : '';
+    if (empty) empty.style.display = (loot.length || crates) ? 'none' : '';
+    if (crates){
+      var cli = document.createElement('li');
+      var cname = document.createElement('span');
+      cname.textContent = '走私晶片箱 ×' + crates;
+      cname.style.color = '#37e0b0';
+      var csub = document.createElement('span');
+      csub.className = 'rlSub';
+      csub.textContent = '已帶回無牌診所';
+      cli.appendChild(cname); cli.appendChild(csub);
+      list.appendChild(cli);
+    }
     loot.slice().reverse().forEach(function(d){
       var g = d.gear, r = RARITIES[g.rarity] || {};
       var li = document.createElement('li');
@@ -35391,7 +35434,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           Math.max(1, G.player ? G.player.maxHp : 1), 0, 1),
         foe: G.boss ? clamp(G.boss.hp / Math.max(1, G.boss.maxHp), 0, 1) : 0 };
       saveMeta();
-      return { streetXp:0, parts:reward, shards:0, loot:[], leveled:false,
+      return { streetXp:0, parts:reward, shards:0, loot:[], crates:0, leveled:false,
         newLv:meta.streetLevel, oldLv:meta.streetLevel, guild:null,
         cleared:outcome === 'win', stars:0, stage:G.stage, firstClear:null,
         unlockedDiff:null, towerClear:null, starBonus:null,
@@ -35404,7 +35447,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (G.tutorial){
       /* teaching run: no P幣, no shards, no runs, no stats, no guild */
       G.settled = true;
-      return { streetXp:0, parts:0, shards:0, loot:[], leveled:false,
+      return { streetXp:0, parts:0, shards:0, loot:[], crates:0, leveled:false,
         newLv:meta.streetLevel, oldLv:meta.streetLevel, guild:null,
         cleared:false, stars:0, stage:G.stage, firstClear:null,
         unlockedDiff:null, towerClear:null, starBonus:null, dragonJustEarned:false };
@@ -35601,7 +35644,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     weeklyAddRun(stage, !!G.cleared, G.kills, G.t); /* 每週任務結算累積 */
     try { lbRecordRun(stage); } catch(e) {} /* 賽季排行榜成績 (v0.3.211) */
     saveMeta(); updateStreetUI();
-    return { streetXp:streetXp, parts:parts, shards:shards, loot:loot,
+    return { streetXp:streetXp, parts:parts, shards:shards, loot:loot, crates:(G.runCrates || 0),
       leveled: meta.streetLevel>oldLv, newLv:meta.streetLevel, oldLv:oldLv, guild:guildResult,
       cleared:!!G.cleared, stars:G.stars||0, stage:stage,
       firstClear:firstClear, unlockedDiff:unlockedDiff, towerClear:towerClear, starBonus:starBonus,
@@ -35671,7 +35714,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     try { result = settle(); } catch (err) {
       if (window.console) console.error('settle error', err);
     }
-    if (!result) result = { streetXp:0, parts:0, shards:0, loot:[],
+    if (!result) result = { streetXp:0, parts:0, shards:0, loot:[], crates:(G.runCrates || 0),
       leveled:false, newLv:meta.streetLevel, oldLv:meta.streetLevel,
       guild:null, cleared:!!cleared, stars:G.stars||0, stage:G.stage,
       firstClear:null, unlockedDiff:null, towerClear:null, starBonus:null,
@@ -36026,6 +36069,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               ? ' · 刷新重抽 ' + G.autoPickRerollCount + ' 次' : '') +
             '）。</div>';
         })() +
+        ((result.loot.length || (result.crates || 0))
+          ? '<div><b>本局掉落</b> — 裝備 <b>' + result.loot.length + ' 件</b>' +
+            ' · 走私晶片箱 <b>' + (result.crates || 0) + ' 箱</b>' +
+            ((result.crates || 0) ? '（已帶回無牌診所）' : '') + '</div>'
+          : '') +
         lootHtml;
       $('bestLine').textContent = '最佳存活 ' + fmtTime(bestTime) + ' · 已出戰 ' + (meta.runs||0) +
         ' 局 · 街頭 Lv.' + meta.streetLevel + ' · P幣 ' + partsLabel() +
@@ -44873,7 +44921,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'shieldCounter', fam:'生存系', name:'破盾反擊', icon:'✚', col:'#37e0b0',
       desc:'護盾被打碎時震波反擊周圍敵人，短暫無敵，神經緩時充能直接補滿並清除冷卻。' },
     { id:'lowHpSlow', fam:'生存系', name:'瀕死緩時', icon:'♥', col:'#37e0b0',
-      desc:'受到致命傷時自動開啟緩時並短暫無敵，留 1 血逃命（不算免死，有冷卻，星級越高冷卻越短、無敵越久）。' },
+      desc:'受到致命傷時自動開啟緩時並短暫無敵，留 1 血逃命（計入死亡保存格，其他免死用完才觸發；有冷卻，星級越高冷卻越短、無敵越久）。' },
     { id:'killShield', fam:'生存系', name:'擊殺回盾', icon:'⬡', col:'#37e0b0',
       desc:'擊殺回復護盾上限的百分比，菁英與王回五倍；護盾滿時溢出轉神經緩時充能。深層與吸血共用續航上限。' },
     { id:'critChain', fam:'進攻系', name:'暴擊連鎖', icon:'⚡', col:'#ff8a2a',
@@ -45086,7 +45134,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var _span = _fl >= 80 ? 5 : _fl >= 65 ? 4 : _fl >= 50 ? 4 : 3;
     var n = _lo + Math.floor(Math.random() * _span);
     var c = ensureClinic(); c.box += n;
+    G.runCrates = (G.runCrates || 0) + n; /* v0.3.528: settlement/HUD crate column */
     saveMeta();
+    if (typeof renderRunLoot === 'function') renderRunLoot();
     showToast('掉落走私晶片箱 ×' + n + ' — 帶回無牌診所開箱');
     dmgText(e.x, e.y - e.r - 58, '走私晶片箱 ×' + n, true, '#37e0b0');
     ringFx(e.x, e.y - 10, 90, '#37e0b0', 5);
@@ -45517,8 +45567,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
   }
   /* Black 2026-12-27: fatal-hit trigger (25% line was below a king's
-     55% single hit, never fired deep). Not a death save: leaves 1 HP,
-     opens slow-time + brief invuln to escape, long cooldown. */
+     55% single hit, never fired deep). Leaves 1 HP, opens slow-time
+     + brief invuln to escape, long cooldown. v0.3.529 (Black): it
+     now counts against the death-save slot like Rewrite/Ouroboros/
+     Medical Contract, and fires only after those better saves are
+     spent — a 25s-cooldown free save diluted every other save. */
   function chipLowHpCheck(){
     var sc = chipScale('lowHpSlow'); if (!sc || !G) return false;
     var p = G.player, lv = Math.round((sc - 1) / 0.25);
@@ -45531,7 +45584,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     G.ebullets.length = 0;
     var fx = $('neuralSlowFx'); if (fx) fx.classList.add('on');
     chipHudPulse('lowHpSlow');
-    showToast('瀕死緩時 — 緩時開啟，逃');
     ringFx(p.x, p.y, 180, '#37e0b0', 6);
     sfx('neuralSlowReady');
     return true;
