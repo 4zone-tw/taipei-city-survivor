@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.570 */
+/* TCS_BUILD v0.3.571 */
 
 (function () {
   'use strict';
@@ -2177,7 +2177,7 @@
     return true;
   }
   function syncFileBgm(scene, inten){
-    if (scene === 'theme' || scene === 'system-dead-full' || scene === 'not-connected') loadLazyBgm(scene); /* long tracks load only when selected */
+    if (FILE_BGM[scene] && !FILE_BGM[scene].src) loadLazyBgm(scene); /* v0.3.571: every file track loads only when its scene is wanted (split build src is '' until chunks land; single-file src inline = no-op) */
     var cur = FILE_BGM[scene] || null;
     /* load the wanted track only once the player has gestured (or the
        idle warm-up below already fetched the menu track) */
@@ -2279,14 +2279,19 @@
     f.loadingChunks = true;
     f.lazyTries = (f.lazyTries || 0) + (retry ? 1 : 0);
     var done = 0, dead = false;
-    var prefix = key === 'theme' ? 'bgmv66' : (key === 'not-connected' ? 'bgmv69' : 'bgmv68');
-    [0,1,2,3].forEach(function(j){
+    var LAZY_BGM = { menu:['bgmv30',2], endless:['bgmv31',2], sanchong:['bgmv32',2],
+      corp:['bgmv53',2], blackwall:['bgmv64',2], tower:['bgmv65',2],
+      theme:['bgmv66',4], arena:['bgmv67',2], 'system-dead-full':['bgmv68',4],
+      'not-connected':['bgmv69',4] };
+    var spec = LAZY_BGM[key]; if (!spec) { f.loadingChunks = false; return; }
+    var prefix = spec[0], nParts = spec[1];
+    Array.from({length:nParts}, function(_, j){ return j; }).forEach(function(j){
       var sc = document.createElement('script');
       sc.src = 'assets/' + prefix + '_' + j + '.js?v=assets-1' +
         (f.lazyTries ? '&r=' + f.lazyTries : '');
       sc.onload = function(){
         if (dead) return;
-        if (++done === 4) {
+        if (++done === nParts) {
           f.loadingChunks = false;
           document.dispatchEvent(new Event('tcs-bgm-ready'));
         }
@@ -2305,7 +2310,7 @@
   function preloadRadioBgm(){
     if (bgmPreloadStarted || !audio.ctx || !audio.gestureSeen) return;
     bgmPreloadStarted = true;
-    var queue = ['menu','sanchong','corp','blackwall','tower','arena'];
+    var queue = ['menu']; /* v0.3.571: decoding every stage track behind home held ~90MB of PCM; stage tracks decode when their scene starts (syncBufferBgm) */
     var next = function(){
       var k = queue.shift(); if (!k) return;
       var f = FILE_BGM[k];
