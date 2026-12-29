@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.560 */
+/* TCS_BUILD v0.3.561 */
 
 (function () {
   'use strict';
@@ -54050,8 +54050,7 @@ initSocialGift();
         .catch(function(err){
           if (err && err.code ===
               'auth/credential-already-in-use' && err.credential)
-            return cloudAuth.signInWithCredential(err.credential)
-              .then(function(r){ cloudUser = r.user; })
+            return cloudSwitchFromGuest(err.credential)
               .catch(function(e2){ cloudRedirectError = e2; });
           cloudRedirectError = err;
         });
@@ -54126,6 +54125,80 @@ initSocialGift();
   }
   function cloudBoundUser(){
     return (cloudUser && !cloudUser.isAnonymous) ? cloudUser : null;
+  }
+  /* v0.3.561 (Black: Fangfang guest row stayed after binding,
+     adding friends added both identities): when the Google
+     account already exists (bound earlier in Safari), linking
+     the home-screen guest uid fails credential-already-in-use
+     and sign-in switches uid, orphaning the guest leaderboard
+     row + friend requests. Merge instead: remember the guest
+     uid on this device, fold its entry scores into local lb,
+     delete its entries while still signed in as the guest
+     (needs the delete-own-entry rule; best effort until it
+     publishes), and publish the guest uid in the bound
+     profile mergedFrom so every client dedupes the board and
+     friend list even if the orphan row cannot be deleted yet. */
+  var CLOUD_MERGED_GUEST_KEY = META_KEY + '-merged-guest-uids';
+  function cloudMergedGuestUids(){
+    try {
+      var a = JSON.parse(window.localStorage.getItem(
+        CLOUD_MERGED_GUEST_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(function(x){
+        return typeof x === 'string' && x; }).slice(-8) : [];
+    } catch(e) { return []; }
+  }
+  function cloudRememberGuestUid(uid){
+    if (!uid) return;
+    var a = cloudMergedGuestUids();
+    if (a.indexOf(uid) < 0) a.push(uid);
+    try { window.localStorage.setItem(CLOUD_MERGED_GUEST_KEY,
+      JSON.stringify(a.slice(-8))); } catch(e) {}
+  }
+  function cloudGuestMergeCleanup(guestUid){
+    if (!guestUid || !cloudDb) return Promise.resolve();
+    var cur = lbSeasonNum(), seasons = ['s' + cur];
+    if (cur > 0) seasons.push('s' + (cur - 1));
+    var jobs = [];
+    seasons.forEach(function(season){
+      [1, 2, 3].forEach(function(slot){
+        var ref = cloudDb.collection('seasons').doc(season)
+          .collection('entries').doc(guestUid + '_' + slot);
+        jobs.push(ref.get().then(function(snap){
+          if (!snap.exists) return;
+          var v = snap.data() || {};
+          if (slot === activeSlot){
+            if (season === 's' + cur){
+              var lb = lbEnsure();
+              lb.endless = Math.max(lb.endless || 0,
+                Math.floor(v.endlessSec) || 0);
+              if ((Math.floor(v.towerFloor) || 0) > (lb.tower || 0)){
+                lb.tower = Math.floor(v.towerFloor) || 0;
+                lb.towerAt = Math.floor(v.towerAtMs) || 0;
+                if (v.snapTower) lb.snapTower = v.snapTower;
+              }
+              if (v.snapEndless && !lb.snapEndless)
+                lb.snapEndless = v.snapEndless;
+              saveMeta();
+            } else if (!meta.lbPrev){
+              meta.lbPrev = { season:season,
+                endless:Math.floor(v.endlessSec) || 0,
+                tower:Math.floor(v.towerFloor) || 0,
+                towerAt:Math.floor(v.towerAtMs) || 0 };
+              saveMeta();
+            }
+          }
+          return ref.delete().catch(function(){});
+        }).catch(function(){}));
+      });
+    });
+    return Promise.all(jobs).then(function(){}, function(){});
+  }
+  function cloudSwitchFromGuest(credential){
+    var guestUid = cloudIsGuest() ? cloudUser.uid : '';
+    if (guestUid) cloudRememberGuestUid(guestUid);
+    return cloudGuestMergeCleanup(guestUid).then(function(){
+      return cloudAuth.signInWithCredential(credential);
+    }).then(function(r){ cloudUser = r.user; return cloudUser; });
   }
   function cloudEnsureGuest(){
     /* score-bearing unbound player: restore any existing session
@@ -54859,6 +54932,7 @@ initSocialGift();
       });
       return;
     }
+    if (cloudIsGuest()) cloudRememberGuestUid(cloudUser.uid);
     cloudBusy = true;
     cloudRender(cloudIsIOS()
       ? '前往 Google 登入，登入完會自動回來…'
@@ -54907,9 +54981,7 @@ initSocialGift();
             .catch(function(err){
               if (err && err.code ===
                   'auth/credential-already-in-use' && err.credential)
-                return cloudAuth.signInWithCredential(err.credential)
-                  .then(function(r){ cloudUser = r.user;
-                    return cloudUser; });
+                return cloudSwitchFromGuest(err.credential);
               throw err;
             });
         } else {
@@ -55937,7 +56009,7 @@ initSocialGift();
     rows.forEach(function(r){
       var snap = board === 'tower' ? r.snapTower :
         board === 'power' ? r.snapPower : r.snapEndless;
-      var uid = String(r.id || '').replace(/_[123]$/, '');
+      var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
       if (snap || !uid) return;
       if (!byUid[uid]){
         if (order.length >= 30) return;
@@ -55974,6 +56046,77 @@ initSocialGift();
     return lbSortRows(rows.map(function(r){
       return r.id === myId ? Object.assign({}, r, { power:cur }) : r;
     }), board);
+  }
+  /* v0.3.561: drop orphan guest rows merged into a bound uid
+     (profile mergedFrom, or this device's own remembered guest
+     uids), folding their scores into the bound row. Profile
+     reads only when a guest row or a same name+slot duplicate
+     is present, so normal boards cost nothing extra. An orphan
+     whose bound row is off-board stays visible but its friend
+     button targets the bound uid. */
+  function lbDedupeMerged(rows, board){
+    var alias = {};
+    if (cloudBoundUser())
+      cloudMergedGuestUids().forEach(function(u){
+        if (u !== cloudUser.uid) alias[u] = cloudUser.uid; });
+    var seen = {}, dup = false;
+    rows.forEach(function(r){
+      var k = r.name + '|' + r.slot;
+      if (seen[k] || r.guest) dup = true;
+      seen[k] = true;
+    });
+    var apply = function(){
+      if (!Object.keys(alias).length) return rows;
+      var byId = {};
+      rows.forEach(function(r){ byId[r.id] = r; });
+      var out = [];
+      rows.forEach(function(r){
+        var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
+        var into = alias[uid];
+        if (!into || into === uid){ out.push(r); return; }
+        var target = byId[into + '_' + r.slot];
+        if (!target){
+          r.mergedInto = into; r.guest = false; out.push(r); return;
+        }
+        target.endlessSec = Math.max(target.endlessSec || 0,
+          r.endlessSec || 0);
+        if ((r.towerFloor || 0) > (target.towerFloor || 0)){
+          target.towerFloor = r.towerFloor;
+          target.towerAtMs = r.towerAtMs || 0;
+          if (r.snapTower) target.snapTower = r.snapTower;
+        } else if ((r.towerFloor || 0) ===
+            (target.towerFloor || 0) && r.towerAtMs &&
+            (!target.towerAtMs || r.towerAtMs < target.towerAtMs))
+          target.towerAtMs = r.towerAtMs;
+        target.power = Math.max(target.power || 0, r.power || 0);
+        if (!target.snapEndless && r.snapEndless)
+          target.snapEndless = r.snapEndless;
+        if (!target.snapPower && r.snapPower)
+          target.snapPower = r.snapPower;
+      });
+      return lbSortRows(out, board);
+    };
+    if (!dup || !cloudUser || !cloudDb)
+      return Promise.resolve(apply());
+    var uids = [], seenUid = {};
+    rows.forEach(function(r){
+      if (r.guest) return;
+      var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
+      if (uid && !seenUid[uid] && uids.length < 100){
+        seenUid[uid] = true; uids.push(uid);
+      }
+    });
+    return Promise.all(uids.map(function(uid){
+      return cloudDb.collection('profiles').doc(uid).get()
+        .then(function(snap){
+          var p = snap.exists ? (snap.data() || {}) : {};
+          (Array.isArray(p.mergedFrom) ? p.mergedFrom : [])
+            .forEach(function(g){
+              if (typeof g === 'string' && g && g !== uid)
+                alias[g] = uid;
+            });
+        }).catch(function(){});
+    })).then(apply, apply);
   }
   function lbFetch(board, season, force){
     season = season || lbSeasonId();
@@ -56024,11 +56167,14 @@ initSocialGift();
           if (board === 'power' && last && rows.length < 1000 &&
               snap.size === 100)
             return page(last);
-          rows = lbApplyOwnPower(rows, board).slice(0, 100);
+          rows = lbApplyOwnPower(rows, board);
+          return lbDedupeMerged(rows, board).then(function(rows){
+          rows = rows.slice(0, 100);
           return lbFillCurrentGear(rows, board).then(function(){
             try { window.localStorage.setItem(lbCacheKey(season, board),
               JSON.stringify({ at:Date.now(), rows:rows })); } catch(e) {}
             return { rows:rows, cached:false };
+          });
           });
         });
       };
@@ -56143,7 +56289,7 @@ initSocialGift();
       return { snap:'', current:false };
     };
     var detailHTML = function(r){
-      var uid = String(r.id || '').replace(/_[123]$/, '');
+      var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
       var got = snapOf(r);
       return '<li class="frDetail" id="lbDetail-' + escHtml(r.id) +
         '" hidden><div class="frSnap">' +
@@ -56162,7 +56308,7 @@ initSocialGift();
         board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
       var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
         i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
-      var uid = String(r.id || '').replace(/_[123]$/, '');
+      var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
       var snap = snapOf(r).snap;
       return '<li class="lbRow' + medal + (r.id === myId ? ' lbMine' : '') + '">' +
         '<span class="lbRank">' + (i + 1) + '</span>' + lbAvatarHTML(r) +
@@ -56191,7 +56337,7 @@ initSocialGift();
         var r = rows[i];
         var score = board === 'tower' ? (r.towerFloor + ' 樓') :
         board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
-        var uid = String(r.id || '').replace(/_[123]$/, '');
+        var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
         var got = snapOf(r);
         var snap = got.snap;
         var snapObj = frParseSnap(snap);
@@ -56446,6 +56592,8 @@ initSocialGift();
       shadowBuild:shadowBuildEncode(selectedClass),
       endlessSec:Math.min(3600, Math.max(0, Math.floor(lb.endless) || 0)),
       towerFloor:Math.min(101, Math.max(0, Math.floor(lb.tower) || 0)),
+      mergedFrom:cloudMergedGuestUids().filter(function(u){
+        return u !== (cloudUser && cloudUser.uid); }),
       lastSeen:Date.now(),
       updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -56466,6 +56614,7 @@ initSocialGift();
          不壞; 規則加白名單發布後配裝才真的同步。 */
       var noBuild = Object.assign({}, data);
       delete noBuild.shadowBuild;
+      delete noBuild.mergedFrom; /* until rules whitelist it */
       return ref.set(noBuild).catch(function(){
         var legacy = Object.assign({}, noBuild, { orgId:'', orgRole:'',
           orgGang:'', orgName:'', orgAvatar:'' });
@@ -56603,6 +56752,44 @@ initSocialGift();
         }))
       ]);
     }).then(function(res){
+      /* v0.3.561: a friend added under both guest and bound uid
+         collapses to the bound identity; the guest friendship
+         docs are deleted both sides. Requests from a merged
+         guest uid drop when the bound identity is already a
+         friend or already requested. */
+      var alias = {}, friendUids = {};
+      res[0].forEach(function(f){
+        friendUids[f.uid] = true;
+        var mf = f.profile && f.profile.mergedFrom;
+        (Array.isArray(mf) ? mf : []).forEach(function(g){
+          if (typeof g === 'string' && g && g !== f.uid)
+            alias[g] = f.uid;
+        });
+      });
+      frState.mergedAlias = alias;
+      var me = cloudDb.collection('users').doc(cloudUser.uid);
+      res[0] = res[0].filter(function(f){
+        if (alias[f.uid] && friendUids[alias[f.uid]]){
+          me.collection('friends').doc(f.uid).delete()
+            .catch(function(){});
+          cloudDb.collection('users').doc(f.uid)
+            .collection('friends').doc(cloudUser.uid).delete()
+            .catch(function(){});
+          return false;
+        }
+        return true;
+      });
+      var reqUids = {};
+      res[1].forEach(function(r){ reqUids[r.uid] = true; });
+      res[1] = res[1].filter(function(r){
+        if (alias[r.uid] && (friendUids[alias[r.uid]] ||
+            reqUids[alias[r.uid]])){
+          me.collection('requests').doc(r.uid).delete()
+            .catch(function(){});
+          return false;
+        }
+        return true;
+      });
       frState.friends = res[0]; frState.requests = res[1];
       frState.loaded = true;
       frUpdateReqBadge();
@@ -56663,6 +56850,8 @@ initSocialGift();
     try { localStorage.setItem('tcs-fr-sent-v1', JSON.stringify(frSentSet)); } catch(e){}
   }
   function frAddState(uid){
+    if (frState.mergedAlias && frState.mergedAlias[uid])
+      uid = frState.mergedAlias[uid];
     if (frState.friends.some(function(f){ return f.uid === uid; })) return 'friend';
     if (frSentSet[uid]) return 'sent';
     return '';
@@ -57075,6 +57264,8 @@ initSocialGift();
     });
   }
   function frSendRequest(uid, name){
+    if (frState.mergedAlias && frState.mergedAlias[uid])
+      uid = frState.mergedAlias[uid];
     if (!cloudBoundUser() || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
     if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
     if (!frState.profile){
