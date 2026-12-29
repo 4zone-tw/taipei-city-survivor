@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.546 */
+/* TCS_BUILD v0.3.547 */
 
 (function () {
   'use strict';
@@ -4807,6 +4807,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     /* 八角晶片圖示 (Black 2026-12-20 定版參照): 素材自帶底盤,
        全幅繪製不疊舊盤面框; 覺醒保留黃虛線八角, 被動加菱形標 */
     var texImg0 = (typeof skillIconTexImg === 'function') ? skillIconTexImg(id) : null;
+    /* v0.3.547 (Black): 新版技能圖示開機同步載入, 舊程式圖示備援移除 —
+       素材未到寧可空白等重畫, 絕不先顯示舊圖頂替 */
+    if (!texImg0 && typeof SKILL_ICON_TEX_SRC !== 'undefined' &&
+        SKILL_ICON_TEX_SRC[id]) return true;
     if (texImg0){
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
       /* 小尺寸顏色分辨 (Black 2026-12-20): 不改技能主色,
