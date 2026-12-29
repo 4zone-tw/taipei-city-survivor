@@ -9964,7 +9964,7 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   
   #guildCdChip{flex-direction:row;width:auto;min-width:66px;min-height:34px;
     height:34px;padding:2px 8px 2px 4px;gap:4px;border-radius:10px;
-    left:calc(104px + env(safe-area-inset-left,0px));
+    left:calc(152px + env(safe-area-inset-left,0px));
     top:calc(196px + max(env(safe-area-inset-top,0px),var(--top-occlusion,0px)))}
   #guildCdImg{width:24px;height:24px}
   #guildCdText{font-size:11px}
@@ -11041,4 +11041,86 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
       grid-template-columns:34px minmax(0,1fr) 24px;gap:8px;padding:7px 9px}
     #startOverlay .panel.wide.homePage #homeSaveBtn .hsVault{width:34px;height:34px}
     #startOverlay .panel.wide.homePage #homeSaveBtn .hsName{font-size:15.5px}
+  }
+  
+  #levelOverlay #cards .card{--tier:#00e5ee;--tierGlow:rgba(0,229,238,.30);
+    border:1px solid transparent;border-radius:0;color:#eef6f8;
+    background:
+      repeating-linear-gradient(90deg,var(--tier) 0 46px,transparent 46px 58px,var(--tier) 58px 70px,transparent 70px 92px) top left/100% 2px no-repeat,
+      linear-gradient(90deg,var(--tier),var(--tier)) left top/2px 100% no-repeat,
+      repeating-linear-gradient(180deg,var(--tier) 0 13px,transparent 13px 26px) right top/2px 100% no-repeat,
+      repeating-linear-gradient(90deg,var(--tier) 0 8px,transparent 8px 16px) bottom left/100% 2px no-repeat,
+      repeating-linear-gradient(103deg,transparent 0 30px,rgba(150,215,230,.05) 30px 31px),
+      linear-gradient(160deg,rgba(5,14,18,.80),rgba(4,9,13,.70));
+    box-shadow:0 0 16px var(--tierGlow)}
+  #levelOverlay #cards .card.tier-new{--tier:#00e5ee;--tierGlow:rgba(0,229,238,.30)}
+  #levelOverlay #cards .card.tier-up,#levelOverlay #cards .card.tier-fx{--tier:#fcee0a;--tierGlow:rgba(252,238,10,.26)}
+  #levelOverlay #cards .card.tier-evo{--tier:#ff2d78;--tierGlow:rgba(255,45,120,.48);
+    background:
+      repeating-linear-gradient(90deg,var(--tier) 0 46px,transparent 46px 58px,var(--tier) 58px 70px,transparent 70px 92px) top left/100% 3px no-repeat,
+      linear-gradient(90deg,var(--tier),var(--tier)) left top/3px 100% no-repeat,
+      repeating-linear-gradient(180deg,var(--tier) 0 13px,transparent 13px 26px) right top/3px 100% no-repeat,
+      repeating-linear-gradient(90deg,var(--tier) 0 8px,transparent 8px 16px) bottom left/100% 3px no-repeat,
+      repeating-linear-gradient(103deg,transparent 0 30px,rgba(255,170,205,.06) 30px 31px),
+      linear-gradient(160deg,rgba(22,6,16,.86),rgba(10,5,12,.78));
+    box-shadow:0 0 26px var(--tierGlow),inset 0 0 0 1px rgba(255,45,120,.35)}
+  #levelOverlay #cards .card::before{content:attr(data-lvbig);position:absolute;right:8px;top:24px;
+    font-family:"Share Tech Mono",monospace;font-size:64px;font-weight:900;line-height:1;
+    color:var(--tier);opacity:.13;pointer-events:none;z-index:0}
+  #levelOverlay #cards .card>*:not(.zhiyuRecBadge):not(.tutRecBadge){position:relative;z-index:1}
+  #levelOverlay #cards .card:hover,#levelOverlay #cards .card:focus-visible{
+    border-color:transparent;box-shadow:0 0 30px var(--tierGlow)}
+  #levelOverlay #cards .card .glyphBig{position:relative;border-radius:50%;
+    border:2px solid var(--tier);border-top-color:transparent;border-right-color:transparent;
+    background:radial-gradient(circle,rgba(8,18,24,.55),rgba(8,18,24,.22));
+    box-shadow:0 0 12px var(--tierGlow)}
+  #levelOverlay #cards .card .glyphBig::after{content:"";position:absolute;left:2px;right:2px;bottom:-8px;height:5px;
+    background:linear-gradient(90deg,var(--tier) 0 var(--prog,20%),rgba(120,150,160,.35) var(--prog,20%));
+    -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent calc(20% - 3px) 20%);
+    mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent calc(20% - 3px) 20%)}
+  #levelOverlay #cards .tagRow{display:flex;align-items:center;gap:6px}
+  #levelOverlay #cards .tierTag{order:1;background:var(--tier);color:#061014;border:0;border-radius:0;
+    clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);padding:2px 14px 2px 8px;box-shadow:none}
+  #levelOverlay #cards .purposeTag{order:2;background:transparent;color:#bfe9ef;border-radius:0;
+    border:1px solid rgba(150,215,230,.45);clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  #levelOverlay #cards .kindTag{order:3;margin-left:auto;background:transparent;color:var(--tier);
+    border:1px solid var(--tier);border-radius:0;
+    clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);padding:1px 8px 1px 14px}
+  #levelOverlay #cards .card h3{font-family:"Share Tech Mono","Noto Sans TC",sans-serif;
+    letter-spacing:.04em;color:#fff;text-shadow:2px 1px 0 var(--tierGlow)}
+  #levelOverlay #cards .card.tier-evo h3{text-shadow:3px 1px 0 rgba(255,45,120,.55),-2px 0 rgba(0,229,238,.35)}
+  #levelOverlay #cards .card .lvTag{color:var(--tier)}
+  #levelOverlay #cards .card p{color:#dfeef2}
+  #levelOverlay #cards .card p::before{content:"> ";color:var(--tier);
+    font-family:"Share Tech Mono",monospace;font-weight:900}
+  #levelOverlay #cards .deltaLine span{background:transparent;border:0;border-radius:0;
+    border-bottom:2px dashed var(--tier);color:#fff;padding:1px 2px;justify-content:flex-start}
+  #levelOverlay #cards .deltaLine b{color:var(--tier)}
+  #levelOverlay #cards .awakenLine{background:transparent;border:0;
+    border-left:3px solid var(--tier);color:#d7e6ea;padding-left:8px}
+  #levelOverlay #cards .awakenLine.ready{color:#ffd7e6;background:rgba(255,45,120,.16);
+    border-left-color:#ff2d78;font-weight:900}
+  #levelOverlay #cards .awakenLine.pairBoost{color:#a8e6ee;border-left-color:#00e5ee}
+  #levelOverlay #cards .fxPreview{background:transparent;border:0;
+    border-top:1px dashed var(--tier);color:#cfeef4}
+  #levelOverlay #cards .card .keyHint{color:var(--tier);
+    font-family:"Share Tech Mono",monospace;letter-spacing:.18em}
+  #levelOverlay #cards .card.zhiyuRec,#levelOverlay #cards .card.tutRec,
+  #levelOverlay #cards .card.autoPickRec{outline:2px solid #00e5ee;outline-offset:1px}
+  #levelOverlay .zhiyuRecBadge,#levelOverlay .tutRecBadge{
+    background:#00e5ee;color:#061014;border:0;border-radius:0;font-weight:900;
+    padding:4px 18px;box-shadow:0 0 16px rgba(0,229,238,.65);
+    transform:translateX(-50%) skewX(-10deg)}
+  #levelOverlay .zhiyuRecBadge::before,#levelOverlay .tutRecBadge::before,
+  #levelOverlay .zhiyuRecBadge::after,#levelOverlay .tutRecBadge::after{
+    content:"";position:absolute;top:100%;width:3px;height:12px;background:#00e5ee;
+    box-shadow:0 13px 0 -1px #00e5ee}
+  #levelOverlay .zhiyuRecBadge::before,#levelOverlay .tutRecBadge::before{left:16px}
+  #levelOverlay .zhiyuRecBadge::after,#levelOverlay .tutRecBadge::after{right:16px}
+  #levelOverlay #cards .banBtn{background:rgba(4,14,18,.82);color:#00e5ee;
+    border:1px solid #00e5ee;border-radius:0;
+    clip-path:polygon(6px 0,100% 0,100% 100%,0 100%)}
+  @media(max-width:760px){
+    #levelOverlay #cards .card::before{font-size:44px;top:16px;right:6px}
+    #levelOverlay #cards .card .glyphBig::after{bottom:-7px;height:4px}
   }
