@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.552 */
+/* TCS_BUILD v0.3.553 */
 
 (function () {
   'use strict';
@@ -53988,13 +53988,9 @@ initSocialGift();
       var ua = navigator.userAgent || '';
       if (/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua))
         return 'inapp';
-      var ios = /iPhone|iPad|iPod/i.test(ua) ||
-        (navigator.platform === 'MacIntel' &&
-         navigator.maxTouchPoints > 1);
-      var standalone = window.navigator.standalone === true ||
-        (window.matchMedia &&
-         window.matchMedia('(display-mode: standalone)').matches);
-      if (ios && standalone) return 'standalone';
+      /* v0.3.553: home-screen (standalone) app binds in place via
+         the iOS whole-page redirect; only in-app browsers, where
+         the result truly cannot return, stay blocked. */
     } catch(e) {}
     return '';
   }
@@ -54641,7 +54637,7 @@ initSocialGift();
       return '登入視窗被瀏覽器擋下，請允許彈出視窗後再按一次';
     if (c === 'auth-timeout' || c === 'bind-timeout')
       return '登入沒有回應，進度還在這台。關掉登入分頁後再按一次綁定；' +
-        'iPhone 請用 Safari 開正式站，不要在 LINE、IG 裡面或主畫面 App 裡綁';
+        'iPhone 請不要在 LINE、IG 裡面綁，Safari 或主畫面 App 都可以直接綁';
     if (c === 'auth/operation-not-supported-in-this-environment' ||
         c === 'auth/web-storage-unsupported')
       return '這個瀏覽器環境不能完成 Google 登入，請用 Safari 開正式站再綁定';
@@ -54706,11 +54702,8 @@ initSocialGift();
     if (cloudBusy) return;
     var blocked = cloudBindBlockedEnv();
     if (blocked){
-      cloudStatusMsg = blocked === 'inapp'
-        ? '現在是在 App 內建瀏覽器裡，Google 登入完成不了。' +
-          '請複製正式站網址，用 Safari 開啟後再綁定，進度不會不見。'
-        : '主畫面 App 裡 Google 登入結果傳不回來。' +
-          '請用 Safari 開正式站綁定一次，之後回來就會同步。';
+      cloudStatusMsg = '現在是在 App 內建瀏覽器裡，Google 登入完成不了。' +
+        '請複製正式站網址，用 Safari 開啟後再綁定，進度不會不見。';
       cloudRender(); showToast(cloudStatusMsg);
       return;
     }
@@ -54747,6 +54740,12 @@ initSocialGift();
     var watchdog = setTimeout(function(){
       if (settled || attempt !== cloudBindAttempt) return;
       cloudBusy = false;
+      if (cloudBoundUser()){
+        settled = true; cloudBindRedirectClear();
+        cloudGrantFrame(); cloudRender('已綁定，自動同步中…');
+        cloudScheduleLbOnLogin(cloudRequestSync(true));
+        return;
+      }
       cloudBindRedirectClear();
       cloudStatusMsg = '綁定失敗：' +
         cloudErrText(new Error('bind-timeout'));
