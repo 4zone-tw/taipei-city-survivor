@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.548 */
+/* TCS_BUILD v0.3.549 */
 
 (function () {
   'use strict';
@@ -25780,7 +25780,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
          dash / slow-time still breaks contact. First lunge comes soon
          after arrival so the hunt reads immediately. */
       e.speed = Math.min(e.speed, 288);
-      e.sedSlowAt = rand(5, 8); /* first 神經緩時 staggered per unit */
+      e.sedSlowAt = rand(3.5, 5.5); /* v0.3.549 first 神經緩時 earlier, staggered per unit */
       e.atkCd = rand(1.4, 2.2); e.shootAt = rand(0.9, 1.6);
       e.eliteSkillAt = rand(3.2, 4.4); e.burstLeft = 0;
     }
@@ -26500,7 +26500,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     e.mSustain = e.shadowPk ? Infinity : e.maxHp * 0.14; /* 決鬥場照玩家持續回血無總量上限, 靠預算+回血額度平衡 */ e.mLsAt = 0;
     e.mTurrets = []; e.mSwarmT = 0; e.mSwarmAt = 0; e.mCycloneT = 0;
     e.mOrbitAt = 0; e.mAuraAt = 0; e.mThornsAt = 0; e.mRift = null;
-    e.neuralSlowAt = shadowTarget ? 16 : 6; /* v542 塔王第一次緩時提早 */
+    e.neuralSlowAt = shadowTarget ? 16 : 4; /* v0.3.549: tower first slow 6->4s, players never saw it */
     if (shadowTarget){
       /* v0.3.384 PK 緩時充能對齊: 分身充滿自動放 (前搖 0.75 秒),
          距離不合保留充能。參數照分身職業+其配裝被動。 */
@@ -27018,7 +27018,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (e.stateT <= 0){
         e.state = 'recover'; e.stateT = 0.7; e.dashT = 0;
         if (e.shadowPk) e.mSlowCd = e.mSlowCdMax || 2.5;
-        else e.neuralSlowAt = e.phase === 3 ? 6.5 : (e.phase === 2 ? 7.5 : 9); /* v542 緩時節奏 */
+        else e.neuralSlowAt = e.phase === 3 ? 5.5 : (e.phase === 2 ? 6.5 : 7.5); /* v0.3.549 緩時節奏加密 */
         showToast('分身神經緩時結束 — 反擊窗口！');
       }
     } else if (e.state === 'recover'){
@@ -27417,7 +27417,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.boss.missileAt = G.boss.bossForm === 'mk2' ? 2.2 : (G.boss.bossForm === 'street' ? 4.2 : 2.8);
       G.boss.summonAt = G.boss.bossForm === 'mk2' ? 4.5 : 6;
       G.boss.slamAt = G.boss.bossForm === 'street' ? 3.6 : 5;
-      G.boss.neuralSlowAt = G.boss.bossForm === 'datawall' ? 6 : 9;
+      G.boss.neuralSlowAt = G.boss.bossForm === 'datawall' ? 3.5 : 4.5; /* v0.3.549: first slow cast early — at 9s full-gear players melted/phase-skipped past it and never saw it (Black) */
       if (G.stage.id === 'tower') setupMirrorBoss(G.boss);
       /* v0.3.217 mobile-only entrance grace: banner no longer hides
          the Boss, and contact/skill attacks wait ~1.6s so the player
@@ -29576,7 +29576,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        direction, HP-bar ghost segment. Quiet DoT ticks stay subtle so
        poison/burn does not strobe the whole street. */
     var heavyHit = !!(crit || opts.heavy || opts.slash);
-    e.flash = opts.quiet ? Math.max(e.flash, 0.07) : (heavyHit ? 0.22 : 0.17);
+    e.flash = opts.quiet ? Math.max(e.flash, 0.07) : (heavyHit ? 0.27 : 0.21); /* v0.3.549 combat feel: white flash reads */
     e.hitDur = heavyHit ? 0.3 : 0.23;
     e.hitT = opts.quiet ? Math.max(e.hitT || 0, 0.1) : e.hitDur;
     e.hitAng = sprayAng;
@@ -29598,9 +29598,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 6 : e.neuralSlowAt, 1.2);
     }
     if (!opts.quiet && (crit || dmg >= 10 || opts.showText) /* Black 2026-12-21 門檻26->10: 前期普攻看得到數字, 暴擊必顯示不變 */) dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff');
-    if (crit && G.t - (G.lastCritStop || -9) > 0.28){
+    if (crit && G.t - (G.lastCritStop || -9) > 0.2){
       G.lastCritStop = G.t;
-      G.hitstop = Math.max(G.hitstop, 0.032); /* crit 頓幀 (v0.2.109 收斂, 太頻繁讀作卡頓) */
+      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045); /* v0.3.549 crit 頓幀加重 */
+    } else if (!crit && heavyHit && !opts.quiet && G.t - (G.lastHeavyStop || -9) > 0.34){
+      G.lastHeavyStop = G.t;
+      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.012 : 0.024); /* v0.3.549 heavy-hit beat, throttled */
     }
     if (!opts.quiet){
       /* swarm: ordinary hits keep flash/recoil/text, spray thins out;
@@ -33360,7 +33363,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.75; e.dashT=0;
-            e.neuralSlowAt=(e.phase===3?6.5:(e.phase===2?7.5:9))*(humanBoss?1:(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1)))*(e.threatCd||1);
+            e.neuralSlowAt=(e.phase===3?5.5:(e.phase===2?6.5:7.5))*(humanBoss?1:(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1)))*(e.threatCd||1);
             showToast(G.stage.bossName + '神經緩時結束 — 反擊窗口！');
           }
         } else if (e.state==='recover'){
@@ -33561,7 +33564,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (e.shootAt <= 0 && d > 120 && d < 480){
             e.shootAt = rand(1.55, 2.15); e.burstLeft = 6; e.burstT = 0;
           }
-          if (e.sedLeader && e.sedSlowAt <= 0 && d > 160 && d < 560 && !enemySlowBusy(e)){ /* 160: inside their ~190px firing pocket it still triggers */
+          if (e.sedLeader && e.sedSlowAt <= 0 && d > 110 && d < 620 && !enemySlowBusy(e)){ /* v0.3.549: wider trigger band — close-range fights never entered 160-560 */
             e.state = 'neuralSlowWind'; e.stateT = 0.9; e.lockDx = ux; e.lockDy = uy;
             e.burstLeft = 0;
             showToast('▲ 鎮靜組組長開啟神經緩時 — 綠圈收縮後二段連斬，橫移或開你的神經緩時對抗！');
@@ -37209,8 +37212,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     } else if ((e.hitT || 0) > 0){
       /* hit recoil: lean back hard, squash, sink a beat — decays with hitT */
       var hkP = clamp(e.hitT / (e.hitDur || 0.23), 0, 1);
-      eLeanFx = -17 * hkP; eSy = 1 - 0.13 * hkP; eSx = 1 + 0.1 * hkP;
-      eDx = -6 * hkP; bob = -2 * hkP;
+      /* v0.3.549: squash then overshoot stretch — bounce, not just lean */
+      var hkBounce = hkP < 0.45 ? Math.sin((0.45 - hkP) / 0.45 * Math.PI) * 0.09 : 0;
+      eLeanFx = -22 * hkP; eSy = 1 - 0.18 * hkP + hkBounce; eSx = 1 + 0.14 * hkP - hkBounce * 0.6;
+      eDx = -8 * hkP; bob = -3 * hkP - hkBounce * 26;
     } else if (winding){
       eLeanFx = -7 + Math.sin(t * 64 + e.seed) * 1.2; eSy = 0.95; eSx = 1.04; bob = 2; eDx = -3;
     } else if (e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash'){
@@ -37236,8 +37241,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* body stamps shift along the actual hit direction; feet ring and
        telegraphs stay put so the enemy's true position never lies */
     var hitK = (e.hitT || 0) > 0 ? clamp(e.hitT / (e.hitDur || 0.23), 0, 1) : 0;
-    var recMag = (e.type === 'boss' ? 3
-      : (e.elite || e.type === 'brute' ? 6 : 11)) * hitK;
+    var recMag = (e.type === 'boss' ? 4
+      : (e.elite || e.type === 'brute' ? 8 : 15)) * hitK; /* v0.3.549 recoil travel up */
     var bodyX = e.x + lean + Math.cos(e.hitAng || 0) * recMag;
     var bodyFeetY = feetY + Math.sin(e.hitAng || 0) * recMag * 0.62;
     if (!lod) pxShadow(c, e.x, e.y + 8, Math.max(e.r * 2.1, bodyH * 0.52));
@@ -45011,15 +45016,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (offView(tx.x,tx.y)) continue;
         ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.6, 0, 1);
         var txAge = 1 - tx.life / tx.maxLife;
-        var txPop = txAge < 0.16 ? 0.7 + (txAge / 0.16) * 0.42
-          : 1.12 - Math.min(0.12, (txAge - 0.16) * 0.5);
-        if (tx.crit) txPop *= 1.18;
+        var txPop = tx.crit
+          ? (txAge < 0.14 ? 0.55 + (txAge / 0.14) * 1.0
+             : 1.55 - Math.min(0.4, (txAge - 0.14) * 1.1)) /* v0.3.549 crit pop overshoot */
+          : (txAge < 0.16 ? 0.7 + (txAge / 0.16) * 0.42
+             : 1.12 - Math.min(0.12, (txAge - 0.16) * 0.5));
         /* v0.3.6: long string labels (arm skill names) at crit size
            spanned half the phone screen over the minimap */
         /* B 銳利電子 (Black 2026-12-20): 數字改 Orbitron 科技字 +
            紅/青故障色邊; 暴擊更明顯 — 更大、織雨綠、色邊拉開 */
         var txNum = typeof tx.val === 'number';
-        var txBase = !txNum ? 14.5 : (tx.crit ? 28 : (tx.val >= 5000 ? 19 : 15));
+        var txBase = !txNum ? 14.5 : (tx.crit ? 32 : (tx.val >= 5000 ? 19 : 14)); /* v0.3.549 crit dominates, normal yields */
         ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
           (txNum ? 'px "Share Tech Mono","Noto Sans TC",monospace'
                  : 'px "Noto Sans TC",sans-serif');
