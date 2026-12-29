@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.569 */
+/* TCS_BUILD v0.3.570 */
 
 (function () {
   'use strict';
@@ -17992,6 +17992,10 @@ return ok;
   function ghostFxColor(clsId){
     if (wornSkinId(clsId) === 'protagonist') return '#ff1744';
     if (blackstoneWorn(clsId)) return '#4a505c';
+    /* v0.3.570 鐵骸傭兵 (Black: 殘影不夠帥看不太出來): silver-grey
+       glitch identity — ghost protocol clones/rim/slices silver,
+       never the merc orange. */
+    if (wornSkinId(clsId) === 'metalmerc') return '#d6dbe2';
     return clsId === 'samurai' ? '#fcee0a'
       : (clsId === 'merc' ? '#ff7a1a' : '#00e5ee');
   }
@@ -32106,7 +32110,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           } else if (shc.cls === 'merc'){
             for (var mpi = -2; mpi <= 2; mpi++)
               sparkFx(shcCx + Math.cos(shcFa) * 26, shcCy - 26 + Math.sin(shcFa) * 26,
-                shcFa + mpi * 0.16, mpi ? (blackstoneWorn(shc.cls) ? '#26262e' : '#ffb01a') : '#ffffff', 7, { tier:2 });
+                shcFa + mpi * 0.16, mpi ? (blackstoneWorn(shc.cls) ? '#26262e' : (wornSkinId(shc.cls) === 'metalmerc' ? '#c8ccd2' : '#ffb01a')) : '#ffffff', 7, { tier:2 });
             ringFx(shcCx, shcCy - 10, 68, shc.col, 5, { tier:2 });
           } else {
             sparkFx(shcCx, shcCy - 26, shcFa, shc.col, 12, { tier:2 });
@@ -41243,12 +41247,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var sfxFrame = dirIndex(sfxAtk && sfx2.ang != null ? sfx2.ang
               : ((sfx2.face || 1) < 0 ? Math.PI : 0));
             var sfxOpts = { face:1, skin:sfxSkin, atk:sfxAtk, atkLock:true };
-            sfxOpts.alpha = sfxAlpha * 0.55; sfxOpts.tint = sfxCol;
+            /* v0.3.570 鐵骸分身同銀灰故障: wider brighter silver rim
+               + dark iron offset so the clone reads as the same frame */
+            var sfxMetal = sfxSkin === 'metalmerc';
+            if (sfxMetal){
+              sfxOpts.alpha = sfxAlpha * 0.85; sfxOpts.tint = '#14171c';
+              drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
+                sfx2.x - (sfx2.face || 1) * 5, sfx2.y + 4, 72, sfxOpts);
+            }
+            sfxOpts.alpha = sfxAlpha * (sfxMetal ? 0.9 : 0.55); sfxOpts.tint = sfxCol;
             drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
-              sfx2.x - (sfx2.face || 1) * 2, sfx2.y + 4, 72, sfxOpts);
-            sfxOpts.alpha = sfxAlpha * 0.35; sfxOpts.tint = '#ffffff';
+              sfx2.x - (sfx2.face || 1) * (sfxMetal ? 4 : 2), sfx2.y + 4, 72, sfxOpts);
+            sfxOpts.alpha = sfxAlpha * (sfxMetal ? 0.6 : 0.35); sfxOpts.tint = '#ffffff';
             drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
-              sfx2.x + (sfx2.face || 1) * 2, sfx2.y + 3, 72, sfxOpts);
+              sfx2.x + (sfx2.face || 1) * (sfxMetal ? 4 : 2), sfx2.y + 3, 72, sfxOpts);
             sfxOpts.alpha = sfxAlpha; sfxOpts.tint = null;
             drawSheet(ctx, 'hero-' + sfx2.cls, sfxFrame,
               sfx2.x, sfx2.y + 4, 72, sfxOpts);
@@ -43216,6 +43228,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               gradStops = ['#0a0508', '#8f1028', '#ff1744'];
             if (edgeFxD && edgeFxD.mark === 'skull')
               gradStops = ['#7a2e00', '#ff7a00', '#ffd60a'];
+            if (edgeFxD && edgeFxD.mark === 'ironjaw')
+              gradStops = ['#14171c', '#9aa2ac', '#ffffff'];
             var gradPhase = 1 - trFrac;
             function ghost(gx, gy, ga, gt){
               drawSheet(ctx,'hero-'+p.cls.id,gFrame,gx,gy,gh,
@@ -43245,6 +43259,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               }
               if (edgeFxD && edgeFxD.mark === 'bridge'){
                 splitA = '#0a0508'; splitB = '#ff1744';
+              }
+              if (edgeFxD && edgeFxD.mark === 'ironjaw'){
+                splitA = '#ffffff'; splitB = '#14171c';
               }
               var spOff = split + 7;
               var gTop = tr.y - gh, gHalfW = gh * 0.42;
@@ -43285,6 +43302,38 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               ghost(tr.x + perpX * split, tr.y + perpY * split,
                 trAlpha * 0.85 * ghostBoost, '#ff1744');
               gradGhost(tr.x, tr.y, trAlpha * 0.45 * ghostBoost);
+            } else if (edgeFxD && edgeFxD.mark === 'ironjaw') {
+              /* 鐵骸銀灰故障殘影 (v0.3.570, Black: 不夠帥看不太出來):
+                 silver-on-silver at low alpha vanished. Solid near-black
+                 iron silhouette + bright silver offset edge + white core,
+                 torn horizontal slice bands offset sideways, one red
+                 optical tick — reads at a glance in a crowd. */
+              ghost(tr.x, tr.y, Math.min(1, trAlpha * 1.25) * ghostBoost, '#14171c');
+              ghost(tr.x + perpX * (split + 3), tr.y + perpY * (split + 3),
+                Math.min(1, trAlpha * 1.05) * ghostBoost, '#e8edf2');
+              ghost(tr.x - perpX * split, tr.y - perpY * split,
+                trAlpha * 0.55 * ghostBoost, '#5c646e');
+              gradGhost(tr.x, tr.y, trAlpha * 0.55 * ghostBoost);
+              if (crowdLoad() < 2 && !REDUCED){
+                for (var ijI = 0; ijI < 3; ijI++){
+                  var ijY = tr.y - gh * (0.78 - ijI * 0.3);
+                  var ijDir = ijI % 2 ? 1 : -1;
+                  ctx.save();
+                  ctx.beginPath();
+                  ctx.rect(tr.x - gh * 0.42 - 10, ijY, gh * 0.84 + 20, 6);
+                  ctx.clip();
+                  ghost(tr.x + ijDir * (split + 9), tr.y,
+                    trAlpha * 0.95 * ghostBoost,
+                    ijI === 1 ? '#ffffff' : '#9aa2ac');
+                  ctx.restore();
+                }
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = trAlpha * 0.95;
+                ctx.fillStyle = '#ff1744';
+                ctx.fillRect(pxSnap(tr.x - 9), pxSnap(tr.y - gh * 0.86), 18, 2.4);
+                ctx.restore();
+              }
             } else {
               var bzBoost = tr.kind === 'berserk' ? 1.55 : 1;
               gradGhost(tr.x, tr.y, Math.min(1, trAlpha * 0.62 * ghostBoost * bzBoost));
@@ -43775,8 +43824,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (perf.level>=1 && crowdLoad()<2 && p.lungeT<=0 && (p.moving || p.dashTime>0)){ /* atk alone no longer drags: standing fire showed an offset tinted second gun */
             var dragA = p.dashTime>0 ? Math.atan2(p.dashDy,p.dashDx) : p.moveAng;
             var dragCol = edgeFxD ? edgeFxD.trail : p.cls.color;
-            drawHeroImage(p.x-Math.cos(dragA)*15, p.y+4-Math.sin(dragA)*7, hh, 0.10, dragCol);
-            drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17, dragCol);
+            var dragBoost = (edgeFxD && edgeFxD.mark === 'ironjaw') ? 2.4 : 1;
+            drawHeroImage(p.x-Math.cos(dragA)*15, p.y+4-Math.sin(dragA)*7, hh, 0.10 * dragBoost, dragCol);
+            drawHeroImage(p.x-Math.cos(dragA)*8, p.y+4-Math.sin(dragA)*4, hh, 0.17 * dragBoost, dragCol);
           }
           if (p.neuralSlow > 0) drawHeroImage(p.x - p.face*7, p.y + 4, hh, 0.4, edgeFxD ? edgeFxD.trail : '#00c8d8');
           if (edgeFxD) /* 造型光暈: breathing halo in the skin's ghost colour */
