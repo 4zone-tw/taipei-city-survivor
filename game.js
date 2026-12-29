@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.534 */
+/* TCS_BUILD v0.3.535 */
 
 (function () {
   'use strict';
@@ -709,7 +709,8 @@
       if (fn) { try { fn(); } catch (e) {} }
       pumpWarm();
     };
-    if (window.requestIdleCallback) requestIdleCallback(run);
+    /* v0.3.535: no-timeout idle starved on busy phones */
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 800 });
     else setTimeout(run, 400);
   }
   function pumpWarmRetry(){ setTimeout(pumpWarm, 1200); }
@@ -18268,9 +18269,24 @@ return ok;
        just unlocked and goes looking for; queued behind every other
        cutout at low priority, the profile page painted the opaque
        portrait fallback over the moon background in the meantime */
-    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'neoRunner' || k === 'dragon' || k === 'bajiu' ||
+    /* v0.3.535: register every cutout immediately (loadAssetImg
+       retries on tcs-assets-ready when the chunk has not landed).
+       Gating registration behind scheduleWarm meant deathKnight /
+       corpMerc / boss / medic / ending avatars never even asked. */
+    if (k === 'edgeSamurai' || k === 'moonRunner' || k === 'deathKnight' ||
+        k === 'corpMerc' || k === 'neoRunner' || k === 'dragon' || k === 'bajiu' ||
         (meta.profile && meta.profile.avatar === k)) loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'high');
-    else scheduleWarm(function(){ loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low'); });
+    else loadAssetImg(im, AVATAR_CUTOUTS[k], false, 'low');
+  });
+  /* v0.3.535: any chunk landing repaints every avatar canvas on
+     screen (home / wardrobe / profile / friends / settle), so a
+     frame that painted empty fills in without reopening the page. */
+  document.addEventListener('tcs-assets-ready', function(){
+    deferAfterPaint(function(){
+      document.querySelectorAll('canvas[data-pavatar]').forEach(function(cv){
+        paintPlayerAvatar(cv, cv.getAttribute('data-pavatar'));
+      });
+    });
   });
   /* 頭像框/背景繪製素材 (v0.2.84 月球系列, v0.2.87 全數升級,
      v0.2.89 邊框壓薄/開口加大到 ~73-79% 與月球框一致):
@@ -18327,8 +18343,7 @@ return ok;
         });
       };
       im.decoding = 'async';
-      if (eager[id]) loadAssetImg(im, src);
-      else scheduleWarm(function(){ loadAssetImg(im, src, false, 'low'); });
+      loadAssetImg(im, src, false, eager[id] ? 'high' : 'low'); /* v0.3.535 immediate retry registration */
     }
     Object.keys(AVATAR_BG_PLATES).forEach(function(id){
       loadPlate(avatarBgImgs, id, AVATAR_BG_PLATES[id]);
@@ -18411,8 +18426,8 @@ return ok;
       });
     };
     im.decoding = 'async';
-    if (def.avatar && meta.profile && meta.profile.avatar === def.avatar) loadAssetImg(im, def.portrait, false, 'high');
-    else scheduleWarm(function(){ loadAssetImg(im, def.portrait, false, 'low'); });
+    loadAssetImg(im, def.portrait, false,
+      (def.avatar && meta.profile && meta.profile.avatar === def.avatar) ? 'high' : 'low'); /* v0.3.535 */
   });
   /* head crop per hero as [x, y, side] fractions of the square big art,
      measured on the current portraits so the face fills the avatar */
@@ -20399,8 +20414,10 @@ return ok;
           ? '（超出 12 的部分以 2.5% 折算）' : '（以 25% 折算）');
     });
     if (!parts.length) return '';
-    return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">溢出轉換（超過軟上限的部分不再作廢）：' +
-      parts.join(' · ') + '。繼續洗詞條／強化仍會提升總能力。</div>';
+    /* v0.3.535 Black: 字太多。只留結果，公式摺疊。 */
+    return '<details class="tpFold"><summary>超過上限的部分有折算回來（' +
+      parts.length + ' 項，點開看）</summary><div class="tpSub">' +
+      parts.join('<br>') + '</div></details>';
   }
   /* hard-cap overflow明細: the three totals that used to hit a wall
      (slow charge / armor / crit) now convert — show the raw total,
@@ -20408,7 +20425,15 @@ return ok;
   function hardCapOverflowHTML(b, gb, cb, tb, cls){
     var ov = overflowConversions(b, gb, cb, tb, null, cls);
     function capTag(hit){ return hit ? '（已封頂）' : ''; }
-    return '<div class="tpSub" style="margin-top:8px;color:#7dff6a">硬上限溢出轉換：<br>' +
+    var gains = [];
+    if (ov.slowDmg > 0) gains.push('緩時傷害 +' + fmtNum(ov.slowDmg) + '%');
+    if (ov.shieldDmg > 0) gains.push('有護盾時傷害 +' + fmtNum(ov.shieldDmg) + '%');
+    if (ov.critDmgEntry > 0) gains.push('暴擊傷害 +' + fmtNum(ov.critDmgEntry) + '%');
+    if (ov.psychDmg > 0) gains.push('暴走傷害 +' + fmtNum(ov.psychDmg) + '%');
+    if (ov.dropParts > 0) gains.push('P幣掉落 +' + fmtNum(ov.dropParts) + '%');
+    if (!gains.length) return '';
+    return '<div class="tpSub tpGain">超過上限換到的：' + gains.join(' · ') + '</div>' +
+      '<details class="tpFold"><summary>換算明細（點開看）</summary><div class="tpSub">' +
       '緩時充能總量 +' + fmtNum(ov.slowRaw) + '%（上限 +75%），溢出 +' +
         fmtNum(ov.slowOver) + '% → 緩時期間傷害 +' + fmtNum(ov.slowDmg) +
         '%（每 10% 溢出 +1%，上限 +12%）' + capTag(ov.slowDmg >= 12) + '<br>' +
@@ -20424,7 +20449,7 @@ return ok;
         '%（每 9.6% 溢出 +1%，上限 +10%）' + capTag(ov.psychDmg >= 10) + '<br>' +
       '掉裝率總量 +' + fmtNum(ov.dropRaw) + '%（菁英掉裝上限約 +17%），溢出 +' +
         fmtNum(ov.dropOver) + '% → P幣掉落 +' + fmtNum(ov.dropParts) +
-        '%（每 1% 溢出 +0.8%，上限 +12%）' + capTag(ov.dropParts >= 12) + '</div>';
+        '%（每 1% 溢出 +0.8%，上限 +12%）' + capTag(ov.dropParts >= 12) + '</div></details>';
   }
   function bonusDiff(before, after){
     var d = {};
@@ -20800,8 +20825,7 @@ return ok;
       return '<div class="statRow' + (d ? ' changed' : '') + '">' +
         '<div class="srTop"><span class="srName">' + name + '</span>' +
         '<span class="srVal">' + valueHTML + chip + '</span></div>' +
-        '<div class="statBar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="srContrib">' + contribText + '</div></div>';
+        '<div class="statBar"><i style="width:' + pct + '%"></i></div></div>'; /* v0.3.535 來源小字刪減 */
     }
     function fromGear(k){
       return contrib[k] ? '裝備：' + contrib[k].join(' · ') : '裝備：—';
@@ -20815,27 +20839,27 @@ return ok;
     if (fxT.wallNerve) shieldTotal = Math.round(shieldTotal * 1.15);
     return '<h4>總能力 · ' + cls.name + ' · 機體戰力 ' + bodyOutput() +
       ' · 完整度 ' + equippedCount() + ' / 5</h4>' +
-      '<div class="tpSub">大數字＝進場實際能力；小字＝來源拆分。換裝後即時更新。</div>' +
+      '' +
       row('atk', '攻擊', '+' + (b.atk+gb.atk+cb.atk+tb.atk+sb.atk) + '% <small>倍率 ×' + ((1 + (b.atk+gb.atk+cb.atk+tb.atk+sb.atk) / 100) * (fxT.wallOs ? 1.08 : 1)).toFixed(2) + (sb.atk ? ' · 街頭 +' + sb.atk + '%' : '') + (gb.atk ? ' · 幫派 +' + gb.atk + '%' : '') + (tb.atk ? ' · 稱號 +' + tb.atk + '%' : '') + (fxT.wallOs ? ' · 套裝乘算 +8%' : '') + '</small>', b.atk+gb.atk+sb.atk, fromGear('atk')) + /* v0.2.143: wallOs x1.08 was in the run but not the panel */
       row('hp', '生命上限', String(cls.hp + b.hp + gb.hp + cb.hp + tb.hp + sb.hp) + ' <small>職業 ' + cls.hp + ' + 裝備 ' + b.hp + (sb.hp ? ' + 街頭 ' + sb.hp : '') + (gb.hp ? ' + 幫派 ' + gb.hp : '') + (tb.hp ? ' + 稱號 ' + tb.hp : '') + '</small>', b.hp+gb.hp+sb.hp, fromGear('hp')) +
       row('armor', '減傷', armorPct + '% <small>職業 ' + Math.round(cls.armor * 100) + '% + 裝備 ' + b.armor + '%' + (gb.armor ? ' + 幫派 ' + gb.armor + '%' : '') + (cb.armor ? ' + 堡壘核心 ' + cb.armor.toFixed(1) + '%' : '') + '</small>', b.armor+gb.armor+cb.armor, fromGear('armor')) +
       '<div class="statRow"><div class="srTop"><span class="srName">護盾</span>' +
         '<span class="srVal">' + shieldTotal + ' <small>職業 ' + cls.shield + ' + 裝備 ' + (b.shield || 0) + (gb.shield ? ' + 幫派 ' + gb.shield : '') + (cb.shield ? ' + 堡壘核心 ' + cb.shield : '') + (tb.shield ? ' + 稱號 ' + tb.shield : '') + (fxT.wallOs ? ' + 套裝 20' : '') + (fxT.wallNerve ? ' · 堡壘神經 ×1.15' : '') + '</small></span></div>' +
-        '<div class="srContrib">' + fromGear('shield') + ' · 局內「奈米壁壘」另加</div></div>' +
+        '</div>' +
       row('crit', '暴擊率', fmtNum(8 + b.crit + gb.crit + cb.crit + tb.crit + sb.crit) + '% <small>基礎 8% + 裝備 ' + b.crit + '%' + (sb.crit ? ' + 街頭 ' + sb.crit + '%' : '') + (gb.crit ? ' + 幫派 ' + gb.crit + '%' : '') + (cb.crit ? ' + 核心 ' + cb.crit + '%' : '') + (tb.crit ? ' + 稱號 ' + tb.crit + '%' : '') + '</small>', b.crit+gb.crit+cb.crit+tb.crit+sb.crit, fromGear('crit')) +
       row('speed', '移速', String(Math.round(cls.speed * (1 + (b.speed+gb.speed+cb.speed+tb.speed) / 100))) +
         ' <small>職業 ' + cls.speed + ' · 裝備 +' + b.speed + '%' + (gb.speed ? ' · 幫派 +' + gb.speed + '%' : '') + (tb.speed ? ' · 稱號 +' + tb.speed + '%' : '') + '</small>', b.speed+gb.speed+cb.speed, fromGear('speed')) +
       row('xp', '經驗值', '+' + (b.xp+gb.xp+cb.xp+tb.xp) + '% <small>職業倍率 ×' + (cls.xpMult * (fxT.echoNerve ? 1.25 : 1)).toFixed(2) + (gb.xp ? ' · 幫派 +' + gb.xp + '%' : '') + (cb.xp ? ' · 核心 +' + cb.xp + '%' : '') + (tb.xp ? ' · 稱號 +' + tb.xp + '%' : '') + (fxT.echoNerve ? ' · 迴聲神經 ×1.25' : '') + '</small>', b.xp+gb.xp+cb.xp, fromGear('xp')) +
       row('psychRes', '暴走充能', '+' + psychDisp(b.psychRes+gb.psychRes+cb.psychRes+tb.psychRes) + '% <small>崩壞值累積加快' + (gb.psychRes ? ' · 幫派 +' + psychDisp(gb.psychRes) + '%' : '') + (cb.psychRes ? ' · 核心 +' + psychDisp(cb.psychRes) + '%' : '') + (tb.psychRes ? ' · 稱號 +' + psychDisp(tb.psychRes) + '%' : '') + '</small>', b.psychRes+gb.psychRes+cb.psychRes, fromGear('psychRes')) +
-      '<div class="tpSub" style="margin-top:8px">裝備詞綴：暴擊傷害 +' + (b.critDmg||0) + '% · 攻速 +' +
+      '<details class="tpFold"><summary>裝備詞綴明細（點開看）</summary><div class="tpSub">暴擊傷害 +' + (b.critDmg||0) + '% · 攻速 +' +
       ((b.atkSpd||0) + (cb.atkSpd||0)) + '%' + (cb.atkSpd ? '（含瞬獄核心 +' + cb.atkSpd + '%）' : '') +
       ' · 菁英傷害 +' + (b.eliteDmg||0) + '% · 護盾上限 +' + (b.shield||0) +
       ' · 閃避 +' + (b.dodge||0) + '% · 吸血 ' + (b.lifesteal||0) + '% · 擊殺回血 ' +
       (b.killHeal||0) + ' · 拾取範圍 +' + (b.pickup||0) + '% · 緩時充能 +' + (b.neuralSlow||0) +
-      '% · P幣掉落 +' + ((b.partsGain||0)+cb.coin) + '% · 掉裝率 +' + (b.dropRate||0) + '%</div>' +
+      '% · P幣掉落 +' + ((b.partsGain||0)+cb.coin) + '% · 掉裝率 +' + (b.dropRate||0) + '%</div></details>' +
       overflowLineHTML(b) +
       hardCapOverflowHTML(b, gb, cb, tb, cls) +
-      '<div class="tpSub" style="margin-top:8px">' + coreLine + '</div>' +
+      '<details class="tpFold"><summary>核心與其他加成明細（點開看）</summary><div class="tpSub">' + coreLine + '</div></details>' +
       (guildName ? '<div class="tpSub" style="margin-top:8px">幫派：「' + guildName + '」Lv.' + guildProg(meta.guild.id).level + ' 加成已計入</div>' : '');
   }
   /* home loadout (gear page) + equipped strip (backpack page);
@@ -50672,6 +50696,9 @@ Object.assign(I18N, {
     });
   }
   function showMenuPage(name, fromBack){
+    /* v0.3.535: menu sub-pages boost their art like overlays do;
+       wardrobe/profile/char had no boost mapping at all. */
+    if (window.__tcsAssetBoostPage) window.__tcsAssetBoostPage(name);
     var prevPage = menuPage;
     if (window.__tcsCloseSaveSlots) window.__tcsCloseSaveSlots();
     /* history: forward jumps remember where they came from so 返回上一頁
