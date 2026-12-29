@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.557 */
+/* TCS_BUILD v0.3.558 */
 
 (function () {
   'use strict';
@@ -29241,6 +29241,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function damageEnemy(e, raw, kx, ky, opts){
     if (e.dead) return;
+    /* v0.3.558 (Black: hacker dead, air kept hitting once before defeat):
+       same-frame residual systems (in-flight bullets, virus/puppet ticks,
+       chip chains) ran after the fatal hit flipped dead. Death is
+       instant — no player-side damage lands after it. */
+    if (typeof G !== 'undefined' && G && G.player && G.player.dead) return;
     opts = opts || {};
     if (opts.reflect) opts.noLifesteal = true; /* v0.3.410: reflect never feeds lifesteal */
     if ((e.puppetT || 0) > 0 && !opts.puppetHit) return; /* your puppet is not a target */
@@ -31035,8 +31040,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var p = G.player;
     G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
     var _saveLeft = deathSavesLeft() > 0;
-    if (_saveLeft && hasFx('set5_netrunner') && p.rewriteLeft > 0){
-      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+    if (hasFx('set5_netrunner') && p.rewriteLeft > 0){ /* v0.3.558 (Black): set text promises 3 rewrites/run, but the shared death-save cap (1, or 2 with backup) silently ate rewrites 2-3 and starved the chip life behind them. Rewrite carries its own 3 (arena rewriteLeft=1), like medical contract's own slot. */
       p.rewriteLeft--;
       p.hp = Math.round(p.maxHp * 0.25);
       p.hurtCd = 1.5;
@@ -31070,7 +31074,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
     /* arena: chipScale returns 0 for every chip (v0.3.493) */
     if (_rl && !p.chipRescueUsed){ /* v0.3.531: medical contract carries its own slot — equipped+unused always fires on a fatal hit, even if set-bonus saves spent the shared pool */
-      p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
+      /* v0.3.558: own slot means own — do not spend the shared cap either, or the chip eats the backup/lowHpSlow life behind it */
       p.chipRescueUsed = true; chipHudPulse('rescueLink');
       var _rlLv = Math.round((_rl - 1) / 0.25);
       startRescue(3, 0.20 + 0.06 * _rlLv); return true;
