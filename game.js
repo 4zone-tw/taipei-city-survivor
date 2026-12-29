@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.556 */
+/* TCS_BUILD v0.3.557 */
 
 (function () {
   'use strict';
@@ -47905,6 +47905,11 @@ refreshTutorialUI();
   var backupFpCache = { at:-1, fp:'' };
   function backupFingerprintCached(m){
     var at = Number(m && m.lastSavedAt) || 0;
+    /* v0.3.557: init cheat saveMeta -> syncSaveMetaLine ->
+       backupStatusOf reaches here before the var assignment above
+       has executed (function hoisting), so backupFpCache was still
+       undefined and .at killed init (Black device, game.js:47908) */
+    if (!backupFpCache) backupFpCache = { at:-1, fp:'' };
     if (backupFpCache.at === at && backupFpCache.fp)
       return backupFpCache.fp;
     var fp = backupFingerprintOf(m);
