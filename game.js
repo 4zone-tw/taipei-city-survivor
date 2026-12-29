@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.564 */
+/* TCS_BUILD v0.3.565 */
 
 (function () {
   'use strict';
@@ -11146,6 +11146,16 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     refreshGearQuality(target);
     return true;
   }
+  /* Perfect-set line table. Defined HERE, before ensureGearV2,
+     because healPerfectSetGear reads it during boot load
+     (v0.3.565 load-failure fix; see note at the cheat section). */
+  var CHEAT_SLOT_LINES = {
+    weapon:  { fixed:'atk',       affixes:['lifesteal','atkSpd','critDmg','crit'] },
+    arms:    { fixed:'lifesteal', affixes:['atk','crit','atkSpd','eliteDmg'] },
+    nervous: { fixed:'crit',      affixes:['critDmg','atkSpd','eliteDmg','psychRes'] },
+    armor:   { fixed:'hp',        affixes:['armor','shield','dodge','neuralSlow'] },
+    os:      { fixed:'atk',       affixes:['crit','critDmg','eliteDmg','psychRes'] }
+  };
   /* ---- gear v2 meta: immortal shards + codex of best completeness ---- */
   function ensureGearV2(){
     if (typeof meta === 'undefined' || !meta) return;
@@ -16540,13 +16550,11 @@ return ok;
      weapon keeps Black's fixed-傷害 attack group, armor is the
      survival piece, lifesteal rides weapon/arms at the
      compensated slot multipliers */
-  var CHEAT_SLOT_LINES = {
-    weapon:  { fixed:'atk',       affixes:['lifesteal','atkSpd','critDmg','crit'] },
-    arms:    { fixed:'lifesteal', affixes:['atk','crit','atkSpd','eliteDmg'] },
-    nervous: { fixed:'crit',      affixes:['critDmg','atkSpd','eliteDmg','psychRes'] },
-    armor:   { fixed:'hp',        affixes:['armor','shield','dodge','neuralSlow'] },
-    os:      { fixed:'atk',       affixes:['crit','critDmg','eliteDmg','psychRes'] }
-  };
+  /* CHEAT_SLOT_LINES is defined before ensureGearV2 (v0.3.565):
+     the perfect-set self-heal runs during boot load, long before
+     this section executes, and reading the table here threw
+     'Cannot read properties of undefined' for saves holding
+     zhiyu-/cheat- pieces (Black load failure on v0.3.564). */
   function cheatGearSet(clsId){
     return SLOTS.map(function(slot){
       var lines = CHEAT_SLOT_LINES[slot.id];
@@ -16609,6 +16617,8 @@ return ok;
      import, module on or off, equipped id unchanged. Player gear is
      never touched here; affected players get directed codes. */
   function healPerfectSetGear(){
+    if (typeof CHEAT_SLOT_LINES === 'undefined' || !CHEAT_SLOT_LINES)
+      return false; /* never brick boot on table order again */
     if (!meta || !Array.isArray(meta.inventory)) return false;
     var changed = false;
     function healList(list){
