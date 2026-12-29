@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.539 */
+/* TCS_BUILD v0.3.540 */
 
 (function () {
   'use strict';
@@ -11608,7 +11608,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'blackwall', no:'STAGE 03', name:'數據牆邊界', time:390, diff:1.55, dmgMult:1.28, bossMult:1.96, /* allfix: 1.78 -> 1.55, stage diff no longer fully stacks on the 5:00+ time wall */
       loot:2.3, shards:18, clearParts:180, clearRarity:'epic', starKills:790,
       bossName:'艾登・史密斯', bossSub:'數據牆邊界 · 故障守門人',
-      desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：第一階段機甲飛彈與雙層彈幕，第二階段換人形近身——光刃三連斬、閃身斬與短槍點放，最終階段刀槍交替。留緩時對抗他的神經緩時連斬。' },
+      desc:'<b>來到牆邊做決定，選擇由誰作主。</b><br>紅色防火牆光幕與數據廢墟之間，訊號全是雜訊。撐到 <b>6:30</b> 擊敗艾登・史密斯：第一階段機甲飛彈與雙層彈幕，第二階段換人形近身——貼身三連斬、閃身斬與短槍點放，最終階段刀槍交替。留緩時對抗他的神經緩時連斬。' },
     { id:'endless', no:'OLD NET DATA ZONE', name:'舊網數據區', time:0, diff:1, dmgMult:1, bossMult:1,
       loot:1.15, shards:0, clearParts:0, clearRarity:'rare', starKills:0,
       bossName:'艾登・史密斯 模擬體', bossSub:'舊網模擬體 · 全義體化雨網殺手',
@@ -32935,7 +32935,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         e.phaseT = (e.phaseT || 0) + eDt;
         if (e.humanIntroPending && G.stage && G.stage.id === 'blackwall'){
           if (showBossIntro(e, true, G.stage.bossName + ' · 人形',
-              '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+              '機甲碎了 — 貼身斬擊，短槍補中距離，不再放飛彈',
               '「裝甲只是外殼。現在，面對我。」'))
             e.humanIntroPending = false;
           else queueHumanBossIntro(e, G); /* v341: poll outside boss update */
@@ -32955,7 +32955,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var _humanIntro = humanBoss && newPhase === 2 &&
             G.stage && G.stage.id === 'blackwall' &&
             showBossIntro(e, true, G.stage.bossName + ' · 人形',
-              '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+              '機甲碎了 — 貼身斬擊，短槍補中距離，不再放飛彈',
               '「裝甲只是外殼。現在，面對我。」');
           /* v0.3.337 (Black): 人形演出又沒看到 — if the guard refused
              (level-up card / pause / death pending at the transition
@@ -32974,7 +32974,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (!_humanIntro)
           showBanner(G.stage.bossName + (newPhase===2 ? ' · 第二階段' : ' · 最終階段'),
             humanBoss ? (newPhase===3 ? '刀槍交替 — 三連斬接後撤點放, 閃身斬連續兩次'
-              : '換人形 — 光刃貼身, 短槍補中距離, 不再放飛彈')
+              : '換人形 — 貼身斬擊, 短槍補中距離, 不再放飛彈')
               : (e.bossForm === 'mk2' ? '飛彈艙全開 — 齊射與召喚加密'
               : (e.bossForm === 'datawall' ? '故障加深 — 神經緩時連斬加密'
               : '近身壓迫升級 — 衝鋒與重擊加密')), 'boss');
@@ -32986,7 +32986,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           } else {
             e.missileAt = Math.min(e.missileAt,0.7); e.summonAt = Math.min(e.summonAt,1.2);
           }
-          e.neuralSlowAt = Math.min(e.neuralSlowAt==null?9:e.neuralSlowAt, newPhase===3?4.5:6);
+          e.neuralSlowAt = Math.min(e.neuralSlowAt==null?9:e.neuralSlowAt, newPhase===3?2.5:3.5); if (!humanBoss){ e.chargeAt=Math.min(e.chargeAt,1.6); e.slamAt=Math.min(e.slamAt,2.2); }
           ringFx(e.x,e.y,220,'#ff1744',8); glitchFx(e.x,e.y-44,'#ff1744');
         }
         /* 決策佇列過期重排 (一般與預知未來皆然): 佇列上限約
@@ -33139,19 +33139,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
           if (e.stateT<=0){
             e.state='recover'; e.stateT=0.75; e.dashT=0;
-            e.neuralSlowAt=(e.phase===3?8:(e.phase===2?9.5:11.5))*(humanBoss?1:(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1)))*(e.threatCd||1);
+            e.neuralSlowAt=(e.phase===3?6.5:(e.phase===2?7.5:9))*(humanBoss?1:(e.bossForm==='datawall'?0.72:(e.bossForm==='street'?1.2:1)))*(e.threatCd||1);
             showToast(G.stage.bossName + '神經緩時結束 — 反擊窗口！');
           }
         } else if (e.state==='recover'){
           vx=ux*e.speed*0.35; vy=uy*e.speed*0.35;
           if (e.stateT<=0) e.state='';
         } else if (humanBoss) {
-          var hSpd=e.speed*(e.phase===3?1.3:1.05)*1.16;
-          vx=ux*hSpd; vy=uy*hSpd;
+          var hSpd=e.speed*(e.phase===3?1.38:1.12)*1.16;
+          var weave=Math.sin(G.t*2.2+e.seed)*(e.phase===3?0.62:0.45);
+          vx=(ux-uy*weave)*hSpd; vy=(uy+ux*weave)*hSpd;
           var awayDot=p.moving?(Math.cos(p.moveAng)*ux+Math.sin(p.moveAng)*uy):0;
           if (d>420 && d<700 && awayDot>0.35) e.hKiteT+=eDt;
           else e.hKiteT=Math.max(0,e.hKiteT-eDt*1.5);
-          if (e.neuralSlowAt<=0 && d>170 && d<740 && !enemySlowBusy(e)){
+          if (e.neuralSlowAt<=0 && d<740 && !enemySlowBusy(e)){ /* v0.3.540: close range casts too */
             e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
             showToast('▲ ' + G.stage.bossName + '開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
             dmgText(e.x,e.y-96,'神經緩時',true,'#39ff6a');
@@ -33160,7 +33161,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           } else if (d<190 && e.hTripleAt<=0){
             e.state='hTripleWind'; e.stateT=0.32; e.lockDx=ux; e.lockDy=uy;
             e.hLockAng=Math.atan2(uy,ux);
-            e.hTripleAt=(e.phase===3?2.3:2.6)*(e.threatCd||1);
+            e.hTripleAt=(e.phase===3?1.9:2.4)*(e.threatCd||1);
             showToast(G.stage.bossName + '貼身三連斬 — 橫移出扇形！'); sfx('mark');
           } else if (d<130 && e.hGunAt<=0){
             e.state='hGunWind'; e.stateT=0.25; e.hShots=3; e.hGunMode='retreat';
@@ -33169,7 +33170,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           } else if (d>260 && d<560 && e.hFlashAt<=0){
             e.state='hFlashWind'; e.stateT=0.5; e.lockDx=ux; e.lockDy=uy;
             e.hLockAng=Math.atan2(uy,ux); e.hFlashLeft=e.phase===3?1:0;
-            e.hFlashAt=(e.phase===3?3.2:3.8)*(e.threatCd||1);
+            e.hFlashAt=(e.phase===3?2.7:3.5)*(e.threatCd||1);
             showToast(G.stage.bossName + '閃身斬鎖定 — 離開綠線！'); sfx('mark');
           } else if (d>420 && d<700 && e.hKiteT>2.5 && e.hSuppressAt<=0){
             e.state='hGunWind'; e.stateT=0.25; e.hShots=2; e.hGunMode='suppress';
@@ -33177,7 +33178,36 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             showToast(G.stage.bossName + '中距離壓制射擊 — 別直線跑！'); sfx('mark');
           }
         }
-        if (!humanBoss && e.missileAt<=0 && e.state!=='charge' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
+        if (!humanBoss && e.neuralSlowAt<=0 && d<740 && !enemySlowBusy(e) &&
+            (e.state==='' || e.state==='recover')){
+          /* v0.3.540: mech timer expired with no cast call; wire it up */
+          e.state='neuralSlowWind'; e.stateT=0.75; e.lockDx=ux; e.lockDy=uy;
+          showToast('▲ ' + G.stage.bossName + '開啟神經緩時 — 保持移動，或開你的神經緩時對抗！');
+          dmgText(e.x,e.y-96,'神經緩時',true,'#ff1744');
+          triggerGlitch(true); sfx('berserk'); addShake(8);
+          ringFx(e.x,e.y,190,'#ff1744',8); glitchFx(e.x,e.y-48,'#ff8a80');
+        }
+        if (!humanBoss && (e.state==='' || e.state==='recover')){
+          /* v0.3.540: mech used to stand still (vx=vy=0 idle) and its
+             charge/slam timers expired with no cast call — wooden post.
+             Now it strafes holding 320-460 range, flips orbit side
+             periodically, and charge/slam actually fire. */
+          var orbitDir = Math.sin(G.t*0.45+e.seed) > 0 ? 1 : -1;
+          var radial = d>460 ? 1 : (d<320 ? -0.7 : 0);
+          var mSpd = e.speed*(e.phase===3?1.25:(e.phase===2?1.1:0.95));
+          vx=(ux*radial-uy*orbitDir*0.75)*mSpd;
+          vy=(uy*radial+ux*orbitDir*0.75)*mSpd;
+          if (e.state==='' && e.slamAt<=0 && d<300){
+            e.state='slamWind'; e.stateT=0.55; e.lockDx=ux; e.lockDy=uy;
+            e.slamAt=(e.phase===3?4.2:5.2)*(e.bossForm==='street'?0.8:1)*(e.threatCd||1);
+            showToast(G.stage.bossName + '範圍砸地 — 離開紅圈！'); sfx('mark');
+          } else if (e.state==='' && e.chargeAt<=0 && d>240 && d<760){
+            e.state='windup'; e.stateT=0.55; e.lockDx=ux; e.lockDy=uy;
+            e.chargeAt=(e.phase===3?3.6:4.6)*(e.bossForm==='street'?0.78:(e.bossForm==='mk2'?1.1:1))*(e.threatCd||1);
+            showToast(G.stage.bossName + '衝鋒鎖定 — 橫移或開神經緩時！'); sfx('mark');
+          }
+        }
+        if (!humanBoss && e.missileAt<=0 && e.state!=='charge' && e.state!=='windup' && e.state!=='slamWind' && e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind' && d<800){
           /* signature missile volley: red ground circles, 1.05s to walk out.
              One locks the player's predicted spot, the rest ring around with
              gaps — always dodgeable by moving, never a guaranteed hit. */
@@ -33203,7 +33233,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if (e.bossForm==='mk2' || e.phase>=3) spawnEnemy('drone',false,{x:e.x,y:e.y-90});
           showToast(G.stage.bossName + (e.bossForm==='mk2'?'召喚雨網保安':(e.bossForm==='datawall'?'召喚深網駭客':'召喚街頭混混'))); glitchFx(e.x,e.y-50,'#ff1744');
         }
-        if (!humanBoss && e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' &&
+        if (!humanBoss && e.shootAt<=0 && d<700 && e.state!=='charge' && e.state!=='windup' && e.state!=='slamWind' &&
             e.state!=='neuralSlowDash' && e.state!=='neuralSlowWind'){
           e.shootAt=(e.phase===3?2.5:3.0)*(e.bossForm==='datawall'?0.82:1)*(e.threatCd||1);
           var fan=(e.phase===3?14:(e.phase===2?11:8))+(e.bossForm==='mk2'?3:(e.bossForm==='street'?-2:0));
@@ -34696,7 +34726,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       if (run.state === 'playing' && run.stage &&
           run.stage.id === 'blackwall' &&
           showBossIntro(e, true, run.stage.bossName + ' · 人形',
-            '機甲碎了 — 光刃貼身，短槍補中距離，不再放飛彈',
+            '機甲碎了 — 貼身斬擊，短槍補中距離，不再放飛彈',
             '「裝甲只是外殼。現在，面對我。」')){
         e.humanIntroPending = false;
         e.humanIntroQueued = false;
@@ -36945,39 +36975,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         : (outW > 2 ? OUT_OFFS_4X : OUT_OFFS_4));
       for (var oi2 = 0; oi2 < outOffs.length; oi2++)
         drawBody(bodyX + outOffs[oi2][0], bodyFeetY + outOffs[oi2][1], 0.92, outCol);
-      /* 黃綠光刃 (Black 2026-12-20): 人形艾登武器, 隨面向與招式
-         狀態擺動; 純繪製, 招式/判定不變。面向朝上時在身後先畫。 */
-      function drawAidenBlade(){
-        if (!humanForm) return;
-        var swing = e.state==='hTriple' ? [-0.85,0.85,0.1][Math.min(2,e.hSlashIdx||0)]
-          : (e.state==='hGunWind' || e.state==='hRetreat' || e.state==='hSuppress') ? 0.15
-          : winding ? -0.95
-          : ((e.state==='lunge' || e.state==='charge' || e.state==='neuralSlowDash' || e.state==='hFlash') ? 0.75
-          : (e.state==='recover' ? 0.35 : 0.55 + Math.sin(t * 3 + e.seed) * 0.08));
-        var ba = eFaceAng + swing;
-        var hx = bodyX + Math.cos(eFaceAng) * 30 * 116 / 140; /* 光刃隨人形104同步縮 */
-        var hy = bodyFeetY - bodyH * 0.40 + Math.sin(eFaceAng) * 12 * 116 / 140;
-        var bl = (e.state==='hTripleWind' || e.state==='hTriple' ? 96 : 78) * 116 / 140, tx = hx + Math.cos(ba) * bl, ty = hy + Math.sin(ba) * bl * 0.86;
-        var pxn = -Math.sin(ba), pyn = Math.cos(ba);
-        c.save();
-        c.globalCompositeOperation = 'lighter';
-        c.lineCap = 'round';
-        c.strokeStyle = 'rgba(150,255,40,0.30)'; c.lineWidth = 15 * 116 / 140;
-        c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
-        c.strokeStyle = '#b6ff2e'; c.lineWidth = 6.5 * 116 / 140;
-        c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
-        c.strokeStyle = '#f6ffd8'; c.lineWidth = 2.6 * 116 / 140;
-        c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
-        c.fillStyle = '#eaffb0';
-        c.beginPath();
-        c.moveTo(tx + Math.cos(ba) * 13 * 116 / 140, ty + Math.sin(ba) * 11 * 116 / 140);
-        c.lineTo(tx + pxn * 4.5 * 116 / 140, ty + pyn * 4.5 * 116 / 140);
-        c.lineTo(tx - pxn * 4.5 * 116 / 140, ty - pyn * 4.5 * 116 / 140);
-        c.closePath(); c.fill();
-        c.fillStyle = '#2a2f26';
-        c.beginPath(); c.arc(hx, hy, 5 * 116 / 140, 0, Math.PI * 2); c.fill();
-        c.restore();
-      }
       function drawAidenGun(){
         if (!humanForm) return;
         if (e.state!=='hGunWind' && e.state!=='hRetreat' && e.state!=='hSuppress') return;
@@ -36997,7 +36994,26 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
       function drawHumanTelegraph(){
-        if (!humanForm) return;
+        if (!humanForm){
+          /* v0.3.540 mech charge/slam telegraphs */
+          if (e.type==='boss' && e.state==='slamWind'){
+            var sr=e.bossForm==='mk2'?228:(e.bossForm==='street'?176:196);
+            c.save(); c.fillStyle='rgba(255,23,68,0.13)';
+            c.strokeStyle='rgba(255,23,68,0.85)'; c.lineWidth=3;
+            c.beginPath(); c.ellipse(bodyX,bodyFeetY,sr,sr*0.82,0,0,Math.PI*2);
+            c.fill(); c.stroke(); c.restore();
+          } else if (e.type==='boss' && e.state==='windup'){
+            c.save(); c.lineCap='round';
+            c.strokeStyle='rgba(255,23,68,0.16)'; c.lineWidth=76;
+            c.beginPath(); c.moveTo(bodyX,bodyFeetY-24);
+            c.lineTo(bodyX+e.lockDx*620,bodyFeetY-24+e.lockDy*620); c.stroke();
+            c.strokeStyle='rgba(255,82,82,0.9)'; c.lineWidth=3;
+            c.beginPath(); c.moveTo(bodyX,bodyFeetY-24);
+            c.lineTo(bodyX+e.lockDx*620,bodyFeetY-24+e.lockDy*620); c.stroke();
+            c.restore();
+          }
+          return;
+        }
         c.save();
         if (e.state==='hFlashWind'){
           c.lineCap='round';
@@ -37018,7 +37034,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         c.restore();
       }
       drawHumanTelegraph();
-      if (Math.sin(eFaceAng) < -0.35) drawAidenBlade();
       /* hurt flash: solid white, then a red silhouette fading out —
          distinct from the constant RGB glitch around it */
       if (e.flash > 0.09) drawBody(bodyX, bodyFeetY, 1, '#ffffff', 1, true);
@@ -37029,7 +37044,6 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         else if (ENEMY_WASH[e.type] && crowd <= 28 && perf.level >= 1)
           drawBody(bodyX, bodyFeetY, 0.16, ENEMY_WASH[e.type]);
       }
-      if (Math.sin(eFaceAng) >= -0.35) drawAidenBlade();
       drawAidenGun();
     } else {
       /* drone / fallback: faction rim + red hostile outline stamps */
