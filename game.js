@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.561 */
+/* TCS_BUILD v0.3.562 */
 
 (function () {
   'use strict';
@@ -48107,6 +48107,23 @@ skipped:false, seen:{} };
             pct:cleanPct(a.pct) };
         });
       }
+      /* v0.3.562: fixed affix + identity fields ride along too —
+         dropping them made cloud download / import re-roll the
+         fixed line, so a completeness-100 piece came back lower */
+      if (g.fixedAffix && typeof g.fixedAffix === 'object' &&
+          STAT_LABEL[g.fixedAffix.k]){
+        var fdef = affixByKey(g.fixedAffix.k);
+        out.fixedAffix = { k:g.fixedAffix.k,
+          name:fdef ? fdef.name : '',
+          pre:fdef ? fdef.pre : (g.fixedAffix.pre ? 1 : 0),
+          v:cleanNum(g.fixedAffix.v), lo:cleanNum(g.fixedAffix.lo),
+          hi:cleanNum(g.fixedAffix.hi), pct:cleanPct(g.fixedAffix.pct) };
+      }
+      if (typeof g.baseName === 'string' && g.baseName)
+        out.baseName = g.baseName.replace(/[<>&"']/g,'').slice(0,40);
+      if (GEAR_CLASS_KEYS.indexOf(g.baseCls) >= 0) out.baseCls = g.baseCls;
+      if (g.poolV === 4) out.poolV = 4;
+      if (g.valueV === 2) out.valueV = 2;
       if (g.rolls && typeof g.rolls === 'object' && !Array.isArray(g.rolls)){
         var rolls = {};
         Object.keys(g.rolls).forEach(function(k){
@@ -49023,8 +49040,70 @@ skipped:false, seen:{} };
     }
     return ('0000000' + h.toString(16)).slice(-8);
   }
+  /* v0.3.562 gift code: TCSG1-<SET>-<SLOT>-<NONCE>-<CHECK> grants
+     one immortal set piece at completeness 100 (signature lines +
+     fixed line + base rolls all maxed, tier 5), weapon only for
+     now. Same one-time fingerprint store as comp codes
+     (meta.compUsed rides the synced save, so a bound save cannot
+     redeem twice on another device). Bag full refuses BEFORE the
+     code is marked used, so the code stays redeemable. */
+  function redeemGiftCode(code){
+    var m = code.match(/^TCSG1-([A-Z]+)-([A-Z]+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
+    if (!m) return null;
+    var setId = m[1].toLowerCase(), slotId = m[2].toLowerCase();
+    var body = code.slice(6, code.length - 9).toLowerCase();
+    if (compCheck(body) !== m[4].toLowerCase())
+      return { ok:false, msg:'禮包碼校驗失敗，可能複製不完整。' };
+    var setDef = IMMORTAL_SETS[setId];
+    if (!setDef || slotId !== 'weapon' || !setDef.pieces[slotId])
+      return { ok:false, msg:'禮包碼內容不正確，確認有完整複製。' };
+    if (!meta.compUsed || typeof meta.compUsed !== 'object') meta.compUsed = {};
+    var fp = compCheck('used|' + code);
+    if (meta.compUsed[fp]) return { ok:false, msg:'這組禮包碼已經領過了。' };
+    if (!Array.isArray(meta.inventory)) meta.inventory = [];
+    if (meta.inventory.length >= INV_CAP)
+      return { ok:false, msg:'背包已滿（' + meta.inventory.length + '/' +
+        INV_CAP + '），先清出一格再兌換，禮包碼還沒用掉。' };
+    var piece = setDef.pieces[slotId];
+    var g = makeGear(slotId, 'immortal', null, { setId:setId, tier:5 });
+    g.affixes = piece.affixes.map(function(k){
+      return rollAffixValue(affixByKey(k), 5,
+        RARITIES.immortal.mult * 0.62, false, slotId);
+    });
+    var fixedKind = slotAffixPool(slotId).filter(function(k){
+      return piece.affixes.indexOf(k) < 0; })[0];
+    g.fixedAffix = rollAffixValue(affixByKey(fixedKind), 5,
+      RARITIES.immortal.mult * 0.62, false, slotId);
+    var stats = {};
+    Object.keys(g.rolls).forEach(function(k){
+      g.rolls[k].pct = 1;
+      stats[k] = Math.max(1, Math.round(g.rolls[k].hi));
+    });
+    g.affixes.concat([g.fixedAffix]).forEach(function(a){
+      a.pct = 1;
+      a.v = STAT_DECIMAL[a.k] ? a.hi : Math.max(1, Math.round(a.hi));
+      stats[a.k] = Math.round(((stats[a.k] || 0) + a.v) * 10) / 10;
+    });
+    g.stats = stats;
+    g.name = gearDisplayName(g);
+    g.q = gearQualityValue(g);
+    g.lock = true;
+    g.isNew = true;
+    meta.inventory.push(g);
+    registerCodex(g);
+    if (meta.stats && typeof meta.stats === 'object')
+      meta.stats.legendaryGot = (meta.stats.legendaryGot || 0) + 1;
+    meta.compUsed[fp] = 1;
+    saveMeta();
+    if (typeof updateStreetUI === 'function') updateStreetUI();
+    if (typeof refreshDots === 'function') refreshDots();
+    return { ok:true, msg:'禮包兌換完成：' + g.name +
+      '（完整度 ' + gearQualityPct(g) + '%）已入包。' };
+  }
   function redeemCompCode(raw){
     var code = String(raw || '').trim().toUpperCase();
+    var gift = redeemGiftCode(code);
+    if (gift) return gift;
     var m2 = code.match(/^COMP2-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
     var m = m2 || code.match(/^COMP1-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)-([A-Z0-9]+)-([0-9A-F]{8})$/);
     if (!m) return { ok:false, msg:'補償碼格式不對，確認有完整複製。' };
