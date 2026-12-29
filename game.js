@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.545 */
+/* TCS_BUILD v0.3.546 */
 
 (function () {
   'use strict';
@@ -35602,7 +35602,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
   }
   document.addEventListener('tcs-assets-ready',function(){
-    if(G&&G.state==='levelup')applySkillPlates();
+    if(G&&G.state==='levelup'){applySkillPlates();
+      if(typeof paintSkillIcons==='function')paintSkillIcons(document);}
   });
   function renderLevelCards(reuseOffer){
     var cls = G.player.cls;
