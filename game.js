@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.544 */
+/* TCS_BUILD v0.3.545 */
 
 (function () {
   'use strict';
@@ -35585,6 +35585,25 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
      mid-pick and resuming reopens the same cards instead of
      re-rolling (Black). Reroll / ban call without reuseOffer and
      roll a fresh offer, which replaces the saved one. */
+  /* v0.3.545 生成卡面底圖 (直/橫 x 新/強化/覺醒) */
+  var SKILL_PLATES={
+    vNew:__tcsLazyA(578),vUp:__tcsLazyA(579),vEvo:__tcsLazyA(580),hNew:__tcsLazyA(581),hUp:__tcsLazyA(582),hEvo:__tcsLazyA(583)};
+  function applySkillPlates(){
+    var horiz=window.innerWidth<=860;
+    document.querySelectorAll('#cards .card').forEach(function(c){
+      var k=(horiz?'h':'v')+(c.classList.contains('tier-evo')?'Evo':(c.classList.contains('tier-new')?'New':'Up'));
+      var u=SKILL_PLATES[k];
+      if(u){c.style.backgroundImage='url("'+u+'")';}
+    });
+    var btn=SKILL_PLATES.hNew;
+    if(btn){
+      var r=$('rerollBtn'); if(r)r.style.backgroundImage='url("'+btn+'")';
+      var cb=$('levelCollapseBtn'); if(cb)cb.style.backgroundImage='url("'+btn+'")';
+    }
+  }
+  document.addEventListener('tcs-assets-ready',function(){
+    if(G&&G.state==='levelup')applySkillPlates();
+  });
   function renderLevelCards(reuseOffer){
     var cls = G.player.cls;
     var pool = levelOfferPool();
@@ -35778,6 +35797,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       });
     });
     updateRerollBtn();
+    applySkillPlates();
     return true;
   }
   /* 重抽核心 (refreshCore): reroll the whole offer, charges per run
@@ -35804,7 +35824,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var left = G.skillBans || 0;
     var banned = Object.keys(G.bannedSkills || {}).length;
     el.textContent = left > 0
-      ? '✕ 封鎖技能 · 本局剩 ' + left + ' 次（點卡片右上封鎖，該技能本局不再出現）' +
+      ? '✕ 封鎖技能 · 本局剩 ' + left + ' 次（點卡片右上紅色封鎖，該技能本局不再出現）' +
         (banned ? ' · 已封鎖 ' + banned + ' 個' : '')
       : (coreLv('banCore') > 0
         ? '✕ 封鎖技能 · 本局次數用完' + (banned ? ' · 已封鎖 ' + banned + ' 個' : '')
