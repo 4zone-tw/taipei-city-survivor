@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.562 */
+/* TCS_BUILD v0.3.563 */
 
 (function () {
   'use strict';
@@ -24103,7 +24103,7 @@ return ok;
       speed: cls.speed * (1 + (gear.speed + gb.speed + cb.speed + tb.speed)/100),
       armor: clamp(cls.armor + (gear.armor + gb.armor + cb.armor)/100, 0, 0.6),
       psych:0, berserk:0, weak:0, psychWarned:false, hurtCd:0, hurtT:0, hurtAng:0, hurtDirT:0, hurtMag:0, dashCd:0, dashCdMax:2.4, dashTime:0, dashDx:1, dashDy:0, dashSpeed:1020,
-      neuralSlow:0, neuralSlowCharge:0, neuralSlowCd:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, trailAt:0,
+      neuralSlow:0, neuralSlowCharge:0, neuralSlowCd:0, neuralSlowReadyNotified:false, neuralSlowSeen:false, neuralSlowRefund:0, neuralSlowRefundRate:0, neuralSlowAge:0, trailAt:0,
       weaponStyle: chosenStyle(classId).id,
       level:1, xp:0, xpNext: xpNeed(1),
       dmgMult: (1 + (gear.atk + gb.atk + cb.atk + tb.atk + sb.atk)/100) * (boosts.indexOf('atk') >= 0 ? 1.25 : 1),
@@ -24279,6 +24279,7 @@ return ok;
     hearts:1, catPrints:1, boss:1, tutorial:1, overWallAt:1,
     deathWallAt:1, zeroHpWallAt:1, pauseFromLevelup:1,
     deathGraceUntil:1, autoPaused:1, autoResumeInvulnAt:1, wallAt:1,
+    _deathSaveFrame:1, _deathSaveResult:1,
     cls:1, def:1, lungeFn:1, owner:1, lockTarget:1, hitSet:1 };
   function runClone(v, depth){
     if (v === null || v === undefined) return v;
@@ -30182,7 +30183,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     /* v0.2.142 death freeze fix: kill the slow-time hum + state fx at
        the death frame itself — they used to ride until endRun, so any
        hitch in the rescue read as 'screen stuck, sound keeps going' */
-    p.neuralSlow = 0; p.berserk = 0;
+    p.neuralSlow = 0; p.neuralSlowRefund = 0; p.neuralSlowRefundRate = 0; p.neuralSlowAge = 0; p.berserk = 0;
     stopNeuralSlowHum();
     $('berserkFx').classList.remove('on');
     $('neuralSlowFx').classList.remove('on');
@@ -31050,8 +31051,25 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function tryDeathSaves(){
     var p = G.player;
+    /* v0.3.563 (Black: hacker still stuck on death): one authoritative
+       gate for every entry (fatal hit, zero-HP watchdog, pause flip).
+       Already dead / already saved this frame must never re-enter and
+       spend a second life, and a spurious call on a living body must
+       not consume anything. */
+    if (p.dead) return false;
+    if (p.hp > 0) return true;
+    if (G._deathSaveFrame === G.t && G._deathSaveResult != null)
+      return G._deathSaveResult;
+    G._deathSaveFrame = G.t;
     G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
     var _saveLeft = deathSavesLeft() > 0;
+    var _result = null;
+    try {
+    /* Order (v0.3.563): set rewrite (own 3) -> medical contract chip
+       (own slot) -> backup skill (shared cap, cap 2 when learned) ->
+       ouroboros (shared) -> low-HP slow chip (shared, cooldown).
+       The chip life used to sit behind the backup contract, so with
+       rewrite x3 in front it read as "the chip never triggers". */
     if (hasFx('set5_netrunner') && p.rewriteLeft > 0){ /* v0.3.558 (Black): set text promises 3 rewrites/run, but the shared death-save cap (1, or 2 with backup) silently ate rewrites 2-3 and starved the chip life behind them. Rewrite carries its own 3 (arena rewriteLeft=1), like medical contract's own slot. */
       p.rewriteLeft--;
       p.hp = Math.round(p.maxHp * 0.25);
@@ -31065,9 +31083,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.rewriteFxT = 0.6;
       burst(p.x, p.y - 24, '#00c8d8', 18, 340, 0.55, 5);
       sfx('awaken'); updateHud(true);
-      return true;
-    }
-    if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
+      _result = true;
+    } else {
+    var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
+    /* arena: chipScale returns 0 for every chip (v0.3.493) */
+    if (_rl && !p.chipRescueUsed){ /* v0.3.531: medical contract carries its own slot — equipped+unused always fires on a fatal hit, even if set-bonus saves spent the shared pool */
+      /* v0.3.558: own slot means own — do not spend the shared cap either, or the chip eats the backup/lowHpSlow life behind it */
+      p.chipRescueUsed = true; chipHudPulse('rescueLink');
+      var _rlLv = Math.round((_rl - 1) / 0.25);
+      startRescue(3, 0.20 + 0.06 * _rlLv); _result = true;
+    } else {
+    var bkLv = skillLv('backup');
+    if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); _result = true; }
+    else if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
       p.ouroborosUsed = true;
       p.hp = 1; p.hurtCd = 2;
@@ -31079,29 +31107,37 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sfx('awaken');
       if (p.berserk <= 0){ p.psych = 100; startBerserk(); }
       updateHud(true);
-      return true;
-    }
-    var bkLv = skillLv('backup');
-    if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); return true; }
-    var _rl = (typeof chipScale === 'function') ? chipScale('rescueLink') : 0;
-    /* arena: chipScale returns 0 for every chip (v0.3.493) */
-    if (_rl && !p.chipRescueUsed){ /* v0.3.531: medical contract carries its own slot — equipped+unused always fires on a fatal hit, even if set-bonus saves spent the shared pool */
-      /* v0.3.558: own slot means own — do not spend the shared cap either, or the chip eats the backup/lowHpSlow life behind it */
-      p.chipRescueUsed = true; chipHudPulse('rescueLink');
-      var _rlLv = Math.round((_rl - 1) / 0.25);
-      startRescue(3, 0.20 + 0.06 * _rlLv); return true;
+      _result = true;
     }
     /* v0.3.529: 瀕死緩時 last, and it spends a death-save slot */
-    if (_saveLeft && typeof chipLowHpCheck === 'function' && chipLowHpCheck()){
+    else if (_saveLeft && typeof chipLowHpCheck === 'function' && chipLowHpCheck()){
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
       showToast('瀕死緩時 — 緩時開啟，逃 · 本局死亡保存剩 ' + deathSavesLeft() + ' 次');
-      updateHud(true); return true;
+      updateHud(true); _result = true;
     }
-    /* no save left: the squad still drops and checks identity.
-       Reason matters: contract spent vs cap spent by other saves
-       vs never had a contract — the banner must say which. */
-    startDeathRescue(p.backupUsed ? 'contract' : (bkLv ? 'cap' : false));
-    return false;
+    else {
+      /* no save left: the squad still drops and checks identity.
+         Reason matters: contract spent vs cap spent by other saves
+         vs never had a contract — the banner must say which. */
+      startDeathRescue(p.backupUsed ? 'contract' : (bkLv ? 'cap' : false));
+      _result = false;
+    }
+    }
+    }
+    } catch (err) {
+      /* v0.3.563: an FX/banner throw mid-chain must not park a zero-HP
+         body forever (watchdog re-entering and spending lives). If a
+         save already lifted HP, keep it; otherwise settle as death. */
+      if (window.console) console.error('death-save error', err);
+      if (p.hp > 0 && !p.dead) _result = true;
+      else if (!p.dead){
+        try { startDeathRescue(skillLv('backup') > 0); }
+        catch (e2) { p.hp = 0; p.dead = true; }
+        _result = false;
+      } else _result = false;
+    }
+    G._deathSaveResult = _result;
+    return _result;
   }
 
   /* ---------- class basic attacks (separate from upgrade skills) ---------- */
@@ -32435,8 +32471,19 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        enemy bullets, hazards and the enemy animation clock (G.enemyT). */
     if (p.neuralSlow > 0){
       p.neuralSlow -= dt;
+      p.neuralSlowAge = (p.neuralSlowAge || 0) + dt;
+      /* v0.3.563 (Black): paid slow-time carries a refund pool that
+         drains over the duration actually bought — cancelling early
+         (tryDash again) keeps the unused fraction as charge.
+         Extensions (slowExtend) and free grants (rewrite/wallmail/
+         lowHpSlow) never add to the pool, so they cannot be cashed
+         out as charge. */
+      if (p.neuralSlowRefund > 0)
+        p.neuralSlowRefund = Math.max(0,
+          p.neuralSlowRefund - (p.neuralSlowRefundRate || 0) * dt);
       if (p.neuralSlow <= 0){
         p.neuralSlow = 0;
+        p.neuralSlowRefund = 0; p.neuralSlowRefundRate = 0; p.neuralSlowAge = 0;
         p.neuralSlowCd = neuralSlowCdTime(); /* refractory: no instant re-chain */
         $('neuralSlowFx').classList.remove('on');
         stopNeuralSlowHum();
@@ -34620,7 +34667,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       hudCache.dashRing = ringQ;
       dashBtn.style.setProperty('--charge', String(ringQ/100));
     }
-    hudText('dashLabel', p.neuralSlow > 0 ? '緩時中'
+    hudText('dashLabel', p.neuralSlow > 0 ? '取消'
       : (cooling ? '冷卻' : (ready ? '就緒' : '緩時')));
     hudText('dashCount', p.neuralSlow > 0 ? p.neuralSlow.toFixed(1) + 's'
       : (cooling ? p.neuralSlowCd.toFixed(1) + 's'
@@ -45219,9 +45266,41 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     return true;
   }
 
+  /* v0.3.563 (Black): press slow-time again to cancel it early and
+     keep the unused paid charge (refund pool above). Manual cancel
+     is an abort, not a slow-end: no chipOnSlowEnd discharge/iaido,
+     no midnight pulse, no rainNerve crit, no guild slowEnd — else
+     open-cancel-open would farm the end burst for a near-full
+     refund. Same refractory cooldown as a natural end, and charge
+     cannot top up during it, so it cannot re-chain instantly. */
+  function cancelNeuralSlow(){
+    var p = G.player, need = neuralSlowNeed();
+    var keep = Math.min(need, Math.max(p.neuralSlowCharge || 0,
+      p.neuralSlowRefund || 0));
+    p.neuralSlow = 0;
+    p.neuralSlowRefund = 0; p.neuralSlowRefundRate = 0; p.neuralSlowAge = 0;
+    p.neuralSlowCharge = keep;
+    p.neuralSlowReadyNotified = keep >= need;
+    p.neuralSlowCd = neuralSlowCdTime();
+    $('neuralSlowFx').classList.remove('on');
+    stopNeuralSlowHum(); sfx('neuralSlowEnd');
+    ringFx(p.x, p.y, 120, '#00c8d8', 5);
+    ringFx(p.x, p.y, 64, '#ffffff', 4);
+    dmgText(p.x, p.y - 74,
+      '緩時取消 · 保留充能 ' + Math.round(keep / need * 100) + '%',
+      true, '#00c8d8');
+    updateHud(true);
+  }
   function tryDash(){
     var p=G.player;
-    if (p.neuralSlow>0 || p.dashTime>0 || p.lungeT>0 || p.dead || (p.rescueDownT||0)>0) return;
+    if (p.neuralSlow>0){
+      /* 0.25s lockout = the activation dash itself, so an accidental
+         double-tap cannot cancel what was just opened. */
+      if (!p.dead && !((p.rescueDownT||0)>0) &&
+          (p.neuralSlowAge || 0) >= 0.25) cancelNeuralSlow();
+      return;
+    }
+    if (p.dashTime>0 || p.lungeT>0 || p.dead || (p.rescueDownT||0)>0) return;
     if (p.neuralSlowCd > 0 || !neuralSlowReady()){
       /* cooling down / not charged: shake the ring, show the state */
       var btn=$('dashBtn');
@@ -45253,6 +45332,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.neuralSlowCharge=0; p.neuralSlowReadyNotified=false;
     G.neuralSlowCount = (G.neuralSlowCount || 0) + 1;
     p.neuralSlow=neuralSlowTime()*(1 - 0.5 * weakPen); /* weak: slow-time halved, inhibitor eases it */
+    /* v0.3.563: refund pool = the full charge just spent, draining
+       over the duration bought (weak-shortened duration drains the
+       same pool faster — cancel keeps time-unused, not a bonus). */
+    p.neuralSlowRefund = neuralSlowNeed();
+    p.neuralSlowRefundRate = p.neuralSlow > 0
+      ? neuralSlowNeed() / p.neuralSlow : 0;
+    p.neuralSlowAge = 0;
     if (weakDash) showToast('虛弱中 — 閃避縮短，神經緩時只剩 ' + Math.round((1 - 0.5 * weakPen)*100) + '%');
     G.hitstop = Math.max(G.hitstop, 0.035); /* time catches */
     p.trailAt=0;
@@ -45270,7 +45356,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     burst(p.x,p.y-18,'#ff2e88',10,280,0.45,3);
     if (!p.neuralSlowSeen){
       p.neuralSlowSeen=true;
-      showToast('神經緩時 — 時間幾乎暫停' +
+      showToast('神經緩時 — 時間幾乎暫停，再按一次取消並保留未用完的充能' +
         (p.cls.id==='netrunner' ? '；駭客緩時全傷害 +25%'
         : p.cls.id==='samurai' ? '；刀客緩時命中吸血 2%'
         : '；重裝緩時護盾加速回復'));
@@ -49454,7 +49540,7 @@ skipped:false, seen:{} };
         showOverlay(null); gameOver();
       } else {
         if (!G.deathWallAt) G.deathWallAt = ts;
-        else if (ts - G.deathWallAt > 6000){
+        else if (ts - G.deathWallAt > 3000){ /* v0.3.563: reject sortie ends 1.85s; 6s read as stuck on death */
           showOverlay(null); /* paused-dead insurance: settle, don't park */
           gameOver();
         }
@@ -49475,7 +49561,13 @@ skipped:false, seen:{} };
         if (!tryDeathSaves()) gameOver();
       } else if (!G.zeroHpWallAt) G.zeroHpWallAt = ts;
       else if (ts - G.zeroHpWallAt > 800){
-        tryDeathSaves(); /* v0.3.492: full save chain, not a straight reject */
+        /* v0.3.563: full save chain, and if it somehow left a zero-HP
+           living body, settle now instead of re-entering every frame */
+        if (!tryDeathSaves() || (G.player.hp <= 0 && !G.player.dead &&
+            !(G.rescue && G.rescue.mode === 'save'))){
+          if (!G.player.dead) startDeathRescue(skillLv('backup') > 0);
+          if (G.player.dead && ts - G.zeroHpWallAt > 2600) gameOver();
+        }
       }
     } else if (G) G.zeroHpWallAt = 0;
     /* v519 overlay/state reconciliation: pause layer open while the
@@ -51692,7 +51784,7 @@ function tutGuideShow(phase){
       manualAim ? '切成自動攻擊' : '切成手動攻擊', '', 'aim', 0, tutTouch());
   else if (phase === 'slow')
     tutGuideSet('bolt', tutTouch() ? '點閃電！' : '按空白鍵',
-      '敵人會變慢', 'slow', 'slow', 0, true);
+      '敵人變慢，再按一次取消保留充能', 'slow', 'slow', 0, true);
   else if (phase === 'berserk')
     tutGuideSet('heart', '紅條快滿了', '準備暴走', '', 'berserk', 0, false);
   else if (phase === 'elite')
@@ -51825,7 +51917,7 @@ function tutDirector(dt){
         tutSpawn('punk', rand(330, 420), 0.8, 0.3);
       }
       tutGuideSet('bolt', tutTouch() ? '點閃電！' : '按空白鍵',
-        '敵人會變慢', 'slow', 'slow',
+        '敵人變慢，再按一次取消保留充能', 'slow', 'slow',
         clamp(T.phaseT / 15, 0, 0.92), true);
       if (T.phaseT >= 15){ tutAdvance('berserk'); return; } /* never stall */
       if ((G.neuralSlowCount || 0) > T.slowCount0 || p.neuralSlow > 0){
