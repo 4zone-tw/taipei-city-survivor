@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.542 */
+/* TCS_BUILD v0.3.543 */
 
 (function () {
   'use strict';
@@ -30752,16 +30752,16 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       sparkFx(_hx, _hy, _ha + Math.PI, color, n, { tier:tier || 2, color2:'#ffffff' });
       ringFx(_hx, _hy, 34, color, 5, { tier:2 });
     }
-    if (zhiyuMod('invincible')){ contactSpark('#7fe8f2', 7); return; } /* 織雨 invincible (Black 2026-12-25): no damage, no shield loss, no knockback */
+    if (zhiyuMod('invincible')){ contactSpark('#7fe8f2', 7); return false; } /* v0.3.543: return = hit landed, callers gate side effects on it */ /* 織雨 invincible (Black 2026-12-25): no damage, no shield loss, no knockback */
     if (p.dashTime > 0 || G.state !== 'playing' || G.cleared || p.dead || (p.rescueInvulnT || 0) > 0 || (p.springInvulnT || 0) > 0){
       if (opts && opts.bullet && G.state === 'playing' && !p.dead) contactSpark('#7fe8f2', 7);
-      return;
+      return false; /* v0.3.543 dash/invulnerable ate it: not landed */
     }
     if (p.gearDodge && Math.random() * 100 < Math.min(25, p.gearDodge)){ /* v0.3.529 dodge hard cap 25% */
       dmgText(p.x, p.y - 40, '殘影閃避', false, '#7fe8f2');
       ringFx(p.x, p.y - 10, 40, '#00c8d8', 4);
       contactSpark('#7fe8f2', 8);
-      return;
+      return false; /* v0.3.543 dodged: not landed */
     }
     /* v0.3.529 (Black): echo armor gets a 3.5s internal cooldown.
        20% on every landed hit with 0.5s invulnerability and no ICD
@@ -30774,7 +30774,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       explodeAt(p.x, p.y, 130, 24, '#00c8d8', 1, null, { reflect:true }); /* v0.3.410: counter-burst, no lifesteal */
       dmgText(p.x, p.y - 40, '假訊號殘影', false, '#00c8d8');
       contactSpark('#00c8d8', 8);
-      return;
+      return false; /* v0.3.543 echo-armor negated: not landed */
     }
     /* v0.3.385 決鬥場減傷減半: 滿裝減傷 58%+堡壘把分身傷害吃到沒感覺,
        PK 內護甲只生效一半, 裝備差距仍在但每下看得到扣血。 */
@@ -30996,6 +30996,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (G.tutorial && p.hp < p.maxHp * 0.10)
       p.hp = Math.ceil(p.maxHp * 0.10); /* scaffolding: low HP, heartbeat, no death screen */
     if (p.hp <= 0) tryDeathSaves();
+    return (dmg + absorbed) > 0; /* v0.3.543 landed (shield-absorbed counts) */
   }
 
   /* v0.3.492: the whole fatal-hit chain in one place. hurtPlayer
@@ -34130,12 +34131,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         showToast('反入侵光環充能耗盡 — 敵彈穿過，等充能回復或先閃');
       }
       if (playerBodyHit(p, eb.x, eb.y, 6)){ /* v0.3.521: whole-body capsule, head to feet */
-        hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
+        var ebLanded = hurtPlayer(eb.dmg, eb.owner && !eb.owner.dead ? eb.owner.x : p.x - eb.vx,
           eb.owner && !eb.owner.dead ? eb.owner.y : p.y - eb.vy, eb.owner || null,
           { reflect:!!eb.reflect, bullet:true, hitX:eb.x, hitY:eb.y,
-            hitAng:Math.atan2(eb.vy, eb.vx) }); /* v0.3.411 彈反命中不餵分身吸血; v0.3.542 contact point */
-        if (eb.psych && !(G.stage && G.stage.id === 'shadow')) addPsych(eb.psych);
-        if (eb.kind==='hack'){
+            hitAng:Math.atan2(eb.vy, eb.vx) }); /* v0.3.411 彈反命中不餵分身吸血; v0.3.542 contact point; v0.3.543 side effects only when landed — dash/invulnerable/dodge eating a hack shot no longer raises psychosis or glitches */
+        if (ebLanded && eb.psych && !(G.stage && G.stage.id === 'shadow')) addPsych(eb.psych);
+        if (ebLanded && eb.kind==='hack'){
           if (!(G.stage && G.stage.id === 'shadow')) addPsych(0.2); triggerGlitch(false); /* hack shot: small extra load, not a spike */
           if (!G.hackToastAt || G.t-G.hackToastAt>7){
             G.hackToastAt=G.t; showToast('深網故障彈命中 — 崩壞值上升');
@@ -35711,7 +35712,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         (s.magenta?' magenta':'') + (willEvo?' evo':'') +
         (s.id === tutRecId ? ' tutRec' : '') + (s.id === zhiyuRecId ? ' zhiyuRec' : '') +
         (s.id === autoPickId ? ' autoPickRec' : '') +
-        '" data-skill="' + s.id + '">' +
+        '" data-skill="' + s.id + '" data-lvbig="0' + Math.min(next,5) +
+        '" style="--prog:' + (Math.min(next,5)*20) + '%">' +
         (s.id === tutRecId ? '<span class="tutRecBadge">★ 推薦 · 點這張</span>' : '') +
         (s.id === zhiyuRecId ? '<span class="zhiyuRecBadge">' + (towerHasMod('obedience') ? '服從測試·織雨推薦' : '織雨推薦') + '</span>' : '') +
         (s.id === autoPickId ? '<span class="zhiyuRecBadge autoPickBadge">' +
@@ -53678,7 +53680,7 @@ initSocialGift();
     return activeSlot || 1;
   }
   function cloudSessionListenStart(){
-    if (!cloudUser || !cloudDb || cloudKicked) return;
+    if (!cloudBoundUser() || !cloudDb || cloudKicked) return;
     if (cloudIsItch()) return;
     var slot = cloudSessionSlotPick();
     if (cloudSessionUnsub && cloudSessionSlot === slot) return;
@@ -53715,7 +53717,7 @@ initSocialGift();
      revision 照規則 +1。沒有可寫的槽就只記本機認領，
      第一次上傳自然帶上 activeDevice。 */
   function cloudClaimSession(){
-    if (!cloudUser) return Promise.resolve();
+    if (!cloudBoundUser()) return Promise.resolve();
     var order = [1, 2, 3], pick = 0; /* v0.3.429 代表槽固定最小號, 即時監聽聽同一槽 */
     for (var i = 0; i < order.length; i++){
       var n = order[i];
@@ -53730,7 +53732,7 @@ initSocialGift();
   /* 反接管: 先下載雲端三槽最新，再認領。下載覆蓋本機前
      沿用既有 rolling backup，不靜默丟進度。 */
   function cloudRetake(){
-    if (!cloudUser || cloudBusy) return;
+    if (!cloudBoundUser() || cloudBusy) return;
     if (cloudInBattle()){
       cloudStatusMsg = '戰鬥中先不接續，這局結束後再點「在這台接續」';
       cloudRender(); return;
@@ -53797,6 +53799,34 @@ initSocialGift();
         var un = cloudAuth.onAuthStateChanged(function(u){
           un(); cloudUser = u || null; res(cloudUser);
         });
+      });
+    });
+  }
+  /* v0.3.543 guest leaderboard (Black): anonymous auth may ONLY
+     write its own leaderboard entry (marked guest). Every cloud
+     save / friends / season-reward path gates on cloudBoundUser(),
+     never on bare cloudUser, so a guest identity cannot be
+     mistaken for a Google-bound player. Binding later links
+     Google onto the same uid (linkWithPopup), so the guest entry
+     upgrades in place instead of duplicating. */
+  function cloudIsGuest(){
+    return !!(cloudUser && cloudUser.isAnonymous);
+  }
+  function cloudBoundUser(){
+    return (cloudUser && !cloudUser.isAnonymous) ? cloudUser : null;
+  }
+  function cloudEnsureGuest(){
+    /* score-bearing unbound player: restore any existing session
+       first (bound Google or earlier guest); only create a fresh
+       anonymous identity when there is none. A device that was
+       bound before (meta.cloudBound) but is logged out must NOT
+       mint a guest uid — its Google account already exists and
+       linking would collide; it re-logs in instead. */
+    return cloudInit().then(function(){
+      if (cloudUser) return cloudUser;
+      if (meta.cloudBound) return null;
+      return cloudAuth.signInAnonymously().then(function(r){
+        cloudUser = r.user; return cloudUser;
       });
     });
   }
@@ -53918,8 +53948,9 @@ initSocialGift();
   }
   /* 刪除當下呼叫: 先入佇列 (離線也記得), 已登入立刻寫墓碑 */
   function cloudDeleteSlot(n){
+    if (cloudIsGuest()) return Promise.resolve(false);
     if (!cloudQueueDelete(n)) return Promise.resolve(false);
-    if (!cloudUser || !cloudDb || cloudBusy || cloudKicked)
+    if (!cloudBoundUser() || !cloudDb || cloudBusy || cloudKicked)
       return Promise.resolve(false);
     var at = (cloudPendingDeletes()[n] || {}).at || Date.now();
     return cloudDocRef(n).get().then(function(snap){
@@ -54074,7 +54105,7 @@ initSocialGift();
     return Promise.resolve(true);
   }
   function cloudSlotChanged(n){
-    if (cloudUser && !cloudBusy && !cloudKicked)
+    if (cloudBoundUser() && !cloudBusy && !cloudKicked)
       cloudRequestSync(false);
   }
   function cloudUploadSlot(n, opts){
@@ -54218,7 +54249,7 @@ initSocialGift();
     return Promise.resolve();
   }
   function cloudCheck(manual){
-    if (!cloudUser || cloudBusy) return Promise.resolve();
+    if (!cloudBoundUser() || cloudBusy) return Promise.resolve();
     cloudBusy = true; cloudRender('同步檢查中…');
     var base = cloudLoadBase(cloudUser.uid);
     /* v0.3.532: auto sync reads only the active slot; the other
@@ -54437,7 +54468,7 @@ initSocialGift();
   /* v0.3.430 登入後自動同步/接管, 不用按立即同步;
      戰鬥中延後, 當局結束由 cloudAutoUpload 間隔自動補跑 */
   function cloudRequestSync(manual){
-    if (!cloudUser) return Promise.resolve();
+    if (!cloudBoundUser()) return Promise.resolve();
     if (cloudInBattle()){
       cloudSyncDeferred = true;
       cloudStatusMsg = '登入完成，這局結束後自動同步接續';
@@ -54455,7 +54486,7 @@ initSocialGift();
     Promise.resolve(syncPromise).catch(function(){}).then(function(){
       var run = function(){
         cloudLbScheduled = false;
-        if (cloudUser && typeof lbOnLogin === 'function') lbOnLogin();
+        if (cloudBoundUser() && typeof lbOnLogin === 'function') lbOnLogin();
       };
       /* v0.3.532: leaderboard/friends wait 9s after home so they
          never collide with announcement + cloud sync. */
@@ -54469,8 +54500,25 @@ initSocialGift();
     if (cloudBusy) return;
     cloudBusy = true; cloudRender('開啟 Google 登入…');
     cloudInit().then(function(){
-      if (cloudUser) return cloudUser;
+      if (cloudBoundUser()) return cloudUser;
       var provider = new window.firebase.auth.GoogleAuthProvider();
+      if (cloudIsGuest()){
+        /* link, don't replace: same uid, guest entry upgrades */
+        return cloudUser.linkWithPopup(provider)
+          .then(function(r){ cloudUser = r.user; return cloudUser; })
+          .catch(function(err){
+            /* that Google account already has its own uid (bound
+               on another device): sign into it instead. The guest
+               entry stays behind as a marked guest row; scores
+               re-post under the Google uid. */
+            if (err && err.code ===
+                'auth/credential-already-in-use' && err.credential)
+              return cloudAuth.signInWithCredential(err.credential)
+                .then(function(r){ cloudUser = r.user;
+                  return cloudUser; });
+            throw err;
+          });
+      }
       return cloudAuth.signInWithPopup(provider)
         .then(function(r){ cloudUser = r.user; return cloudUser; });
     }).then(function(){
@@ -54489,6 +54537,7 @@ initSocialGift();
     });
   }
   function cloudResolve(n, choice){
+    if (cloudIsGuest()) return; /* guest: no cloud saves to resolve */
     if (choice === 'later'){
       /* v0.3.430 稍後提醒: 待選保留, 首頁紅點與狀態句持續,
          該槽暫不上傳, 其他槽照常; 不再假裝選完了 */
@@ -54531,7 +54580,7 @@ initSocialGift();
      目前雲端份先複製成新的 _prev (可逆), 再把 _prev 寫回
      該槽 (revision 現值+1, 規則相容), 本機下載並認領。 */
   function cloudRestorePrev(n){
-    if (!cloudUser || cloudBusy) return;
+    if (!cloudBoundUser() || cloudBusy) return;
     if (cloudInBattle()){
       cloudStatusMsg = '戰鬥中不能還原存檔，這局結束後再還原雲端上一份';
       cloudRender(); return;
@@ -54605,7 +54654,7 @@ initSocialGift();
     });
   }
   function cloudDeleteAll(){
-    if (!cloudUser || cloudBusy) return;
+    if (!cloudBoundUser() || cloudBusy) return;
     if (!cloudDeleteArm){
       cloudDeleteArm = true;
       cloudStatusMsg = '再按一次「刪除雲端存檔與綁定」就會刪掉雲端三槽與綁定（本機進度不動，同步框保留）';
@@ -54658,13 +54707,13 @@ initSocialGift();
   function cloudAutoUpload(force){
     if (cloudKickedPromptPending && !cloudInBattle())
       cloudShowKicked();
-    if (cloudSyncDeferred && cloudUser && !cloudBusy &&
+    if (cloudSyncDeferred && cloudBoundUser() && !cloudBusy &&
         !cloudKicked && !cloudInBattle()){
       cloudSyncDeferred = false;
       cloudCheck(false);
       return;
     }
-    if (!cloudUser || cloudBusy || cloudKicked) return;
+    if (!cloudBoundUser() || cloudBusy || cloudKicked) return;
     if (!force && typeof G !== 'undefined' && G && G.state === 'playing')
       return;
     var base = cloudLoadBase(cloudUser.uid);
@@ -54829,7 +54878,7 @@ initSocialGift();
       itch: cloudIsItch(),
       bound: !!(typeof meta !== 'undefined' && meta &&
         meta.cloudBound),
-      user: typeof cloudUser !== 'undefined' && !!cloudUser,
+      user: typeof cloudUser !== 'undefined' && !!cloudBoundUser(),
       kicked: typeof cloudKicked !== 'undefined' && !!cloudKicked,
       pending: typeof cloudPending !== 'undefined'
         ? Object.keys(cloudPending).length : 0,
@@ -54890,7 +54939,7 @@ initSocialGift();
          st.key === 'unuploaded' || st.key === 'kicked')
         ? ' warn' : '';
     var html = '<div class="scHead"><span class="scTitle">雲端存檔</span>' +
-      '<span class="scSub">' + (cloudUser
+      '<span class="scSub">' + (cloudBoundUser()
         ? '已綁定：' + escHtml(cloudMaskEmail(cloudUser.email || ''))
         : '綁定 Google 帳號送專屬頭像框「同步框」') + '</span></div>' +
       '<div class="scCloudStatus' + tone + '" role="status">' +
@@ -55026,7 +55075,7 @@ initSocialGift();
         '">稍後提醒我</button>' +
         '</div></div>';
     });
-    if (cloudUser && !cloudIsItch()){
+    if (cloudBoundUser() && !cloudIsItch()){
       html += '<details class="scFold" id="cloudAdvFold"' +
         ((cloudAdvOpen || cloudDeleteArm) ? ' open' : '') + '>' +
         '<summary>進階</summary><div class="scRow">' +
@@ -55083,7 +55132,7 @@ initSocialGift();
     var host = $('cloudRescueCloud');
     if (!host) return;
     var html = '';
-    if (cloudUser && !cloudIsItch()){
+    if (cloudBoundUser() && !cloudIsItch()){
       var any = false;
       [1, 2, 3].forEach(function(n){
         var prev = cloudPrevDocs[n];
@@ -55153,7 +55202,7 @@ initSocialGift();
         '補償碼）</summary><div id="cloudRescueCloud"></div>';
       /* v0.3.532: _prev backups load only when rescue opens */
       rescue.addEventListener('toggle', function(){
-        if (!rescue.open || !cloudUser || cloudPrevLoaded) return;
+        if (!rescue.open || !cloudBoundUser() || cloudPrevLoaded) return;
         cloudPrevLoaded = true;
         Promise.all([1,2,3].map(function(n){
           return cloudDocRef(n, true).get().then(function(snap){
@@ -55173,7 +55222,7 @@ initSocialGift();
     /* 已綁定過的裝置才載 SDK 恢復登入；未綁定等按綁定才載 */
     if (meta.cloudBound && cloudConfigReady(cloudConfig()) && !cloudIsItch()){
       cloudInit().then(function(){
-        if (cloudUser){ cloudGrantFrame();
+        if (cloudBoundUser()){ cloudGrantFrame();
           cloudScheduleLbOnLogin(cloudRequestSync(false)); }
         else cloudRender();
       }).catch(function(){ cloudRender(); });
@@ -55181,7 +55230,7 @@ initSocialGift();
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'hidden'){
         cloudAutoUpload(true); /* 切背景/關閉前立即備份 */
-      } else if (cloudUser &&
+      } else if (cloudBoundUser() &&
           Date.now() - cloudVisibleCheckAt > 30000){
         /* 回前景：另一台可能剛備份，自動檢查接收（30 秒節流） */
         cloudVisibleCheckAt = Date.now();
@@ -55355,8 +55404,11 @@ initSocialGift();
   }
   function lbSubmit(){
     var lb = lbEnsure();
-    if (meta.cheat || (!lb.endless && !lb.tower)) return Promise.resolve();
-    if (!meta.cloudBound || cloudIsItch()) return Promise.resolve();
+    if (meta.cheat) return Promise.resolve(); /* v0.3.543 power board: post even with no endless/tower record */
+    if (cloudIsItch()) return Promise.resolve();
+    /* v0.3.543: unbound players post as marked guests (anonymous
+       uid); bound players post as themselves. itch stays out:
+       iframe auth persistence is unreliable there. */
     var go = function(){
       if (!cloudUser || !cloudDb) return;
       ensureProfile();
@@ -55373,6 +55425,9 @@ initSocialGift();
         frame: String(meta.profile.frame || '').slice(0, 32),
         snapEndless: lb.snapEndless || '',
         snapTower: lb.snapTower || '',
+        power: Math.min(99999999, Math.max(0, Math.floor(bodyOutput()) || 0)),
+        snapPower: (typeof frSnapOf === 'function' ? frSnapOf() : ''),
+        guest: cloudIsGuest(),
         updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
       };
       if (lb.towerAt > 0) data.towerAtMs = lb.towerAt;
@@ -55389,12 +55444,15 @@ initSocialGift();
         delete legacy.skin; delete legacy.avatar; delete legacy.frame;
         delete legacy.snapEndless;
         delete legacy.snapTower;
+        delete legacy.power; delete legacy.snapPower;
+        delete legacy.guest; /* rules not yet published */
         return ref.set(legacy, { merge:true }).catch(function(){});
       });
     };
-    var after = function(){ frSyncProfile(false); };
+    var after = function(){ if (cloudBoundUser()) frSyncProfile(false); };
     if (cloudUser && cloudDb) return Promise.resolve(go()).then(after);
-    return cloudInit().then(go).then(after).catch(function(){});
+    return cloudEnsureGuest().then(go).then(after)
+      .catch(function(){});
   }
   function lbCacheKey(season, board){ return 'tcs-lb2-' + season + '-' + board; }
   function lbReadCache(season, board){
@@ -55413,6 +55471,13 @@ initSocialGift();
           return b.towerFloor - a.towerFloor;
         var ta = a.towerAtMs || 0, tb = b.towerAtMs || 0;
         if (ta !== tb) return ta - tb;
+      } else if (board === 'power'){
+        if ((b.power || 0) !== (a.power || 0))
+          return (b.power || 0) - (a.power || 0);
+        if (b.towerFloor !== a.towerFloor)
+          return b.towerFloor - a.towerFloor;
+        if (b.endlessSec !== a.endlessSec)
+          return b.endlessSec - a.endlessSec;
       } else if (b.endlessSec !== a.endlessSec){
         return b.endlessSec - a.endlessSec;
       }
@@ -55428,7 +55493,8 @@ initSocialGift();
     if (!cloudUser || !cloudDb) return Promise.resolve();
     var byUid = {}, order = [];
     rows.forEach(function(r){
-      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      var snap = board === 'tower' ? r.snapTower :
+        board === 'power' ? r.snapPower : r.snapEndless;
       var uid = String(r.id || '').replace(/_[123]$/, '');
       if (snap || !uid) return;
       if (!byUid[uid]){
@@ -55448,8 +55514,15 @@ initSocialGift();
         }).catch(function(){});
     }));
   }
+  function lbSnapPower(snap){
+    try { var o = JSON.parse(snap || ''); return Math.max(0, Math.floor(o.power) || 0); }
+    catch(e) { return 0; }
+  }
   function lbFetch(board, season, force){
     season = season || lbSeasonId();
+    /* power board queries by endlessSec and sorts client-side:
+       legacy entries have no power field (rules pending) and
+       orderBy('power') would hide them entirely */
     var field = board === 'tower' ? 'towerFloor' : 'endlessSec';
     var cache = lbReadCache(season, board);
     if (!force && cache && Date.now() - cache.at < LB_CACHE_MS)
@@ -55469,7 +55542,7 @@ initSocialGift();
             last = d;
             var v = d.data() || {};
             lastVal = v[field] || 0;
-            if (lastVal > 0) rows.push({ id:d.id,
+            if (lastVal > 0 || board === 'power') rows.push({ id:d.id,
               name:v.name || '無名傭兵', slot:v.slot || 1,
               endlessSec:v.endlessSec || 0,
               towerFloor:v.towerFloor || 0,
@@ -55477,7 +55550,11 @@ initSocialGift();
               cls:v.cls || '', streetLevel:v.streetLevel || 1,
               skin:v.skin || '', avatar:v.avatar || '',
               frame:v.frame || '', snapEndless:v.snapEndless || '',
-              snapTower:v.snapTower || '' });
+              snapTower:v.snapTower || '', snapPower:v.snapPower || '',
+              power:Math.max(0, Math.floor(v.power) || 0) ||
+                lbSnapPower(v.snapPower) || lbSnapPower(v.snapEndless) ||
+                lbSnapPower(v.snapTower),
+              guest: v.guest === true });
           });
           if (boundary === null && rows.length >= 100)
             boundary = rows[99][field];
@@ -55485,6 +55562,9 @@ initSocialGift();
              (上限 1000 筆) 再依達成時間排序取前 100。 */
           if (board === 'tower' && boundary !== null && last &&
               lastVal === boundary && rows.length < 1000 &&
+              snap.size === 100)
+            return page(last);
+          if (board === 'power' && last && rows.length < 1000 &&
               snap.size === 100)
             return page(last);
           rows = lbSortRows(rows, board).slice(0, 100);
@@ -55506,11 +55586,14 @@ initSocialGift();
   }
   /* 上一季結算: 任一榜前十依名次發頭像框 (取較好名次), 登入補發 */
   function lbClaimPrev(){
-    if (!meta.lbPrev || !cloudUser) return Promise.resolve();
+    /* guest rows never earn season frames; keep lbPrev intact so
+       binding later (same uid via link) can still claim */
+    if (!meta.lbPrev || !cloudBoundUser()) return Promise.resolve();
     var prev = meta.lbPrev, myId = lbDocId();
     return Promise.all([lbFetch('endless', prev.season, true),
-      lbFetch('tower', prev.season, true)]).then(function(res){
-      if (res[0].error || res[1].error) return; /* 讀不到先不結算, 下次再試 */
+      lbFetch('tower', prev.season, true),
+      lbFetch('power', prev.season, true)]).then(function(res){
+      if (res[0].error || res[1].error || res[2].error) return; /* 讀不到先不結算, 下次再試 */
       var rank = 0;
       res.forEach(function(r){
         r.rows.forEach(function(row, i){
@@ -55539,6 +55622,7 @@ initSocialGift();
   }
   function lbOnLogin(){
     lbEnsure();
+    if (cloudIsGuest()){ lbSubmit(); return; }
     lbClaimPrev().then(function(){ lbSubmit(); });
     frOnLogin();
   }
@@ -55589,7 +55673,8 @@ initSocialGift();
     /* v0.3.355: record snapshot first; old records fall back to the
        player's current gear, labelled as current in the detail */
     var snapOf = function(r){
-      var snap = board === 'tower' ? r.snapTower : r.snapEndless;
+      var snap = board === 'tower' ? r.snapTower :
+        board === 'power' ? r.snapPower : r.snapEndless;
       if (snap) return { snap:snap, current:false };
       if (r.curSnap) return { snap:r.curSnap, current:true };
       if (r.id === myId && typeof frSnapOf === 'function')
@@ -55612,7 +55697,8 @@ initSocialGift();
         '</div></li>';
     };
     var rowHTML = function(r, i){
-      var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
+      var score = board === 'tower' ? (r.towerFloor + ' 樓') :
+        board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
       var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
         i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
       var uid = String(r.id || '').replace(/_[123]$/, '');
@@ -55623,7 +55709,9 @@ initSocialGift();
         '<button type="button" class="lbName lbNameBtn" data-lb-expand="' +
         escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
         '<span class="lbMeta">' + escHtml(lbClsName(r.cls)) +
-        ' · 街頭 Lv.' + (r.streetLevel || 1) + '</span>' +
+        ' · 街頭 Lv.' + (r.streetLevel || 1) +
+        (r.guest ? ' <i class="lbGuestTag">訪客</i>' : '') +
+        '</span>' +
         frGearIconsHTML(snap) + '</span>' +
         '<span class="lbScore">' + score + '</span>' +
         (r.id === myId ? '' : frAddBtnHTML(uid, r.name)) + '</li>' +
@@ -55640,7 +55728,8 @@ initSocialGift();
       var order = rows.length >= 3 ? [1, 0, 2] : [1, 0];
       podHTML = '<div class="lbPodium">' + order.map(function(i){
         var r = rows[i];
-        var score = board === 'tower' ? (r.towerFloor + ' 樓') : fmtTime(r.endlessSec);
+        var score = board === 'tower' ? (r.towerFloor + ' 樓') :
+        board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
         var uid = String(r.id || '').replace(/_[123]$/, '');
         var got = snapOf(r);
         var snap = got.snap;
@@ -55663,7 +55752,9 @@ initSocialGift();
           escHtml(r.id) + '">' + escHtml(r.name) + '</button>' +
           '<div class="lbPodMeta">' + escHtml(lbClsName(cls)) + ' · ' +
           escHtml(frSkinName(skin, cls)) + ' · 街頭 Lv.' +
-          (r.streetLevel || 1) + '</div>' +
+          (r.streetLevel || 1) +
+          (r.guest ? ' <i class="lbGuestTag">訪客</i>' : '') +
+          '</div>' +
           '<div class="lbPodScore">' + score + '</div>' +
           (frGearIconsHTML(snap) ||
             '<span class="lbGearIcons" aria-hidden="true"></span>') +
@@ -55924,7 +56015,7 @@ initSocialGift();
     /* v0.3.394: cheat on -> never sync the public profile, so a
        shadow keeps the pre-cheat power/gear snapshot. */
     if (meta && meta.cheat) return Promise.resolve();
-    if (!cloudUser || !cloudDb || !frState.profile) return Promise.resolve();
+    if (!cloudBoundUser() || !cloudDb || !frState.profile) return Promise.resolve();
     if (!force && Date.now() - frLastSync < 60000) return Promise.resolve();
     frLastSync = Date.now();
     var data = frProfileData(frState.profile.code);
@@ -55941,7 +56032,7 @@ initSocialGift();
   }
   function frEnable(){
     if (meta && meta.cheat){ showToast('好友系統啟用中，請稍後再試'); return Promise.resolve(); }
-    if (!cloudUser || !cloudDb || frState.busy) return Promise.resolve();
+    if (!cloudBoundUser() || !cloudDb || frState.busy) return Promise.resolve();
     frState.busy = true;
     var tryCode = function(n){
       var code = frGenCode();
@@ -55968,7 +56059,7 @@ initSocialGift();
     }).then(function(){ frState.busy = false; frRender(); });
   }
   function frLoadProfile(){
-    if (!cloudUser || !cloudDb) return Promise.resolve();
+    if (!cloudBoundUser() || !cloudDb) return Promise.resolve();
     return cloudDb.collection('profiles').doc(cloudUser.uid).get()
       .then(function(snap){
         frState.profile = snap.exists ? snap.data() : null;
@@ -55976,7 +56067,7 @@ initSocialGift();
       }).catch(function(err){ frErr(err); });
   }
   function frLoadAll(){
-    if (!cloudUser || !cloudDb) return Promise.resolve();
+    if (!cloudBoundUser() || !cloudDb) return Promise.resolve();
     var me = cloudDb.collection('users').doc(cloudUser.uid);
     var today = guildToday(); /* 04:20 Asia/Taipei day key, shared with dailies */
     var giftOrNull = function(p){ return p.catch(function(){ return null; }); };
@@ -56430,7 +56521,7 @@ initSocialGift();
     });
   }
   function frOpenChat(uid, name){
-    if (!cloudUser || !cloudDb){ showToast('先綁定 Google 帳號'); return; }
+    if (!cloudBoundUser() || !cloudDb){ showToast('先綁定 Google 帳號'); return; }
     if (frState.msgLocked){
       showToast('短訊系統啟用中，請稍後再試'); return;
     }
@@ -56518,7 +56609,7 @@ initSocialGift();
     });
   }
   function frSendRequest(uid, name){
-    if (!cloudUser || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
+    if (!cloudBoundUser() || !cloudDb) { showToast('先綁定 Google 帳號才能加好友'); return; }
     if (uid === cloudUser.uid) { showToast('不能加自己'); return; }
     if (!frState.profile){
       showToast('先到好友頁啟用舊網聯絡人');
@@ -56631,7 +56722,7 @@ initSocialGift();
   function frRender(){
     var body = $('frBody');
     if (!body) return;
-    if (!cloudUser){
+    if (!cloudBoundUser()){
       body.innerHTML = frNeedBindHTML();
       return;
     }
@@ -56765,10 +56856,10 @@ initSocialGift();
     }
     var body = $('frBody');
     if (body) body.innerHTML = '<p class="lbEmpty">讀取中…</p>';
-    if (!cloudUser){
+    if (!cloudBoundUser()){
       if (meta.cloudBound && !cloudIsItch()){
         cloudInit().then(function(){
-          if (cloudUser) return frLoadAll().then(frRender);
+          if (cloudBoundUser()) return frLoadAll().then(frRender);
           frRender();
         }).catch(frRender);
       } else frRender();
@@ -56778,7 +56869,7 @@ initSocialGift();
     frLoadAll().then(frRender);
   }
   function frOnLogin(){
-    if (!cloudUser || cloudIsItch()) return;
+    if (!cloudBoundUser() || cloudIsItch()) return;
     frLoadProfile().then(function(){
       if (frState.profile){
         frSyncProfile(true);
@@ -57048,7 +57139,7 @@ initSocialGift();
       lbNode.innerHTML = '<span class="nodePortal"><span class="nodeRipple"></span>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M10 18h4l.7 3H9.3z"/></svg></span>' +
         '<span><span class="nodeLabel">排行榜 <i class="lbTestTag">測試季</i></span>' +
-        '<span class="nodeSub">舊網存活 · 遞迴塔樓層</span></span>';
+        '<span class="nodeSub">舊網存活 · 遞迴塔樓層 · 機體戰力</span></span>';
       lbNode.addEventListener('click', function(){ ensureAudio(); lbOpen(false); });
       row.appendChild(lbNode);
       /* v0.3.327 (Black): friends independent entry, own page */
@@ -57075,9 +57166,10 @@ initSocialGift();
       '<div class="lbTabs">' +
       '<button type="button" data-lb-board="endless">舊網存活</button>' +
       '<button type="button" data-lb-board="tower">遞迴塔樓層</button>' +
+      '<button type="button" data-lb-board="power">機體戰力</button>' +
       '<button type="button" id="lbRefreshBtn">重新整理</button></div>' +
       '<div class="lbBody" id="lbBody"></div>' +
-      '<p class="lbNote">綁定 Google 帳號後，本季成績自動上榜；未綁定可看榜。點玩家名字看檔案，可直接加好友；好友清單在首頁「好友」。</p>' +
+      '<p class="lbNote">成績自動上榜；未綁定 Google 以「訪客」身分上榜，賽季獎勵只發給綁定玩家，綁定後同一筆紀錄直接升級。點玩家名字看檔案，可直接加好友；好友清單在首頁「好友」。</p>' +
       '</div>';
     document.body.appendChild(ov);
     $('lbCloseBtn').addEventListener('click', function(){
