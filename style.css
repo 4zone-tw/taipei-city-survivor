@@ -941,6 +941,13 @@
   .settleBox { margin:18px auto 0; max-width:520px; text-align:left; border:1px solid rgba(252,238,10,.5);
     background:rgba(10,10,2,.75); padding:14px 18px; font-size:14px; line-height:1.95; color:#fff6cf; }
   .settleBox b { color:#fcee0a; }
+  
+  .rollNum{display:inline-flex;overflow:hidden;height:1.15em;vertical-align:top;font-variant-numeric:tabular-nums}
+  .rollNum .rollCol{display:flex;flex-direction:column;will-change:transform}
+  .rollNum .rollCol span{height:1.15em;line-height:1.15em}
+  #overOverlay .centerPanel{position:relative}
+  #overOverlay .settleScan{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.14) 3px 4px)}
   .settleBox .lootName { font-weight:900; }
   @media (max-width:760px) { .slotGrid { grid-template-columns:repeat(2,1fr); } .invGrid { grid-template-columns:1fr; } }
 
