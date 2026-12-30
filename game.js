@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.586 */
+/* TCS_BUILD v0.3.587 */
 
 (function () {
   'use strict';
@@ -30513,6 +30513,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        急救小隊 later in the same run found the contract already
        'spent' by a squad that had never come for the skill. */
     if (!chipFrac) p.backupUsed = true;
+    /* v0.3.587 (Black samurai: 醫療契約發動有問題): dying mid-berserk
+       left the burn running through the rescue — drain ate the 8%
+       downed HP to the 1-HP floor and weak stacked on stand-up, so
+       the save read as never having fired. Rescue ends berserk and
+       clears weak; psych charge is kept. */
+    if (p.berserk > 0){ p.berserk = 0; stopNeuralSlowHum();
+      var _bfx = $('berserkFx'); if (_bfx) _bfx.classList.remove('on'); }
+    p.weak = 0;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
     p.rescueDownT = 0.5; p.rescueInvulnT = 3.2; /* v0.3.584: cover landing+heal (1.45s) and standing back up in a 90F crowd */
     p.hurtCd = Math.max(p.hurtCd || 0, 3.2);
