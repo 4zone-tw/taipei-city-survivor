@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.591 */
+/* TCS_BUILD v0.3.592 */
 
 (function () {
   'use strict';
@@ -33009,6 +33009,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     }
     if (p.neuralSlowCd > 0) p.neuralSlowCd = Math.max(0, p.neuralSlowCd - dt);
+    /* v0.3.592 (Black): slow-time also trickle-charges 1 kill/sec in combat
+       (not while slow-time is running; addNeuralSlowCharge zeroes in-slow
+       gain and the refractory cooldown still blocks), so deep floors where
+       nothing dies yet still slowly refill. Kills remain the main source. */
+    if (G.state === 'playing' && p.neuralSlow <= 0) addNeuralSlowCharge(dt);
     if (p.neuralSlow > 0) startNeuralSlowHum(); /* no-op while already humming */
     /* auto slow-time: full charge releases itself (waits out dash/lunge
        and level-up/pause because update only runs while playing) */
@@ -46699,7 +46704,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         : p.cls.id==='samurai' ? '；刀客緩時命中吸血 2%'
         : '；重裝緩時護盾加速回復'));
     }
-    if (!(G.stage && G.stage.id === 'shadow')) addPsych(0.3); /* neural load: slow-time dash also feeds cyberpsychosis; arena uses combat coefficient only, symmetric */
+    if (!(G.stage && G.stage.id === 'shadow')) addPsych(1.0); /* neural load: slow-time dash also feeds cyberpsychosis; arena uses combat coefficient only, symmetric */
   }
   $('dashBtn').addEventListener('pointerdown',function(ev){
     ev.preventDefault(); ev.stopPropagation();
@@ -53921,7 +53926,7 @@ guide.innerHTML =
 '<details><summary>神經崩壞與暴走</summary>' +
 '<p>擊殺、受傷與裝義體會累積崩壞值，滿格暴走變身：普攻暴增，但生命以最大生命 4.6%/秒燃燒、回血只剩一成（不反轉，不裝抑制裝置保留 10%、逐級救回、滿級封頂 20%，且暴走回血每秒上限最大生命 1.5%，吸血再高也回不贏燃燒；每秒再生在保留率之外再乘三分之一，修復噴霧暴走中照樣撿得起、只補保留率的量，暴走對菁英／Boss／鎮靜組的傷害加成只生效兩成），並引來鎮靜組追殺；結束後虛弱 8.4 秒、防禦 -55% 被打更痛、傷害大降。暴走傷害加成無抑制 +400%，抑制裝置逐級減慢燃燒（滿級 1.7%/秒）、多救回一點回血、縮短並減輕虛弱，也逐級降低暴走傷害加成（Lv.1–5：+365%→+330%→+295%→+260%→+225%）。</p></details>' +
 '<details><summary>神經緩時 — 靠擊殺充能的小招</summary>' +
-'<p>擊殺累積充能，充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。</p></details>' +
+'<p>擊殺累積充能，戰鬥中也會每秒慢慢回充 1 殺的量（緩時開啟中不回充），充滿後按空白鍵（手機點右下霓虹圓環）開啟：敵人與敵彈變慢，你維持高速。右下「自動」開關可改為充滿自動開啟。三職緩時各有專屬效果：駭客全傷害 +25%、刀客命中吸血 2%、重裝護盾立刻回復且每秒額外 +25。</p></details>' +
 '<details><summary>義體腿三型 — 彈簧／錨定／滑行，全部自動</summary>' +
 '<p>裝備頁右下角義體腿格可免費切換，每具戰鬥軀體各記一型，全部自動觸發不用按鍵：<br>' +
 '<b>彈簧腿</b> 持續跑動 0.6 秒自動跳過怪群；刀客技能移動（居合、螳螂刀滑行）與神經緩時衝刺也累積蓄力，蓄滿在該移動結束後朝同方向跳。跳躍中短暫無敵、落地震退，冷卻 4 秒（重裝跳距較短、冷卻 4.6 秒）。<br>' +
