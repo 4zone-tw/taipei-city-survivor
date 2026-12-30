@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.572 */
+/* TCS_BUILD v0.3.573 */
 
 (function () {
   'use strict';
@@ -6069,6 +6069,15 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (skinSh0 && skinSh0.frames && skinSh0.frames[idx])
       return skinSh0.frames[idx];
     var def = skinDef(skinId);
+    /* v0.3.573: skin sheet not loaded yet — never show the original
+       body as placeholder (Black rule); blank until the sheet lands
+       (equipped sheets are boot-essential, so this is a safety net). */
+    if (SKIN_SHEET_KEY[skinId] && !(def && def.sheet)){
+      if (!sh._blankFrame){ var bc = document.createElement('canvas');
+        bc.width = sh.frames[idx].width; bc.height = sh.frames[idx].height;
+        sh._blankFrame = bc; }
+      return sh._blankFrame;
+    }
     if (!def || !def.sheet) return sh.frames[idx];
     var skinSh = SHEETS[SKIN_SHEET_KEY[skinId]];
     if (skinSh && skinSh.frames && skinSh.frames[idx])
@@ -17772,7 +17781,7 @@ return ok;
            ghost:'#17171d', ghostCore:'#8a929e', ghostPale:'#4a505c',
            mark:'blackstone', eyeLine:'#8a929e' } },
     { id:'metalmerc', cls:'merc', name:'鐵駭殺手',
-      desc:'皮肉退場以後，剩下的那副骨架還在走。銀灰金屬頭骨、紅色機械眼、黑皮衣——他不躲子彈，他讓子彈自己想清楚。',
+      desc:'如果能穿越時空，我希望你不要遇到他。因為他從未來追到現在，只為殺一個人。',
       cond:'遊玩人數破600人慶祝贈送',
       prog:function(){ return [1, 1]; },
       avatar:'metalMerc', avatarFrame:'circuit', avatarBg:'void',
@@ -45910,13 +45919,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (G && G.player && typeof renderSkillsRow === 'function') renderSkillsRow();
   });
   function chipArtSrc(def){
-    return CLINIC_CHIP_ART[def.id] ||
+    var v = CLINIC_CHIP_ART[def.id];
+    return (v && String(v)) ||
       'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   }
   function chipIconHtml(def, cls){
-    return '<img class="' + (cls || 'chipArt') + '" alt="" src="' +
-      chipArtSrc(def) + '">';
+    return '<img class="' + (cls || 'chipArt') + '" alt="" data-chip-art="' +
+      def.id + '" src="' + chipArtSrc(def) + '">';
   }
+  /* v0.3.573: chip art is lazy; an img rendered before its chunk
+     landed kept src='' (broken icon in the clinic-open popup).
+     Repaint placeholders when assets arrive. */
+  document.addEventListener('tcs-assets-ready', function(){
+    document.querySelectorAll('img[data-chip-art]').forEach(function(im){
+      var v = CLINIC_CHIP_ART[im.getAttribute('data-chip-art')];
+      if (v && String(v) && im.src !== String(v)) im.src = String(v);
+    });
+  });
   function clinicChipDef(id){
     for (var i = 0; i < CLINIC_CHIPS.length; i++)
       if (CLINIC_CHIPS[i].id === id) return CLINIC_CHIPS[i];
@@ -47282,6 +47301,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     saveMeta();
     if (typeof refreshDots === 'function') refreshDots();
     var def = clinicChipDef(CLINIC_INTRO_CHIP);
+    if (window.__tcsAssetBoostPage) window.__tcsAssetBoostPage('clinicOverlay');
     askPickConfirm('無牌診所開門了',
       '普蘿米：「20 樓的王都打得下來，命比我想的硬。進來，我給你裝點東西。」<br><br>' +
        '<b>一、</b>塔裡的守門人會掉<b>走私晶片箱</b>（20–49 樓一次 2–4 箱，爬越高掉越多，65–79 樓 5–8 箱，80 樓以上 8–12 箱）。<br>' +
