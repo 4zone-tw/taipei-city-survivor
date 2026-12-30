@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.584 */
+/* TCS_BUILD v0.3.585 */
 
 (function () {
   'use strict';
@@ -47101,8 +47101,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        no longer unseat a chip the player brought in (Black: medical
        contract equipped, boss fatal hit, no revive on floor 101). */
     if (typeof G !== 'undefined' && G && G.chipLoadout &&
-        G.state !== 'over')
-      return G.chipLoadout[id] || 0;
+        G.state !== 'over'){
+      if (G.chipLoadout[id]) return G.chipLoadout[id];
+      /* v0.3.585 (Du 90F: 醫療契約帶了沒發動): the HUD reads live
+         clinic slots but triggers read the run-start snapshot — a
+         resumed run (snapshot from before equipping) or a cloud
+         merge landing after newGame showed the chip equipped while
+         the snapshot had never heard of it, so the fatal hit found
+         chipScale=0. The medical contract is a guaranteed life:
+         if live clinic shows it equipped, it fires. */
+      if (id !== 'rescueLink') return 0;
+    }
     if (!meta.clinic) return 0;
     /* v0.3.515: hot path (per kill / per hit) — ensureClinic() full
        scan + allocations only when the shape is not ready yet. */
