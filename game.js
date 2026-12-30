@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.579 */
+/* TCS_BUILD v0.3.580 */
 
 (function () {
   'use strict';
@@ -36963,7 +36963,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               ? '塔內 P幣與核心碎片不掉（廢鐵回收在塔內也不掉） — 本局進塔消耗核心碎片 <b>'
               : '塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>') +
             (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
-          : '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
+          : '<div>' + coinIcon() + 'P幣 <b class="rollTarget" data-roll="' + result.parts + '" data-prefix="+">+' + result.parts + '</b> · 核心碎片 <b class="rollTarget" data-roll="' + result.shards + '" data-prefix="+">+' + result.shards + '</b>' +
             '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>') +
         (function(){
           var bi = (G.bestStreakTierIdx == null ? streakTierIdxOf(G.bestStreak) : G.bestStreakTierIdx);
@@ -36975,8 +36975,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               '」 — 下一場討回來' : ' · 頂點已到，守住它') + '</div>';
         })() +
         (result.guild
-          ? '<div>' + result.guild.name + '貢獻 <b>+' + result.guild.contrib + '</b>' +
-            (result.guild.tokens ? ' · 幫派代幣 <b>+' + result.guild.tokens + '</b>' : '') +
+          ? '<div>' + result.guild.name + '貢獻 <b class="rollTarget" data-roll="' + result.guild.contrib + '" data-prefix="+">+' + result.guild.contrib + '</b>' +
+            (result.guild.tokens ? ' · 幫派代幣 <b class="rollTarget" data-roll="' + result.guild.tokens + '" data-prefix="+">+' + result.guild.tokens + '</b>' : '') +
             (result.guild.leveled ? ' — <b>幫派升到 Lv.' + result.guild.level + '，專屬加成提升！</b>'
               : '（幫派 Lv.' + result.guild.level + '）') +
             ' · 暴走 ' + (G.berserkCount||0) + ' 次 · 神經緩時 ' + (G.neuralSlowCount||0) + ' 次' +
@@ -37017,6 +37017,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       $('hud').classList.add('hidden');
       triggerGlitch(true);
       $('overOverlay').classList.add('open');
+      playSettleMotion(result);
       /* v0.3.318 Black: 通關不跳漫畫，結算直接看結算；漫畫回檔案頁點封面讀 */
       updateStreetUI(); /* stage stars / unlocks / shards on the home screen */
       checkSkinCelebration(); /* 塔5層遞迴框 / 塔10層月球武士 */
@@ -37040,11 +37041,136 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   }
 
 
+
+  /* v0.3.580 settlement motion — native WAAPI (demo settle-motion 2026-12-30).
+     True values are written to DOM first; animation is visual only.
+     Click on panel (not buttons) skips to final state. */
+  var settleMotion = { anims:[], timers:[], finish:null };
+  function settleSpringFrames(from, to){
+    var pts = [], N = 24;
+    for (var i = 0; i <= N; i++){ var t = i / N;
+      var v = to + (from - to) * Math.exp(-6 * t) * Math.cos(9 * t);
+      pts.push({ transform:'translateY(' + v.toFixed(2) + 'px)', offset:t,
+        opacity: from !== 0 ? Math.min(1, t * 3) : 1 }); }
+    pts[N].transform = 'translateY(' + to + 'px)'; pts[N].opacity = 1;
+    return pts;
+  }
+  function settleRoll(el, target, prefix, delay, dur){
+    var str = prefix + Number(target).toLocaleString('en-US');
+    el.setAttribute('aria-label', str);
+    el.textContent = str; /* true value first */
+    if (REDUCED || !el.animate) return;
+    var wrap = document.createElement('span');
+    wrap.className = 'rollNum'; wrap.setAttribute('aria-hidden', 'true');
+    str.split('').forEach(function(ch, i){
+      if (!/\d/.test(ch)){ var sp = document.createElement('span');
+        sp.textContent = ch; wrap.appendChild(sp); return; }
+      var col = document.createElement('span'); col.className = 'rollCol';
+      var d = +ch;
+      for (var k = 0; k <= 20 + d; k++){ var s2 = document.createElement('span');
+        s2.textContent = k % 10; col.appendChild(s2); }
+      wrap.appendChild(col);
+      settleMotion.anims.push(col.animate(
+        [{ transform:'translateY(0)' },
+         { transform:'translateY(-' + ((20 + d) * 1.15) + 'em)' }],
+        { duration:dur || 1100, delay:(delay || 0) + i * 70,
+          easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards' }));
+    });
+    el.textContent = ''; el.appendChild(wrap);
+    settleMotion.timers.push(setTimeout(function(){
+      if (el.contains(wrap)) el.textContent = str; }, (delay || 0) + (dur || 1100) + 700));
+  }
+  function playSettleMotion(result){
+    try {
+      settleMotion.anims.forEach(function(a){ try { a.cancel(); } catch (e) {} });
+      settleMotion.timers.forEach(clearTimeout);
+      settleMotion.anims = []; settleMotion.timers = [];
+      var box = $('settleBox');
+      var lootRows = Array.prototype.slice.call(box.querySelectorAll('.lootRow'));
+      var finish = function(){
+        settleMotion.timers.forEach(clearTimeout);
+        settleMotion.anims.forEach(function(a){ try { a.finish(); } catch (e) {} });
+        lootRows.forEach(function(r){ r.style.display = ''; });
+        box.querySelectorAll('.rollTarget').forEach(function(el){
+          el.textContent = (el.dataset.prefix || '') +
+            Number(el.dataset.roll).toLocaleString('en-US'); });
+        $('finalKills').textContent = String(G.kills);
+        $('finalLevel').textContent = String(G.player.level);
+        $('finalTime').textContent = fmtTime(G.t);
+      };
+      settleMotion.finish = finish;
+      if (REDUCED) { finish(); return; }
+      /* stagger entrance: rank, stats, settle rows (loot held for FLIP) */
+      var enterEls = [$('rankBox')].concat(
+        Array.prototype.slice.call(document.querySelectorAll('#overOverlay .statBox')),
+        Array.prototype.slice.call(box.children).filter(function(el){
+          return el.className.indexOf('lootRow') < 0; }));
+      enterEls.forEach(function(el, i){
+        if (!el || el.style.display === 'none' || !el.animate) return;
+        settleMotion.anims.push(el.animate(settleSpringFrames(14, 0),
+          { duration:520, delay:i * 70, easing:'linear', fill:'backwards' }));
+      });
+      var rankEl = $('rankLetter');
+      if (rankEl && rankEl.animate)
+        settleMotion.anims.push(rankEl.animate([
+          { transform:'translateX(0)' },
+          { transform:'translateX(-3px)', offset:.3,
+            textShadow:'-4px 0 0 rgba(255,0,60,.9),4px 0 0 rgba(57,194,215,.9)' },
+          { transform:'translateX(2px)', offset:.55 },
+          { transform:'translateX(0)' }],
+          { duration:260, delay:180, easing:'steps(2,end)' }));
+      /* numbers roll to true values */
+      var t0 = performance.now() + 120, totalSec = Math.floor(G.t);
+      (function tick(now){
+        var p = Math.min(1, Math.max(0, (now - t0) / 1100));
+        var e = 1 - Math.pow(1 - p, 4);
+        $('finalTime').textContent = fmtTime(totalSec * e);
+        if (p < 1 && settleMotion.finish === finish)
+          requestAnimationFrame(tick);
+        else $('finalTime').textContent = fmtTime(G.t);
+      })(performance.now());
+      settleRoll($('finalKills'), G.kills, '', 200, 1100);
+      settleRoll($('finalLevel'), G.player.level, '', 280, 800);
+      box.querySelectorAll('.rollTarget').forEach(function(el, i){
+        settleRoll(el, Number(el.dataset.roll), el.dataset.prefix || '',
+          420 + i * 120, 1000);
+      });
+      /* loot rows: held back, then FLIP-inserted, other rows yield */
+      if (lootRows.length){
+        lootRows.forEach(function(r){ r.style.display = 'none'; });
+        settleMotion.timers.push(setTimeout(function(){
+          var rows = Array.prototype.slice.call(box.children).filter(function(el){
+            return el.style.display !== 'none'; });
+          var first = rows.map(function(r){ return r.getBoundingClientRect().top; });
+          lootRows.forEach(function(r){ r.style.display = ''; });
+          rows.forEach(function(r, i){
+            var dy = first[i] - r.getBoundingClientRect().top;
+            if (dy && r.animate) settleMotion.anims.push(r.animate(
+              settleSpringFrames(dy, 0), { duration:480, easing:'linear' }));
+          });
+          lootRows.forEach(function(r, i){
+            if (!r.animate) return;
+            settleMotion.anims.push(r.animate([
+              { opacity:0, transform:'translateX(-18px)', filter:'brightness(2.2)' },
+              { opacity:1, transform:'translateX(0)', filter:'brightness(1)' }],
+              { duration:420, delay:i * 90, easing:'cubic-bezier(.16,1,.3,1)',
+                fill:'backwards' }));
+          });
+        }, 950));
+      }
+    } catch (err) { if (window.console) console.error('settle motion', err); }
+  }
+
   /* Bridge for the update-check script (separate IIFE below): it polls
      data:application/json;base64,eyJkYXRlIjogIjIwMjYtMTItMjUiLCAibGFiZWwiOiAi5YWs6ZaL5ris6KmmIHYwLjMuMzYyIiwgInZlcnNpb24iOiAiMC4zLjM2MiJ9 and, when a newer build appears mid-run, must
      settle this run before reloading — never yank an unsettled run.
      state: 'none' menu/no run · 'active' playing/paused/level-up ·
      'settled' run over, settlement shown or about to show. */
+  (function(){ var ov = $('overOverlay');
+    if (ov) ov.addEventListener('pointerdown', function(e){
+      if (e.target.closest && e.target.closest('button,a,input')) return;
+      if (settleMotion.finish) settleMotion.finish();
+    }); })();
   window.__tcsRunBridge = {
     state: function(){
       if (!G) return 'none';
