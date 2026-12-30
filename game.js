@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.588 */
+/* TCS_BUILD v0.3.589 */
 
 (function () {
   'use strict';
@@ -17863,7 +17863,7 @@ return ok;
   /* 義體腿三型簡化版: free switch, one type remembered per body,
      no collection/economy/rarity. All three trigger automatically. */
   var LEG_TYPES = [
-    { id:'spring', name:'彈簧腿', short:'彈簧', desc:'持續跑動自動跳過怪群' },
+    { id:'spring', name:'彈簧腿', short:'彈簧', desc:'持續跑動自動跳過怪群，冷卻 2.8 秒、落地無敵' },
     { id:'anchor', name:'錨定腿', short:'錨定', desc:'站定展開：回盾＋拾取變大' },
     { id:'glide',  name:'滑行腿', short:'滑行', desc:'擦身累積：自動加速補緩時' }
   ];
@@ -24249,7 +24249,7 @@ return ok;
          anchor deploys while standing, glide charges by near misses.
          Free switch per body in the loadout page; no economy. */
       legType: legFor(classId),
-      springCharge:0, springCd:0, springCdMax:4, springT:0, springDur:0.34,
+      springCharge:0, springCd:0, springCdMax:(classId==='merc'?4.6:2.8), springT:0, springDur:0.34,
       springDx:1, springDy:0, springDist:0, springTravel:0, springInvulnT:0,
       springZ:0, springReadyPing:false, springToastReady:false, springToastJump:false,
       anchorCharge:0, anchorActive:false, anchorToast:false,
@@ -25395,7 +25395,15 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     }
     return 0.045; /* main stages */
   }
-  function towerSustainAllowed(amount, isShield){
+  /* v0.3.589 (Black samurai sustain pack): active healing — lifesteal
+     and kill-heal, the heals you only get while actually fighting —
+     gets a dedicated extra half-bucket on top of the shared sustain
+     bucket, so its per-second ceiling is bucket x1.5 (90F: 3.15 ->
+     4.7% max HP/s). Regen and shield regen keep the original shared
+     bucket only, so idle/standing sustain does not get stronger;
+     combined active+regen still caps at x1.5 total. Berserk keeps
+     its own 1.5%/s cap (applyPlayerHeal skips this bucket then). */
+  function towerSustainAllowed(amount, isShield, active){
     var p = G.player;
     if (!(amount > 0)) return 0;
     var tCapPct = sustainCapPct();
@@ -25404,9 +25412,12 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
     var tNow = (typeof G.t === 'number') ? G.t : 0;
     if (p.towerHealLastT == null || tNow < p.towerHealLastT){
       p.towerHealTokens = tCapAmt; p.towerHealLastT = tNow;
+      p.activeHealTokens = tCapAmt * 0.5;
     } else if (tNow > p.towerHealLastT){
       p.towerHealTokens = Math.min(tCapAmt,
         (p.towerHealTokens || 0) + tCapAmt * (tNow - p.towerHealLastT));
+      p.activeHealTokens = Math.min(tCapAmt * 0.5,
+        (p.activeHealTokens || 0) + tCapAmt * 0.5 * (tNow - p.towerHealLastT));
       p.towerHealLastT = tNow;
     }
     /* v0.3.417: shield regen costs half tokens on tower 80+ so it
@@ -25415,6 +25426,11 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
       (G.stage.floor || 0) >= 80) ? 0.5 : 1;
     var allowed = Math.min(amount, (p.towerHealTokens || 0) / costK);
     p.towerHealTokens -= allowed * costK;
+    if (active && allowed < amount){
+      var bonus = Math.min(amount - allowed, p.activeHealTokens || 0);
+      p.activeHealTokens -= bonus;
+      allowed += bonus;
+    }
     return allowed;
   }
   /* v0.3.410 (Black): reflect damage cap. Thorns/overload/firewall used
@@ -25436,7 +25452,7 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
   function reflectDmgCapped(amount){
     return Math.min(amount, G.player.maxHp * 1.5);
   }
-  function applyPlayerHeal(amount, burst, quiet, forceFull, regen){
+  function applyPlayerHeal(amount, burst, quiet, forceFull, regen, active){
     var p = G.player;
     if (!(amount > 0) || p.hp <= 0) return 0;
     /* v0.3.291 endless late wall: healing efficiency falls past
@@ -25448,7 +25464,7 @@ a tenth (BERSERK_HEAL_EFF 10%->20% cap, 抑制裝置 buys a little back);
        (spray, level-up) bypass; berserk healing keeps its own 1.5%
        cap below; floors <=64 and other modes unchanged. */
     if (!burst && !(p.berserk > 0)){
-      amount = towerSustainAllowed(amount);
+      amount = towerSustainAllowed(amount, false, active);
       if (!(amount > 0)) return 0;
     }
     if (p.berserk > 0){ /* v0.2.116: almost no healing while berserk, no bypass */
@@ -26390,7 +26406,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (p.gearLifeAcc >= 4){
         var gHeal = Math.floor(p.gearLifeAcc);
         p.gearLifeAcc -= gHeal;
-        queueHealText(p, applyPlayerHeal(gHeal, false));
+        queueHealText(p, applyPlayerHeal(gHeal, false, false, false, false, true));
       }
     }
     var lsLv = skillLv('lifesteal');
@@ -26400,7 +26416,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (p.lifeAcc >= 4){
         var healAmt = Math.floor(p.lifeAcc);
         p.lifeAcc -= healAmt;
-        queueHealText(p, applyPlayerHeal(healAmt, false));
+        queueHealText(p, applyPlayerHeal(healAmt, false, false, false, false, true));
       }
     }
   }
@@ -29843,7 +29859,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (gp.gearLifeAcc >= 4){
         var gHeal = Math.floor(gp.gearLifeAcc);
         gp.gearLifeAcc -= gHeal;
-        queueHealText(gp, applyPlayerHeal(gHeal, false));
+        queueHealText(gp, applyPlayerHeal(gHeal, false, false, false, false, true));
       }
     }
     var lsLv = skillLv('lifesteal');
@@ -29854,7 +29870,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (pl.lifeAcc >= 4){
         var healAmt = Math.floor(pl.lifeAcc);
         pl.lifeAcc -= healAmt;
-        queueHealText(pl, applyPlayerHeal(healAmt, false));
+        queueHealText(pl, applyPlayerHeal(healAmt, false, false, false, false, true));
       }
     }
     var shadowShieldAbs = 0;
@@ -30136,7 +30152,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var noKillHeal = !!(opts && opts.noKillHeal); /* v0.2.218 nuke clear */
     if (!noKillHeal && !e.noReward && p.gearKillHeal && p.hp > 0)
       applyPlayerHeal(p.gearKillHeal *
-        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false, true);
+        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false, true, false, false, true);
     /* 居合突襲擊殺回血 (v0.2.40): the iai basic lunges in and STAYS
        point-blank, so its kills patch the samurai up — small heal per
        kill (2% of max HP per kill, approved tuning),
@@ -30149,7 +30165,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (iaiRoom > 0){
         var iaiAmt = Math.min(iaiRoom, p.maxHp * 0.02);
         opts.iaiHealUsed = (opts.iaiHealUsed || 0) + iaiAmt;
-        var iaiApplied = applyPlayerHeal(iaiAmt, false);
+        var iaiApplied = applyPlayerHeal(iaiAmt, false, false, false, false, true);
         if (iaiApplied > 0)
           opts.iaiHealShown = (opts.iaiHealShown || 0) + iaiApplied;
       }
@@ -30190,7 +30206,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         G.timers[k] = G.timers[k] * 0.5; });
         /* v0.2.145 funeral sustain: elite/boss kills also heal, so
            arms choice is revive vs low-hp lifesteal vs kill snowball */
-        if (!noKillHeal && p.hp > 0) applyPlayerHeal(p.maxHp * 0.08, false); }
+        if (!noKillHeal && p.hp > 0) applyPlayerHeal(p.maxHp * 0.08, false, false, false, false, true); }
       if (hasFx('rainOs')) G.gems.forEach(function(gm){ gm.vacuum = true; });
     }
     if (hasFx('echoArm') && Math.random() < 0.12)
@@ -30198,7 +30214,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var lsKill = skillLv('lifesteal');
     if (!noKillHeal && !e.noReward && lsKill && p.hp > 0)
       applyPlayerHeal((lsKill >= 5 ? 5 : lsKill * 0.5) *
-        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false);
+        ((e.elite || e.type === 'boss' || e.type === 'sedative') ? 4 : 1), false, false, false, false, true);
     if (!e.noReward) chipOnKill(e, opts); /* v541 shards: no chip/scrap/slow-charge farming */
     if (!e.noReward) addNeuralSlowCharge((e.type==='boss' && !e.miniMirror) ? neuralSlowNeed() : ((e.elite || e.type==='sedative' || e.miniMirror) ? 5 : (G.t > 180 ? 0.8 : 1))); /* v0.3.539: normal slow charge 0.8 only after 3:00, opening unchanged */
     if (!e.noReward && !(opts && opts.noPsych) && !(G.stage && G.stage.id === 'shadow')) addPsych((e.type==='boss' && !e.miniMirror) ? 7 : ((e.elite || e.type==='sedative' || e.miniMirror) ? 2.2 : 0.25 + Math.min(0.06, G.streak * 0.0012))); /* slow burn: kills alone should not fill it in the first minute */
@@ -44633,7 +44649,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var legK = p.legType === 'glide' ? (p.glideCharge || 0)
           : (p.springCharge || 0);
         var legCd = p.legType === 'glide' ? (p.glideCd || 0) : (p.springCd || 0);
-        var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 5) : (p.springCdMax || 4);
+        var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 5) : (p.springCdMax || 2.8);
         /* 錨定腿不用外圈環 (Black 2026-12-19): its charge reads on
            the independent five-segment meter under the feet instead,
            so it never merges with the stance ring. Spring/glide keep
@@ -45553,7 +45569,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              meter when that is on screen so they never overlap. */
           var sgAnchor = p.legType === 'anchor';
           var sgCd = sgAnchor ? 0 : (p.springCd || 0),
-              sgCdMax = p.springCdMax || 4;
+              sgCdMax = p.springCdMax || 2.8;
           var sgK = sgAnchor
             ? clamp(p.anchorActive ? 1 : (p.anchorCharge || 0), 0, 1)
             : (sgCd > 0 && p.springT <= 0
@@ -46484,8 +46500,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   });
 
   /* 彈簧腿「二段步」: full run charge auto-leaps over the swarm.
-     ~0.35s invulnerable, landing knockback, 4s cooldown (merc: shorter
-     leap, longer cooldown — the tank never becomes the most mobile). */
+     Landing knockback. v0.3.589 (Black samurai sustain pack):
+     non-merc cooldown 4.0 -> 2.8s and invulnerability 0.35 -> 0.55s
+     (covers the leap plus landing, so jumping into a pack no longer
+     means eating contact damage the instant you land); merc keeps
+     the shorter leap, 4.6s cooldown and 0.35s invulnerability — the
+     tank never becomes the most mobile. */
   function trySpringJump(dx, dy){
     if (!G || G.state !== 'playing' || G.tutorial) return false;
     var p = G.player;
@@ -46500,9 +46520,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var merc = p.cls.id === 'merc';
     p.springDist = merc ? 215 : 255;
     p.springDur = merc ? 0.36 : 0.34;
-    p.springCdMax = merc ? 4.6 : 4.0;
+    p.springCdMax = merc ? 4.6 : 2.8;
     p.springCd = p.springCdMax;
-    p.springInvulnT = 0.35;
+    p.springInvulnT = merc ? 0.35 : 0.55;
     p.springTravel = 0; p.springT = 0.001; p.springZ = 0;
     p.springCharge = 0; p.springReadyPing = false;
     var col = ghostFxColor(p.cls.id);
