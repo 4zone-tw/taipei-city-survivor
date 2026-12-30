@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.581 */
+/* TCS_BUILD v0.3.582 */
 
 (function () {
   'use strict';
@@ -198,6 +198,19 @@
     if (perf.loadState >= 2) load = 2;
     else if (perf.loadState >= 1 && load < 1) load = 1;
     return load;
+  }
+  /* ===== FX 統一規則 (hitfeel batch) =====
+     形狀語言: 刀客=斜斬弧/切入線 (黃熱能 #fcee0a/#ffb01a+白芯),
+     駭客=電弧跳躍/方形數據碎片 (青 #00e5ee+白芯),
+     重裝=衝擊波扇/碎片 (橘 #ff7a1a/#ffd54a+白芯)。
+     敵人威脅固定紅/橘預警; 幫派維持夜櫻斜斬/深網單眼/鋼獸六角;
+     稀有掉落光柱/爆發不降。描邊統一: 深色底邊+主色體+白芯。
+     透明度階層: tier3 主體 > tier2 > tier1 碎片; 密度越高非關鍵
+     特效越淡, 主體形狀不消失, 只減碎片數量。 */
+  function densityAlpha(load, tier){
+    if (load >= 2) return tier >= 3 ? 0.82 : (tier >= 2 ? 0.62 : 0.45);
+    if (load >= 1) return tier >= 3 ? 0.92 : (tier >= 2 ? 0.78 : 0.62);
+    return 1;
   }
   function partCapEff(){
     /* v0.3.20 B: frame time slipping (>20ms) presses one more tier;
@@ -27654,7 +27667,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     clearTimeout(rankSlamTimer);
     rankSlamTimer = setTimeout(function(){ el.classList.remove('show'); }, 1000);
   }
-  function addShake(n){ if (REDUCED || n < 4) return; G.shake = Math.min(11, G.shake + (n - 3) * 1.1); } /* v0.2.106 punchier shake */
+  function addShake(n){
+    if (REDUCED || n < 4 || !G) return;
+    /* 震屏治亂: 連續命中不疊加 (取最強 + 微刷新), 幅度封頂隨密度降,
+       小震節流 110ms; 大震 (菁英/Boss/重擊 n>=11) 不受節流但同樣封頂。 */
+    var load = crowdLoad();
+    var cap = load >= 2 ? 6.5 : (load >= 1 ? 8 : 9.5);
+    var now = performance.now();
+    if (n < 11 && now - (G.shakeAt || 0) < 110 && G.shake > 2) return;
+    G.shakeAt = now;
+    var target = (n - 3) * 1.1 * (load >= 2 ? 0.62 : (load >= 1 ? 0.8 : 1));
+    G.shake = Math.min(cap, Math.max(G.shake, target) +
+      (G.shake >= target ? 0.35 : 0));
+  }
   /* ===== object pools: particles / texts / gems / bullets are recycled
      instead of allocated per hit, so crowded fights do not churn the GC.
      Caps come from the quality level and shrink further when the screen
@@ -28137,8 +28162,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function ringFx(x,y,r,color,width,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
-    G.fx.push({ kind:'ring', x:x, y:y, r:6, maxR:r, life:opts.tier>=3?0.45:0.32,
-      maxLife:opts.tier>=3?0.45:0.32, color:color, width:width||4,
+    G.fx.push({ kind:'ring', x:x, y:y, r:6, maxR:r, life:opts.tier>=3?0.52:0.38,
+      maxLife:opts.tier>=3?0.52:0.38, color:color,
+      width:(width||4) * (opts.tier>=3 ? 1.35 : (opts.tier>=2 ? 1.15 : 1)),
       tier:opts.tier||1, color2:opts.color2||null, seed:Math.random()*100 });
   }
   /* 晶片觸發特效 (Black 2026-12-27 核准強化): 沿用既有銳利電子
@@ -28505,8 +28531,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function slashFx(x,y,ang,arc,r,color,side,heavy,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
-    var life = heavy?0.34:0.26; if (opts.tier>=3) life += 0.08; r = r * 1.22;
-    if (opts.particle){ life = heavy?0.28:0.22; r = r / 1.22; }
+    var life = heavy?0.42:0.32; if (opts.tier>=3) life += 0.08; r = r * 1.22;
+    if (opts.particle){ life = heavy?0.38:0.30; r = r / 1.22; } /* 弧光殘留: 斬完多掛一拍再散 */
+    if (opts.tier >= 3) r *= 1.14; else if (opts.tier >= 2) r *= 1.07; /* 技能主體放大辨識 */
     /* A 雙色切分+刀光滯留: in Neural Slow-Time the blade arc hangs
        half a beat after the swing, then dissolves — the visible
        time gap between you and the world. Life only; arc shape
@@ -28536,8 +28563,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function clawFx(x,y,ang,r,color,side,heavy,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
-    var life = heavy ? 0.34 : 0.28; if (opts.tier >= 3) life += 0.06;
-    if (opts.particle){ life = heavy ? 0.30 : 0.26; r = r * 0.78; }
+    var life = heavy ? 0.40 : 0.34; if (opts.tier >= 3) life += 0.06;
+    if (opts.particle){ life = heavy ? 0.36 : 0.32; r = r * 0.78; }
+    if (opts.tier >= 3) r *= 1.14; else if (opts.tier >= 2) r *= 1.07;
     /* mantis crescents linger a beat longer so the left and right
        red arcs visibly cross in the air (Black) */
     if (opts.mantis) life *= 1.3;
@@ -28620,7 +28648,22 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function drawShockRing(c, fx, pr, load){
     var ease = 1 - Math.pow(1 - pr, 2.2);
     var rr = 6 + (fx.maxR - 6) * ease;
-    var fade = 1 - pr;
+    var fade = (1 - pr) * densityAlpha(load, fx.tier);
+    /* 起手: 前 18% 內收刻度向心收攏, 再爆開主環 (起手-命中-收尾) */
+    if (pr < 0.18 && fx.tier >= 2){
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'butt';
+      var inR = fx.maxR * (0.55 - pr * 1.6);
+      for (var tk9 = 0; tk9 < 8; tk9++){
+        var ta9 = tk9 / 8 * 6.2832 + (fx.seed || 0);
+        c.globalAlpha = (0.18 - pr) * 3.2 * densityAlpha(load, fx.tier);
+        c.strokeStyle = tk9 % 2 ? '#ffffff' : fx.color; c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(fx.x + Math.cos(ta9) * inR, fx.y - 12 + Math.sin(ta9) * inR * 0.62);
+        c.lineTo(fx.x + Math.cos(ta9) * inR * 0.78, fx.y - 12 + Math.sin(ta9) * inR * 0.48);
+        c.stroke();
+      }
+      c.restore();
+    }
     var cy = fx.y - 12, sq = 0.62;
     var seed = fx.seed || 0;
     c.save();
@@ -28709,14 +28752,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   function blastFx(x,y,r,color,opts){
     opts = opts || {};
     if (fxFull(opts.tier)) return;
-    var life = opts.tier >= 3 ? 0.42 : 0.34;
-    G.fx.push({ kind:'blast', x:x, y:y, r:r, life:life, maxLife:life,
+    var life = opts.tier >= 3 ? 0.5 : 0.4;
+    G.fx.push({ kind:'blast', x:x, y:y, r:r * (opts.tier>=3 ? 1.12 : (opts.tier>=2 ? 1.06 : 1)), life:life, maxLife:life,
       color:color, tier:opts.tier || 1, color2:opts.color2 || null,
       seed:Math.random() * 100 });
   }
   function drawBlast(c, fx, pr, load){
     var ease = 1 - Math.pow(1 - pr, 2.6);
-    var fade = 1 - pr;
+    var fade = (1 - pr) * densityAlpha(load, fx.tier);
     var cy = fx.y - 14, sq = 0.72;
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -28868,6 +28911,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
   }
   function drawSparkFx(c, fx, pr, load){
     var n = Math.min(fx.n || 6, load >= 2 ? 5 : 10);
+    var spA = densityAlpha(load, fx.tier);
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'butt';
@@ -28880,19 +28924,19 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       /* tapered needle: fat at the root, point at the tip, with a
          white-hot centre segment */
       var x2 = x1 + Math.cos(a) * len, y2 = y1 + Math.sin(a) * len * 0.85;
-      c.globalAlpha = (1 - pr) * 0.32;
+      c.globalAlpha = (1 - pr) * 0.32 * spA;
       c.strokeStyle = fx.color;
       c.lineWidth = h > 0.6 ? 6.5 : 4.8;
       c.beginPath(); c.moveTo(x1, y1);
       c.lineTo(x1 + (x2 - x1) * 0.55, y1 + (y2 - y1) * 0.55); c.stroke();
-      c.globalAlpha = (1 - pr) * 0.95;
+      c.globalAlpha = (1 - pr) * 0.95 * spA;
       c.strokeStyle = i % 2 ? '#ffffff' : fx.color;
       c.lineWidth = h > 0.6 ? 3 : 2.2;
       c.beginPath();
       c.moveTo(x1 + (x2 - x1) * 0.3, y1 + (y2 - y1) * 0.3);
       c.lineTo(x2, y2); c.stroke();
       if (h2 > 0.55){
-        c.globalAlpha = (1 - pr) * 0.9;
+        c.globalAlpha = (1 - pr) * 0.9 * spA;
         c.fillStyle = i % 2 ? fx.color : '#ffffff';
         var ps = 3.4;
         c.fillRect(pxSnap(x1 + Math.cos(a) * (len + 5)) - ps / 2,
@@ -28909,7 +28953,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     var dx = fx.x2 - fx.x1, dy = fx.y2 - fx.y1;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     var px = -dy / len, py = dx / len;
-    var fade = 1 - pr * 0.65;
+    var fade = (1 - pr * 0.65) * densityAlpha(load, Math.max(fx.tier || 1, 2)); /* 電弧主體保底 tier2 */
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'butt'; c.lineJoin = 'miter';
@@ -29020,11 +29064,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       : 1 - Math.pow(1 - Math.min(1, pr * 2.4), 3);
     /* lingering arc holds full brightness past mid-life, then
        dissolves in the last stretch (half-beat hang) */
-    var fade = (hardCut && !fx.linger)
+    var fade = ((hardCut && !fx.linger)
       ? (pr < 0.58 ? 1 : (pr < 0.78 ? 1 - (pr - 0.58) / 0.2 : 0))
       : fx.linger
       ? (pr < 0.55 ? 1 : Math.max(0, 1 - (pr - 0.55) / 0.45))
-      : (pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6);
+      : (pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6)) * densityAlpha(load, fx.tier);
     var arc = hardCut
       ? Math.min(Math.PI, Math.max(1.35, fx.arc || Math.PI))
       : (isClaw || fx.particle) ? Math.PI
@@ -29262,6 +29306,158 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       maxLife:opts.tier>=3?0.42:0.28, color:color||'#00c8d8', seed:Math.random()*100,
       tier:opts.tier||1, color2:opts.color2||null });
   }
+
+  /* ===== 三職業命中語言 + 分級回饋 =====
+     普通: 閃白0.21/小粒子/數字0.92/微頓幀節流; 暴擊: 閃白0.32/
+     頓幀0.045/數字1.15/主體放大; 擊殺: 碎裂+重擊頓幀節流;
+     菁英擊殺: 短慢動作0.24s+雙擴散環+職業大主體; Boss: 既有
+     1.35s 慢動作全套。主體走自有上限汰換 (同電弧豁免), 降載只
+     減碎片不減主體。 */
+  function hitFxPush(fx){
+    var mine = 0, oldest = -1;
+    for (var i = 0; i < G.fx.length; i++)
+      if (G.fx[i].kind === fx.kind){ mine++; if (oldest < 0) oldest = i; }
+    if (mine >= 18 && oldest >= 0) G.fx.splice(oldest, 1);
+    G.fx.push(fx);
+  }
+  function classHitFx(e, ang, crit, heavy, big){
+    if (!G || !G.player || !e) return;
+    var cls = G.player.cls.id;
+    var kind = cls === 'samurai' ? 'cutline'
+      : (cls === 'netrunner' ? 'arcjump' : 'impact');
+    if (!big && !crit && G.t - (e._hfAt || -9) < 0.08) return; /* 散彈/連發同目標合併一發主體 */
+    e._hfAt = G.t;
+    var life = kind === 'cutline' ? (big ? 0.42 : 0.3)
+      : (kind === 'arcjump' ? (big ? 0.38 : 0.26) : (big ? 0.36 : 0.24));
+    hitFxPush({ kind:kind, x:e.x, y:e.y, ang:ang, crit:!!crit,
+      heavy:!!heavy, big:!!big, life:life, maxLife:life, tier:big ? 3 : 2,
+      seed:Math.random() * 100 });
+    var load = crowdLoad();
+    if (kind === 'cutline'){
+      burst(e.x, e.y - 18, '#fcee0a', crit || big ? 8 : 4, 300, 0.32, 4);
+      if (load < 2) burst(e.x, e.y - 18, '#ffffff', 3, 220, 0.24, 3);
+    } else if (kind === 'arcjump'){
+      var dn = Math.max(2, Math.round((big ? 9 : 5) * fxScale()));
+      for (var di = 0; di < dn; di++){
+        if (G.parts.length >= partCapEff()) break;
+        var dLife = rand(0.3, 0.55);
+        G.parts.push(Object.assign(allocPart(), {
+          x:e.x + rand(-22, 22), y:e.y - rand(8, 52),
+          vx:rand(-90, 90), vy:rand(-60, 30), life:dLife, maxLife:dLife,
+          color:di % 3 === 2 ? '#ffffff' : '#00e5ee',
+          size:rand(3.5, 6.5), grav:260, kind:'data',
+          floorY:null, bounce:0, settled:false }));
+      }
+      if ((crit || heavy || big) && G.t - (G._arcSfxAt || -9) > 0.14){
+        G._arcSfxAt = G.t; sfx('zap', crit ? 1.25 : 1.1);
+      }
+    } else {
+      burst(e.x, e.y - 16, '#ff7a1a', crit || big ? 8 : 5, 320, 0.34, 4);
+      if (load < 2) burst(e.x, e.y - 16, '#ffd54a', 3, 240, 0.28, 3);
+    }
+  }
+  function drawClassHitFx(c, fx, pr, load){
+    var fade = 1 - pr, dA = densityAlpha(load, fx.tier);
+    var cx = fx.x, cy = fx.y - 18, big = fx.big || fx.crit;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'butt';
+    if (fx.kind === 'cutline'){
+      /* 弧光殘留: 黃熱能弧掛在命中點, 白芯; 切入線斜切過身體 */
+      var R = (big ? 60 : 42) * (0.85 + pr * 0.35);
+      c.save(); c.translate(cx, cy); c.scale(1, 0.86);
+      c.globalAlpha = 0.8 * fade * dA; c.strokeStyle = '#fcee0a';
+      c.lineWidth = big ? 10 : 7;
+      c.beginPath(); c.arc(0, 0, R, fx.ang - 1.15, fx.ang + 1.15); c.stroke();
+      c.globalAlpha = 0.95 * fade * dA; c.strokeStyle = '#ffffff';
+      c.lineWidth = 2.6;
+      c.beginPath(); c.arc(0, 0, R, fx.ang - 1.15, fx.ang + 1.15); c.stroke();
+      c.restore();
+      var ca = fx.ang + 0.95, cl = big ? 54 : 38;
+      needleStreak(c, cx - Math.cos(ca) * cl, cy - Math.sin(ca) * cl * 0.86,
+        cx + Math.cos(ca) * cl, cy + Math.sin(ca) * cl * 0.86,
+        '#ffb01a', fade * dA, big ? 9 : 7);
+      needleStreak(c, cx - Math.cos(ca) * cl * 0.8, cy - Math.sin(ca) * cl * 0.7,
+        cx + Math.cos(ca) * cl * 0.8, cy + Math.sin(ca) * cl * 0.7,
+        '#ffffff', fade * dA, 3.5);
+      var sl = 15 * (1 - pr * 0.45);
+      needleStreak(c, cx - sl, cy - sl * 0.6, cx + sl, cy + sl * 0.6, '#fcee0a', fade * dA, 5);
+      needleStreak(c, cx - sl * 0.6, cy + sl, cx + sl * 0.6, cy - sl, '#ffffff', fade * dA, 4);
+      if (load < 2) for (var k = 0; k < 5; k++){
+        var h = hash2(fx.seed + k * 7.1, k * 3.3);
+        c.globalAlpha = fade * dA * 0.9;
+        c.fillStyle = k % 2 ? '#ffffff' : '#fcee0a';
+        var sx = cx + Math.cos(fx.ang + (h - 0.5) * 1.6) * (20 + pr * 46 + h * 18);
+        var sy = cy + Math.sin(fx.ang + (h - 0.5) * 1.6) * (16 + pr * 36);
+        c.fillRect(pxSnap(sx) - 2, pxSnap(sy) - 2, 4, 4);
+      }
+    } else if (fx.kind === 'arcjump'){
+      /* 青電弧跳躍: 折線往上跳三段 + 分叉; 方形數據碎片 */
+      var pts = [[cx, cy]];
+      for (var j = 1; j <= 3; j++){
+        var hj = hash2(fx.seed + j * 13.7, j * 5.1);
+        pts.push([cx + (hj - 0.5) * (big ? 110 : 76) * (j / 3),
+          cy - j * (big ? 30 : 22) - pr * 12]);
+      }
+      for (var pass = 0; pass < 2; pass++){
+        c.globalAlpha = (pass ? 0.95 : 0.4) * fade * dA;
+        c.strokeStyle = pass ? '#ffffff' : '#00e5ee';
+        c.lineWidth = pass ? 2.4 : (big ? 7 : 5);
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (var q = 1; q < pts.length; q++) c.lineTo(pts[q][0], pts[q][1]);
+        c.stroke();
+      }
+      if (load < 2){
+        c.globalAlpha = 0.75 * fade * dA; c.strokeStyle = '#00e5ee'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(pts[1][0], pts[1][1]);
+        c.lineTo(pts[1][0] + (hash2(fx.seed, 9) - 0.5) * 84, pts[1][1] - 26);
+        c.stroke();
+        for (var d2 = 0; d2 < 6; d2++){
+          var hd = hash2(fx.seed + d2 * 4.3, d2 * 8.9);
+          var ds = d2 % 3 === 0 ? 6 : 4;
+          c.globalAlpha = fade * dA * 0.95;
+          c.fillStyle = d2 % 3 === 2 ? '#ffffff' : '#00e5ee';
+          c.fillRect(pxSnap(cx + (hd - 0.5) * 76) - ds / 2,
+            pxSnap(cy - hd * 54 + pr * 30) - ds / 2, ds, ds);
+        }
+      }
+    } else { /* impact: 衝擊波扇 + 擴散弧 */
+      var il = (big ? 68 : 48) * (0.55 + pr * 0.75);
+      for (var f2 = -1; f2 <= 1; f2++){
+        var fa = fx.ang + f2 * 0.45;
+        needleStreak(c, cx, cy, cx + Math.cos(fa) * il,
+          cy + Math.sin(fa) * il * 0.86, f2 === 0 ? '#ffd54a' : '#ff7a1a',
+          fade * dA, f2 === 0 ? 9 : 6);
+      }
+      var iR = 16 + pr * (big ? 74 : 50);
+      c.save(); c.translate(cx, cy); c.scale(1, 0.86);
+      c.globalAlpha = 0.85 * fade * dA; c.strokeStyle = '#ff7a1a';
+      c.lineWidth = big ? 9 : 6.5;
+      c.beginPath(); c.arc(0, 0, iR, fx.ang - 0.85, fx.ang + 0.85); c.stroke();
+      c.globalAlpha = 0.9 * fade * dA; c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(0, 0, iR, fx.ang - 0.85, fx.ang + 0.85); c.stroke();
+      c.restore();
+      if (load < 2) for (var k2 = 0; k2 < 5; k2++){
+        var h2 = hash2(fx.seed + k2 * 6.3, k2 * 2.7);
+        c.globalAlpha = fade * dA * 0.9;
+        c.fillStyle = k2 % 2 ? '#ffd54a' : '#ffffff';
+        c.fillRect(pxSnap(cx + Math.cos(fx.ang + (h2 - 0.5)) * (24 + pr * 52)) - 2,
+          pxSnap(cy + Math.sin(fx.ang + (h2 - 0.5)) * (18 + pr * 40)) - 2, 4.5, 4.5);
+      }
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+  function eliteKillMoment(e, isBoss){
+    /* 菁英擊殺一瞬: 短慢動作 + 雙擴散環 + 職業大主體; Boss 走既有長慢動作 */
+    if (!isBoss && !REDUCED && G.t - (G.eliteSlowAt || -9) > 0.6){
+      G.eliteSlowAt = G.t;
+      G.slowmo = Math.max(G.slowmo || 0, 0.24);
+    }
+    ringFx(e.x, e.y, isBoss ? 230 : 165, '#ffffff', 7, { tier:3 });
+    ringFx(e.x, e.y, isBoss ? 160 : 112,
+      ENEMY_TYPES[e.type].color, 6, { tier:3, color2:'#ffffff' });
+    classHitFx(e, Math.atan2(e.y - G.player.y, e.x - G.player.x),
+      true, true, true);
+    G.flash = Math.max(G.flash, isBoss ? 0.3 : 0.16);
+  }
   /* awakening screen-edge burst in the skill's own colours */
   var evoFxTimer = null;
   function evoEdgeFx(id){
@@ -29321,7 +29517,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
   }
   function angDiff(a,b){ return Math.abs(((a-b+Math.PI*3)%(Math.PI*2))-Math.PI); }
-  function dmgText(x,y,val,crit,color,kind){
+  function dmgText(x,y,val,crit,color,kind,scale){
     /* v0.2.161 傷害數字開關: only NUMBERS are gated — labels,
        warnings, skill names and heal text always show. kind
        'hurt' = damage the player took (受傷數字), other numbers =
@@ -29340,7 +29536,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) {
         /* 滿了先試合併，合併不到才丟棄（下方迴圈處理） */
       }
-      var mRadX = dense ? 96 : 58, mRadY = dense ? 72 : 46;
+      var mRadX = crowdLoad() >= 2 ? 118 : (dense ? 96 : 58);
+      var mRadY = crowdLoad() >= 2 ? 88 : (dense ? 72 : 46); /* 後期聚合半徑放大 */
       for (var mi = G.texts.length - 1; mi >= 0; mi--){
         var mt = G.texts[mi];
         if (typeof mt.val === 'number' && !!mt.crit === !!crit &&
@@ -29349,10 +29546,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             Math.abs(mt.x - x) < mRadX && Math.abs(mt.y - (y - 14)) < mRadY){
           mt.val += Math.round(val);
           mt.life = Math.max(mt.life, mt.maxLife * 0.72);
+          if (scale) mt.scale = Math.max(mt.scale || 1, scale);
           return;
         }
       }
-      if (!crit && ((crowdLoad() >= 1 && G.texts.length >= 5) ||
+      if (!crit && ((crowdLoad() >= 2 && G.texts.length >= 3) ||
+          (crowdLoad() >= 1 && G.texts.length >= 5) ||
           (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) return;
       /* v0.3.416: crit numbers also yield in a crowd — merging above
          already folded nearby hits; past the cap the glyph is noise
@@ -29361,7 +29560,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var _critN = 0;
         for (var _ci = 0; _ci < G.texts.length; _ci++)
           if (typeof G.texts[_ci].val === 'number' && G.texts[_ci].crit) _critN++;
-        if (_critN >= 9) return;
+        if (_critN >= (crowdLoad() >= 2 ? 5 : 9)) return;
       }
     }
     if (!crit && kind !== 'hurt' && kind !== 'shield' && crowdLoad() >= 2 && G.texts.length >= 4) return;
@@ -29375,7 +29574,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     }
     G.texts.push(Object.assign(allocText(), { x:x+rand(-8,8), y:y-14,
       val:typeof val === 'number' ? Math.round(val) : val, crit:!!crit, color:color||'#fff',
-      life:crit?0.85:0.55, maxLife:crit?0.85:0.55, vx:rand(-26,26), kind:kind || null })); /* v0.3.542 kind tag + longer crit/hurt read time */
+      life:crit?0.85:0.55, maxLife:crit?0.85:0.55, vx:rand(-26,26), kind:kind || null,
+      scale:scale || 1 })); /* 分級數字大小 */
   }
   function nearestEnemy(x,y,maxDist,excludeSet){
     var best=null, bd=maxDist*maxDist;
@@ -29739,7 +29939,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        direction, HP-bar ghost segment. Quiet DoT ticks stay subtle so
        poison/burn does not strobe the whole street. */
     var heavyHit = !!(crit || opts.heavy || opts.slash);
-    e.flash = opts.quiet ? Math.max(e.flash, 0.07) : (heavyHit ? 0.27 : 0.21); /* v0.3.549 combat feel: white flash reads */
+    e.flash = opts.quiet ? Math.max(e.flash, 0.07)
+      : (crit ? 0.32 : (heavyHit ? 0.27 : 0.21)); /* 分級閃白: 普通/重擊/暴擊 */
     e.hitDur = heavyHit ? 0.3 : 0.23;
     e.hitT = opts.quiet ? Math.max(e.hitT || 0, 0.1) : e.hitDur;
     e.hitAng = sprayAng;
@@ -29760,20 +29961,31 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (_mdx*_mdx + _mdy*_mdy > 520*520)
         e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 6 : e.neuralSlowAt, 1.2);
     }
-    if (!opts.quiet && (crit || dmg >= 10 || opts.showText) /* Black 2026-12-21 門檻26->10: 前期普攻看得到數字, 暴擊必顯示不變 */) dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff');
+    if (!opts.quiet && (crit || dmg >= 10 || opts.showText))
+      dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff', null,
+        crit ? 1.15 : ((e.elite || e.type==='boss' || e.type==='sedative') ? 1.1
+          : (heavyHit ? 1 : 0.92)));
     if (crit && G.t - (G.lastCritStop || -9) > 0.2){
       G.lastCritStop = G.t;
       G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045); /* v0.3.549 crit 頓幀加重 */
     } else if (!crit && heavyHit && !opts.quiet && G.t - (G.lastHeavyStop || -9) > 0.34){
       G.lastHeavyStop = G.t;
       G.hitstop = Math.max(G.hitstop, REDUCED ? 0.012 : 0.024); /* v0.3.549 heavy-hit beat, throttled */
+    } else if (!crit && !heavyHit && !opts.quiet && opts.basicCycle &&
+        crowdLoad() < 2 && G.t - (G.lastNormalStop || -9) > 0.3){
+      G.lastNormalStop = G.t;
+      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.005 : 0.01); /* 普通命中微頓, 節流不每下 */
     }
     if (!opts.quiet){
       /* swarm: ordinary hits keep flash/recoil/text, spray thins out;
          crits and heavy hits always spray (the爽感 stays) */
       if (crit || heavyHit || crowdLoad() < 2 || Math.random() < 0.4)
         sprayHit(e, sprayAng, crit, !!(opts.slash || opts.heavy));
-      sfx(crit?'crit':'hit');
+      if (!opts.chipDmg && !opts.reflect)
+        classHitFx(e, sprayAng, crit, heavyHit, false); /* 三職業命中主體 */
+      var _clsId = G.player.cls.id;
+      sfx(crit ? 'crit' : 'hit',
+        crit ? 1.1 : (_clsId === 'merc' ? 0.75 : (_clsId === 'netrunner' ? 1.2 : 1)));
     }
     
     if (e.shadowPk && e.hp <= 0 && (e.mPass.backup || 0) &&
@@ -30019,7 +30231,12 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         chip.classList.add(G.streak % 25 === 0 ? 'mega' : 'pop');
       }
     }
-    if (e.elite || e.type==='boss' || e.type==='sedative') { addShake(e.type==='boss' ? 14 : 11); G.hitstop = Math.max(G.hitstop, e.type==='boss' ? 0.085 : 0.065); triggerBlackFlash('eliteKill'); }
+    if (e.elite || e.type==='boss' || e.type==='sedative') {
+      addShake(e.type==='boss' ? 14 : 11);
+      G.hitstop = Math.max(G.hitstop, e.type==='boss' ? 0.085 : 0.065);
+      triggerBlackFlash('eliteKill');
+      eliteKillMoment(e, e.type==='boss'); /* 菁英一瞬 / Boss 擴散環 */
+    }
     else if (G.streak > 0 && G.streak % 35 === 0) triggerBlackFlash('multiKill');
     else if (opts && (opts.heavy || opts.slash) && G.t - (G.lastKillStop || -9) > 0.32){
       G.lastKillStop = G.t; G.hitstop = Math.max(G.hitstop, 0.02); /* heavy kill beat */
@@ -31087,9 +31304,14 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       burst(_hx, _hy, '#ffffff', 6, 240, 0.32, 4);
       addShake(8.5 + p.hurtMag * 3.5);
       if (p.hurtMag > 0.6) G.hitstop = Math.max(G.hitstop, 0.04);
-      if (!REDUCED && navigator.vibrate && G.t - (p.hurtVibAt || -9) > 0.18){
+      var _vibLoad = crowdLoad();
+      var _vibGap = _vibLoad >= 2 ? 0.5 : (_vibLoad >= 1 ? 0.32 : 0.18);
+      if (!REDUCED && navigator.vibrate && G.t - (p.hurtVibAt || -9) > _vibGap &&
+          (_vibLoad < 2 || p.hurtMag > 0.72)){ /* 後期震動只留重擊, 降頻降強 */
         p.hurtVibAt = G.t;
-        try { navigator.vibrate(p.hurtMag > 0.72 ? [28, 30, 28] : 18); } catch (e) {}
+        try { navigator.vibrate(_vibLoad >= 1
+          ? (p.hurtMag > 0.72 ? 16 : 10)
+          : (p.hurtMag > 0.72 ? [28, 30, 28] : 18)); } catch (e) {}
       }
       if (p.lungeT <= 0){
         p.vx -= Math.cos(p.hurtAng) * 150 * p.hurtMag;
@@ -31459,7 +31681,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           if (!G || G.state==='over') return;
           var pp=G.player, bz2=pp.berserk>0;
           if (packN >= 5) pp.hurtCd = Math.max(pp.hurtCd || 0, 0.3); /* 落點接觸寬限: 給新手一步退出怪堆的時間 */
-          slashFx(pp.x,pp.y-(wornSkinId('samurai')==='deathknight'?10:6),ang,1.5,bz2?172:138,'#ffd9a0',1,true,{tier:2,color2:'#e8f0f2',particle:true,sweepT:0.6});
+          slashFx(pp.x,pp.y-(wornSkinId('samurai')==='deathknight'?10:6),ang,1.5,bz2?172:138,'#fcee0a',1,true,{tier:2,color2:'#ffb01a',particle:true,sweepT:0.6});
           iaidoFx(pp.x,pp.y-6,ang,bz2?196:162,'#ffffff',{tier:2,color2:'#ffd9a0'});
           sfx('slashHeavy');
           var iaiOpts = { heavy:true, showText:true, spark:'#ffd9a0',
@@ -31480,10 +31702,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.basicCd=0.22/fr; /* v0.2.65 dual atk speed up */
         var side=(p.combo%2===0)?1:-1, fourth=(p.combo%4===3); /* v0.3.521: forehand/backhand alternate again — arc + body rock swap sides each swing */
         setAtk('slash',0.3,side,ang);
-        slashFx(p.x,slashY,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#e8f0f2',side,fourth,{color2:'#a8ecf7',particle:true,sweepT:0.3});
+        slashFx(p.x,slashY,ang,fourth?2.4:1.9,bz?104:80,fourth?'#ffffff':'#fcee0a',side,fourth,{color2:'#ffb01a',particle:true,sweepT:0.3});
         sfx('slash');
         var h2=coneHit(ang,fourth?2.65:2.15,bz?134:108,(fourth?28:17)*bzD,fourth?460:260,
-          {heavy:fourth,showText:fourth,spark:'#e8f0f2',sparkN:fourth?18:12,bzScale:1.85,basicCycle:_iaidoCycle});
+          {heavy:fourth,showText:fourth,spark:'#fcee0a',sparkN:fourth?18:12,bzScale:1.85,basicCycle:_iaidoCycle});
         if (h2){ G.hitstop=Math.max(G.hitstop,fourth?0.05:0.02);
           if (fourth) addShake(7); }
         p.combo++;
@@ -31510,7 +31732,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         p.basicCd=0.56/fr;
         var eside=(p.combo%2===0)?1:-1; /* v0.3.521: alternate swing side */
         setAtk('slash',0.42,eside,ang);
-        slashFx(p.x,slashY,ang,1.9,bz?120:96,'#a8ecf7',eside,false,{tier:2,color2:'#00e5ee',particle:true,sweepT:0.42});
+        slashFx(p.x,slashY,ang,1.9,bz?120:96,'#ffe45a',eside,false,{tier:2,color2:'#00e5ee',particle:true,sweepT:0.42}); /* 電磁刀: 黃熱能芯+青電弧邊 */
         sfx('slash'); sfx('zap');
         var h4=coneHit(ang,2.1,bz?158:124,30*bzD,340,{spark:'#00c8d8',sparkN:14,bzScale:1.85,basicCycle:_iaidoCycle}); /* v0.2.112 em katana 27->30 */
         if (h4){ G.hitstop=Math.max(G.hitstop,0.024); addShake(6); }
@@ -31589,9 +31811,17 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       p.basicCd=(style==='pump'?0.88:(style==='auto'?0.40:0.64))/fr;
       setAtk('gun',0.3,1,baseAng); p.recoil=1.6;
       var mz3=gunMuzzlePoint(p, baseAng, style), gx3=mz3.x, gy3=mz3.y;
-      if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx3, y:gy3, ang:baseAng, life:0.1, maxLife:0.1, color:weaponFxColor('merc', style) });
+      if (!fxFull(1)) G.fx.push({ kind:'muzzle', x:gx3, y:gy3, ang:baseAng, life:0.12, maxLife:0.12, color:weaponFxColor('merc', style) });
       burst(gx3,gy3,weaponFxColor('merc', style),5,190,0.24,4);
-      sfx('gun'); /* v518: shotgun screen shake removed, body recoil kept */
+      /* 泵動後座: 身體後退位移 + 槍口衝擊波 + 小震屏 (封頂節流見 addShake);
+         其他型號只給後座位移, auto 不震。傷害/冷卻不變。 */
+      var _rec = style==='pump' ? 96 : (style==='auto' ? 30 : 52);
+      if (p.lungeT <= 0){ p.vx -= Math.cos(baseAng) * _rec; p.vy -= Math.sin(baseAng) * _rec; }
+      ringFx(gx3 + Math.cos(baseAng) * 26, gy3 + Math.sin(baseAng) * 20,
+        style==='pump' ? 62 : 44, '#ffd54a', 5, { tier:2, color2:'#ffffff' });
+      if (style==='pump') addShake(5.5);
+      else if (style!=='auto') addShake(4.5);
+      sfx('gun');
       for (var pi2=0;pi2<pellets;pi2++){
         var pa=baseAng+(pellets===1?0:(pi2/(pellets-1)-0.5)*spread)+rand(-0.03,0.03);
         var pelletSpeed = rand(800,920);
@@ -31599,7 +31829,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
            was up to 460px pump / 534px other styles. */
         fireBullet(pa, pelletSpeed, pelletDmg, 360 / pelletSpeed, {
           status: style==='fire' ? 'fire' : null, pierce: 3,
-          knock: style==='shock' ? 520 : (style==='pump' ? 130 : 80),
+          knock: style==='shock' ? 520 : (style==='pump' ? 215 : 125), /* 散彈擊退更重 (回饋層) */
           basicCycle:_iaidoCycle,
           color: weaponFxColor('merc', style), kind:'tracer' });
       }
@@ -31614,7 +31844,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           var pp=G.player, tt=manualAimOn()?null:nearestEnemy(pp.x,pp.y,style==='pump'?330:350);
           if (!manualAimOn() && !tt) return;
           var a2=manualAimOn()?aimAng:Math.atan2(tt.y-pp.y,tt.x-pp.x);
-          sfx('gun'); /* v518: berserk second blast no screen shake */
+          sfx('gun');
+          if (pp.lungeT <= 0){ pp.vx -= Math.cos(a2) * 70; pp.vy -= Math.sin(a2) * 70; }
+          if (style==='pump') addShake(5);
           for (var q=0;q<pellets;q++)
             fireBullet(a2+(q/(pellets-1)-0.5)*spread, 860, pelletDmg*0.8, 360 / 860,
               { status: style==='fire'?'fire':null, pierce:3, knock:300, basicCycle:_iaidoCycle, color:weaponFxColor('merc', style), kind:'tracer' });
@@ -31981,6 +32213,9 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             mb.color2=skillFxColor2('smart',sEvo?5:Math.min(sLv,4));
             G.bullets.push(mb);
           }
+          /* 智能蜂刺起手主體: 青數據環+電弧火花 (原只有進化爆發) */
+          ringFx(p.x, p.y - 18, sEvo ? 74 : 54, skillFxColor('smart', sEvo?5:Math.min(sLv,4)), 5, { tier:2, color2:'#ffffff' });
+          sparkFx(p.x, p.y - 24, -Math.PI/2, '#00e5ee', sEvo ? 10 : 7, { tier:2 });
           if (sEvo) burst(p.x,p.y-24,skillFxColor2('smart',5),10,220,0.4,4);
         } else G.timers.smart = 0.15;
       }
@@ -32288,6 +32523,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           viTgt.poisonDps = Math.max(viTgt.poisonDps || 0, virusDps(viLv));
           viTgt.poisonPct = Math.max(viTgt.poisonPct || 0, virusPct(viLv));
           burst(viTgt.x, viTgt.y - 16, '#39ff6a', 12, 240, 0.45, 4);
+          ringFx(viTgt.x, viTgt.y, 58, '#39ff6a', 5, { tier:2, color2:'#ffffff' }); /* 感染命中主體 */
           glitchFx(viTgt.x, viTgt.y - 24, '#39ff6a', { tier:2 });
           dmgText(viTgt.x, viTgt.y - 58, '病毒感染', true, '#39ff6a');
           sfx('zap');
@@ -32366,7 +32602,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               swarmDmg(swLv), 0.85);
             sb.color = '#00e5ee'; sb.color2 = '#a8ecf7'; sb.tier = skillEvo('swarm') ? 3 : 2; sb.kind = 'tracer';
             G.bullets.push(sb);
-            sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 3, { tier:2 });
+            sparkFx(swPos.x, swPos.y, swAng, '#00e5ee', 6, { tier:2 }); /* 蜂群槍口主體 */
             imgFx('blast', swPos.x + Math.cos(swAng) * 14, swPos.y + Math.sin(swAng) * 14, 32, 0.14, 0.9, swAng, 0.3);
           }
           G.droneKickAt = G.t;
@@ -37883,7 +38119,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       drawHumanTelegraph();
       /* hurt flash: solid white, then a red silhouette fading out —
          distinct from the constant RGB glitch around it */
-      if (e.flash > 0.09) drawBody(bodyX, bodyFeetY, 1, '#ffffff', 1, true);
+      if (e.flash > 0.09 && crowd >= 48 && !e.elite &&
+          e.type !== 'boss' && e.type !== 'sedative'){
+        /* 後期白閃降強: 普通怪半透白疊, 輪廓還在; 菁英/Boss 保留全白 */
+        drawBody(bodyX, bodyFeetY, 1, null, 1, true);
+        drawBody(bodyX, bodyFeetY, 0.5, '#ffffff', 1, true);
+      } else if (e.flash > 0.09) drawBody(bodyX, bodyFeetY, 1, '#ffffff', 1, true);
       else {
         drawBody(bodyX, bodyFeetY, 1, null, 1, true);
         if (hitK > 0 && !lod && (crowd < 60 || e.elite || e.type === 'boss'))
@@ -37922,7 +38163,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         drawHD(c, eImg, bodyX + go, bodyFeetY, scale, face, 0.45, '#00c8d8', eFx);
         drawHD(c, eImg, bodyX - go, bodyFeetY - 2, scale, face, 0.4, '#fcee0a', eFx);
       }
-      if (e.flash > 0.09)
+      if (e.flash > 0.09 && crowd >= 48 && !e.elite &&
+          e.type !== 'boss' && e.type !== 'sedative'){
+        drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 1, null, eFx);
+        drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 0.5, '#ffffff', eFx);
+      } else if (e.flash > 0.09)
         drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 1, '#ffffff', eFx);
       else {
         drawHD(c, eImg, bodyX, bodyFeetY, scale, face, 1, null, eFx);
@@ -38397,15 +38642,16 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ['意識上傳','#ff8aa0'],['同步中','#ff4060'],['守門人','#ffb3c2']],
       buildH:[380,470,320,540]
     },
-    endless: { /* 舊網數據區: 青綠數據廢墟 (Black 2026-12-20 換色, 與雨網紅對立) */
+    endless: { /* 舊網數據區: 青綠數據廢墟 (Black 2026-12-20 換色, 與雨網紅對立;
+         v0.3.582 地面層: 整組色票真的換青綠, 不再借塔的紅) */
       base:'#04100d', tileA:'#0d2420', tileB:'#081a17', walk:'#14322c',
-      walkEdge:'rgba(255,40,70,.15)', curb:'#57101c', line:'rgba(255,90,120,.20)',
-      puddle:['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
-      build:['#2a121c','#361826','#22101a'],
-      win:['rgba(255,23,68,.66)','rgba(255,90,60,.5)','rgba(160,16,40,.62)','rgba(255,120,140,.42)'],
-      signs:[['舊網數據區','#ff1744'],['訊號遺失','#ff4060'],['禁止回頭','#ff003c'],
-        ['404','#ff8aa0'],['深網','#c2183a'],['無訊號','#ff5a7a'],['警告','#ff2e4d'],
-        ['無人區','#ff5a7a'],['廢棄中繼站','#ff8aa0'],['訊號墳場','#c2183a']],
+      walkEdge:'rgba(46,230,168,.15)', curb:'#14453a', line:'rgba(120,255,205,.20)',
+      puddle:['#2ee6a8','#00c8a0','#39ff6a','#7fd8c8'],
+      build:['#0e2420','#12302a','#0a1c18'],
+      win:['rgba(46,230,168,.55)','rgba(0,200,160,.48)','rgba(140,255,215,.42)','rgba(57,255,106,.4)'],
+      signs:[['舊網數據區','#2ee6a8'],['訊號遺失','#39c8a0'],['禁止回頭','#00c8a0'],
+        ['404','#8affd8'],['深網','#1a9e7a'],['無訊號','#5ad8b0'],['警告','#c8e86a'],
+        ['無人區','#5ad8b0'],['廢棄中繼站','#8affd8'],['訊號墳場','#1a9e7a']],
       buildH:[340,430,290,480]
     }
   };
@@ -38487,7 +38733,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var alpha = 0.96 * (dim || 1);
     /* a minority of signs sputter occasionally — deterministic per sign,
        off at smooth quality and for reduced motion */
-    if (!REDUCED && perf.level >= 1 && bgRand(seed, 77) > 0.68) {
+    if (!REDUCED && perf.level >= 1 && crowdLoad() < 2 && bgRand(seed, 77) > 0.68) { /* v0.3.582 降載先減招牌閃爍 */
       var cyc = (t * 0.11 + bgRand(seed, 99)) % 1;
       if (cyc > 0.962) alpha = (Math.sin(t * 64 + seed * 7) > 0 ? 0.32 : 0.85) * (dim || 1);
     }
@@ -38601,7 +38847,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           26 + bgRand(seed, 60 + i) * 54, 18 + bgRand(seed, 70 + i) * 40);
       c.globalCompositeOperation = 'source-over';
       /* red fault cracks */
-      c.strokeStyle = (themeId === 'endless' || themeId === 'tower') ? 'rgba(255,23,68,.55)' : 'rgba(255,23,68,.34)';
+      c.strokeStyle = themeId === 'endless' ? 'rgba(46,230,168,.5)'
+        : themeId === 'tower' ? 'rgba(255,23,68,.55)' : 'rgba(255,23,68,.34)';
       c.lineWidth = (themeId === 'endless' || themeId === 'tower') ? 3 : 2;
       for (i = 0; i < 3; i++) {
         var cx0 = x + 24 + bgRand(seed, 80 + i) * (w - 48), cy0 = yTop + 16;
@@ -38616,7 +38863,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       /* stray glitch bars bleeding past the silhouette */
       for (i = 0; i < 4; i++) {
         c.fillStyle = themeId === 'endless'
-          ? (i % 2 ? 'rgba(255,0,60,.22)' : 'rgba(60,4,14,.3)')
+          ? (i % 2 ? 'rgba(46,230,168,.2)' : 'rgba(4,40,32,.3)')
           : (i % 2 ? 'rgba(255,0,60,.16)' : 'rgba(120,90,255,.14)');
         c.fillRect(x - 14 + bgRand(seed, 120 + i) * 20,
           yTop + bgRand(seed, 130 + i) * bh * 0.85, w + 28, 5);
@@ -39059,7 +39306,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (perf.level === 0 || bgCrowdGate >= 50){
       c.globalAlpha = 0.85; c.fillStyle = '#0a0c10';
       c.fillRect(pxSnap(x - w / 2), pxSnap(y), pxSnap(w), 8);
-      c.globalAlpha = 0.35; c.fillStyle = color;
+      c.globalAlpha = 0.48; c.fillStyle = color;
       c.fillRect(pxSnap(x - w * 0.3), pxSnap(y) + 2, 3, 10);
       c.fillRect(pxSnap(x + w * 0.18), pxSnap(y) + 2, 3, 8);
       c.globalAlpha = 1;
@@ -39456,10 +39703,385 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     reflPoolCache[color] = cv;
     return cv;
   }
-  var REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
+  var REFL_PAL_OLDNET = ['#2ee6a8','#00c8a0','#39ff6a','#7fd8c8'],
+      REFL_PAL_RED = ['#ff1744','#ff003c','#8a0f24','#ff5a3c'],
       REFL_PAL_CORP = ['#00e5ee','#a8ecf7','#7fd8ff','#39c2d7'],
       REFL_PAL_NEON = ['#00e5ee','#39ff6a','#ff2e9e','#fcee0a'],
       bgPoles = []; /* flat [x,y,x,y...], reused every frame */
+
+
+  /* ---- v0.3.582 地面層 (Black: 地圖先開始, 一張圖證明質感) ----
+     三重主街地面: 濕反光/機車格磨損白線/水溝蓋排水溝/騎樓地磚水漬/
+     鐵捲門下緣鏽痕/疊椅/收攤攤車/瓦斯桶。全部預渲染成 sprite 再 blit
+     (每幀約 8-12 張 drawImage, 82 怪不加逐幀路徑), 質感靠漸層+顆粒+
+     磨損侵蝕在預渲染時做完。壓暗、避開敵彈紅橘、不擋路不進碰撞
+     (純背景層, 生成/碰撞邏輯未動)。反光跟附近光源同色, 不彩色裝飾。
+     其他地圖同法: 園區青藍濕反光+排水溝, 數據牆粉紅濕面, 塔紅濕面,
+     舊網青綠濕面+鏽鐵捲門。 */
+  var groundSpriteCache = {};
+  function gSeedRand(seed) {
+    var st = (seed * 2654435761) >>> 0 || 1;
+    return function () {
+      st = (st * 1103515245 + 12345) & 0x7fffffff;
+      return st / 0x7fffffff;
+    };
+  }
+  function gGrain(c, rnd, w, h, n, dark) {
+    for (var i = 0; i < n; i++) {
+      c.globalAlpha = 0.04 + rnd() * 0.10;
+      c.fillStyle = rnd() > 0.5 ? (dark || '#000000') : '#cfe4ea';
+      c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2);
+    }
+    c.globalAlpha = 1;
+  }
+  function gSoft(c, x, y, rx, ry, color, alpha) {
+    var gr = c.createRadialGradient(x, y, 1, x, y, rx);
+    gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.save(); c.globalAlpha = alpha; c.fillStyle = gr;
+    c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y);
+    c.beginPath(); c.arc(x, y, rx, 0, Math.PI * 2); c.fill(); c.restore();
+  }
+  function gWornLine(c, rnd, x, y, w, h) {
+    /* 磨損白線: 分段alpha不一 + 侵蝕斑點, 不是一條乾淨白線 */
+    var horiz = w > h, len = horiz ? w : h, seg = 14;
+    for (var i = 0; i < seg; i++) {
+      if (rnd() < 0.14) continue; /* 磨掉的缺口 */
+      c.globalAlpha = 0.40 + rnd() * 0.36;
+      c.fillStyle = '#e6efe9';
+      if (horiz) c.fillRect(x + len * i / seg, y, len / seg - 1, h);
+      else c.fillRect(x, y + len * i / seg, w, len / seg - 1);
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'destination-out';
+    for (var j = 0; j < 26; j++) {
+      c.globalAlpha = 0.25 + rnd() * 0.5;
+      c.fillRect(x + rnd() * w, y + rnd() * h, 2 + rnd() * 5, 2 + rnd() * 4);
+    }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  }
+  function groundSprite(kind, variant, tint) {
+    var key = kind + '|' + variant + '|' + (tint || '');
+    if (groundSpriteCache[key]) return groundSpriteCache[key];
+    var dims = { bay:[288,144], arcade:[288,144], drain:[288,56],
+      shutter:[288,168], chairs:[168,168], stall:[272,184], gas:[132,152],
+      wet:[256,128] }[kind];
+    var cv = document.createElement('canvas');
+    cv.width = dims[0]; cv.height = dims[1];
+    var c = cv.getContext('2d'), w = dims[0], h = dims[1];
+    var rnd = gSeedRand(variant * 977 + kind.length * 131 + 17);
+    var i, gr;
+    if (kind === 'bay') {
+      gr = c.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(52,72,82,.82)');
+      gr.addColorStop(1, 'rgba(28,44,52,.52)');
+      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      gSoft(c, w * 0.3, h * 0.62, 70, 20, '#05080a', 0.5); /* 油漬 */
+      gSoft(c, w * 0.78, h * 0.4, 52, 15, '#05080a', 0.42);
+      for (i = 0; i <= 4; i++) gWornLine(c, rnd, 12 + i * 66, 14, 5, 104);
+      gWornLine(c, rnd, 12, 12, 268, 5);
+      /* 濕地面斜反光, 中性青灰跟街燈同色系 */
+      c.save(); c.globalAlpha = 0.10; c.fillStyle = '#a8d8e2';
+      for (i = 0; i < 5; i++) {
+        c.beginPath();
+        var bx = 20 + i * 56 + rnd() * 18;
+        c.moveTo(bx, h - 6); c.lineTo(bx + 9, h - 6);
+        c.lineTo(bx + 34, 30 + rnd() * 30); c.lineTo(bx + 27, 30);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+      gGrain(c, rnd, w, h, 260);
+    } else if (kind === 'arcade') {
+      c.fillStyle = 'rgba(10,18,20,.92)'; c.fillRect(0, 0, w, h);
+      for (var ty = 0; ty < 3; ty++) for (var tx = 0; tx < 6; tx++) {
+        var warm = 0.9 + rnd() * 0.25;
+        c.fillStyle = 'rgb(' + Math.round(78 * warm) + ',' +
+          Math.round(102 * warm) + ',' + Math.round(104 * warm) + ')';
+        c.globalAlpha = 0.96;
+        c.fillRect(tx * 48 + 2, ty * 48 + 2, 44, 44);
+      }
+      c.globalAlpha = 1;
+      gSoft(c, w * (0.25 + rnd() * 0.5), h * 0.45, 96, 40, '#060a0c', 0.55); /* 水漬 */
+      gSoft(c, w * rnd(), h * 0.8, 70, 24, '#060a0c', 0.45);
+      gr = c.createLinearGradient(0, h - 52, 0, h); /* 騎樓邊緣濕亮 */
+      gr.addColorStop(0, 'rgba(150,215,228,0)');
+      gr.addColorStop(1, 'rgba(150,215,228,.24)');
+      c.fillStyle = gr; c.fillRect(0, h - 52, w, 52);
+      c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, h - 9, w, 9);
+      c.fillStyle = 'rgba(200,235,240,.20)'; c.fillRect(0, h - 11, w, 2);
+      gGrain(c, rnd, w, h, 300);
+    } else if (kind === 'drain') {
+      c.fillStyle = 'rgba(24,36,40,.85)'; c.fillRect(0, 0, w, 12); /* 路緣 */
+      c.fillStyle = 'rgba(200,235,240,.16)'; c.fillRect(0, 10, w, 2);
+      gr = c.createLinearGradient(0, 12, 0, 40);
+      gr.addColorStop(0, '#05090b'); gr.addColorStop(1, '#0b1418');
+      c.fillStyle = gr; c.fillRect(0, 12, w, 28);
+      for (i = 0; i < 16; i++) { /* 水溝蓋柵欄 */
+        c.fillStyle = '#5a7682'; c.fillRect(6 + i * 18, 14, 7, 24);
+        c.fillStyle = 'rgba(205,235,242,.28)';
+        c.fillRect(6 + i * 18, 14, 7, 2);
+      }
+      c.globalAlpha = 0.52; c.fillStyle = '#9fd4e2'; /* 溝水反光 */
+      for (i = 0; i < 7; i++)
+        c.fillRect(14 + rnd() * (w - 70), 33 + rnd() * 4, 26 + rnd() * 40, 2);
+      c.globalAlpha = 1;
+      gSoft(c, w * 0.5, h - 4, 130, 13, '#05080a', 0.4); /* 溝邊濕痕 */
+      for (i = 0; i < 22; i++) { /* 落葉碎屑, 壓暗橄欖/褐 */
+        c.globalAlpha = 0.25 + rnd() * 0.3;
+        c.fillStyle = rnd() > 0.5 ? '#4a4a2c' : '#54402c';
+        c.fillRect(rnd() * w, 8 + rnd() * 34, 3 + rnd() * 4, 2);
+      }
+      c.globalAlpha = 1; gGrain(c, rnd, w, h, 120);
+    } else if (kind === 'shutter') {
+      gr = c.createLinearGradient(0, 118, 0, h); /* 門前濕地面 */
+      gr.addColorStop(0, 'rgba(10,16,20,.72)');
+      gr.addColorStop(1, 'rgba(10,16,20,.18)');
+      c.fillStyle = gr; c.fillRect(0, 118, w, h - 118);
+      c.globalAlpha = 0.13; c.fillStyle = '#a8d8e2'; /* 門面倒影 smear */
+      for (i = 0; i < 6; i++)
+        c.fillRect(26 + i * 44 + rnd() * 10, 124, 5, 34 + rnd() * 8);
+      c.globalAlpha = 1;
+      for (i = 0; i < 11; i++) { /* 鐵捲門片 */
+        var sy = 8 + i * 10;
+        gr = c.createLinearGradient(0, sy, 0, sy + 10);
+        var tone = 0.85 + rnd() * 0.3;
+        gr.addColorStop(0, 'rgb(' + Math.round(96 * tone) + ',' +
+          Math.round(116 * tone) + ',' + Math.round(126 * tone) + ')');
+        gr.addColorStop(0.55, 'rgb(' + Math.round(62 * tone) + ',' +
+          Math.round(82 * tone) + ',' + Math.round(92 * tone) + ')');
+        gr.addColorStop(1, 'rgb(' + Math.round(38 * tone) + ',' +
+          Math.round(54 * tone) + ',' + Math.round(64 * tone) + ')');
+        c.fillStyle = gr; c.fillRect(16, sy, w - 32, 10);
+      }
+      gr = c.createLinearGradient(0, 0, 0, 34); /* 騎樓頂影 */
+      gr.addColorStop(0, 'rgba(2,6,8,.72)');
+      gr.addColorStop(1, 'rgba(2,6,8,0)');
+      c.fillStyle = gr; c.fillRect(8, 0, w - 16, 34);
+      c.fillStyle = 'rgba(8,14,18,.55)'; /* 門片直縫 */
+      for (i = 1; i < 4; i++) c.fillRect(16 + i * (w - 32) / 4, 8, 3, 108);
+      c.fillStyle = 'rgba(205,235,242,.14)';
+      for (i = 1; i < 4; i++) c.fillRect(19 + i * (w - 32) / 4, 8, 1.6, 108);
+      c.fillStyle = '#141e24'; /* 側軌 + 下緣橫桿 */
+      c.fillRect(10, 4, 8, 120); c.fillRect(w - 18, 4, 8, 120);
+      c.fillRect(12, 116, w - 24, 9);
+      c.fillStyle = 'rgba(205,235,242,.20)'; c.fillRect(12, 116, w - 24, 2);
+      for (i = 0; i < 16; i++) { /* 下緣鏽痕: 壓暗褐, 不進敵彈橘 */
+        var rx = 22 + rnd() * (w - 44);
+        c.globalAlpha = 0.24 + rnd() * 0.26; c.fillStyle = '#7a5238';
+        c.fillRect(rx, 92 + rnd() * 26, 3 + rnd() * 7, 12 + rnd() * 26);
+        c.globalAlpha = 0.10 + rnd() * 0.12;
+        c.fillRect(rx + 1, 124, 2 + rnd() * 3, 16 + rnd() * 22);
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = '#1c262c'; c.fillRect(w / 2 - 7, 108, 14, 16); /* 鎖 */
+      c.strokeStyle = 'rgba(205,235,242,.4)'; c.lineWidth = 2;
+      c.strokeRect(w / 2 - 7, 108, 14, 16);
+      gGrain(c, rnd, w, 126, 200);
+    } else if (kind === 'chairs') {
+      gSoft(c, w / 2 + 16, h - 16, 74, 15, '#000000', 0.55); /* 影子 */
+      for (i = 3; i >= 0; i--) { /* 疊椅: 由下往上疊, 微錯位 */
+        var cx = 34 + i * 3, cy = 96 - i * 17, tone2 = 0.75 + i * 0.13;
+        c.fillStyle = 'rgb(' + Math.round(62 * tone2) + ',' +
+          Math.round(104 * tone2) + ',' + Math.round(106 * tone2) + ')';
+        c.beginPath(); /* 椅背 */
+        c.moveTo(cx, cy - 44); c.lineTo(cx + 88, cy - 44);
+        c.lineTo(cx + 82, cy); c.lineTo(cx + 6, cy); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(4,10,12,.72)'; /* 背rest橫槽 */
+        for (var sl = 0; sl < 3; sl++)
+          c.fillRect(cx + 9, cy - 37 + sl * 12, 70, 5);
+        c.fillStyle = 'rgb(' + Math.round(74 * tone2) + ',' +
+          Math.round(120 * tone2) + ',' + Math.round(122 * tone2) + ')';
+        c.beginPath(); /* 椅面 */
+        c.moveTo(cx + 2, cy); c.lineTo(cx + 90, cy);
+        c.lineTo(cx + 100, cy + 15); c.lineTo(cx - 6, cy + 15);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(195,232,238,.30)'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(cx + 2, cy - 43);
+        c.lineTo(cx + 88, cy - 43); c.stroke();
+        if (i === 0) { /* 最底一張的腳 */
+          c.fillStyle = '#22383a';
+          c.fillRect(cx + 4, cy + 15, 7, 40); c.fillRect(cx + 82, cy + 15, 7, 40);
+          c.fillRect(cx - 4, cy + 15, 6, 34); c.fillRect(cx + 94, cy + 15, 6, 34);
+        }
+      }
+      gGrain(c, rnd, w, h, 90);
+    } else if (kind === 'stall' || kind === 'gas') {
+      function tank(x, y, tw, th2, tone3) {
+        gSoft(c, x + tw / 2, y + th2 + 4, tw * 0.72, 8, '#000000', 0.5);
+        gr = c.createLinearGradient(x, 0, x + tw, 0);
+        gr.addColorStop(0, 'rgb(' + Math.round(40 * tone3) + ',' +
+          Math.round(56 * tone3) + ',' + Math.round(50 * tone3) + ')');
+        gr.addColorStop(0.35, 'rgb(' + Math.round(116 * tone3) + ',' +
+          Math.round(140 * tone3) + ',' + Math.round(128 * tone3) + ')');
+        gr.addColorStop(1, 'rgb(' + Math.round(30 * tone3) + ',' +
+          Math.round(44 * tone3) + ',' + Math.round(40 * tone3) + ')');
+        c.fillStyle = gr;
+        c.beginPath();
+        c.moveTo(x, y + th2); c.lineTo(x, y + 14);
+        c.quadraticCurveTo(x, y, x + tw / 2, y);
+        c.quadraticCurveTo(x + tw, y, x + tw, y + 14);
+        c.lineTo(x + tw, y + th2); c.closePath(); c.fill();
+        c.fillStyle = '#2a363c'; c.fillRect(x + tw / 2 - 6, y - 9, 12, 10);
+        c.strokeStyle = 'rgba(205,235,242,.45)'; c.lineWidth = 2;
+        c.beginPath(); c.arc(x + tw / 2, y - 12, 6, 0, Math.PI * 2); c.stroke();
+        c.globalAlpha = 0.28; c.fillStyle = '#6e4a33'; /* 底部鏽 */
+        c.fillRect(x + 3, y + th2 - 12, tw - 6, 5); c.globalAlpha = 1;
+        c.fillStyle = 'rgba(220,232,228,.30)'; /* 無字標籤牌 */
+        c.fillRect(x + 6, y + th2 * 0.38, tw - 12, 16);
+      }
+      if (kind === 'gas') {
+        tank(16, 34, 44, 104, 1); tank(66, 46, 40, 92, 0.82);
+        c.strokeStyle = 'rgba(10,14,16,.85)'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(38, 24);
+        c.quadraticCurveTo(74, 4, 86, 38); c.stroke();
+      } else {
+        gSoft(c, 122, h - 14, 118, 16, '#000000', 0.55);
+        c.fillStyle = '#232d30'; /* 車身 */
+        c.fillRect(30, 92, 176, 58);
+        gr = c.createLinearGradient(0, 92, 0, 150);
+        gr.addColorStop(0, 'rgba(140,175,180,.20)');
+        gr.addColorStop(1, 'rgba(0,0,0,.35)');
+        c.fillStyle = gr; c.fillRect(30, 92, 176, 58);
+        c.save(); /* 帆布罩: 圓丘 + 摺痕條紋 */
+        c.beginPath();
+        c.moveTo(32, 94);
+        c.bezierCurveTo(40, 52, 84, 38, 118, 38);
+        c.bezierCurveTo(156, 38, 196, 54, 204, 94);
+        c.closePath(); c.clip();
+        for (i = 0; i < 7; i++) {
+          var fx = 30 + i * 26;
+          gr = c.createLinearGradient(fx, 0, fx + 26, 0);
+          gr.addColorStop(0, 'rgba(126,144,120,.96)');
+          gr.addColorStop(0.5, 'rgba(78,94,80,.96)');
+          gr.addColorStop(1, 'rgba(126,144,120,.96)');
+          c.fillStyle = gr; c.fillRect(fx, 30, 26, 66);
+        }
+        gr = c.createLinearGradient(0, 34, 0, 96);
+        gr.addColorStop(0, 'rgba(220,240,235,.18)');
+        gr.addColorStop(0.5, 'rgba(220,240,235,0)');
+        gr.addColorStop(1, 'rgba(0,0,0,.38)');
+        c.fillStyle = gr; c.fillRect(28, 30, 182, 68);
+        c.restore();
+        c.strokeStyle = 'rgba(10,16,14,.6)'; c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(32, 94);
+        c.bezierCurveTo(40, 52, 84, 38, 118, 38);
+        c.bezierCurveTo(156, 38, 196, 54, 204, 94);
+        c.stroke();
+        c.fillStyle = 'rgba(205,235,242,.16)'; c.fillRect(30, 90, 176, 3);
+        c.fillStyle = '#141a1e'; /* 輪 */
+        c.beginPath(); c.arc(66, 156, 17, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(172, 156, 17, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#46565e';
+        c.beginPath(); c.arc(66, 156, 6, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(172, 156, 6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#39464c'; c.lineWidth = 5; /* 推把 */
+        c.beginPath(); c.moveTo(206, 104); c.lineTo(232, 88); c.stroke();
+        tank(216, 78, 40, 84, 0.95); /* 旁邊瓦斯桶 */
+        c.fillStyle = 'rgba(70,62,44,.9)'; /* 疊箱 */
+        c.fillRect(2, 118, 34, 30); c.fillRect(6, 92, 28, 26);
+        c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 2;
+        c.strokeRect(2, 118, 34, 30); c.strokeRect(6, 92, 28, 26);
+      }
+      gGrain(c, rnd, w, h, 130);
+    } else if (kind === 'wet') {
+      var col = tint || '#00e5ee';
+      c.beginPath(); /* 不規則濕面 */
+      c.moveTo(18, 66);
+      c.bezierCurveTo(30, 26, 96, 12, 150, 24);
+      c.bezierCurveTo(216, 36, 244, 58, 236, 84);
+      c.bezierCurveTo(226, 114, 150, 124, 92, 116);
+      c.bezierCurveTo(42, 110, 10, 94, 18, 66);
+      c.closePath();
+      gr = c.createLinearGradient(0, 10, 0, h);
+      gr.addColorStop(0, 'rgba(10,18,22,.72)');
+      gr.addColorStop(1, 'rgba(6,10,13,.30)');
+      c.fillStyle = gr; c.fill();
+      c.save(); c.clip();
+      for (i = 0; i < 9; i++) { /* 跟附近光源同色的反光條 */
+        var sx2 = 34 + i * 24 + rnd() * 10;
+        c.globalAlpha = 0.22 + rnd() * 0.20; c.fillStyle = col;
+        c.fillRect(sx2, 26 + rnd() * 18, 4, 52 + rnd() * 34);
+        c.globalAlpha *= 0.7; c.fillStyle = '#ffffff';
+        c.fillRect(sx2 + 1, 30, 1.6, 30 + rnd() * 22);
+      }
+      c.globalAlpha = 1; c.restore();
+      c.strokeStyle = 'rgba(205,238,246,.20)'; c.lineWidth = 1.4;
+      for (i = 0; i < 3; i++) { /* 雨滴漣漪 */
+        c.beginPath();
+        c.ellipse(60 + rnd() * 140, 44 + rnd() * 52,
+          10 + rnd() * 12, 3.4 + rnd() * 2, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+      gGrain(c, rnd, w, h, 140);
+    }
+    groundSpriteCache[key] = cv;
+    return cv;
+  }
+  function drawGroundSprite(kind, variant, tint, x, y, alpha, rot) {
+    var cv = groundSprite(kind, variant, tint);
+    if (x + cv.width < -40 || x > W + 40 || y + cv.height < -40 || y > H + 40)
+      return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (rot) {
+      ctx.translate(x + cv.width / 2, y + cv.height / 2);
+      ctx.rotate(rot);
+      ctx.drawImage(cv, -cv.width / 2, -cv.height / 2);
+    } else ctx.drawImage(cv, Math.round(x), Math.round(y));
+    ctx.restore();
+  }
+  function drawGroundLayer(camX, camY, themeId, th) {
+    /* 身分層: 低畫質也畫 (blit 便宜), 怪多只降透明不消失 */
+    var crowd = (typeof G !== 'undefined' && G) ? G.enemies.length : 0;
+    var baseA = (perf.level === 0 ? 0.88 : 1) * (crowd >= 48 ? 0.9 : 1);
+    var block = 640;
+    var gx0 = Math.floor(camX / block) - 1, gx1 = Math.floor((camX + W) / block) + 1;
+    var gy0 = Math.floor(camY / block) - 1, gy1 = Math.floor((camY + H) / block) + 1;
+    var wetTint = themeId === 'corp' ? '#00e5ee'
+      : themeId === 'blackwall' ? '#ff5a7a'
+      : themeId === 'tower' ? '#ff4060' : '#2ee6a8';
+    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+      var bx = gx * block - camX, by = gy * block - camY;
+      var h1 = hash2(gx * 3 + 7, gy * 5 + 1), h2 = hash2(gx * 5 + 2, gy * 3 + 9);
+      var h3 = hash2(gx * 7 + 4, gy * 11 + 3), h4 = hash2(gx * 11 + 6, gy * 7 + 8);
+      var variant = Math.floor(h1 * 3) % 3;
+      if (themeId === 'sanchong') {
+        var fx2 = bx + 30 + h2 * 300;
+        /* 門前濕反光: 跟該格招牌同色系 (th.puddle), 不彩色亂撒;
+           騎樓/鐵捲門面本身在建築層之後畫 (drawFrontageLayer) */
+        var reflCol = th.puddle[Math.floor(h3 * th.puddle.length) % th.puddle.length];
+        ctx.save();
+        ctx.globalAlpha = (crowd >= 48 ? 0.14 : 0.23);
+        ctx.drawImage(reflPoolSprite(reflCol), fx2 + 70, by + 104, 130, 120);
+        ctx.restore();
+        /* 機車格磨損白線: 沿路緣連續兩段 + 左緣直排 */
+        drawGroundSprite('bay', (variant + 1) % 3, null,
+          bx - 20, by + 116, baseA * 0.96);
+        drawGroundSprite('bay', (variant + 2) % 3, null,
+          bx + 300, by + 116, baseA * 0.96);
+        if (h4 < 0.72)
+          drawGroundSprite('bay', variant, null,
+            bx + 40, by + 300 + h2 * 160, baseA * 0.9, Math.PI / 2);
+        /* 水溝蓋/排水溝: 沿路緣另一段 */
+        drawGroundSprite('drain', variant, null,
+          bx + ((h4 * 640 + 300) % 360), by + 122, baseA);
+        if (h2 > 0.45)
+          drawGroundSprite('wet', variant, reflCol,
+            bx + 180 + h4 * 320, by + 330 + h1 * 180, baseA * 0.9);
+      } else {
+        /* 園區/數據牆/舊網/塔: 同色濕反光面 + 對應物 */
+        drawGroundSprite('wet', variant, wetTint,
+          bx + 40 + h2 * 300, by + 90 + h3 * 200, baseA * 0.92);
+        drawGroundSprite('wet', (variant + 1) % 3, wetTint,
+          bx + 260 + h4 * 260, by + 360 + h1 * 180, baseA * 0.8);
+        if (themeId === 'corp')
+          drawGroundSprite('drain', variant, null,
+            bx + 60 + h3 * 300, by + 300 + h2 * 160, baseA * 0.85);
+        else if (themeId === 'endless' && h1 < 0.6)
+          drawGroundSprite('shutter', variant, null,
+            bx + 50 + h2 * 280, by + 40 + h4 * 140, baseA * 0.8);
+      }
+    }
+  }
 
   /* ---- v0.2.120 地圖特色小物：全部低對比、無脈動光暈，
          只填原本空白的道具格，稀疏出現，背景層繪製不擋角色 ---- */
@@ -39530,11 +40152,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.save(); ctx.globalAlpha = 0.8;
     ctx.translate(x, y); ctx.rotate(0.14 * face);
     pxShadow(ctx, 0, 2, 30);
-    ctx.fillStyle = '#241016'; ctx.fillRect(-2, -64, 4, 64);
-    ctx.fillStyle = 'rgba(20,6,12,.92)'; ctx.fillRect(-26, -88, 52, 24);
-    ctx.strokeStyle = 'rgba(255,90,120,.4)'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#0e201a'; ctx.fillRect(-2, -64, 4, 64);
+    ctx.fillStyle = 'rgba(6,20,16,.92)'; ctx.fillRect(-26, -88, 52, 24);
+    ctx.strokeStyle = 'rgba(46,230,168,.42)'; ctx.lineWidth = 2;
     ctx.strokeRect(-26, -88, 52, 24);
-    ctx.fillStyle = 'rgba(255,138,160,.75)';
+    ctx.fillStyle = 'rgba(140,255,215,.78)';
     ctx.font = '700 13px "Share Tech Mono","Noto Sans TC",monospace'; ctx.textAlign = 'center';
     ctx.fillText('404', 0, -71);
     ctx.restore();
@@ -39628,6 +40250,37 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.ellipse(x, y - 6 + bob * 0.4, 40, 11, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
+  function drawFrontageLayer(camX, camY, themeId, th) {
+    /* v0.3.582 店面層 (建築之後、道具之前): 騎樓地磚/鐵捲門面貼街廓
+       人行道帶, 旁邊疊椅/收攤攤車/瓦斯桶壓暗站街邊 — 背景層不擋路。 */
+    if (themeId !== 'sanchong') return;
+    var crowd = (typeof G !== 'undefined' && G) ? G.enemies.length : 0;
+    var baseA = (perf.level === 0 ? 0.88 : 0.97) * (crowd >= 48 ? 0.9 : 1);
+    var block = 640;
+    var gx0 = Math.floor(camX / block) - 1, gx1 = Math.floor((camX + W) / block) + 1;
+    var gy0 = Math.floor(camY / block) - 1, gy1 = Math.floor((camY + H) / block) + 1;
+    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) {
+      var bx = gx * block - camX, by = gy * block - camY;
+      var h1 = hash2(gx * 3 + 7, gy * 5 + 1), h2 = hash2(gx * 5 + 2, gy * 3 + 9);
+      var h3 = hash2(gx * 7 + 4, gy * 11 + 3);
+      var variant = Math.floor(h1 * 3) % 3;
+      /* 連續街面: 騎樓地磚與鐵捲門交替鋪滿街廓上緣, 手機寬度也看得到 */
+      for (var segI = 0; segI < 3; segI++) {
+        var segH = hash2(gx * 13 + segI * 7, gy * 17 + segI);
+        drawGroundSprite(segH < 0.5 ? 'arcade' : 'shutter',
+          (variant + segI) % 3, null,
+          bx - 30 + segI * 288, by - 16, baseA);
+      }
+      if (h3 < 0.85) { /* 街邊物件: 疊椅/攤車/瓦斯桶輪替 */
+        var kind = h3 < 0.32 ? 'chairs' : h3 < 0.6 ? 'stall' : 'gas';
+        var kw = kind === 'chairs' ? 168 : kind === 'stall' ? 272 : 132;
+        var kh = kind === 'chairs' ? 168 : kind === 'stall' ? 184 : 152;
+        drawGroundSprite(kind, (variant + 1) % 3, null,
+          bx + 60 + h2 * 420 - kw / 2, by + 132 - kh, baseA * 0.94);
+      }
+    }
+  }
+
   function drawBackground(camX, camY, t) {
     var themeId = bgThemeId(), th = BG_THEMES[themeId];
     /* smoothed crowd count for detail gates (v0.2.124): raw enemy
@@ -39878,23 +40531,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                the same network is broken: dim nodes, torn traces,
                more void. */
             ctx.fillStyle = themeId === 'endless'
-              ? 'rgba(255,90,120,.09)' : 'rgba(255,90,120,.20)';
+              ? 'rgba(46,230,168,.16)' : 'rgba(255,90,120,.20)';
             ctx.fillRect(sx - 2, sy - 2, 5, 5);
             ctx.fillStyle = 'rgba(138,107,255,.16)';
             ctx.fillRect(sx + tile / 2 - 2, sy + tile / 2 - 2, 4, 4);
             if (h > (themeId === 'endless' ? 0.78 : 0.55)) {
-              ctx.strokeStyle = 'rgba(255,60,90,.15)'; ctx.lineWidth = 2;
+              ctx.strokeStyle = themeId === 'endless' ? 'rgba(46,230,168,.20)' : 'rgba(255,60,90,.15)'; ctx.lineWidth = 2;
               var px0 = sx + 14 + h * 36, py0 = sy + 22;
               ctx.beginPath(); ctx.moveTo(px0, py0);
               ctx.lineTo(px0 + 46, py0); ctx.lineTo(px0 + 46, py0 + 40);
               ctx.lineTo(px0 + 82, py0 + 40); ctx.stroke();
-              ctx.fillStyle = 'rgba(255,90,120,.32)';
+              ctx.fillStyle = themeId === 'endless' ? 'rgba(120,255,205,.4)' : 'rgba(255,90,120,.32)';
               ctx.fillRect(px0 - 3, py0 - 3, 6, 6);
               ctx.fillRect(px0 + 79, py0 + 37, 6, 6);
             }
             if (h > 0.3 && h < (themeId === 'endless' ? 0.5 : 0.42)) {
               /* glowing fault crack splitting the plane */
-              ctx.strokeStyle = 'rgba(255,40,80,.34)'; ctx.lineWidth = 3;
+              ctx.strokeStyle = themeId === 'endless' ? 'rgba(46,230,168,.36)' : 'rgba(255,40,80,.34)'; ctx.lineWidth = 3;
               var fkx = sx + 16 + hash2(tx * 11, ty) * 30, fky = sy + 8;
               ctx.beginPath(); ctx.moveTo(fkx, fky);
               for (var fks = 0; fks < 4; fks++) {
@@ -39902,7 +40555,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
                 ctx.lineTo(fkx, fky);
               }
               ctx.stroke();
-              ctx.strokeStyle = 'rgba(255,140,170,.18)'; ctx.lineWidth = 1;
+              ctx.strokeStyle = themeId === 'endless' ? 'rgba(170,255,225,.2)' : 'rgba(255,140,170,.18)'; ctx.lineWidth = 1;
               ctx.stroke();
             }
             if (h >= (themeId === 'endless' ? 0.5 : 0.42) &&
@@ -39912,15 +40565,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               var vpy = sy + 46 + hash2(tx, ty * 3) * 36;
               ctx.fillStyle = 'rgba(2,1,4,.88)';
               ctx.beginPath(); ctx.ellipse(vpx, vpy, 34, 13, 0.3, 0, Math.PI * 2); ctx.fill();
-              ctx.strokeStyle = 'rgba(255,60,90,.3)'; ctx.lineWidth = 2;
+              ctx.strokeStyle = themeId === 'endless' ? 'rgba(46,230,168,.34)' : 'rgba(255,60,90,.3)'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.ellipse(vpx, vpy, 34, 13, 0.3, 0, Math.PI * 2); ctx.stroke();
-              ctx.fillStyle = 'rgba(255,120,150,.4)';
+              ctx.fillStyle = themeId === 'endless' ? 'rgba(140,255,215,.45)' : 'rgba(255,120,150,.4)';
               ctx.fillRect(vpx - 14, vpy - 3, 4, 3);
               ctx.fillRect(vpx + 8, vpy + 2, 5, 3);
             }
             if (h > 0.86) {
               /* stray data specks, like dropped packets */
-              ctx.fillStyle = 'rgba(255,90,120,.16)';
+              ctx.fillStyle = themeId === 'endless' ? 'rgba(46,230,168,.2)' : 'rgba(255,90,120,.16)';
               for (var dsi = 0; dsi < 4; dsi++)
                 ctx.fillRect(sx + hash2(tx * 7 + dsi, ty) * 116,
                   sy + hash2(tx, ty * 7 + dsi) * 116, 5, 3);
@@ -39961,13 +40614,17 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
     }
-    /* wet neon reflections streaking the asphalt (kept dim under combat) */
-    var reflFade = Math.max(0, Math.min(1, (58 - bgCrowdSmooth) / 18)); /* EMA not latch gate: fade steps smoothly */
+    drawGroundLayer(camX, camY, themeId, th); /* v0.3.582 地面層 */
+    /* wet neon reflections streaking the asphalt. v0.3.582: 反光是身分層,
+       怪多降透明保留 (floor .34), 不再整片消失; 先減的是光池數量與
+       招牌閃爍/吊燈/電線 (遠景), 不是雨與反光。 */
+    var reflFade = 0.34 + 0.66 * Math.max(0, Math.min(1, (58 - bgCrowdSmooth) / 18));
     if (perf.level >= 1 && reflFade > 0.02){
-      var reflPal = isDataBg ? REFL_PAL_RED
+      var reflPal = themeId === 'endless' ? REFL_PAL_OLDNET
+        : isDataBg ? REFL_PAL_RED
         : themeId === 'corp' ? REFL_PAL_CORP : REFL_PAL_NEON;
       /* broad neon colour pools washing the wet street (parallax) */
-      for (var npi=0;npi<(isPhoneCoarse()?2:5);npi++){
+      for (var npi=0;npi<(crowdBg>=48?1:(isPhoneCoarse()?2:5));npi++){
         var npx=((hash2(npi,31)*2600 - camX*0.88)%(W+700)+(W+700))%(W+700)-350;
         var npy=((hash2(npi,37)*1800 - camY*0.88)%(H+560)+(H+560))%(H+560)-280;
         var npr=240+hash2(npi,41)*220;
@@ -39976,7 +40633,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           npx-npr,npy-npr,npr*2,npr*2);
       }
       ctx.globalAlpha=1;
-      for (var rfi=0;rfi<(isPhoneCoarse()?5:(themeId==='sanchong'?11:7));rfi++){
+      for (var rfi=0;rfi<(crowdBg>=48?4:(isPhoneCoarse()?5:(themeId==='sanchong'?11:7)));rfi++){
         var rfx=((hash2(rfi,7)*2400 - camX*0.92)%(W+160)+(W+160))%(W+160)-80;
         var rfy=((hash2(rfi,13)*1600 - camY*0.92)%(H+120)+(H+120))%(H+120)-60;
         ctx.globalAlpha=(0.10+hash2(rfi,3)*0.12)*(themeId==='sanchong'?1:0.6)*reflFade;
@@ -40000,6 +40657,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        eating the sightline (Black) */
     drawBuildingLayer(camX, camY, t, themeId, th, buildCell, buildDensity,
       0.86, themeId === 'tower' ? 0.52 : 1, true);
+    drawFrontageLayer(camX, camY, themeId, th); /* v0.3.582 店面/街邊物件 */
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40 &&
         themeId !== 'blackwall' && themeId !== 'tower') {
@@ -40076,7 +40734,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           else if (hh < 0.88) {
             if (themeId === 'endless' && bgRand(seed, 61) > 0.25)
               drawBrokenSignpost(px, py, face);
-            else drawGroundRing(px, py, themeId === 'blackwall' ? '#ff5a7a' : '#ff1744');
+            else drawGroundRing(px, py, themeId === 'blackwall' ? '#ff5a7a' : '#2ee6a8');
           } else if (hh < 0.95) { /* 新增物件 (Black 2026-12-20 逐張裁決) */
             if (themeId === 'blackwall') {
               pxShadow(ctx, px, py + 2, 80);
@@ -40136,9 +40794,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           } else if (hh < 0.77 && themeId === 'sanchong') { /* 公車站牌 */
             pxShadow(ctx, px, py + 2, 40);
             drawSprite(ctx, 'busstop', px, py, 4, face, 0.85, null);
-          } else if (hh < 0.85 && themeId === 'sanchong') { /* 機車格停滿機車 */
+          } else if (hh < 0.85 && themeId === 'sanchong') { /* 整排機車 + 磨損機車格地面 */
+            drawGroundSprite('bay', Math.floor(bgRand(seed, 93) * 3) % 3, null,
+              px - 118, py - 74, 0.9);
             pxShadow(ctx, px, py + 2, 120);
             drawSprite(ctx, 'scooters', px, py, 4, 1, 0.8, null);
+          } else if (hh < 0.89 && themeId === 'sanchong') { /* v0.3.582 疊塑膠椅 */
+            drawGroundSprite('chairs', Math.floor(bgRand(seed, 94) * 3) % 3, null,
+              px - 84, py - 158, 0.86);
+          } else if (hh < 0.93 && themeId === 'sanchong') { /* 收攤攤車+瓦斯桶 */
+            drawGroundSprite('stall', Math.floor(bgRand(seed, 95) * 3) % 3, null,
+              px - 136, py - 176, 0.86);
+          } else if (hh < 0.97 && themeId === 'sanchong') { /* 瓦斯桶 */
+            drawGroundSprite('gas', Math.floor(bgRand(seed, 96) * 3) % 3, null,
+              px - 66, py - 146, 0.86);
           }
         }
       }
@@ -40220,11 +40889,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.lineTo(kx, ky); ctx.stroke();
         }
       } else if (erosion === 3) {
-        ctx.globalAlpha = 0.20; ctx.fillStyle = '#00e5ee';
+        ctx.globalAlpha = 0.20; ctx.fillStyle = '#2ee6a8';
         ctx.beginPath(); ctx.ellipse(px, py + 66, 74, 15, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 0.88; ctx.fillStyle = '#140a10'; ctx.fillRect(px - 26, py + 6, 52, 58);
-        ctx.strokeStyle = 'rgba(255,23,68,.4)'; ctx.lineWidth = 2; ctx.strokeRect(px - 26, py + 6, 52, 58);
-        ctx.globalAlpha = 0.35 + (REDUCED ? 0 : 0.2 * Math.sin(t * 2 + h * 9)); ctx.fillStyle = '#ff4060';
+        ctx.globalAlpha = 0.88; ctx.fillStyle = '#08140f'; ctx.fillRect(px - 26, py + 6, 52, 58);
+        ctx.strokeStyle = 'rgba(46,230,168,.42)'; ctx.lineWidth = 2; ctx.strokeRect(px - 26, py + 6, 52, 58);
+        ctx.globalAlpha = 0.35 + (REDUCED ? 0 : 0.2 * Math.sin(t * 2 + h * 9)); ctx.fillStyle = '#39ff9a';
         for (var bl = 0; bl < 3; bl++) ctx.fillRect(px - 18, py + 16 + bl * 15, 22 + h * 12, 3);
       } else if (erosion === 4) {
         ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ff4060'; ctx.lineWidth = 2;
@@ -40247,9 +40916,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     /* cone of warm light */
     var bwLamp = bgThemeId() === 'endless';
     var cone = ctx.createLinearGradient(0, lampY, 0, y);
-    cone.addColorStop(0, bwLamp ? 'rgba(255,30,60,0.30)' : corpLamp ? 'rgba(200,238,255,0.26)' : 'rgba(255,240,200,0.30)');
-    cone.addColorStop(0.55, bwLamp ? 'rgba(255,20,50,0.13)' : corpLamp ? 'rgba(190,232,255,0.11)' : 'rgba(255,236,190,0.13)');
-    cone.addColorStop(1, bwLamp ? 'rgba(255,10,40,0.03)' : corpLamp ? 'rgba(180,228,255,0.03)' : 'rgba(255,232,180,0.03)');
+    cone.addColorStop(0, bwLamp ? 'rgba(46,230,168,0.26)' : corpLamp ? 'rgba(200,238,255,0.26)' : 'rgba(255,240,200,0.30)');
+    cone.addColorStop(0.55, bwLamp ? 'rgba(46,230,168,0.12)' : corpLamp ? 'rgba(190,232,255,0.11)' : 'rgba(255,236,190,0.13)');
+    cone.addColorStop(1, bwLamp ? 'rgba(46,230,168,0.03)' : corpLamp ? 'rgba(180,228,255,0.03)' : 'rgba(255,232,180,0.03)');
     ctx.fillStyle = cone;
     ctx.beginPath();
     ctx.moveTo(lx - 13, lampY + 8); ctx.lineTo(lx + 13, lampY + 8);
@@ -40271,8 +40940,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     ctx.moveTo(lx - 20, lampY + 9); ctx.lineTo(lx + 20, lampY + 9);
     ctx.lineTo(lx + 8, lampY - 9); ctx.lineTo(lx - 8, lampY - 9);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = bwLamp ? '#ff8aa0' : corpLamp ? '#cfeeff' : '#ffeec2'; ctx.fillRect(lx - 13, lampY + 7, 26, 3);
-    ctx.fillStyle = bwLamp ? '#ffd3dc' : corpLamp ? '#f2fbff' : '#fff8e0';
+    ctx.fillStyle = bwLamp ? '#8affd8' : corpLamp ? '#cfeeff' : '#ffeec2'; ctx.fillRect(lx - 13, lampY + 7, 26, 3);
+    ctx.fillStyle = bwLamp ? '#d8fff0' : corpLamp ? '#f2fbff' : '#fff8e0';
     ctx.beginPath(); ctx.ellipse(lx, lampY + 11, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -40701,32 +41370,56 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* ================= render ================= */
   var ambientT = 0;
   function drawRain(t) {
+    /* v0.3.582 雨是身分層: 近層斜雨 (粗, 跟落速同向) + 遠層細雨
+       (細, 淡, 程序生成)。降載先減招牌閃爍/吊燈/電線/反光池數量,
+       雨只收密度不消失 — 82 怪時近層仍 18 道、遠層仍 30 道。
+       兩層各一條 path 一次 stroke, 逐幀成本固定。 */
     ctx.save();
     var rainTheme = bgThemeId();
-    var rainData = rainTheme === 'blackwall' || rainTheme === 'endless' || rainTheme === 'tower';
-    ctx.fillStyle = rainTheme === 'tower' ? 'rgba(255,90,120,.18)'
-      : rainTheme === 'endless' ? 'rgba(255,110,90,.2)'
-      : rainData ? 'rgba(255,70,100,.26)'
-      : rainTheme === 'corp' ? 'rgba(190,235,255,.13)' : 'rgba(155,234,255,.22)';
-    var rainW = rainTheme === 'sanchong' || rainTheme === 'endless' ? 3 : 2;
-    var rainH = rainTheme === 'tower' ? 23 : rainTheme === 'endless' ? 7
-      : rainData ? 17 : rainTheme === 'corp' ? 9 : 11;
+    var rainData = rainTheme === 'blackwall' || rainTheme === 'tower';
+    var load = crowdLoad();
+    var nearCol = rainTheme === 'tower' ? 'rgba(255,120,150,.34)'
+      : rainTheme === 'endless' ? 'rgba(140,255,215,.32)'
+      : rainData ? 'rgba(255,110,140,.36)'
+      : rainTheme === 'corp' ? 'rgba(200,240,255,.26)' : 'rgba(175,238,255,.38)';
+    var farCol = rainTheme === 'tower' ? 'rgba(255,120,150,.16)'
+      : rainTheme === 'endless' ? 'rgba(140,255,215,.15)'
+      : rainData ? 'rgba(255,110,140,.17)'
+      : rainTheme === 'corp' ? 'rgba(200,240,255,.12)' : 'rgba(175,238,255,.18)';
+    /* 遠層細雨: 程序位置, 速度慢、長度短 */
+    var farN = perf.level === 0 ? 30 : (load >= 2 ? 34 : load >= 1 ? 46 : 62);
+    ctx.strokeStyle = farCol; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (var fj = 0; fj < farN; fj++) {
+      var fx3 = ((hash2(fj, 7) * (W + 240) - t * 96) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      var fy3 = ((hash2(fj, 13) * (H + 160) + t * (430 + hash2(fj, 3) * 160)) % (H + 160) + (H + 160)) % (H + 160) - 80;
+      ctx.moveTo(fx3, fy3); ctx.lineTo(fx3 - 2.4, fy3 + 11);
+    }
+    ctx.stroke();
+    /* 近層斜雨: 用 G.rain 真位置 (緩時會懸停), 沿落速方向拉長 */
+    var nearN = perf.level === 0 ? 16 : (load >= 2 ? 18 : load >= 1 ? 24 : 32);
+    ctx.strokeStyle = nearCol;
+    ctx.lineWidth = rainTheme === 'sanchong' || rainTheme === 'endless' ? 2.6 : 2;
+    ctx.beginPath();
     var drops = G ? G.rain : null;
     if (drops) {
-      /* v0.3.153: heavy load thins rain to 6 drops instead of
-         switching it off — rain vanishing/returning read as flicker */
-      var rainN = perf.loadState >= 2 ? Math.min(drops.length, 6) : Math.min(drops.length, crowdLoad()>=2 ? Math.min(perf.rainN,8) : perf.rainN);
-      for (var i = 0; i < rainN; i++)
-        ctx.fillRect(pxSnap(drops[i].x), pxSnap(drops[i].y), rainW, rainH);
+      var nn = Math.min(drops.length, nearN);
+      for (var i = 0; i < nn; i++) {
+        var d = drops[i], dl = (d.l || 18) * 1.5;
+        ctx.moveTo(d.x + dl * 0.22, d.y - dl);
+        ctx.lineTo(d.x, d.y);
+      }
     } else {
-      for (var j = 0; j < 34; j++) {
-        var rx = (hash2(j, 7) * 2400 + t * 40) % (W + 80) - 40;
-        var ry = (hash2(j, 13) * 1400 + t * 620) % (H + 60) - 30;
-        ctx.fillRect(pxSnap(rx), pxSnap(ry), rainW, rainH);
+      for (var j = 0; j < nearN; j++) {
+        var rx = ((hash2(j, 21) * (W + 240) - t * 150) % (W + 240) + (W + 240)) % (W + 240) - 120;
+        var ry = ((hash2(j, 29) * (H + 160) + t * 680) % (H + 160) + (H + 160)) % (H + 160) - 80;
+        ctx.moveTo(rx + 6, ry - 26); ctx.lineTo(rx, ry);
       }
     }
+    ctx.stroke();
     if (G) {
-      ctx.fillStyle = rainData ? 'rgba(255,23,68,.26)'
+      ctx.fillStyle = rainTheme === 'endless' ? 'rgba(46,230,168,.3)'
+        : rainData ? 'rgba(255,23,68,.26)'
         : rainTheme === 'corp' ? 'rgba(170,225,255,.18)' : 'rgba(255,122,200,.22)';
       for (var si = 0; si < G.splashes.length; si++) {
         var sp = G.splashes[si], pr = 1 - sp.life / sp.maxLife;
@@ -40791,7 +41484,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var cyG = g.y - 8 + bobG - (g.z || 0);
         var spd = Math.sqrt(g.vx*g.vx + g.vy*g.vy);
         /* light streak while magnet-flying */
-        if (spd > 230 && perf.level >= 1) {
+        if (spd > 230 && perf.level >= 1 && crowdLoad() < 2) { /* 後期砍晶片拖尾 */
           var ux = g.vx / spd, uy = g.vy / spd;
           ctx.save();
           for (var seg2 = 1; seg2 <= 4; seg2++) {
@@ -42716,6 +43409,34 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ctx.closePath(); ctx.fill();
         }
         ctx.restore();
+        /* 螢幕邊緣方向紅弧: 來源方向壓到畫面邊, 手機尺寸一眼看懂從哪來,
+           只佔邊緣不擋戰鬥; 護盾命中同形青色。 */
+        var _eCol = (p.shieldHitT || 0) > 0 ? '#00e5ee' : '#ff1744';
+        var _scx = camX + W / 2, _scy = camY + H / 2;
+        var _edx = Math.cos(p.hurtAng || 0), _edy = Math.sin(p.hurtAng || 0);
+        var _inset = W < 640 ? 24 : 34;
+        var _tx = Math.abs(_edx) > 0.001 ? (W / 2 - _inset) / Math.abs(_edx) : 1e9;
+        var _ty = Math.abs(_edy) > 0.001 ? (H / 2 - _inset) / Math.abs(_edy) : 1e9;
+        var _et = Math.min(_tx, _ty);
+        var _ex = _scx + _edx * _et, _ey = _scy + _edy * _et;
+        ctx.save();
+        ctx.globalAlpha = 0.92 * aH * blink;
+        ctx.strokeStyle = '#05070a'; ctx.lineWidth = 15; ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.arc(_scx, _scy, _et, (p.hurtAng || 0) - 0.34, (p.hurtAng || 0) + 0.34); ctx.stroke();
+        ctx.strokeStyle = _eCol; ctx.lineWidth = 9 + (p.hurtMag || 0.5) * 4;
+        ctx.beginPath(); ctx.arc(_scx, _scy, _et, (p.hurtAng || 0) - 0.34, (p.hurtAng || 0) + 0.34); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(_scx, _scy, _et, (p.hurtAng || 0) - 0.2, (p.hurtAng || 0) + 0.2); ctx.stroke();
+        ctx.translate(_ex, _ey); ctx.rotate(p.hurtAng || 0);
+        ctx.fillStyle = _eCol;
+        ctx.beginPath();
+        ctx.moveTo(14, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(14, 0); ctx.lineTo(2, -4); ctx.lineTo(5, 0); ctx.lineTo(2, 4);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
       /* off-screen threat compass: boss / taskforce / elites outside
          the view get an edge arrow plate pointing at them — red BOSS,
@@ -43175,6 +43896,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
 
       function drawPlayer() {
+        /* 後期定位環: 怪多時腳下深色盤+白黃分段環, 玩家位置永遠最清楚 */
+        if (crowdLoad() >= 1 && G.state !== 'over' && !p.dead){
+          ctx.save();
+          ctx.globalAlpha = 0.55; ctx.fillStyle = '#05070a';
+          ctx.beginPath(); ctx.ellipse(p.x, p.y + 5, 40, 14, 0, 0, 6.2832); ctx.fill();
+          ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'butt';
+          for (var _ls = 0; _ls < 6; _ls++){
+            var _la = _ls / 6 * 6.2832 + (REDUCED ? 0 : t * 1.6);
+            ctx.globalAlpha = 0.95;
+            ctx.strokeStyle = _ls % 2 ? '#ffffff' : '#fcee0a';
+            ctx.lineWidth = 3.4;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 5, 40, 14, 0, _la, _la + 0.62);
+            ctx.stroke();
+          }
+          ctx.restore(); ctx.globalAlpha = 1;
+        }
         /* Neural Slowtime speed lines: pixel streaks rushing past the player */
         if (p.neuralSlow > 0 && G.state !== 'over') {
           var sAng = Math.atan2(p.dashDy, p.dashDx);
@@ -45100,7 +45838,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             var fH = fSize * fImg.height / Math.max(1, fImg.width);
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = fx.alpha * Math.pow(1 - pr, 0.7);
+            ctx.globalAlpha = fx.alpha * Math.pow(1 - pr, 0.7) * densityAlpha(fxLoad, fx.tier);
             ctx.translate(fx.x, fx.y);
             if (fx.rot) ctx.rotate(fx.rot);
             ctx.drawImage(fImg, -fSize / 2, -fH / 2, fSize, fH);
@@ -45353,6 +46091,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           }
         } else if (fx.kind === 'bolt') {
           drawBoltFx(ctx, fx, pr, fxLoad);
+        } else if (fx.kind === 'cutline' || fx.kind === 'arcjump' ||
+                   fx.kind === 'impact') {
+          drawClassHitFx(ctx, fx, pr, fxLoad);
         }
         /* 統一主骨幹精緻化 (v0.2.105): sparse colour-matched data
            shards only — the old pink/cyan glitch bars washed every
@@ -45392,7 +46133,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ctx.font = '14px "Share Tech Mono","Noto Sans TC",monospace';
       for (var ci = 0; ci < G.codeFx.length; ci++) {
         var cf = G.codeFx[ci];
-        ctx.globalAlpha = clamp(cf.life / cf.maxLife, 0, 1) * 0.65;
+        ctx.globalAlpha = clamp(cf.life / cf.maxLife, 0, 1) * 0.65 *
+          densityAlpha(fxLoad, 1);
         ctx.fillStyle = cf.color || '#00c8d8';
         ctx.fillText(cf.glyph, cf.x, cf.y);
       }
@@ -45404,14 +46146,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var pa = clamp(pt.life / pt.maxLife, 0, 1);
         if (pt.settled) {
           /* residue on the wet street: flat, dark, fading */
-          ctx.globalAlpha = pa * 0.5;
+          ctx.globalAlpha = pa * 0.5 * densityAlpha(fxLoad, 1);
           ctx.fillStyle = pt.color;
           var sw = Math.max(8, pt.size * 2.4);
           ctx.fillRect(pxSnap(pt.x - sw / 2), pxSnap(pt.y - 2), sw, 4);
           ctx.fillRect(pxSnap(pt.x - sw / 4), pxSnap(pt.y + 2), sw / 2, 3);
           continue;
         }
-        ctx.globalAlpha = pa * (pt.kind === 'trail' ? 0.55 : 0.92);
+        ctx.globalAlpha = pa * (pt.kind === 'trail' ? 0.55 : 0.92) *
+          densityAlpha(fxLoad, pt.kind === 'data' || pt.kind === 'chunk' ? 2 : 1);
         var psz = Math.max(3, Math.round(pt.size));
         if (pt.kind === 'shard') {
           /* holo scanline fragment: wide thin bar, bright core line.
@@ -45482,7 +46225,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       for (var txi = 0; txi < G.texts.length; txi++) {
         var tx = G.texts[txi];
         if (offView(tx.x,tx.y)) continue;
-        ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.6, 0, 1);
+        ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.6, 0, 1) *
+          (typeof tx.val === 'number' && !tx.crit && tx.kind !== 'hurt'
+            ? densityAlpha(fxLoad, 1) + 0.25 : 1); /* 普通數字後期退後, 暴擊/受傷不退 */
         var txAge = 1 - tx.life / tx.maxLife;
         var txPop = tx.crit
           ? (txAge < 0.14 ? 0.55 + (txAge / 0.14) * 1.0
@@ -45494,7 +46239,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         /* B 銳利電子 (Black 2026-12-20): 數字改 Orbitron 科技字 +
            紅/青故障色邊; 暴擊更明顯 — 更大、織雨綠、色邊拉開 */
         var txNum = typeof tx.val === 'number';
-        var txBase = !txNum ? 14.5 : (tx.crit ? 32 : (tx.val >= 5000 ? 19 : 14)); /* v0.3.549 crit dominates, normal yields */
+        var txBase = (!txNum ? 14.5 : (tx.crit ? 32 : (tx.val >= 5000 ? 19 : 14))) *
+          (tx.scale || 1); /* 分級: 普通0.92/重擊1.0/暴擊1.15/大目標1.1 */
         ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
           (txNum ? 'px "Share Tech Mono","Noto Sans TC",monospace'
                  : 'px "Noto Sans TC",sans-serif');
@@ -46174,14 +46920,27 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (co && co.classList.contains('open')) renderClinic();
     if (G && G.player && typeof renderSkillsRow === 'function') renderSkillsRow();
   });
+  var CHIP_ART_CHUNKS = [495,496,497,516,548,549,550,551,552,553,554,555,
+    556,557,558,559,560,562,564];
+  var chipArtBoosted = false;
+  function chipArtBoost(){
+    if (chipArtBoosted) return; chipArtBoosted = true;
+    if (window.__tcsAssetBoost) window.__tcsAssetBoost(CHIP_ART_CHUNKS);
+  }
   function chipArtSrc(def){
     var v = CLINIC_CHIP_ART[def.id];
+    /* 舊佔位 gif 是截斷的 14-byte 無效圖, 瀏覽器直接顯示破圖圖示;
+       改完整 1x1 透明 gif, 未落地時只露底下字形, 永不破圖。 */
     return (v && String(v)) ||
-      'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+      'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   }
   function chipIconHtml(def, cls){
-    return '<img class="' + (cls || 'chipArt') + '" alt="" data-chip-art="' +
-      def.id + '" src="' + chipArtSrc(def) + '">';
+    chipArtBoost();
+    return '<span class="chipIconWrap" style="--fc:' + def.col + '">' +
+      '<span class="chipIconGlyph" aria-hidden="true">' + def.icon + '</span>' +
+      '<img class="' + (cls || 'chipArt') + '" alt="" data-chip-art="' +
+      def.id + '" src="' + chipArtSrc(def) +
+      '" onerror="this.style.visibility=\'hidden\'"></span>';
   }
   /* v0.3.573: chip art is lazy; an img rendered before its chunk
      landed kept src='' (broken icon in the clinic-open popup).
