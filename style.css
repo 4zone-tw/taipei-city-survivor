@@ -3053,6 +3053,12 @@
       radial-gradient(ellipse 82% 76% at 50% 48%,rgba(90,130,140,.10) 55%,rgba(2,14,20,.62) 100%);
     box-shadow:inset 0 0 130px 30px rgba(0,160,190,.42),inset 0 0 44px rgba(0,200,216,.30);
     transition:opacity .12s}
+  
+  #neuralSlowFx.snap{animation:slowSnap .3s ease-out}
+  @keyframes slowSnap{0%{opacity:1;box-shadow:inset 0 0 220px 90px rgba(0,200,216,.75),inset 0 0 70px rgba(255,255,255,.5)}100%{opacity:1}}
+  #neuralSlowFx.rebound{animation:slowRebound .32s ease-out}
+  @keyframes slowRebound{0%{opacity:1;box-shadow:inset 0 0 40px 0 rgba(0,200,216,.15)}45%{opacity:.85;box-shadow:inset 0 0 180px 60px rgba(168,236,247,.55)}100%{opacity:0}}
+  @media(prefers-reduced-motion:reduce){#neuralSlowFx.snap,#neuralSlowFx.rebound{animation:none}}
   .bar.neuralSlow.ready{border-color:#fcee0a;box-shadow:0 0 0 1px rgba(252,238,10,.8),0 0 16px rgba(252,238,10,.65)}
   @media(max-width:640px){
     #dashBtn{width:88px;height:88px;right:10px;
