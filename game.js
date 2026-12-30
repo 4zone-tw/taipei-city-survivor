@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.582 */
+/* TCS_BUILD v0.3.583 */
 
 (function () {
   'use strict';
@@ -40614,7 +40614,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
       }
     }
-    drawGroundLayer(camX, camY, themeId, th); /* v0.3.582 地面層 */
+    /* v0.3.583 止血: 地面層停用 — 每幀 ~120 張大圖 blit + 進戰鬥同步建 sprite,
+       手機進戰鬥卡死 (Black)。待離屏預渲染整片地面再議, 打擊感/晶片修復保留。 */
     /* wet neon reflections streaking the asphalt. v0.3.582: 反光是身分層,
        怪多降透明保留 (floor .34), 不再整片消失; 先減的是光池數量與
        招牌閃爍/吊燈/電線 (遠景), 不是雨與反光。 */
@@ -40657,7 +40658,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
        eating the sightline (Black) */
     drawBuildingLayer(camX, camY, t, themeId, th, buildCell, buildDensity,
       0.86, themeId === 'tower' ? 0.52 : 1, true);
-    drawFrontageLayer(camX, camY, themeId, th); /* v0.3.582 店面/街邊物件 */
+    /* v0.3.583 止血: 店面層同停用 (同上) */
     /* ---- hanging lamps: sparse warm cones over the street ---- */
     if (perf.level >= 1 && crowdBg <= 40 &&
         themeId !== 'blackwall' && themeId !== 'tower') {
