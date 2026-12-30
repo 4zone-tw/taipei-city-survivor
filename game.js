@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.583 */
+/* TCS_BUILD v0.3.584 */
 
 (function () {
   'use strict';
@@ -7503,7 +7503,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     { id:'coolant', kind:'passive', name:'氮冷協議', evoName:'絕對零度協議', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：技能冷卻速度 +38%。' : '全部主動技能冷卻轉得更快。'; } },
     { id:'backup', kind:'passive', name:'急救小隊', evoName:'王牌急救隊', magenta:false, max:5,
-      desc:function(lv){ return '致命傷以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命復活，短暫無敵；合約一局一次，醫療員停留約 10 秒掩護並定時回血。學會後死亡保存上限 +1，另一格要靠醫療契約、改寫或銜尾蛇。'; } },
+      desc:function(lv){ return '致命傷以 ' + Math.round((0.30 + lv * 0.09) * 100) + '% 生命復活，短暫無敵；合約一局一次、不佔死亡保存格，醫療員停留約 10 秒掩護並定時回血。學會後死亡保存上限 +1，給醫療契約、改寫或銜尾蛇用。'; } },
     { id:'thorns', kind:'passive', name:'荊棘義皮', evoName:'荊棘裝甲', magenta:false, max:5,
       desc:function(lv){ return lv>=5 ? '滿階：減傷 +12%，受擊爆射反傷。' : '減傷，受擊反傷，遠程彈回。'; } },
     { id:'executioner', kind:'passive', name:'處刑者鏡片', evoName:'處刑者之眼', magenta:false, max:5,
@@ -30500,8 +30500,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        'spent' by a squad that had never come for the skill. */
     if (!chipFrac) p.backupUsed = true;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
-    p.rescueDownT = 0.5; p.rescueInvulnT = 2.3;
-    p.hurtCd = Math.max(p.hurtCd || 0, 2.3);
+    p.rescueDownT = 0.5; p.rescueInvulnT = 3.2; /* v0.3.584: cover landing+heal (1.45s) and standing back up in a 90F crowd */
+    p.hurtCd = Math.max(p.hurtCd || 0, 3.2);
     p.shield = Math.max(p.shield, 40);
     G.ebullets.length = 0;
     G.rescue = { mode:'save', t:0, lv:lv, frac:(chipFrac || (0.30 + lv * 0.09)), /* v0.2.142: Lv1 39% -> Lv5 75% (was 40->60, dead points) */
@@ -31425,7 +31425,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        not consume anything. */
     if (p.dead) return false;
     if (p.hp > 0) return true;
-    if (G._deathSaveFrame === G.t && G._deathSaveResult != null)
+    if (G._deathSaveFrame === G.t && G._deathSaveResult != null &&
+        !(G._deathSaveResult && p.hp <= 0)) /* v0.3.584: a cached 'saved' must never cover a body knocked back to 0 HP in the same tick (90F multi-hit) — re-run the chain */
       return G._deathSaveResult;
     G._deathSaveFrame = G.t;
     G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
@@ -31461,7 +31462,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       startRescue(3, 0.20 + 0.06 * _rlLv); _result = true;
     } else {
     var bkLv = skillLv('backup');
-    if (_saveLeft && bkLv && !p.backupUsed){ p.deathSavesUsed = (p.deathSavesUsed || 0) + 1; startRescue(bkLv); _result = true; }
+    if (bkLv && !p.backupUsed){ /* v0.3.584 (Du 90F: squad never came): the contract is its own slot like the medical chip — the shared cap spent by ouroboros/low-HP-slow must not eat a contract that never fired, and firing must not spend the shared cap either */ startRescue(bkLv); _result = true; }
     else if (_saveLeft && hasFx('ouroboros') && !p.ouroborosUsed){
       p.deathSavesUsed = (p.deathSavesUsed || 0) + 1;
       p.ouroborosUsed = true;
@@ -41388,17 +41389,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       : rainData ? 'rgba(255,110,140,.17)'
       : rainTheme === 'corp' ? 'rgba(200,240,255,.12)' : 'rgba(175,238,255,.18)';
     /* 遠層細雨: 程序位置, 速度慢、長度短 */
-    var farN = perf.level === 0 ? 30 : (load >= 2 ? 34 : load >= 1 ? 46 : 62);
+    var phoneRain = (typeof isPhoneCoarse === 'function' && isPhoneCoarse());
+    var farN = perf.level === 0 ? 18 : (load >= 2 ? (phoneRain ? 18 : 34) : load >= 1 ? (phoneRain ? 26 : 46) : (phoneRain ? 36 : 62)); /* v0.3.584 sanchong rain degrade: identity stays, density sheds first on phones */
     ctx.strokeStyle = farCol; ctx.lineWidth = 1.4;
     ctx.beginPath();
+    if (!drawRain._farSeed) { drawRain._farSeed = []; for (var fs = 0; fs < 62; fs++) drawRain._farSeed.push([hash2(fs, 7), hash2(fs, 13), hash2(fs, 3)]); }
     for (var fj = 0; fj < farN; fj++) {
-      var fx3 = ((hash2(fj, 7) * (W + 240) - t * 96) % (W + 240) + (W + 240)) % (W + 240) - 120;
-      var fy3 = ((hash2(fj, 13) * (H + 160) + t * (430 + hash2(fj, 3) * 160)) % (H + 160) + (H + 160)) % (H + 160) - 80;
+      var fseed = drawRain._farSeed[fj];
+      var fx3 = ((fseed[0] * (W + 240) - t * 96) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      var fy3 = ((fseed[1] * (H + 160) + t * (430 + fseed[2] * 160)) % (H + 160) + (H + 160)) % (H + 160) - 80;
       ctx.moveTo(fx3, fy3); ctx.lineTo(fx3 - 2.4, fy3 + 11);
     }
     ctx.stroke();
     /* 近層斜雨: 用 G.rain 真位置 (緩時會懸停), 沿落速方向拉長 */
-    var nearN = perf.level === 0 ? 16 : (load >= 2 ? 18 : load >= 1 ? 24 : 32);
+    var nearN = perf.level === 0 ? 12 : (load >= 2 ? (phoneRain ? 14 : 18) : load >= 1 ? (phoneRain ? 18 : 24) : (phoneRain ? 22 : 32));
     ctx.strokeStyle = nearCol;
     ctx.lineWidth = rainTheme === 'sanchong' || rainTheme === 'endless' ? 2.6 : 2;
     ctx.beginPath();
