@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.577 */
+/* TCS_BUILD v0.3.578 */
 
 (function () {
   'use strict';
@@ -14293,11 +14293,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<path d="M32 36 l-3 6 h6 Z" fill="#14101e"/>' +
         '<path d="M27 46 v5 M32 46 v5 M37 46 v5" stroke="#14101e" stroke-width="2"/></g>' }
   ];
-  var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000, 5000, 10000]; /* v0.3.202 high bets (Black B) */
+  var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000]; /* v0.3.578 bet cap 1,000 */
+  var SLOT_DAILY_WAGER_CAP = 10000; /* v0.3.578 total wager per day */
+  function slotDailyWagered(){ var d = meta.slotDaily || {}; return d.day === guildToday() ? (d.wagered || 0) : 0; }
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
      newcomer no longer faces a 1,000 P幣 button next to a ~1,000 P幣
      wallet. 5-50 always open; odds/payouts unchanged. */
-  var SLOT_BET_UNLOCK = { 100:5, 500:8, 1000:11, 5000:14, 10000:17 };
+  var SLOT_BET_UNLOCK = { 100:5, 500:8, 1000:11 };
   function slotBetUnlocked(amount){
     var need = SLOT_BET_UNLOCK[amount];
     return need == null || streetAtLeast(need);
@@ -15213,7 +15215,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         if (btn.disabled !== dis) btn.disabled = dis;
         btn.setAttribute('aria-pressed', String(amt === slotBet));
       }
-    } else betsWrap.innerHTML = '<span class="slotBetsCap">押注</span>' +
+    } else betsWrap.innerHTML = '<span class="slotBetsCap">押注（今日已押 ' + slotDailyWagered() + '／' + SLOT_DAILY_WAGER_CAP + '）</span>' +
       SLOT_BETS.map(function(amount){
         var locked = !slotBetUnlocked(amount);
         return '<button type="button" class="slotBetBtn' +
@@ -15367,6 +15369,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var bet = slotBet;
     if (!meta.cheat && !zhiyuMod('infinite_resource') && meta.parts < bet){
       return;
+    }
+    if (!meta.cheat && !zhiyuMod('infinite_resource') &&
+        slotDailyWagered() + bet > SLOT_DAILY_WAGER_CAP){
+      slotAutoSpin = false;
+      if (typeof slotSayText === 'function')
+        slotSayText('今天押注到上限了。明天再來，錢留著強化。');
+      updateSlotUI();
+      return;
+    }
+    if (!meta.cheat && !zhiyuMod('infinite_resource')){
+      meta.slotDaily = { day: guildToday(), wagered: slotDailyWagered() + bet };
     }
     var talkNow = Date.now();
     if (slotTalk.lastPayout > 0 && bet >= slotTalk.lastPayout)
@@ -20730,15 +20743,14 @@ return ok;
     var expectNote = lv >= 5
       ? '，拚到 Lv.' + maxLv + ' 期望約 ' +
         upgradeExpectedTo(lv, slot.id).toLocaleString('en-US') +
-        ' P幣（無保底，實際可能差很多）'
+        ' P幣（失敗不掉級、連敗有保底）'
       : '';
     /* failure rule shown, not hidden in tooltip — Lv.12+ all slots
        90% hold / 10% drop, no break, Lv.12 floor (v0.3.403). */
-    var failNote = lv >= 12
-      ? '失敗90%保持、10%倒退1級，不爆裝；+12保底，失敗照扣費用'
-      : lv >= 5
-        ? '失敗50%保持、50%倒退1級（最低Lv.6），失敗照扣費用'
-        : '必成';
+    var failNote = lv >= 5
+      ? '失敗不掉級，連敗 ' + upgradePityCount(slot.id) + '／' +
+        upgradePityNeed(lv, slot.id) + ' 集滿必成，失敗照扣費用'
+      : '必成';
     return '<button type="button" class="slotUpBtn" data-slot-upgrade="' +
       slot.id + '"' + (meta.parts < cost ? ' disabled' : '') +
       ' title="強化「' + slot.name + '部位」Lv.' + lv + '→' + (lv + 1) +
@@ -21276,8 +21288,12 @@ return ok;
   /* v0.3.201 Lv.12->13 (all slots since v0.3.403) .. 19->20 fees (Black A staircase:
      continue the pre-+12 fee ladder, surcharge x4.5..x11.5; kept on
      failure): 5190 / 7416 / 10131 / 13386 / 17229 / 21699 / 26850 / 32727 (v0.3.208 x3). */
-  var WEAPON_UPGRADE_COST = { 12:5190, 13:7416, 14:10131, 15:13386,
-    16:17229, 17:21699, 18:26850, 19:32727 };
+  /* v0.3.578 economy fix: fees cut ~60% past +12, odds raised,
+     failure never drops a level, consecutive-fail pity guarantees
+     the next success. Five slots to +20 expected ~1.2M P-coins
+     (was ~60M). Already-enhanced levels are untouched. */
+  var WEAPON_UPGRADE_COST = { 12:2076, 13:2966, 14:4052, 15:5354,
+    16:6892, 17:8680, 18:10740, 19:13091 };
   function upgradeCostRaw(lv, slotId){ /* cost lv -> lv+1, no cheat pricing */
     if (WEAPON_UPGRADE_COST[lv] != null) /* v0.3.403 all slots, weapon fees */
       return WEAPON_UPGRADE_COST[lv];
@@ -21303,11 +21319,19 @@ return ok;
      Lv.5/Lv.10 floors made failures almost never drop, which read
      as "強化失敗不會下降". */
   var UPGRADE_MAX = 20; /* v0.3.403 all slots cap Lv.20 */
-  var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.85, 6:0.70, 7:0.55, 8:0.42, 9:0.30, 10:0.14, 11:0.08 };
+  var UPGRADE_CHANCE = { 1:1, 2:1, 3:1, 4:1, 5:0.90, 6:0.80, 7:0.70, 8:0.60, 9:0.50, 10:0.35, 11:0.25 };
   /* v0.3.194 Lv.12->13 (all slots since v0.3.403) .. 19->20 success odds:
      11 / 10 / 9.2 / 8.4 / 7.5 / 6.6 / 5.6 / 4.5 % (original odds restored v0.3.208). */
-  var WEAPON_UPGRADE_CHANCE = { 12:0.11, 13:0.10, 14:0.092, 15:0.084,
-    16:0.075, 17:0.066, 18:0.056, 19:0.045 };
+  var WEAPON_UPGRADE_CHANCE = { 12:0.30, 13:0.28, 14:0.26, 15:0.24,
+    16:0.22, 17:0.20, 18:0.18, 19:0.15 };
+  function upgradePityNeed(lv, slotId){
+    var p = upgradeChanceRaw(lv, slotId);
+    return p >= 1 ? 0 : Math.max(3, Math.round(1.5 / p));
+  }
+  function upgradePityCount(slotId){
+    var m = (meta && meta.enhPity) || {};
+    return Math.max(0, Math.floor(Number(m[slotId])) || 0);
+  }
   function upgradeChanceRaw(lv, slotId){
     if (WEAPON_UPGRADE_CHANCE[lv] != null) /* v0.3.403 all slots, weapon odds */
       return WEAPON_UPGRADE_CHANCE[lv];
@@ -21315,14 +21339,17 @@ return ok;
   }
   function upgradeChance(g){
     if (typeof meta !== 'undefined' && meta && meta.cheat) return 1;
-    return upgradeChanceRaw(slotEnhLevel(g.slot), g.slot);
+    var lv = slotEnhLevel(g.slot);
+    if (upgradePityCount(g.slot) >= upgradePityNeed(lv, g.slot) &&
+        upgradePityNeed(lv, g.slot) > 0) return 1; /* pity: guaranteed */
+    return upgradeChanceRaw(lv, g.slot);
   }
-  var UPGRADE_FAIL_HOLD = 0.5; /* failure: 50% hold, 50% drop one */
+  var UPGRADE_FAIL_HOLD = 1; /* v0.3.578: failure never drops */ /* failure: 50% hold, 50% drop one */
   var UPGRADE_FAIL_FLOOR = 6;  /* a drop never goes below Lv.6 */
   /* v0.3.208 Lv.12+ failure (all slots since v0.3.403): 90% hold,
      10% drop one, never breaks; Lv.12 floor, 12->13 failures stay. */
   function upgradeFailHoldRate(lv, slotId){
-    return lv >= 12 ? 0.90 : UPGRADE_FAIL_HOLD;
+    return 1; /* v0.3.578 no-drop at every level */
   }
   function upgradeFailFloor(lv, slotId){
     return lv >= 12 ? 12 : UPGRADE_FAIL_FLOOR;
@@ -22087,7 +22114,7 @@ return ok;
       '，只管無保底掉落的稀有度權重；菁英／Boss 保底件不適用一般表、也不疊一般表傳說機率）：' + dropRatesText() + ' · 主線菁英 68% 起掉藍改裝以上（掉裝時約 1/5 紫稀有；困難 72%／約 1/4 紫，噩夢 78%／約 1/3 紫、加成上限 90%）；舊網數據區全程不掉裝備，菁英／Boss／鎮靜組也不掉（給 P幣與核心碎片，結算倍率 15:00 ×9.5、20:00 封頂 ×12.0）；遞迴塔普通小怪不掉裝備，菁英 40% 掉藍改裝以上（掉裝率加成上限 55%、每局最多 6 件，紫稀有機率隨樓層 25%→40%，不出傳說／不朽），守門人必掉 12–37 件且傳說／不朽機率更高' +
       ' · Boss 必掉紫稀有（傳說另有約 4% 起的明示機率）· 保底件不再疊一般表傳說機率' +
       ' · <b>無保底</b>：每件獨立判定機率 · 結算裝需通關或存活滿 3 分鐘' +
-      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件，或診所 20 換 1 走私晶片箱）</div></div>';
+      ' · <b>不朽碎片</b> ' + immortalShardsLabel() + '（分解金傳說 +3、不朽 +25；60 換指定套裝件，或診所 6 換 1 走私晶片箱）</div></div>';
     var lgBtn = $('invLegend').querySelector('[data-equip-legend]');
     if (lgBtn) lgBtn.addEventListener('click', function(){
       equipLegendOpen = !equipLegendOpen; renderInvLegend();
@@ -23182,7 +23209,11 @@ return ok;
         meta.parts -= upFee; upSpent += upFee; upTries++;
         if (Math.random() < upgradeChance(upFake)){
           setSlotEnhLevel(upSlot, slotEnhLevel(upSlot) + 1);
+          if (!meta.enhPity) meta.enhPity = {};
+          meta.enhPity[upSlot] = 0;
         } else {
+          if (!meta.enhPity) meta.enhPity = {};
+          meta.enhPity[upSlot] = (meta.enhPity[upSlot] || 0) + 1;
           upFails++;
           var upFo = rollUpgradeFailure(upFake);
           upHeld = upFo.held;
@@ -23207,13 +23238,9 @@ return ok;
       else
         upMsg = '✕ 強化失敗：「' + equipSlotName(upSlot) + '部位」Lv.' + upStart +
           ' → Lv.' + upEnd +
-          (upHeld
-            ? (upStart >= 12
-              ? '（90% 保持原樣，沒掉級；+12保底）'
-              : upStart <= 6 ? '（不會掉級，保持原樣）'
-              : '（50% 保持原樣，沒掉級）')
-            : (upStart >= 12
-              ? '（10% 倒退，降 1 級，不爆裝）' : '（降 1 級）')) +
+          '（失敗不掉級；連續失敗 ' + upgradePityCount(upSlot) + '／' +
+            upgradePityNeed(slotEnhLevel(upSlot), upSlot) +
+            '，集滿下一次必成）' +
           '，花費 ' + upSpent + ' P幣不退。再拚一次？';
       var upDiff = bonusDiff(upBefore, gearBonuses());
       pendingDeltas = Object.keys(upDiff).length ? upDiff : null;
@@ -36261,16 +36288,38 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     return 12;
   }
+  function endlessLootAvg(minutes){
+    /* v0.3.578: time-weighted average multiplier — settlement no
+       longer applies the final minute's multiplier to every kill. */
+    if (minutes <= 0) return endlessLootMult(0);
+    var n = 40, sum = 0;
+    for (var i = 0; i <= n; i++)
+      sum += endlessLootMult(minutes * i / n) * (i === 0 || i === n ? 0.5 : 1);
+    return sum / n;
+  }
+  function enhCoinBonus(){
+    /* v0.3.578 acceleration: total enhancement levels raise run
+       P-coin settlement, +0.5% per level above the starting five,
+       capped +47.5% at five slots +20. */
+    var total = 0;
+    try { total = milestoneEnhSum(); } catch(e) {}
+    return 1 + Math.min(95, Math.max(0, total - 5)) * 0.005;
+  }
   function runPartsEarned(){
     var stage = G.stage || STAGES[0], minutes = G.t/60;
-    if (stage.id === 'tower') return G.scrapParts || 0; /* 塔內沒有 P幣，廢鐵回收除外 (v0.3.525) */
-    var lootMult = stage.time ? stage.loot : endlessLootMult(minutes);
-    var coinMult = 1 + coreEff('coinCore')*5/100;
+    if (stage.id === 'tower') return 0; /* v0.3.578: tower pays no P-coins, scrap included */
+    var lootMult = stage.time ? stage.loot : endlessLootAvg(minutes);
+    var killRate = stage.time ? 1 : 8.3; /* v0.3.578 base settlement raised, endless only */
+    var coinMult = (1 + coreEff('coinCore')*5/100) * enhCoinBonus();
     /* 農裝B: 結算 P幣 x0.85。通關 clearParts 已在 runStage 乘好
        (選關預覽 = 實領), 這裡只再吃鍍金核心加成, 不重複乘。 */
-    return G.runParts + (G.scrapParts || 0) + Math.round(
-      (Math.round(((G.kills - (G.killsLate || 0))*0.28 + (G.killsLate || 0)*0.21 + minutes*12) * lootMult) + /* v0.3.539: per-kill P-coin x0.75 after 3:00 only, opening kills full */
-      (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT) +
+    var baseSettle = Math.round(
+      (Math.round(((G.kills - (G.killsLate || 0))*0.28 + (G.killsLate || 0)*0.21 + minutes*12) * killRate * lootMult) +
+      (meta.streetLevel>=2?10:0)) * coinMult * FARM_PARTS_MULT);
+    /* v0.3.578 scrap is a capped bonus: at most +25% of base
+       settlement, so bringing it is a choice, not a requirement. */
+    var scrapEff = Math.min(G.scrapParts || 0, Math.round(baseSettle * 0.25));
+    return G.runParts + scrapEff + baseSettle +
       (G.cleared ? Math.round(stage.clearParts * coinMult) : 0);
   }
   function shadowPkState(){
@@ -36360,7 +36409,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (stage.id === 'tower'){
       /* 分工 (v0.3.202 Black): 塔打裝備與街頭聲望最快, 不給
          P幣/核心碎片。自己選技能的碎片在塔內也不入帳。 */
-      parts = G.scrapParts || 0; shards = 0; /* v0.3.525 scrap P-coins settle in tower */
+      parts = 0; shards = 0; /* v0.3.578 tower: no P-coins at all, scrap included */
     }
     var firstClear = null, unlockedDiff = null, towerClear = null, starBonus = null;
     var mainlineBefore = mainlineClearedCount();
@@ -36906,7 +36955,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              : '（街頭 Lv.' + meta.streetLevel + '）')) + '</div>' +
         (stage.id === 'tower'
           ? '<div>' + ((G.scrapParts || 0) > 0
-              ? '廢鐵回收 P幣 <b>+' + G.scrapParts + '</b> · 塔內其他 P幣與核心碎片不掉 — 本局進塔消耗核心碎片 <b>'
+              ? '塔內 P幣與核心碎片不掉（廢鐵回收在塔內也不掉） — 本局進塔消耗核心碎片 <b>'
               : '塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>') +
             (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
           : '<div>' + coinIcon() + 'P幣 <b>+' + result.parts + '</b> · 核心碎片 <b>+' + result.shards + '</b>' +
@@ -45966,7 +46015,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0',
       desc:'護盾在 80% 以上（無護盾時生命 80% 以上）受擊，震波反擊並緩速周圍敵人（冷卻 4 秒）。站樁硬扛用，護盾掉下去就停工。' },
     { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#fcee0a',
-      desc:'擊殺有機率掉金黃色廢鐵（菁英與王必掉，價值五倍），拾取回血、回盾並給 P幣，約一場多三成。刷錢構築，戰鬥貢獻最低。' },
+      desc:'擊殺有機率掉金黃色廢鐵（菁英與王必掉，價值五倍），拾取回血、回盾並給 P幣，一場最多多兩成半，塔內不掉。刷錢構築，戰鬥貢獻最低。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a',
       desc:'移動中穿過敵人時撞傷並擊退對方、附緩速（王不擊退，同一敵人 3 秒一次）。近戰向，遠程幾乎不觸發。' },
     { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0',
@@ -46065,7 +46114,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       delete c.boxes; c.boxMerged = 1;
     }
     c.box = Math.max(0, Math.floor(Number(c.box)) || 0);
-    delete c.pity;
+    c.targetId = (c.targetId && clinicChipDef(c.targetId)) ? c.targetId : null;
+    c.pityCount = Math.max(0, Math.floor(Number(c.pityCount)) || 0);
     /* v434 clinic intro (floor-20 first clear): gift/card/done flags
        live in meta.clinic so cloud sync carries them. */
     c.introGift = c.introGift ? 1 : 0;
@@ -46196,7 +46246,22 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     if (c.box <= 0) return null;
     c.box--;
     var pool = CLINIC_CHIPS; /* v0.3.500: all 19 chips in pool, no floor gate */
-    var def = pool[Math.floor(Math.random() * pool.length)];
+    /* v0.3.578 designated-chip pity: target chip weighs x5 and the
+       6th crate without it is guaranteed to be the target. */
+    var target = (c.targetId && c.chips[c.targetId] && c.chips[c.targetId].lv >= 5)
+      ? null : (c.targetId ? clinicChipDef(c.targetId) : null);
+    var def;
+    if (target){
+      c.pityCount = (c.pityCount || 0) + 1;
+      if (c.pityCount >= 6) def = target;
+      else {
+        var roll = Math.random() * (pool.length + 4);
+        def = roll < 5 ? target : pool[Math.min(pool.length - 1,
+          Math.floor(roll - 5) + (Math.floor(roll - 5) >= pool.indexOf(target) ? 1 : 0))];
+        if (def === target && roll >= 5) def = pool[(pool.indexOf(target) + 1) % pool.length];
+      }
+      if (def === target) c.pityCount = 0;
+    } else def = pool[Math.floor(Math.random() * pool.length)];
     var owned = c.chips[def.id], isNew = !owned, convertP = 0;
     var starFrom = owned ? owned.lv : 0, starTo = starFrom;
     if (isNew){ c.chips[def.id] = { lv:0, dup:0 }; c.newChip = true; }
@@ -46574,7 +46639,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     }
     if ((sc = chipScale('scrapRecycle')) && p.hp > 0 &&
-        (big || Math.random() < 0.25)){
+        !(G.stage && G.stage.id === 'tower') &&
+        (big || Math.random() < 0.25)){ /* v0.3.578 no scrap in tower */
       /* v0.3.525 scrap economy chip: kills drop scrap (25%, elite/
          Boss guaranteed x5), pickup pays HP+shield pool and P-coins
          scaled by stage loot / endless depth (~+30% run P-coins).
@@ -46595,7 +46661,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var pAmt = Math.max(1, Math.round((14 + Math.min(floor, 40) * 0.5) *
         lootScale * (0.7 + 0.3 * sc) * mult *
         (1 + (p.gearPartsGain || 0) / 100) *
-        (big || G.t <= 180 ? 1 : 0.75))); /* v0.3.539: normal scrap x0.75 after 3:00 only */
+        (big || G.t <= 180 ? 1 : 0.75) * 0.35)); /* v0.3.578 scrap scaled down, capped at settle */
       var merged = null;
       for (var sqi = 0; sqi < G.pickups.length; sqi++){
         var sq = G.pickups[sqi];
@@ -46768,7 +46834,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
   /* Black 2026-12-27: immortal shards get a crate outlet —
      20 shards = 1 smuggled chip crate, exchanged at the clinic
      crate screen so the crates can be opened right away. */
-  var IMMORTAL_CRATE_COST = 20;
+  var IMMORTAL_CRATE_COST = 6; /* v0.3.578 was 20: trap rate fixed */
   function immortalCrateExchange(n){
     if (n !== 1 && n !== 10) return { ok:false, reason:'qty' };
     ensureGearV2();
@@ -46814,10 +46880,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<p class="clHint">普蘿米：「箱子裡裝的不是改裝晶片，是你還沒付的代價。」</p>' +
         '<div class="clBoxStage"><img alt="走私晶片箱" src="' + CLINIC_GACHA_ART.crate.fine + '">' +
         '<div class="clBoxCount"><span>持有</span><b>×' + c.box + '</b><span>箱</span></div>' +
-        '<div class="clOdds">已開啟的改裝晶片等機率，抽到哪片看運氣；改裝晶片沒有稀有度，強度只看星級<br>' +
-        '十連就是一次開十箱，純隨機，沒有保底<br>' +
+        '<div class="clOdds">改裝晶片沒有稀有度，強度只看星級。可以指定一片想追的晶片：指定後它出現的機會大幅提高，連續 6 箱沒出指定片，第 6 箱必出。<br>' +
+        '十連就是一次開十箱，指定與保底照常計算<br>' +
         '守門人掉箱：20–49 樓 2–4 箱 · 50–64 樓 3–6 箱 · 65–79 樓 5–8 箱 · 80 樓以上 8–12 箱<br>' +
         '重複片自動進星級進度，集滿（2／10／25／50／100 片）自動升星，不用按升級；滿星重複片自動換 450P</div></div>' +
+        '<div class="clTargetPick"><h4>指定晶片' +
+        (c.targetId ? '：' + clinicChipDef(c.targetId).name +
+          '（保底進度 ' + (c.pityCount || 0) + '／6）' : '：未指定') + '</h4>' +
+        '<div class="clTargetBtns">' +
+        CLINIC_CHIPS.map(function(d){
+          var ch = c.chips[d.id];
+          return '<button type="button" class="clShardBtn' +
+            (c.targetId === d.id ? ' armed' : '') +
+            '" data-clinic-target="' + d.id + '">' + d.name +
+            (ch && ch.lv >= 5 ? ' MAX' : '') + '</button>';
+        }).join('') +
+        (c.targetId ? '<button type="button" class="clShardBtn" data-clinic-target="">取消指定</button>' : '') +
+        '</div></div>' +
         '<div class="clBoxBtns">' +
         '<button type="button" class="clBigBtn" data-clinic-box="1"' +
         (c.box > 0 && !clinicOpening ? '' : ' disabled') + '>開一箱</button>' +
@@ -46828,9 +46907,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         '<button type="button" class="clBackBtn" data-clinic-back="1">← 回診所</button>' +
         '</div>' +
         '<div class="clShardExchange"><h4>○ 不朽碎片兌換走私晶片箱</h4>' +
-        '<p>持有不朽碎片 <b>' + immortalShardsLabel() + '</b> · 20 個換 1 箱，換到的箱子直接進上方持有量，馬上能開。' +
+        '<p>持有不朽碎片 <b>' + immortalShardsLabel() + '</b> · 6 個換 1 箱，換到的箱子直接進上方持有量，馬上能開。' +
         (_setMiss > 0
-          ? '目前職業套裝還缺 ' + _setMiss + ' 件：60 碎片可在圖鑑指定換一件套裝，20 換 1 箱是隨機晶片——套裝未集滿前換箱通常不划算，先想清楚。'
+          ? '目前職業套裝還缺 ' + _setMiss + ' 件：60 碎片可在圖鑑指定換一件套裝，6 換 1 箱抽晶片（可指定保底）。缺套裝先換套裝，想追晶片再換箱。'
           : '目前職業套裝已集滿，碎片換箱是正常出口。') + '</p>' +
         '<div class="clShardBtns">' +
         [1, 10].map(function(n){
@@ -46999,7 +47078,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           clinicShardMsg = '再點一次確認：扣 ' + cost +
             ' 不朽碎片，換走私晶片箱 ×' + n + '。' +
             (_miss2 > 0 ? '目前職業套裝還缺 ' + _miss2 +
-              ' 件，60 碎片可指定換一件——確定不先留著換套裝？' : '');
+              ' 件，60 碎片可指定換一件——確定換箱？' : '');
           clearTimeout(clinicCrateArmTimer);
           clinicCrateArmTimer = setTimeout(function(){
             if (clinicCrateArm === n){ clinicCrateArm = 0; clinicShardMsg = ''; renderClinic(); }
@@ -47079,6 +47158,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     });
     body.querySelectorAll('[data-clinic-detail-back]').forEach(function(b){
       b.addEventListener('click', function(){ clinicDetail = null; renderClinic(); });
+    });
+    body.querySelectorAll('[data-clinic-target]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var c2 = ensureClinic();
+        var id = b.getAttribute('data-clinic-target') || null;
+        if (c2.targetId !== id){ c2.targetId = id; c2.pityCount = 0; }
+        saveMeta(); renderClinic();
+      });
     });
     body.querySelectorAll('[data-clinic-box]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -50014,7 +50101,7 @@ skipped:false, seen:{} };
   Object.assign(I18N, {"鐵駭殺手立繪顯示修正":"Ironhack Killer Portrait Fix","修復「鐵駭殺手」造型卡立繪與大頭貼沒有顯示、只剩空框的問題，現在打開造型頁就會正常載入。":"Fixed the Ironhack Killer skin card showing an empty frame instead of its portrait and avatar; it now loads properly when you open the wardrobe.","妮彩拉霸":"Nicai Slots","本次淨輸贏":"Session Net","本次盈虧":"Session P&L","當局輸贏":"Session Net","押注":"Bet","轉動中":"Spinning","三同":"Three of a Kind","兩同":"Pair","單7":"Single 7","大獎":"Jackpot","二獎":"Second Prize","其他三同":"Other Three of a Kind","77兩同":"Pair of 7s","BAR兩同":"Pair of BARs","BAR三同":"Three BARs","一般兩同":"Ordinary Pair","一般符號":"ordinary symbols","兩同是任意兩個位置":"pairs count in any two positions","一百二十倍":"120x","二十倍":"20x","十倍":"10x","七百七十七倍":"777x","三百倍":"300x","二十五倍":"25x","十二倍":"12x","五倍":"5x","三倍":"3x","兩倍":"Double","小獎也是獎":"A small win is still a win","妮彩敲了敲機台":"Nicai taps the cabinet","倍率含押注":"Multipliers include your stake","退回押注":"stake returned","純賭P幣":"Pure P-Coin wager","拉霸轉輪":"Slot reels","拉霸賠率表":"Slot paytable","押注金額":"Bet amount","菱形":"Diamond","星星":"Star","骷髏":"Skull","愛心":"Heart","黑桃":"Spade","圓圈":"Circle","三角":"Triangle","停輪方式":"Stop Mode","手動停":"Manual Stop","自動停":"Auto Stop","自己按三次":"Press Three Times","自己轉到停":"Stops Itself","獨角獸":"Unicorn","銜尾蛇":"Ouroboros","武士刀":"Katana","晶片":"Chip","骰子":"Dice","逐格停輪":"Stop each reel","三格都不會自己停，按三次、每格時機你決定。":"No reel stops on its own — three presses, every timing is yours.","三格由左到右自己轉到停，想提早停一樣可以按。":"Reels lock left to right on their own — press early to stop one by hand."});
   Object.assign(I18N, {"持有":"Balance","黑市 — 高價裝備、賭骰與拉霸":"Black Market — pricey gear, dice and slots","自動停＋自動下一把":"Auto-stop + auto next","差一格就三同":"one strip from a triple","手氣來了":"Heating up","連勝":"Win streak","差一格":"One away","連拉":"Auto spin","拉桿":"Lever","貨架":"Stock","拉霸":"Slots","黑市":"Black Market"});
   Object.assign(I18N, {"刷新技能":"Skill Reroll","本局剩":"left this run:","本局次數用完":"no rerolls left this run","重抽核心":"Reroll Core","拾光核心":"XP Core","鍍金核心":"Coin Core","星骰核心":"Luck Core","養成核心":"Growth Cores","經驗核心":"XP Core","金幣核心":"Coin Core","技能刷新核心":"Skill Reroll Core","幸運核心":"Luck Core","幸運":"Luck","中獎權重微升":"win weights nudged up","每局最多 3 次":"max 3 per run","核心總等級":"Core Total Lv.","深層強化":"Deep Upgrade","深層未開放":"Deep tier locked","效果為基礎級的一半，費用陡升":"half the base-tier effect, costs climb steeply","全部核心節點已解鎖":"All core nodes unlocked","深層等級看各卡街頭門檻":"deep levels gated by street level, see each card","核心深層強化開放":"Core deep upgrades open","屬性核心可升":"attribute cores can reach","職業／神經核心可升滿":"class/neural cores can max at","屬性核心可升滿":"attribute cores can max at","核心全滿的最後門檻":"final gate to a full core","才開放":"required","才能升":"required for"});
-  Object.assign(I18N, {"無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
+  Object.assign(I18N, {"指定晶片":"Designated chip","未指定":"None","取消指定":"Clear target","保底進度":"Pity","失敗不掉級":"Failure never drops a level","經濟大修：強化、晶片保底與拉霸上限":"Economy Overhaul: Enhancement, Chip Pity, Slot Caps","無保底":"No pity","每件獨立判定機率":"each piece rolls its own odds"});
   Object.assign(I18N, {"已點亮":"Lit","未收集":"Not collected","圖鑑已點亮":"Codex lit","普攻貫穿":"Basic pierce","貫穿命中保留":"pierced hit keeps","攻速":"Attack speed","去裝備":"Open Gear","收集到就點亮，未收集灰暗":"Collected pieces light up; uncollected stay dark"});
   Object.assign(I18N, {"已達上限":"Maxed","目前":"Worn","換上":"New",
     "高階強化：上限 Lv.12":"High-tier: cap Lv.12",
