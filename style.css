@@ -246,7 +246,7 @@
     .classCard p { font-size:12.5px; }
     .statBars { display:none; }
   }
-  .startGrid { display:grid; grid-template-columns:1.25fr 1fr; gap:22px; margin-top:22px; align-items:start; }
+  .startGrid { display:grid; grid-template-columns:1fr; gap:22px; margin-top:22px; align-items:start; }
   @media (max-width:680px) { .startGrid { grid-template-columns:1fr; gap:14px; } }
   .legend { border:1px solid rgba(0,200,216,.3); background:rgba(2,12,9,.72); padding:14px 16px;
     clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px)); }
@@ -1853,7 +1853,7 @@
   .classCard p { font-size:12.5px; line-height:1.72; color:#e3d5ba; letter-spacing:.02em; }
   .classCard .passive { color:#fff6e8; }
   .statBars { margin-top:9px; gap:4px; font-size:10.5px; }
-  .startGrid { gap:16px; margin-top:17px; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+  .startGrid { gap:16px; margin-top:17px; grid-template-columns:minmax(0,1fr); }
   .legend { padding:11px 13px; }
   .legend h3 { font-size:12px; margin-bottom:8px; }
   .legend ul { gap:7px; font-size:12.5px; line-height:1.65; color:#e3d5ba; }
@@ -9885,6 +9885,9 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   #hpFill.low{background:#ff1744}
   #shieldFill{background:#00c8d8}
   #psychFill{background:#ff003c}
+  
+  .bar.psych.weak{border-color:rgba(138,148,162,.85);box-shadow:0 0 0 1px rgba(138,148,162,.55),0 0 12px rgba(138,148,162,.45)}
+  #psychBar.weak #psychFill{background:#8a94a2}
   #neuralSlowFill{background:#7df3ff}
   #armFill{background:#ff2e88}
   #xpWrap::after,.bar.hpBar::after,.bar.shieldBar::after,.bar.psych::after,
