@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.575 */
+/* TCS_BUILD v0.3.576 */
 
 (function () {
   'use strict';
@@ -21682,7 +21682,7 @@ return ok;
       (baseStatsText(g) ? '，' + baseStatsText(g) : '') +
       '，完整度 ' + (gearQualityPct(g) != null ? gearQualityPct(g) + '%' : '—') +
       '，部位強化 Lv.' + slotEnhLevel(g.slot) + '/' + upgradeMaxLv(g.slot) +
-      (equipped ? '，目前穿戴中' : '') +
+      (equipped ? '，目前穿戴中' : '') + (g.lock ? '，已鎖定' : '') +
       (pickMode
         ? (equipped ? '。穿戴中，連續選賣不能選。'
            : picked ? '。已勾選，再點取消勾選。' : '。點選勾選賣出。')
@@ -21717,10 +21717,11 @@ return ok;
       '<span class="cellMeta"><span>' +
       (qPct != null ? '<span class="qTag' + (qPct >= 85 ? ' qTop' : '') + '">' +
         qualityLabel(qPct) + '</span>' : '') + '</span>' +
+      (g.lock ? '<span class="lockBadge">🔒 已鎖定</span>' : '') +
       '</span>' +
       '<span class="cellScore">完整度 <b>' + (qPct != null ? qPct + '%' : '—') + '</b></span>' +
       (pickMode
-        ? (g.lock && !equipped ? '<span class="pickLock">已鎖定</span>' : '') +
+        ? '' +
           '<span class="pickValue">' + (equipped ? '穿戴中不能選賣'
             : '分解 +' + dismantleValue(g) + ' P幣' +
               (dismantleShards(g) ? ' · 碎片 +' + dismantleShards(g) : '')) +
@@ -22593,7 +22594,7 @@ return ok;
         weaponTagHTML(g) + armTagHTML(g) +
       '</div>' +
       '<div class="detailName">' + gearNameHTML(g) + '</div>' +
-      powerChipHTML(g) +
+      powerChipHTML(g) + statsChipsHTML(g) +
       '<div class="detailSub">' +
         (gearQualityPct(g) != null ? ' · 完整度 <b>' + qualityLabel(gearQualityPct(g)) +
           ' ' + gearQualityPct(g) + '%</b>' : '') +
@@ -22601,7 +22602,7 @@ return ok;
         (g.rerolls ? ' · 已洗練 ' + g.rerolls + ' 次' : '') +
         (g.lock ? ' · 已鎖定' : '') +
         (g.pin ? ' · 已固定穿戴（一鍵換最好不換）' : '') + '</div>' +
-      statsChipsHTML(g) + baseStatsHTML(g) + fixedAffixHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
+      baseStatsHTML(g) + fixedAffixHTML(g) + gearFxHTML(g) + rollBarsHTML(g) +
       '</div></div>' +
       (equipped
         ? '<div class="compareBox' + enhClassAttr(g) + '"><div class="cbHead"><span>穿戴中 · 能力已計入角色數值</span>' +
