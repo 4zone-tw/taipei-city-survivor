@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.574 */
+/* TCS_BUILD v0.3.575 */
 
 (function () {
   'use strict';
@@ -18020,6 +18020,19 @@ return ok;
       ? { main:'#8a929e', hot:'#c7ccd4', crack:'#6a707c', plate:'#101014', bar:'#8a929e', cd:'#4a505c' }
       : { main:'#ff8a2a', hot:'#ffd23e', crack:'#ffb02a', plate:'#2a1608', bar:'#ff8a2a', cd:'#8a5a2a' };
   }
+  /* v0.3.575 (Black, via Du): changing skin/class used to only
+     save locally; the leaderboard entry + public profile kept the
+     old look until the next board open / login submit. Push the
+     identity out right away. lbSubmit/frSyncProfile carry their
+     own cheat/itch/bound guards; the cloudUser check keeps an
+     unbound player from minting a guest entry just by dressing. */
+  function syncIdentityToBoards(){
+    try {
+      if (typeof cloudUser !== 'undefined' && cloudUser &&
+          typeof lbSubmit === 'function') lbSubmit();
+      if (typeof frSyncProfile === 'function') frSyncProfile(true);
+    } catch(e) {}
+  }
   function setSkin(clsId, id){
     var def = skinDef(id, clsId);
     if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
@@ -18031,6 +18044,7 @@ return ok;
        the next settlement popped '要不要換上' for a skin already on */
     if (def) skw.seen['skin:' + def.id] = true;
     saveMeta(); ensureAudio(); sfx('gem');
+    syncIdentityToBoards();
     portraitKey = '';
     if (typeof drawPortraits === 'function') drawPortraits();
     renderLoadout(); renderSkinPage(); renderProfile();
@@ -48626,6 +48640,7 @@ skipped:false, seen:{} };
           ensureAudio(); sfx('gem');
           selectedClass = id;
           meta.selectedClass = selectedClass; saveMeta();
+          syncIdentityToBoards();
           syncClassSelection(true);
           renderAutoPickPanel(); /* 優先清單每具軀體各一份 */
           setTimeout(function(){ scrollToWeaponPick(false); }, 90);
@@ -51601,6 +51616,7 @@ Object.assign(I18N, {
           selectedClass = card.getAttribute('data-class');
           meta.selectedClass = selectedClass;
           saveMeta();
+          syncIdentityToBoards();
           if (typeof syncClassSelection === 'function')
             syncClassSelection(true);
         } },
@@ -51691,6 +51707,7 @@ Object.assign(I18N, {
           selectedClass = picked;
           meta.selectedClass = picked;
           saveMeta();
+          syncIdentityToBoards();
           if (typeof syncClassSelection === 'function')
             syncClassSelection(true);
         } },
@@ -56331,7 +56348,7 @@ initSocialGift();
     return cloudEnsureGuest().then(go).then(after)
       .catch(function(){});
   }
-  function lbCacheKey(season, board){ return 'tcs-lb3-' + season + '-' + board; }
+  function lbCacheKey(season, board){ return 'tcs-lb4-' + season + '-' + board; }
   function lbReadCache(season, board){
     try {
       var o = JSON.parse(window.localStorage.getItem(lbCacheKey(season, board)) || 'null');
@@ -56384,12 +56401,27 @@ initSocialGift();
     });
     var byUid = {}, order = [];
     var cap = board === 'power' ? 100 : 30;
-    rows.forEach(function(r){
+    /* v0.3.575 (Black, via Du): the podium figure wore the skin
+       frozen in each board's record snapshot, so one player showed
+       three different looks across the three boards. The podium
+       now wears the player's CURRENT class/skin from their public
+       profile (same profile read as gear/power fill); the detail
+       panel keeps the record-time snapshot. Podium rows are queued
+       first (sorted order) so the read cap never starves them.
+       Power-fill rows are read too, and they are the only rows that
+       can be promoted into the podium by the fill, so the eventual
+       top 3 is always covered. Guest rows have no profile and fall
+       back to the entry cls/skin. */
+    var podIds = {};
+    lbSortRows(rows, board).slice(0, 3).forEach(function(r){
+      podIds[r.id] = true; });
+    lbSortRows(rows, board).forEach(function(r){
       var snap = board === 'tower' ? r.snapTower :
         board === 'power' ? r.snapPower : r.snapEndless;
       var needPower = board === 'power' && !(r.power > 0) && !r.guest;
+      var needSkin = !!podIds[r.id] && !r.guest;
       var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
-      if ((snap && !needPower) || !uid) return;
+      if ((snap && !needPower && !needSkin) || !uid) return;
       if (!byUid[uid]){
         if (order.length >= cap) return;
         byUid[uid] = []; order.push(uid);
@@ -56403,6 +56435,12 @@ initSocialGift();
           var p = snap.exists ? (snap.data() || {}) : {};
           byUid[uid].forEach(function(r){
             if (p.gearSnap) r.curSnap = String(p.gearSnap).slice(0, 700);
+            /* current look, same-class only: profiles carry no slot,
+               so never dress a row of another class in this skin */
+            if (!r.guest && p.cls && r.cls && p.cls === r.cls){
+              r.curCls = p.cls;
+              r.curSkin = String(p.skin || '').slice(0, 32);
+            }
             var pw = Math.max(0, Math.floor(p.power) || 0);
             if (board === 'power' && !(r.power > 0) && !r.guest &&
                 pw > 0 && rowCount[uid] === 1 &&
@@ -56728,13 +56766,26 @@ initSocialGift();
         var got = snapOf(r);
         var snap = got.snap;
         var snapObj = frParseSnap(snap);
-        var cls = got.current
-          ? (r.cls || (snapObj && snapObj.cls) || 'samurai')
-          : ((snapObj && snapObj.cls) || r.cls || 'samurai');
-        var skin = got.current
-          ? (r.skin || (snapObj && snapObj.cls === cls
-              ? snapObj.skin : '') || '')
-          : ((snapObj && snapObj.skin) || r.skin || '');
+        /* v0.3.575: podium wears the CURRENT look on all three
+           boards — own live class/skin, then profile curCls/curSkin
+           (filled by lbFillCurrentGear), then the entry cls/skin,
+           and only then the record snapshot. Detail panel above
+           still shows the record-time character and gear. */
+        var cls, skin;
+        if (r.id === myId && !meta.cheat){
+          cls = selectedClass;
+          skin = (typeof wornSkinId === 'function' &&
+            wornSkinId(selectedClass)) || '';
+        } else if (r.curCls){
+          cls = r.curCls; skin = r.curSkin || '';
+        } else if (r.cls){
+          cls = r.cls;
+          skin = r.skin || ((snapObj && snapObj.cls === cls)
+            ? (snapObj.skin || '') : '');
+        } else {
+          cls = (snapObj && snapObj.cls) || 'samurai';
+          skin = (snapObj && snapObj.skin) || '';
+        }
         return '<div class="lbPod p' + (i + 1) +
           (r.id === myId ? ' lbMine' : '') + '">' +
           '<div class="lbPodRank">NO.' + (i + 1) + '</div>' +
