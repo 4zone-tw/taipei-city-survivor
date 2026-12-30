@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.573 */
+/* TCS_BUILD v0.3.574 */
 
 (function () {
   'use strict';
@@ -56331,7 +56331,7 @@ initSocialGift();
     return cloudEnsureGuest().then(go).then(after)
       .catch(function(){});
   }
-  function lbCacheKey(season, board){ return 'tcs-lb2-' + season + '-' + board; }
+  function lbCacheKey(season, board){ return 'tcs-lb3-' + season + '-' + board; }
   function lbReadCache(season, board){
     try {
       var o = JSON.parse(window.localStorage.getItem(lbCacheKey(season, board)) || 'null');
@@ -56368,14 +56368,30 @@ initSocialGift();
      empty slot. Extra reads capped, podium rows first. */
   function lbFillCurrentGear(rows, board){
     if (!cloudUser || !cloudDb) return Promise.resolve();
+    /* v0.3.574 (Black): legacy power-board rows predate the power
+       field (rules only published 2026-12-30), so they rendered 0.
+       Fill from the same profile read: profiles carry no slot
+       field (rules whitelist has none), so only fill when the uid
+       has exactly one row on this board and class + street level
+       match the profile — multi-slot rows stay unfilled rather
+       than borrowing another slot's power. Guest rows never fill
+       (anonymous uids have no profile). Unfilled rows render
+       未同步, never 0. */
+    var rowCount = {};
+    rows.forEach(function(r){
+      var u = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
+      rowCount[u] = (rowCount[u] || 0) + 1;
+    });
     var byUid = {}, order = [];
+    var cap = board === 'power' ? 100 : 30;
     rows.forEach(function(r){
       var snap = board === 'tower' ? r.snapTower :
         board === 'power' ? r.snapPower : r.snapEndless;
+      var needPower = board === 'power' && !(r.power > 0) && !r.guest;
       var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
-      if (snap || !uid) return;
+      if ((snap && !needPower) || !uid) return;
       if (!byUid[uid]){
-        if (order.length >= 30) return;
+        if (order.length >= cap) return;
         byUid[uid] = []; order.push(uid);
       }
       byUid[uid].push(r);
@@ -56385,8 +56401,14 @@ initSocialGift();
       return cloudDb.collection('profiles').doc(uid).get()
         .then(function(snap){
           var p = snap.exists ? (snap.data() || {}) : {};
-          if (p.gearSnap) byUid[uid].forEach(function(r){
-            r.curSnap = String(p.gearSnap).slice(0, 700);
+          byUid[uid].forEach(function(r){
+            if (p.gearSnap) r.curSnap = String(p.gearSnap).slice(0, 700);
+            var pw = Math.max(0, Math.floor(p.power) || 0);
+            if (board === 'power' && !(r.power > 0) && !r.guest &&
+                pw > 0 && rowCount[uid] === 1 &&
+                p.cls && r.cls && p.cls === r.cls &&
+                (Math.floor(p.streetLevel) || 0) >= (r.streetLevel || 1))
+              r.power = pw;
           });
         }).catch(function(){});
     }));
@@ -56532,8 +56554,10 @@ initSocialGift();
             return page(last);
           rows = lbApplyOwnPower(rows, board);
           return lbDedupeMerged(rows, board).then(function(rows){
-          rows = rows.slice(0, 100);
           return lbFillCurrentGear(rows, board).then(function(){
+            /* v0.3.574: profile-filled power re-sorts before the
+               top-100 cut, and the cache stores the filled rows */
+            rows = lbSortRows(rows, board).slice(0, 100);
             try { window.localStorage.setItem(lbCacheKey(season, board),
               JSON.stringify({ at:Date.now(), rows:rows })); } catch(e) {}
             return { rows:rows, cached:false };
@@ -56668,7 +56692,7 @@ initSocialGift();
     };
     var rowHTML = function(r, i){
       var score = board === 'tower' ? (r.towerFloor + ' 樓') :
-        board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
+        board === 'power' ? (r.power > 0 ? String(r.power) : '未同步') : fmtTime(r.endlessSec);
       var medal = i === 0 ? ' lbGold' : i === 1 ? ' lbSilver' :
         i === 2 ? ' lbBronze' : i < 10 ? ' lbTop' : '';
       var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
@@ -56699,7 +56723,7 @@ initSocialGift();
       podHTML = '<div class="lbPodium">' + order.map(function(i){
         var r = rows[i];
         var score = board === 'tower' ? (r.towerFloor + ' 樓') :
-        board === 'power' ? String(r.power || 0) : fmtTime(r.endlessSec);
+        board === 'power' ? (r.power > 0 ? String(r.power) : '未同步') : fmtTime(r.endlessSec);
         var uid = r.mergedInto || String(r.id || '').replace(/_[123]$/, '');
         var got = snapOf(r);
         var snap = got.snap;
