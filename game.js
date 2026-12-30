@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.578 */
+/* TCS_BUILD v0.3.579 */
 
 (function () {
   'use strict';
@@ -14294,8 +14294,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         '<path d="M27 46 v5 M32 46 v5 M37 46 v5" stroke="#14101e" stroke-width="2"/></g>' }
   ];
   var SLOT_BETS = [5, 10, 25, 50, 100, 500, 1000]; /* v0.3.578 bet cap 1,000 */
-  var SLOT_DAILY_WAGER_CAP = 10000; /* v0.3.578 total wager per day */
-  function slotDailyWagered(){ var d = meta.slotDaily || {}; return d.day === guildToday() ? (d.wagered || 0) : 0; }
+  /* v0.3.579 (Black): no daily wager cap — bet cap 1,000 stays,
+     payouts/RTP untouched. */
   /* v0.2.162 黑市錯位修: big bets unlock with street level — a run-3
      newcomer no longer faces a 1,000 P幣 button next to a ~1,000 P幣
      wallet. 5-50 always open; odds/payouts unchanged. */
@@ -15215,7 +15215,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         if (btn.disabled !== dis) btn.disabled = dis;
         btn.setAttribute('aria-pressed', String(amt === slotBet));
       }
-    } else betsWrap.innerHTML = '<span class="slotBetsCap">押注（今日已押 ' + slotDailyWagered() + '／' + SLOT_DAILY_WAGER_CAP + '）</span>' +
+    } else betsWrap.innerHTML = '<span class="slotBetsCap">押注</span>' +
       SLOT_BETS.map(function(amount){
         var locked = !slotBetUnlocked(amount);
         return '<button type="button" class="slotBetBtn' +
@@ -15369,17 +15369,6 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     var bet = slotBet;
     if (!meta.cheat && !zhiyuMod('infinite_resource') && meta.parts < bet){
       return;
-    }
-    if (!meta.cheat && !zhiyuMod('infinite_resource') &&
-        slotDailyWagered() + bet > SLOT_DAILY_WAGER_CAP){
-      slotAutoSpin = false;
-      if (typeof slotSayText === 'function')
-        slotSayText('今天押注到上限了。明天再來，錢留著強化。');
-      updateSlotUI();
-      return;
-    }
-    if (!meta.cheat && !zhiyuMod('infinite_resource')){
-      meta.slotDaily = { day: guildToday(), wagered: slotDailyWagered() + bet };
     }
     var talkNow = Date.now();
     if (slotTalk.lastPayout > 0 && bet >= slotTalk.lastPayout)
@@ -22828,15 +22817,16 @@ return ok;
        swaps the real art in. */
     root.querySelectorAll('img[data-gang-badge]').forEach(function(im){
       var g = GUILDS[im.getAttribute('data-gang-badge')];
-      if (g && g.emblem && im.getAttribute('src') !== g.emblem) im.src = g.emblem;
+      var _em = g ? String(g.emblem || '') : '';
+      if (_em && im.getAttribute('src') !== _em) im.src = _em;
     });
     root.querySelectorAll('img[data-member-avatar]').forEach(function(im){
       var id = im.getAttribute('data-member-avatar'), found = null;
       GUILD_ORDER.forEach(function(gid){
         GUILDS[gid].members.forEach(function(m){ if (m.id === id) found = m; });
       });
-      if (found && found.avatar && im.getAttribute('src') !== found.avatar)
-        im.src = found.avatar;
+      var _av = found ? String(found.avatar || '') : '';
+      if (_av && im.getAttribute('src') !== _av) im.src = _av;
     });
     root.querySelectorAll('canvas[data-badge]').forEach(function(cv){
       paintBadge(cv, cv.getAttribute('data-badge'));
@@ -35486,8 +35476,23 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     $('guildSupportImg').style.boxShadow = _framed
       ? '0 0 0 2px ' + (color || '#fcee0a') + ', 0 0 14px ' + (color || '#fcee0a')
       : '';
-    $('guildSupportImg').src = member.avatar || '';
-    $('guildSupportImg').alt = member.name;
+    /* v0.3.579: support portrait chunk may not have landed yet
+       (lazy avatar reads ''), which showed a broken img (Black
+       screenshot: Rin). Boost guild art and fill in on arrival;
+       never leave src='' on a visible popup. */
+    var _supImg = $('guildSupportImg'), _supSrc = String(member.avatar || '');
+    if (_supSrc) { _supImg.src = _supSrc; }
+    else {
+      _supImg.removeAttribute('src');
+      if (window.__tcsAssetBoostPage) window.__tcsAssetBoostPage('guildOverlay');
+      var _supFill = function(){
+        var v = String(member.avatar || '');
+        if (v) { _supImg.src = v; document.removeEventListener('tcs-assets-ready', _supFill); }
+      };
+      document.addEventListener('tcs-assets-ready', _supFill);
+      setTimeout(function(){ document.removeEventListener('tcs-assets-ready', _supFill); }, 15000);
+    }
+    _supImg.alt = member.name;
     $('guildSupportTitle').textContent = title;
     $('guildSupportLine').textContent = line;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
