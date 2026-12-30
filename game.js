@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.580 */
+/* TCS_BUILD v0.3.581 */
 
 (function () {
   'use strict';
@@ -34453,7 +34453,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var expk = G.pickups[exi];
       if ((expk.t||0) >= 90 && expk.kind !== 'bomb' && expk.kind !== 'towerOrb'){
         if (expk.kind === 'parts') G.runParts += expk.amount || 0;
-        if (expk.kind === 'scrap') G.scrapParts = (G.scrapParts || 0) + (expk.amount || 0);
+        if (expk.kind === 'scrap' && !(G.stage && G.stage.id === 'tower')) G.scrapParts = (G.scrapParts || 0) + (expk.amount || 0);
         G.pickups[exi]=G.pickups[G.pickups.length-1]; G.pickups.pop();
       }
     }
@@ -34463,7 +34463,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         if (G.pickups[evi].kind !== 'bomb' && G.pickups[evi].kind !== 'towerOrb'){ evictIdx = evi; break; }
       var evicted = G.pickups[evictIdx];
       if (evicted.kind === 'parts') G.runParts += evicted.amount || 0;
-      else if (evicted.kind === 'scrap') G.scrapParts = (G.scrapParts || 0) + (evicted.amount || 0);
+      else if (evicted.kind === 'scrap' && !(G.stage && G.stage.id === 'tower')) G.scrapParts = (G.scrapParts || 0) + (evicted.amount || 0);
       else if (evicted.kind === 'bomb') G.runParts += Math.round(50 * FARM_PARTS_MULT);
       else if (evicted.kind === 'towerOrb') addTowerProgress(evicted.amount || 0);
       G.pickups.splice(evictIdx,1);
@@ -34545,7 +34545,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* v0.3.525 scrap pickup: P-coins into the scrap bucket
              (settled even in tower), HP + shield pool 0.8% x star
              scale x stack mult; shield part rides the sustain bucket. */
-          G.scrapParts = (G.scrapParts || 0) + (pk.amount || 0);
+          if (!(G.stage && G.stage.id === 'tower'))
+            G.scrapParts = (G.scrapParts || 0) + (pk.amount || 0);
           var _scMult = (pk.mult || 1) * (pk.sc || 1);
           var _healed = applyPlayerHeal(p.maxHp * 0.008 * _scMult, false);
           var _shGot = 0;
@@ -34556,7 +34557,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
             if (_shGot > 0)
               p.shield = Math.min(p.maxShield, (p.shield || 0) + _shGot);
           }
-          dmgText(p.x,p.y-40,'廢鐵 +P幣 '+pk.amount,true,'#fcee0a');
+          dmgText(p.x,p.y-40,(G.stage && G.stage.id === 'tower')
+            ? '廢鐵 回血回盾' : '廢鐵 +P幣 '+pk.amount,true,'#fcee0a');
           if (_healed > 0 || _shGot > 0)
             dmgText(p.x,p.y-62,'+' + Math.round(_healed) + ' 血 +' +
               Math.round(_shGot) + ' 盾',false,'#37e0b0');
@@ -36959,9 +36961,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           : (result.newLv >= 99 ? '（街頭 Lv.99 MAX，溢出聲望不累積）'
              : '（街頭 Lv.' + meta.streetLevel + '）')) + '</div>' +
         (stage.id === 'tower'
-          ? '<div>' + ((G.scrapParts || 0) > 0
-              ? '塔內 P幣與核心碎片不掉（廢鐵回收在塔內也不掉） — 本局進塔消耗核心碎片 <b>'
-              : '塔內不掉 P幣與核心碎片 — 本局進塔消耗核心碎片 <b>') +
+          ? '<div>' + '塔內不掉 P幣與核心碎片（廢鐵只回血回盾） — 本局進塔消耗核心碎片 <b>' +
             (G.towerPaid || 0) + '</b> · 最高連殺 <b>' + G.bestStreak + '</b></div>'
           : '<div>' + coinIcon() + 'P幣 <b class="rollTarget" data-roll="' + result.parts + '" data-prefix="+">+' + result.parts + '</b> · 核心碎片 <b class="rollTarget" data-roll="' + result.shards + '" data-prefix="+">+' + result.shards + '</b>' +
             '（到「核心強化」升級局外核心）· 最高連殺 <b>' + G.bestStreak + '</b></div>') +
@@ -41087,7 +41087,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           ? '進度球 +' + (Math.round(towerOrbPct(G.stage.floor || 1) * 1000) / 10) + '%'
           : pk.kind === 'heal' ? '補血' : pk.kind === 'magnet' ? '資料回收'
           : pk.kind === 'bomb' ? '微型核彈' : pk.kind === 'parts' ? 'P幣 +' + pk.amount
-          : pk.kind === 'scrap' ? '廢鐵 +' + pk.amount + 'P'
+          : pk.kind === 'scrap' ? (pk.amount > 0 ? '廢鐵 +' + pk.amount + 'P' : '廢鐵 回血回盾')
           : (rarity === 'immortal' ? '○ ' : '') + RARITIES[rarity].name +
             (shortSlot[pk.drop.gear.slot] || '裝備');
         ctx.save();
@@ -46146,7 +46146,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     { id:'fortressShock', fam:'生存系', name:'堡壘反震', icon:'⬢', col:'#37e0b0',
       desc:'護盾在 80% 以上（無護盾時生命 80% 以上）受擊，震波反擊並緩速周圍敵人（冷卻 4 秒）。站樁硬扛用，護盾掉下去就停工。' },
     { id:'scrapRecycle', fam:'生存系', name:'廢鐵回收', icon:'♻', col:'#fcee0a',
-      desc:'擊殺有機率掉金黃色廢鐵（菁英與王必掉，價值五倍），拾取回血、回盾並給 P幣，一場最多多兩成半，塔內不掉。刷錢構築，戰鬥貢獻最低。' },
+      desc:'擊殺有機率掉金黃色廢鐵（菁英與王必掉，價值五倍），拾取回血、回盾並給 P幣，一場最多多兩成半。遞迴塔內照掉，但只回血回盾、不給 P幣。' },
     { id:'steamroller', fam:'進攻系', name:'壓路機', icon:'⬣', col:'#ff8a2a',
       desc:'移動中穿過敵人時撞傷並擊退對方、附緩速（王不擊退，同一敵人 3 秒一次）。近戰向，遠程幾乎不觸發。' },
     { id:'rescueLink', fam:'生存系', name:'醫療契約', icon:'✚', col:'#37e0b0',
@@ -46770,8 +46770,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
     }
     if ((sc = chipScale('scrapRecycle')) && p.hp > 0 &&
-        !(G.stage && G.stage.id === 'tower') &&
-        (big || Math.random() < 0.25)){ /* v0.3.578 no scrap in tower */
+        (big || Math.random() < 0.25)){ /* v0.3.581 scrap drops in tower too, heal/shield only */
       /* v0.3.525 scrap economy chip: kills drop scrap (25%, elite/
          Boss guaranteed x5), pickup pays HP+shield pool and P-coins
          scaled by stage loot / endless depth (~+30% run P-coins).
@@ -46789,7 +46788,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
          so deep tower cannot farm unbounded P-coins. */
       var lootScale = (G.stage && G.stage.time) ? (G.stage.loot || 1)
         : endlessLootMult(G.t / 60) / 3;
-      var pAmt = Math.max(1, Math.round((14 + Math.min(floor, 40) * 0.5) *
+      var pAmt = (G.stage && G.stage.id === 'tower') ? 0 :
+        Math.max(1, Math.round((14 + Math.min(floor, 40) * 0.5) *
         lootScale * (0.7 + 0.3 * sc) * mult *
         (1 + (p.gearPartsGain || 0) / 100) *
         (big || G.t <= 180 ? 1 : 0.75) * 0.35)); /* v0.3.578 scrap scaled down, capped at settle */
@@ -46902,7 +46902,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ['附帶緩速', '30% · 1 秒']];
       case 'scrapRecycle': return [['廢鐵掉落率', '25%（菁英／王必掉 ×5）'],
         ['拾取回血＋回盾', '各上限 ' + n(0.8 * sc, 1) + '%'],
-        ['拾取 P幣', '約一場多三成（無盡 15 分鐘每顆約 68）']];
+        ['拾取 P幣', '結算最多多兩成半（遞迴塔內只回血回盾、不給 P幣）']];
       case 'steamroller': return [['撞擊傷害（統一基準）', n(70 * sc)],
         ['觸發', '移動穿過敵人'], ['擊退＋緩速', '有（王不擊退）'],
         ['同一敵人間隔', '3 秒']];
