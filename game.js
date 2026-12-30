@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.589 */
+/* TCS_BUILD v0.3.590 */
 
 (function () {
   'use strict';
@@ -1674,14 +1674,14 @@
       lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 0.6;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.16, t + 0.42); /* low freq needs level to be felt */
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.38); /* gradual brake */ /* low freq needs level to be felt */
       lp.connect(g); g.connect(audio.sfxGain);
       var nodes = [];
       [[42,'sine',0.68],[84,'triangle',0.34],[126,'sine',0.13]].forEach(function(spec){
         var o = ctx.createOscillator(), og = ctx.createGain();
         o.type = spec[1];
         o.frequency.setValueAtTime(spec[0] * 1.35, t);
-        o.frequency.exponentialRampToValueAtTime(spec[0], t + 0.48);
+        o.frequency.exponentialRampToValueAtTime(spec[0], t + 0.55); /* pitch sinks gradually */
         og.gain.value = spec[2];
         o.connect(og); og.connect(lp); o.start(t);
         nodes.push(o);
@@ -1704,7 +1704,7 @@
       if (audio.musicGain && audio.appliedMusicGain >= 0)
         audio.musicGain.gain.setTargetAtTime(audio.appliedMusicGain * 0.22, t, 0.1);
       if (audio.musicFilter) /* world muffled and stretched underneath */
-        audio.musicFilter.frequency.setTargetAtTime(360, t, 0.09); /* world muffled deep, no bright edge */
+        audio.musicFilter.frequency.setTargetAtTime(360, t, 0.16); /* world slows gradually */ /* world muffled deep, no bright edge */
       /* open the delay: activation, pulses and combat sounds echo and
          trail; the muffled music smears behind them */
       if (audio.echoWet)
@@ -1759,8 +1759,8 @@
         hum.pulseGain.gain.setTargetAtTime(0.0001, t, 0.02);
       }
       hum.gain.gain.cancelScheduledValues(t);
-      hum.gain.gain.setTargetAtTime(0.0001, t, 0.055);
-      hum.nodes.forEach(function(n){ try { n.stop(t + 0.32); } catch (e) {} });
+      hum.gain.gain.setTargetAtTime(0.0001, t, 0.28); /* slow fade, echo tail */
+      hum.nodes.forEach(function(n){ try { n.stop(t + 1.1); } catch (e) {} });
       setTimeout(function(){
         try { hum.gain.disconnect(); } catch (e) {}
         if (hum.pulseGain) try { hum.pulseGain.disconnect(); } catch (e) {}
@@ -1770,15 +1770,15 @@
          sfx was just muted, cut the wet tail too instead of letting
          it ring into the menu. */
       if (audio.sfxEchoSend)
-        audio.sfxEchoSend.gain.setTargetAtTime(0, t, 0.04);
+        audio.sfxEchoSend.gain.setTargetAtTime(0, t, 0.35); /* echo decays gradually */
       if (audio.musicEchoSend)
-        audio.musicEchoSend.gain.setTargetAtTime(0, t, 0.04);
+        audio.musicEchoSend.gain.setTargetAtTime(0, t, 0.35);
       if (!audio.on && audio.echoWet)
         audio.echoWet.gain.setTargetAtTime(0.0001, t, 0.03);
       if (audio.musicGain && audio.appliedMusicGain >= 0)
-        audio.musicGain.gain.setTargetAtTime(audio.appliedMusicGain, t, 0.06);
+        audio.musicGain.gain.setTargetAtTime(audio.appliedMusicGain, t, 0.3); /* music returns gradually */
       if (audio.musicFilter) /* snap the world back into focus */
-        audio.musicFilter.frequency.setTargetAtTime(18000, t, 0.045);
+        audio.musicFilter.frequency.setTargetAtTime(18000, t, 0.32); /* world pitch echoes back */
     } catch (e) {}
   }
   function pulseNeuralSlowBtn(){
@@ -29998,7 +29998,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           : (heavyHit ? 1 : 0.92)));
     if (crit && G.t - (G.lastCritStop || -9) > 0.2){
       G.lastCritStop = G.t;
-      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045); /* v0.3.549 crit 頓幀加重 */
+      G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045);
+     /* v0.3.549 crit 頓幀加重 */
     } else if (!crit && heavyHit && !opts.quiet && G.t - (G.lastHeavyStop || -9) > 0.34){
       G.lastHeavyStop = G.t;
       G.hitstop = Math.max(G.hitstop, REDUCED ? 0.012 : 0.024); /* v0.3.549 heavy-hit beat, throttled */
@@ -32945,12 +32946,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         p.neuralSlow = 0;
         p.neuralSlowRefund = 0; p.neuralSlowRefundRate = 0; p.neuralSlowAge = 0;
         p.neuralSlowCd = neuralSlowCdTime(); /* refractory: no instant re-chain */
-        $('neuralSlowFx').classList.remove('on');
+        var _efx = $('neuralSlowFx'); _efx.classList.remove('on','snap');
+        _efx.classList.remove('rebound'); void _efx.offsetWidth; _efx.classList.add('rebound');
+        setTimeout(function(){ _efx.classList.remove('rebound'); }, 360);
         stopNeuralSlowHum();
         sfx('neuralSlowEnd');               /* time snaps back: rebound */
         triggerGlitch(false);
-        G.flash = Math.max(G.flash, 0.2);
-        G.hitstop = Math.max(G.hitstop, 0.028);
+        G.flash = Math.max(G.flash, 0.24);
+        G.hitstop = Math.max(G.hitstop, REDUCED ? 0.028 : 0.06);
+        /* end: no flash, audio echoes back gradually */
         addShake(7);
         ringFx(p.x, p.y, 190, '#00c8d8', 7);
         ringFx(p.x, p.y, 120, '#a8ecf7', 6);
@@ -33371,6 +33375,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.rescueDownT = Math.max(0, (p.rescueDownT || 0) - dt);
     p.rescueInvulnT = Math.max(0, (p.rescueInvulnT || 0) - dt);
     p.hurtT = Math.max(0, (p.hurtT || 0) - dt);
+    p.slowFlashT = Math.max(0, (p.slowFlashT || 0) - dt); /* slow-time body flash in/out */
     p.shieldHitT = Math.max(0, (p.shieldHitT || 0) - dt);
     p.hurtDirT = Math.max(0, (p.hurtDirT || 0) - dt);
     /* afterimages: Neural Slowtime leaves a dense chain of RGB-split ghosts
@@ -45469,6 +45474,9 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if ((p.shieldHitT || 0) > 0.03)
             drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2,
               clamp(p.shieldHitT / 0.32, 0, 1) * 0.65, '#00e5ee');
+          if ((p.slowFlashT || 0) > 0.02) /* slow-time flash: white core + cyan shell, in and back */
+            drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2 * (p.slowFlashIn ? 1.04 : 1.07),
+              clamp(p.slowFlashT / 0.3, 0, 1) * 0.85, p.slowFlashT > 0.18 ? '#ffffff' : '#00e5ee');
           if (p.berserk > 0)
             drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
               0.26+Math.sin(t*10)*0.14, '#ff1744');
@@ -45511,6 +45519,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               s:sHero, face:p.face, walk:p.walkPhase, moving:p.moving, atk:0, t:t,
               alpha:clamp(p.hurtT / 0.4, 0, 1) * 0.72,
               ghost:p.hurtT > 0.3 ? '#ffffff' : '#ff1744', hurt:p.hurtT || 0 });
+          if ((p.slowFlashT || 0) > 0.02)
+            drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4 - (p.springZ || 0), hero:true, topOnly:true,
+              s:sHero * (p.slowFlashIn ? 1.04 : 1.07), face:p.face, walk:p.walkPhase, moving:p.moving, atk:0, t:t,
+              alpha:clamp(p.slowFlashT / 0.3, 0, 1) * 0.85,
+              ghost:p.slowFlashT > 0.18 ? '#ffffff' : '#00e5ee', hurt:0 });
         }
         /* head marker + overhead HP bar, drawn to match the approved
            concept sheet (hp-bar-concept): ONE cut-corner parallelogram
@@ -46562,8 +46575,11 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.neuralSlowCharge = keep;
     p.neuralSlowReadyNotified = keep >= need;
     p.neuralSlowCd = neuralSlowCdTime();
-    $('neuralSlowFx').classList.remove('on');
+    var _cfx = $('neuralSlowFx'); _cfx.classList.remove('on','snap');
+    _cfx.classList.remove('rebound'); void _cfx.offsetWidth; _cfx.classList.add('rebound');
+    setTimeout(function(){ _cfx.classList.remove('rebound'); }, 360);
     stopNeuralSlowHum(); sfx('neuralSlowEnd');
+    G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045);
     ringFx(p.x, p.y, 120, '#00c8d8', 5);
     ringFx(p.x, p.y, 64, '#ffffff', 4);
     dmgText(p.x, p.y - 74,
@@ -46620,9 +46636,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ? neuralSlowNeed() / p.neuralSlow : 0;
     p.neuralSlowAge = 0;
     if (weakDash) showToast('虛弱中 — 閃避縮短，神經緩時只剩 ' + Math.round((1 - 0.5 * weakPen)*100) + '%');
-    G.hitstop = Math.max(G.hitstop, 0.035); /* time catches */
+    G.hitstop = Math.max(G.hitstop, REDUCED ? 0.035 : 0.09); /* time catches: hard beat */
+    G.flash = Math.max(G.flash, 0.16); addShake(3); p.slowFlashT = 0.28; p.slowFlashIn = true;
     p.trailAt=0;
-    $('neuralSlowFx').classList.add('on');
+    var _sfxEl = $('neuralSlowFx'); _sfxEl.classList.remove('rebound'); _sfxEl.classList.add('on');
+    _sfxEl.classList.remove('snap'); void _sfxEl.offsetWidth; _sfxEl.classList.add('snap');
+    setTimeout(function(){ _sfxEl.classList.remove('snap'); }, 340);
+    /* afterimage burst: ghosts tear backwards along the dash line */
+    for (var _gi = 1; _gi <= 5; _gi++) p.trail.push({ x:p.x - p.dashDx * _gi * 16, y:p.y + 4 - p.dashDy * _gi * 16,
+      face:p.face, dir:dirIndex(Math.atan2(p.dashDy, p.dashDx)), life:0.55 - _gi * 0.06, maxLife:0.55,
+      walk:p.walkPhase, kind:'neuralSlow', atk:false, lean:10, rot:0, sx:1, sy:1, hh:64,
+      skin:wornSkinId(p.cls.id), ang:Math.atan2(p.dashDy, p.dashDx), s:1.2 });
+    while (p.trail.length > 22) p.trail.shift();
     /* hum/delay/pulse first so the activation hit itself feeds the
        echo from its first sample and trails through the sustain */
     startNeuralSlowHum(); sfx('neuralSlow');
