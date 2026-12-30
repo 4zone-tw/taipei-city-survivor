@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.590 */
+/* TCS_BUILD v0.3.591 */
 
 (function () {
   'use strict';
@@ -1219,6 +1219,16 @@
       noise2(0.03, 7800, 0.15, 5200, 'highpass', 0.31, 0.7);
       beep2(3290, 0.42, 'sine', 0.03, 3120, 0.31);
       beep2(4930, 0.34, 'sine', 0.018, 4700, 0.31);
+      beep2(1319, 0.2, 'triangle', 0.1, 1319, 0.32); /* mid marker: echo repeats stay audible on phone speakers */
+      beep2(1976, 0.16, 'sine', 0.05, 1976, 0.32);
+      /* Black: end = sound suddenly accelerates back, then slowly
+         settles. Riser pitch + tick train with compressing gaps
+         (0.16->0.03s) reads as time speeding up; the tail feeds the
+         held-open echo send and decays over ~1s. */
+      beep2(220, 0.55, 'sawtooth', 0.045, 3520, 0.05);
+      beep2(110, 0.55, 'triangle', 0.07, 1760, 0.05);
+      var acF=[660,880,1175,1568,2093,2637,3136], acD=[0.05,0.21,0.34,0.44,0.52,0.58,0.63];
+      for (var ac=0;ac<7;ac++) beep2(acF[ac], 0.04, 'square', 0.035+ac*0.004, acF[ac]*1.2, acD[ac]);
       /* dry, heavy re-lock thump: no echo on this one, time is back */
       thump2(112, 0.26, 0.46, 0.3);
       thump2(62, 0.34, 0.4, 0.31); }
@@ -1748,7 +1758,7 @@
       neuralSlowHum = null;
     }
   }
-  function stopNeuralSlowHum(){
+  function stopNeuralSlowHum(echoTail){ /* echoTail: natural end/cancel keep the echo audible */
     if (!neuralSlowHum) return;
     var hum = neuralSlowHum; neuralSlowHum = null;
     try {
@@ -1764,15 +1774,37 @@
       setTimeout(function(){
         try { hum.gain.disconnect(); } catch (e) {}
         if (hum.pulseGain) try { hum.pulseGain.disconnect(); } catch (e) {}
-      }, 450);
+      }, echoTail ? 1700 : 450); /* was 450: cut the fade tail mid-ring */
       /* close the delay sends: no new echoes, the repeats already in
          the loop decay and darken under the dry snap-back hit. If
          sfx was just muted, cut the wet tail too instead of letting
          it ring into the menu. */
-      if (audio.sfxEchoSend)
-        audio.sfxEchoSend.gain.setTargetAtTime(0, t, 0.35); /* echo decays gradually */
-      if (audio.musicEchoSend)
-        audio.musicEchoSend.gain.setTargetAtTime(0, t, 0.35);
+      if (echoTail && audio.sfxEchoSend){
+        /* Black: end echo inaudible — the end hit played AFTER the
+           sends started closing, repeats were dark (<620Hz) and the
+           returning music covered them. Hold sends open ~0.9s so the
+           snap-back hit actually enters the delay, boost wet, then
+           decay slowly: repeats land at +0.32/+0.64/+0.96 audibly. */
+        var es = audio.sfxEchoSend.gain;
+        es.cancelScheduledValues(t); es.setValueAtTime(0.9, t);
+        es.setTargetAtTime(0, t + 0.9, 0.45);
+        if (audio.musicEchoSend){
+          var ms = audio.musicEchoSend.gain;
+          ms.cancelScheduledValues(t); ms.setValueAtTime(0.45, t);
+          ms.setTargetAtTime(0, t + 0.9, 0.45);
+        }
+        if (audio.echoWet){
+          var ew = audio.echoWet.gain;
+          ew.cancelScheduledValues(t);
+          ew.setTargetAtTime(0.8, t, 0.05);
+          ew.setTargetAtTime(0.45, t + 1.7, 0.4);
+        }
+      } else {
+        if (audio.sfxEchoSend)
+          audio.sfxEchoSend.gain.setTargetAtTime(0, t, 0.35);
+        if (audio.musicEchoSend)
+          audio.musicEchoSend.gain.setTargetAtTime(0, t, 0.35);
+      }
       if (!audio.on && audio.echoWet)
         audio.echoWet.gain.setTargetAtTime(0.0001, t, 0.03);
       if (audio.musicGain && audio.appliedMusicGain >= 0)
@@ -32949,12 +32981,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var _efx = $('neuralSlowFx'); _efx.classList.remove('on','snap');
         _efx.classList.remove('rebound'); void _efx.offsetWidth; _efx.classList.add('rebound');
         setTimeout(function(){ _efx.classList.remove('rebound'); }, 360);
-        stopNeuralSlowHum();
+        stopNeuralSlowHum(true);
         sfx('neuralSlowEnd');               /* time snaps back: rebound */
         triggerGlitch(false);
         G.flash = Math.max(G.flash, 0.24);
         G.hitstop = Math.max(G.hitstop, REDUCED ? 0.028 : 0.06);
-        /* end: no flash, audio echoes back gradually */
+        p.slowFlashT = 0.45; p.slowFlashIn = false; /* Black: end flashes back too; audio echo unchanged */
         addShake(7);
         ringFx(p.x, p.y, 190, '#00c8d8', 7);
         ringFx(p.x, p.y, 120, '#a8ecf7', 6);
@@ -45476,7 +45508,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
               clamp(p.shieldHitT / 0.32, 0, 1) * 0.65, '#00e5ee');
           if ((p.slowFlashT || 0) > 0.02) /* slow-time flash: white core + cyan shell, in and back */
             drawHeroImage(p.x + bj.x, p.y + 4 + bj.y, hh2 * (p.slowFlashIn ? 1.04 : 1.07),
-              clamp(p.slowFlashT / 0.3, 0, 1) * 0.85, p.slowFlashT > 0.18 ? '#ffffff' : '#00e5ee');
+              clamp(p.slowFlashT / 0.55, 0, 1) * 0.85, p.slowFlashT > 0.34 ? '#ffffff' : '#00e5ee');
           if (p.berserk > 0)
             drawHeroImage(p.x - bj.x, p.y + 4 - bj.y, hh2,
               0.26+Math.sin(t*10)*0.14, '#ff1744');
@@ -45522,8 +45554,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           if ((p.slowFlashT || 0) > 0.02)
             drawCharacter(ctx, p.cls.id, { x:p.x, y:p.y + 4 - (p.springZ || 0), hero:true, topOnly:true,
               s:sHero * (p.slowFlashIn ? 1.04 : 1.07), face:p.face, walk:p.walkPhase, moving:p.moving, atk:0, t:t,
-              alpha:clamp(p.slowFlashT / 0.3, 0, 1) * 0.85,
-              ghost:p.slowFlashT > 0.18 ? '#ffffff' : '#00e5ee', hurt:0 });
+              alpha:clamp(p.slowFlashT / 0.55, 0, 1) * 0.85,
+              ghost:p.slowFlashT > 0.34 ? '#ffffff' : '#00e5ee', hurt:0 });
         }
         /* head marker + overhead HP bar, drawn to match the approved
            concept sheet (hp-bar-concept): ONE cut-corner parallelogram
@@ -46578,7 +46610,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var _cfx = $('neuralSlowFx'); _cfx.classList.remove('on','snap');
     _cfx.classList.remove('rebound'); void _cfx.offsetWidth; _cfx.classList.add('rebound');
     setTimeout(function(){ _cfx.classList.remove('rebound'); }, 360);
-    stopNeuralSlowHum(); sfx('neuralSlowEnd');
+    stopNeuralSlowHum(true); sfx('neuralSlowEnd');
+    p.slowFlashT = 0.45; p.slowFlashIn = false; /* cancel also flashes back */
     G.hitstop = Math.max(G.hitstop, REDUCED ? 0.02 : 0.045);
     ringFx(p.x, p.y, 120, '#00c8d8', 5);
     ringFx(p.x, p.y, 64, '#ffffff', 4);
@@ -46637,7 +46670,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     p.neuralSlowAge = 0;
     if (weakDash) showToast('虛弱中 — 閃避縮短，神經緩時只剩 ' + Math.round((1 - 0.5 * weakPen)*100) + '%');
     G.hitstop = Math.max(G.hitstop, REDUCED ? 0.035 : 0.09); /* time catches: hard beat */
-    G.flash = Math.max(G.flash, 0.16); addShake(3); p.slowFlashT = 0.28; p.slowFlashIn = true;
+    G.flash = Math.max(G.flash, 0.16); addShake(3); p.slowFlashT = 0.55; p.slowFlashIn = true; /* Black: flash hold longer */
     p.trailAt=0;
     var _sfxEl = $('neuralSlowFx'); _sfxEl.classList.remove('rebound'); _sfxEl.classList.add('on');
     _sfxEl.classList.remove('snap'); void _sfxEl.offsetWidth; _sfxEl.classList.add('snap');
