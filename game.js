@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.576 */
+/* TCS_BUILD v0.3.577 */
 
 (function () {
   'use strict';
@@ -25750,6 +25750,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     p.psych = 0;
     var weakT = weakTimeFor(); /* 無抑制 9.0s 全額罰則; 抑制 Lv.5 -> 3.0s、罰則剩兩成 */
     p.weak = hasFx('set3_samurai') ? weakT/2 : weakT;
+    p.weakTotal = p.weak; /* v0.3.577 HUD weak bar denominator (actual duration) */
     p.psychWarned = false;
     $('berserkFx').classList.remove('on');
     if (p.neuralSlow <= 0) $('neuralSlowFx').classList.remove('on');
@@ -27493,10 +27494,36 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       G.eliteAt = t + (overdriveOn(st) ? (eliteK > 0 ? 19 + 1*eliteK : 29 + (19 - 29) * odRamp(st)) : (st > 360 ? 29 : (st > 240 ? 36 : 48))) * ((G.stage && G.stage.eliteMult) || 1) / (1 + (Math.min(G.stage.diff,2.2)-1)*0.5) * (meta.streetLevel >= 8 ? 0.85 : 1); /* street Lv.8: elites hunt more often; allfix: elite cadence ramps with overdrive instead of stepping 29s -> 19s */
       var kinds = st < 90 ? ['sakura','punk'] : (st < 180 ? ['brute','hacker','sakura'] : ['corp','brute','drone','sakura']);
       var ek = kinds[Math.floor(rand(0,kinds.length))];
+      /* v0.3.577 elite replaces the crowd instead of stacking past the
+         cap: at cap, the farthest plain enemy (never elite/boss/
+         sedative/mirror/demo/shard/summoner/shieldguard) quietly leaves
+         with no reward, then the elite spawns — total never exceeds cap. */
+      var eliteMakeRoom = function(){
+        if (G.enemies.length < cap) return;
+        var farI = -1, farD = -1;
+        for (var ei=0; ei<G.enemies.length; ei++){
+          var ee = G.enemies[ei];
+          if (!ee || ee.dead || ee.elite || ee.mirror || ee.demo ||
+              ee.type==='boss' || ee.type==='sedative' || ee.type==='shard' ||
+              ee.type==='summoner' || ee.type==='shieldguard') continue;
+          var ed = dist2(p.x,p.y,ee.x,ee.y);
+          if (ed > farD){ farD = ed; farI = ei; }
+        }
+        if (farI >= 0){
+          var gone = G.enemies[farI];
+          gone.dead = true; /* sticky locks / homing drop it */
+          ringFx(gone.x, gone.y, 42, '#8a94a2', 3);
+          G.enemies.splice(farI, 1);
+        }
+      };
+      eliteMakeRoom();
       var spawnedElite = spawnEnemy(ek, true);
-      var spawnedElite2 = (eliteK > 0 && Math.random() < eliteK)
-        ? spawnEnemy(kinds[Math.floor(rand(0,kinds.length))], true,
-            { angle:rand(0, Math.PI*2) }) : null;
+      var spawnedElite2 = null;
+      if (eliteK > 0 && Math.random() < eliteK){
+        eliteMakeRoom();
+        spawnedElite2 = spawnEnemy(kinds[Math.floor(rand(0,kinds.length))], true,
+            { angle:rand(0, Math.PI*2) });
+      }
       showBanner('▲ 菁英出現' + (spawnedElite2 ? ' ×2' : '') + (spawnedElite.affixName ? ' · 詞綴「' + spawnedElite.affixName + '」' : ''),
         ENEMY_TYPES[ek].faction + '菁英 — ' +
         (spawnedElite.affixName
@@ -31353,10 +31380,38 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var reach = style==='iai' ? 210 : (style==='odachi' ? 177 :
         (style==='dual' ? 117 : 137));
       var bzReach = style==='dual' ? 132 : (style==='em' ? 156 : reach+60);
-      var tgt=manualAimOn()?aimConeTarget(bz?bzReach:reach)
-        :nearestEnemy(p.x,p.y,bz?bzReach:reach);
+      var effReach = bz ? bzReach : reach;
+      /* v0.3.577 sticky lock (auto only): keep the current target while
+         it lives and stays within reach x1.3, instead of re-picking the
+         nearest every swing and flickering between two enemies.
+         Non-iaido styles also search reach+36 so the micro slide below
+         can close the last step; iaido keeps its own long glide. */
+      var tgt;
+      if (manualAimOn()){ tgt = aimConeTarget(style==='iai' ? effReach : effReach + 36); p.lockTgt = null; }
+      else {
+        var lk = p.lockTgt;
+        if (lk && !lk.dead && dist2(p.x,p.y,lk.x,lk.y) <= Math.pow(effReach*1.3,2)) tgt = lk;
+        else tgt = nearestEnemy(p.x,p.y,style==='iai' ? effReach : effReach + 36);
+        p.lockTgt = tgt || null;
+      }
       if (!tgt && !manualAimOn()){ p.basicCd=0.1; return; } /* mech M9: manual aim whiffs allowed */
       var ang=manualAimOn()?aimAng:Math.atan2(tgt.y-p.y,tgt.x-p.x);
+      /* v0.3.577 micro slide (dual/odachi/em): target just past the
+         sector edge -> slide at most 36px toward it before the cut, so
+         the blade connects instead of whiffing at the rim. Never drags
+         the player backward while fleeing, never into the pack centre
+         (stops at the reach edge), damage/cooldown unchanged. */
+      if (style!=='iai' && tgt){
+        var _td = Math.sqrt(dist2(p.x,p.y,tgt.x,tgt.y));
+        var _flee = p.moving && (Math.cos(ang)*Math.cos(p.moveAng) +
+          Math.sin(ang)*Math.sin(p.moveAng)) < -0.45;
+        if (!_flee && _td > effReach){
+          var _step = Math.min(_td - effReach, 36);
+          p.x += Math.cos(ang) * _step; p.y += Math.sin(ang) * _step;
+          if (typeof trailParticle === 'function')
+            trailParticle(p.x - Math.cos(ang)*14, p.y - 12, '#a8ecf7');
+        }
+      }
       faceToward(ang);
       let _iaidoCycle = chipIaidoBeginCycle(0.45);
       var slashY = p.y - (wornSkinId(clsId) === 'deathknight' ? 10 : 6); /* v0.3.407: arc centre on the +12% chest */
@@ -34689,15 +34744,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       var sig = p.berserk>0 ? '■■□□□' : (G.boss ? '■■■□□' : '■■■■□');
       hudText('netLine', 'NET ' + sig + ' ' + ping + 'ms');
     }
-    hudBar('psychFill', p.psych/100);
+    /* v0.3.577: bar and label agree in every state — psych% charging,
+       berserk remaining (psych burns down with it), weak remaining */
+    var weakOn = p.weak>0 && p.berserk<=0;
+    hudBar('psychFill', weakOn
+      ? clamp(p.weak / Math.max(0.1, p.weakTotal || p.weak), 0, 1)
+      : p.psych/100);
     var psychBar = hudEl('psychBar'), psychLabel = hudEl('psychLabel');
     var psychWarn = p.berserk<=0 && p.psych>=75;
-    hudClass(psychBar, 'warn', psychWarn);
-    hudClass(psychBar, 'critical', p.berserk<=0 && p.psych>=90);
+    hudClass(psychBar, 'warn', psychWarn && !weakOn);
+    hudClass(psychBar, 'critical', p.berserk<=0 && p.psych>=90 && !weakOn);
     hudClass(psychBar, 'berserk', p.berserk>0);
+    hudClass(psychBar, 'weak', weakOn);
     hudClass(psychLabel, 'warn', psychWarn || p.berserk>0);
     hudText('psychText', p.berserk>0 ? 'ACTIVE ' + p.berserk.toFixed(1) + 's'
-      : (p.weak>0 ? 'WEAK ' + p.weak.toFixed(1) + 's'
+      : (weakOn ? ((typeof LANG !== 'undefined' && LANG === 'en') ? 'WEAK ' : '虛弱 ') + p.weak.toFixed(1) + 's'
       : (psychWarn ? '▲ ' + Math.floor(p.psych) + '%'
                    : Math.floor(p.psych) + '%')));
     var neuralSlowBar = hudEl('neuralSlowBar'), neuralSlowLabel = hudEl('neuralSlowLabel');
@@ -52182,7 +52243,7 @@ function tutDirector(dt){
         0.3 + clamp(1 - p.berserk / 10, 0, 1) * 0.5, false);
     } else if (!T.weakSeen){
       T.weakSeen = true;
-      p.weak = Math.min(p.weak, 3); /* lesson lands in 3s, not the full 9 */
+      p.weak = Math.min(p.weak, 3); p.weakTotal = p.weak; /* lesson lands in 3s, not the full 9 */
       $('tutHeartFx').classList.remove('on');
       tutGuideSet('heart', '虛弱了', '拉開距離', '', 'berserk', 0.85, false);
     } else if (p.weak <= 0){
