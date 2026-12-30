@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.585 */
+/* TCS_BUILD v0.3.586 */
 
 (function () {
   'use strict';
@@ -29540,12 +29540,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       var mRadY = crowdLoad() >= 2 ? 88 : (dense ? 72 : 46); /* 後期聚合半徑放大 */
       for (var mi = G.texts.length - 1; mi >= 0; mi--){
         var mt = G.texts[mi];
-        if (typeof mt.val === 'number' && !!mt.crit === !!crit &&
-            (mt.kind || null) === (kind || null) && /* v0.3.542: hurt numbers only merge with hurt numbers, never into dealt crits */
+        /* v0.3.586 damage colour language: dealt numbers merge across
+           kinds, keeping the highest-priority colour
+           crit > burn > poison > arc > normal; hurt/shield stay apart */
+        var _rank = function(c,k){ return k==='hurt'||k==='shield' ? -1 :
+          (c ? 5 : k==='burn' ? 4 : k==='poison' ? 3 : k==='arc' ? 2 : 1); };
+        if (typeof mt.val === 'number' &&
+            ((kind==='hurt'||kind==='shield'||mt.kind==='hurt'||mt.kind==='shield')
+              ? (mt.kind||null)===(kind||null) : true) &&
             mt.life > mt.maxLife * 0.45 &&
             Math.abs(mt.x - x) < mRadX && Math.abs(mt.y - (y - 14)) < mRadY){
           mt.val += Math.round(val);
           mt.life = Math.max(mt.life, mt.maxLife * 0.72);
+          if (_rank(crit,kind) > _rank(mt.crit,mt.kind)){
+            mt.crit = !!crit; mt.kind = kind || null;
+            mt.color = color || mt.color;
+            mt.maxLife = Math.max(mt.maxLife, crit ? 0.85 : 0.55);
+          }
           if (scale) mt.scale = Math.max(mt.scale || 1, scale);
           return;
         }
@@ -29961,8 +29972,11 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (_mdx*_mdx + _mdy*_mdy > 520*520)
         e.neuralSlowAt = Math.min(e.neuralSlowAt == null ? 6 : e.neuralSlowAt, 1.2);
     }
-    if (!opts.quiet && (crit || dmg >= 10 || opts.showText))
-      dmgText(e.x, e.y-e.r*0.9-8, dmg, crit, crit ? '#fcee0a' : '#ffffff', null,
+    if ((!opts.quiet || opts.showText) && (crit || dmg >= 10 || opts.showText))
+      dmgText(e.x, e.y-e.r*0.9-8, dmg, crit,
+        crit ? '#fcee0a' : opts.kind==='burn' ? '#ff7a1a' :
+        opts.kind==='poison' ? '#39ff6a' : opts.kind==='arc' ? '#00e5ee' :
+        '#ffffff', opts.kind || null,
         crit ? 1.15 : ((e.elite || e.type==='boss' || e.type==='sedative') ? 1.1
           : (heavyHit ? 1 : 0.92)));
     if (crit && G.t - (G.lastCritStop || -9) > 0.2){
@@ -31562,7 +31576,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (slow) next.slowT = Math.max(next.slowT||0, slow); 
       hitSet.push(next);
       damageEnemy(next, dmg, rand(-50,50), rand(-50,50),
-        Object.assign({ color:color||'#00c8d8' }, opts || {}));
+        Object.assign({ color:color||'#00c8d8', kind:'arc', showText:true }, opts || {}));
       from = { x:next.x, y:next.y };
     }
     return hitSet.length - 1;
@@ -32083,7 +32097,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
               G.codeFx.push({ x:cur.x+rand(-14,14), y:cur.y-44, life:0.5, maxLife:0.5, color:'#ff4060',
                 glyph:'01アイウエオカキクケコサシスセソ<>/\\#'.charAt(Math.floor(rand(0,24))) });
             hitSet.push(cur); cur.glitchT=0.3;
-            damageEnemy(cur, hackDmg(hLv)*(1-j2*0.06), rand(-60,60), rand(-60,60), { color:hCol });
+            damageEnemy(cur, hackDmg(hLv)*(1-j2*0.06), rand(-60,60), rand(-60,60), { color:hCol, kind:'arc' });
             from = { x:cur.x, y:cur.y-8 };
             var next=null, jumpR=rng(hackJumpRad(hLv)), nd=jumpR*jumpR;
             queryEnemies(from.x,from.y,jumpR,function(cand){
@@ -33581,9 +33595,10 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
              sedative (2%/s) via dotCapFrac per 0.5s tick. */
           var burnEff = Math.max(e.burnDps||12, e.maxHp*(e.burnPct||0)/100);
           var dotDmg=((e.poisonT>0?poisonEff:0)+(e.burnT>0?burnEff:0))*0.5;
-          if (dotDmg>0) damageEnemy(e,dotDmg,0,0,{quiet:true,noChain:true,
+          if (dotDmg>0) damageEnemy(e,dotDmg,0,0,{quiet:true,noChain:true,showText:true,
+            kind:e.burnT>0?'burn':'poison',
             dotCapFrac: e.type==='boss' ? 0.006 : 0.01, /* v0.3.410: normal cap 2%/s, elite/sedative unchanged */
-            color:e.burnT>0?'#ff7a1a':'#7dff6a'});
+            color:e.burnT>0?'#ff7a1a':'#39ff6a'});
           if (e.dead){ G.enemies[i2]=G.enemies[G.enemies.length-1]; G.enemies.pop(); continue; }
         }
       }
@@ -46246,8 +46261,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var txNum = typeof tx.val === 'number';
         var txBase = (!txNum ? 14.5 : (tx.crit ? 32 : (tx.val >= 5000 ? 19 : 14))) *
           (tx.scale || 1); /* 分級: 普通0.92/重擊1.0/暴擊1.15/大目標1.1 */
-        ctx.font = (txNum ? '800 ' : '900 ') + Math.round(txBase * txPop) +
-          (txNum ? 'px "Share Tech Mono","Noto Sans TC",monospace'
+        ctx.font = (txNum ? (tx.crit ? 'italic 900 ' : '800 ') : '900 ') + Math.round(txBase * txPop) +
+          (txNum ? 'px "Orbitron","Share Tech Mono","Noto Sans TC",monospace'
                  : 'px "Noto Sans TC",sans-serif');
         if (txNum && fxLoad < 2){
           var gOff = tx.crit ? 2.5 : 1.5;
@@ -46258,7 +46273,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         }
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
-        ctx.fillStyle = (txNum && tx.crit && tx.color === '#fcee0a') ? '#2ee6a8' : tx.color;
+        ctx.fillStyle = tx.color; /* v0.3.586: crit stays yellow, no Zhiyu-green override */
         ctx.fillText(String(tx.val), tx.x, tx.y);
       }
       ctx.restore(); ctx.textAlign = 'left';
@@ -47325,7 +47340,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       chainFrom = ne2;
       ringFx(ne2.x, ne2.y - 10, 44, '#ff8a2a', 4);
       damageEnemy(ne2, dmg * 0.30 * sc / Math.max(0.01, globalDmg()),
-        0, 0, { noFx:true, quiet:true });
+        0, 0, { noFx:true, quiet:true, kind:'arc', showText:true });
     }
     if (pool.length){ sfx('zap', 1.2); chipHudPulse('critChain'); }
     else if (e.elite || e.type === 'boss' || e.type === 'sedative'){
@@ -47338,7 +47353,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       ringFx(e.x, e.y - 10, 48, '#ff8a2a', 4);
       sfx('zap', 1.2); chipHudPulse('critChain');
       damageEnemy(e, dmg * 0.30 * sc * 0.4 / Math.max(0.01, globalDmg()),
-        0, 0, { noFx:true, quiet:true, chipDmg:true });
+        0, 0, { noFx:true, quiet:true, chipDmg:true, kind:'arc', showText:true });
     }
   }
   /* v0.3.525 corpse-boom chain queue. The old gate
