@@ -44,7 +44,7 @@ function putKeptAlive(e, cacheName, key, res){
 function precacheShell(){
   var m = /-v(\d+\.\d+\.\d+)-v\d+$/.exec(CACHE);
   var ver = m ? m[1] : '';
-  var urls = ['./index.html', './game.js?v=' + ver + '-176',
+  var urls = ['./index.html', './game.js?v=' + ver + '-177',
               './style.css?v=' + ver + '-121', './assets/version.json'];
   return caches.open(CACHE).then(function(c){
     return Promise.all(urls.map(function(u){
