@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.587 */
+/* TCS_BUILD v0.3.588 */
 
 (function () {
   'use strict';
@@ -29536,8 +29536,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
           (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) {
         /* 滿了先試合併，合併不到才丟棄（下方迴圈處理） */
       }
-      var mRadX = crowdLoad() >= 2 ? 118 : (dense ? 96 : 58);
-      var mRadY = crowdLoad() >= 2 ? 88 : (dense ? 72 : 46); /* 後期聚合半徑放大 */
+      var mRadX = crowdLoad() >= 2 ? 156 : (dense ? 124 : 76);
+      var mRadY = crowdLoad() >= 2 ? 116 : (dense ? 94 : 56); /* v588 Black: 聚合更積極, 數字不再滿屏 */
       for (var mi = G.texts.length - 1; mi >= 0; mi--){
         var mt = G.texts[mi];
         /* v0.3.586 damage colour language: dealt numbers merge across
@@ -29548,22 +29548,23 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         if (typeof mt.val === 'number' &&
             ((kind==='hurt'||kind==='shield'||mt.kind==='hurt'||mt.kind==='shield')
               ? (mt.kind||null)===(kind||null) : true) &&
-            mt.life > mt.maxLife * 0.45 &&
+            mt.life > mt.maxLife * 0.28 &&
             Math.abs(mt.x - x) < mRadX && Math.abs(mt.y - (y - 14)) < mRadY){
           mt.val += Math.round(val);
-          mt.life = Math.max(mt.life, mt.maxLife * 0.72);
+          mt.life = Math.max(mt.life, mt.maxLife * 0.6);
           if (_rank(crit,kind) > _rank(mt.crit,mt.kind)){
             mt.crit = !!crit; mt.kind = kind || null;
             mt.color = color || mt.color;
-            mt.maxLife = Math.max(mt.maxLife, crit ? 0.85 : 0.55);
+            mt.maxLife = Math.max(mt.maxLife, crit ? 0.68 : 0.42);
           }
           if (scale) mt.scale = Math.max(mt.scale || 1, scale);
           return;
         }
       }
-      if (!crit && ((crowdLoad() >= 2 && G.texts.length >= 3) ||
-          (crowdLoad() >= 1 && G.texts.length >= 5) ||
-          (dense && G.texts.length >= (perf.level === 0 ? 3 : 5)))) return;
+      if (!crit && kind !== 'hurt' && kind !== 'shield' &&
+          ((crowdLoad() >= 2 && G.texts.length >= 2) ||
+          (crowdLoad() >= 1 && G.texts.length >= 3) ||
+          (dense && G.texts.length >= (perf.level === 0 ? 2 : 3)))) return;
       /* v0.3.416: crit numbers also yield in a crowd — merging above
          already folded nearby hits; past the cap the glyph is noise
          over the player and the red warnings. */
@@ -29571,10 +29572,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
         var _critN = 0;
         for (var _ci = 0; _ci < G.texts.length; _ci++)
           if (typeof G.texts[_ci].val === 'number' && G.texts[_ci].crit) _critN++;
-        if (_critN >= (crowdLoad() >= 2 ? 5 : 9)) return;
+        if (_critN >= (crowdLoad() >= 2 ? 3 : 5)) return;
       }
     }
-    if (!crit && kind !== 'hurt' && kind !== 'shield' && crowdLoad() >= 2 && G.texts.length >= 4) return;
+    if (!crit && kind !== 'hurt' && kind !== 'shield' && crowdLoad() >= 2 && G.texts.length >= 3) return;
     /* 超上限先淘汰最舊的非暴擊數字，警告/技能標籤不被數字擠掉 */
     while (G.texts.length >= perf.textCap){
       var evict = -1;
@@ -29583,10 +29584,10 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
             G.texts[ei].kind !== 'hurt' && G.texts[ei].kind !== 'shield'){ evict = ei; break; } /* v0.3.542 */
       releaseText(G.texts.splice(evict >= 0 ? evict : 0, 1)[0]);
     }
-    G.texts.push(Object.assign(allocText(), { x:x+rand(-8,8), y:y-14,
+    G.texts.push(Object.assign(allocText(), { x:x+rand(-5,5), y:y-12,
       val:typeof val === 'number' ? Math.round(val) : val, crit:!!crit, color:color||'#fff',
-      life:crit?0.85:0.55, maxLife:crit?0.85:0.55, vx:rand(-26,26), kind:kind || null,
-      scale:scale || 1 })); /* 分級數字大小 */
+      life:crit?0.68:0.42, maxLife:crit?0.68:0.42, vx:rand(-13,13), kind:kind || null,
+      scale:Math.min(scale || 1, 1.05) })); /* v588: 字級收斂, 不再放大 */
   }
   function nearestEnemy(x,y,maxDist,excludeSet){
     var best=null, bd=maxDist*maxDist;
@@ -30521,6 +30522,15 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
     if (p.berserk > 0){ p.berserk = 0; stopNeuralSlowHum();
       var _bfx = $('berserkFx'); if (_bfx) _bfx.classList.remove('on'); }
     p.weak = 0;
+    /* v0.3.588 (Black tower 90F: revived, character ran off / vanished):
+       dying mid-lunge/dash/spring left those branches driving the body
+       through the whole rescue — input was blocked while downed but the
+       skill-motion branches were not, so the revived body kept running
+       on its own. Rescue stops every committed motion; standing up
+       means controllable. */
+    p.lungeT = 0; p.lungeFn = null; p.dashTime = 0;
+    p.springT = 0; p.springZ = 0; p.vx = 0; p.vy = 0; p.moving = false;
+    if (p.trail) p.trail.length = 0;
     p.hp = Math.max(1, Math.round(p.maxHp * 0.08)); /* down, not out */
     p.rescueDownT = 0.5; p.rescueInvulnT = 3.2; /* v0.3.584: cover landing+heal (1.45s) and standing back up in a 90F crowd */
     p.hurtCd = Math.max(p.hurtCd || 0, 3.2);
@@ -30562,7 +30572,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
        every residual attack here, freeze enemy aggression below,
        and shorten the identity check so defeat lands promptly. */
     G.hazards = []; G.katanaState = null; G.firewallCharges = 0;
-    p.lungeT = 0; p.dashTime = 0; p.moving = false;
+    p.lungeT = 0; p.lungeFn = null; p.dashTime = 0; p.springT = 0; p.springZ = 0; p.moving = false; /* v0.3.588: spring leap also stops with the body */
     if (p.trail) p.trail.length = 0;
     /* v0.2.142 death freeze fix: kill the slow-time hum + state fx at
        the death frame itself — they used to ride until endRun, so any
@@ -31452,6 +31462,7 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       return G._deathSaveResult;
     G._deathSaveFrame = G.t;
     G.deathGraceUntil = performance.now() + 3000; /* v0.3.516: see rescuePending */
+    G._lastUpdateOkAt = performance.now(); /* v0.3.588: a save landing counts as alive for the update watchdog */
     var _saveLeft = deathSavesLeft() > 0;
     var _result = null;
     try {
@@ -33568,6 +33579,14 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     for (var i2=G.enemies.length-1;i2>=0;i2--){
       var e = G.enemies[i2];
       if (e.dead){ G.enemies[i2]=G.enemies[G.enemies.length-1]; G.enemies.pop(); continue; }
+      /* v0.3.588 (Black tower 90F): one corrupted enemy throwing every
+         frame used to abort update() mid-loop — camera (updated at the
+         end of update) froze while player movement (earlier) kept
+         running, so the revived body ran off a frozen screen, then
+         errorPause popped pause over it. Isolate each enemy: a throw
+         quarantines that one enemy, the world keeps moving. */
+      if (e._updBad) continue;
+      try {
       if (p.dead){ e.flash = Math.max(0, e.flash-eDt); continue; } /* v0.3.542: no swinging at a corpse */
       e.flash = Math.max(0, e.flash-eDt);
       e.hitT = Math.max(0, (e.hitT || 0) - eDt);
@@ -34380,6 +34399,18 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var a2=rand(0,Math.PI*2);
         e.x=p.x+Math.cos(a2)*(W/2+110); e.y=p.y+Math.sin(a2)*(H/2+110);
       }
+      } catch (eErr) {
+        if (window.console) console.error('enemy update quarantined', e && e.type, eErr);
+        window.__tcsLastError = { at:Date.now(), where:'enemyUpdate', type:e && e.type,
+          msg:String(eErr && eErr.message || eErr),
+          stack:String(eErr && eErr.stack || '').slice(0, 600) };
+        if (e.type === 'boss' || e.type === 'sedative' || e.elite){
+          e._updBad = true; /* keep the body killable/drawn, stop its brain */
+          e.kx = 0; e.ky = 0;
+        } else {
+          G.enemies[i2] = G.enemies[G.enemies.length - 1]; G.enemies.pop();
+        }
+      }
     }
 
     /* player bullets (homing) — grid rebuilt after enemies moved */
@@ -34899,7 +34930,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     }
     updateParticles(dt * (p.neuralSlow > 0 ? 0.16 : 1)); /* sparks hang frozen mid-air */
     for (var txi=G.texts.length-1;txi>=0;txi--){
-      var tx=G.texts[txi]; tx.life-=dt; tx.y-=62*dt; tx.x+=tx.vx*dt;
+      var tx=G.texts[txi]; tx.life-=dt; tx.y-=34*dt; tx.x+=tx.vx*dt; /* v588 飄字距離縮短 */
       if (tx.life<=0){
         G.texts[txi]=G.texts[G.texts.length-1]; G.texts.pop();
         releaseText(tx);
@@ -45681,7 +45712,20 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       drawRainZones(ctx, t);
       /* enemies first, hero always on top of the crowd — never buried */
       if (G.cat) drawCatNpc(ctx, t);
-      for (var ei = 0; ei < drawList.length; ei++) drawEnemy(ctx, drawList[ei], G.enemyT || 0);
+      for (var ei = 0; ei < drawList.length; ei++){
+        /* v0.3.588: one bad enemy draw must not abort draw() before
+           drawPlayer — that read as 'revived but invisible'. */
+        if (drawList[ei]._drawBad) continue;
+        try { drawEnemy(ctx, drawList[ei], G.enemyT || 0); }
+        catch (dErr) {
+          drawList[ei]._drawBad = true;
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+          if (window.console) console.error('enemy draw quarantined', drawList[ei].type, dErr);
+          window.__tcsLastError = { at:Date.now(), where:'enemyDraw', type:drawList[ei].type,
+            msg:String(dErr && dErr.message || dErr),
+            stack:String(dErr && dErr.stack || '').slice(0, 600) };
+        }
+      }
       if (manualAimOn() && G.state === 'playing' && !p.dead){
         /* 細青瞄準線+小準星:只在手動模式顯示,半透明不遮敵人;
            手機放開右搖桿(停火)時變淡,保留最後方向 */
@@ -45701,7 +45745,24 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         ctx.moveTo(aimX1, aimY1 + 4); ctx.lineTo(aimX1, aimY1 + 12);
         ctx.stroke(); ctx.restore();
       }
-      drawPlayer();
+      try { drawPlayer(); }
+      catch (pErr) {
+        /* v0.3.588: the player is never invisible — if the full hero
+           draw throws, stamp an unmistakable fallback marker instead
+           of aborting the rest of the frame. */
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        if (window.console) console.error('drawPlayer fallback', pErr);
+        window.__tcsLastError = { at:Date.now(), where:'drawPlayer',
+          msg:String(pErr && pErr.message || pErr),
+          stack:String(pErr && pErr.stack || '').slice(0, 600) };
+        ctx.save();
+        ctx.strokeStyle = '#fcee0a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 26, 10, 0, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x - 3, p.y - 46, 6, 44);
+        ctx.fillRect(p.x - 14, p.y - 34, 28, 6);
+        ctx.restore();
+      }
       /* v519/v549: downed marker drawn last, over the rescue light
          pillar (see drawHeroTop stamp at the end of draw). */
       drawSwarmDrones(true);
@@ -46253,33 +46314,33 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       for (var txi = 0; txi < G.texts.length; txi++) {
         var tx = G.texts[txi];
         if (offView(tx.x,tx.y)) continue;
-        ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.6, 0, 1) *
+        ctx.globalAlpha = clamp(tx.life / tx.maxLife * 1.35, 0, 1) *
           (typeof tx.val === 'number' && !tx.crit && tx.kind !== 'hurt'
-            ? densityAlpha(fxLoad, 1) + 0.25 : 1); /* 普通數字後期退後, 暴擊/受傷不退 */
+            ? (fxLoad >= 2 ? 0.42 : fxLoad >= 1 ? 0.62 : 0.82)
+            : (tx.crit ? 0.92 : 0.88)); /* v588 普通更淡, 暴擊/受傷仍讀得到 */
         var txAge = 1 - tx.life / tx.maxLife;
         var txPop = tx.crit
-          ? (txAge < 0.14 ? 0.55 + (txAge / 0.14) * 1.0
-             : 1.55 - Math.min(0.4, (txAge - 0.14) * 1.1)) /* v0.3.549 crit pop overshoot */
-          : (txAge < 0.16 ? 0.7 + (txAge / 0.16) * 0.42
-             : 1.12 - Math.min(0.12, (txAge - 0.16) * 0.5));
+          ? (txAge < 0.12 ? 0.72 + (txAge / 0.12) * 0.38
+             : 1.1 - Math.min(0.14, (txAge - 0.12) * 0.55)) /* v588 crit pop 收斂 */
+          : (txAge < 0.14 ? 0.82 + (txAge / 0.14) * 0.18
+             : 1.0 - Math.min(0.08, (txAge - 0.14) * 0.35));
         /* v0.3.6: long string labels (arm skill names) at crit size
            spanned half the phone screen over the minimap */
         /* B 銳利電子 (Black 2026-12-20): 數字改 Orbitron 科技字 +
            紅/青故障色邊; 暴擊更明顯 — 更大、織雨綠、色邊拉開 */
         var txNum = typeof tx.val === 'number';
-        var txBase = (!txNum ? 14.5 : (tx.crit ? 32 : (tx.val >= 5000 ? 19 : 14))) *
+        var txBase = (!txNum ? 13.5 : (tx.crit ? 21 : (tx.val >= 5000 ? 15 : 11.5))) *
           (tx.scale || 1); /* 分級: 普通0.92/重擊1.0/暴擊1.15/大目標1.1 */
         ctx.font = (txNum ? (tx.crit ? 'italic 900 ' : '800 ') : '900 ') + Math.round(txBase * txPop) +
           (txNum ? 'px "Orbitron","Share Tech Mono","Noto Sans TC",monospace'
                  : 'px "Noto Sans TC",sans-serif');
-        if (txNum && fxLoad < 2){
-          var gOff = tx.crit ? 2.5 : 1.5;
-          ctx.fillStyle = 'rgba(255,0,80,.75)';
-          ctx.fillText(String(tx.val), tx.x - gOff, tx.y);
-          ctx.fillStyle = 'rgba(0,220,255,.75)';
-          ctx.fillText(String(tx.val), tx.x + gOff, tx.y);
+        if (txNum && tx.crit && fxLoad < 1){ /* v588 故障色邊只留低密度暴擊, 不再花 */
+          ctx.fillStyle = 'rgba(255,0,80,.35)';
+          ctx.fillText(String(tx.val), tx.x - 1.2, tx.y);
+          ctx.fillStyle = 'rgba(0,220,255,.35)';
+          ctx.fillText(String(tx.val), tx.x + 1.2, tx.y);
         }
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        ctx.lineWidth = tx.crit ? 2.4 : 1.8; ctx.strokeStyle = 'rgba(0,0,0,.72)';
         ctx.strokeText(String(tx.val), tx.x, tx.y);
         ctx.fillStyle = tx.color; /* v0.3.586: crit stays yellow, no Zhiyu-green override */
         ctx.fillText(String(tx.val), tx.x, tx.y);
@@ -50749,6 +50810,12 @@ skipped:false, seen:{} };
     if (G.dropFx) G.dropFx.length = 0;
     if (G.shadowFx) G.shadowFx = G.shadowFx.filter(function(x){ return x && x.persistent; });
     if (G.player && G.player.trail) G.player.trail.length = 0;
+    /* v0.3.588: non-finite entities are poison — one NaN enemy/bullet
+       can throw or vanish things every frame. Drop them here. */
+    ['enemies','bullets','ebullets','gems','pickups','hazards'].forEach(function(k){
+      if (Array.isArray(G[k]))
+        G[k] = G[k].filter(function(o){ return o && isFinite(o.x) && isFinite(o.y); });
+    });
   }
   function errorPause(ts){
     if (G && deathSettlePending()){
@@ -50766,7 +50833,11 @@ skipped:false, seen:{} };
     }
     perf.errorPauseAt = ts;
     saveRunSnapshot(); saveMeta();
-    if (G && rescuePending()){
+    if (G && (rescuePending() ||
+        (G.deathGraceUntil && ts < G.deathGraceUntil + 4000))){
+      /* v0.3.588: also the seconds right after the squad leaves —
+         reviving into an auto-pause read as the rescue itself
+         breaking. Quarantine and keep the body controllable. */
       /* v0.3.515: pauseGame() refuses during a rescue save; do not
          claim 已暫停 while the squad sortie runs on. Quarantine
          transient queues and let the rescue finish. */
@@ -50913,6 +50984,38 @@ skipped:false, seen:{} };
         catch (e) { G.rescue = null; G.deathGraceUntil = performance.now() + 2500; }
       }
     }
+    /* v0.3.588 (Black tower 90F): camera guarantee. camX/camY used to
+       update only at the very end of update(); any persistent throw
+       before that froze the camera while movement kept running and
+       the revived body left the screen. The camera now re-centres on
+       the player every frame no matter what update did, and a
+       non-finite player position restores the last good one. */
+    if (G && G.player){
+      var _pp2 = G.player;
+      if (isFinite(_pp2.x) && isFinite(_pp2.y)){
+        G._lastGoodPos = { x:_pp2.x, y:_pp2.y };
+      } else if (G._lastGoodPos){
+        _pp2.x = G._lastGoodPos.x; _pp2.y = G._lastGoodPos.y;
+        _pp2.vx = 0; _pp2.vy = 0;
+        _pp2.lungeT = 0; _pp2.dashTime = 0; _pp2.springT = 0; _pp2.springZ = 0;
+      }
+      if (isFinite(_pp2.x) && isFinite(_pp2.y)){
+        G.camX = _pp2.x - W / 2; G.camY = _pp2.y - H / 2;
+      }
+      /* update-completion watchdog: frames running but update() has
+         not finished for 2.5s while alive+playing = something is
+         still throwing upstream of the enemy isolation. Quarantine
+         transient queues and say so once — never auto-pause over a
+         rescue/grace, never park a live body behind pause. */
+      if (G.state === 'playing' && !_pp2.dead && _pp2.hp > 0 &&
+          G._lastUpdateOkAt && ts - G._lastUpdateOkAt > 2500 &&
+          ts - (G._updWatchdogAt || 0) > 10000){
+        G._updWatchdogAt = ts;
+        quarantineTransientFx();
+        if (!rescuePending())
+          showToast('訊號異常已隔離 — 畫面恢復，繼續打');
+      }
+    }
     if (G && G.state==='playing' && G.levelQueue > 0 &&
         !rescuePending() && !anyOverlayOpen() && !bossIntroVisible())
       openLevelUp(); /* v516: levels queued through a save/grace */
@@ -50943,7 +51046,7 @@ skipped:false, seen:{} };
       for (var s=0;s<steps;s++){
         if (!G || G.state!=='playing') break; /* level-up / death mid-frame */
         suppressHud = s<steps-1;
-        try { update(stepDt); perf.updateErrStreak = 0; perf.updateErrAt = 0; }
+        try { update(stepDt); perf.updateErrStreak = 0; perf.updateErrAt = 0; if (G) G._lastUpdateOkAt = ts; }
         catch (err) {
           /* v0.2.215: a mid-update throw used to freeze enemies /
              weapons / rescue while movement + afterimages (earlier
