@@ -17864,8 +17864,8 @@ return ok;
      no collection/economy/rarity. All three trigger automatically. */
   var LEG_TYPES = [
     { id:'spring', name:'彈簧腿', short:'彈簧', desc:'持續跑動自動跳過怪群，冷卻 2.8 秒、落地無敵' },
-    { id:'anchor', name:'錨定腿', short:'錨定', desc:'站定展開：回盾＋拾取變大' },
-    { id:'glide',  name:'滑行腿', short:'滑行', desc:'擦身累積：自動加速補緩時' }
+    { id:'anchor', name:'錨定腿', short:'錨定', desc:'站定 0.5 秒展開：回盾＋拾取變大，移動保留 1 秒' },
+    { id:'glide',  name:'滑行腿', short:'滑行', desc:'擦身累積：自動加速補緩時，冷卻 3.2 秒' }
   ];
   var ensureLegCacheObj = null, ensureLegCacheAt = 0;
   function ensureLeg(){
@@ -24252,8 +24252,8 @@ return ok;
       springCharge:0, springCd:0, springCdMax:(classId==='merc'?4.6:2.8), springT:0, springDur:0.34,
       springDx:1, springDy:0, springDist:0, springTravel:0, springInvulnT:0,
       springZ:0, springReadyPing:false, springToastReady:false, springToastJump:false,
-      anchorCharge:0, anchorActive:false, anchorToast:false,
-      glideCharge:0, glideCd:0, glideCdMax:5, glideT:0, glideScanT:0, glideToast:false,
+      anchorCharge:0, anchorActive:false, anchorGraceT:0, anchorToast:false,
+      glideCharge:0, glideCd:0, glideCdMax:3.2, glideT:0, glideScanT:0, glideToast:false,
       gearCritDmg: (gear.critDmg||0) + (gearFx.echoOs ? 25 : 0),
       overflowSlowDmg: ovConv.slowDmg, overflowShieldDmg: ovConv.shieldDmg,
       overflowPsychDmg: ovConv.psychDmg, overflowDropParts: ovConv.dropParts,
@@ -31293,7 +31293,8 @@ if (G.tutorial) showBanner('暴走！', '衝進敵群 — 但血在掉');
       if (!hasFx('wallNerve'))
         /* v0.2.67 堡壘核心: merc shield returns sooner (floor 0.6s) */
         p.shieldRegenAt = G.t + (p.cls.id==='merc'
-          ? Math.max(0.9, 1.5 - classCoreEff('merc') * 0.08) : 2.2);
+          ? Math.max(0.9, 1.5 - classCoreEff('merc') * 0.08)
+          : (p.cls.id==='netrunner' ? 1.4 : 2.2)); /* v0.3.589: netrunner shield regen delay 2.2 -> 1.4s (his main sustain; samurai unchanged) */
       if (shieldWas > 0 && p.shield <= 0){
         if (hasFx('esheep')){
           p.sheepT = 6; p.sheepAt = 0;
@@ -33286,24 +33287,32 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       p.springCharge = Math.max(0, (p.springCharge || 0) - dt * 1.4);
       if (p.springCharge < 1) p.springReadyPing = false;
     }
-    /* 錨定腿「釘住」: stand ~0.8s and the anchor plate auto-deploys;
-       moving folds it at once. Shield regen + pickup only — no damage
-       or defence, so it never stacks into an invincible turret. */
+    /* 錨定腿「釘住」: stand ~0.5s and the anchor plate auto-deploys.
+       v0.3.589 (Black merc sustain pack): deploy 0.8 -> 0.5s, and
+       moving keeps the anchor for a 1.0s grace before it folds, so
+       small repositioning steps no longer kill shield regen.
+       Standing still refills the grace. Shield regen + pickup only
+       — no damage or defence, so it never stacks into an invincible
+       turret; idle standing gains are unchanged. */
     if (p.legType !== 'anchor' || G.tutorial || p.dead || (p.rescueDownT || 0) > 0){
-      p.anchorCharge = 0; p.anchorActive = false;
+      p.anchorCharge = 0; p.anchorActive = false; p.anchorGraceT = 0;
     } else if (!inputMoving && p.dashTime <= 0 && p.lungeT <= 0){
-      p.anchorCharge = Math.min(1, (p.anchorCharge || 0) + dt / 0.8);
+      p.anchorGraceT = 1.0;
+      p.anchorCharge = Math.min(1, (p.anchorCharge || 0) + dt / 0.5);
       if (p.anchorCharge >= 1 && !p.anchorActive){
         p.anchorActive = true;
         ringFx(p.x, p.y + 4, 62, ghostFxColor(p.cls.id), 5, { tier:2 });
         sfx('mark', 0.9);
         if (!p.anchorToast){
           p.anchorToast = true;
-          showToast('錨定腿展開 — 護盾回復加快、拾取範圍變大，移動就收起');
+          showToast('錨定腿展開 — 護盾回復加快、拾取範圍變大，移動 1 秒後收起');
         }
       }
+    } else if (p.anchorActive && (p.anchorGraceT || 0) > 0){
+      p.anchorGraceT = Math.max(0, p.anchorGraceT - dt);
+      if (p.anchorGraceT <= 0){ p.anchorCharge = 0; p.anchorActive = false; }
     } else {
-      p.anchorCharge = 0; p.anchorActive = false;
+      p.anchorCharge = 0; p.anchorActive = false; p.anchorGraceT = 0;
     }
     /* 滑行腿「擦身」: running near enemies charges it; full auto-fires
        a short speed burst and tops up neural-slow charge. Standing
@@ -33323,7 +33332,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var ge = G.enemies[gi];
           if (ge.dead) continue;
           var gdx = ge.x - p.x, gdy = ge.y - p.y;
-          if (gdx * gdx + gdy * gdy < 12100){ nearGlide = true; break; }
+          if (gdx * gdx + gdy * gdy < 25600){ nearGlide = true; break; } /* v0.3.589: glide charge radius 110 -> 160px, ranged class no longer has to hug enemies to charge */
         }
         p.glideNear = nearGlide;
       }
@@ -44649,7 +44658,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var legK = p.legType === 'glide' ? (p.glideCharge || 0)
           : (p.springCharge || 0);
         var legCd = p.legType === 'glide' ? (p.glideCd || 0) : (p.springCd || 0);
-        var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 5) : (p.springCdMax || 2.8);
+        var legCdMax = p.legType === 'glide' ? (p.glideCdMax || 3.2) : (p.springCdMax || 2.8);
         /* 錨定腿不用外圈環 (Black 2026-12-19): its charge reads on
            the independent five-segment meter under the feet instead,
            so it never merges with the stance ring. Spring/glide keep
