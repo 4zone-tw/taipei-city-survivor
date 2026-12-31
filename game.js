@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.611 */
+/* TCS_BUILD v0.3.612 */
 
 (function () {
   'use strict';
@@ -14002,7 +14002,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         ((item.sold || item.gambled || bmRolling || slotSpinning) ? ' disabled' : '') + '>' +
         (item.sold ? '已售出' : (item.gambled ? '已賭過' : '賭骰打折')) + '</button>' +
         '<button type="button" class="bmBuyBtn" data-bm-buy="' + idx + '"' +
-        ((item.sold || lack || bmRolling || slotSpinning) ? ' disabled' : '') + '>' +
+        (item.sold ? ' disabled' : '') + '>' +
         (item.sold ? '已售出' : '購買') + '</button>' +
         '</div>' +
         '<div class="bmBtns">' +
@@ -14167,15 +14167,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   }
   function bmBuy(idx){
     var bm = ensureBlackMarket(), item = bm.items[idx];
-    if (!item || item.sold || bmRolling || slotSpinning) return;
+    if (!item) return;
+    /* never a silent no-op: every blocked buy says why, on screen
+       (toast) as well as in the shelf message at the top */
+    function bmBuyBlocked(msg){
+      renderBlackMarket(msg);
+      if (typeof showToast === 'function') showToast(msg);
+    }
+    if (item.sold){ bmBuyBlocked('這件已經售出了。'); return; }
+    if (bmRolling){ bmBuyBlocked('骰子還沒停——等這局骰完再買。'); return; }
+    if (slotSpinning){ bmBuyBlocked('拉霸還在轉——等它停下來再買。'); return; }
     var price = bmFinalPrice(item);
     if (meta.parts < price){
-      renderBlackMarket('P幣不足：需要 ' + price + '，你只有 ' + meta.parts +
+      bmBuyBlocked('P幣不足：需要 ' + price + '，你只有 ' + meta.parts +
         '。打一局結算帶回，或先賭骰把價格壓下來。');
       return;
     }
     if (meta.inventory.length >= INV_CAP){
-      renderBlackMarket('背包已滿（' + meta.inventory.length + '/' + INV_CAP +
+      bmBuyBlocked('背包已滿（' + meta.inventory.length + '/' + INV_CAP +
         '）——先去裝備頁分解弱裝，再回來買。');
       return;
     }
@@ -14193,8 +14202,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       '）。到裝備頁裝上它，今晚的街會怕你一點。');
     deferAfterPaint(updateStreetUI);
   }
+  var bmRefreshLastAt = 0;
   function bmRefresh(){
     if (bmRolling || slotSpinning) return;
+    /* anti-accumulation: a double-tap must not restock twice and
+       double the fee twice; deliberate refreshes are >600ms apart */
+    var nowMs = Date.now();
+    if (nowMs - bmRefreshLastAt < 600) return;
+    bmRefreshLastAt = nowMs;
     var bm = ensureBlackMarket(), cost = bmRefreshCost();
     if (meta.parts < cost){
       renderBlackMarket('P幣不足以刷新貨架：需要 ' + cost + '，你只有 ' + meta.parts + '。');
@@ -50472,7 +50487,25 @@ skipped:false, seen:{} };
     showOverlay(bmReturnTo);
     deferAfterPaint(updateStreetUI);
   });
-  $('bmRefreshBtn').addEventListener('click',function(){ ensureAudio(); bmRefresh(); });
+  (function(){
+    var btn = $('bmRefreshBtn'), down = null, lastTapAt = 0;
+    btn.addEventListener('pointerdown',function(ev){
+      down = { x:ev.clientX, y:ev.clientY, t:performance.now() };
+    },{passive:true});
+    btn.addEventListener('pointerup',function(ev){
+      if (!down) return;
+      var d = down; down = null;
+      if (performance.now() - d.t > 600) return;
+      if (Math.abs(ev.clientX - d.x) > 24 || Math.abs(ev.clientY - d.y) > 24) return;
+      lastTapAt = performance.now();
+      ensureAudio(); bmRefresh();
+    },{passive:true});
+    btn.addEventListener('pointercancel',function(){ down = null; },{passive:true});
+    btn.addEventListener('click',function(){
+      if (performance.now() - lastTapAt < 700) return;
+      ensureAudio(); bmRefresh();
+    });
+  })();
   $('slotSpinBtn').addEventListener('click',function(){ ensureAudio(); slotSpin(); });
   /* instant press dip so the lever answers the finger, not the click */
   (function(){
@@ -50593,32 +50626,66 @@ skipped:false, seen:{} };
   $('slotModeAuto').addEventListener('click',function(){
     ensureAudio(); sfx('mark', 1.25); slotBuzz(10); slotSetMode(true);
   });
-  $('bmGrid').addEventListener('click',function(ev){
-    var gambleBtn = ev.target.closest ? ev.target.closest('[data-bm-gamble]') : null;
-    if (gambleBtn && !gambleBtn.disabled){
-      ensureAudio();
-      bmGamble(Number(gambleBtn.getAttribute('data-bm-gamble')));
-      return;
+  /* Shelf buttons via pointerup, not click alone (same fix as the
+     slot reels above): inside the scrollable black-market panel a
+     phone tap with any drift becomes a scroll gesture and the click
+     never fires — 購買 read as completely unresponsive. A short,
+     near-stationary press counts as a tap; click remains as
+     mouse/keyboard fallback, deduped against the pointerup so a
+     buy/reserve/detail can never fire twice. */
+  (function(){
+    var grid = $('bmGrid'), down = null, lastTapAt = 0, lastTapKey = '';
+    function btnOf(ev){
+      return ev.target.closest
+        ? ev.target.closest('[data-bm-buy],[data-bm-gamble],[data-bm-detail],[data-bm-reserve]')
+        : null;
     }
-    var buyBtn = ev.target.closest ? ev.target.closest('[data-bm-buy]') : null;
-    if (buyBtn && !buyBtn.disabled){
-      ensureAudio();
-      bmBuy(Number(buyBtn.getAttribute('data-bm-buy')));
-      return;
+    function keyOf(btn){
+      if (!btn) return '';
+      var attrs = ['data-bm-buy','data-bm-gamble','data-bm-detail','data-bm-reserve'];
+      for (var i = 0; i < attrs.length; i++)
+        if (btn.hasAttribute(attrs[i])) return attrs[i] + '=' + btn.getAttribute(attrs[i]);
+      return '';
     }
-    var detailBtn = ev.target.closest ? ev.target.closest('[data-bm-detail]') : null;
-    if (detailBtn){
-      var dd = $('bmDetail-' + detailBtn.getAttribute('data-bm-detail'));
-      if (dd){ dd.hidden = !dd.hidden;
-        detailBtn.textContent = dd.hidden ? '看詳細屬性與換裝比較' : '收起詳細'; }
-      return;
+    function act(btn){
+      if (!btn || btn.disabled) return;
+      if (btn.hasAttribute('data-bm-gamble')){
+        ensureAudio();
+        bmGamble(Number(btn.getAttribute('data-bm-gamble')));
+      } else if (btn.hasAttribute('data-bm-buy')){
+        ensureAudio();
+        bmBuy(Number(btn.getAttribute('data-bm-buy')));
+      } else if (btn.hasAttribute('data-bm-detail')){
+        var dd = $('bmDetail-' + btn.getAttribute('data-bm-detail'));
+        if (dd){ dd.hidden = !dd.hidden;
+          btn.textContent = dd.hidden ? '看詳細屬性與換裝比較' : '收起詳細'; }
+      } else if (btn.hasAttribute('data-bm-reserve')){
+        ensureAudio();
+        bmToggleReserve(Number(btn.getAttribute('data-bm-reserve')));
+      }
     }
-    var reserveBtn = ev.target.closest ? ev.target.closest('[data-bm-reserve]') : null;
-    if (reserveBtn && !reserveBtn.disabled){
-      ensureAudio();
-      bmToggleReserve(Number(reserveBtn.getAttribute('data-bm-reserve')));
-    }
-  });
+    grid.addEventListener('pointerdown',function(ev){
+      var btn = btnOf(ev);
+      down = btn ? { key:keyOf(btn), x:ev.clientX, y:ev.clientY, t:performance.now() } : null;
+    },{passive:true});
+    grid.addEventListener('pointerup',function(ev){
+      if (!down) return;
+      var d = down; down = null;
+      var btn = btnOf(ev);
+      if (!btn || keyOf(btn) !== d.key) return;
+      if (performance.now() - d.t > 600) return;
+      if (Math.abs(ev.clientX - d.x) > 24 || Math.abs(ev.clientY - d.y) > 24) return;
+      lastTapAt = performance.now(); lastTapKey = d.key;
+      act(btn);
+    },{passive:true});
+    grid.addEventListener('pointercancel',function(){ down = null; },{passive:true});
+    grid.addEventListener('click',function(ev){
+      var btn = btnOf(ev);
+      if (!btn) return;
+      if (keyOf(btn) === lastTapKey && performance.now() - lastTapAt < 700) return;
+      act(btn);
+    });
+  })();
 
   /* v0.2.117 backup honesty: triggering a download (or copying a
      code) gives NO signal the file/text was actually saved — the
