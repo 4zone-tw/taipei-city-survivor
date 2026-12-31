@@ -7610,7 +7610,15 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
   .autoPickNote b{color:#fff}
   .autoPickOrder{margin-top:9px;padding:8px 10px;font-size:12.5px;line-height:1.8;color:#eafff5;
     border-left:3px solid #2ee6a8;background:linear-gradient(90deg,rgba(46,230,168,.14),transparent 72%)}
-  .autoPickChips{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  
+  .autoPickChips{margin-top:10px;display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  @media(min-width:861px){
+    .autoPickChips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  
+  @media(max-width:860px){.autoPickChip .apKind{display:none}
+    .autoPickChip .apPairLabel{display:none}
+    .autoPickChip .apPair::before{content:'◆';flex:0 0 auto}}
   .autoPickChip{min-height:38px;padding:7px 10px;font-size:12.5px;font-weight:900;
     color:#d8f5ea;background:rgba(4,18,15,.88);
     border:1px solid rgba(46,230,168,.34);cursor:pointer;text-align:left;
@@ -7623,15 +7631,24 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 1px,transparent 1px 4px),#2ee6a8;
     box-shadow:0 0 13px rgba(46,230,168,.42)}
   .autoPickChip.picked .apKind{color:#065f46}
-  .autoPickChip .apRank{display:inline-block;min-width:20px;text-align:center;
-    margin-right:6px;padding:1px 4px;background:#03251b;color:#2ee6a8}
+  .autoPickChip .apRank{display:inline-block;min-width:15px;text-align:center;
+    margin-right:2px;padding:1px 2px;background:#03251b;color:#2ee6a8;flex:0 0 auto}
   
-  .autoPickChip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px}
-  .autoPickChip .apMain{display:inline-flex;align-items:center;gap:5px}
-  .autoPickChip .apIcon{width:26px;height:26px;flex:0 0 auto}
-  .autoPickChip .apPair{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
-    font-size:11px;font-weight:800;color:#ffd94d}
-  .autoPickChip .apPairIcon{width:18px;height:18px;flex:0 0 auto}
+  .autoPickChip{display:flex;flex-direction:column;align-items:stretch;
+    justify-content:center;gap:3px;min-width:0;height:100%;
+    padding:7px 6px;box-sizing:border-box;font-size:11.5px}
+  .autoPickChip .apMain{display:flex;align-items:center;gap:4px;
+    flex-wrap:nowrap;min-width:0;white-space:nowrap}
+  .autoPickChip .apIcon{width:22px;height:22px;flex:0 0 auto}
+  .autoPickChip .apKind{flex:0 0 auto}
+  .autoPickChip .apName{min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .autoPickChip .apPair{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;
+    min-width:0;white-space:nowrap;font-size:10.5px;font-weight:800;color:#ffd94d}
+  .autoPickChip .apPairMulti{flex-wrap:wrap}
+  .autoPickChip .apPairName{min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .autoPickChip .apPairIcon{width:16px;height:16px;flex:0 0 auto}
   .autoPickChip.picked .apPair{color:#5c4300}
   
   #levelOverlay .card.autoPickRec{position:relative;outline:2px solid rgba(46,230,168,.95);
