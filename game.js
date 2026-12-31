@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.600 */
+/* TCS_BUILD v0.3.601 */
 
 (function () {
   'use strict';
@@ -19658,7 +19658,13 @@ return ok;
       /* 結局頭像不用織雨形象: 從沒按=獨角獸圖騰 / 回頭=眼睛圖騰 */
       var dimg = cutoutImgs[id];
       if (dimg){
-        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw, false);
+        /* Black 2026-12-31: 兔子/洞口頭貼沒對齊、下面有縫。
+           置中繪製主體只佔開口 94% 高, 底部留 3% 空縫, 跟其他
+           人物頭貼貼齊開口底部的規格不一致。兔子與洞口改貼底
+           對齊 (alignBottom), 主體仍完整在開口內、不切圖;
+           獨角獸/眼睛圖騰維持置中。 */
+        drawAvatarNorm(c, dimg, 0, 0, dimg.naturalWidth, dimg.naturalHeight, m, m, iw, iw,
+          id === 'rabbitFell' || id === 'rabbitReturn');
         drew = true;
       }
     } else if (id === 'edgeSamurai'){
