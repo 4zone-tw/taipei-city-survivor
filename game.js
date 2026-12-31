@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.603 */
+/* TCS_BUILD v0.3.604 */
 
 (function () {
   'use strict';
@@ -7696,30 +7696,70 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     manualAimRun = zhiyuMod('auto_attack') ? false : manualAim;
     if (typeof syncManualAimBtns === 'function') syncManualAimBtns();
   }
+  function autoPickCleanList(raw, clsId){
+    /* 舊版混排陣列 → 依 kind 拆成兩份, 各自保留原相對順序 */
+    var src = Array.isArray(raw) ? { active:raw, passive:raw }
+      : (raw && typeof raw === 'object' ? raw : {});
+    var seen = {}, clean = { active:[], passive:[] };
+    ['active','passive'].forEach(function(kind){
+      (Array.isArray(src[kind]) ? src[kind] : []).forEach(function(id){
+        if (typeof id === 'string' && !seen[id] && skillInPool(id, clsId) &&
+            SKILLS.some(function(sk){ return sk.id === id && sk.kind === kind; })){
+          seen[id] = 1; clean[kind].push(id);
+        }
+      });
+    });
+    return clean;
+  }
+  function autoPickSameList(a, b){
+    return a.active.join(',') === b.active.join(',') &&
+      a.passive.join(',') === b.passive.join(',');
+  }
+  /* 雨網同步三組 (杜建議, Black 2026-12-31 核准): 每具軀體三組優先
+     清單自由搭配, 面板點組別切換, 切換後點技能就是編輯該組, 不用
+     另外儲存。meta.autoPick.sets[clsId] = [清單,清單,清單],
+     meta.autoPick.activeSet[clsId] = 0..2。meta.autoPick.list[clsId]
+     永遠鏡像使用中那組 (同一個物件), 自動選卡 / 決鬥場配裝 /
+     公開檔案 shadowBuild 等舊讀取端不用改。舊存檔只有 list:
+     自動變成第一組, 二三組空白。舊版遊戲改過 list (與使用中組
+     不同) 時以 list 為準寫回使用中組, 降版編輯不被三組資料蓋掉。 */
   function ensureAutoPick(m){
     m = m || meta;
     if (!m.autoPick || typeof m.autoPick !== 'object' || Array.isArray(m.autoPick))
       m.autoPick = { on:false, list:{} };
     if (!m.autoPick.list || typeof m.autoPick.list !== 'object' ||
         Array.isArray(m.autoPick.list)) m.autoPick.list = {};
+    if (!m.autoPick.sets || typeof m.autoPick.sets !== 'object' ||
+        Array.isArray(m.autoPick.sets)) m.autoPick.sets = {};
+    if (!m.autoPick.activeSet || typeof m.autoPick.activeSet !== 'object' ||
+        Array.isArray(m.autoPick.activeSet)) m.autoPick.activeSet = {};
     ['samurai','netrunner','merc'].forEach(function(clsId){
-      var raw = m.autoPick.list[clsId];
-      /* 舊版混排陣列 → 依 kind 拆成兩份, 各自保留原相對順序 */
-      var src = Array.isArray(raw) ? { active:raw, passive:raw }
-        : (raw && typeof raw === 'object' ? raw : {});
-      var seen = {}, clean = { active:[], passive:[] };
-      ['active','passive'].forEach(function(kind){
-        (Array.isArray(src[kind]) ? src[kind] : []).forEach(function(id){
-          if (typeof id === 'string' && !seen[id] && skillInPool(id, clsId) &&
-              SKILLS.some(function(sk){ return sk.id === id && sk.kind === kind; })){
-            seen[id] = 1; clean[kind].push(id);
-          }
-        });
+      var hadList = m.autoPick.list[clsId] != null;
+      var cur = autoPickCleanList(m.autoPick.list[clsId], clsId);
+      var rawSets = Array.isArray(m.autoPick.sets[clsId])
+        ? m.autoPick.sets[clsId] : null;
+      var sets = [0,1,2].map(function(i){
+        return autoPickCleanList(rawSets ? rawSets[i]
+          : (i === 0 ? cur : null), clsId);
       });
-      m.autoPick.list[clsId] = clean;
+      var at = Math.floor(m.autoPick.activeSet[clsId]);
+      if (!(at >= 0 && at < 3)) at = 0;
+      if (rawSets && hadList && !autoPickSameList(cur, sets[at]))
+        sets[at] = cur;
+      m.autoPick.sets[clsId] = sets;
+      m.autoPick.activeSet[clsId] = at;
+      m.autoPick.list[clsId] = sets[at];
     });
     m.autoPick.on = m.autoPick.on === true;
     return m.autoPick;
+  }
+  function switchAutoPickSet(clsId, idx){
+    var ap = ensureAutoPick(meta);
+    if (!ap.sets[clsId] || !(idx >= 0 && idx < 3)) return false;
+    ap.activeSet[clsId] = idx;
+    ap.list[clsId] = ap.sets[clsId][idx];
+    saveMeta(); renderAutoPickPanel();
+    return true;
   }
   function autoPickStageAllowed(stage){
     /* Black 2026-12-27: normal play = endless + tower; story stays manual. */
@@ -7867,6 +7907,8 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     if (!body || !toggle) return;
     var ap = ensureAutoPick(meta), clsId = selectedClass;
     var lists = ap.list[clsId] || { active:[], passive:[] };
+    var apSets = ap.sets[clsId] || [lists, {active:[],passive:[]}, {active:[],passive:[]}];
+    var apActiveSet = ap.activeSet[clsId] || 0;
     toggle.textContent = '同步系統：' + (ap.on ? '開' : '關');
     toggle.classList.toggle('on', ap.on);
     var panel = $('autoPickPanel');
@@ -7923,17 +7965,30 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         label + '優先</span>：' + order + '</div>' +
         '<div class="autoPickChips">' + chips + '</div>';
     }
+    var setsBar = '<div class="autoPickSets" role="group" aria-label="同步組別">' +
+      apSets.map(function(set, i){
+        var on = i === apActiveSet;
+        return '<button type="button" class="autoPickSet' + (on ? ' on' : '') +
+          '" data-autopick-set="' + i + '" aria-pressed="' +
+          (on ? 'true' : 'false') + '">' +
+          '<span class="apSetName">同步' + '一二三'[i] + '</span>' +
+          '<span class="apSetMeta">主動 ' + set.active.length +
+          ' · 被動 ' + set.passive.length + '</span>' +
+          '<span class="apSetState">' + (on ? '使用中' : '用這組') +
+          '</span></button>';
+      }).join('') + '</div>';
     body.innerHTML =
       '<div class="autoPickNote">目前軀體：<b>' + CLASSES[clsId].name +
-      '</b>（每具軀體各排一份）。主動與被動分開排：依想要的順序點技能加入' +
+      '</b>（每具軀體三組，點組別切換，切換後點技能就是編輯該組；自動選卡與決鬥場配裝用使用中那組）。主動與被動分開排：依想要的順序點技能加入' +
       '該類清單，再點一次移除。升級時桌上有清單裡的卡，先比名次' +
       '（主動第 1 贏被動第 2），同名次主動先。桌上全是清單外的卡時，' +
       '織雨自行判斷並標記，結算會列出它替你選了什麼。自動選卡亮卡約 1.5 秒，' +
       '期間你自己點卡就取消這一次。</div>' +
+      setsBar +
       section('active', '主動') +
       section('passive', '被動') +
       ((lists.active.length || lists.passive.length)
-        ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空這具軀體的主動與被動清單</button></div>'
+        ? '<div style="margin-top:8px"><button type="button" class="autoPickBtn" data-autopick-clear="1">清空使用中這組的主動與被動清單</button></div>'
         : '');
     if (typeof paintSkillIcons === 'function') paintSkillIcons(body);
   }
@@ -50371,11 +50426,20 @@ skipped:false, seen:{} };
     if (open) renderAutoPickPanel();
   });
   $('autoPickBody').addEventListener('click',function(ev){
+    var setBtn = ev.target.closest ? ev.target.closest('[data-autopick-set]') : null;
+    if (setBtn){
+      ensureAudio(); sfx('gem');
+      switchAutoPickSet(selectedClass,
+        +setBtn.getAttribute('data-autopick-set'));
+      return;
+    }
     var clear = ev.target.closest ? ev.target.closest('[data-autopick-clear]') : null;
     var ap = ensureAutoPick(meta), lists = ap.list[selectedClass];
     if (clear){
       ensureAudio(); sfx('gem');
-      ap.list[selectedClass] = { active:[], passive:[] };
+      var emptySet = { active:[], passive:[] };
+      ap.sets[selectedClass][ap.activeSet[selectedClass]] = emptySet;
+      ap.list[selectedClass] = emptySet;
       saveMeta(); renderAutoPickPanel();
       return;
     }
@@ -52723,6 +52787,7 @@ Object.assign(I18N, {
     "開啟人格備份與雲端存檔": "Open Persona Backup & Cloud Save",
     "強化直接按部位格的 ▲（等級綁格子，換裝不掉；Lv.5 前必成，之後成功率下降、失敗可能掉 1 級、掉級最低到 Lv.6，拚 Lv.6 失敗保持 Lv.5；無保底，單部位 Lv.5→12 期望約 8 萬 P幣、光 Lv.11→12 約 6.8 萬；武器欄上限 Lv.20，Lv.12→20 成功率 11%→4.5%、失敗90%保持／10%倒退1級不爆裝、+12保底，期望約 1,227 萬 P幣）· 點欄位篩選背包": "Enhance with the ▲ on a slot (levels stay with the slot when you swap gear; guaranteed through Lv.5, then success rate drops and failure can cost 1 level, down to Lv.6 at lowest; failing the push to Lv.6 keeps Lv.5; no pity — one slot Lv.5→12 costs about 80,000 P-Coins on average, Lv.11→12 alone about 68,000; weapon slot caps at Lv.20, Lv.12→20 success 11%→4.5%, failure 90% keeps / 10% drops 1 level with no breakage, +12 floor, about 12.27M P-Coins on average) · Tap a slot to filter the backpack"
   });
+  Object.assign(I18N, {"同步一":"Sync Set 1","同步二":"Sync Set 2","同步三":"Sync Set 3","同步組別":"Sync sets","使用中":"Active","用這組":"Use this set","每具軀體三組，點組別切換，切換後點技能就是編輯該組；自動選卡與決鬥場配裝用使用中那組":"three sets per body — tap a set to switch, then tap skills to edit that set; auto-pick and arena loadout use the active set","清空使用中這組的主動與被動清單":"Clear the active set's active and passive lists"});
   var I18N_KEYS = Object.keys(I18N).filter(function(k){ return k.length>1 && !I18N_EXACT_ONLY[k]; }).sort(function(a,b){ return b.length - a.length; });
   /* v0.3.405 (Black): first launch follows the device language —
      Chinese device starts in Traditional Chinese, any other device
