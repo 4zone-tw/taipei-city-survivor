@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.602 */
+/* TCS_BUILD v0.3.603 */
 
 (function () {
   'use strict';
@@ -22969,11 +22969,7 @@ return ok;
         '<div class="rcVerdict">' + verdict + '</div>' +
         powerChipHTML(g, candGear) +
         '<div>完整度 <b>' + gearQualityPct(g) + '% → ' + gearQualityPct(cand) + '%</b></div>' +
-        rowsHTML +
-        '<span class="rerollCtl">' +
-        '<button type="button" class="gearBtn ghost" data-act="rerollKeepOld" data-id="' + g.id + '">保留目前這組</button>' +
-        '<button type="button" class="gearBtn rerollGearBtn" data-act="rerollUseNew" data-id="' + g.id + '">換成洗練新組</button>' +
-        '</span></div>';
+        rowsHTML + '</div>'; /* keep/use choice lives only in the fixed bottom reroll bar */
     }
     sheet.innerHTML = '<div class="sheetScroll">' +
       upgradeFxHTML() +
