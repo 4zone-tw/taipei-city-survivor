@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.613 */
+/* TCS_BUILD v0.3.614 */
 
 (function () {
   'use strict';
@@ -11593,13 +11593,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   });
   var GUILD_SUPPORT = {
     sakura:{ name:'櫻落突襲', member:'sakura_rin',
-      desc:'連續暴擊 5 次，或擊殺菁英／Boss／鎮靜組時自動觸發：凜守住街口斬出刀光清場，短暫提升移速與暴擊。',
+      desc:'累計暴擊 5 次，或擊殺菁英／Boss／鎮靜組時自動觸發：凜守住街口斬出刀光清場，短暫提升移速與暴擊。',
       line:'街口我守。跟上，別回頭。', bossLine:'凜：先把活人送走。' },
     deepnet:{ name:'舊網回聲', member:'deep_mother',
-      desc:'神經緩時結束時自動觸發：機母訊號脈衝吸全場經驗晶片、修復噴霧與 P幣（微型核彈除外），清除緩時冷卻並回復一段緩時充能。',
+      desc:'神經緩時結束時自動觸發（支援冷卻中結束會等冷卻好自動補上）：機母訊號脈衝吸全場經驗晶片、修復噴霧與 P幣（微型核彈除外），脈衝震傷周圍敵人並讓全場敵人斷線停滯（Boss 只會被緩速），清除緩時冷卻並回復一段緩時充能。',
       line:'名字撿好。別讓它消失。', bossLine:'機母：牆外還能等多久？' },
     steelbeast:{ name:'鋼獸掩護', member:'beast_boss',
-      desc:'護盾破裂或生命低於 35% 時自動觸發：鐵牛站到前面掩護，給護盾並擊退周圍敵人。',
+      desc:'護盾破裂或生命低於 35% 時自動觸發：鐵牛站到前面掩護，依生命上限給護盾（後期不掉價）、擊退並緩速周圍敵人，短暫無敵。',
       line:'站我後面。先活下去。', bossLine:'鐵牛：自己人倒下之前，我不倒。' }
   };
   var STAGE_TERRITORY = {"sanchong": "夜櫻會守街口 · 雪乃在檳榔攤看情報", "corp": "雨網園區 · 警衛跟監，檔案權限鎖著", "blackwall": "橋頭封鎖 · 三幫各守自己的位置", "endless": "裂縫邊打撈名字 · 回聲廣播，白噪錄音", "tower": "舊網殘留程序 · 織雨只能在交界記錄"};
@@ -33330,6 +33330,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         p.dashTime <= 0 && p.lungeT <= 0 && neuralSlowReady()) tryDash();
     var eDt = dt * (p.neuralSlow > 0 ? ENEMY_TIME_SCALE : 1);
     if (p.guildBuffT > 0) p.guildBuffT -= dt;
+    if (p.guildDeepPending) tryGuildSupport('slowEnd'); /* queued deepnet echo fires when its cooldown ends */
     if (p.fortressCd > 0) p.fortressCd -= dt;
     if (p.fortressFlashT > 0) p.fortressFlashT -= dt;
     if (p.fortressEndT > 0) p.fortressEndT -= dt;
@@ -33979,7 +33980,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       e.hitCd = Math.max(0, e.hitCd-eDt);
       e.touchCd = Math.max(0, e.touchCd-eDt);
       if ((e.entranceGraceT || 0) > 0) e.entranceGraceT -= eDt;
-      e.atkCd = Math.max(0, (e.atkCd||0)-eDt);
+      if ((e.disconnectT || 0) > 0) e.disconnectT = Math.max(0, e.disconnectT - eDt);
+      else e.atkCd = Math.max(0, (e.atkCd||0)-eDt); /* disconnected: attack timer holds */
       e.slowT = Math.max(0, (e.slowT||0)-eDt);
       e.chipSlowT = Math.max(0, (e.chipSlowT||0)-eDt); /* v0.3.525 fortress/steamroller 30% slow */
       if ((e.poisonT||0)>0 || (e.burnT||0)>0){
@@ -34708,6 +34710,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       }
 
       if ((e.slowT||0)>0){ var slowF=e.type==='boss'?0.72:(e.type==='sedative'?0.6:0.42); vx*=slowF; vy*=slowF; }
+      if ((e.disconnectT||0)>0){ if (e.type==='boss'){ vx*=0.4; vy*=0.4; } else { vx=0; vy=0; } } /* deepnet full-field disconnect */
       if ((e.chipSlowT||0)>0){ vx*=0.7; vy*=0.7; } /* v0.3.525 chip slow: flat -30% move */
       /* hitstun: a landed hit visibly stalls the enemy for a beat.
          Committed lunges/charges keep their line — telegraphs stay true. */
@@ -36222,7 +36225,12 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var g = ensureGuild(); if (!g.id) return false;
     var p = G.player, lv = guildSupportLv(g.id);
     var cd = 55 - (lv - 1) * 5;
-    if (G.t < (p.guildSupportAt || -99) + cd) return false;
+    if (G.t < (p.guildSupportAt || -99) + cd){
+      /* deepnet: slow-time ending during support cooldown queues one echo,
+         fired the moment the cooldown ends instead of being wasted */
+      if (g.id === 'deepnet' && reason === 'slowEnd') p.guildDeepPending = true;
+      return false;
+    }
     var def = GUILD_SUPPORT[g.id], member = guildMemberById(def.member);
     var guild = GUILDS[g.id];
     if (g.id === 'sakura'){
@@ -36232,19 +36240,40 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
       guildFx('sakura', p.x, p.y, 250 + lv * 18, '#ffb7d5', '#fcee0a');
     } else if (g.id === 'deepnet'){
       if (reason !== 'slowEnd') return false;
-      p.guildSupportAt = G.t;
+      p.guildSupportAt = G.t; p.guildDeepPending = false;
       G.gems.forEach(function(gm){ gm.vacuum = true; });
       G.pickups.forEach(function(pk){ if (pk.kind !== 'bomb') pk.vacuum = true; }); /* mech M7: nuke kind is 'bomb' */
       p.neuralSlowCd = 0;
-      addNeuralSlowCharge(14 + lv * 5);
+      addNeuralSlowCharge(16 + lv * 6);
+      /* practical pulse: modest local damage (well under sakura clear) plus
+         a full-field disconnect — every enemy loses sync and stalls where it
+         stands; bosses only slow, they never fully disconnect */
+      explodeAt(p.x, p.y, 250 + lv * 22, 55 * (1 + p.level * 0.06) * (1 + (lv-1)*0.25), '#2ee6e6', 1, '#ffffff');
+      var discT = 1.4 + lv * 0.35;
+      G.enemies.forEach(function(e){
+        if (e.dead) return;
+        if (e.type === 'boss'){ e.disconnectT = Math.max(e.disconnectT || 0, discT * 0.5); return; }
+        e.disconnectT = Math.max(e.disconnectT || 0, discT);
+        e.glitchT = Math.max(e.glitchT || 0, 0.6);
+        if (e.state === 'windup' || e.state === 'slamWind') e.state = '';
+        e.touchCd = Math.max(e.touchCd || 0, discT * 0.8);
+      });
+      dmgText(p.x, p.y - 92, '全場斷線', true, '#2ee6e6');
       guildFx('deepnet', p.x, p.y, 300 + lv * 24, '#2ee6e6', '#ffffff');
     } else if (g.id === 'steelbeast'){
       if (reason !== 'shieldBreak' && reason !== 'lowHp') return false;
       p.guildSupportAt = G.t;
-      var shieldGain = Math.round((42 + lv * 14) * (1 + p.level * 0.012));
-      p.maxShield = Math.max(p.maxShield || 0, p.shield + shieldGain);
-      p.shield += shieldGain;
-      p.hurtCd = Math.max(p.hurtCd || 0, 0.8);
+      /* shield scales with max HP so it keeps value late (old flat formula
+         kept as floor for early players); total capped at base shield + one
+         grant so low-HP retriggers cannot stack shield without limit */
+      var shieldGain = Math.max(Math.round((42 + lv * 14) * (1 + p.level * 0.012)),
+        Math.round(p.maxHp * (0.18 + lv * 0.04)));
+      var shieldCap = Math.max(p.maxShield || 0, shieldGain);
+      var shieldBefore = p.shield || 0;
+      p.shield = Math.min(shieldBefore + shieldGain, shieldCap);
+      shieldGain = Math.max(0, Math.round(p.shield - shieldBefore));
+      p.maxShield = Math.max(p.maxShield || 0, p.shield);
+      p.hurtCd = Math.max(p.hurtCd || 0, 0.8 + lv * 0.08);
       queryEnemies(p.x, p.y, 250, function(e){
         if (e.dead || e.type === 'boss') return false;
         var d = Math.sqrt(dist2(p.x,p.y,e.x,e.y)) || 1;
