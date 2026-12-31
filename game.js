@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.604 */
+/* TCS_BUILD v0.3.605 */
 
 (function () {
   'use strict';
@@ -7946,8 +7946,9 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           ? partners.map(function(x){
               var pr = otherList.indexOf(x.id);
               return '<canvas class="apPairIcon" width="48" height="48" data-icon="' +
-                x.id + '" aria-hidden="true"></canvas>' + x.name +
-                (pr >= 0 ? ' · 第 ' + (pr + 1) : '');
+                x.id + '" aria-hidden="true"></canvas>' +
+                '<span class="apPairName">' + x.name +
+                (pr >= 0 ? ' · 第 ' + (pr + 1) : '') + '</span>';
             }).join('／')
           : '無搭檔';
         return '<button type="button" class="autoPickChip' +
@@ -7958,8 +7959,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
           '<canvas class="apIcon" width="64" height="64" data-icon="' + id +
           '" aria-hidden="true"></canvas>' +
           '<span class="apKind ' + sk.kind + '">' + label + '</span>' +
-          sk.name + '</span>' +
-          '<span class="apPair">◆ 搭檔：' + pairHtml + '</span></button>';
+          '<span class="apName">' + sk.name + '</span></span>' +
+          '<span class="apPair' + (partners.length > 1 ? ' apPairMulti' : '') +
+          '"><span class="apPairLabel">◆ 搭檔：</span>' +
+          pairHtml + '</span></button>';
       }).join('');
       return '<div class="autoPickOrder"><span class="apKind ' + kind + '">' +
         label + '優先</span>：' + order + '</div>' +
@@ -35309,16 +35312,21 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         } else if (pk.kind==='scrap'){
           /* v0.3.525 scrap pickup: P-coins into the scrap bucket
              (settled even in tower), HP + shield pool 0.8% x star
-             scale x stack mult; shield part rides the sustain bucket. */
+             scale x stack mult. Black 2026-12-31: HP and shield ride
+             the ACTIVE sustain quota (v589 extra half-bucket), like
+             lifesteal/kill-heal — scrap only drops from kills and must
+             be picked up, so regen/shield-regen must not starve it.
+             Amounts unchanged; combined cap still bucket x1.5. */
           if (!(G.stage && G.stage.id === 'tower'))
             G.scrapParts = (G.scrapParts || 0) + (pk.amount || 0);
           var _scMult = (pk.mult || 1) * (pk.sc || 1);
-          var _healed = applyPlayerHeal(p.maxHp * 0.008 * _scMult, false);
+          var _healed = applyPlayerHeal(p.maxHp * 0.008 * _scMult,
+            false, false, false, false, true);
           var _shGot = 0;
           if ((p.maxShield || 0) > 0){
             var _shWant = Math.min(p.maxShield - (p.shield || 0),
               p.maxShield * 0.008 * _scMult);
-            _shGot = _shWant > 0 ? towerSustainAllowed(_shWant, true) : 0;
+            _shGot = _shWant > 0 ? towerSustainAllowed(_shWant, true, true) : 0;
             if (_shGot > 0)
               p.shield = Math.min(p.maxShield, (p.shield || 0) + _shGot);
           }
