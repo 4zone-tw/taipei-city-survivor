@@ -7594,6 +7594,19 @@ background:rgba(10,10,4,.97);padding:8px 10px;border:1px solid rgba(252,238,10,.
     box-shadow:0 0 18px rgba(46,230,168,.55)}
   .autoPickBody{margin-top:12px;padding-top:11px;border-top:1px solid rgba(46,230,168,.28)}
   .autoPickNote{font-size:12.5px;line-height:1.8;color:#d8f5ea}
+  .autoPickSets{display:flex;gap:8px;margin-top:10px}
+  .autoPickSet{flex:1 1 0;min-width:0;min-height:58px;padding:8px 6px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:#d8f5ea;background:rgba(4,18,15,.88);border:1px solid rgba(46,230,168,.34);
+    cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+  .autoPickSet .apSetName{font-size:15px;font-weight:900;letter-spacing:.1em}
+  .autoPickSet .apSetMeta{font-size:11px;font-weight:800;color:#9fd8c4;white-space:nowrap}
+  .autoPickSet .apSetState{font-size:11.5px;font-weight:900;letter-spacing:.08em;color:#2ee6a8}
+  .autoPickSet.on{color:#03251b;border-color:#b8ffe4;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 1px,transparent 1px 4px),#2ee6a8;
+    box-shadow:0 0 13px rgba(46,230,168,.42)}
+  .autoPickSet.on .apSetMeta{color:#065f46}
+  .autoPickSet.on .apSetState{color:#03251b}
   .autoPickNote b{color:#fff}
   .autoPickOrder{margin-top:9px;padding:8px 10px;font-size:12.5px;line-height:1.8;color:#eafff5;
     border-left:3px solid #2ee6a8;background:linear-gradient(90deg,rgba(46,230,168,.14),transparent 72%)}
