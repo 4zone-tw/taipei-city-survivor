@@ -11220,20 +11220,45 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
   background:#000 center/cover no-repeat;
   box-shadow:0 0 26px rgba(0,229,238,.45),inset 0 0 34px #000;
   -webkit-tap-highlight-color:transparent}
-#rabbitFall{position:fixed;inset:0;z-index:400;background:#010204;overflow:hidden;
-  display:none;color:#dfe9f2;font-family:'Share Tech Mono','Noto Sans TC',monospace}
+#rabbitFall{position:fixed;inset:0;z-index:400;background:#000;overflow:hidden;
+  display:none;color:#fff;font-family:'Share Tech Mono','Noto Sans TC',monospace}
 #rabbitFall.on{display:block}
-#rabbitFall .rfFrag{position:absolute;left:50%;white-space:nowrap;opacity:0;
+
+#rabbitFall::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(46,230,168,.15) 0 1px,transparent 1px 4px),
+  repeating-linear-gradient(90deg,rgba(46,230,168,.055) 0 1px,transparent 1px 72px)}
+#rabbitFall::after{content:'';position:absolute;left:0;right:0;top:-20%;height:20%;z-index:2;
+  pointer-events:none;background:linear-gradient(180deg,transparent,rgba(46,230,168,.17),transparent);
+  animation:rfScan 3.8s linear infinite}
+@keyframes rfScan{to{transform:translateY(600%)}}
+#rabbitFall .rfFrag{position:absolute;z-index:1;left:50%;white-space:nowrap;opacity:0;
   transform:translateX(-50%);animation:rfRise 15s linear forwards;
-  color:#9fd8e8;text-shadow:0 0 10px rgba(0,229,238,.5);font-size:15px;letter-spacing:.14em}
-@keyframes rfRise{0%{top:108%;opacity:0}12%{opacity:.9}88%{opacity:.9}100%{top:-8%;opacity:0}}
-#rabbitFall .rfZhiyu{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);
-  background:rgba(4,18,14,.92);border:1px solid rgba(46,230,168,.7);padding:14px 18px;
-  text-align:center;box-shadow:0 0 22px rgba(46,230,168,.3);min-width:230px}
-#rabbitFall .rfZhiyu p{margin:0 0 10px;color:#baffd2;letter-spacing:.12em}
-#rabbitFall .rfBtn{background:none;border:1px solid #2ee6a8;color:#baffd2;
-  padding:10px 26px;font:inherit;cursor:pointer;letter-spacing:.3em;min-height:44px}
-#rabbitFall .rfMirror{position:absolute;inset:0;display:none;flex-direction:column;
+  color:#fff;text-shadow:0 0 8px rgba(255,255,255,.55);font-size:15px;letter-spacing:.14em}
+@keyframes rfRise{0%{top:108%;opacity:0}12%{opacity:.92}88%{opacity:.92}100%{top:-8%;opacity:0}}
+#rabbitFall .rfZhiyu{position:absolute;z-index:3;left:50%;bottom:11%;transform:translateX(-50%);
+  width:min(88vw,430px);box-sizing:border-box;background:#000;
+  border:1px solid rgba(46,230,168,.85);padding:16px 18px 14px;text-align:left;
+  box-shadow:0 0 0 1px rgba(46,230,168,.18),0 0 28px rgba(46,230,168,.3),
+  inset 0 0 24px rgba(46,230,168,.08)}
+#rabbitFall .rfTermLines{min-height:104px}
+#rabbitFall .rfTypeLine{color:#fff;font-size:16px;line-height:1.55;letter-spacing:.1em;
+  min-height:1.55em;white-space:pre-wrap;word-break:break-all}
+#rabbitFall .rfTypeLine::before{content:'> ';color:#2ee6a8;text-shadow:0 0 8px rgba(46,230,168,.8)}
+#rabbitFall .rfCursor{display:inline-block;width:.62em;height:1em;background:#2ee6a8;
+  vertical-align:-.12em;margin-left:3px;box-shadow:0 0 10px rgba(46,230,168,.85);
+  animation:rfBlink 1s steps(1) infinite}
+@keyframes rfBlink{50%{opacity:0}}
+#rabbitFall .rfBtn{background:rgba(0,0,0,.85);border:1px solid #2ee6a8;color:#fff;
+  padding:10px 26px;font:inherit;cursor:pointer;letter-spacing:.3em;min-height:44px;
+  box-shadow:0 0 16px rgba(46,230,168,.35)}
+
+#rabbitFall .rfBtnWait{display:block;width:100%;margin-top:10px;opacity:0;visibility:hidden;
+  transform:scale(.86);pointer-events:none}
+#rabbitFall .rfBtnWait.show{opacity:1;visibility:visible;transform:scale(1);
+  pointer-events:auto;animation:rfBtnPop .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rfBtnPop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}
+  100%{opacity:1;transform:scale(1)}}
+#rabbitFall .rfMirror{position:absolute;z-index:4;inset:0;display:none;flex-direction:column;
   align-items:center;justify-content:center;gap:26px;text-align:center;padding:24px}
 #rabbitFall .rfMirror.on{display:flex}
 #rabbitFall .rfMirror p{font-size:19px;letter-spacing:.22em;color:#e8f2f8;margin:0}
@@ -11244,4 +11269,4 @@ button:focus-visible{outline:2px solid var(--ui-cyn);outline-offset:2px}
 #rabbitFall .rfChoice{color:#9fd8e8;font-size:14px;letter-spacing:.2em;margin:0}
 #rabbitFall .rfTitle{color:#fff;font-size:24px;font-weight:900;letter-spacing:.18em;margin:0}
 #rabbitFall .rfSub{color:#cfe8d8;font-size:13px;letter-spacing:.14em;margin:0}
-@media (prefers-reduced-motion:reduce){#rabbitFall .rfFrag{animation-duration:1s}}
+@media (prefers-reduced-motion:reduce){#rabbitFall .rfFrag{animation-duration:1s}#rabbitFall::after{animation:none}#rabbitFall .rfCursor{animation:none}}
