@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.601 */
+/* TCS_BUILD v0.3.602 */
 
 (function () {
   'use strict';
@@ -10427,10 +10427,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
        Lv.86 100,380, Lv.100 148,680). Level and banked xp are
        stored separately, so nobody de-levels; banked xp stays,
        only the progress fraction shrinks. */
-    if (lv >= 38){ var d = lv - 38; var need = 9180 + 700 * d + 25 * d * d;
-      /* v0.3.412 (Black): street cap Lv.99 — 90->95 need x2,
-         95->99 need x3; overflow past 99 is discarded (MAX) */
-      if (lv >= 95) need *= 3; else if (lv >= 90) need *= 2;
+    if (lv >= 38){ var d = lv - 38; var need = 9180 + 450 * d + 12 * d * d;
+      /* 2026-12-31 (Black): tail eased to ~35h to Lv.99; 90+ stays
+         a bit harder — 90->95 need x1.4, 95->99 need x1.8 (was x2/x3,
+         ~70h). Lv.1-38 unchanged; banked xp/level untouched. */
+      if (lv >= 95) need *= 1.8; else if (lv >= 90) need *= 1.4;
       return need; }
     return lv >= 20 ? 1620 + (lv - 20) * 420 : 100 + (lv - 1) * 80;
   }
