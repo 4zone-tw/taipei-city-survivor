@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.615 */
+/* TCS_BUILD v0.3.616 */
 
 (function () {
   'use strict';
@@ -2006,10 +2006,10 @@
   /* split build loads BGM chunks in idle time after boot; adopt them
      when they arrive (single-file build already has src inline) */
   document.addEventListener('tcs-bgm-ready', function(){
-    var parts = { menu:[0,1], endless:[2,3], sanchong:[4,5], corp:[6,7], blackwall:[8,9], tower:[10,11], theme:[12,13,14,15], arena:[16,17], 'system-dead-full':[18,19,20,21], 'not-connected':[22,23,24,25] }; /* Black 2026-12-21 數據牆/遞迴塔音樂已在源碼互換 (chunk 依出現序), comp/loop/曲名跟音樂走 */
+    var parts = { menu:[0,1], endless:[2,3], sanchong:[4,5], corp:[6,7], blackwall:[8,9], tower:[10,11], theme:[12,13,14,15], arena:[16,17], 'system-dead-full':[18,19,20,21], 'not-connected':[22,23,24,25], 'neon-drowning':[26,27] }; /* Black 2026-12-21 數據牆/遞迴塔音樂已在源碼互換 (chunk 依出現序), comp/loop/曲名跟音樂走 */
     Object.keys(FILE_BGM).forEach(function(k){
       var f = FILE_BGM[k], p = parts[k];
-      if (f.src || !window.__BGM || !p.every(function(x){ return window.__BGM[x]; })) return;
+      if (f.src || !window.__BGM || !p || !p.every(function(x){ return window.__BGM[x]; })) return;
       f.src = p.map(function(x){ return window.__BGM[x]; }).join('')
         .replace(/^data:application\/octet-stream;/i, 'data:audio/mpeg;');
       f.cands = assetCandidates(f.src); f.candIdx = 0;
