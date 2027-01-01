@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.616 */
+/* TCS_BUILD v0.3.617 */
 
 (function () {
   'use strict';
@@ -1953,8 +1953,8 @@
        split 版 bgmv69 四塊選到才載; 音量對齊〈牆外還有人〉: 本曲 -13.75 LUFS,
        主題曲 -13.30 LUFS comp 0.9; v560 Black 聽感偏小, comp 0.95->1.12 調高聽感 */
     'not-connected': { src:(window.__BGM&&window.__BGM[22]&&window.__BGM[23]&&window.__BGM[24]&&window.__BGM[25]?window.__BGM[22]+window.__BGM[23]+window.__BGM[24]+window.__BGM[25]:''), comp:1.12, buffer:false, loopDur:177.07, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false },
-    /* Neon Drowning (4ZONE, 188.15s, -14.45 LUFS, 2027-01-01 Black 核准加電台): 電台限定串流, split 版 bgmv610 兩塊選到才載; comp 1.03 對齊主題曲 -13.30 LUFS comp 0.9 */
-    'neon-drowning': { src:(window.__BGM&&window.__BGM[26]&&window.__BGM[27]?window.__BGM[26]+window.__BGM[27]:''), comp:1.03, buffer:false, loopDur:188.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
+    /* Neon Drowning (4ZONE, 188.15s, -14.45 LUFS, 2027-01-01 Black 核准加電台): 電台限定串流, split 版 bgmv610 兩塊選到才載; comp 1.22 整首拉高對齊〈牆外還有人〉聽感: 整合 -14.44 LUFS 與主題曲 -13.30 comp 0.9 本已齊平, 但主段 -13.7~-15.6 LUFS 比牆外副歌 -11.7~-13.4 低約 1.5dB, Black 2027-01-01 裁全部拉高, comp 1.03->1.22 (+1.5dB) */
+    'neon-drowning': { src:(window.__BGM&&window.__BGM[26]&&window.__BGM[27]?window.__BGM[26]+window.__BGM[27]:''), comp:1.22, buffer:false, loopDur:188.15, el:null, lastTry:0, failed:false, wantSince:0, watchdogFailed:false }
   };
   Object.keys(FILE_BGM).forEach(function(k){
     var f = FILE_BGM[k]; f.sceneKey = k;
