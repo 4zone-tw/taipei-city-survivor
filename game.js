@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.617 */
+/* TCS_BUILD v0.3.618 */
 
 (function () {
   'use strict';
@@ -5901,11 +5901,11 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
      same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
      avatar = frontal head crop, portrait = frontal full body. */
-  loadSheet('hero-samurai-protagonist', function(){ return __tcsLazyA(393); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
+  loadSheet('hero-samurai-protagonist', function(){ return __tcsLazyA(595); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-samurai-protagonist-atk', function(){ return __tcsLazyA(394); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
-  loadSheet('hero-netrunner-protagonist', function(){ return __tcsLazyA(395); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-netrunner-protagonist', function(){ return __tcsLazyA(596); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
   loadSheet('hero-netrunner-protagonist-atk', function(){ return __tcsLazyA(396); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
-  loadSheet('hero-merc-protagonist', function(){ return __tcsLazyA(397); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
+  loadSheet('hero-merc-protagonist', function(){ return __tcsLazyA(597); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
   loadSheet('hero-merc-protagonist-atk', function(){ return __tcsLazyA(398); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
   loadSheet('hero-protagonist-blade', function(){ return __tcsLazyA(287); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', function(){ return __tcsLazyA(288); }, 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
@@ -55870,6 +55870,14 @@ initSocialGift();
      整包二選一衝突邏輯保留作最後防線，不做欄位合併。 */
   var cloudKicked = false, cloudKickedPromptPending = false,
       cloudKickedPromptShown = false, cloudKickedPromptOpen = false;
+  /* 接續代表槽 (2027-01-01 Black 影片): 認領寫哪一槽, 之後
+     監聽/判主裝置/上傳前檢查就只認那一槽。舊版認領後
+     cloudDocs[代表槽].payload 被上傳流程清掉, 監聽改挑下一
+     槽, 那槽 summary 還是手機的 activeDevice, 於是這台接續
+     成功幾秒後被自己的監聽誤踢。代表槽同時寫進每份上傳的
+     summary.sessionSlot (summary 是 map, 不需改 Firestore
+     規則), 換裝置下載時讀得到, 不靠 payload 還在不在猜。 */
+  var cloudSessionRepSlot = 0, cloudSessionRepUid = '';
   /* v0.3.429 即時踢出 (Black: 不能夠直接踢掉嗎): 登入後對
      一份存檔文件開 onSnapshot 監聽, 新裝置接管寫入
      activeDevice 後舊裝置幾秒內偵測、停上傳並提示, 不等
@@ -55896,7 +55904,61 @@ initSocialGift();
         META_KEY + '-cloud-session-' + uid) === cloudDeviceId();
     } catch(e) { return false; }
   }
-  function cloudMarkClaimed(uid){
+  function cloudSessionRepValid(n){
+    n = Number(n) || 0;
+    return (n >= 1 && n <= 3) ? n : 0;
+  }
+  function cloudSessionRepStored(uid){
+    if (!uid) return 0;
+    try {
+      return cloudSessionRepValid(window.localStorage.getItem(
+        META_KEY + '-cloud-session-slot-' + uid));
+    } catch(e) { return 0; }
+  }
+  function cloudSessionRepRemember(uid, slot){
+    slot = cloudSessionRepValid(slot);
+    if (!slot) return 0;
+    cloudSessionRepSlot = slot;
+    cloudSessionRepUid = uid || '';
+    if (uid){
+      try { window.localStorage.setItem(
+        META_KEY + '-cloud-session-slot-' + uid, String(slot)); }
+      catch(e) {}
+    }
+    return slot;
+  }
+  function cloudSessionRepKnown(uid){
+    if (cloudSessionRepSlot &&
+        (!uid || cloudSessionRepUid === uid))
+      return cloudSessionRepSlot;
+    var stored = cloudSessionRepStored(uid);
+    if (stored) return cloudSessionRepRemember(uid, stored);
+    return 0;
+  }
+  /* 只看這次真的讀到的槽 (slots): 本機 cloudDocs 可能留著
+     其他槽的舊 summary, 拿舊的 sessionSlot 蓋掉剛讀到的
+     會把代表槽帶偏。 */
+  function cloudSessionRepFromDocs(docs, slots){
+    var best = 0, bestAt = -1;
+    (slots || [1, 2, 3]).forEach(function(n){
+      var sm = docs && docs[n] && docs[n].summary;
+      var slot = sm ? cloudSessionRepValid(sm.sessionSlot) : 0;
+      if (!slot) return;
+      var at = Number(sm.activeAt) || 0;
+      if (at > bestAt || (at === bestAt && (!best || slot < best))){
+        bestAt = at; best = slot;
+      }
+    });
+    return best;
+  }
+  function cloudSessionRepAdopt(docs, uid, slots){
+    var slot = cloudSessionRepFromDocs(docs, slots);
+    return slot ? cloudSessionRepRemember(uid, slot) : 0;
+  }
+  function cloudMarkClaimed(uid, slot){
+    var rep = cloudSessionRepValid(slot) ||
+      cloudSessionRepKnown(uid);
+    if (rep) cloudSessionRepRemember(uid, rep);
     try {
       window.localStorage.setItem(
         META_KEY + '-cloud-session-' + uid, cloudDeviceId());
@@ -55908,7 +55970,13 @@ initSocialGift();
     if (typeof cloudSessionListenStart === 'function')
       cloudSessionListenStart();
   }
-  function cloudOwnerOf(docs){
+  function cloudOwnerOf(docs, repSlot){
+    repSlot = cloudSessionRepValid(repSlot);
+    if (repSlot){
+      var rsm = docs && docs[repSlot] && docs[repSlot].summary;
+      return (rsm && rsm.activeDevice)
+        ? String(rsm.activeDevice) : '';
+    }
     var best = '', bestAt = -1;
     [1, 2, 3].forEach(function(n){
       var sm = docs && docs[n] && docs[n].summary;
@@ -56000,9 +56068,12 @@ initSocialGift();
       cloudSessionUnsub = null; cloudSessionSlot = 0;
     }
   }
-  /* 代表槽: 認領固定寫最小號有雲端存檔的槽, 監聽也聽同一
-     槽, 兩台裝置才會看同一份文件。 */
+  /* 代表槽: 認領時定下來就固定, 監聽只聽那一槽。還沒定過
+     (舊版存檔/首次綁定) 才退回最小號有雲端存檔的槽。 */
   function cloudSessionSlotPick(){
+    var rep = cloudSessionRepKnown(
+      cloudUser ? cloudUser.uid : '');
+    if (rep) return rep;
     for (var n = 1; n <= 3; n++)
       if (cloudDocs[n] && cloudDocs[n].payload) return n;
     return activeSlot || 1;
@@ -56019,7 +56090,13 @@ initSocialGift();
         function(snap){
           if (!cloudUser || cloudKicked) return;
           if (!snap || !snap.exists) return;
-          var owner = cloudOwnerOf({ 1:snap.data() });
+          var docs = {}; docs[slot] = snap.data();
+          var hinted = cloudSessionRepAdopt(
+            docs, cloudUser.uid, [slot]);
+          if (hinted && hinted !== slot){
+            cloudSessionListenStart(); return;
+          }
+          var owner = cloudOwnerOf(docs, slot);
           if (!owner || owner === cloudDeviceId()) return;
           /* 曾認領過才算被踢; 新裝置還沒接管時不誤踢,
              接管流程由 cloudCheck 處理 */
@@ -56046,15 +56123,17 @@ initSocialGift();
      第一次上傳自然帶上 activeDevice。 */
   function cloudClaimSession(){
     if (!cloudBoundUser()) return Promise.resolve();
-    var order = [1, 2, 3], pick = 0; /* v0.3.429 代表槽固定最小號, 即時監聽聽同一槽 */
+    var rep = cloudSessionRepKnown(cloudUser.uid);
+    var order = rep ? [rep, 1, 2, 3] : [1, 2, 3], pick = 0;
     for (var i = 0; i < order.length; i++){
       var n = order[i];
       if (cloudDocs[n] && cloudDocs[n].payload &&
           cloudLocalSlot(n).meta){ pick = n; break; }
     }
-    if (!pick){ cloudMarkClaimed(cloudUser.uid);
+    if (!pick){ cloudMarkClaimed(cloudUser.uid, rep);
       return Promise.resolve(); }
-    return cloudUploadSlot(pick, { claim:true,
+    cloudSessionRepRemember(cloudUser.uid, pick);
+    return cloudUploadSlot(pick, { claim:true, sessionSlot:pick,
       forceRev:(cloudDocs[pick].revision || 0) + 1 });
   }
   /* 反接管: 先下載雲端三槽最新，再認領。下載覆蓋本機前
@@ -56072,6 +56151,7 @@ initSocialGift();
       });
     });
     Promise.all(jobs).then(function(){
+      cloudSessionRepAdopt(cloudDocs, cloudUser.uid, [1, 2, 3]);
       var chain = Promise.resolve();
       [1, 2, 3].forEach(function(n){
         if (cloudIsTombstone(cloudDocs[n]))
@@ -56490,7 +56570,7 @@ initSocialGift();
     cloudSavePendingDeletes(o);
     return true;
   }
-  function cloudTombstoneDoc(rev, at){
+  function cloudTombstoneDoc(rev, at, n){
     return {
       payload: '',
       revision: rev,
@@ -56500,14 +56580,16 @@ initSocialGift();
       summary: { name:'未登錄', streetLevel:1, runs:0, bestTime:0,
         lastSavedAt:at, enh:[], parts:0, towerBest:0, bag:0,
         power:0, deleted:true, deletedAt:at,
-        activeDevice:cloudDeviceId(), activeAt:Date.now() },
+        activeDevice:cloudDeviceId(), activeAt:Date.now(),
+        sessionSlot:cloudSessionRepKnown(
+          cloudUser ? cloudUser.uid : '') || n },
       saveVer: SAVE_VER,
       deviceLabel: cloudDeviceLabel()
     };
   }
   function cloudWriteTombstone(n, cur, at, baseOpt){
     var rev = cur ? ((cur.revision || 0) + 1) : 1;
-    var doc = cloudTombstoneDoc(rev, at || Date.now());
+    var doc = cloudTombstoneDoc(rev, at || Date.now(), n);
     return cloudDocRef(n).set(doc).then(function(){
       return cloudDocRef(n, true).delete().catch(function(){});
     }).then(function(){
@@ -56521,7 +56603,8 @@ initSocialGift();
       var o = cloudPendingDeletes();
       if (o[n]){ delete o[n]; cloudSavePendingDeletes(o); }
       cloudMarkSynced();
-      cloudMarkClaimed(cloudUser.uid);
+      cloudMarkClaimed(cloudUser.uid,
+        cloudSessionRepKnown(cloudUser.uid) || n);
       return true;
     });
   }
@@ -56702,6 +56785,9 @@ initSocialGift();
     var uploadSummary = cloudSummaryOf(local.meta);
     uploadSummary.activeDevice = cloudDeviceId();
     uploadSummary.activeAt = Date.now();
+    uploadSummary.sessionSlot =
+      cloudSessionRepValid(opts.sessionSlot) ||
+      cloudSessionRepKnown(cloudUser.uid) || n;
     var write = function(){
       return cloudDocRef(n).set({
         payload: local.raw,
@@ -56714,30 +56800,44 @@ initSocialGift();
       }).then(function(){
         base.slots[n] = { rev:nextRev, fp:local.fp };
         cloudSaveBase(base);
-        cloudDocs[n] = { revision:nextRev, fingerprint:local.fp,
-          summary:uploadSummary,
+        /* payload 留著: 清掉會讓代表槽判定/衝突備份以為這槽
+           沒有雲端存檔 (接續聽錯槽的根因之一)。 */
+        cloudDocs[n] = { payload:local.raw, revision:nextRev,
+          fingerprint:local.fp, summary:uploadSummary,
+          saveVer:Math.max(Number(local.meta.saveVer) || 0,
+            SAVE_VER),
           deviceLabel:cloudDeviceLabel() };
         delete cloudPending[n];
         cloudMarkSynced();
-        cloudMarkClaimed(cloudUser.uid);
+        cloudMarkClaimed(cloudUser.uid, uploadSummary.sessionSlot);
       });
     };
     if (opts.checkOwner && cloudSessionClaimed(cloudUser.uid)){
-      /* 自動上傳前先確認主裝置還是自己：被接續就停，
-         不把舊進度蓋回雲端。讀失敗就照常上傳，revision
-         規則仍是最後防線。 */
-      var self = this;
-      return cloudDocRef(n).get().then(function(snap){
-        if (snap.exists){
-          var owner = cloudOwnerOf({ 1:snap.data() });
-          if (owner && owner !== cloudDeviceId()){
-            cloudDocs[n] = snap.data();
-            cloudSetKicked();
-            throw new Error('kicked');
+      /* 自動上傳前先確認主裝置還是自己: 只看代表槽。正在
+         上傳的槽 summary 可能還留著另一台的名字 (接續後還
+         沒輪到它上傳), 拿它判會把自己踢掉。 */
+      var checkRep = function(slot, hops){
+        return cloudDocRef(slot).get().then(function(snap){
+          if (snap.exists){
+            var docs = {}; docs[slot] = snap.data();
+            cloudDocs[slot] = snap.data();
+            var hinted = cloudSessionRepAdopt(
+              docs, cloudUser.uid, [slot]);
+            if (hinted && hinted !== slot && hops < 2)
+              return checkRep(hinted, hops + 1);
+            var owner = cloudOwnerOf(docs, slot);
+            if (owner && owner !== cloudDeviceId()){
+              cloudSetKicked();
+              throw new Error('kicked');
+            }
+          } else {
+            cloudDocs[slot] = null;
           }
-        }
-        return cloudUploadSlot(n, { forceRev:opts.forceRev });
-      });
+          return cloudUploadSlot(n, { forceRev:opts.forceRev });
+        });
+      };
+      return checkRep(
+        cloudSessionRepKnown(cloudUser.uid) || n, 0);
     }
     if (opts.prev && cloudDocs[n] && cloudDocs[n].payload){
       /* 衝突選本機：被覆蓋的雲端份先複製到 slotN_prev */
@@ -56849,7 +56949,30 @@ initSocialGift();
       }).catch(function(){ cloudPrevDocs[n] = null; });
     }));
     return Promise.all(jobs).then(function(){
-      var owner = cloudOwnerOf(cloudDocs);
+      var rep = cloudSessionRepAdopt(
+        cloudDocs, cloudUser.uid, slotsToRead) ||
+        cloudSessionRepKnown(cloudUser.uid);
+      if (rep && slotsToRead.indexOf(rep) < 0){
+        return cloudDocRef(rep).get().then(function(snap){
+          cloudDocs[rep] = snap.exists ? snap.data() : null;
+          var hinted = cloudSessionRepAdopt(
+            cloudDocs, cloudUser.uid, [rep]);
+          if (hinted && hinted !== rep &&
+              slotsToRead.indexOf(hinted) < 0){
+            return cloudDocRef(hinted).get()
+              .then(function(snap2){
+                cloudDocs[hinted] =
+                  snap2.exists ? snap2.data() : null;
+                return hinted;
+              });
+          }
+          return rep;
+        });
+      }
+      return rep;
+    }).then(function(rep){
+      var owner = rep ? cloudOwnerOf(cloudDocs, rep)
+        : cloudOwnerOf(cloudDocs);
       var mode = cloudSessionDecide(owner, cloudDeviceId(),
         cloudSessionClaimed(cloudUser.uid));
       if (mode === 'kicked'){
@@ -57325,6 +57448,8 @@ initSocialGift();
         var sm = cloudSummaryOf(parsed);
         sm.activeDevice = cloudDeviceId();
         sm.activeAt = Date.now();
+        sm.sessionSlot =
+          cloudSessionRepKnown(cloudUser.uid) || n;
         var doc = {
           payload: prev.payload,
           revision: cur ? ((cur.revision || 0) + 1) : 1,
@@ -57345,7 +57470,8 @@ initSocialGift();
         });
       });
     }).then(function(){
-      cloudMarkClaimed(cloudUser.uid);
+      cloudMarkClaimed(cloudUser.uid,
+        cloudSessionRepKnown(cloudUser.uid) || n);
       cloudBusy = false;
       cloudMarkSynced();
       cloudStatusMsg = saveSlotName(n) +
@@ -57391,6 +57517,10 @@ initSocialGift();
       try { window.localStorage.removeItem(
         META_KEY + '-cloud-session-' + cloudUser.uid); }
       catch(e) {}
+      try { window.localStorage.removeItem(
+        META_KEY + '-cloud-session-slot-' + cloudUser.uid); }
+      catch(e) {}
+      cloudSessionRepSlot = 0; cloudSessionRepUid = '';
       cloudSessionListenStop(); cloudKickedEdgeHint(false);
       cloudUser = null; cloudDocs = {}; cloudPending = {};
       cloudKicked = false; cloudKickedPromptPending = false;
@@ -57821,6 +57951,7 @@ initSocialGift();
     if (out) out.addEventListener('click', function(){
       if (cloudAuth) cloudAuth.signOut();
       cloudSessionListenStop(); cloudKickedEdgeHint(false);
+      cloudSessionRepSlot = 0; cloudSessionRepUid = '';
       cloudUser = null; cloudPending = {};
       cloudKicked = false; cloudKickedPromptPending = false;
     cloudKickedPromptShown = false;
@@ -57989,6 +58120,7 @@ initSocialGift();
       sessionDecide:cloudSessionDecide, ownerOf:cloudOwnerOf,
       latestSide:cloudLatestSide,
       sessionListenStart:cloudSessionListenStart,
+      sessionSlotPick:cloudSessionSlotPick,
       deviceId:cloudDeviceId, deleteSlot:cloudDeleteSlot,
       isTombstone:cloudIsTombstone,
       hasUnuploaded:cloudHasUnuploaded,
