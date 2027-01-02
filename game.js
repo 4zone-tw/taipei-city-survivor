@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.621 */
+/* TCS_BUILD v0.3.623 */
 
 (function () {
   'use strict';
@@ -2142,11 +2142,8 @@
   function decodeBufferBgm(f){
     if (f.buf || f.decoding || f.failed || !f.src || !audio.ctx) return;
     f.decoding = true;
-    try {
-      var b64 = f.src.split(',')[1] || '';
-      var bin = atob(b64), bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      audio.ctx.decodeAudioData(bytes.buffer, function(decoded){
+    var decodeBytes = function(buf){
+      audio.ctx.decodeAudioData(buf, function(decoded){
         f.decoding = false;
         /* trim encoder padding / fade tail to the exact loop length */
         var want = Math.min(decoded.length,
@@ -2189,7 +2186,21 @@
            switched away must not start (or restart) anything */
         if (audio.gestureSeen && musicScene() === f.sceneKey) kickFileBgm();
       }, function(){ f.decoding = false; f.failed = true; f.lastTry = Date.now(); });
-    } catch (e) { f.decoding = false; f.failed = true; }
+    };
+    /* 2027-01-02 music delay: fetch(data:) decodes base64 natively
+       off the JS loop; the atob char loop blocked entry taps. */
+    if (window.fetch) {
+      fetch(f.src).then(function(r){ return r.arrayBuffer(); })
+        .then(decodeBytes)
+        .catch(function(){ f.decoding = false; f.failed = true; f.lastTry = Date.now(); });
+    } else {
+      try {
+        var b64 = f.src.split(',')[1] || '';
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        decodeBytes(bytes.buffer);
+      } catch (e) { f.decoding = false; f.failed = true; }
+    }
   }
   function syncBufferBgm(scene, cur, inten){
     if (!audio.ctx || !audio.musicFilter) return false;
@@ -2322,6 +2333,7 @@
   /* menu track warms up in idle time behind the cover, so the first
      tap still gets music promptly; the endless track waits until its
      scene is actually wanted (syncFileBgm above) */
+  loadLazyBgm('menu'); /* 2027-01-02: menu chunks download parallel with entry, not after idle+combat stream */
   scheduleWarm(function(){
     var f = FILE_BGM.menu;
     if (f.buffer) return; /* decoded on first gesture instead */
@@ -2383,8 +2395,7 @@
         if (!f.decoding) { clearInterval(wait); setTimeout(next, 1500); }
       }, 200);
     };
-    if (window.requestIdleCallback) requestIdleCallback(next, { timeout: 12000 });
-    else setTimeout(next, 6000);
+    setTimeout(next, 0); /* 2027-01-02: idle callback starved behind entry longtasks, music waited up to 12s */
   }
   document.addEventListener('tcs-bgm-ready', function(){ preloadRadioBgm(); });
   function kick(t, vol) {
@@ -5665,6 +5676,31 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     } catch (e) { /* tainted canvas 等異常：維持原圖，不擋載入 */ }
   }
   var pendingSheets = [];
+  /* 2027-01-02 entry lag: shadeSpriteFrame (canvas filter) + face
+     paint ran synchronously for every frame of every arriving sheet
+     (~950ms of boot). Frames publish raw first; the finish pass
+     drains in small idle slices and mutates the same canvases. */
+  var shadeQueue = [], shadeScheduled = false;
+  function queueShade(cv, key, i, anchor){
+    shadeQueue.push([cv, key, i, anchor]);
+    if (shadeScheduled) return; shadeScheduled = true;
+    var run = function(){
+      shadeScheduled = false;
+      var t0 = performance.now();
+      while (shadeQueue.length && performance.now() - t0 < 6){
+        var job = shadeQueue.shift();
+        shadeSpriteFrame(job[0]);
+        paintFaceCyberware(job[0], job[1], job[2], job[3]);
+      }
+      if (shadeQueue.length){
+        shadeScheduled = true;
+        if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 500 });
+        else setTimeout(run, 16);
+      }
+    };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 500 });
+    else setTimeout(run, 16);
+  }
   function loadSheet(key, src, fig, feet, anchors, frameCount, prio){
     /* v0.3.363 first-load: skin/boss sheets are deferred behind boot;
        their src arrives as a getter so the split build can re-read
@@ -5700,8 +5736,7 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
         var cc = cv.getContext('2d');
         cc.imageSmoothingEnabled = true; cc.imageSmoothingQuality = 'high';
         cc.drawImage(im, i * fw, 0, fw, fh, 0, 0, pw, ph);
-        shadeSpriteFrame(cv);
-        paintFaceCyberware(cv, key, i, anchors && anchors[i]);
+        queueShade(cv, key, i, anchors && anchors[i]);
         fr.push(cv);
       }
       /* v0.3.365: verify sliced frames actually carry pixels. On some
@@ -5712,11 +5747,17 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
          frames null so the run-start gate waits / procedural fallback
          draws, and retry the load once. */
       function framesHavePixels(list){
+        if (prio !== 'high') return true; /* only battle-critical sheets pay readback */
+        /* 2027-01-02: full-frame getImageData per sheet was 834ms of
+           boot (GPU readback). A 16x16 thumbnail answers blank-or-not. */
         try {
-          for (var fi = 0; fi < list.length; fi++){
-            var d = list[fi].getContext('2d')
-              .getImageData(0, 0, list[fi].width, list[fi].height).data;
-            for (var pi = 3; pi < d.length; pi += 64)
+          var tc = document.createElement('canvas'); tc.width = 16; tc.height = 16;
+          var tx = tc.getContext('2d', { willReadFrequently:true });
+          for (var fi = 0; fi < 1; fi++){
+            tx.clearRect(0, 0, 16, 16);
+            tx.drawImage(im, 0, 0, 16, 16); /* source once, not per frame */
+            var d = tx.getImageData(0, 0, 16, 16).data;
+            for (var pi = 3; pi < d.length; pi += 4)
               if (d[pi] > 8) return true;
           }
         } catch (e) { return true; /* tainted: trust the art */ }
@@ -5898,15 +5939,20 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
   loadSheet('hero-merc-metal-atk', function(){ return __tcsLazyA(589); },
     0.9375, 0.9625, HERO8_ATK_ANCH([[0.511,0.29,0.07,2],[0.493,0.286,0.062,2],[0.487,0.26,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.26,0,1],[0.504,0.286,0.062,2]],
       [[0.508,0.9625,0.9375],[0.5601,0.9625,0.9375],[0.5722,0.9625,0.9375],[0.5731,0.9625,0.9375],[0.5522,0.9625,0.9375],[0.4232,0.9625,0.9375],[0.4241,0.9625,0.9375],[0.4362,0.9625,0.9375]]), 8);
-  /* 主角新模型 (2026-12-24 Black 套): blade + gun 8-direction sets,
-     same 2160x240 spec / fig .9375 / feet .9625 as the three classes;
-     avatar = frontal head crop, portrait = frontal full body. */
-  loadSheet('hero-samurai-protagonist', function(){ return __tcsLazyA(604); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
-  loadSheet('hero-samurai-protagonist-atk', function(){ return __tcsLazyA(605); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]], [[0.5000,0.9625,0.9208],[0.5000,0.9625,0.9125],[0.5000,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.5037,0.9583,0.9583],[0.5000,0.9625,0.9625],[0.5019,0.9625,0.9125],[0.4981,0.9625,0.9167]]), 8);
-  loadSheet('hero-netrunner-protagonist', function(){ return __tcsLazyA(606); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-netrunner-protagonist-atk', function(){ return __tcsLazyA(607); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.337,0.079,2],[0.426,0.385,0.063,2],[0.437,0.333,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.51,0.321,0,1],[0.592,0.338,0.033,2]], [[0.5000,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.4981,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4852,0.9583,0.9583],[0.4981,0.9625,0.9333],[0.4981,0.9625,0.9375],[0.5000,0.9625,0.9333]]), 8);
-  loadSheet('hero-merc-protagonist', function(){ return __tcsLazyA(608); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
-  loadSheet('hero-merc-protagonist-atk', function(){ return __tcsLazyA(609); }, 0.9375, 0.9625, HERO8_ATK_ANCH([[0.498,0.334,0.08,2],[0.426,0.384,0.063,2],[0.437,0.33,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.509,0.32,0,1],[0.592,0.338,0.033,2]], [[0.4556,0.9625,0.9375],[0.5019,0.9625,0.9375],[0.5037,0.9625,0.9375],[0.5000,0.9583,0.9583],[0.4630,0.9583,0.9583],[0.4759,0.9625,0.9333],[0.4574,0.9625,0.9375],[0.4759,0.9625,0.9333]]), 8);
+  /* 守橋的重做 (2027-01-02): six new 8-direction sheets, idle/atk per
+     class, weapon follows class. Idle + hacker/merc atk are 8x270x240
+     (content 220, feet 232; merc atk content 214, feet 229). Samurai
+     atk is 8x360x240 — the iaido blade + hair exceed a 270 cell and
+     bled into neighbour frames; drawSheet stamps by source-sheet
+     aspect. Hacker atk f3/f5 temporarily reuse idle f3/f5 (generation
+     blocked, awaiting refill — do not ship as final). Anchors measured
+     per cell: [torsoCx, feet, figH, eyeX, eyeY, eyeSep, eyeCount]. */
+  loadSheet('hero-samurai-protagonist', function(){ return __tcsLazyA(613); }, 0.9167, 0.9667, [[0.496,0.9667,0.9167,0.529,0.324,0.060,2],[0.567,0.9667,0.9167,0.494,0.297,0.000,1],[0.457,0.9667,0.9167,0.437,0.272,0.000,1],[0.493,0.9667,0.9167,0.500,0.500,0.000,0],[0.488,0.9667,0.9167,0.500,0.500,0.000,0],[0.503,0.9667,0.9167,0.500,0.500,0.000,0],[0.511,0.9667,0.9167,0.612,0.266,0.000,1],[0.426,0.9667,0.9167,0.499,0.297,0.000,1]], 8);
+  loadSheet('hero-samurai-protagonist-atk', function(){ return __tcsLazyA(614); }, 0.8917, 0.9667, [[0.498,0.9667,0.9583,0.513,0.299,0.045,2],[0.551,0.9667,0.8500,0.538,0.374,0.000,1],[0.590,0.9667,0.8917,0.539,0.384,0.000,1],[0.544,0.9667,0.8917,0.366,0.331,0.000,1],[0.498,0.9667,0.8917,0.500,0.500,0.000,0],[0.433,0.9667,0.8917,0.589,0.358,0.000,1],[0.408,0.9667,0.8917,0.458,0.384,0.000,1],[0.433,0.9667,0.8917,0.548,0.386,0.000,1]], 8);
+  loadSheet('hero-netrunner-protagonist', function(){ return __tcsLazyA(615); }, 0.9167, 0.9667, [[0.493,0.9667,0.9167,0.506,0.294,0.060,2],[0.540,0.9667,0.9167,0.541,0.299,0.000,1],[0.552,0.9667,0.9167,0.560,0.283,0.000,1],[0.549,0.9667,0.9167,0.565,0.263,0.000,1],[0.503,0.9667,0.9167,0.500,0.500,0.000,0],[0.441,0.9667,0.9167,0.492,0.317,0.000,1],[0.440,0.9667,0.9167,0.433,0.284,0.000,1],[0.457,0.9667,0.9167,0.524,0.338,0.000,1]], 8);
+  loadSheet('hero-netrunner-protagonist-atk', function(){ return __tcsLazyA(616); }, 0.9167, 0.9667, [[0.500,0.9667,0.9167,0.518,0.348,0.060,2],[0.542,0.9667,0.9167,0.484,0.347,0.000,1],[0.565,0.9667,0.9167,0.545,0.331,0.000,1],[0.549,0.9667,0.9167,0.565,0.263,0.000,1],[0.494,0.9667,0.9167,0.500,0.500,0.000,0],[0.441,0.9667,0.9167,0.492,0.317,0.000,1],[0.430,0.9667,0.9167,0.479,0.360,0.000,1],[0.447,0.9667,0.9167,0.507,0.352,0.000,1]], 8);
+  loadSheet('hero-merc-protagonist', function(){ return __tcsLazyA(617); }, 0.9167, 0.9667, [[0.486,0.9667,0.9167,0.489,0.293,0.060,2],[0.505,0.9667,0.9167,0.443,0.327,0.000,1],[0.533,0.9667,0.9167,0.480,0.286,0.000,1],[0.540,0.9667,0.9167,0.500,0.500,0.000,0],[0.462,0.9667,0.9167,0.500,0.500,0.000,0],[0.456,0.9667,0.9167,0.500,0.500,0.000,0],[0.451,0.9667,0.9167,0.505,0.289,0.000,1],[0.488,0.9667,0.9167,0.550,0.327,0.000,1]], 8);
+  loadSheet('hero-merc-protagonist-atk', function(){ return __tcsLazyA(618); }, 0.8917, 0.9542, [[0.535,0.9542,0.8917,0.514,0.330,0.060,2],[0.549,0.9542,0.8917,0.484,0.318,0.000,1],[0.552,0.9542,0.8917,0.467,0.367,0.000,1],[0.546,0.9542,0.8917,0.467,0.263,0.000,1],[0.523,0.9542,0.8917,0.500,0.500,0.000,0],[0.464,0.9542,0.8917,0.558,0.289,0.000,1],[0.448,0.9542,0.8917,0.533,0.367,0.000,1],[0.469,0.9542,0.8917,0.550,0.349,0.000,1]], 8);
   loadSheet('hero-protagonist-blade', function(){ return __tcsLazyA(287); }, 0.9375, 0.9625, HERO8_ANCH([[0.52,0.326,0.074,2],[0.407,0.313,0,1],[0.381,0.336,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.63,0.333,0,1],[0.562,0.315,0,1],[0.622,0.315,0,1]]), 8);
   loadSheet('hero-protagonist-blade-atk', function(){ return __tcsLazyA(288); }, 0.9375, 0.9625, HERO8_ANCH([[0.364,0.354,0.084,2],[0.536,0.359,0.043,2],[0.446,0.313,0,1],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.5,0.5,0,0],[0.432,0.347,0,1],[0.566,0.365,0.05,2]]), 8);
   loadSheet('hero-protagonist-gun', function(){ return __tcsLazyA(289); }, 0.9375, 0.9625, HERO8_ANCH([[0.508,0.326,0.074,2],[0.418,0.324,0.042,2],[0.433,0.32,0,1],[0.437,0.317,0,1],[0.5,0.5,0,0],[0.561,0.316,0,1],[0.572,0.322,0,1],[0.616,0.317,0,1]]), 8);
@@ -5928,10 +5974,10 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     'hero-samurai-edge': { idle:[0.5370,0.5637,0.6130,0.5907,0.4537,0.3474,0.3807,0.3556], atk:[[0.4704,0.9191],[0.4896,0.9282],[0.6833,0.9665],[0.5907,0.9191],[0.4815,0.9282],[0.5407,0.9282],[0.4204,0.8929],[0.5185,0.9766]] },
     'hero-netrunner-moonrunner': { idle:[0.4970,0.5437,0.5967,0.5796,0.4593,0.3948,0.4185,0.4685], atk:[[0.4981,0.9375],[0.5733,0.9566],[0.6289,0.9470],[0.5944,0.9102],[0.4296,0.9191],[0.3800,0.9665],[0.4185,0.9102],[0.4389,0.9375]] },
     'hero-merc-corpmerc': { idle:[0.4981,0.5141,0.5204,0.5333,0.4822,0.4296,0.4489,0.4563], atk:[[0.4981,0.9191],[0.4844,0.9868],[0.5630,0.9868],[0.5037,0.9282],[0.5370,0.9191],[0.4444,0.9375],[0.4489,0.9191],[0.4415,0.9191]] },
-    'hero-samurai-protagonist': { idle:[0.5296,0.5044,0.5156,0.5156,0.4770,0.4956,0.4652,0.5207], atk:[[0.3815,0.9470],[0.4037,0.9665],[0.5748,0.9665],[0.5185,0.8929],[0.5067,0.9014],[0.4689,0.8929],[0.3056,0.9868],[0.4467,0.9868]] },
-    'hero-netrunner-protagonist': { idle:[0.5185,0.5115,0.5378,0.5444,0.5067,0.4267,0.4711,0.5100], atk:[[0.5037,0.9665],[0.5093,0.9665],[0.5674,0.9375],[0.5000,0.9566],[0.4648,0.8929],[0.3852,0.9282],[0.3981,0.9282],[0.4778,0.9282]] },
+    'hero-samurai-protagonist': { idle:[0.4960,0.5670,0.4570,0.4930,0.4880,0.5030,0.5110,0.4260], atk:[[0.4980,0.9583],[0.5510,0.8500],[0.5900,0.8917],[0.5440,0.8917],[0.4980,0.8917],[0.4330,0.8917],[0.4080,0.8917],[0.4330,0.8917]] },
+    'hero-netrunner-protagonist': { idle:[0.4930,0.5400,0.5520,0.5490,0.5030,0.4410,0.4400,0.4570], atk:[[0.5000,0.9167],[0.5420,0.9167],[0.5650,0.9167],[0.5490,0.9167],[0.4940,0.9167],[0.4410,0.9167],[0.4300,0.9167],[0.4470,0.9167]] },
     'hero-merc-metal': { idle:[0.4346,0.5818,0.6194,0.6027,0.4608,0.3936,0.3769,0.4145], atk:[[0.508,0.9375],[0.5601,0.9375],[0.5722,0.9375],[0.5731,0.9375],[0.5522,0.9375],[0.4232,0.9375],[0.4241,0.9375],[0.4362,0.9375]] },
-    'hero-merc-protagonist': { idle:[0.5215,0.5122,0.5378,0.5452,0.5152,0.4267,0.4756,0.5100], atk:[[0.5067,0.9665],[0.5122,0.9665],[0.5674,0.9102],[0.4944,0.9868],[0.5004,0.8929],[0.3822,0.9191],[0.4015,0.9102],[0.4804,0.9282]] },
+    'hero-merc-protagonist': { idle:[0.4860,0.5050,0.5330,0.5400,0.4620,0.4560,0.4510,0.4880], atk:[[0.5350,0.8917],[0.5490,0.8917],[0.5520,0.8917],[0.5460,0.8917],[0.5230,0.8917],[0.4640,0.8917],[0.4480,0.8917],[0.4690,0.8917]] },
   };
   Object.keys(BODY_ANCH_20261225).forEach(function(k){
     var b = BODY_ANCH_20261225[k], sh = SHEETS[k], ash = SHEETS[k + '-atk'];
@@ -6093,6 +6139,24 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
     moonrunner:'hero-netrunner-moonrunner', neo:'hero-netrunner-neo',
     corpmerc:'hero-merc-corpmerc', metalmerc:'hero-merc-metal',
     deathknight:'hero-samurai-deathknight' };
+  /* v0.3.622 守橋的造型下架整理 (Black: 整套重做): the protagonist
+     skin is offline for all three classes until the redo lands.
+     The save is NOT touched — meta.skins keeps its stored value and
+     the unlock stays earned — but wornSkinId() masks it, so every
+     surface (battle, equipment doll, class cards, trails, shadow,
+     red eyes, leaderboard sync) falls back to the class's original
+     body and its normal effects. setSkin refuses it, the wardrobe
+     card shows 整理中 with the button disabled, and boot no longer
+     loads its sheets/portraits (a287-a290, a399-a401, a604/a605,
+     a608/a609, a611/a612 stay on disk, unloaded).
+     v0.3.623 re-enable: redo sheets/portraits/avatar re-issued as
+     fresh chunks a613-a623, boot skinIdx/WORN_SKIN_IDX/page boosts
+     re-added, maintenance table emptied. Saves that kept the skin
+     worn wear it again automatically. */
+  var SKIN_MAINTENANCE = {}; /* v0.3.623: protagonist redo landed, skin back on */
+  function skinInMaintenance(id){
+    return !!(id && SKIN_MAINTENANCE[id]);
+  }
   /* v0.3.407 (Black: 刀狂比其他造型小): the deathknight cells were
      normalised counting the yellow code-flame in the figure height,
      so skull+body landed ~13% smaller than the other blade skins at
@@ -6115,13 +6179,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      skin, shadow stayed the base class. Cache keys now carry skin-sheet
      readiness, so the fallback bake is never reused after load. */
   function skinSheetReady(skinId, baseKey){
-    if (!skinId) return true;
+    if (!skinId || skinInMaintenance(skinId)) return true;
     var k = skinId === 'protagonist' && baseKey
       ? baseKey + '-protagonist' : SKIN_SHEET_KEY[skinId];
     var sh = k && SHEETS[k];
     return !!(sh && sh.frames);
   }
   function sheetSkinFrame(sh, idx, skinId, baseKey){
+    if (skinInMaintenance(skinId)) return sh.frames[idx];
     var skinKey = skinId === 'protagonist' && baseKey
       ? baseKey + '-protagonist' : SKIN_SHEET_KEY[skinId];
     var skinSh0 = skinKey && SHEETS[skinKey];
@@ -6511,9 +6576,13 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
      Cost: 2 small tinted stamps + at most 2 band draws, and only
      where callers pass glitch; crowd/perf gating lives at call sites. */
   function drawSheet(c, key, idx, x, feetY, height, opts){
+    opts = opts || {};
+    if (skinInMaintenance(opts.skin))
+      opts = Object.assign({}, opts, { skin:null });
+    if (/^hero-(samurai|netrunner|merc)-protagonist(-atk)?$/.test(key))
+      key = key.replace('-protagonist', '');
     var sh = SHEETS[key];
     if (!sh || !sh.frames) return false;
-    opts = opts || {};
     /* walk crossfade: in the last 45% of a frame step, blend into the
        next frame so legs interpolate instead of snapping (opts.phase) */
     if (opts.phase != null && opts.blend && sh.frames.length > 1){
@@ -6576,7 +6645,14 @@ trash:{pal:{K:'#05070a',A:'#26313d',a:'#35434f',W:'#5a6b7a'},rows:[
       : (opts.negative ? sheetNegative(sh, idx, opts.skin, key)
       : (opts.dye ? sheetDye(sh, idx, opts.dye)
       : (opts.skin ? sheetSkinFrame(sh, idx, opts.skin, key) : sh.frames[idx])));
-    var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
+    var cellH = height / sh.fig;
+    /* v0.3.623: cell width from the SOURCE sheet aspect (atk/skin),
+       not the base sheet — samurai protagonist atk cells are 360 wide
+       (blade + hair overflow 270) and base-aspect stamping squashed
+       them horizontally. All other sheets share 270/240. */
+    var aspectSh = atkSh || (typeof skinAnchSh !== 'undefined' &&
+      skinAnchSh && skinAnchSh.frames ? skinAnchSh : sh);
+    var cellW = cellH * aspectSh.fw / aspectSh.fh;
     /* uniform figure height per frame + torso/feet pinned to (x, feetY);
        sub-pixel placement (no rounding) so slow movement glides.
        Skin draw scale (v0.3.407 deathknight +12%) multiplies w/h only,
@@ -17918,17 +17994,17 @@ return ok;
     { id:'protagonist', cls:'samurai', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', scenePortrait:__tcsLazyA(399),
+      avatar:'protagonistSkin', scenePortrait:__tcsLazyA(619),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'netrunner', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:__tcsLazyA(400),
+      avatar:'protagonistSkin', portrait:__tcsLazyA(620),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
     { id:'protagonist', cls:'merc', name:'守橋的',
       desc:'同一個意識，三具軀體。主角長髮，武器跟職業走。穿上它，不等於名字回來了。',
       cond:'第三關通關取得', prog:function(){ var st = meta.story || {}; var e = st.consent && st.consent.endings; return [((st.cleared && st.cleared.blackwall) || (e && (e.consent || e.return || e.never))) ? 1 : 0, 1]; },
-      avatar:'protagonistSkin', portrait:__tcsLazyA(401),
+      avatar:'protagonistSkin', portrait:__tcsLazyA(621),
       fx:{ trail:'#c41430', trailHi:'#ff5c7a', trailDeep:'#0a0508', ghost:'#1a050a', ghostCore:'#ff1744', ghostPale:'#8f1028', mark:'bridge', eyeLine:'#ff1744' } },
   ];
   function skinDef(id, clsId){
@@ -17959,6 +18035,7 @@ return ok;
     var sk = meta.skins;
     if (!sk.seen || typeof sk.seen !== 'object') sk.seen = {};
     ['samurai','netrunner','merc'].forEach(function(clsId){
+      if (skinInMaintenance(sk[clsId])) return; /* v0.3.622: keep stored value */
       var def = skinDef(sk[clsId], clsId);
       if (!def || def.cls !== clsId || !skinUnlocked(def))
         sk[clsId] = 'default';
@@ -17969,6 +18046,7 @@ return ok;
   function wornSkinId(clsId){
     if (typeof meta === 'undefined' || !meta) return null;
     var id = ensureSkins()[clsId];
+    if (skinInMaintenance(id)) return null; /* v0.3.622 offline: original body */
     return id && id !== 'default' ? id : null;
   }
   /* 義體腿三型簡化版: free switch, one type remembered per body,
@@ -18160,6 +18238,10 @@ return ok;
     } catch(e) {}
   }
   function setSkin(clsId, id){
+    if (skinInMaintenance(id)){
+      showToast('守橋的造型整理中，暫時不能換上');
+      return;
+    }
     var def = skinDef(id, clsId);
     if (id !== 'default' && (!def || def.cls !== clsId || !skinUnlocked(def)))
       return;
@@ -18197,6 +18279,7 @@ return ok;
         got.push({ frame5:true });
     }
     SKINS.forEach(function(def){
+      if (skinInMaintenance(def.id)) return; /* v0.3.622: celebrate on return */
       var key = 'skin:' + def.id;
       if (!skinUnlocked(def)) return;
       /* already wearing it (equipped from the wardrobe, or a save
@@ -18291,6 +18374,7 @@ return ok;
       if (cosmeticUnlocked(b, 'bg')) profile.push('bg:' + b.id);
     });
     SKINS.forEach(function(def){
+      if (skinInMaintenance(def.id)) return;
       if (skinUnlocked(def)) skin.push('skin:' + def.id);
     });
     return { profile:profile, skin:skin };
@@ -18597,7 +18681,7 @@ return ok;
     samurai:__tcsLazyA(383),
     netrunner:__tcsLazyA(317),
     merc:__tcsLazyA(318),
-    protagonist:__tcsLazyA(402),
+    protagonist:__tcsLazyA(622),
     nicai:__tcsLazyA(26),
     medic:__tcsLazyA(27),
     /* 艾登（裝甲模式） (原機甲版頭貼) + 人形小人去背
@@ -18615,7 +18699,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:__tcsLazyA(338),
-    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), metalMerc:__tcsLazyA(587),protagonistSkin:__tcsLazyA(402),
+    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), metalMerc:__tcsLazyA(587),protagonistSkin:__tcsLazyA(623),
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     neoRunner:__tcsLazyA(525),
@@ -18791,7 +18875,10 @@ return ok;
      re-dressed big art (same face/hair/proportions, clothes only);
      class card + avatar crop read def._img when that skin is worn */
   SKINS.forEach(function(def){
-    if (!def.portrait) return;
+    /* v0.3.623: samurai protagonist carries scenePortrait, not
+       portrait — it never loaded, so the class card kept the base
+       samurai art while the skin was worn. */
+    if (!(def.portrait || def.scenePortrait) || skinInMaintenance(def.id)) return;
     var im = new Image();
     im.onload = function(){
       def._img = im;
@@ -18803,7 +18890,7 @@ return ok;
       });
     };
     im.decoding = 'async';
-    loadAssetImg(im, def.portrait, false,
+    loadAssetImg(im, def.portrait || def.scenePortrait, false,
       (def.avatar && meta.profile && meta.profile.avatar === def.avatar) ? 'high' : 'low'); /* v0.3.535 */
   });
   /* head crop per hero as [x, y, side] fractions of the square big art,
@@ -19453,7 +19540,7 @@ return ok;
     var per = avatarBBoxCache ? avatarBBoxCache.get(img) : null;
     if (per && per[key]) return per[key];
     if (!avatarBBoxCanvas) avatarBBoxCanvas = document.createElement('canvas');
-    var S = 96;
+    var S = 48; /* 2027-01-02: bbox precision is fine at 48, readback cost quarters */
     avatarBBoxCanvas.width = S; avatarBBoxCanvas.height = S;
     var bc = avatarBBoxCanvas.getContext('2d', { willReadFrequently:true });
     bc.clearRect(0, 0, S, S);
@@ -21647,18 +21734,24 @@ return ok;
   function skinCardHTML(clsId, def, pf){
     var wornId = wornSkinId(clsId);
     var id = def ? def.id : 'default';
+    var maint = !!(def && skinInMaintenance(def.id));
     var on = def ? wornId === id : !wornId;
     var locked = def ? !skinUnlocked(def) : false;
     var pr = def && def.prog ? def.prog() : null;
     var pct = pr ? Math.min(100, Math.round(pr[0] / pr[1] * 100)) : 100;
     return '<div class="skinCard' + (on ? ' on' : '') + (locked ? ' locked' : '') +
+      (maint ? ' maintenance' : '') +
       (def && dotPageNew.skin['skin:' + def.id] ? ' redDot' : '') + '">' +
-      '<canvas class="pfAvatar" data-pavatar="' + (def && def.avatar ? def.avatar : clsId) +
+      '<canvas class="pfAvatar" data-pavatar="' +
+      (def && def.avatar && !maint ? def.avatar : clsId) +
       '" data-pframe="circuit" data-pbg="void"' +
       '" width="224" height="224" aria-hidden="true"></canvas>' +
       '<div class="scName">' + (locked ? '' : '') +
-      (locked ? '未解鎖造型' : (def ? def.name : '原造型')) + (on ? ' · 穿著中' : '') + '</div>' +
-      '<div class="scDesc">' + (locked ? '解鎖後揭曉外觀。' : def ? def.desc
+      (locked ? '未解鎖造型' : (def ? def.name : '原造型')) +
+      (maint ? ' · 整理中' : (on ? ' · 穿著中' : '')) + '</div>' +
+      '<div class="scDesc">' + (maint
+        ? '這套造型整理中，暫時不能換上。解鎖進度與已取得的資格都保留，整理好會再回來。'
+        : locked ? '解鎖後揭曉外觀。' : def ? def.desc
         : CLASSES[clsId].name + '的原始造型。') + '</div>' +
       (def
         ? '<div class="scCond">' + (locked
@@ -21668,8 +21761,8 @@ return ok;
           '<div class="scBar"><i style="width:' + pct + '%"></i></div>'
         : '<div class="scCond">預設可用</div>') +
       '<button type="button" class="scBtn" data-skin-cls="' + clsId +
-      '" data-skin-pick="' + id + '"' + (locked || on ? ' disabled' : '') + '>' +
-      (locked ? '尚未解鎖' : (on ? '穿著中' : '換上這套')) + '</button></div>';
+      '" data-skin-pick="' + id + '"' + (locked || on || maint ? ' disabled' : '') + '>' +
+      (maint ? '整理中' : locked ? '尚未解鎖' : (on ? '穿著中' : '換上這套')) + '</button></div>';
   }
   function renderSkinPage(){
     var body = $('skinPageBody'); if (!body) return;
@@ -36056,8 +36149,8 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
     var BI_CX = { 'boss-heavy':0.502, 'boss-human':0.549,
       'hero-samurai':0.428, 'hero-netrunner':0.507, 'hero-merc':0.498,
       'hero-samurai-edge':0.534, 'hero-netrunner-moonrunner':0.499,
-      'hero-merc-corpmerc':0.498, 'hero-samurai-protagonist':0.527,
-      'hero-netrunner-protagonist':0.513, 'hero-merc-protagonist':0.513,
+      'hero-merc-corpmerc':0.498, 'hero-samurai-protagonist':0.500,
+      'hero-netrunner-protagonist':0.498, 'hero-merc-protagonist':0.498,
       'hero-samurai-deathknight':0.497 };
     var effKey = key;
     if (opts.skin) effKey = opts.skin === 'protagonist'
@@ -42870,13 +42963,15 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           var _kSh = SHEETS[_kKey] || _kBase;
           var _kAnch = (_kSh && _kSh.anchors) ? _kSh.anchors[_kPose.frame] : null;
           var _kAtkSh = SHEETS[_kKey + '-atk'];
+          var _kAspectSh = _kSh;
           if (_kAnch && _kAtkSh && _kAtkSh.frames && _kAtkSh.anchors &&
               (_kPose.atkW || 0) > 0.5 && (_kPose.downK || 0) <= 0.45 &&
-              _kAtkSh.anchors[_kPose.frame])
-            _kAnch = _kAtkSh.anchors[_kPose.frame];
+              _kAtkSh.anchors[_kPose.frame]){
+            _kAnch = _kAtkSh.anchors[_kPose.frame]; _kAspectSh = _kAtkSh;
+          }
           if (!_kAnch) return;
           var _kH = _kPose.hh || 72;
-          var _kCellH = _kH / _kBase.fig, _kCellW = _kCellH * _kBase.fw / _kBase.fh;
+          var _kCellH = _kH / _kBase.fig, _kCellW = _kCellH * _kAspectSh.fw / _kAspectSh.fh;
           var _kFs = _kBase.fig / _kAnch[2] * skinDrawScale(_kSkin, 'hero-' + p.cls.id);
           var _kW = _kCellW * _kFs * _kPose.opts.sx;
           var _kHh = _kCellH * _kFs * _kPose.opts.sy;
@@ -43276,12 +43371,13 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
         var sh = SHEETS[idleKey] || SHEETS[baseKey];
         var anch = (sh && sh.anchors) ? sh.anchors[ps.frame] : null;
         var atkSh = SHEETS[idleKey + '-atk'];
+        var anchSh = sh;
         if (anch && atkSh && atkSh.frames && atkSh.anchors && (ps.atkW || 0) > 0.5 && (ps.downK || 0) <= 0.45){
           /* hard cut: attack body is the only body on screen, so the
              eyes take the attack cell's full measured anchor (torso /
              feet / height + eye point), same transform as drawSheet */
           var aa = atkSh.anchors[ps.frame];
-          if (aa) anch = aa;
+          if (aa){ anch = aa; anchSh = atkSh; }
         }
         var count = anch ? (anch[6] != null ? anch[6] : 2) : 2;
         if (!count) return; /* back turned: rim tint only, no floating eyes */
@@ -43293,7 +43389,7 @@ if (G.stage && G.stage.id === 'tower' && !G.cleared &&
           /* measured per-frame eye anchor, run through the exact same
              transform drawSheet applies: torso/feet pin, uniform figure
              scale, lean shear, hip rotation */
-          var cellH = height / sh.fig, cellW = cellH * sh.fw / sh.fh;
+          var cellH = height / sh.fig, cellW = cellH * anchSh.fw / anchSh.fh; /* v0.3.623 wide atk cells */
           var fs = sh.fig / anch[2] * skinDrawScale(skinId, baseKey); /* v0.3.407: eyes ride the +12% body */
           var w = cellW * fs * ps.opts.sx, h = cellH * fs * ps.opts.sy;
           var lx = (anch[3] - anch[0]) * w;
@@ -52892,6 +52988,43 @@ Object.assign(I18N, {
   var LANG = (savedLang === 'en' || savedLang === 'zh') ? savedLang
     : (deviceLang && deviceLang.indexOf('zh') !== 0 ? 'en' : 'zh');
   var trCache = {}, trCacheN = 0;
+  /* 2027-01-02 English entry lag: substring sweep walked every
+     dictionary key per text node (7-8s unthrottled, 32s CPU4x).
+     Aho-Corasick scans each string once; matches applied
+     longest-first, non-overlapping. */
+  var I18N_AC = null;
+  function buildI18nAc(){
+  if (I18N_AC) return;
+  I18N_AC = [{ next:{}, fail:0, out:null }];
+  I18N_KEYS.forEach(function(k){
+    var v = 0;
+    for (var i = 0; i < k.length; i++){
+      var c = k.charAt(i);
+      if (I18N_AC[v].next[c] == null){
+        I18N_AC[v].next[c] = I18N_AC.length;
+        I18N_AC.push({ next:{}, fail:0, out:null });
+      }
+      v = I18N_AC[v].next[c];
+    }
+    I18N_AC[v].out = k;
+  });
+  (function buildFail(){
+    var q = [];
+    Object.keys(I18N_AC[0].next).forEach(function(c){
+      var v = I18N_AC[0].next[c]; I18N_AC[v].fail = 0; q.push(v);
+    });
+    for (var qh = 0; qh < q.length; qh++){
+      var v = q[qh];
+      Object.keys(I18N_AC[v].next).forEach(function(c){
+        var u = I18N_AC[v].next[c], f = I18N_AC[v].fail;
+        while (f && I18N_AC[f].next[c] == null) f = I18N_AC[f].fail;
+        I18N_AC[u].fail = I18N_AC[f].next[c] != null ? I18N_AC[f].next[c] : 0;
+        if (!I18N_AC[u].out) I18N_AC[u].out = I18N_AC[I18N_AC[u].fail].out;
+        q.push(u);
+      });
+    }
+  })();
+  }
   function trText(s){
     if (LANG !== 'en' || typeof s !== 'string' || !/[\u4e00-\u9fff]/.test(s)) return s;
     /* v0.2.143: exact hit + memo. The substring sweep below walks every
@@ -52900,13 +53033,34 @@ Object.assign(I18N, {
        labels paid it again every frame in combat. */
     var hit = trCache[s];
     if (hit != null) return hit;
+    buildI18nAc();
     var exact = I18N[s] != null;
     var out = exact ? I18N[s] : s;
     if (!exact){ for (var p=0;p<I18N_PATTERNS.length;p++) out = out.replace(I18N_PATTERNS[p][0], I18N_PATTERNS[p][1]); }
-    for (var i = 0; !exact && i < I18N_KEYS.length; i++){
-      var k = I18N_KEYS[i];
-      if (k.length > out.length) continue; /* keys sorted long-first */
-      if (out.indexOf(k) >= 0) out = out.split(k).join(I18N[k]);
+    if (!exact){
+      var matches = [], v = 0;
+      for (var ci = 0; ci < out.length; ci++){
+        var ch = out.charAt(ci);
+        while (v && I18N_AC[v].next[ch] == null) v = I18N_AC[v].fail;
+        v = I18N_AC[v].next[ch] != null ? I18N_AC[v].next[ch] : 0;
+        var hitKey = I18N_AC[v].out;
+        if (hitKey) matches.push([ci - hitKey.length + 1, ci + 1, hitKey]);
+      }
+      if (matches.length){
+        /* leftmost-longest, linear pick (overlap-check was O(m^2)
+           on long announcement strings: the actual 32s freeze) */
+        matches.sort(function(a, b){ return a[0] - b[0] || (b[1]-b[0]) - (a[1]-a[0]); });
+        var picked = [], coveredUntil = -1;
+        matches.forEach(function(m){
+          if (m[0] < coveredUntil) return;
+          picked.push(m); coveredUntil = m[1];
+        });
+        var rebuilt = '', pos = 0;
+        picked.forEach(function(m){
+          rebuilt += out.slice(pos, m[0]) + I18N[m[2]]; pos = m[1];
+        });
+        out = rebuilt + out.slice(pos);
+      }
     }
     out = out.replace(/「/g,'“').replace(/」/g,'”').replace(/『/g,'“').replace(/』/g,'”')
       .replace(/（/g,' (').replace(/）/g,') ').replace(/，/g,', ').replace(/。/g,'. ')
@@ -52935,19 +53089,26 @@ Object.assign(I18N, {
     if (node.nodeType !== 1) return;
     var tag = node.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
-    ['title','placeholder','aria-label'].forEach(function(a){
-      var v = node.getAttribute && node.getAttribute(a);
-      if (!v) return;
-      var store = attrOrig.get(node) || {};
-      if (store[a] == null || (store[a+'_set'] !== v)) store[a] = v;
-      var want = LANG === 'en' ? trText(store[a]) : store[a];
-      store[a+'_set'] = want; attrOrig.set(node, store);
-      if (v !== want) node.setAttribute(a, want);
-    });
+    /* 2027-01-02: descendant attr elements used to re-walk their whole
+       subtree (translateNode recursion), making English boot O(n^2)
+       over the full DOM — the 32s freeze. Attrs only for descendants;
+       text is walked once from the root. */
+    var doAttrs = function(el){
+      ['title','placeholder','aria-label'].forEach(function(a){
+        var v = el.getAttribute && el.getAttribute(a);
+        if (!v) return;
+        var store = attrOrig.get(el) || {};
+        if (store[a] == null || (store[a+'_set'] !== v)) store[a] = v;
+        var want = LANG === 'en' ? trText(store[a]) : store[a];
+        store[a+'_set'] = want; attrOrig.set(el, store);
+        if (v !== want) el.setAttribute(a, want);
+      });
+    };
+    doAttrs(node);
     var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     var n; while ((n = walker.nextNode())) translateNode(n);
     node.querySelectorAll && node.querySelectorAll('[title],[placeholder],[aria-label]')
-      .forEach(function(el){ translateNode(el); });
+      .forEach(doAttrs);
   }
   function translateAll(){
     translating = true;
@@ -58927,7 +59088,7 @@ initSocialGift();
       '</span><span class="frWhoMeta">' + metaHtml + '</span></span></span>';
   }
   function frSkinName(skin, cls){
-    if (!skin) return '原造型';
+    if (!skin || skinInMaintenance(skin)) return '原造型';
     var d = (typeof skinDef === 'function') ? skinDef(skin, cls) : null;
     return d ? d.name : skin;
   }
