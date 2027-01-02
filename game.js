@@ -1,4 +1,4 @@
-/* TCS_BUILD v0.3.623 */
+/* TCS_BUILD v0.3.624 */
 
 (function () {
   'use strict';
@@ -18681,7 +18681,7 @@ return ok;
     samurai:__tcsLazyA(383),
     netrunner:__tcsLazyA(317),
     merc:__tcsLazyA(318),
-    protagonist:__tcsLazyA(622),
+    protagonist:__tcsLazyA(624),
     nicai:__tcsLazyA(26),
     medic:__tcsLazyA(27),
     /* 艾登（裝甲模式） (原機甲版頭貼) + 人形小人去背
@@ -18699,7 +18699,7 @@ return ok;
        background shows around the character instead of an
        opaque black square */
     edgeSamurai:__tcsLazyA(338),
-    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), metalMerc:__tcsLazyA(587),protagonistSkin:__tcsLazyA(623),
+    moonRunner:__tcsLazyA(360), deathKnight:__tcsLazyA(452), corpMerc:__tcsLazyA(321), metalMerc:__tcsLazyA(587),protagonistSkin:__tcsLazyA(625),
     /* 巴玖大頭貼 (v0.2.93): refined tabby face, e-collar + brass
        bell, clean cutout — meet him once (摸到牠) to unlock */
     neoRunner:__tcsLazyA(525),
